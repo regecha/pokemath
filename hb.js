@@ -15,7 +15,7 @@ const CFG={
  REWARD_MIN_P:2,REWARD_MIN_SCORE:100,   // 보상: 참가자 2명 이상 · 내 점수가 게임 시간별 기준(REWARD_SCORE) 이상
   REWARD_SCORE:{5:50,7:70,10:100},        // 게임 시간(분)별 보상 받는 최소 점수: 5분 50점 · 7분 70점 · 10분 100점 (없는 시간이면 REWARD_MIN_SCORE)
   RAND_OPP:[3,5],                          // 🎲 랜덤 매칭: 상대(AI) 인원 최소~최대 (시간은 DURS 에서 무작위)
- SOLVE_MIN_MS:2500,WRONG_WAIT:[3,5,8],TAKEOVER_STALE_MS:9000,
+ SOLVE_MIN_MS:2500,WRONG_WAIT:[3,5,7,10],TAKEOVER_STALE_MS:9000,
   ACC_MIN_Q:5   // 정답률 1위 칭호: 최소 이만큼 푼 사람만 (1문제 100% 방지). 보상은 REWARD_MIN_P·REWARD_MIN_SCORE 조건 동일
 };
 const TEAM_MAX=5;   // 팀전: 한 팀 최대 인원 (2v2 ~ 5v5)
@@ -66,6 +66,8 @@ function mult(p,k){let add=0;const rc=[0,0,0,0,0,0];for(const id in p.own)rc[MON
   else{let rem=n;for(let i=0;i<m&&rem>0;i++){const c=i===m-1?rem:binom(rem,1/(m-i));if(c){p.own[pl[i]]=(p.own[pl[i]]||0)+c;rem-=c;}}}
   add+=n;}
  calc(p);return add;}
+/* 팀전 카드 2배·3배: 팀원 전원의 카드를 등급별로 늘려요 (각자 점수도 늘어난 만큼 올라요) */
+function multTeam(p,k){let add=0;teamMembers(p.team).forEach(m=>{add+=mult(m,k);});return add;}
 /* 해킹으로 카드 뺏기: 카드 k장을 '종류별 비율'로 한 번에 계산해요. (예전엔 한 장씩 뽑느라 카드 수 x 종류 수만큼 느렸어요)
    종류마다 floor(보유수 x k / 전체)장을 먼저 가져오고, 남는 몇 장은 소수점 몫이 큰 종류일수록 잘 걸리게 뽑아요. 정수 계산이라 오차가 없고 정확히 k장이에요. */
 function take(f,t,k){take.pts=0;k=Math.min(k,f.tot);if(!(k>0)){calc(f);calc(t);return 0;}
@@ -137,7 +139,7 @@ function hmsg(p,m){
   else if(m.t==='wrong'){const t=now();if(p.away||t-(p.lastWrong||0)<1500)return;p.lastWrong=t;p.wr=(p.wr|0)+1;}
  else if(m.t==='pick'){const e=p.pend;if(!e||e.n!==m.n||!(m.i>=0&&m.i<3))return;p.pend=null;const s=e.slots[m.i];p.hp=(p.hp|0)+1;if(p.hp>=CFG.HACK_PITY&&s.ev!=='hack'){s.ev='hack';s.ids=[];}let res={t:'res',n:m.n,ev:s.ev,ids:s.ids};
   if(s.ev==='one'||s.ev==='two'||s.ev==='three'){give(p,s.ids);s.ids.forEach(id=>{if(MON[id].rar===5)bc({t:'leg',id,who:p.name});});}
-  else if(s.ev==='x2'||s.ev==='x3'){const a=mult(p,s.ev==='x2'?2:3);res.note=a>0?'카드 +'+a+'장!':'늘어날 카드가 없어요';}
+  else if(s.ev==='x2'||s.ev==='x3'){const k=s.ev==='x2'?2:3,tm=H.teamMode&&p.team;const a=tm?multTeam(p,k):mult(p,k);res.note=a>0?(tm?'팀 전체 카드 +'+a+'장!':'카드 +'+a+'장!'):'늘어날 카드가 없어요';}
   else if(s.ev==='def'){if(p.def)res={t:'res',n:m.n,ev:'dupdef',ids:[]};else p.def=1;}
   else if(s.ev==='hack'){const oth=H.teamMode?H.players.filter(x=>x.team&&x.team!==p.team&&!x.away):H.players.filter(x=>x!==p&&!x.away),el=oth.filter(x=>x.tot>0);
    if(!el.length)res={t:'res',n:m.n,ev:'miss',ids:[],note:'해킹할 상대가 없어요'};
@@ -278,7 +280,7 @@ function question(){
  C.qAt=now();
  const p=pop('<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div style="color:#3f8;font-size:15px">🔓 해킹 접속! 문제를 풀어 카드를 얻으세요</div><button class="b r qclose" data-x=qclose>✖ 닫기</button></div>'+qHTML(q));const qc=p.querySelector('[data-x=qclose]');if(qc)qc.onclick=closeQ;
  let hinted=false;try{window.PADX&&PADX.start(p,q,{mode:'hack',onUse:()=>{hinted=true;}});}catch(e){}   // ✏️ 연습장 · 💡 힌트 (힌트를 쓰면 정답 뒤 대기 +3초)
- p.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(C.mode!=='q')return;const pk0=q.ch[+b.dataset.i];hbRec(q,pk0===q.a,pk0);if(pk0===q.a){C.wrong=0;C.mode='wait';C.pendWait=1;pop('<h3 style="text-align:center">✅ 정답! 보안 서버 응답 대기…</h3>');tx({t:'solve'});setTimeout(()=>{if(C&&C.mode==='wait'){C.pendWait=0;C.mode=null;next();}},hinted?9000:6000);}
+ p.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(C.mode!=='q')return;const pk0=q.ch[+b.dataset.i];hbRec(q,pk0===q.a,pk0);if(pk0===q.a){C.wrong=Math.max(0,(C.wrong||0)-1);C.mode='wait';C.pendWait=1;pop('<h3 style="text-align:center">✅ 정답! 보안 서버 응답 대기…</h3>');tx({t:'solve'});setTimeout(()=>{if(C&&C.mode==='wait'){C.pendWait=0;C.mode=null;next();}},hinted?9000:6000);}
   else{b.classList.add('shk');C.mode='x';C.wrong=(C.wrong||0)+1;tx({t:'wrong'});const w=CFG.WRONG_WAIT[Math.min(C.wrong-1,CFG.WRONG_WAIT.length-1)],ah=(p.querySelectorAll('.ch')[q.ch.indexOf(q.a)]||{}).innerHTML||esc(String(q.a));
   pop('<h3 style="color:#f88;text-align:center">❌ 오답!</h3><div style="text-align:center">정답은 <b>'+ah+'</b> 였어요.<br>천천히 읽고 풀어 봐요. <b id=hbWw>'+w+'</b>초 뒤에 새 문제가 나와요.</div>');
   let left=w;const iv=setInterval(()=>{if(!C||C.phase!=='play'||C.mode!=='x'){clearInterval(iv);return;}left--;const e=$h('#hbWw');if(e)e.textContent=Math.max(0,left);if(left<=0){clearInterval(iv);C.mode=null;popx();next();}},1000);}});
@@ -288,7 +290,7 @@ const SPEV={x2:{g:'thunder',t:'카드 2배',s:'가진 카드가 2배!'},x3:{g:'s
 function gemH(g){try{return stoneGemHTML(g);}catch(e){return '<div style="font-size:40px">'+({fire:'🔥',water:'💧',thunder:'⚡',moon:'🌙',sun:'☀️'}[g]||'✦')+'</div>';}}
 function evFace(ev,note){const d=SPEV[ev]||SPEV.miss;const tc={fire:'#d94828',water:'#267aca',thunder:'#b78000',moon:'#6248b8',sun:'#d4204f'}[d.g];
  return '<div class="card sm battleSpec '+d.g+' hbSp" style="--tc:'+tc+'"><div class=hbSpA>'+gemH(d.g)+'</div><div class=hbSpT>'+d.t+'</div><div class=hbSpS>'+esc(note&&ev!=='miss'?note:(ev==='miss'&&note?note:d.s))+'</div></div>';}
-function monFace(id){try{return cardHTML(id);}catch(e){return '<div style="text-align:center">'+monImg(id,'front')+'<br>'+esc(MON[id].name)+'</div>';}}
+function monFace(id){try{return cardHTML(id,{noKw:1});}catch(e){return '<div style="text-align:center">'+monImg(id,'front')+'<br>'+esc(MON[id].name)+'</div>';}}
 function flipRow(){const r=root&&root.querySelector('#hbP .hbPk');return r&&r.isConnected?r:null;}
 function flipHTML(i){return '<div class="flip hbFlip" data-i='+i+'><div class=in><div class=bk></div><div class=fc></div></div></div>';}
 function openFlip(row,idx,html,badge){const f=row.children[idx];if(!f)return;const fc=f.querySelector('.fc');fc.innerHTML=html;try{const rr=f.querySelector('.fc .card');if(rr){const g=(MON[+rr.dataset.id]||{}).rar;if(g)f.classList.add('g'+g);}}catch(e){}
@@ -440,7 +442,7 @@ function hkQuestion(){const m=C.hkM;if(!m||C.mode!=='hack')return;C.mode='hkq';
  const bk=p.querySelector('[data-x=hkback]');if(bk)bk.onclick=()=>{if(C.mode==='hkq')renderHack();};
  let hinted=false;try{window.PADX&&PADX.start(p,q,{mode:'hack',onUse:()=>{hinted=true;}});}catch(e){}   // ✏️ 연습장 · 💡 힌트 (힌트를 쓰면 정답 뒤 해킹 결과가 3초 늦게 와요)
  p.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(C.mode!=='hkq')return;const pk0=q.ch[+b.dataset.i];hbRec(q,pk0===q.a,pk0);
-  if(pk0===q.a){C.wrong=0;C.mode='hkw';pop('<h3 style="text-align:center;color:#3f8">✅ 정답! 가짜 아이디를 추적하는 중…</h3>');const pen=hinted?3000:0;if(pen)setTimeout(()=>{if(C&&C.mode==='hkw'&&C.hkM===m)tx({t:'hkq',n:m.n});},pen);else tx({t:'hkq',n:m.n});C.hkTmo=setTimeout(()=>{if(C&&C.mode==='hkw')renderHack();},6000+pen);}
+  if(pk0===q.a){C.wrong=Math.max(0,(C.wrong||0)-1);C.mode='hkw';pop('<h3 style="text-align:center;color:#3f8">✅ 정답! 가짜 아이디를 추적하는 중…</h3>');const pen=hinted?3000:0;if(pen)setTimeout(()=>{if(C&&C.mode==='hkw'&&C.hkM===m)tx({t:'hkq',n:m.n});},pen);else tx({t:'hkq',n:m.n});C.hkTmo=setTimeout(()=>{if(C&&C.mode==='hkw')renderHack();},6000+pen);}
   else{b.classList.add('shk');C.mode='x';C.wrong=(C.wrong||0)+1;tx({t:'wrong'});const w=CFG.WRONG_WAIT[Math.min(C.wrong-1,CFG.WRONG_WAIT.length-1)],ah=(p.querySelectorAll('.ch')[q.ch.indexOf(q.a)]||{}).innerHTML||esc(String(q.a));
    pop('<h3 style="color:#f88;text-align:center">❌ 오답!</h3><div style="text-align:center">정답은 <b>'+ah+'</b> 였어요.<br><b id=hbWw>'+w+'</b>초 뒤에 해킹 창으로 돌아가요.</div>');
    let left=w;const iv=setInterval(()=>{if(!C||C.phase!=='play'||C.mode!=='x'){clearInterval(iv);return;}left--;const e=$h('#hbWw');if(e)e.textContent=Math.max(0,left);if(left<=0){clearInterval(iv);renderHack();}},1000);}});}
@@ -1245,7 +1247,7 @@ function tick(){if(C.phase!=='play')return;syncPad();const l=C.end-now();const t
 function paintMe(){const m=C.me;if(!m)return;const q=(id,v)=>{const e=$h(id);if(e)e.textContent=v;};q('#hbN',m.tot);q('#hbS',m.sc);const b=$h('#hbB');if(b)b.innerHTML=(m.def?'🛡방어권 ':'')+(m.shEnd>now()?'✨보호막 ':'');
  const dex=(m.team&&m.town&&m.town.length)?m.town:m.own,dexTot=dex.reduce((a,e)=>a+e[1],0);const dh=$h('#hbDh');if(dh){const tk=(C.tm&&C.me&&C.me.team)?(C.me.team==='A'?C.tm[0].k:C.tm[1].k):null;dh.textContent=m.team?('▌DEX ▸ 팀 도감 · '+dex.length+'종 / '+dexTot+'장 · 내 카드 '+m.tot+'장'):('▌DEX ▸ 내 도감 · '+m.own.length+'종 / '+m.tot+'장'+(tk!=null?' · 팀 도감 '+tk+'종':''));}const d=$h('#hbD');if(!d)return;const own=[...dex].sort((a,b)=>MON[b[0]].rar-MON[a[0]].rar||a[0]-b[0]);const NM={5:'전설',4:'영웅',3:'희귀',2:'고급',1:'일반'};let shown=0,hh='';
  for(let r=5;r>=1;r--){const g=own.filter(e=>MON[e[0]].rar===r);if(!g.length)continue;const cut=g.slice(0,Math.max(0,400-shown));shown+=cut.length;hh+='<div class=dgh>'+'★'.repeat(r)+' '+NM[r]+' · '+g.length+'종 / '+g.reduce((a,e)=>a+e[1],0)+'장</div>'+cut.map(([id,n])=>'<div class="cc r'+r+((C.hold&&C.hold[id])?' hbHold':'')+'" data-id='+id+'>'+monImg(id,'front')+'<i>×'+n+'</i></div>').join('')+(g.length>cut.length?'<div class=dgh>…외 '+(g.length-cut.length)+'종</div>':'');}
- d.innerHTML=own.length?hh:(m.team?'<div style="grid-column:1/-1;opacity:.7">팀 도감이 비어 있어요. 팀원이 문제를 풀면 여기에 쌓여요!</div>':'<div style="grid-column:1/-1;opacity:.7">도감이 비어 있어요. 문제를 풀어 포켓몬을 획득하세요!</div>');if(m.team){if(C._dexN!=null&&dex.length>C._dexN)dexBurst();C._dexN=dex.length;}}
+ const nh=own.length?hh:(m.team?'<div style="grid-column:1/-1;opacity:.7">팀 도감이 비어 있어요. 팀원이 문제를 풀면 여기에 쌓여요!</div>':'<div style="grid-column:1/-1;opacity:.7">도감이 비어 있어요. 문제를 풀어 포켓몬을 획득하세요!</div>');if(C._dexHH!==nh){C._dexHH=nh;d.innerHTML=nh;}if(m.team){if(C._dexN!=null&&dex.length>C._dexN)dexBurst();C._dexN=dex.length;}}
 function paintTop(){const r=$h('#hbR');if(!r)return;const all=C.all||[];const list=all.length?all:(C.top||[]).map(p=>({id:'',n:p.n,s:p.s}));
  if(!list.length){r.textContent='집계 중…';return;}const mi=all.findIndex(x=>x.id===C.pid);const h=$h('#hbRh');if(h)h.innerHTML='▌RANK ▸ 실시간 순위'+(mi>=0?' · <b style="color:#ff6">내 순위 '+(mi+1)+'위 / '+all.length+'명</b>':'');
  const tmLine=(C.tm&&C.tm.length===2)?'<div style="margin:4px 0;padding:5px 8px;border:1px solid #0a85;border-radius:8px;font-size:14px;text-align:center">🔴 A팀 <b>'+C.tm[0].k+'</b>종 · <b>'+C.tm[0].s+'</b>점'+(C.me&&C.me.team==='A'?' ◀ 우리 팀':'')+' &nbsp;|&nbsp; 🔵 B팀 <b>'+C.tm[1].k+'</b>종 · <b>'+C.tm[1].s+'</b>점'+(C.me&&C.me.team==='B'?' ◀ 우리 팀':'')+'</div>':'';

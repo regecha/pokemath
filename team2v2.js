@@ -840,7 +840,7 @@ pvSpecResult=function(i,ok){_pvSpecResult.apply(this,arguments);try{if(t2Active(
 function t2BossTop(){const fo=B.foe,T=B.t2,sh=B.coop.players[0];
  const slots=aliveWildSlots();
  const roster=slots.map(i=>{const wu=fo.board[i],wm=MON[wu.id],pct=clamp(wu.hp/wu.max*100,0,100);
-  return `<div class=wildEntry><div class=av style="background:#fff3cf">${monImg(wu.wsk||wu.id,'front','',true)}</div><div class=wtInfo><div class=wtName>★ ${esc(wm.name)}</div><div class=wtHp>HP ${Math.max(0,wu.hp)}/${wu.max}<span class=wtAtt> · 공격 ${wu.att>0?wu.att+'회':'2회'}</span></div><div class=endWildHp><i class="${pct<=25?'low':''}" style="width:${pct}%"></i></div></div></div>`;}).join('');
+  return `<div class=wildEntry><div class=av style="background:#fff3cf">${monImg(wu.wsk||wu.id,'front','',true)}</div><div class=wtInfo><div class=wtName>★ ${esc(wm.name)}</div><div class=wtHp><span class=wtHpL>HP </span>${Math.max(0,wu.hp)}/${wu.max}<span class=wtAtt> · 공격 ${wu.att>0?wu.att+'회':'2회'}</span></div><div class=endWildHp><i class="${pct<=25?'low':''}" style="width:${pct}%"></i></div></div></div>`;}).join('');
  const mates=B.coop.players.map((p,i)=>`<span class="b4m${T.done[0][i]?' dn':''}${i===BC.localIndex?' me':''}">${esc(Array.from(p.name).slice(0,3).join(''))}${T.done[0][i]?'✔':''}</span>`).join('');
  return `<div class=wildTop id=wildStatus><div class=wildRoster>${roster}</div><div class=b4bar>${B.rl2?B.coop.players.map(p=>`<span class=b4hp>❤️ ${esc(Array.from(p.name).slice(0,4).join(''))} <b>${Math.max(0,p.hp)}</b>/${p.max}</span>`).join(''):`<span class=b4hp>❤️ 팀 체력 <b>${Math.max(0,sh.hp)}</b>/${sh.max}</span>`}<span class=b4mates>${mates}</span></div></div>`;}
 
@@ -877,4 +877,10 @@ function t2OnBossResult(d){if(T2.resDone)return;T2.resDone=true;t2Done();const m
 .b4hp{font-family:'Jua';font-size:14px;background:rgba(255,255,255,.9);border:2px solid #e8434f;border-radius:10px;padding:0 8px}.b4hp b{color:#e8434f;font-size:17px}
 .b4mates{display:flex;gap:3px;flex-wrap:wrap}.b4m{font-size:11px;font-weight:900;background:#fff;border:2px solid #9fb0d4;border-radius:8px;padding:0 5px;color:#334155}.b4m.me{border-color:#3d7bff;background:#eaf2ff}.b4m.dn{background:#dff6e6;border-color:#3cc47c}
 .b4heart{position:fixed;left:50%;top:38%;font-size:90px;z-index:400;pointer-events:none;transform:translate(-50%,-50%);animation:b4h 1.4s ease-out forwards}
-@keyframes b4h{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}`;document.head.appendChild(st);}
+@keyframes b4h{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}
+@media(max-width:560px){
+ #wildStatus .wildEntry .av{width:26px;height:26px}
+ #wildStatus .wtName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #wildStatus .wtHp{white-space:nowrap;font-size:11px}
+ #wildStatus .wtHpL{display:none}
+}`;document.head.appendChild(st);}
