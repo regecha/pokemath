@@ -20635,14 +20635,21 @@ async function turnPrepStatic(){if(_turnCred&&_turnCred.exp>Date.now()/1000+600)
 const TURN_METERED={app:'ljcmon',key:'3d4a3fb51b20c694fffcb47c3fb46c428f3b'};
 const TURN_CUSTOM=[]; // 예: [{urls:['turn:서버주소:3478','turns:서버주소:443?transport=tcp'],username:'아이디',credential:'비밀번호'}]
 let _turnList=null;
+const TURN_CF_WORKER='https://monstudy-turn.regecha93.workers.dev/'; // Cloudflare TURN 백업 — Worker가 24시간 단기 자격증명을 만들어 줘요 (비밀은 Worker 안에만 있어요)
+let _turnCF=null;
 async function turnPrep(){
  await turnPrepStatic();
  if(TURN_METERED.app&&TURN_METERED.key&&!(_turnList&&_turnList.exp>Date.now())){
   try{const r=await Promise.race([fetch('https://'+encodeURIComponent(TURN_METERED.app)+'.metered.live/api/v1/turn/credentials?apiKey='+encodeURIComponent(TURN_METERED.key),{cache:'no-store'}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),6000))]);
-   if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length)_turnList={l:j,exp:Date.now()+6*3600e3};}}catch(e){}}}
+   if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length)_turnList={l:j,exp:Date.now()+6*3600e3};}}catch(e){}}
+ // Cloudflare TURN 백업: Worker에서 24시간 단기 자격증명을 받아 Metered 바로 뒤에 붙여요. 실패하거나 느려도 게임은 그대로 진행해요
+ if(!(_turnCF&&_turnCF.exp>Date.now())){
+  try{const r=await Promise.race([fetch(TURN_CF_WORKER,{cache:'no-store'}),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),5000))]);
+   if(r.ok){const j=await r.json();if(j&&Array.isArray(j.iceServers)){const l=j.iceServers.filter(x=>x&&x.urls);if(l.length)_turnCF={l,exp:Date.now()+20*3600e3};}}}catch(e){}}}
 // 학교 방화벽 대비: 직접 연결이 막히면 80·443 포트로 TURN 중계 서버를 거쳐요
 function iceList(){const l=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
- if(_turnList)_turnList.l.forEach(x=>l.push(x));TURN_CUSTOM.forEach(x=>l.push(x)); // 직접 설정한 중계 서버를 가장 먼저 써요
+ if(_turnList)_turnList.l.forEach(x=>l.push(x));if(_turnCF)_turnCF.l.forEach(x=>l.push(x)); // Cloudflare TURN 백업 (Metered 바로 뒤)
+ TURN_CUSTOM.forEach(x=>l.push(x)); // 직접 설정한 중계 서버를 가장 먼저 써요
  if(_turnCred)l.push({urls:['turn:staticauth.openrelay.metered.ca:80','turn:staticauth.openrelay.metered.ca:80?transport=tcp','turn:staticauth.openrelay.metered.ca:443','turns:staticauth.openrelay.metered.ca:443?transport=tcp'],username:_turnCred.u,credential:_turnCred.c});
  l.push({urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'});return l;}
 const PO=()=>({config:{iceServers:iceList()}});
