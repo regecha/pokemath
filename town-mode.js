@@ -457,12 +457,12 @@ function townMakeVig(vw,vh){const c=document.createElement('canvas');c.width=Mat
  const gr=g.createRadialGradient(c.width/2,c.height/2,r*.55,c.width/2,c.height/2,r*1.02);gr.addColorStop(0,'rgba(12,16,40,0)');gr.addColorStop(1,'rgba(12,16,40,.38)');g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);return c;}
 // ---- 말풍선 · 이름표 · 느낌표 (부드러운 UI 층: 해상도가 높아서 둥글게 그려요)
 function townRR(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);}
-const TFONT='7.6px Jua, Galmuri11, sans-serif';
-function townPlate(g,txt,x,y,col){g.save();g.font=TFONT;g.textBaseline='middle';const w=Math.ceil(g.measureText(txt).width)+13,h=11;x=Math.round(x-w/2);y=Math.round(y)-5;
+const TFONT='6.2px Jua, Galmuri11, sans-serif';
+function townPlate(g,txt,x,y,col){g.save();g.font=TFONT;g.textBaseline='middle';const w=Math.ceil(g.measureText(txt).width)+11,h=9;x=Math.round(x-w/2);y=Math.round(y)-5;
  g.fillStyle='rgba(10,14,32,.3)';townRR(g,x,y+1.2,w,h,4);g.fill();
  g.fillStyle='rgba(22,28,54,.82)';townRR(g,x,y,w,h,4);g.fill();g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=.5;townRR(g,x+.25,y+.25,w-.5,h-.5,4);g.stroke();
- g.fillStyle=col||'#ffd23f';g.beginPath();g.arc(x+5,y+h/2,1.7,0,6.283);g.fill();
- g.fillStyle='#fff';g.textAlign='left';g.fillText(txt,x+9,y+h/2+.4);g.restore();}
+ g.fillStyle=col||'#ffd23f';g.beginPath();g.arc(x+4.5,y+h/2,1.4,0,6.283);g.fill();
+ g.fillStyle='#fff';g.textAlign='left';g.fillText(txt,x+8,y+h/2+.4);g.restore();}
 function townBubble(g,text,x,y,vw,vh){g.save();g.font=TFONT;g.textAlign='left';g.textBaseline='middle';
  const maxW=108,lines=[];let cur='';for(const ch of Array.from(text)){const tt=cur+ch;if(g.measureText(tt).width>maxW&&cur){lines.push(cur);cur=ch.trim()?ch:'';}else cur=tt;}if(cur)lines.push(cur);
  const w=Math.min(maxW,Math.max(...lines.map(l=>g.measureText(l).width)))+12,h=lines.length*9.5+7;
@@ -2143,6 +2143,9 @@ function townDraw(ts){
  {const k=TW.k||1,g0=TW.g;g0.setTransform(k,0,0,k,0,0);g0.imageSmoothingEnabled=false;}
  if(TW.scene==='arcade'){townGameDraw(ts);return;}
  const t=TW,g=t.g,vw=t.vw,vh=t.vh,p=t.p,P=SK.pal,low=!!S.meta.settings.lowfx,home=t.scene==='home'||t.scene==='fhome';
+  // 이름표는 가까이 있을 때만 (3칸 안) — 멀리 있는 건 숨겨서 번잡하지 않게
+  const townNearTile=(tx,ty)=>Math.abs(tx-p.x)<=3&&Math.abs(ty-p.y)<=3;
+  const townNearRect=(x,y,w,h)=>{const dx=Math.max(x-p.x,0,p.x-(x+w-1)),dy=Math.max(y-p.y,0,p.y-(y+h-1));return Math.max(dx,dy)<=3;};
  if(!(ts-(t.clk||-9999)<5000)){t.clk=ts;try{const L=townTod(),e=t.w.querySelector('#townClock');if(e)e.textContent=(L.label==='밤'?'🌙 ':L.label==='저녁'?'🌆 ':L.label==='아침'?'🌅 ':'☀️ ')+L.label;}catch(e){}}
  g.fillStyle=home?'#241a2c':P.bg;g.fillRect(0,0,vw,vh);
  // 카메라: 트레이너를 가운데로 · 지도 가장자리에서는 멈춰요 · 화면이 더 크면 지도를 가운데에
@@ -2156,7 +2159,7 @@ function townDraw(ts){
  const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(p.t>=.5?1:0):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
   g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);
   if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
- if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy-15-((!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0);g.drawImage(townNpcSpr(q.npc-1),X,Y);townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
+ if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy-15-((!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0);g.drawImage(townNpcSpr(q.npc-1),X,Y);if(townNearTile(Math.floor(q.x/T),Math.floor(q.y/T)))townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
   const bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))*2):0,X=Math.round(q.x)-cx-2,Y=Math.round(q.y)-cy-7-bob;
   g.fillStyle='rgba(20,20,40,.25)';g.fillRect(X+4,Y+bob+19,12,2);g.imageSmoothingEnabled=true;g.drawImage(im,X,Y,20,20);g.imageSmoothingEnabled=false;}});});
  if(home)townHomePetsDraw(dyn,g,cx,cy,ts,low);
@@ -2176,9 +2179,9 @@ function townDraw(ts){
  townLighting(g,cx,cy,vw,vh,ts,objs,low);
  // 이름표
  const plate=(txt,x,y)=>townPlate(g,txt,x,y);
- BUILD.forEach(b=>{const x=(b.x+b.w/2)*T,y=b.y*T-5-(townBuildingSpr(b).up||0);if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)plate(townBName(b),x-cx,y-cy);});
- if(ZID==='main'){const x=(PLAZA.x+PLAZA.w/2)*T,y=PLAZA.y*T-5;if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)plate('마을 광장',x-cx,y-cy);}
- {const pl=(x,y,txt,col)=>{if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)townPlate(g,txt,x-cx,y-cy,col);};
+ BUILD.forEach(b=>{if(!townNearRect(b.x,b.y,b.w,b.h))return;const x=(b.x+b.w/2)*T,y=b.y*T-5-(townBuildingSpr(b).up||0);if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)plate(townBName(b),x-cx,y-cy);});
+ if(ZID==='main'){const x=(PLAZA.x+PLAZA.w/2)*T,y=PLAZA.y*T-5;if(townNearRect(PLAZA.x,PLAZA.y,PLAZA.w,PLAZA.h)&&x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)plate('마을 광장',x-cx,y-cy);}
+ {const pl=(x,y,txt,col)=>{if(!townNearTile(Math.floor(x/T),Math.floor(y/T)))return;if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)townPlate(g,txt,x-cx,y-cy,col);};
   if(ZID==='main'){pl((STALL.x+STALL.w/2)*T,STALL.y*T-(townStallSpr().oy||18)-3,'상점');pl(NPC.x*T+8,NPC.y*T-15,NPCS[townNpcIdx()].n,'#ffb86b');}
   (ZX[ZID]||[]).forEach(e=>pl(e.lx*T+8,e.ly*T,e.label,'#9ad7ff'));
   if(ZID==='main')DECO.forEach(d=>{if(townHas(d.k)){const im=townDecoSpr(d.sp);pl((d.x+1)*T,(d.y+2)*T-im.height-1,d.n);}});}
