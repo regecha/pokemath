@@ -2153,7 +2153,7 @@ function townDraw(ts){
  g.drawImage(home?townHomeGround():GROUND,-cx,-cy);
  // 개체: 화면 밖은 그리지 않아요 · 위쪽 줄 먼저 → 움직이는 것(트레이너·포켓몬)을 y순서로 → 아래쪽 줄
  const objs=home?townHomeObjs():t.objs,vis=o=>{const im=o.img;return o.x+im.width>=cx&&o.x<=cx+vw&&o.y+im.height>=cy&&o.y<=cy+vh;};
- const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(vert?1:(p.t>=.5?1:0)):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
+ const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(p.t>=.5?1:0):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
   g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);
   if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
  if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy-15-((!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0);g.drawImage(townNpcSpr(q.npc-1),X,Y);townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
