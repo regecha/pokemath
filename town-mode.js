@@ -2265,7 +2265,7 @@ function townOpen(){
    p:{x:sx,y:sy,px:sx*T,py:sy*T,dir:sd,moving:false,t:0,nx:0,ny:0,par:0},held:[],pend:-1,
    D:{on:false,pages:[],pi:0,full:'',shown:0,state:'',cb:null},bub:null,busy:false,last:0,fr:0,errs:0,timers:[],s:3,vw:200,vh:150,cx:0,cy:0,parts:[],raf:0,
    objs:townObjs()};
-  townDecoSync();townParticles();townPetsInit();townVisInit();townWalkerInit();townVillInit();townCoinSync();townFirstUi();
+  townDecoSync();townParticles();townPetsInit();townHomePetsInit();townVisInit();townWalkerInit();townVillInit();townCoinSync();townFirstUi();
   townBind();townSceneUi();
   townFit();
   startBgmSafe();
