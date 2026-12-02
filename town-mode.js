@@ -1008,7 +1008,7 @@ function townSetScene(sc,x,y,dir){const p=TW.p;TW.scene=sc;p.x=x;p.y=y;p.px=x*T;
 function townSceneUi(){const sc=TW.scene,q=s=>TW.w.querySelector(s),show=(s,v)=>{q(s).style.display=v?'':'none';};show('#townHome',sc==='town');show('#townShopB',sc==='town');townFirstUi();show('#townFurn',sc==='home');show('#townExit',sc==='arcade');show('#townCenter',sc!=='arcade');show('#townPlaza',sc!=='arcade');q('.townBox h3').textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'?'오락실':ZNAME[ZID];t2Ui();}
 function townFadeTo(fn){TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');tmo(()=>{fn();TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;},260);},280);}
 function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
-function townExitHome(){const hd=bDoor(BUILD.find(b=>b.id==='home'));townFadeTo(()=>townSetScene('town',hd.x,hd.y+1,0));}
+function townExitHome(){if(!TW||TW.busy)return;const hd=bDoor(BUILD.find(b=>b.id==='home'));townFadeTo(()=>townSetScene('town',hd.x,hd.y+1,0));}
 function homeSpawn(){for(const c of [[2,2],[2,3],[3,3],[3,2],[4,4]])if(!homeSolid(c[0],c[1]))return c;return [4,5];}
 // 가구 놓기 / 치우기 (간단한 UI: 놓을 가구를 고르면 '바라보는 앞 칸'에 놓여요)
 function townFurnMenu(){if(!TW||TW.scene!=='home'||TW.D.on)return;const fur=townMeta().home.fur;TW.held.length=0;
@@ -2135,7 +2135,7 @@ function t2Rx(d,me){if(T2!==me||!d||typeof d!=='object'||typeof d.t!=='string'||
  if(t==='town-bye'){t2Lost();return;}}
 // 친구 집 들어가기 / 나오기
 function townEnterFHome(){townFadeTo(()=>townSetScene('fhome',HDOOR[0],HH-2,1));}
-function townExitFHome(){const d=bDoor(BUILD.find(b=>b.id==='nbA'));townFadeTo(()=>townSetScene('town',d.x,d.y+1,0));}
+function townExitFHome(){if(!TW||TW.busy)return;const d=bDoor(BUILD.find(b=>b.id==='nbA'));townFadeTo(()=>townSetScene('town',d.x,d.y+1,0));}
 // 성: 방장이 들어가면 '준비하시겠습니까?' → 친구도 준비하면 시작
 function t2Castle(){if(!t2On())return;
  if(!T2.host){townSay(['끝없는 모험은 방장이 성에 들어가야 시작해요.','방장이 들어가면 "준비하시겠습니까?"가 떠요!']);return;}
@@ -2520,10 +2520,10 @@ function townDecoSync(){if(!MAP||ZID!=='main')return;const S_=(x,y,v)=>{MAP.soli
  DECO.forEach(d=>{const own=townHas(d.k);for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){const i=(d.y+yy)*W+d.x+xx;if(MAP.tile[i]===2||MAP.tile[i]===7)MAP.tile[i]=0;S_(d.x+xx,d.y+yy,own?1:0);}if(!own)S_(d.x,d.y+1,1);});
  S_(NPC.x,NPC.y,1);for(let i=0;i<STALL.w;i++){S_(STALL.x+i,STALL.y,1);S_(STALL.x+i,STALL.y-1,1);}}
 function townExtraObjs(o){if(ZID!=='main')return;
- DECO.forEach(d=>{const own=townHas(d.k),im=own?townDecoSpr(d.sp):townBoardSpr();
-  if(own){const ox=(im.width-32)>>1;const ob={img:im,x:d.x*T-ox,y:(d.y+2)*T-im.height+3,base:(d.y+2)*T-1};o.push(ob);}
+ DECO.forEach(d=>{const own=townHas(d.k),dim=own?townDecoSpr(d.sp):null,im=dim||townBoardSpr(); // 산 건물 그림이 없으면(null) 표지판으로 보여줘요 — 그림이 없어서 그리기가 멈추면 안 돼요
+  if(dim){const ox=(im.width-32)>>1;const ob={img:im,x:d.x*T-ox,y:(d.y+2)*T-im.height+3,base:(d.y+2)*T-1};o.push(ob);}
   else o.push({img:im,x:d.x*T,y:(d.y+1)*T-6,base:(d.y+2)*T-2});});
- {const _ni=townNpcSpr(townNpcIdx()),_nh=townNpcH(townNpcIdx()),_nw=Math.max(1,Math.round(_nh*(_ni._w||16)/(_ni._h||64)));o.push({img:_ni,x:NPC.x*T+8-(_nw>>1),y:NPC.y*T+19-_nh,base:(NPC.y+1)*T-1,npc:1,dw:_nw,dh:_nh});}
+ {const _ni=townNpcSpr(townNpcIdx());if(_ni){const _nh=townNpcH(townNpcIdx()),_nw=Math.max(1,Math.round(_nh*(_ni._w||16)/(_ni._h||64)));o.push({img:_ni,x:NPC.x*T+8-(_nw>>1),y:NPC.y*T+19-_nh,base:(NPC.y+1)*T-1,npc:1,dw:_nw,dh:_nh});}}
  {const sp=townStallSpr();o.push({img:sp,x:STALL.x*T,y:STALL.y*T-(sp.oy!=null?sp.oy:18),base:(STALL.y+1)*T-2});}}
 function townInteract(fx,fy){if(ZID!=='main')return false;
  if(fx===NPC.x&&fy===NPC.y){townNpcTalk();return true;}
@@ -3370,7 +3370,7 @@ function townLoop(ts){
   t.errs=0;
  }catch(e){console.warn('마을 그리기 오류',e);if(TW&&++TW.errs>=3){townFallback(e);try{renderHub();}catch(e2){}return;}}
  if(TW)TW.raf=requestAnimationFrame(townLoop);}
-function townObjDraw(g,o,cx,cy){const X=o.x-cx,Y=o.y-cy;if(o.fl){const im=o.img,w=im.lw||im.width,h=im.lh||im.height;g.save();g.translate(X+w,Y);g.scale(-1,1);if(im.lw)g.drawImage(townHiRes(im),0,0,w,h);else g.drawImage(im,0,0);g.restore();}else if(o.img.lw)g.drawImage(townHiRes(o.img),X,Y,o.img.lw,o.img.lh);else if(o.dw){g.imageSmoothingEnabled=true;g.drawImage(o.img,X,Y,o.dw,o.dh);g.imageSmoothingEnabled=false;}else g.drawImage(o.img,X,Y);if(o.anim)o.anim(g,X,Y);
+function townObjDraw(g,o,cx,cy){if(!o||!o.img)return;const X=o.x-cx,Y=o.y-cy;if(o.fl){const im=o.img,w=im.lw||im.width,h=im.lh||im.height;g.save();g.translate(X+w,Y);g.scale(-1,1);if(im.lw)g.drawImage(townHiRes(im),0,0,w,h);else g.drawImage(im,0,0);g.restore();}else if(o.img.lw)g.drawImage(townHiRes(o.img),X,Y,o.img.lw,o.img.lh);else if(o.dw){g.imageSmoothingEnabled=true;g.drawImage(o.img,X,Y,o.dw,o.dh);g.imageSmoothingEnabled=false;}else g.drawImage(o.img,X,Y);if(o.anim)o.anim(g,X,Y);
  if(o.e){g.save();const lb=o.img.lbl||[24,11,44],tx=o.e.arrow+' '+o.e.n,FF=' Galmuri11, Jua, sans-serif';g.font='bold 8px'+FF;const mw=g.measureText(tx).width;if(mw>lb[2])g.font='bold '+(8*lb[2]/mw).toFixed(2)+'px'+FF;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(58,30,12,.75)';g.fillText(tx,X+lb[0]+.4,Y+lb[1]+.5);g.fillStyle='#fff';g.fillText(tx,X+lb[0],Y+lb[1]);g.restore();}} // 간판 글씨 (실제 해상도로 그려서 선명해요)
 function townDraw(ts){
  {const k=TW.k||1,g0=TW.g;g0.setTransform(k,0,0,k,0,0);g0.imageSmoothingEnabled=false;}
@@ -3390,11 +3390,11 @@ function townDraw(ts){
  if(home){const hg=townHomeGround();if(hg.complete&&hg.naturalWidth){g.imageSmoothingEnabled=true;g.drawImage(hg,-cx,-cy,HW*T,HH*T);g.imageSmoothingEnabled=false;}}
  else{g.imageSmoothingEnabled=true;g.drawImage(GROUND,-cx,-cy,W*T,H*T);g.imageSmoothingEnabled=false;} // 2배 땅(1088)을 544로 줄여서 그려요
  // 개체: 화면 밖은 그리지 않아요 · 위쪽 줄 먼저 → 움직이는 것(트레이너·포켓몬)을 y순서로 → 아래쪽 줄
- const objs=home?townHomeObjs():t.objs,vis=o=>{const im=o.img;return o.x+im.width>=cx&&o.x<=cx+vw&&o.y+im.height>=cy&&o.y<=cy+vh;};
+ const objs=home?townHomeObjs():t.objs,vis=o=>{const im=o.img;if(!im)return false;return o.x+im.width>=cx&&o.x<=cx+vw&&o.y+im.height>=cy&&o.y<=cy+vh;};
  const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(p.t>=.5?1:0):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
   g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);
   if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
- if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const _ni=q.npc-1,_wk=TOWN_NPC_WALK[_ni];let _nim,_bob=0;if(_wk&&q.mv){const _st=(((ts/180)|0)+((q.ph*7)|0))%2,_dl={down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]];_nim=townNpcWalkSpr(_ni,_dl,_st);if(!(_nim.complete&&_nim.naturalWidth))_nim=townNpcSpr(_ni);}else if(_wk&&q.dir!=null){_nim=townNpcSpr(_ni,{down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]]);}else{_nim=townNpcSpr(_ni);_bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0;}const _nh=townNpcH(_ni),_nw=Math.max(1,Math.round(_nh*(_nim._w||16)/(_nim._h||64))),X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy+19-_nh-_bob;g.imageSmoothingEnabled=true;g.drawImage(_nim,X+8-(_nw>>1),Y,_nw,_nh);g.imageSmoothingEnabled=false;if(townNearTile(Math.floor(q.x/T),Math.floor(q.y/T)))townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
+ if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const _ni=q.npc-1,_wk=TOWN_NPC_WALK[_ni];let _nim,_bob=0;if(_wk&&q.mv){const _st=(((ts/180)|0)+((q.ph*7)|0))%2,_dl={down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]];_nim=townNpcWalkSpr(_ni,_dl,_st);if(!_nim||!(_nim.complete&&_nim.naturalWidth))_nim=townNpcSpr(_ni);}else if(_wk&&q.dir!=null){_nim=townNpcSpr(_ni,{down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]]);}else{_nim=townNpcSpr(_ni);_bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0;}if(!_nim)return;const _nh=townNpcH(_ni),_nw=Math.max(1,Math.round(_nh*(_nim._w||16)/(_nim._h||64))),X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy+19-_nh-_bob;g.imageSmoothingEnabled=true;g.drawImage(_nim,X+8-(_nw>>1),Y,_nw,_nh);g.imageSmoothingEnabled=false;if(townNearTile(Math.floor(q.x/T),Math.floor(q.y/T)))townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
   const bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))*2):0,X=Math.round(q.x)-cx-2,Y=Math.round(q.y)-cy-7-bob;
   g.fillStyle='rgba(20,20,40,.25)';g.fillRect(X+4,Y+bob+19,12,2);g.imageSmoothingEnabled=true;g.drawImage(im,X,Y,20,20);g.imageSmoothingEnabled=false;}});});
  if(home)townHomePetsDraw(dyn,g,cx,cy,ts,low);
@@ -3419,7 +3419,7 @@ function townDraw(ts){
  {const pl=(x,y,txt,col)=>{if(!townNearTile(Math.floor(x/T),Math.floor(y/T)))return;if(x>=cx-60&&x<=cx+vw+60&&y>=cy-10&&y<=cy+vh+10)townPlate(g,txt,x-cx,y-cy,col);};
   if(ZID==='main'){pl((STALL.x+STALL.w/2)*T,STALL.y*T-(townStallSpr().oy||18)-3,'상점');pl(NPC.x*T+8,NPC.y*T+15-townNpcH(townNpcIdx()),NPCS[townNpcIdx()].n,'#ffb86b');}
   (ZX[ZID]||[]).forEach(e=>pl(e.lx*T+8,e.ly*T,e.label,'#9ad7ff'));
-  if(ZID==='main')DECO.forEach(d=>{if(townHas(d.k)){const im=townDecoSpr(d.sp);pl((d.x+1)*T,(d.y+2)*T-im.height-1,d.n);}});}
+  if(ZID==='main')DECO.forEach(d=>{if(townHas(d.k)){const im=townDecoSpr(d.sp);if(im)pl((d.x+1)*T,(d.y+2)*T-im.height-1,d.n);}});}
  // 건물 위 느낌표 ❗ (오늘 풀 문제 · 열 수 있는 카드팩)
  {const bg=townBadges();if(0&&bg.center){const b=BUILD[0];townDrawBang(g,(b.x+b.w)*T-4-cx,b.y*T-7-cy,low,ts);}
   if(0&&bg.wild){const e=EXITS_DEF[0];townDrawBang(g,(e.x[1]+1)*T-cx+14,e.y*T-14-cy,low,ts);}
@@ -3435,7 +3435,8 @@ function townDraw(ts){
  if(!low&&SK.particles&&t.parts.length){const pc=SK.particles;g.fillStyle=pc.color;t.parts.forEach(q=>{q.x+=(pc.vx/vw)*.016*q.sp+Math.sin(ts/900+q.ph)*.0004;q.y+=(pc.vy/vh)*.016*q.sp;if(q.y>1.05){q.y=-.05;q.x=Math.random();}if(q.x>1.05)q.x=-.05;g.fillRect(Math.round(q.x*vw),Math.round(q.y*vh),pc.size,pc.size);});}
 }
 // ===== 마을 모드: 마을 ↔ 기존 로비 바꾸기 =====
-function townSetMode(mode){const tm=townMeta();tm.mode=mode;try{autoSave();}catch(e){}
+function townSetMode(mode){const tm=townMeta();tm.mode=mode;if(mode==='town')townBroken=false; // 마을 버튼을 직접 눌러서 다시 들어가는 거면, 앞선 오류로 걸린 잠금을 풀고 재시도해요 (여전히 안 열리면 다시 잠겨요)
+ try{autoSave();}catch(e){}
  if(TW)townClose();
  renderHub();}
 
