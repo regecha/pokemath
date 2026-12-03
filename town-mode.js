@@ -1035,15 +1035,10 @@ function townFurnAct(i){const fur=townMeta().home.fur,f=fur[i];if(!f)return;cons
 
 // ===== 마을 모드: 마당 포켓몬 (게임의 '정원 포켓몬'을 그대로 써요. 없으면 파트너 한 마리) =====
 const PETIMG={};
-function townGifHost(){let h=document.getElementById('townGifBox');if(!h){h=document.createElement('div');h.id='townGifBox';h.style.cssText='position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;overflow:hidden;pointer-events:none;opacity:.01;z-index:-1';document.body.appendChild(h);}return h;}
-function townPetImg(id){let im=PETIMG[id];if(im){if(!im.isConnected&&/\.gif(\?|$)/i.test(im.src))try{townGifHost().appendChild(im);}catch(e){}return im;}
- im=PETIMG[id]=new Image();im._step=0;
- im.onerror=()=>{im._step++;if(im._step===1){try{im.src=spriteURL(id,'front');return;}catch(e){}}if(im._step<=2){try{im.src=fallbackSprite(id);}catch(e){}}};
- try{const gif=(typeof SPR_BASE!=='undefined')?(SPR_BASE+'other/showdown/'+id+'.gif'):spriteURL(id,'front');im.src=gif;if(/\.gif(\?|$)/i.test(gif))townGifHost().appendChild(im);}catch(e){try{im.src=fallbackSprite(id);}catch(e2){}}
- return im;}
+function townPetImg(id){let im=PETIMG[id];if(im)return im;im=PETIMG[id]=new Image();im.onerror=()=>{if(!im._f){im._f=1;try{im.src=fallbackSprite(id);}catch(e){}}};try{im.src=spriteURL(id,'front');}catch(e){try{im.src=fallbackSprite(id);}catch(e2){}}return im;}
 function townPetsInit(){TW.pets=[];let ids=[];try{ids=gdPets(S.meta);}catch(e){}
  if(!ids.length){try{const pid=partnerId();if(pid)ids=[pid];}catch(e){}}
- ids.slice(0,2).forEach(id=>{const x=(YARD.x+Math.random()*(YARD.w-1))*T,y=(YARD.y+1+Math.random()*(YARD.h-2))*T;TW.pets.push({id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false});});}
+ ids.slice(0,GD_MAX).forEach(id=>{const x=(YARD.x+Math.random()*(YARD.w-1))*T,y=(YARD.y+1+Math.random()*(YARD.h-2))*T;TW.pets.push({id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false});});}
 function townPetsUpdate(dt){const x0=YARD.x*T,x1=(YARD.x+YARD.w-1)*T,y0=YARD.y*T,y1=(YARD.y+YARD.h-1)*T;
  TW.pets.forEach(q=>{if(q.wait>0){q.wait-=dt;q.mv=false;return;}
   const dx=q.tx-q.x,dy=q.ty-q.y,d=Math.hypot(dx,dy);
@@ -1192,12 +1187,12 @@ function townHallRoomDraw(ts){
  {const hg=townHallGround();if(hg)g.drawImage(hg,-cx,-cy,MW,MH);}
  const seat=townHallSeat(p.x,p.y),opp=townHallOpp(seat);
  const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(vert?1:(p.t>=.5?1:0)):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
-  g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
+  g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
  HSOLO.forEach(o=>dyn.push({base:(o.y+1)*T,draw:()=>townHallCab(g,o.x*T-cx,o.y*T-cy,o.c,GMI[o.k].ic,ts,!low,o.k)}));
  HSTA.forEach((s,i)=>dyn.push({base:(s.y+1)*T-1,draw:()=>{const on=(x,y)=>townHallPeers().some(e=>e.x===x&&e.y===y&&(e.sc==='hall'||e.sc==='arcade'))||(p.x===x&&p.y===y);townHallStation(g,s.x*T-cx,s.y*T-cy,ts,on(s.x,s.y+1),on(s.x+1,s.y+1));}}));
  HDECO.forEach(d=>dyn.push({base:(d.y+1)*T-2,draw:()=>{townHallSpr(g,d.s,d.x*T-cx+d.tw*8,d.y*T-cy+T-1,d.w);}}));
  if(t2FoeVisible()){const f=T2.foe;dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],walk=f.mv&&(((ts/140)|0)%2)?1:0,flip=walk&&f.d<2&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
-  g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();if(im)townHeroPaint(g,im,X,Y,f.d===3);townPlate(g,f.name,X+8,Y-3,'#7ad7ff');}});}
+  g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);if(im)townHeroPaint(g,im,X,Y,f.d===3);townPlate(g,f.name,X+8,Y-3,'#7ad7ff');}});}
  try{t2XDraw(dyn,g,cx,cy,ts);}catch(e){}
  dyn.sort((a,b)=>a.base-b.base);dyn.forEach(d=>d.draw());
  // 안내 글씨 (자리에 서 있을 때)
@@ -2128,7 +2123,7 @@ function t2Rx(d,me){if(T2!==me||!d||typeof d!=='object'||typeof d.t!=='string'||
  if(t==='town-full'&&!me.foe){try{toast('마을이 가득 찼어요 (최대 5명)');}catch(e){}t2Stop(false);return;}
  if(t==='town-hi'){if(d.v!==1){try{toast('친구와 게임 버전이 달라요. 둘 다 최신 파일로 열어 주세요');}catch(e){}t2Stop(true);return;}
   const inf=t2Clean(d.info),f=me.foe={name:t2Name(d.name),pg:d.pg==='f'?'f':'m',sk:townSkinId(d.sk),fur:inf.fur,deco:inf.deco,uid:townUid(d.uid),hv:'',pets:[],x:null,y:null,tx:0,ty:0,px:0,py:0,d:0,mv:false,sc:'',bub:null};
-  f.pets=inf.pets.slice(0,1).map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});
+  f.pets=inf.pets.map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});
   clearTimeout(me.to);me.lk='';
   try{toast('👥 '+josa(f.name,'이가')+' 마을에 왔어요! 💬로 인사해 보세요');sfx('ok');}catch(e){}townFriendsRefresh();t2Ui();t2Panel();return;}
  const f=me.foe;if(!f)return;
@@ -2457,7 +2452,7 @@ const startBgmSafe=()=>{try{startBgm();}catch(e){}};
 function townFallback(e){console.warn('마을 오류 → 기존 로비로 돌아가요',e);townBroken=true;try{townClose();}catch(e2){}
  try{toast('마을을 열 수 없어서 기존 로비로 왔어요');}catch(e3){}}
 function townClose(){
- if(!TW)return;const t=TW;TW=null;try{const gb=document.getElementById('townGifBox');if(gb)gb.remove();}catch(e){}
+ if(!TW)return;const t=TW;TW=null;
  try{cancelAnimationFrame(t.raf);}catch(e){}
  try{window.removeEventListener('keydown',t.kd,true);window.removeEventListener('keyup',t.ku,true);window.removeEventListener('blur',t.bl);}catch(e){}
  try{t.ro&&t.ro.disconnect();}catch(e){}
@@ -2781,7 +2776,7 @@ function townVisOk(x,y,q){if(q&&q.vill&&q.npc)return townVillFree(x,y,q);if(x<3|
  if(x>=YARD.x-1&&x<=YARD.x+YARD.w&&y>=YARD.y-1&&y<=YARD.y+YARD.h)return false;if(x>=FY.x-1&&x<=FY.x+FY.w&&y>=FY.y-1&&y<=FY.y+FY.h)return false;
  if(BUILD.some(b=>{const d=bDoor(b);return x===d.x&&y===d.y+1;}))return false;
  if(TW&&TW.vis&&TW.vis.some(o=>o!==q&&((o.tx===x&&o.ty===y)||(o.tgt&&o.tgt[0]===x&&o.tgt[1]===y))))return false;return true;}
-function townVisInit(){TW.vis=[];if(!MAP||ZID!=='main')return;const ids=Object.keys(S.meta.col||{}).map(Number).filter(id=>MON[id]).sort((a,b)=>a-b),n=Math.min(2,Math.floor(ids.length/10));if(!n)return;
+function townVisInit(){TW.vis=[];if(!MAP||ZID!=='main')return;const ids=Object.keys(S.meta.col||{}).map(Number).filter(id=>MON[id]).sort((a,b)=>a-b),n=Math.min(5,Math.floor(ids.length/10));if(!n)return;
  const off=townDayHash()%ids.length;
  for(let i=0;i<n;i++){const id=ids[(off+i*7)%ids.length];let x=0,y=0,tries=0;const q={id,v:1,x:0,y:0,tx:0,ty:0,tgt:null,wait:Math.random()*2500,ph:Math.random()*6,mv:false};
   do{x=3+((Math.random()*28)|0);y=5+((Math.random()*24)|0);tries++;}while(!townVisOk(x,y,q)&&tries<80);
@@ -3325,9 +3320,9 @@ function townHomeFree(x,y,self){if(x<1||x>HW-2||y<2||y>HH-2)return false;if(home
  const p=TW.p;if((p.x===x&&p.y===y)||(p.moving&&p.nx===x&&p.ny===y))return false;
  return !(TW.hp||[]).some(q=>q!==self&&((q.gx===x&&q.gy===y)||(q.t<1&&q.nx===x&&q.ny===y)));}
 function townHomePetsInit(){TW.hp=[];if(!(TW.scene==='home'||TW.scene==='fhome'))return;let ids=[];
- if(TW.scene==='fhome'){ids=t2PetIds(T2&&T2.foe&&t2VT()).slice(0,1);}
- else{try{const pid=partnerId();if(pid)ids=[pid];}catch(e){}if(!ids.length){try{ids=gdPets(S.meta).slice(0,1);}catch(e){}}}
- ids.slice(0,1).forEach(id=>{const c=[];for(let y=2;y<=HH-2;y++)for(let x=1;x<=HW-2;x++)if(townHomeFree(x,y,null))c.push([x,y]);if(!c.length)return;const s=c[(Math.random()*c.length)|0];
+ if(TW.scene==='fhome'){ids=t2PetIds(T2&&T2.foe&&t2VT());}
+ else{try{ids=gdPets(S.meta).slice(0,GD_MAX);}catch(e){}if(!ids.length){try{const pid=partnerId();if(pid)ids=[pid];}catch(e){}}}
+ ids.slice(0,3).forEach(id=>{const c=[];for(let y=2;y<=HH-2;y++)for(let x=1;x<=HW-2;x++)if(townHomeFree(x,y,null))c.push([x,y]);if(!c.length)return;const s=c[(Math.random()*c.length)|0];
   TW.hp.push({id,gx:s[0],gy:s[1],nx:s[0],ny:s[1],x:s[0]*T,y:s[1]*T,t:1,wait:300+Math.random()*1500,ph:Math.random()*6,mv:false});});}
 function townHomePetsUpdate(dt){if(!TW.hp)return;TW.hp.forEach(q=>{
  if(q.t<1){q.t=Math.min(1,q.t+dt/430);q.x=(q.gx+(q.nx-q.gx)*q.t)*T;q.y=(q.gy+(q.ny-q.gy)*q.t)*T;q.mv=true;if(q.t>=1){q.gx=q.nx;q.gy=q.ny;q.x=q.gx*T;q.y=q.gy*T;q.mv=false;q.wait=800+Math.random()*2800;}return;}
@@ -3339,7 +3334,7 @@ function townHomePetsUpdate(dt){if(!TW.hp)return;TW.hp.forEach(q=>{
  if(!d){q.wait=500;return;}q.nx=q.gx+d[0];q.ny=q.gy+d[1];q.t=0;});}
 function townHomePetsDraw(dyn,g,cx,cy,ts,low){(TW.hp||[]).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{const im=townPetImg(q.id);if(!im||!im.complete||!im.naturalWidth)return;
  const bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))*2):0,X=Math.round(q.x)-cx-2,Y=Math.round(q.y)-cy-7-bob;
- const sx=X+10,sy=Y+bob+19.5,mw=im.naturalWidth||20,mh=im.naturalHeight||20,sc=Math.min(24/mw,24/mh),dw=Math.max(10,Math.round(mw*sc)),dh=Math.max(10,Math.round(mh*sc));g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(sx,sy,6.5,2.4,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.26)';g.beginPath();g.ellipse(sx,sy,4.2,1.5,0,0,Math.PI*2);g.fill();g.imageSmoothingEnabled=true;g.drawImage(im,sx-(dw>>1),sy-dh+2-bob,dw,dh);g.imageSmoothingEnabled=false;}});});}
+ g.fillStyle='rgba(20,20,40,.25)';g.fillRect(X+4,Y+bob+19,12,2);g.imageSmoothingEnabled=true;g.drawImage(im,X,Y,20,20);g.imageSmoothingEnabled=false;}});});}
 function townHomePetTalk(fx,fy){const q=(TW.hp||[]).find(o=>(o.gx===fx&&o.gy===fy)||(o.t<1&&o.nx===fx&&o.ny===fy));if(!q)return false;townPetTalk(q);return true;}
 function townHomePetBlock(x,y){return !!(TW.hp&&TW.hp.some(q=>(q.gx===x&&q.gy===y)||(q.t<1&&q.nx===x&&q.ny===y)));}
 // ---- 친구에게 내 방 꾸밈 알리기 (벽지·바닥·벽 장식은 모양만 보내요) ----
@@ -3351,7 +3346,7 @@ function townInfoSync(){if(!T2||!T2.foe)return;const now=performance.now();if(no
  const inf=t2Info(),j=JSON.stringify(inf);if(T2.infoJ===undefined){T2.infoJ=j;return;}if(j===T2.infoJ)return;T2.infoJ=j;t2Send({t:'town-info',info:inf});}
 function townFoeInfoRx(d,f){const inf=t2Clean(d.info);f.fur=inf.fur;f.deco=inf.deco;
  const old=(f.pets||[]).map(q=>q.id).join(),nw=inf.pets.join();
- if(old!==nw){f.pets=inf.pets.slice(0,1).map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});if(TW&&TW.scene==='fhome'&&t2VT()===f)townHomePetsInit();}
+ if(old!==nw){f.pets=inf.pets.map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});if(TW&&TW.scene==='fhome'&&t2VT()===f)townHomePetsInit();}
 }
 Object.assign(window.townCoinApi,{hpets:()=>TW.hp,decoNow:townDecoNow});
 // ===== 마을 모드: 여럿이 함께 (방장 1 + 손님 최대 4 = 5명) =====
@@ -3371,7 +3366,7 @@ function t2XUpdate(dt){if(!TW||!T2||!T2.xs)return;t2XYardUpdate(dt);Object.value
  if(d>T*4){f.px=tx;f.py=ty;f.mv=false;}else if(d>.5){const sp=Math.min(d,T*dt/MOVE_MS*1.25);f.px+=dx/d*sp;f.py+=dy/d*sp;f.mv=true;}else{f.px=tx;f.py=ty;f.mv=false;}});}
 function t2XBub(g,cx,cy,vw,vh,ts,show){t2XList().forEach(e=>{if(t2XVis(e)){show(e.bub,e.px+8,e.py-10);townEmoDraw(g,e.emo,e.px+8-cx,e.py-11-cy,ts);}});}
 function t2XDraw(dyn,g,cx,cy,ts){t2XList().forEach((f,i)=>{if(!t2XVis(f))return;dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],walk=f.mv&&(((ts/140)|0)%2)?1:0,flip=walk&&f.d<2&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
- g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();if(im)townHeroPaint(g,im,X,Y,f.d===3);townPlate(g,f.name,X+8,Y-3,X_COL[(f.id.charCodeAt(f.id.length-1)|0)%X_COL.length]);}});});}
+ g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);if(im)townHeroPaint(g,im,X,Y,f.d===3);townPlate(g,f.name,X+8,Y-3,X_COL[(f.id.charCodeAt(f.id.length-1)|0)%X_COL.length]);}});});}
 function t2CrowdLine(){const n=t2XList().length+1;let s='';
  if(n>1)s+='<p class=mut style="text-align:center;font-size:12.5px">끝없는 모험은 방장과 처음 온 친구 2명이 해요 🏰</p><p class=mut style="text-align:center;font-size:13px;line-height:1.6">같이 있는 친구 '+(n)+'명 · '+[T2.foe.name].concat(t2XList().map(e=>e.name)).map(esc).join(', ')+'</p>';
  if(T2.host&&n<4)s+=`<p style="text-align:center;font-size:13.5px;margin:4px 0">다른 친구도 이 코드로 들어올 수 있어요 (최대 5명)<br><b class=tcode style="font-size:30px">${esc(T2.code)}</b></p>`;
@@ -3459,7 +3454,7 @@ function t2GiftIn(d,me,viaEnt){const giver=viaEnt||(me.host?me.foe:(d.fr?t2PeerB
 function t2GackIn(d,me,viaEnt){if(me.host&&typeof d.to==='string'&&d.to&&d.to!==me.uid){const tg=t2PeerByUid(d.to),c=tg&&t2PeerConn(tg),giver=viaEnt||me.foe;if(c&&c.open&&giver&&giver.uid&&Number.isInteger(d.id)){try{c.send({t:'town-gack',id:d.id,to:d.to,fr:giver.uid});}catch(e){}}return;}t2GiftAck(d,me);}
 // ===== 4단계: 다른 친구들의 마당 포켓몬도 울타리 안에서 돌아다녀요 (친구마다 최대 2마리) =====
 function t2XYard(e){const ids=(e.pets||[]).filter(i=>Number.isInteger(i)),k=ids.join();if(e._yk===k)return;e._yk=k;
- e.ypets=ids.slice(0,1).map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});}
+ e.ypets=ids.slice(0,2).map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});}
 function t2XYardAll(){let a=[];t2XList().forEach(e=>{if(e.ypets)a=a.concat(e.ypets);});return a;}
 function t2XYardUpdate(dt){const x0=FY.x*T,x1=(FY.x+FY.w-1)*T,y0=FY.y*T,y1=(FY.y+FY.h-1)*T;
  t2XList().forEach(e=>{(e.ypets||[]).forEach(q=>{if(q.wait>0){q.wait-=dt;q.mv=false;return;}const dx=q.tx-q.x,dy=q.ty-q.y,d=Math.hypot(dx,dy);
@@ -3584,17 +3579,17 @@ function townDraw(ts){
  // 개체: 화면 밖은 그리지 않아요 · 위쪽 줄 먼저 → 움직이는 것(트레이너·포켓몬)을 y순서로 → 아래쪽 줄
  const objs=home?townHomeObjs():t.objs,vis=o=>{const im=o.img;if(!im)return false;return o.x+im.width>=cx&&o.x<=cx+vw&&o.y+im.height>=cy&&o.y<=cy+vh;};
  const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(p.t>=.5?1:0):0,flip=walk&&vert&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,Y=Math.round(p.py*kk)/kk-cy;
-  g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();
+  g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);
   if(im)townHeroPaint(g,im,X,Y,p.dir===3);}}];
  if(!home&&t.pets)t.pets.concat(t.vis||[],t2FoePets()).forEach(q=>{dyn.push({base:q.y+T,draw:()=>{if(q.npc){const _ni=q.npc-1,_wk=TOWN_NPC_WALK[_ni];let _nim,_bob=0;if(_wk&&q.mv){const _st=(((ts/180)|0)+((q.ph*7)|0))%2,_dl={down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]];_nim=townNpcWalkSpr(_ni,_dl,_st);if(!_nim||!(_nim.complete&&_nim.naturalWidth))_nim=townNpcSpr(_ni);}else if(_wk&&q.dir!=null){_nim=townNpcSpr(_ni,{down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]]);}else{_nim=townNpcSpr(_ni);_bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0;}if(!_nim)return;const _nh=townNpcH(_ni),_nw=Math.max(1,Math.round(_nh*(_nim._w||16)/(_nim._h||64))),X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy+19-_nh-_bob;g.imageSmoothingEnabled=true;g.drawImage(_nim,X+8-(_nw>>1),Y,_nw,_nh);g.imageSmoothingEnabled=false;if(townNearTile(Math.floor(q.x/T),Math.floor(q.y/T)))townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
   const bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))*2):0,X=Math.round(q.x)-cx-2,Y=Math.round(q.y)-cy-7-bob;
-  const sx=X+10,sy=Y+bob+19.5,mw=im.naturalWidth||20,mh=im.naturalHeight||20,sc=Math.min(24/mw,24/mh),dw=Math.max(10,Math.round(mw*sc)),dh=Math.max(10,Math.round(mh*sc));g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(sx,sy,6.5,2.4,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.26)';g.beginPath();g.ellipse(sx,sy,4.2,1.5,0,0,Math.PI*2);g.fill();g.imageSmoothingEnabled=true;g.drawImage(im,sx-(dw>>1),sy-dh+2-bob,dw,dh);g.imageSmoothingEnabled=false;}});});
+  g.fillStyle='rgba(20,20,40,.25)';g.fillRect(X+4,Y+bob+19,12,2);g.imageSmoothingEnabled=true;g.drawImage(im,X,Y,20,20);g.imageSmoothingEnabled=false;}});});
  if(home)townHomePetsDraw(dyn,g,cx,cy,ts,low);
  if(!home)townSparkDraw(dyn,g,cx,cy,ts,low);
  if(!home&&ZID==='main')SLOTS.forEach((c,si)=>{const v=townMeta().plaza.slots[si];dyn.push({base:(c[1]+1)*T-1,draw:()=>{let X=c[0]*T-cx,Y=c[1]*T-cy-TOWN_PED_UP;const _po=(SK&&SK.snow)?[6,0]:[4.6,0];X+=_po[0];Y+=_po[1];/*X만 유지(좌우 대칭은 2차 수정 상태 그대로). Y는 0으로 복원: 551c2e90 사진 높이가 기준 — 2차 수정의 Y 오프셋(평소+11.3/눈+5.8)이 받침대를 너무 아래로 내렸음. 충돌 타일은 SLOTS 그대로*/if(X<-20||Y<-20||X>vw+20||Y>vh+20)return;{const ps=townPedestalSpr();g.drawImage(townHiRes(ps),X+ps.ox,Y+ps.oy,ps.lw,ps.lh);}
   if(v)townDrawStatue(g,v,X,Y-2,low);else{g.fillStyle='#8f94a6';g.fillRect(X+7,Y+1,2,4);g.fillRect(X+6,Y+2,4,2);}}});});
  if(t2FoeVisible()){const f=T2.foe;dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],mvg=f.mv,walk=mvg&&(((ts/140)|0)%2)?1:0,flip=walk&&f.d<2&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
-  g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();
+  g.fillStyle='rgba(20,20,40,.28)';g.fillRect(X+3,Y+13,10,2);g.fillRect(X+4,Y+12,8,1);
   if(im)townHeroPaint(g,im,X,Y,f.d===3);
   townPlate(g,f.name,X+8,Y-3,'#7ad7ff');}});}
  t2XDraw(dyn,g,cx,cy,ts);
