@@ -1014,10 +1014,48 @@ function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
 function townExitHome(){if(!TW||TW.busy)return;const hb=ZB.main.find(b=>b.id==='home'),hd=bDoor(hb);townFadeTo(()=>{if(ZID!=='main')townZoneSwitch('main',hd.x,hd.y+1,0);else townSetScene('town',hd.x,hd.y+1,0);});}
 function homeSpawn(){for(const c of [[2,2],[2,3],[3,3],[3,2],[4,4]])if(!homeSolid(c[0],c[1]))return c;return [4,5];}
 // 가구 놓기 / 치우기 (간단한 UI: 놓을 가구를 고르면 '바라보는 앞 칸'에 놓여요)
-function townFurnMenu(){if(!TW||TW.scene!=='home'||TW.D.on)return;const fur=townMeta().home.fur;TW.held.length=0;
+function townFurnCleanName(n){return String(n||'').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u,'').trim()||String(n||'');}
+function townFurnPreview(k){
+ if(!TW||TW.scene!=='home')return;
+ const d=FURN[k],asset=TOWN_FURN[k];if(!d||!asset)return;
+ const tm=townMeta(),owned=furnOwned(k),bal=tm.coin.bal|0,nm=townFurnCleanName(d.n),fl=!!TW.flipNext;
+ const acts={
+  _close:()=>closeM(),
+  x:()=>closeM(),
+  back:()=>{closeM();townFurnMenu();},
+  flip:()=>{TW.flipNext=TW.flipNext?0:1;townFurnPreview(k);},
+  place:()=>{closeM();townFurnPlace(k);},
+  buy:()=>{
+   if(furnOwned(k)||!d.price)return;
+   if((tm.coin.bal|0)<d.price){try{toast('코인이 부족해요! 🪙'+d.price+' 필요');sfx('wrong');}catch(e){}return;}
+   tm.coin.bal-=d.price;tm.shop.own[k]=1;
+   try{autoSave();sfx('ok');toast('🛍️ '+jo(nm,'을를')+' 샀어요!');}catch(e){}
+   try{townCoinUi();}catch(e){}
+   townFurnPreview(k);
+  }
+ };
+ const imgHtml=`<div style="margin:8px auto;width:168px;height:152px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.06);border:2px solid rgba(0,0,0,.1);border-radius:14px;padding:10px"><img src="${asset.u}" alt="${esc(nm)}" style="max-width:100%;max-height:100%;object-fit:contain;image-rendering:pixelated;transform:${fl?'scaleX(-1)':'none'};transition:transform .12s"></div>`;
+ let actionBtn='';
+ if(owned){
+  actionBtn=`<button class="btn gold" data-a=place>🪑 앞 칸에 놓기</button>`;
+ }else if(d.price){
+  const can=bal>=d.price;
+  actionBtn=`<button class="btn ${can?'gold':'ghost'}" data-a=buy ${can?'':'disabled style="opacity:.55"'}>🪙 ${d.price}에 바로 사기${can?'':' (코인 부족)'}</button>`;
+ }else{
+  actionBtn=`<button class="btn ghost" disabled style="opacity:.6">🔒 도감 ${d.need}마리 필요</button>`;
+ }
+ const dirBtn=(d.flat||d.hang)?'':`<button class="btn" data-a=flip>↔ 방향 전환 (${fl?'반대쪽':'기본'})</button>`;
+ M(`<h2>🪑 ${esc(nm)}</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0">내 코인: <b>🪙 ${bal}</b> · ${owned?'보유 중인 가구예요':(d.price?'바로 사서 방에 놓을 수 있어요':'도감을 채우면 열려요')}</p>${imgHtml}<div class="mbtns" style="flex-wrap:wrap;gap:6px">${dirBtn}${actionBtn}<button class="btn ghost" data-a=back>← 목록</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
+}
+function townFurnMenu(){if(!TW||TW.scene!=='home'||TW.D.on)return;const fur=townMeta().home.fur,tm=townMeta();TW.held.length=0;
  const acts={_close:()=>closeM(),x:()=>closeM(),flip:()=>{TW.flipNext=TW.flipNext?0:1;townFurnMenu();}};
- const btns=Object.keys(FURN).filter(k=>!FURN[k].fixed).sort((a,b)=>(furnOwned(b)?1:0)-(furnOwned(a)?1:0)).map(k=>{if(!furnOwned(k))return `<button class="btn ghost" disabled style="opacity:.5;font-size:13px">🔒 ${FURN[k].n}<br><small>${furnLockTxt(k)}</small></button>`;acts['f_'+k]=()=>{closeM();townFurnPlace(k);};return `<button class="btn ghost" data-a="f_${k}">${FURN[k].ic} ${FURN[k].n}</button>`;}).join('');
- M(`<h2>🪑 가구 놓기</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">바라보는 <b>앞 칸</b>에 놓아요 (${fur.length-1}/${FMAX-1}개)<br>놓은 가구를 바라보고 A를 누르면 방향을 바꾸거나 치울 수 있어요<br>↔ 뒤집기를 켜면 좌우가 바뀐 채로 놓여요 · 🔒 가구는 도감을 채우거나 상점에서 사면 열려요</p><div class=townMenuGrid>${btns}</div><div class="mbtns"><button class="btn" data-a=flip>↔ 뒤집기: ${TW.flipNext?'켜짐':'꺼짐'}</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ const btns=Object.keys(FURN).filter(k=>!FURN[k].fixed&&TOWN_FURN[k]).sort((a,b)=>(furnOwned(b)?1:0)-(furnOwned(a)?1:0)).map(k=>{
+  const d=FURN[k],owned=furnOwned(k),nm=townFurnCleanName(d.n);
+  acts['f_'+k]=()=>{closeM();townFurnPreview(k);};
+  const sub=owned?'보유 중 · 눌러서 보기':(d.price?`🪙 ${d.price} · 바로 사기`:`🔒 도감 ${d.need}마리`);
+  return `<button class="btn ghost" data-a="f_${k}" style="display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;${owned?'':'opacity:.9'}"><img src="${TOWN_FURN[k].u}" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex-shrink:0"><span style="flex:1;min-width:0;line-height:1.25"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</b><small class=mut style="font-size:11.5px">${sub}</small></span></button>`;
+ }).join('');
+ M(`<h2>🪑 가구 놓기</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">내 코인: <b>🪙 ${tm.coin.bal|0}</b> · 바라보는 <b>앞 칸</b>에 놓아요 (${fur.length-1}/${FMAX-1}개)<br>가구를 누르면 큰 그림으로 보고 방향 전환·바로 구매를 할 수 있어요</p><div class=townMenuGrid style="max-height:48vh;overflow-y:auto">${btns}</div><div class="mbtns"><button class="btn" data-a=flip>↔ 뒤집기: ${TW.flipNext?'켜짐':'꺼짐'}</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
 const jo=(n,t)=>{try{return josa(n,t);}catch(e){return n+(t==='을를'?'을(를)':'');}};
 function townFurnPlace(k){if(!TW||TW.scene!=='home')return;if(!furnOwned(k))return;const p=TW.p,fx=p.x+DX[p.dir],fy=p.y+DY[p.dir],fur=townMeta().home.fur;
  const bad=m=>{try{toast(m);sfx('wrong');}catch(e){}};
@@ -1258,12 +1296,71 @@ function townHallAction(){if(!TW||TW.busy)return;if(TW.D.on){townAdvance();retur
  {const d=HDECO.find(d=>fx>=d.x&&fx<d.x+d.tw&&fy<=d.y&&fy>=d.y-d.up);if(d){if(d.k){townSnd('chime');townHallGo(d.k,null);return;}townSay([d.say]);return;}}
  if(HSTA.some(o=>(o.y===fy||o.y-1===fy)&&(o.x===fx||o.x+1===fx))){townSay(['가운데 오락기예요! 아래 두 자리에 나란히 앉아서 대결해요. 🎮']);return;}
  if(fx===6&&fy===3){townSay(['벽 쪽 오락기는 혼자 하고, 가운데 오락기는 친구와 마주 앉아 대결해요!']);}}
+function townArcPickQ(){
+ const m=S.meta;
+ try{
+  let L=typeof wbDueList==='function'?wbDueList(m):[];
+  if(!L.length&&typeof wbList==='function')L=wbList(m).filter(e=>!e.d).sort((a,b)=>(b.n||1)-(a.n||1));
+  if(!L.length&&typeof wbList==='function')L=wbList(m);
+  if(L.length&&typeof wbMakeQ==='function'){
+   const e=L[Math.floor(Math.random()*Math.min(L.length,8))];
+   const q=wbMakeQ(e,true);
+   if(q)return{q,e,fromWb:true};
+  }
+ }catch(x){}
+ try{
+  if(typeof pickQ==='function'){
+   const q=pickQ({});
+   if(q)return{q,e:null,fromWb:false};
+  }
+ }catch(x){}
+ return null;
+}
+async function townArcGate(onPass){
+ if(!TW||TW._arcGateOn)return;
+ const picked=townArcPickQ();
+ if(!picked||typeof askQ!=='function'){onPass();return;}
+ TW._arcGateOn=true;TW._arcPause=true;TW.held.length=0;
+ let cancelled=false;
+ const done=()=>{TW._arcGateOn=false;TW._arcPause=false;};
+ const askOne=async(cur)=>{
+  if(!TW||cancelled)return;
+  const sub=cur.fromWb
+   ?`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">오답 노트의 <b>${esc(typeof wbNm==='function'?wbNm(cur.e):'복습')}</b> 문제를 1개 맞히면 게임을 시작해요!</p>`
+   :`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">문제를 1개 맞히면 게임을 시작해요!</p>`;
+  M(`<h2>📝 ${cur.fromWb?'오답 1문제 풀고 게임하기':'1문제 풀고 게임하기'}</h2>${sub}<div id=arcGateMsg style="text-align:center;font-size:13px;color:#e05666;min-height:18px;margin-bottom:4px"></div><div id=arcGateQ></div><div class="mbtns" style="margin-top:8px"><button class="btn ghost" data-a=x>그만두기</button></div>`,{
+   _close:()=>{cancelled=true;done();closeM();},
+   x:()=>{cancelled=true;done();closeM();}
+  });
+  const host=document.getElementById('arcGateQ');
+  if(!host){done();closeM();onPass();return;}
+  const r=await askQ(host,cur.q,{noRetry:true,fast:true});
+  if(cancelled||!TW)return;
+  if(cur.fromWb&&typeof recordAnswer==='function'){
+   try{recordAnswer(cur.q,!!r.ok,r.ms,{retry:true,wb:true,choice:r.choice,guess:r.guess});}catch(x){}
+  }
+  if(r.ok){
+   done();closeM();
+   try{toast('🎉 정답! 게임이 시작돼요!');}catch(x){}
+   onPass();
+   return;
+  }
+  const msg=document.getElementById('arcGateMsg');
+  if(msg)msg.textContent='아쉬워요! 한 문제만 더 풀어 볼까요?';
+  setTimeout(()=>{
+   if(cancelled||!TW)return;
+   const nxt=townArcPickQ()||cur;
+   askOne(nxt);
+  },650);
+ };
+ askOne(picked);
+}
 function townHallGo(kind,vs){TW.hb={x:TW.p.x,y:TW.p.y,dir:TW.p.dir};townFadeTo(()=>{const b=TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
 function townHallBack(){const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-1,dir:1};townSetScene('hall',b.x,b.y,b.dir);TW.game=null;TW.gm=null;TW.vs=null;}
 function townHallMenu(seat){const opp=townHallOpp(seat);TW.held.length=0;const A=townMeta().arcade;if(!TW.hmode)TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),md:()=>{closeM();TW.hmode=TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&TW.hmode==='vs';
- const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs)townVsAsk(opp,k);else townHallGo(k,null);};const best=k==='jump'?A.best:A.g[k];
+ const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();townArcGate(()=>{if(vs)townVsAsk(opp,k);else townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
   return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${GMI[k].ic}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
  M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 맞은편에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">맞은편 자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 연습!</p>'}<div class="townMenuGrid tsGrid">${b}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
@@ -1342,7 +1439,8 @@ function townGmAction(){const g=TW.gm;if(!g||TW.busy)return;
  if(g.st==='ready'){townGmStartRun(g);return;}
  if(g.st==='run'&&g.kind==='jump'){townJumpPress(g);return;}
  if(g.st==='run'&&g.kind==='claw'){townClawPress(g);return;}
- if(g.st==='over'&&g.t-g.overAt>900){if(g.vs)townGameExit(true);else{townGmBegin(g.kind,null);}return;}}
+ if(g.st==='run'&&g.kind==='race'){townRaceBoost(g);return;}
+ if(g.st==='over'&&g.t-g.overAt>900){if(g.vs)townGameExit(true);else{townArcGate(()=>{townGmBegin(g.kind,null);});}return;}}
 function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;const A=townMeta().arcade,b=g.kind==='jump'?(A.best|0):(A.g[g.kind]|0);if(g.score>b){if(g.kind==='jump')A.best=Math.min(99999,g.score);else A.g[g.kind]=Math.min(9999,g.score);g.newBest=true;}try{autoSave();}catch(e){}
  if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);}
 function townGmUpdate(dt){const g=TW.gm;if(!g)return;g.t+=dt;townVsPush(g.score,g.st==='timeup'?'run':g.st);if(g.vs){townVsGhostSend(g);townVsGhostStep(dt);}gmFxUpdate(g,dt);
@@ -1537,13 +1635,13 @@ function gmNewDraw(g,G,tx,vw,vh,yo,ts){
  if(G.kind==='claw')townClawDraw(g,G,tx,vw,vh,yo,ts);
  if(G.kind==='beat')townBeatDraw(g,G,tx,vw,vh,yo,ts);}
 function gmNewPointer(g,x,y,kind){
- if(g.kind==='race'&&kind===0){townRaceMove(g,x<TW.vw/2?-1:1);return true;}
+ if(g.kind==='race'&&kind===0){if((g.nitro||0)>=3&&g.boost<=0&&x>=TW.vw-62&&y>=TW.vh-44&&y<=TW.vh-18){townRaceBoost(g);return true;}townRaceMove(g,x<TW.vw/2?-1:1);return true;}
  if(g.kind==='claw'&&kind===0){townClawPress(g);return true;}
  if(g.kind==='beat'&&kind===0){const L=townBeatLayout();const i=Math.floor((x-L.x0)/L.lw);if(i>=0&&i<4)townBeatHit(g,i);return true;}
  return false;}
 function gmNewKey(e,k,g){
  const stop=()=>{e.preventDefault();e.stopImmediatePropagation();};
- if(g.kind==='race'){const m={ArrowLeft:-1,a:-1,A:-1,ArrowRight:1,d:1,D:1}[k];if(m!==undefined){stop();if(!e.repeat&&g.st==='run')townRaceMove(g,m);return true;}}
+ if(g.kind==='race'){if(k===' '){stop();if(!e.repeat&&g.st==='run')townRaceBoost(g);return true;}const m={ArrowLeft:-1,a:-1,A:-1,ArrowRight:1,d:1,D:1}[k];if(m!==undefined){stop();if(!e.repeat&&g.st==='run')townRaceMove(g,m);return true;}}
  if(g.kind==='claw'&&(k===' '||k==='Enter'||k==='ArrowDown'||k==='s'||k==='S'||k==='x'||k==='X')&&g.st==='run'){stop();if(!e.repeat)townClawPress(g);return true;}
  if(g.kind==='beat'){const m={ArrowLeft:0,a:0,A:0,'1':0,ArrowDown:1,s:1,S:1,'2':1,ArrowUp:2,w:2,W:2,'3':2,ArrowRight:3,d:3,D:3,'4':3}[k];if(m!==undefined){stop();if(!e.repeat&&g.st==='run')townBeatHit(g,m);return true;}}
  return false;}
@@ -1554,6 +1652,7 @@ function gmNewKey(e,k,g){
 const RC={rw:150};
 function townRaceGeo(){const vw=TW.vw,vh=TW.vh,rw=Math.min(vw-26,150),lw=rw/3,rx=Math.round((vw-rw)/2);return{vw,vh,rw,lw,rx,py:vh-62};}
 function townRaceInit(g){g.lane=1;g.lx=1;g.dist=0;g.speed=95;g.boost=0;g.inv=0;g.slow=0;g.obs=[];g.items=[];g.nextD=170;g.bonus=0;g.coins=0;g.spin=0;g.ch=0;g.crash=0;g.pads=0;g.nextCp=600;g.cps=0;g.puff=0;g.near=0;g.nitro=0;g.shield=0;g.hp=2;g.maxHp=2;}
+function townRaceBoost(g){if(!g||g.st!=='run'||(g.nitro||0)<3||g.boost>0)return false;g.nitro=0;g.boost=2400;g.inv=Math.max(g.inv,2400);g.flash=200;g.fc='#ffd23f';gmPop(g,TW.vw/2,Math.round(TW.vh*.32),'⚡ 니트로 부스트!','#ffd23f',12);gmTone(320,.2,'sawtooth',.06,0,960);const G=townRaceGeo();gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py,['#ffd23f','#ff9a3c','#fff'],16,95);return true;}
 function townRaceMove(g,d){if(g.st!=='run'||g.spin>0)return;const n=Math.max(0,Math.min(2,g.lane+d));if(n!==g.lane){g.lane=n;gmTone(300+n*60,.05,'square',.04,0,520);}}
 function townRaceSpawn(g){const r=g.rng,at=g.nextD;let free=[0,1,2];const k=r();
  const nobs=g.dist<450?1:(r()<.28?2:1);
@@ -1591,7 +1690,9 @@ function townRaceUpdate(g,dt){const s=dt/1000,G=townRaceGeo();
    gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py-6,o.k==='oil'?['#222','#7a6a3a']:['#ff7a8a','#ffd23f','#fff'],12,85);gmTone(150,.3,'sawtooth',.07,0,70);
    if(o.k!=='oil'&&g.hp<=0){townGmOver(g);return;}
    break;}}}
- for(const o of g.obs){if(!o.nm&&o.d<g.dist-8){o.nm=1;if(!o.hit&&o.k!=='oil'&&Math.abs(o.lane-px)<1.35&&Math.abs(o.lane-px)>=.62){g.bonus+=1;g.near++;gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-8,'스쳤다! +1','#ff9aa8',8);gmTone(1000,.05,'triangle',.04);}}}
+ for(const o of g.obs){if(!o.nm&&o.d<g.dist-8){o.nm=1;if(!o.hit&&o.k!=='oil'&&Math.abs(o.lane-px)<1.35&&Math.abs(o.lane-px)>=.62){g.bonus+=1;g.near++;const pn=g.nitro||0;g.nitro=Math.min(3,pn+1);
+  if(pn<3&&g.nitro>=3){gmPop(g,TW.vw/2,Math.round(TW.vh*.36),'⚡ 니트로 완충! [스페이스]','#ffd23f',10);gmTone(880,.08,'triangle',.06);gmTone(1180,.1,'triangle',.06,.08);}
+  else{gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-8,'스쳤다! +1','#ff9aa8',8);gmTone(1000,.05,'triangle',.04);}}}}
  g.puff-=dt;if(g.puff<=0){g.puff=g.boost>0?40:110;gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py+14,g.boost>0?['#ffd23f','#ff7a3c']:'#cfd4e8',1,g.boost>0?45:18);}}
 function townRaceCar(g,x,y,col,dark,pet,pid,flip,spr){ // 위에서 본 자동차 (앞이 위쪽)
  const key=spr||(pet?(col==='#ffd23f'?'r_me_b':'r_me_n'):(col==='#3f93e0'?'r_en_b':(col==='#7bd36a'?'r_en_g':'r_en_o')));
@@ -1638,13 +1739,15 @@ function townRaceDraw(g,G,tx,vw,vh,yo,ts){const Q=townRaceGeo(),{rx,rw,lw,py}=Q,
  if((G.speed>115||G.boost>0)&&!low){g.fillStyle='rgba(255,255,255,'+(G.boost>0?.45:.22)+')';for(let i=0;i<(G.boost>0?6:3);i++){const xx=rx+4+((i*37)%(rw-8)),yy=((ts*(G.boost>0?2.2:1.4)+i*53)%vh);g.fillRect(Math.round(xx),Math.round(yy),1,G.boost>0?18:12);}}
  // 내 차
  {const blink=G.inv>0&&G.boost<=0&&((ts/90)|0)%2,sp=G.spin>0?G.spin/280*6.283:0,tilt=(G.lane-G.lx)*.38;
+  if(G.boost>0){g.save();g.globalCompositeOperation='lighter';const pulse=.55+.25*Math.sin(ts/55);const gr=g.createRadialGradient(cxp,py,2,cxp,py,26);gr.addColorStop(0,'rgba(255,255,210,'+(pulse*.95).toFixed(2)+')');gr.addColorStop(.45,'rgba(255,210,63,'+(pulse*.65).toFixed(2)+')');gr.addColorStop(1,'rgba(255,154,60,0)');g.fillStyle=gr;g.beginPath();g.arc(cxp,py,26,0,6.283);g.fill();g.strokeStyle='rgba(255,245,160,'+(pulse*.75).toFixed(2)+')';g.lineWidth=1.8;g.beginPath();g.ellipse(cxp,py,14,19,0,0,6.283);g.stroke();g.restore();}
   if(G.boost>0&&!low){const f=((ts/60)|0)%3;if(!gmDraw(g,'r_flame'+(f+1),cxp,py+18,8,12,{center:true})){g.fillStyle='#ff7a3c';g.fillRect(cxp-4,py+13,3,8+f*2);g.fillRect(cxp+1,py+13,3,8+f*2);g.fillStyle='#ffd23f';g.fillRect(cxp-3,py+13,1,6);g.fillRect(cxp+2,py+13,1,6);}}
   if(!blink){g.save();g.translate(cxp,py);g.rotate(sp+tilt);townRaceCar(g,0,0,G.boost>0?'#ffd23f':'#ff4d6d',G.boost>0?'#c9a01c':'#b02a4a',true,G.pid);g.restore();}}
  // 아래 계기판
- gmBox(g,4,vh-17,vw-8,14,'rgba(14,10,36,.85)','#4c408a',true);tx(Math.floor(G.dist/10)+'m',10,vh-10,8,'#fff','left');tx(G.boost>0?'🚀 부스트 중!':'◀ 차선 이동 ▶',vw/2,vh-10,7,G.boost>0?'#ffd23f':'#9aa0c8');tx(Math.round(G.speed*1.2)+' km/h',vw-10,vh-10,8,G.boost>0?'#ffd23f':'#bfe3ff','right');
+ gmBox(g,4,vh-17,vw-8,14,'rgba(14,10,36,.85)','#4c408a',true);tx(Math.floor(G.dist/10)+'m',10,vh-10,8,'#fff','left');for(let ni=0;ni<3;ni++){g.fillStyle=G.boost>0?'#ffd23f':(ni<(G.nitro||0)?'#ffd23f':'#2a2252');g.fillRect(vw/2-15+ni*11,vh-12,8,4);}tx(Math.round(G.speed*1.2)+' km/h',vw-10,vh-10,8,G.boost>0?'#ffd23f':'#bfe3ff','right');
  if(G.st==='ready'&&((ts/400)|0)%2)tx('◀ ▶ 화면 왼쪽·오른쪽을 눌러요',vw/2,vh-22,8,'#fff');
  if(G.st==='run'){gmChip(g,6,yo+15,34,13,'#ff7a8a');for(let hi=0;hi<(G.maxHp||2);hi++){gmSpr(g,'heart',15+hi*14,yo+21.5,1.25,false,hi<(G.hp||0)?1:.22);}if(G.shield){gmChip(g,44,yo+15,42,13,'#9bd0ff');if(!gmDraw(g,'j_shield_ic',52,yo+21.5,8,8,{center:true}))tx('🛡',52,yo+22,7,'#fff');tx('방어',82,yo+22,7,'#fff','right');}}
- if(G.boost>0){const w=Math.round(46*G.boost/2000);gmChip(g,vw-52,yo+30-6,46,13,'#ffd23f');g.fillStyle='#ff9a3c';g.fillRect(vw-49,yo+30-2,w,6);if(!gmDraw(g,'rocket',vw-44,yo+30,9,10,{center:true}))tx('🚀',vw-44,yo+30+1,7,'#fff');}}
+ if(G.st==='run'){if((G.nitro||0)>=3&&G.boost<=0){const pl=.75+.25*Math.sin(ts/100);g.save();g.globalAlpha=pl;gmBox(g,vw-58,vh-39,52,18,'#ff9a3c','#ffd23f',true);tx('⚡ 부스트',vw-32,vh-30,7,'#fff');g.restore();}else if(G.boost>0){gmBox(g,vw-58,vh-39,52,18,'rgba(255,154,60,.88)','#fff6b0',true);tx('🚀 돌진!',vw-32,vh-30,7,'#fff');}}
+ if(G.boost>0){const w=Math.round(46*Math.min(1,G.boost/2400));gmChip(g,vw-52,yo+30-6,46,13,'#ffd23f');g.fillStyle='#ff9a3c';g.fillRect(vw-49,yo+30-2,w,6);if(!gmDraw(g,'rocket',vw-44,yo+30,9,10,{center:true}))tx('🚀',vw-44,yo+30+1,7,'#fff');}}
 
 // =====================================================================
 // 🧸 인형뽑기 — 집게를 알맞은 때에 내려서 인형을 뽑아 출구로!
