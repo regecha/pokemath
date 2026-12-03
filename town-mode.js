@@ -1609,7 +1609,7 @@ function gmHud(g,G,tx,vw,vh,yo,ts,best,timed,left){
  if(timed&&(G.st==='run'||G.st==='timeup')){const w=vw-12,x=6,y=yo+15,warn=left<5000&&G.st==='run'&&((ts/180)|0)%2,col=warn?'#ff4d6d':left<10000?'#ff9a3c':'#7ad7ff',fw=Math.round((w-2)*left/GM_LIMIT);
   gmBox(g,x,y,w,8,'rgba(8,4,28,.85)','#46387e',false);g.fillStyle=col;g.fillRect(x+1,y+1,fw,6);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x+1,y+1,fw,2);g.fillStyle='rgba(0,0,0,.28)';for(let i=1;i<10;i++)g.fillRect(x+Math.round(w*i/10),y+1,1,6);
   tx(Math.ceil(left/1000)+'',vw/2,y+4,7,left<6000?'#ffd0d6':'#fff');}
- if(G.st==='run'&&G.combo>=2){const y=yo+(timed?30:18),pp=G.cp>0?1.18:1;gmChip(g,6,y-6,46,13,G.mul>1?'#ff9a3c':'#7a6fb0');gmSpr(g,'flame',14,y,1);tx(G.combo+'연속 ×'+G.mul,20,y+1,Math.round(7*pp),G.mul>1?'#ffd23f':'#dfe6ff','left');}}
+ if(G.st==='run'&&G.combo>=2){const y=yo+(timed?30:(G.kind==='race'?37:21)),pp=G.cp>0?1.18:1,lb=G.combo+'연속 ×'+G.mul,cw2=Math.max(48,22+lb.length*5);gmChip(g,6,y-6,cw2,13,G.mul>1?'#ff9a3c':'#7a6fb0');gmSpr(g,'flame',14,y,1);tx(lb,20,y+1,Math.round(7*pp),G.mul>1?'#ffd23f':'#dfe6ff','left');}}
 // ---- 시작 · 카운트 · 결과 화면 ----
 const GMHELP={calc:['빠르게 맞히면 ⚡ 보너스!','연속으로 맞히면 점수 ×2, ×3'],catch:['볼은 받고 폭탄은 피해요','자석 · 2배 아이템도 잡아요'],whack:['금색 5점 · 큰 포켓몬은 두 번','폭탄을 누르면 점수가 깎여요'],jump:['탭으로 점프 · 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],race:['하트 2개! 2번 부딪히면 끝나요','코인·🚀·💖하트 먹고 콘·차는 피해요'],claw:['빨간 버튼을 눌러 집게를 내려요','가운데에 맞출수록 정확! 보너스'],beat:['화살표가 선에 닿을 때 눌러요','PERFECT를 이어 가면 점수가 쑥쑥!']};
 const GMCOL={calc:'#7ad7ff',catch:'#ffd23f',whack:'#9be58f',jump:'#ff7ad9',race:'#ff7a3c',claw:'#ff9aff',beat:'#7ad7ff'};
@@ -2982,7 +2982,7 @@ function townFirstDone(i){const f=townMeta().first;if(f.done||f.m[i])return;f.m[
 function townFirstCheck(){if(!TW)return;const f=townMeta().first;if(f.done)return;FIRST.forEach((m,i)=>{if(!f.m[i]){let ok=false;try{ok=m.ok();}catch(e){}if(ok)townFirstDone(i);}});}
 function townFirstUi(){try{const e=TW&&TW.w&&TW.w.querySelector('#townMis');if(!e)return;const t=townMeta(),f=t.first,sh=TW.w.querySelector('#townShopB');
  if(sh)sh.classList.toggle('tPulse',!!(f.done&&!f.shop));
- if(f.done||TW.scene==='arcade'){e.style.display='none';return;}
+ if(f.done||TW.scene!=='town'){e.style.display='none';return;}
  const n=f.m.filter(x=>x).length,i=f.m.findIndex(x=>!x);e.style.display='';
  e.innerHTML='<b>🎯 첫 임무 '+n+'/3</b><span>'+FIRST[i].t+' <em>🪙'+FIRST[i].rw+'</em></span><i>'+f.m.map(x=>'<u class='+(x?'on':'')+'></u>').join('')+'</i>';}catch(e){}}
 Object.assign(window.townCoinApi,{first:townFirstCheck,firstUi:townFirstUi});
