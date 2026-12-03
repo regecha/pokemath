@@ -892,8 +892,8 @@ function townApplySkin(key){
  SK.pal=Object.assign({},SK.pal,{bg:SK.R.grass.d2});
  GROUND=townPaintGround();
  return SK;}
-function townHeroImg(dir,walk,flip){let sid='';try{sid=(window.pskId&&window.pskId())||'';}catch(e){}
- const k=dir+walk+flip+sid;let im=HIMG[k];if(!im){im=new Image();try{im.src=gpHeroSpr(dir==='right'?'left':dir,walk,flip);}catch(e){}HIMG[k]=im;}
+function townHeroImg(dir,walk,flip){let sid='',pg='m';try{sid=(window.pskId&&window.pskId())||'';pg=(S.meta&&S.meta.pg)||'m';}catch(e){}
+ const k=dir+walk+flip+pg+sid;let im=HIMG[k];if(!im){im=new Image();try{im.src=gpHeroSpr(dir==='right'?'left':dir,walk,flip);}catch(e){}HIMG[k]=im;}
  if(!(im.complete&&im.naturalWidth))return townHeroImg.last||null;
  if(im.naturalWidth>64){if(!im._b){ // 큰 스킨 그림은 두 번에 나눠 줄여서 또렷하게 만들어 둬요
    const m=document.createElement('canvas');m.width=m.height=136;const mg=m.getContext('2d');mg.imageSmoothingQuality='high';mg.drawImage(im,0,0,136,136);
@@ -2204,7 +2204,7 @@ function townHeroImgPg(dir,walk,flip,pg,sid){sid=townSkinId(sid);const k=dir+wal
   const old=m.pg,oldS=m.psk,had=!!(m.pskOwn&&Object.prototype.hasOwnProperty.call(m.pskOwn,sid)),oldOwn=had?m.pskOwn[sid]:0;
   try{m.pg=pg==='f'?'f':'m';if(sid){m.psk=sid;if(m.pskOwn)m.pskOwn[sid]=1;}else m.psk='base';src=gpHeroSpr(dir==='right'?'left':dir,walk,flip);}catch(e){}
   finally{m.pg=old;if(oldS===undefined)delete m.psk;else m.psk=oldS;if(sid&&m.pskOwn){if(had)m.pskOwn[sid]=oldOwn;else delete m.pskOwn[sid];}}
-  im._skin=!!(sid&&src.length>1500);if(src)im.src=src;HIMG[k]=im;}
+  im._skin=src.length>1500;if(src)im.src=src;HIMG[k]=im;}
  if(!(im.complete&&im.naturalWidth))return null;
  return im._skin?townSkinBig(im):im;}
 function t2SlotPeer(slot){return t2On()?(t2Peers()[slot]||null):null;}
