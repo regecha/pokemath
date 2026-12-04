@@ -3290,10 +3290,24 @@ function townBind(){
  // 위쪽 버튼
  w.querySelector('#townDex').onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townBuildMenu('center');};
  w.querySelector('#townBag').onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townBagMenu();};
+ function townModeMenu(){
+  const cur=S.meta.questionMode||'math';
+  const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','📘','영어 모드','단어·문법·해석·독해 · 난이도'],['mix','🔀','영수 모드','수학 + 영어 섞어서 · 난이도'],['korean','📖','국어 모드','맞춤법·낱말·속담·수준 선택']];
+  const btns=items.map(v=>`<button class="btn ${cur===v[0]?'green':'ghost'}" data-a="m_${v[0]}" style="text-align:left;justify-content:flex-start;white-space:normal;padding:12px 14px"><span style="font-size:26px;margin-right:10px">${v[1]}</span><span><b style="font-size:17px">${v[2]}</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[3]}</small></span></button>`).join('');
+  M(`<h2>📚 학습 모드 선택</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">과목을 고르면 단원·영역·수준도 함께 바꿀 수 있어요.</p><div style="display:grid;gap:8px">${btns}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{
+   m_math:()=>{closeM();if(typeof chooseMathMode==='function')chooseMathMode(true);else{S.meta.questionMode='math';try{autoSave();}catch(e){}}},
+   m_english:()=>{closeM();if(typeof chooseEnglishMode==='function')chooseEnglishMode(true,'english');else{S.meta.questionMode='english';try{autoSave();}catch(e){}}},
+   m_mix:()=>{closeM();if(typeof chooseEnglishMode==='function')chooseEnglishMode(true,'mix');else{S.meta.questionMode='mix';try{autoSave();}catch(e){}}},
+   m_korean:()=>{closeM();S.meta.questionMode='korean';try{autoSave();}catch(e){}if(typeof chooseKoreanMode==='function')chooseKoreanMode(true);},
+   x:()=>closeM(),_close:()=>closeM()
+  });
+ }
  w.querySelector('#townSkill').onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');TW.held.length=0;
-  M('<h2>👤 내정보</h2><p style="text-align:center;font-size:14px">원하는 메뉴를 골라요!</p><div class="mbtns" style="flex-direction:column;gap:8px"><button class="btn gold" data-a=skin>✨ 스킨 변경</button><button class="btn blue" data-a=skill>🛡️ 트레이너 스킬</button><button class="btn ghost" data-a=x>닫기</button></div>',{
+  const _qm=S.meta.questionMode||'math',_qmN={math:'수학',english:'영어',mix:'영수',korean:'국어'}[_qm]||'수학';
+  M(`<h2>👤 내정보</h2><p style="text-align:center;font-size:14px">원하는 메뉴를 골라요!</p><div class="mbtns" style="flex-direction:column;gap:8px"><button class="btn gold" data-a=skin>✨ 스킨 변경</button><button class="btn blue" data-a=skill>🛡️ 트레이너 스킬</button><button class="btn green" data-a=mode>📚 모드 선택 <small style="font-weight:400;opacity:.9">(${_qmN})</small></button><button class="btn ghost" data-a=x>닫기</button></div>`,{
    skin:()=>{closeM();if(typeof window.pskOpen==='function')window.pskOpen();else toast('스킨 기능을 불러오지 못했어요');},
    skill:()=>{closeM();townLeave(()=>{if(typeof renderTrainerSkills==='function')renderTrainerSkills();});},
+   mode:()=>{closeM();townModeMenu();},
    x:()=>closeM(),_close:()=>closeM()
   });};
  w.querySelector('#townFurn').onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townFurnMenu();};
@@ -4450,9 +4464,16 @@ function townDraw(ts){
  townPetDomSweep(false);
  if(t.fgCv){const fg=t.fgCv.getContext('2d');fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,t.fgCv.width,t.fgCv.height);
   const boxes=(home?[]:(t.pets||[]).concat(t.vis||[],t2FoePets())).map(q=>q._box).filter(Boolean);
-  if(boxes.length){fg.setTransform(t.k||1,0,0,t.k||1,0,0);fg.imageSmoothingEnabled=false;
+  if(boxes.length){fg.setTransform(t.k||1,0,0,t.k||1,0,0);fg.imageSmoothingEnabled=false;let fgHit=0;
    fgList.forEach(o=>{const im=o.img,ow=im.lw||im.width,oh=im.lh||im.height,ox=o.x-cx,oy=o.y-cy;
-    const hit=boxes.filter(b=>o.base>b[4]&&ox<b[0]+b[2]&&ox+ow>b[0]&&oy<b[1]+b[3]&&oy+oh>b[1]);if(hit.length){fg.save();fg.beginPath();hit.forEach(b=>fg.rect(b[0],b[1],b[2],b[3]));fg.clip();townObjDraw(fg,o,cx,cy);fg.restore();}});}}
+    const hit=boxes.filter(b=>o.base>b[4]&&ox<b[0]+b[2]&&ox+ow>b[0]&&oy<b[1]+b[3]&&oy+oh>b[1]);if(hit.length){fgHit++;fg.save();fg.beginPath();hit.forEach(b=>fg.rect(b[0],b[1],b[2],b[3]));fg.clip();townObjDraw(fg,o,cx,cy);fg.restore();}});
+   if(fgHit){const L=townTod();if(L.g>0.02){
+    if(!t._fgTmp)t._fgTmp=document.createElement('canvas');
+    if(t._fgTmp.width!==t.fgCv.width||t._fgTmp.height!==t.fgCv.height){t._fgTmp.width=t.fgCv.width;t._fgTmp.height=t.fgCv.height;}
+    const tg=t._fgTmp.getContext('2d');tg.setTransform(1,0,0,1,0,0);tg.clearRect(0,0,t._fgTmp.width,t._fgTmp.height);tg.drawImage(t.fgCv,0,0);
+    fg.save();fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='multiply';fg.fillStyle=L.c;fg.fillRect(0,0,t.fgCv.width,t.fgCv.height);
+    fg.globalCompositeOperation='destination-in';fg.drawImage(t._fgTmp,0,0);fg.restore();
+   }}}}
  if(home){if(t.bub)t.bub=null;townHomeLight(g,vw,vh,ts);if(t.scene==='home'&&t.moveMode){g.save();g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=.6;
    for(let yy=2;yy<HH-1;yy++)for(let xx=0;xx<HW;xx++)g.strokeRect(xx*T-cx+.5,yy*T-cy+.5,T-1,T-1);
    const fur=townMeta().home.fur,sf=(t.selFurn>=0&&fur[t.selFurn])||null;
