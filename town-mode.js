@@ -4427,10 +4427,10 @@ function townDraw(ts){
    if(townNearTile(c[0],c[1],2)){const lbl=(si===0?'🥈 2위 ':si===1?'🥉 3위 ':((si+2)+'위 '))+rnk.name,pc=si===0?'#dbe8ff':si===1?'#e8a878':'#d2d6e0';townPlate(g,lbl,X+8,Y-17,pc);}
   }else if(v)townDrawStatue(g,v,X,Y-2,low);else{g.fillStyle='#8f94a6';g.fillRect(X+7,Y+1,2,4);g.fillRect(X+6,Y+2,4,2);}}});});
  if(!home&&ZID==='main'){dyn.push({base:(RANK_STATUE[1]+1)*T+6,draw:()=>{
-  const cx0=Math.round((188.0-cx)*2)/2,cy0=Math.round((253.5-cy)*2)/2,top1=TW.rankCache&&TW.rankCache.top1;
+  const cx0=Math.round((188.0-cx)*2)/2,cy0=Math.round((247.5-cy)*2)/2,top1=TW.rankCache&&TW.rankCache.top1; // 1위 동상: cx0/cy0=받침대 보이는 중심(동심원 중심 188,247.5). 받침대 그림만 보이는 중심이 이미지 중심보다 왼쪽 16px(=2.9도트)라서 그림만 +2.9 (2026-12-04: 캐릭터·이름표·후광·그림자는 cx0 기준)
   g.fillStyle='rgba(20,24,45,.22)';g.beginPath();g.ellipse(cx0,cy0+9,12,3.8,0,0,6.283);g.fill();
-  if(!gmDraw(g,'prop_rank_ped',cx0,cy0,26,26,{center:true})){
-   g.fillStyle='#8f8876';g.fillRect(cx0-10,cy0-5,20,14);g.fillStyle='#e8c45a';g.fillRect(cx0-10,cy0-6,20,3);
+  if(!gmDraw(g,'prop_rank_ped',cx0+2.9,cy0,26,26,{center:true})){
+   g.fillStyle='#8f8876';g.fillRect(cx0+2.9-10,cy0-5,20,14);g.fillStyle='#e8c45a';g.fillRect(cx0+2.9-10,cy0-6,20,3);
   }
   if(!low)townDrawHalo(g,'gold',cx0,cy0-11,22,ts,4);
   const him=top1?townToneImg(townHeroImgPg('down',0,0,top1.pg,top1.sk),'gold'):null;
