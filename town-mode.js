@@ -10,7 +10,7 @@
 if(window.__LOCKED)return; // 주소 잠금에 걸리면 아무것도 하지 않아요
 
 // ===== 마을 모드: 설정값 =====
-const TOWN_DEFAULT_MODE='town';      // 처음 이어하기 때 열릴 곳: 'town'(마을) 또는 'hub'(기존 로비). 여기만 바꾸면 기본값이 바뀌어요
+const TOWN_DEFAULT_MODE='hub';       // 처음 이어하기 때 열릴 곳: 'town'(마을) 또는 'hub'(기존 로비). 여기만 바꾸면 기본값이 바뀌어요
 const T=16, W=34, H=34;              // 타일 크기(도트 16칸) · 마을 가로/세로 칸 수
 const MOVE_MS=128;                   // 한 칸 걷는 데 걸리는 시간
 const DX=[0,0,-1,1], DY=[1,-1,0,0];  // 방향 번호: 0 아래 · 1 위 · 2 왼쪽 · 3 오른쪽 (체육관 필드와 같아요)
@@ -25,6 +25,7 @@ let townBroken=false; // 마을에서 오류가 나면 true → 이번 접속에
 // mode: 'town'|'hub' · seen: 장소 안내를 본 곳 · intro: 첫 안내 단계(0=아직) · pos: 마지막 위치 · tAll: 선생님 '모든 건물 열기'
 function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={};const t=m.town;
  if(t.mode!=='town'&&t.mode!=='hub')t.mode=TOWN_DEFAULT_MODE;
+ if(t.modeVer!==1){t.mode='hub';t.modeVer=1;} // 2026-12-05: 기본 시작 화면을 기존 로비로 변경 — 기존 저장도 한 번만 로비로 전환 (이후 학생이 직접 바꾼 선택은 유지돼요)
  if(!t.seen||typeof t.seen!=='object')t.seen={};
  if(!t.nt||typeof t.nt!=='object'||Array.isArray(t.nt))t.nt={};Object.keys(t.nt).forEach(k=>{if(!NL[k])delete t.nt[k];else t.nt[k]=Math.max(0,Math.min(99,t.nt[k]|0));});
  if(!['main','east','west','friends','wild','dungeon'].includes(t.zone))t.zone='main'; // 마지막으로 있던 구역
@@ -3181,6 +3182,7 @@ function townOpen(){
   TW.raf=requestAnimationFrame(townLoop);
   // 처음 한 번: 침대에서 일어나는 안내
   if(tm.intro<1)setTimeout(()=>{if(TW)townIntro();},350);
+  else setTimeout(()=>{if(TW)townDailyPop();},600); // 매일 첫 마을 진입: '오늘 할 일' 팝업
   return true;
  }catch(e){townFallback(e);return false;}
 }
@@ -4383,7 +4385,7 @@ function townIntro(){const tm=townMeta();if(!TW||tm.intro>=1)return;
  townSay(['…으음… 아침이에요! 침대에서 일어났어요. 🛏️',
   mob?'화면을 누른 채 끌면 조이스틱이 나와서 걸을 수 있어요. A 버튼은 말 걸기예요!':'방향키(또는 W A S D)로 걸어요. 스페이스·Enter는 말 걸기예요!',
   '아래쪽 빨간 매트를 밟으면 밖으로 나가요. (🪑 가구 버튼으로 방도 꾸밀 수 있어요)',
-  '밖에 나가면 첫 임무 3개가 시작돼요. 모두 끝내면 코인으로 첫 선물을 살 수 있어요!'],()=>{tm.intro=1;try{autoSave();}catch(e){}});}
+  '밖에 나가면 첫 임무 3개가 시작돼요. 모두 끝내면 코인으로 첫 선물을 살 수 있어요!'],()=>{tm.intro=1;try{autoSave();}catch(e){}setTimeout(()=>{if(TW)townDailyPop();},400);});}
 
 // ===== 마을 모드: 그리기 (requestAnimationFrame 하나로) =====
 if(typeof window!=='undefined'&&typeof window.__coolNow==='function'&&!window.__coolArcWrap){const _cn=window.__coolNow;window.__coolNow=function(){try{if(TW&&TW.scene==='arcade')return false;}catch(e){}return _cn();};window.__coolArcWrap=1;}
@@ -4404,6 +4406,36 @@ function townPetDomSweep(hideAll){
  const lay=TW&&TW.petLayer;if(!lay)return;
  const pf=TW._pf|0;
  for(let i=lay.children.length-1;i>=0;i--){const el=lay.children[i];if(hideAll||el._pf!==pf)el.style.display='none';}
+}
+
+// ===== 마을 모드: 매일 첫 진입 '오늘 할 일' 팝업 (훈련·주간 목표·주간 퀘스트) =====
+function townDailyPop(){
+ if(!TW)return;
+ try{
+  const tm=townMeta(),d=today();
+  if(tm.dailyPop===d)return; // 오늘 이미 봤어요
+  tm.dailyPop=d;try{autoSave();}catch(e){}
+  const m=S.meta;
+  let trDone=true,trN=8;
+  try{trDone=trainDone(m);trN=trainN(m);}catch(e){}
+  let wgState='done'; // ready: 보상 대기 · pend: 진행 중 · done: 달성
+  try{if(townWeeklyReady())wgState='ready';else if(townWeeklyPending())wgState='pend';}catch(e){}
+  let wqState='done',wqDone=0;
+  try{
+   if(typeof wqEnsure==='function'&&typeof wqAllDone==='function'&&typeof WQ_DEFS!=='undefined'){
+    const q=wqEnsure(m);
+    wqDone=WQ_DEFS.filter(df=>(q.q[df.k]||0)>=df.t).length;
+    if(!q.claimed&&wqAllDone(m))wqState='ready';
+    else if(!q.claimed)wqState='pend';
+   }
+  }catch(e){}
+  const row=(ic,t,sub,btn,act)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(0,0,0,.08)"><span style="font-size:26px">${ic}</span><div style="flex:1;text-align:left"><b style="font-size:15px">${t}</b><div class=mut style="font-size:13px;line-height:1.4">${sub}</div></div>${btn?`<button class="btn ${act==='done'?'ghost':'gold'}" data-a="${act}">${btn}</button>`:''}</div>`;
+  M(`<h2>📋 오늘 할 일</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 4px">오늘 할 일을 끝내면 카드팩을 받아요!</p><div style="text-align:left">${row('🔥','오늘의 훈련',trDone?'오늘 훈련 완료! 🎉':'문제 '+trN+'개 · 🎴 카드팩 1개 받기',trDone?'완료 ✓':'훈련하기','go_train')}${row('🎯','이번 주 목표',wgState==='ready'?'보상을 받을 수 있어요! 🎴 카드팩 10개':wgState==='pend'?'진행 중이에요 · 🎴 카드팩 10개':'이번 주 목표 달성! 🎉','게시판 보기','go_weekly')}${row('📋','주간 퀘스트',wqState==='ready'?'모두 완료! 보상 받기 🎴 카드팩 10개':wqState==='pend'?'진행 중 '+wqDone+'/4개 · 🎴 카드팩 10개':'이번 주 퀘스트 완료! 🎉','게시판 보기','go_weekly')}</div><div class="mbtns"><button class="btn gold" data-a=x>확인했어요</button></div>`,{
+   go_train:()=>{closeM();try{townLearnMark();}catch(e){}if(typeof startTraining==='function')startTraining();},
+   go_weekly:()=>{closeM();townWeeklyMenu();},
+   x:()=>closeM(),_close:()=>closeM()
+  },{wide:true});
+ }catch(e){console.warn('오늘 할 일 팝업 오류',e);}
 }
 function townDraw(ts){
  TW._pf=(TW._pf||0)+1;
