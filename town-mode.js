@@ -3124,7 +3124,7 @@ body.gfKeypad .tHud .gfPadTog{background:rgba(58,134,216,.82)}
 .tBtn#townWait{background:linear-gradient(180deg,rgba(214,150,40,.9),rgba(160,100,20,.92))}
 .townMenuGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
 .townMenuGrid .btn{font-size:15px;padding:10px 6px}
-.townHubBtn{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px}
+.townHubBtn{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px}.townHubBtn>div:first-child{flex-shrink:0}.townHubBtn>div:nth-child(2){min-width:0}.townHubBtn b{white-space:nowrap}.townHubBtn .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.townHubBtn .btn{flex-shrink:0}
 .tCoin{cursor:pointer;position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 34px);pointer-events:auto;font:400 12px/1 'Jua','Noto Sans KR',sans-serif;color:#fff;padding:4px 10px 4px 8px;border-radius:999px;background:linear-gradient(180deg,rgba(214,150,40,.9),rgba(150,96,18,.92));border:1px solid rgba(255,235,170,.45);box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .tCoin b{font-weight:400;color:#fff6c8}.tMis{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 64px);pointer-events:none;max-width:210px;padding:7px 11px 8px;border-radius:14px;color:#fff;font:400 12px/1.35 'Jua','Noto Sans KR',sans-serif;background:rgba(40,34,70,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.22);box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .tMis b{display:block;font-weight:400;color:#ffe08a;font-size:11.5px}.tMis span{display:block}.tMis em{font-style:normal;color:#ffd95a}.tMis i{display:flex;gap:4px;margin-top:5px}.tMis u{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.25)}.tMis u.on{background:#ffd95a}
@@ -4557,8 +4557,8 @@ renderHub=function(){
  return r;};
 // 기존 로비 맨 위에 '마을로 가기' 버튼
 function townHubButton(){if(S.screen!=='hub')return;const wrap=document.querySelector('#view .wrap');if(!wrap||document.getElementById('townToTown'))return;
- const d=document.createElement('div');d.className='panel townHubBtn';d.id='townToTown';
- d.innerHTML='<div style="font-size:28px">🏘️</div><div style="flex:1"><b class=jua style="font-size:17px">마을 모드</b><div class=mut style="font-size:12px">걸어 다니는 마을에서 시작해요</div></div><button class="btn green sm" id=townToTownB>마을로 가기</button>';
+ const d=document.createElement('div');d.className='panel townHubBtn';d.id='townToTown';d.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px';
+ d.innerHTML='<div style="font-size:28px;flex-shrink:0">🏘️</div><div style="flex:1;min-width:0"><b class=jua style="font-size:17px;white-space:nowrap">마을 모드</b><div class=mut style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">걸어 다니는 마을에서 시작해요</div></div><button class="btn green sm" id=townToTownB style="flex-shrink:0">마을로 가기</button>';
  wrap.insertBefore(d,wrap.firstChild);
  d.querySelector('#townToTownB').onclick=()=>{sfx('tap');ac();townSetMode('town');};}
 
