@@ -4408,18 +4408,27 @@ function townPetDomSweep(hideAll){
  for(let i=lay.children.length-1;i>=0;i--){const el=lay.children[i];if(hideAll||el._pf!==pf)el.style.display='none';}
 }
 
-// ===== 마을 모드: 매일 첫 진입 '오늘 할 일' 팝업 (훈련·주간 목표·주간 퀘스트) =====
+// ===== 마을 모드: 마을 진입 시 '오늘 할 일' 팝업 — 매번 뜸, 전부 완료 시 안 뜸, 목표·퀘스트 펼쳐보기 =====
 function townDailyPop(){
  if(!TW)return;
  try{
-  const tm=townMeta(),d=today();
-  if(tm.dailyPop===d)return; // 오늘 이미 봤어요
-  tm.dailyPop=d;try{autoSave();}catch(e){}
   const m=S.meta;
   let trDone=true,trN=8;
   try{trDone=trainDone(m);trN=trainN(m);}catch(e){}
-  let wgState='done'; // ready: 보상 대기 · pend: 진행 중 · done: 달성
-  try{if(townWeeklyReady())wgState='ready';else if(townWeeklyPending())wgState='pend';}catch(e){}
+  // 🎯 주간 목표 상태 — 목표만 본다 (퀘스트는 📋 줄이 따로 본다)
+  let wgState='done';
+  try{
+   if(typeof wgSubsFor==='function'){
+    const subs=wgSubsFor(m);let r=false,p=false;
+    subs.forEach(sub=>{
+     const g=sub==='math'?wgEnsure(m):wgxEnsure(m,sub),keys=g&&g.doms||[];
+     if(!g||g.claimed)return;
+     const cnt=k=>sub==='math'?wgCount(m,k):nkCount(m,sub,k);
+     if(keys.length&&keys.every(k=>cnt(k)>=WG_NEED))r=true;else p=true;
+    });
+    wgState=r?'ready':p?'pend':'done';
+   }
+  }catch(e){}
   let wqState='done',wqDone=0;
   try{
    if(typeof wqEnsure==='function'&&typeof wqAllDone==='function'&&typeof WQ_DEFS!=='undefined'){
@@ -4429,12 +4438,28 @@ function townDailyPop(){
     else if(!q.claimed)wqState='pend';
    }
   }catch(e){}
-  const row=(ic,t,sub,btn,act)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(0,0,0,.08)"><span style="font-size:26px">${ic}</span><div style="flex:1;text-align:left"><b style="font-size:15px">${t}</b><div class=mut style="font-size:13px;line-height:1.4">${sub}</div></div>${btn?`<button class="btn ${act==='done'?'ghost':'gold'}" data-a="${act}">${btn}</button>`:''}</div>`;
-  M(`<h2>📋 오늘 할 일</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 4px">오늘 할 일을 끝내면 카드팩을 받아요!</p><div style="text-align:left">${row('🔥','오늘의 훈련',trDone?'오늘 훈련 완료! 🎉':'문제 '+trN+'개 · 🎴 카드팩 1개 받기',trDone?'완료 ✓':'훈련하기','go_train')}${row('🎯','이번 주 목표',wgState==='ready'?'보상을 받을 수 있어요! 🎴 카드팩 10개':wgState==='pend'?'진행 중이에요 · 🎴 카드팩 10개':'이번 주 목표 달성! 🎉','게시판 보기','go_weekly')}${row('📋','주간 퀘스트',wqState==='ready'?'모두 완료! 보상 받기 🎴 카드팩 10개':wqState==='pend'?'진행 중 '+wqDone+'/4개 · 🎴 카드팩 10개':'이번 주 퀘스트 완료! 🎉','게시판 보기','go_weekly')}</div><div class="mbtns"><button class="btn gold" data-a=x>확인했어요</button></div>`,{
+  // 전부 완료면 안 뜬다
+  if(trDone&&wgState==='done'&&wqState==='done')return;
+  // 펼쳐보기 상세 (주간 게시판과 같은 내용)
+  let goalsHtml='',questsHtml='';
+  try{if(typeof wgSubsFor==='function'&&typeof wgPanelOne==='function')goalsHtml=wgSubsFor(m).map(s2=>wgPanelOne(m,s2,true)).join('');}catch(e){}
+  try{if(typeof wqPanel==='function')questsHtml=wqPanel(m);}catch(e){}
+  const row=(ic,t,sub,btnHtml,tg)=>`<div ${tg?`data-a="${tg}" `:''}style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(0,0,0,.08)${tg?';cursor:pointer':''}"><span style="font-size:26px">${ic}</span><div style="flex:1;text-align:left;min-width:0"><b style="font-size:15px">${t}</b><div class=mut style="font-size:13px;line-height:1.4">${sub}</div></div>${tg?`<span class=mut id="${tg}Chev" style="font-size:16px;flex-shrink:0">▾</span>`:''}${btnHtml||''}</div>`;
+  const det=(id,html)=>`<div id="${id}" style="display:none;max-height:30vh;overflow-y:auto;text-align:left;padding:2px 0 8px">${html}</div>`;
+  M(`<h2>📋 오늘 할 일</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 4px">오늘 할 일을 끝내면 카드팩을 받아요!</p><div style="text-align:left">${row('🔥','오늘의 훈련',trDone?'오늘 훈련 완료! 🎉':'문제 '+trN+'개 · 🎴 카드팩 1개 받기',trDone?'<span class=mut style="font-size:14px;white-space:nowrap">오늘 완료 ✓</span>':'<button class="btn gold" data-a="go_train">훈련하기</button>')}${row('🎯','이번 주 목표',wgState==='ready'?'보상을 받을 수 있어요! 🎴 카드팩 10개':wgState==='pend'?'진행 중이에요 · 🎴 카드팩 10개':'이번 주 목표 달성! 🎉','<button class="btn gold" data-a="go_weekly">게시판 보기</button>','tg_wg')}${det('wgDetail',goalsHtml)}${row('📋','주간 퀘스트',wqState==='ready'?'모두 완료! 보상 받기 🎴 카드팩 10개':wqState==='pend'?'진행 중 '+wqDone+'/4개 · 🎴 카드팩 10개':'이번 주 퀘스트 완료! 🎉','<button class="btn gold" data-a="go_weekly">게시판 보기</button>','tg_wq')}${det('wqDetail',questsHtml)}</div><div class="mbtns"><button class="btn gold" data-a=x>확인했어요</button></div>`,{
    go_train:()=>{closeM();try{townLearnMark();}catch(e){}if(typeof startTraining==='function')startTraining();},
    go_weekly:()=>{closeM();townWeeklyMenu();},
+   tg_wg:()=>{const d=document.getElementById('wgDetail'),c=document.getElementById('tg_wgChev');if(!d)return;const open=d.style.display!=='none';d.style.display=open?'none':'block';if(c)c.textContent=open?'▾':'▴';},
+   tg_wq:()=>{const d=document.getElementById('wqDetail'),c=document.getElementById('tg_wqChev');if(!d)return;const open=d.style.display!=='none';d.style.display=open?'none':'block';if(c)c.textContent=open?'▾':'▴';},
    x:()=>closeM(),_close:()=>closeM()
   },{wide:true});
+  // 펼쳐본 상세 안의 버튼 연결 (주간 게시판과 동일 — 보상은 받으면 팝업 새로고침)
+  const bx=document.getElementById('mbox');
+  if(bx){
+   bx.querySelectorAll('.wgGo').forEach(b=>{b.onclick=()=>{sfx('tap');closeM();townLeave(()=>{if(typeof wgTrainSub==='function')wgTrainSub(b.dataset.sub,b.dataset.k);});};});
+   bx.querySelectorAll('.wgClaim').forEach(b=>{b.onclick=e=>{e.stopPropagation();if(typeof wgClaimSub==='function')wgClaimSub(m,b.dataset.sub);closeM();townDailyPop();};});
+   bx.querySelectorAll('.wqClaim').forEach(b=>{b.onclick=e=>{e.stopPropagation();if(typeof wqClaim==='function')wqClaim(m);closeM();townDailyPop();};});
+  }
  }catch(e){console.warn('오늘 할 일 팝업 오류',e);}
 }
 function townDraw(ts){
