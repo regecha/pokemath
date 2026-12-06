@@ -12946,8 +12946,1404 @@ function stepSolG5BC(q){
   }catch(e){return null;}
 }
 
+// 6학년 A1팀: 분수의 나눗셈 es: (10 몫을 분수로 4개 + 11 분수의 나눗셈 9개)
+//   설계 근거: ~/workspace/monsterdi-town20-test/work/null-g6-survey.md §3 A-1.
+//   대분수 답(10-03·10-04·11-05·11-07·11-08·11-10)은 자연수 부분 □ → 분자 □ → 분모 □
+//   3단계로 받고, 본문 숫자 가드("5 1/3"→"513")에 기대지 않고 스킬별로 명시 분기한다.
+//   11-08은 가분수 변환·분자 곱·분모 곱 3단계에 약분+대분수 변환까지 숫자 단계로 하면
+//   4단계 상한을 넘겨서, 마지막 단계만 선택 단계({choice: q.ch})로 받는다.
+//   연결: 이 함수 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//   stepSol() 맨 앞(G5A1 디스패치보다 앞, 숫자 전용 가드보다 앞)에
+//   `var r=stepSolG6A1(q); if(r) return r;` 1줄 추가.
+function stepSolG6A1(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const G6A1={
+      'es:6수01-10-01':1,'es:6수01-10-02':1,'es:6수01-10-03':1,'es:6수01-10-04':1,
+      'es:6수01-11-01':1,'es:6수01-11-02':1,'es:6수01-11-03':1,'es:6수01-11-04':1,
+      'es:6수01-11-05':1,'es:6수01-11-06':1,'es:6수01-11-07':1,'es:6수01-11-08':1,
+      'es:6수01-11-10':1
+    };
+    if(!G6A1[sk])return null;
+    const txt=stripTags(String(q.q||''));
+    const ansS=String(q.a);
+    const ansN=+ansS.replace(/,/g,'').replace(/[^\d-]/g,'');
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finishA=(steps)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      return {steps,final:ansN};
+    };
+    const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;};
+    const red=(n,d)=>{const g=gcd(n,d);return{n:n/g,d:d/g,g};};
+    const parseAns=a=>{let m;if((m=String(a).match(/^(\d+) (\d+)\/(\d+)$/)))return{kind:'mixed',w:+m[1],n:+m[2],d:+m[3]};if((m=String(a).match(/^(\d+)\/(\d+)$/)))return{kind:'frac',n:+m[1],d:+m[2]};if(/^\d+$/.test(String(a)))return{kind:'int',v:+a};return{kind:'other'};};
+    const pa=parseAns(ansS);
+    // n/d를 기약분수로 줄인 뒤 답과 비교 — 대분수 답이면 몫·나머지도 함께 대조
+    const matchFrac=(n,d)=>{
+      if(d<=0||n<0)return null;
+      const r=red(n,d);
+      if(r.n<r.d)return (pa.kind==='frac'&&pa.n===r.n&&pa.d===r.d)?{form:'frac',n:r.n,d:r.d}:null;
+      const W=Math.floor(r.n/r.d),R=r.n%r.d;
+      if(R===0)return (pa.kind==='int'&&pa.v===W)?{form:'int',v:W}:null;
+      return (pa.kind==='mixed'&&pa.w===W&&pa.n===R&&pa.d===r.d)?{form:'mixed',w:W,n:R,d:r.d}:null;
+    };
+    // 대분수 변환을 하지 않는 스킬용(10-01·10-02·11-02·11-04·11-06): 가분수 답도 분수 그대로 대조
+    const matchFracRaw=(n,d)=>{
+      if(d<=0||n<0)return null;
+      const r=red(n,d);
+      if(pa.kind==='frac')return (r.n===pa.n&&r.d===pa.d)?{form:'frac',n:r.n,d:r.d}:null;
+      if(pa.kind==='int')return (r.n%r.d===0&&r.n/r.d===pa.v)?{form:'int',v:pa.v}:null;
+      return null;
+    };
+    // 약분 2단계 (g>1일 때만; 나눌 수를 eq에 직접 보여줘요)
+    const red2=(n,d)=>{const r=red(n,d);if(r.g<=1)return[];return[
+      num('약분해요. 먼저 분자를 나눠요.',n+' ÷ '+r.g+' = □',r.n),
+      num('이제 분모를 나눠요.',d+' ÷ '+r.g+' = □',r.d)];};
+    // 가분수 n2/d2를 대분수로: 몫 □ → 나머지 □
+    const mixed2=(n2,d2)=>{const W=Math.floor(n2/d2),R=n2%d2;return[
+      num('가분수를 대분수로 바꿔요. 먼저 몫을 구해요.','몫은 □',W),
+      num('이제 나머지를 구해요.','나머지는 □',R)];};
+    // 대분수 답의 분수 부분: 나머지 r / 나누는 수 b → 분자 □ → 분모 □
+    const mixedFrac2=(r,b)=>{const g=gcd(r,b);if(g<=1)return[
+      num('분수는 나머지가 분자예요.','분자는 □',r),
+      num('분모는 나누는 수예요.','분모는 □',b)];
+      return[
+      num('분수는 나머지가 분자예요. 약분해요.',r+' ÷ '+g+' = □',r/g),
+      num('분모도 약분해요.',b+' ÷ '+g+' = □',b/g)];};
+    // 나누는 분수 a/b를 뒤집으면 b/a — 단계 문장용 (J()는 숫자+조사 통째를 반환하므로 분수를 따로 적지 말 것)
+    const flipTxt=(a,b)=>'나누는 분수 '+J(a+'/'+b,'을를')+' 뒤집으면 '+J(b+'/'+a,'이가')+' 돼요.';
+
+    // ---------- 10 몫을 분수로 ----------
+    // 10-01: a÷b (a<b) → 기약분수 a/b
+    if(sk==='es:6수01-10-01'){
+      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 분수로/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2];
+      if(a>=b||!matchFracRaw(a,b))return null;
+      return finishA([
+        num('나누어지는 수 '+J(a,'이가')+' 분자가 돼요.','□/'+b,a),
+        num('나누는 수 '+J(b,'은는')+' 분모가 돼요.',a+'/□',b),
+        ...red2(a,b)
+      ]);
+    }
+    // 10-02: a÷b (a>b) → 가분수(기약분수)
+    if(sk==='es:6수01-10-02'){
+      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 가분수로/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2];
+      if(a<=b||!matchFracRaw(a,b))return null;
+      return finishA([
+        num('나누어지는 수 '+J(a,'이가')+' 분자가 돼요.','□/'+b,a),
+        num('나누는 수 '+J(b,'은는')+' 분모가 돼요. 분자가 분모보다 크면 가분수예요.',a+'/□',b),
+        ...red2(a,b)
+      ]);
+    }
+    // 10-03: a÷b → 대분수
+    if(sk==='es:6수01-10-03'){
+      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 대분수로/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2];
+      if(a<=b)return null;
+      const W=Math.floor(a/b),r=a%b;
+      if(r===0)return null;
+      const f=matchFrac(a,b);
+      if(!f||f.form!=='mixed'||f.w!==W)return null;
+      return finishA([
+        num('대분수로 바꾸려면 먼저 나눗셈의 몫을 구해요.','몫은 □',W),
+        num('이제 나머지를 구해요.','나머지는 □',r),
+        ...mixedFrac2(r,b)
+      ]);
+    }
+    // 10-04: 음료 A L를 B명이 나누면 한 명 몇 L?
+    if(sk==='es:6수01-10-04'){
+      const m=txt.match(/음료 (\d+) L를 (\d+)명이/);
+      if(!m)return null;
+      const A=+m[1],B=+m[2];
+      if(A<B){
+        if(!matchFracRaw(A,B))return null;
+        return finishA([
+          num('나누어지는 수 '+J(A,'이가')+' 분자가 돼요.','□/'+B,A),
+          num('나누는 수 '+J(B,'은는')+' 분모가 돼요.',A+'/□',B),
+          ...red2(A,B)
+        ]);
+      }
+      const W=Math.floor(A/B),r=A%B;
+      if(r===0){
+        if(pa.kind!=='int'||pa.v!==W)return null;
+        return finishA([
+          num('음료 '+J(A+'L','을를')+' '+J(B+'명','이가')+' 똑같이 나누면 한 명이 '+W+'L씩 마셔요.',A+' ÷ '+B+' = □',W)
+        ]);
+      }
+      const f=matchFrac(A,B);
+      if(!f||f.form!=='mixed'||f.w!==W)return null;
+      return finishA([
+        num('먼저 나눗셈의 몫을 구해요.','몫은 □',W),
+        num('이제 나머지를 구해요.','나머지는 □',r),
+        ...mixedFrac2(r,B)
+      ]);
+    }
+
+    // ---------- 11 분수의 나눗셈 ----------
+    // 11-01: N 안에 1/d이 몇 번 → N×d
+    if(sk==='es:6수01-11-01'){
+      const m=txt.match(/^(\d+) 안에 1\/(\d+)이 몇 번/);
+      if(!m)return null;
+      const N=+m[1],d=+m[2];
+      if(pa.kind!=='int'||pa.v!==N*d)return null;
+      return finishA([
+        num('나누는 분수 '+J('1/'+d,'을를')+' 뒤집어 곱해요. 뒤집은 수는?','뒤집은 수는 □',d),
+        num(J(N,'와과')+' '+J(d,'을를')+' 곱해요.',N+' × '+d+' = □',N*d)
+      ]);
+    }
+    // 11-02: (a/b)÷n → a/(b×n), 기약분수
+    if(sk==='es:6수01-11-02'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+) = \?/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2],n=+m[3];
+      const den=b*n;
+      if(!matchFracRaw(a,den))return null;
+      return finishA([
+        num('(분수)÷(자연수)는 분모에 자연수를 곱해요.',b+' × '+n+' = □',den),
+        num('분자는 그대로예요.','□/'+den,a),
+        ...red2(a,den)
+      ]);
+    }
+    // 11-03: (W n/d)÷m → N/(d×m), 기약분수 또는 대분수
+    if(sk==='es:6수01-11-03'){
+      const m=txt.match(/^(\d+) (\d+)\/(\d+) ÷ (\d+) = \?/);
+      if(!m)return null;
+      const W=+m[1],n=+m[2],d=+m[3],mm=+m[4];
+      const N=W*d+n,dm=d*mm;
+      const f=matchFrac(N,dm);
+      if(!f)return null;
+      const steps=[
+        num('대분수를 가분수로 바꿔요.',W+' × '+d+' + '+n+' = □',N),
+        num('분모에 '+J(mm,'을를')+' 곱해요.',d+' × '+mm+' = □',dm)
+      ];
+      if(f.form==='int')steps.push(num('딱 나누어떨어져요.',N+' ÷ '+dm+' = □',f.v));
+      else if(f.form==='mixed'){
+        const r=red(N,dm);
+        if(r.g>1)steps.push(...red2(N,dm));
+        else steps.push(...mixed2(N,dm));
+      }else if(red(N,dm).g>1)steps.push(...red2(N,dm));
+      return finishA(steps);
+    }
+    // 11-04: (a/b) 안에 1/d이 몇 번 → (a×d)/b
+    if(sk==='es:6수01-11-04'){
+      const m=txt.match(/^(\d+)\/(\d+) 안에 1\/(\d+)이 몇 번/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2],d=+m[3];
+      const num2=a*d;
+      if(!matchFracRaw(num2,b))return null;
+      const steps=[
+        num(J('1/'+d,'이가')+' 몇 번 들어가는지는 '+J(d,'을를')+' 곱하면 돼요.',a+' × '+d+' = □',num2),
+        num('분모는 그대로예요.',num2+'/□',b)
+      ];
+      if(num2%b===0)steps.push(num('딱 나누어떨어져요.',num2+' ÷ '+b+' = □',num2/b));
+      else if(red(num2,b).g>1)steps.push(...red2(num2,b));
+      return finishA(steps);
+    }
+    // 11-05: 분모가 같은 (a/d)÷(b/d) → a/b
+    if(sk==='es:6수01-11-05'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) = \?/);
+      if(!m)return null;
+      const a=+m[1],d=+m[2],b=+m[3],d2=+m[4];
+      if(d!==d2)return null;
+      const f=matchFrac(a,b);
+      if(!f)return null;
+      if(f.form==='int'){
+        return finishA([
+          num('분모가 같으면 분자끼리 나눠요. 분자는?','□/'+b,a),
+          num('이제 분자끼리 나눠요.',a+' ÷ '+b+' = □',f.v)
+        ]);
+      }
+      const steps=[
+        num('분모가 같으면 분자끼리 나눠요. 분자는?','□/'+b,a),
+        num('분모는 그대로예요.',a+'/□',b)
+      ];
+      const r=red(a,b);
+      if(f.form==='mixed'){
+        if(r.g>1)steps.push(...red2(a,b));
+        else steps.push(...mixed2(a,b));
+      }else if(r.g>1)steps.push(...red2(a,b));
+      return finishA(steps);
+    }
+    // 11-06: (a/b)÷(c/d) → (a×d)/(b×c), 기약분수(가분수 그대로)
+    if(sk==='es:6수01-11-06'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) = \?/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],d=+m[4];
+      const num2=a*d,den=b*c;
+      if(!matchFracRaw(num2,den))return null;
+      const steps=[
+        num(flipTxt(c,d)+' 분자끼리 곱해요.',a+' × '+d+' = □',num2),
+        num('분모끼리 곱해요.',b+' × '+c+' = □',den)
+      ];
+      const r=red(num2,den);
+      if(r.n%r.d===0)steps.push(num('딱 나누어떨어져요.',num2+' ÷ '+den+' = □',r.n/r.d));
+      else if(r.g>1)steps.push(...red2(num2,den));
+      return finishA(steps);
+    }
+    // 11-07: N÷(a/b) → (N×b)/a, 기약분수 또는 대분수
+    if(sk==='es:6수01-11-07'){
+      const m=txt.match(/^(\d+) ÷ (\d+)\/(\d+) = \?/);
+      if(!m)return null;
+      const N=+m[1],a=+m[2],b=+m[3];
+      const num2=N*b,den=a;
+      const f=matchFrac(num2,den);
+      if(!f)return null;
+      const steps=[
+        num(flipTxt(a,b)+' 분자끼리 곱해요.',N+' × '+b+' = □',num2),
+        num('분모는 나누는 분수의 분자예요.',num2+'/□',a)
+      ];
+      const r=red(num2,den);
+      if(f.form==='int')steps.push(num('딱 나누어떨어져요.',num2+' ÷ '+den+' = □',f.v));
+      else if(f.form==='mixed'){
+        if(r.g>1)steps.push(...red2(num2,den));
+        else steps.push(...mixed2(num2,den));
+      }else if(r.g>1)steps.push(...red2(num2,den));
+      return finishA(steps);
+    }
+    // 11-08: (W n/d)÷(a/b) → 가분수 변환·역수·곱 3단계 + 마지막 선택 단계
+    if(sk==='es:6수01-11-08'){
+      const m=txt.match(/^(\d+) (\d+)\/(\d+) ÷ (\d+)\/(\d+) = \?/);
+      if(!m)return null;
+      const W=+m[1],n=+m[2],d=+m[3],a=+m[4],b=+m[5];
+      const N=W*d+n,num2=N*b,den=d*a;
+      const f=matchFrac(num2,den);
+      if(!f||!okChoice(ch))return null;
+      return finishA([
+        num('대분수를 가분수로 바꿔요.',W+' × '+d+' + '+n+' = □',N),
+        num(flipTxt(a,b)+' 분자끼리 곱해요.',N+' × '+b+' = □',num2),
+        num('분모끼리 곱해요.',d+' × '+a+' = □',den),
+        pick(f.form==='int'?'이제 약분한 답을 골라 봐요.':'이제 약분하고 대분수로 바꾼 답을 골라 봐요.','□',ansS,ch)
+      ]);
+    }
+    // 11-10: (a/b)÷(c/d) → (a×d)/(b×c), 기약분수 또는 대분수
+    if(sk==='es:6수01-11-10'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) = \?/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],d=+m[4];
+      const num2=a*d,den=b*c;
+      const f=matchFrac(num2,den);
+      if(!f)return null;
+      const r=red(num2,den);
+      if(f.form==='int'){
+        return finishA([
+          num(flipTxt(c,d)+' 분자끼리 곱해요.',a+' × '+d+' = □',num2),
+          num('분모끼리 곱해요.',b+' × '+c+' = □',den),
+          num('딱 나누어떨어져요.',num2+' ÷ '+den+' = □',f.v)
+        ]);
+      }
+      if(f.form==='frac'){
+        return finishA([
+          num(flipTxt(c,d)+' 분자끼리 곱해요.',a+' × '+d+' = □',num2),
+          num('분모끼리 곱해요.',b+' × '+c+' = □',den),
+          ...red2(num2,den)
+        ]);
+      }
+      if(r.g>1){
+        return finishA([
+          num('나누는 분수 '+J(c+'/'+d,'을를')+' 뒤집어 곱하면 '+J(num2+'/'+den,'이가')+' 돼요. 약분한 분자는?','약분한 분자는 □',r.n),
+          num('약분한 분모는?','약분한 분모는 □',r.d),
+          num('가분수를 대분수로 바꿔요. 먼저 몫을 구해요.','몫은 □',f.w),
+          num('이제 나머지를 구해요.','나머지는 □',f.n)
+        ]);
+      }
+      return finishA([
+        num(flipTxt(c,d)+' 분자끼리 곱해요.',a+' × '+d+' = □',num2),
+        num('분모끼리 곱해요.',b+' × '+c+' = □',den),
+        num('가분수를 대분수로 바꿔요. 먼저 몫을 구해요.','몫은 □',f.w),
+        num('이제 나머지를 구해요.','나머지는 □',f.n)
+      ]);
+    }
+
+    return null;
+  }catch(e){return null;}
+}
+
+// ---- 몬스터디 6학년 단계 풀이 — stepSolG6A2 (A2조: 소수의 나눗셈 es: 13개 + 16d) ----
+// 담당(14개 — 조사 보고서 null-g6-survey.md §3 A-2·A-3 기준):
+//   es:6수01-14-01, 14-02, 14-04 (몫을 소수로 — 분모 10·100 맞추기)
+//   es:6수01-14-03, 15-07 (몫을 반올림 — 둘째 자리까지 몫 → 둘째 자리 숫자 → 판단 → 선택)
+//   es:6수01-15-01, 15-09 (소수)÷(자연수) — 정수 나눗셈 → 자리 수 → 선택
+//   es:6수01-15-02 (몫이 1보다 작은 경우 — 정수 나눗셈 → 일의 자리 0 → 선택)
+//   es:6수01-15-03 (0을 내려 계산 — 몫 체인 → 선택)
+//   es:6수01-15-04, 15-06 (소수÷소수·자연수÷소수, 정수 답 — 10배 → 10배 → 나눗셈)
+//   es:6수01-15-05 (자릿수가 다른 소수÷소수 — 10배 → 정수 나눗셈 → 선택)
+//   es:6수01-15-08 (나누어 주고 남는 양 — 도막 수 → 남는 끈 소수점 위치 선택 → 선택)
+//   16d (쌓기나무 개수 — 층별 힌트+선택 1단계, pic 필수; 층별 개수는 q/e에 없어 숫자 단계 불가)
+// 연결:
+//   1) 이 함수 전체를 `function stepSol(q){` 바로 앞에 삽입.
+//   2) stepSol() 맨 앞(try 블록 첫 줄, stepSolG5A1 디스패치보다 앞)에
+//      `var r=stepSolG6A2(q); if(r) return r;` 1줄 추가.
+// 단계 형식 (G5A1/G5A3과 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, final, pic?} — final은 소수 답의 소수점을 뗀 숫자(decFinal 관례),
+//   정수 답은 그 수, 15-08은 "도막 수 + 나머지 숫자" 이어붙이기(예: 4도막, 0.2 m → 402), 16d는 개수.
+// 의존: stripTags, J, hasJong, wbKind (index.html 최상위 스코프에 이미 있음).
+// 규칙:
+//   - 해당 없으면 null 반환. 모든 분기에서 파싱한 값으로 답을 독립 재계산해 q.a와 대조하고, 안 맞으면 null.
+//   - 단계 수 상한 4개 유지. 한 eq에 □ 2개 금지.
+//   - 소수 답은 숫자 키패드로 받지 않고 소수점 위치 선택 단계로 해소 (24h 패턴).
+//   - 단계 문장의 조사는 전부 J()로 처리. J() 유효 키는 이가/은는/을를/아야/와과/이로만.
+//     '으로/로'는 hasJong 삼항으로 직접 처리. J(x,p)는 x+조사 통째 반환 — 이중 삽입 금지.
+//   - 만든 선택지(14-03 1단계, 15-08 2단계, 반올림 판단)는 q.ch에 없어도 됨 —
+//     finish는 ans 포함·2~4개만 검사 (G5A1 finishA와 동일). 정답 위치 고정을 피하려고 회전(rot) 적용.
+function stepSolG6A2(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const A2={
+      'es:6수01-14-01':1,'es:6수01-14-02':1,'es:6수01-14-03':1,'es:6수01-14-04':1,
+      'es:6수01-15-01':1,'es:6수01-15-02':1,'es:6수01-15-03':1,'es:6수01-15-04':1,
+      'es:6수01-15-05':1,'es:6수01-15-06':1,'es:6수01-15-07':1,'es:6수01-15-08':1,
+      'es:6수01-15-09':1,'16d':1
+    };
+    if(!A2[sk])return null;
+    const code=sk==='16d'?'16d':String(sk).replace(/^es:6수01-/,'');
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const ieyo=n=>hasJong(String(n))?'이에요':'예요';
+    const gcd2=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;};
+    // 정수 P에 소수점 아래 pl자리를 찍은 소수 문자열 (G5A3 decStr과 동일).
+    const decStr=(P,pl)=>{let s=String(P);if(pl===0)return s;while(s.length<=pl)s='0'+s;return s.slice(0,s.length-pl)+'.'+s.slice(s.length-pl);};
+    const decFinal=s=>{const m=String(s).replace(/,/g,'').match(/^(\d+)(?:\.(\d+))?$/);if(!m)return NaN;return +(m[1]+(m[2]||''));};
+    const decPlaces=s=>{const m=String(s).match(/\.(\d+)$/);return m?m[1].length:0;};
+    // 소수 답 선택 단계 (소수점 위치 마무리 공용 — G5A3 decPick과 동일).
+    const decPick=pl=>pick('소수점 아래 자리 수만큼 소수점을 찍어요. 보기에서 골라 봐요.','소수점 아래 '+pl+'자리인 수는 □',ansS,ch);
+    const rot=(arr,k)=>{const a=arr.slice();if(!a.length)return a;k=((k%a.length)+a.length)%a.length;return a.slice(k).concat(a.slice(0,k));};
+    const finish=(steps,final,pic)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      if(!isFinite(final))return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      const r={steps,final};if(pic)r.pic=true;return r;
+    };
+
+    // ---------- 14-01·14-02·14-04 몫을 소수로 ----------
+    // e: `42÷5 = 42/5. 분모를 10으로 맞추면 84/10 → 8.4` — 분모가 약분되는 경우
+    // (예: 22÷4 → 11/2 → 55/10)도 e의 N/M으로 검증. 분모를 M으로 만드는 수 → 분자 → 선택.
+    if(code==='14-01'||code==='14-02'||code==='14-04'){
+      const m=txt.match(/^(\d+) ÷ (\d+)/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2];
+      const em=eTxt.match(/분모를 (\d+)으로 맞추면 (\d+)\/(\d+)/);
+      if(!em)return null;
+      const M=+em[1],N=+em[2];
+      if(+em[3]!==M)return null;
+      if(!(M===10||M===100||M===1000))return null;
+      const pl=Math.round(Math.log10(M));
+      if(Math.pow(10,pl)!==M)return null;
+      const g=gcd2(a,b),d0=b/g,a0=a/g,k=M/d0;
+      if(!Number.isInteger(k)||a0*k!==N)return null;
+      if(decStr(N,pl)!==ansS)return null;
+      const eulo=hasJong(String(M))?'으로':'로';
+      const steps=[];
+      if(g>1){
+        steps.push(num('먼저 기약분수로 만들어요. 분자와 분모를 똑같이 나눠요.',J(a+' ÷ '+b,'을를')+' 약분하면 분모는 □',d0));
+        steps.push(num('분모를 '+M+eulo+' 만들어요.',d0+' × □ = '+M,k));
+        steps.push(num('분자에도 똑같이 곱해요.',a0+' × '+k+' = □',N));
+      }else{
+        steps.push(num('분모를 '+M+eulo+' 만들어요.',b+' × □ = '+M,k));
+        steps.push(num('분자에도 똑같이 곱해요.',a+' × '+k+' = □',N));
+      }
+      steps.push(decPick(pl));
+      return finish(steps,decFinal(ansS));
+    }
+
+    // ---------- 14-03·15-07 몫을 반올림하여 나타내기 ----------
+    // e: `몫을 소수 둘째 자리까지 구하면 17.33예요.` — 둘째 자리까지의 몫(버림값)을
+    // e에서 직접 확인. 1단계는 만든 선택지(±0.01 + 너무 일찍 반올림한 값)로 고르기.
+    if(code==='14-03'||code==='15-07'){
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) 의 몫을 반올림하여/);
+      if(!m)return null;
+      const Xstr=m[1],X=+m[1],n=+m[2],Q=X/n;
+      const em=eTxt.match(/몫을 소수 둘째 자리까지 구하면 ([\d.]+)예요/);
+      if(!em)return null;
+      const C2str=em[1];
+      const C2num=Math.floor(Q*100+1e-9)/100;
+      if(C2num.toFixed(2)!==C2str)return null;
+      if(C2num-0.01<0)return null;
+      const d2=Math.floor(Q*100+1e-9)%10;
+      const R1=Math.round(Q*10+1e-9)/10;
+      if(Math.abs(R1-parseFloat(ansS))>1e-9)return null;
+      const R1str=Number.isInteger(R1)?String(R1):R1.toFixed(1);
+      const cands=[(C2num-0.01).toFixed(2),C2str,(C2num+0.01).toFixed(2),R1str];
+      const seen=new Set(),ch1=[];
+      for(const c of cands){const v=parseFloat(c);if(seen.has(v))continue;seen.add(v);ch1.push(c);}
+      if(ch1.length<3)return null;
+      const up=d2>=5;
+      return finish([
+        pick('몫을 소수 둘째 자리까지 구해 봐요.',Xstr+' ÷ '+n+'의 몫을 소수 둘째 자리까지 구하면 □',C2str,rot(ch1,Math.floor(Q*100+1e-9)%4)),
+        num('둘째 자리 숫자를 확인해요.','둘째 자리 숫자는 □',d2),
+        pick('둘째 자리 숫자가 '+d2+ieyo(d2)+'. '+(up?'5 이상이면 첫째 자리 숫자를 1 올려요.':'4 이하면 첫째 자리 숫자는 그대로 둬요.'),'첫째 자리 숫자는 □',up?'1 올려요':'그대로예요',rot(['1 올려요','그대로예요'],d2%2)),
+        pick('반올림한 몫을 보기에서 골라 봐요.',Xstr+' ÷ '+n+'의 몫을 반올림하면 □',ansS,ch)
+      ],decFinal(ansS));
+    }
+
+    // ---------- 15-01·15-02·15-09 (소수)÷(자연수) ----------
+    // 정수 나눗셈: 나누어지는 수에 답의 소수 자리 수만큼 10을 곱한 수(D10x)를 나누는 수로
+    // 나눈 몫 q1이 정확히 떨어져야 하고, q1에 소수점을 찍으면 답이 돼야 한다.
+    // 나누어지는 수의 소수 자리 수보다 답의 자리 수가 하나 더 많으면(예: 48÷5 → 480÷5,
+    // 21.2÷8 → 2120÷8) 0을 하나 더 내린 경우라서 문장을 따로 쓴다.
+    if(code==='15-01'||code==='15-02'||code==='15-09'){
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) = \?$/);
+      if(!m)return null;
+      const Dstr=m[1],D=+m[1],n=+m[2];
+      const pD=decPlaces(Dstr),pA=decPlaces(ansS);
+      if(pA<1)return null;
+      const D10x=Math.round(D*Math.pow(10,pA));
+      if(Math.abs(D*Math.pow(10,pA)-D10x)>1e-6)return null;
+      if(D10x%n!==0)return null;
+      const q1=D10x/n;
+      if(decStr(q1,pA)!==ansS)return null;
+      const D10=Math.round(D*Math.pow(10,pD));
+      const extra0=D10x!==D10;
+      if(extra0&&D10x!==D10*10)return null;
+      const t1=extra0
+        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.0과 같아요. 소수점을 빼고 자연수처럼 나눠요.':'소수점을 빼고 0을 하나 더 내려 자연수처럼 나눠요.')
+        :'소수점을 빼고 자연수처럼 나눠요.';
+      if(code==='15-02'){
+        if(!/^0\./.test(ansS))return null;
+        return finish([
+          num(t1,D10x+' ÷ '+n+' = □',q1),
+          num('몫이 1보다 작으면 일의 자리에 0을 써요.','몫의 일의 자리 숫자는 □',0),
+          pick('소수점 아래 자리 수만큼 소수점을 찍어요. 보기에서 골라 봐요.',Dstr+' ÷ '+n+' = □',ansS,ch)
+        ],decFinal(ansS));
+      }
+      const t2=extra0
+        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.0과 같아요. 소수점 아래 자리 수는 몇 자리일까요?':'0을 하나 더 내려 계산했어요. 몫의 소수점 아래 자리 수는 몇 자리일까요?')
+        :'나누어지는 수 '+Dstr+'의 소수점 아래 자리 수는 몇 자리일까요?';
+      return finish([
+        num(t1,D10x+' ÷ '+n+' = □',q1),
+        num(t2,'소수점 아래 □자리',pA),
+        decPick(pA)
+      ],decFinal(ansS));
+    }
+
+    // ---------- 15-03 소수점 아래 0을 내려 계산하기 ----------
+    // 몫 체인: 나누어지는 수의 자리 수(k0)부터 답의 자리 수(pA)까지 한 자리씩 몫을 구하고,
+    // 마지막 자리에서 나누어떨어져야 한다. 체인이 3단계를 넘으면(단계 수 상한) null.
+    if(code==='15-03'){
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) = \?$/);
+      if(!m)return null;
+      const Dstr=m[1],D=+m[1],n=+m[2];
+      const pD=decPlaces(Dstr),pA=decPlaces(ansS);
+      if(pA<1)return null;
+      const k0=pD>=1?pD:0;
+      if(pA-k0<1||pA-k0>2)return null;
+      const Q=[];
+      for(let k=k0;k<=pA;k++){
+        const v=D*Math.pow(10,k);
+        const iv=Math.round(v);
+        if(Math.abs(v-iv)>1e-6)return null;
+        if(k===pA){
+          if(iv%n!==0)return null;
+          Q.push(iv/n);
+        }else{
+          Q.push(Math.floor(iv/n+1e-9));
+        }
+      }
+      const qF=Q[Q.length-1];
+      if(decStr(qF,pA)!==ansS)return null;
+      for(let i=1;i<Q.length;i++){if(Math.floor(Q[i]/10)!==Q[i-1])return null;}
+      const steps=[];
+      for(let k=k0;k<pA;k++){
+        const Dk=Math.round(D*Math.pow(10,k));
+        steps.push(num(k===k0?'나누어떨어지지 않으면 몫만 먼저 구해요.':'0을 내려 계속 나눠요. 몫만 구해요.',Dk+' ÷ '+n+'의 몫은 □',Q[k-k0]));
+      }
+      const DF=Math.round(D*Math.pow(10,pA));
+      steps.push(num('0을 내려 계속 나눠요. 이제 나누어떨어져요.',DF+' ÷ '+n+' = □',qF));
+      steps.push(decPick(pA));
+      return finish(steps,decFinal(ansS));
+    }
+
+    // ---------- 15-04·15-06 나누는 수를 자연수로 (정수 답) ----------
+    if(code==='15-04'||code==='15-06'){
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+(?:\.\d+)?) = \?$/);
+      if(!m)return null;
+      const Astr=m[1],Bstr=m[2],A=+m[1],B=+m[2];
+      if(!/^\d+$/.test(ansS))return null;
+      const ansN=+ansS;
+      const pB=decPlaces(Bstr);
+      if(pB<1)return null;
+      const mult=Math.pow(10,pB);
+      const Aint=Math.round(A*mult),Bint=Math.round(B*mult);
+      if(Math.abs(A*mult-Aint)>1e-6||Math.abs(B*mult-Bint)>1e-6)return null;
+      if(Bint===0||Aint%Bint!==0||Aint/Bint!==ansN)return null;
+      return finish([
+        num('나누는 수를 자연수로 만들려고 '+mult+'배 해요.',Bstr+' × '+mult+' = □',Bint),
+        num('나누어지는 수도 똑같이 '+mult+'배 해요.',Astr+' × '+mult+' = □',Aint),
+        num('이제 자연수 나눗셈을 해요.',Aint+' ÷ '+Bint+' = □',ansN)
+      ],ansN);
+    }
+
+    // ---------- 15-05 자릿수가 다른 (소수)÷(소수) ----------
+    // 나누는 수를 자연수로 만든 뒤, 답의 자리 수에 맞춘 정수 나눗셈 U÷Bint로 몫의 숫자를 구한다.
+    // U는 나누어지는 수의 숫자 그대로이거나(예: 171÷19) 0을 하나 더 내린 수(예: 660÷44)이다.
+    if(code==='15-05'){
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+(?:\.\d+)?) = \?$/);
+      if(!m)return null;
+      const Astr=m[1],Bstr=m[2],A=+m[1],B=+m[2];
+      const pA=decPlaces(Astr),pB=decPlaces(Bstr),p=decPlaces(ansS);
+      if(pB<1||p<1)return null;
+      const mult=Math.pow(10,pB);
+      const Bint=Math.round(B*mult);
+      if(Math.abs(B*mult-Bint)>1e-6||Bint===0)return null;
+      const Qd=Math.round(parseFloat(ansS)*Math.pow(10,p));
+      if(Math.abs(parseFloat(ansS)*Math.pow(10,p)-Qd)>1e-6)return null;
+      if(decStr(Qd,p)!==ansS)return null;
+      const U=Qd*Bint;
+      const Aint=Math.round(A*Math.pow(10,pA));
+      if(Math.abs(A*Math.pow(10,pA)-Aint)>1e-6)return null;
+      let t2;
+      if(U===Aint){t2='나누어지는 수도 '+mult+'배 했어요. 소수점을 빼고 나눠요.';}
+      else if(U===Aint*10&&Aint%Bint!==0){t2='나누어지는 수도 '+mult+'배 하면 '+Aint+'예요. 나누어떨어지지 않으니 0을 내려 나눠요.';}
+      else return null;
+      return finish([
+        num('나누는 수를 자연수로 만들려고 '+mult+'배 해요.',Bstr+' × '+mult+' = □',Bint),
+        num(t2,U+' ÷ '+Bint+' = □',Qd),
+        decPick(p)
+      ],decFinal(ansS));
+    }
+
+    // ---------- 15-08 나누어 주고 남는 양 구하기 ----------
+    // 답이 "4도막, 0.2 m" 2개라서: 도막 수(몫) → 남는 끈(소수점 위치 선택) → 전체 답 선택.
+    if(code==='15-08'){
+      const m=txt.match(/^끈 (\d+(?:\.\d+)?) m를 (\d+) m씩 자르면/);
+      if(!m)return null;
+      const Lstr=m[1],L=+m[1],C=+m[2];
+      const am=ansS.match(/^(\d+)도막, ([\d.]+) m$/);
+      if(!am)return null;
+      const n=+am[1],remStr=am[2];
+      if(!/^\d+\.\d$/.test(remStr))return null;
+      const L10=Math.round(L*10);
+      if(Math.abs(L*10-L10)>1e-6)return null;
+      if(Math.floor(L10/(C*10))!==n)return null;
+      const used=C*n,rem10=L10-used*10;
+      if(rem10<=0||rem10>=C*10)return null;
+      const remCalc=rem10<10?'0.'+rem10:Math.floor(rem10/10)+'.'+(rem10%10);
+      if(remCalc!==remStr)return null;
+      const digs=remStr.replace('.','');
+      const remCh=rot([remStr,String(+digs),'0.'+digs],n%3);
+      if(uniq(remCh).length!==3)return null;
+      return finish([
+        num(C+' m씩 자르면 몇 도막 나올까요? 나누어떨어지지 않으면 몫만 봐요.',Lstr+' ÷ '+C+'의 몫은 □도막',n),
+        pick('남는 끈을 구해요. 전체 '+Lstr+' m에서 쓴 끈 '+used+' m를 빼요.','남는 끈은 □ m',remStr,remCh),
+        pick('몇 도막이고, 남는 끈은 몇 m인지 골라 봐요.','답은 □',ansS,ch)
+      ],+(String(n)+digs));
+    }
+
+    // ---------- 16d 쌓기나무 그림의 개수 세기 ----------
+    // 층별 개수가 q/e 어디에도 없어 숫자 단계로 쪼갤 수 없다. e의 힌트(층별로 세어요)와
+    // 그림(pic)을 함께 보여주고 선택 1단계로 한다. SVG 파싱은 큐브별 그룹이 없어 fragile해서 안 함.
+    if(code==='16d'){
+      if(!q.pic)return null;
+      if(!/^\d+$/.test(ansS))return null;
+      const tot=+ansS;
+      if(!ch.includes(ansS))return null;
+      return finish([
+        pick('그림을 층별로 세어 봐요. 아래층부터 차곡차곡 세면 빠뜨리지 않아요.','쌓기나무는 모두 □개',ansS,ch)
+      ],tot,true);
+    }
+    return null;
+  }catch(e){return null;}
+}
+
+// ---- 몬스터디 6학년 단계 풀이 — stepSolG6B (B팀: 식 고르기·틀린 계산 5개) ----
+//   담당: es:6수01-11-09, 25e, 25q, 26e, 26o
+//   연결: 함수 정의 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//     stepSol() 맨 앞(G5A1 디스패치보다 앞, 숫자 전용 가드보다 앞)에
+//     `var r=stepSolG6B(q); if(r) return r;` 1줄 추가.
+//   설계 메모:
+//   - 틀린 계산 찾기(25e·25q·26o)는 3학년 21b 확정 설계: 틀린 식 하나를 직접
+//     계산하고, 계산 결과와 식에 적힌 결과가 다르다는 걸 비교하는 단계로 만든다.
+//     21b의 "X와 Y 중 바른 값은 □" 숫자 단계는 분수·소수 값에는 못 쓰므로,
+//     비교는 마지막 선택 단계의 문장(식에는 w라고 적혀 있는데, 바르게 계산하면
+//     v예요. 다르니까 이 식이 틀렸어요!)이 맡고, 선택은 {choice: q.ch}로 한다.
+//   - 키패드는 숫자만 칠 수 있어서 분수·소수 답은 숫자 단계로 못 묻는다.
+//     분수는 분자만 □로 묻는다 ("7/8을 뒤집으면 □/7", "2/6 = □/3").
+//     소수점 위치는 소수 선택지 3개([1자리 옮김, 바른 값, 3자리 옮김] 회전)로 묻는다.
+//   - 조사: 단계 문장의 조사는 전부 J()로 처리하고 하드코딩 금지.
+//     J() 유효 키는 이가/은는/을를/아야/와과/이로만. '이라고/라고', '이에요/예요'는
+//     J()가 안 붙이므로 readLast+hasJong 삼항(rago/ieyo)으로 직접 처리한다.
+function stepSolG6B(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const G6B={'25e':1,'25q':1,'26e':1,'26o':1};
+    let esCode=null;
+    if(sk.indexOf('es:')===0){
+      const em=sk.match(/^es:6수01-(\d\d-\d\d)$/);
+      if(!em)return null;
+      esCode=em[1];
+      if(esCode!=='11-09')return null;
+    }else if(!G6B[sk])return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finish=(steps,final,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      if(!(typeof final==='number'&&isFinite(final))&&!(typeof final==='string'&&final))return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      return Object.assign({steps,final},flags||{});
+    };
+    const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a;};
+    const red=(n,d)=>{const g=gcd(n,d);return{n:n/g,d:d/g};};
+    const fracStr=(n,d)=>{const r=red(n,d);return r.d===1?String(r.n):r.n+'/'+r.d;};
+    // 분수·소수 값의 마지막 읽는 숫자: 분수는 분자("b분의 a"로 읽혀 a가 끝), 그 외는 문자열 끝의 숫자.
+    const readLast=x=>{const t=String(x);const fm=t.match(/(\d+)\/\d+$/);if(fm)return fm[1].slice(-1);const m=t.match(/(\d)(?!.*\d)/);return m?m[1]:t.slice(-1);};
+    const ieyo=x=>hasJong(readLast(x))?'이에요':'예요';
+    const rago=x=>hasJong(readLast(x))?'이라고':'라고';
+    // 분수 값 파싱: "3" | "2/5" | "5 1/4" → {n,d}
+    const parseFracVal=s=>{
+      let m=String(s).match(/^(\d+)$/);if(m)return{n:+m[1],d:1};
+      m=String(s).match(/^(\d+)\/(\d+)$/);if(m)return{n:+m[1],d:+m[2]};
+      m=String(s).match(/^(\d+) (\d+)\/(\d+)$/);if(m)return{n:+m[1]*+m[3]+ +m[2],d:+m[3]};
+      return null;
+    };
+    const sameFrac=(p,q2)=>p&&q2&&p.n*q2.d===q2.n*p.d;
+    // 정수 x를 10^k로 나눈 소수 문자열(끝의 0 제거) — 전역 D는 스킬 블록 스코프라 여기서 못 쓰므로 로컬로 둔다.
+    const decS=(x,k)=>{let t=String(Math.abs(x));if(k>0){t=t.padStart(k+1,'0');t=t.slice(0,t.length-k)+'.'+t.slice(t.length-k);t=t.replace(/0+$/,'').replace(/\.$/,'');}return t;};
+    // 소수 문자열 → 스케일 정수 {v,k}: "28.68"→{2868,2}, "3"→{3,0}
+    const parseDec=s=>{
+      const m=String(s).match(/^(\d+)(?:\.(\d+))?$/);if(!m)return null;
+      return{v:+(m[1]+(m[2]||'')),k:(m[2]||'').length};
+    };
+    // 소수점 위치 선택지 회전: 바른 값의 위치를 씨드마다 바꾼다.
+    const rot=(arr,r)=>{const o=r%arr.length;return arr.slice(o).concat(arr.slice(0,o));};
+
+    // 11-09 — 역수를 이용한 계산 (es:): 나누는 분수 뒤집기 → 바르게 바꾼 식 고르기
+    if(esCode==='11-09'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) 를 곱셈식으로 바르게 바꾼 것은\?$/);
+      if(!m||!okChoice(ch))return null;
+      const a=+m[1],b=+m[2],c=+m[3],d=+m[4];
+      if(!(a<b&&c<d))return null;
+      const right=a+'/'+b+' × '+d+'/'+c;
+      if(ansS!==right)return null;
+      if(ch.filter(x=>x===right).length!==1)return null;
+      const flip=d+'/'+c;
+      return finish([
+        num('나누는 분수 '+J(c+'/'+d,'을를')+' 뒤집어 봐요. 분자와 분모의 자리를 바꿔요.',J(c+'/'+d,'을를')+' 뒤집으면 □/'+c,d),
+        pick('나누는 분수를 뒤집어 곱하면 '+a+'/'+b+' × '+flip+ieyo(flip)+'. 바르게 바꾼 식을 골라 봐요.',a+'/'+b+' ÷ '+J(c+'/'+d,'을를')+' 곱셈식으로 바르게 바꾼 것은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 25e — 틀린 분수의 나눗셈 찾기: 분모 □ → 약분 분자 □ → 틀린 식 고르기
+    if(sk==='25e'){
+      if(txt!=='계산이 틀린 식을 찾아보세요.')return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      const parse=s=>{
+        const m=String(s).match(/^(\d+)\/(\d+) ÷ (\d+) = (.+)$/);
+        if(!m)return null;
+        const a=+m[1],b=+m[2],n=+m[3],w=parseFracVal(m[4]);
+        if(!w||!(a<b)||n<2)return null;
+        return{a,b,n,w,wStr:m[4],corr:red(a,b*n)};
+      };
+      const ps=ch.map(parse);
+      if(ps.some(p=>!p))return null;
+      let wrong=0,wi=-1;
+      for(let i=0;i<4;i++){if(!sameFrac(ps[i].w,ps[i].corr)){wrong++;wi=i;}}
+      if(wrong!==1||ch[wi]!==ansS)return null;
+      const p=ps[wi],corrS=fracStr(p.a,p.b*p.n),dn=p.b*p.n,rn=p.corr;
+      return finish([
+        num('틀린 식을 직접 계산해 봐요. (분수)÷(자연수)는 분모에 자연수를 곱해요.',p.a+'/'+p.b+' ÷ '+p.n+' = '+p.a+'/□',dn),
+        num('기약분수로 나타내 봐요.',p.a+'/'+dn+' = □/'+rn.d,rn.n),
+        pick('식에는 '+p.wStr+rago(p.wStr)+' 적혀 있는데, 바르게 계산하면 '+corrS+ieyo(corrS)+'. 다르니까 이 식이 틀렸어요! 틀린 식을 골라 봐요.','계산이 틀린 식은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 25q — 틀린 소수의 나눗셈 찾기: 소수점 무시 나눗셈 □ → 소수점 위치 선택 → 틀린 식 고르기
+    if(sk==='25q'){
+      if(txt!=='계산이 틀린 식을 찾아보세요.')return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      const parse=s=>{
+        const m=String(s).match(/^([\d.]+) ÷ (\d+) = ([\d.]+)$/);
+        if(!m)return null;
+        const N=parseDec(m[1]),d=+m[2],w=parseDec(m[3]);
+        if(!N||!w||N.k>2||d<2||d>9)return null;
+        const Nint=N.v*Math.pow(10,2-N.k);
+        if(Nint%d!==0)return null;
+        const M=Nint/d;
+        return{Nint,d,M,wStr:m[3],corrS:decS(M,2)};
+      };
+      const ps=ch.map(parse);
+      if(ps.some(p=>!p))return null;
+      let wrong=0,wi=-1;
+      for(let i=0;i<4;i++){if(ps[i].wStr!==ps[i].corrS){wrong++;wi=i;}}
+      if(wrong!==1||ch[wi]!==ansS)return null;
+      const p=ps[wi];
+      const chDec=rot([decS(p.M,1),decS(p.M,2),decS(p.M,3)],p.M%3);
+      return finish([
+        num('소수점을 잠깐 빼고 자연수처럼 나눠 봐요.',p.Nint+' ÷ '+p.d+' = □',p.M),
+        pick('몫의 소수점은 나누어지는 수의 소수점 위치에 맞춰 찍어요. 소수점을 어디에 찍을까요?',decS(p.Nint,2)+' ÷ '+p.d+' = □',p.corrS,chDec),
+        pick('식에는 '+p.wStr+rago(p.wStr)+' 적혀 있는데, 바르게 계산하면 '+p.corrS+ieyo(p.corrS)+'. 다르니까 이 식이 틀렸어요! 틀린 식을 골라 봐요.','계산이 틀린 식은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 26e — 나눗셈을 곱셈으로 바꾼 식 중 틀린 것 찾기: 나누는 분수 뒤집기 → 틀린 식 고르기
+    if(sk==='26e'){
+      if(txt!=='나눗셈을 곱셈으로 바르게 바꾸지 못한 식을 찾아보세요.')return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      const parse=s=>{
+        const m=String(s).match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) = (\d+)\/(\d+) × (\d+)\/(\d+)$/);
+        if(!m)return null;
+        const x0=+m[1],x1=+m[2],y0=+m[3],y1=+m[4],r0=+m[5],r1=+m[6],r2=+m[7],r3=+m[8];
+        if(!(x0<x1&&y0<y1))return null;
+        const ok=(r0===x0&&r1===x1&&r2===y1&&r3===y0);
+        return{x0,x1,y0,y1,ok};
+      };
+      const ps=ch.map(parse);
+      if(ps.some(p=>!p))return null;
+      let wrong=0,wi=-1;
+      for(let i=0;i<4;i++){if(!ps[i].ok){wrong++;wi=i;}}
+      if(wrong!==1||ch[wi]!==ansS)return null;
+      const p=ps[wi],flip=p.y1+'/'+p.y0;
+      return finish([
+        num('나누는 분수 '+J(p.y0+'/'+p.y1,'을를')+' 뒤집어 봐요. 분자와 분모의 자리를 바꿔요.',J(p.y0+'/'+p.y1,'을를')+' 뒤집으면 □/'+p.y0,p.y1),
+        pick('나눗셈은 나누는 분수를 뒤집어 곱해요. 바른 식은 '+p.x0+'/'+p.x1+' ÷ '+p.y0+'/'+p.y1+' = '+p.x0+'/'+p.x1+' × '+flip+ieyo(flip)+'. 이와 다른 식을 골라 봐요.','나눗셈을 곱셈으로 바르게 바꾸지 못한 식은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 26o — 틀린 소수의 나눗셈 찾기(소수점 옮기기): 10배 한 나눗셈 □ → 몫(소수점 위치) □ → 틀린 식 고르기
+    if(sk==='26o'){
+      if(txt!=='계산이 틀린 식을 찾아보세요.')return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      const parse=s=>{
+        const m=String(s).match(/^([\d.]+) ÷ ([\d.]+) = ([\d.]+)$/);
+        if(!m)return null;
+        const A=parseDec(m[1]),B=parseDec(m[2]),w=parseDec(m[3]);
+        if(!A||!B||!w||A.k>2||B.k!==1)return null;
+        const Aint=A.v*Math.pow(10,2-A.k);
+        if(Aint%B.v!==0)return null;
+        const Q=Aint/B.v;
+        return{Aint,B:B.v,Q,wStr:m[3],corrS:decS(Q,1)};
+      };
+      const ps=ch.map(parse);
+      if(ps.some(p=>!p))return null;
+      let wrong=0,wi=-1;
+      for(let i=0;i<4;i++){if(ps[i].wStr!==ps[i].corrS){wrong++;wi=i;}}
+      if(wrong!==1||ch[wi]!==ansS)return null;
+      const p=ps[wi];
+      const chDec=rot([decS(p.Q,0),decS(p.Q,1),decS(p.Q,2)],p.Q%3);
+      return finish([
+        num('두 수에 10을 곱하면 '+decS(p.Aint,1)+' ÷ '+J(p.B,'이가')+' 돼요. 소수점을 빼고 자연수처럼 나눠 봐요.',p.Aint+' ÷ '+p.B+' = □',p.Q),
+        pick('몫의 소수점은 나누어지는 수의 소수점 위치에 맞춰 찍어요. 소수점을 어디에 찍을까요?',decS(p.Aint,2)+' ÷ '+decS(p.B,1)+' = □',p.corrS,chDec),
+        pick('식에는 '+p.wStr+rago(p.wStr)+' 적혀 있는데, 바르게 계산하면 '+p.corrS+ieyo(p.corrS)+'. 다르니까 이 식이 틀렸어요! 틀린 식을 골라 봐요.','계산이 틀린 식은 □',ansS,ch)
+      ],ansS);
+    }
+
+    return null;
+  }catch(e){return null;}
+}
+
+// ---- 몬스터디 6학년 단계 풀이 — stepSolG6C (C팀: 보기·순서 고르기 + 혼합 C 변형) ----
+// 기준: town20-test-C index.html (git blob SHA cfe87b60…, town-mode.js 미변경). 업로드 금지 — 함수 적용 + 검증까지만.
+// 담당 스킬 (21개):
+//   C형 sk() 17개: 11c, 11n, 12l, 15s, 15u, 16g, 16h, 16j, 25k, 25n, 25z, 25ac, 25ak, 26a, 26aj, 26am, 26l
+//   혼합 C 변형 4개: 11d (용어·모양·관계 묻기), 11l (가장 많은 과목 고르기), 11m (가장 적은 과목 고르기),
+//                 26ai (직각삼각형 돌려 만든 입체도형 고르기) — 숫자 변형은 기존 본문 분기가 맡으므로 null 변형에만 단계를 붙인다.
+// 단계 형식 (G5BC와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, final, pic?} — final은 q.a와 같은 값.
+//   pic 필수 스킬(15s, 15u, 16g, 16h, 16j, 25ac + 11l·11m null 변형)은 {pic:true}로 q.pic을 함께 보여준다.
+// 연결: 함수 정의 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//   stepSol() 맨 앞(G5A1 디스패치보다 앞, 숫자 전용 가드보다 앞)에 1줄 추가:
+//     var r=stepSolG6C(q); if(r) return r;
+// 의존: 전역 wbKind, J, hasJong, stripTags, nf.
+// 규칙:
+//   - 단계 수 1~4개. 얇은 단계(힌트+선택 1단계)는 억지로 숫자 단계를 지어내지 않는다.
+//     단, e에 숫자 근거가 있는 스킬(11c·25k·25n·25z·25ak·26a·26am)은 숫자 선행 단계(1~2개)를 붙인다.
+//   - 숫자 단계 답은 숫자만·최대 4자리. 키패드 4자리 제한 (25z 할인 금액이 5자리면 숫자 단계 생략).
+//   - 단계 문장의 조사는 전부 J()로 처리. 하드코딩 조사 금지.
+//     J(x,p)는 x+조사 통째 반환 — 이중 삽입 금지.
+//     J() 유효 키는 이가/은는/을를/아야/와과/이로만 — '으로로'는 없음.
+//     '에'는 붙임말이 없는 불변 조사라 그대로 쓴다.
+//   - 해당 없으면 null 반환 (다른 스킬·다른 변형 가로채기 금지).
+//   - 배틀 fast 모드·기존 해설 흐름 건드리지 않는다.
+// 설계 근거: 조사 보고서 ~/workspace/monsterdi-town20-test/work/null-g6-survey.md (§2, §3 C형 표, §3 혼합 표).
+//   15u의 빨간 면·16j의 가/나/다 라벨·25ac의 그래프 비율은 그림에서만 알 수 있으므로,
+//   그림은 {pic:true}로 함께 보여주고 단계는 힌트+선택으로 간다 (G3 14e 전례의 폴백 방식).
+function stepSolG6C(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const G6C={'11c':1,'11n':1,'12l':1,'15s':1,'15u':1,'16g':1,'16h':1,'16j':1,'25k':1,'25n':1,'25z':1,'25ac':1,'25ak':1,'26a':1,'26aj':1,'26am':1,'26l':1,'11d':1,'11l':1,'11m':1,'26ai':1};
+    if(!G6C[sk])return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finish=(steps,final,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      if(!(typeof final==='number'&&isFinite(final))&&!(typeof final==='string'&&final))return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      return Object.assign({steps,final},flags||{});
+    };
+    // 한글 숫자 → 아라비아 숫자 (삼→3 … 구→9)
+    const KNUM={'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};
+    // 틀린 설명 찾기 3종 공용: 선택 마무리 eq
+    const wrongPick=(hint)=>finish([pick(hint,'틀린 설명은 □',ansS,ch)],ansS);
+
+    // 11c — 입체도형의 이름 알아보기 (밑면 각 수 □ → 이름 고르기)
+    if(sk==='11c'){
+      const m=txt.match(/^밑면이 (삼|사|오|육|칠|팔)각형/);
+      if(!m||!okChoice(ch))return null;
+      const kw=m[1],n=KNUM[kw],prism=txt.indexOf('서로 평행한 면이 2개')>=0;
+      if(ansS!==kw+'각'+(prism?'기둥':'뿔'))return null;
+      const hint=prism?'밑면이 2개이고 옆면이 직사각형이면 각기둥이에요. 밑면이 몇 각형인지 떠올려 이름을 골라 봐요.':'밑면이 1개이고 옆면이 삼각형이면 각뿔이에요. 밑면이 몇 각형인지 떠올려 이름을 골라 봐요.';
+      return finish([
+        num('밑면의 모양을 봐요. 밑면은 몇 각형일까요?','밑면은 □각형',n),
+        pick(hint,txt.replace(/\?$/,' □'),ansS,ch)
+      ],ansS);
+    }
+
+    // 11n — 알맞은 그래프 고르기 (힌트+선택 1단계)
+    if(sk==='11n'){
+      if(!okChoice(ch))return null;
+      const H={'꺾은선그래프':'시간에 따라 변하는 모습을 선으로 이은 그래프예요. 어떤 그래프가 알맞을까요?','막대그래프':'항목별 크기를 막대의 길이로 비교하는 그래프예요. 어떤 그래프가 알맞을까요?','띠그래프':'전체 100%를 띠로 나누어 각 부분의 비율을 보여 주는 그래프예요. 어떤 그래프가 알맞을까요?','원그래프':'전체 100%를 원으로 나누어 각 부분의 비율을 보여 주는 그래프예요. 어떤 그래프가 알맞을까요?'};
+      const hint=H[ansS];
+      if(!hint)return null;
+      return finish([pick(hint,txt.replace(/\?$/,' □'),ansS,ch)],ansS);
+    }
+
+    // 12l — 원기둥 · 원뿔 · 구 알아보기 (힌트+선택 1단계)
+    if(sk==='12l'){
+      if(!okChoice(ch))return null;
+      const H={'원기둥':'평평한 밑면이 2개이고 옆이 굽은 면인 입체도형이에요. 어느 것일까요?','원뿔':'밑면이 원 1개이고 위가 뾰족한 입체도형이에요. 어느 것일까요?','구':'어느 방향에서 보아도 둥근 공 모양인 입체도형이에요. 어느 것일까요?'};
+      const hint=H[ansS];
+      if(!hint)return null;
+      return finish([pick(hint,txt.replace(/\?$/,' □'),ansS,ch)],ansS);
+    }
+
+    // 15s — 각기둥 · 각뿔의 이름(그림) (힌트+선택 1단계, pic 필수)
+    if(sk==='15s'){
+      if(!okChoice(ch)||!q.pic)return null;
+      if(txt!=='이 입체도형의 이름은 무엇일까요?')return null;
+      return finish([pick('그림에서 밑면이 몇 개인지, 옆면이 어떤 모양인지 살펴봐요. 밑면이 2개면 각기둥, 1개면 각뿔이에요.','이 입체도형의 이름은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 15u — 밑면과 옆면 찾기(그림) (힌트+선택 1단계, pic 필수)
+    if(sk==='15u'){
+      if(!okChoice(ch)||!q.pic)return null;
+      if(txt!=='빨간색으로 색칠한 면의 이름은 무엇일까요?')return null;
+      if(ansS!=='밑면'&&ansS!=='옆면')return null;
+      return finish([pick('빨간 면이 어디에 있는지 그림에서 봐요. 밑면은 도형의 아래나 위에 있는 다각형 면, 옆면은 둘레를 둘러싼 면이에요.','빨간색으로 색칠한 면은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 16g — 원기둥 · 원뿔 · 구 이름(그림) (힌트+선택 1단계, pic 필수)
+    if(sk==='16g'){
+      if(!okChoice(ch)||!q.pic)return null;
+      if(txt!=='이 입체도형의 이름은 무엇일까요?')return null;
+      const H={'원기둥':'평평한 밑면이 2개이고 옆이 굽은 면인 입체도형이에요. 그림을 보고 골라 봐요.','원뿔':'밑면이 원 1개이고 위가 뾰족한 입체도형이에요. 그림을 보고 골라 봐요.','구':'어느 방향에서 보아도 둥근 공 모양인 입체도형이에요. 그림을 보고 골라 봐요.'};
+      const hint=H[ansS];
+      if(!hint)return null;
+      return finish([pick(hint,'이 입체도형의 이름은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 16h — 돌려서 만든 입체도형(그림) (힌트+선택 1단계, pic 필수)
+    if(sk==='16h'){
+      if(!okChoice(ch)||!q.pic)return null;
+      if(txt!=='파란 점선(회전축)을 중심으로 평면도형을 한 바퀴 돌리면 어떤 입체도형이 될까요?')return null;
+      const H={'원기둥':'네모(직사각형)를 한 변을 축으로 돌리면 옆이 둥글게 말리는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','원뿔':'직각삼각형을 직각을 낀 변을 축으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','구':'반원을 지름을 축으로 돌리면 어느 방향에서 보아도 둥근 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?'};
+      const hint=H[ansS];
+      if(!hint)return null;
+      return finish([pick(hint,'돌려서 만든 입체도형은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 16j — 원뿔의 높이 · 모선 · 밑면의 반지름(그림) (힌트+선택 1단계, pic 필수)
+    //   힌트는 e의 정의 그대로 쓴다 (가/나/다 라벨은 그림에만 있어 답이 직접 드러나지 않는다).
+    if(sk==='16j'){
+      if(!okChoice(ch)||!q.pic)return null;
+      const m=txt.match(/^원뿔에서 (.+?)에 해당하는 것은 가, 나, 다 중 어느 것일까요\?$/);
+      if(!m)return null;
+      const part=m[1];
+      if(part!=='모선'&&part!=='높이'&&part!=='밑면의 반지름')return null;
+      if(ansS!=='가'&&ansS!=='나'&&ansS!=='다')return null;
+      if(!eTxt)return null;
+      return finish([pick(eTxt,part+'에 해당하는 것은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 25k — 각기둥·각뿔의 틀린 설명 찾기 (틀린 설명 속 수 □ → 고르기, 수 없는 변형은 힌트+선택)
+    if(sk==='25k'){
+      if(txt!=='각기둥과 각뿔에 대한 설명으로 틀린 것을 찾아보세요.'||!okChoice(ch))return null;
+      let m;
+      if((m=ansS.match(/^(.+)각기둥의 모서리는 (\d+)개예요\.$/))){
+        const n=KNUM[m[1]];
+        if(!n||+m[2]!==2*n)return null;
+        return finish([
+          num('각기둥의 모서리는 밑면의 변의 수 × 3개예요.',m[1]+'각기둥의 모서리는 □개',3*n),
+          pick('모서리 수를 바르게 계산했어요. 계산과 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='각뿔의 옆면은 모두 직사각형이에요.'){
+        return wrongPick('각뿔의 옆면은 모두 삼각형이에요. 옆면 모양이 바르지 않은 설명을 골라 봐요.');
+      }
+      if(ansS==='각기둥의 밑면은 1개예요.'){
+        return finish([
+          num('각기둥의 밑면은 서로 평행하고 합동인 면 2개예요.','각기둥의 밑면은 □개',2),
+          pick('밑면 수를 바르게 세었어요. 수와 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if((m=ansS.match(/^(.+)각뿔의 꼭짓점은 (\d+)개예요\.$/))){
+        const n=KNUM[m[1]];
+        if(!n||+m[2]!==n)return null;
+        return finish([
+          num('각뿔의 꼭짓점은 밑면의 꼭짓점 수 + 1개예요.',m[1]+'각뿔의 꼭짓점은 □개',n+1),
+          pick('꼭짓점 수를 바르게 계산했어요. 계산과 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if((m=ansS.match(/^(.+)각기둥의 면은 (\d+)개예요\.$/))){
+        const n=KNUM[m[1]];
+        if(!n||+m[2]!==n)return null;
+        return finish([
+          num('각기둥의 면은 옆면 수 + 밑면 2개예요.',m[1]+'각기둥의 면은 □개',n+2),
+          pick('면의 수를 바르게 계산했어요. 계산과 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      return null;
+    }
+
+    // 25n — 몫이 1보다 큰지 작은지 어림하기 (×10 두 수 □□ → 고르기)
+    if(sk==='25n'){
+      const m=txt.match(/^(\d+)\.(\d) ÷ (\d+)의 몫은 1보다 클까요, 작을까요\?\s*$/);
+      if(!m||!okChoice(ch))return null;
+      const d1=+m[1],d2=+m[2],n=+m[3],a=d1*10+d2,tenN=10*n,big=a>tenN;
+      if(ansS!==(big?'1보다 커요':'1보다 작아요'))return null;
+      return finish([
+        num('나누어지는 수의 소수점을 오른쪽으로 한 자리 옮겨요(10을 곱해요).',d1+'.'+d2+' × 10 = □',a),
+        num('나누는 수에도 10을 곱해 자리수를 맞춰요.',n+' × 10 = □',tenN),
+        pick('두 수를 비교해 봐요. '+J(a,'은는')+' '+tenN+'보다 '+(big?'크므로':'작으므로')+' 몫은 1보다 '+(big?'커요':'작아요')+'.','몫은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 25z — 비율과 백분율의 뜻 바르게 이해하기 (바른 설명 속 계산 □ → 고르기)
+    if(sk==='25z'){
+      if(txt!=='다음 중 바르게 설명한 것은?'||!okChoice(ch))return null;
+      const pickZ=()=>finish([pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)],ansS);
+      let m;
+      if((m=ansS.match(/^합격률이 (\d+)%인 시험에 (\d+)명이 지원하면 (\d+)명이 합격해요\.$/))){
+        const p=+m[1],T=+m[2],x=+m[3];
+        if(x!==T*p/100)return null;
+        return finish([
+          num('합격자는 지원자 수에 합격률을 곱해 구해요.',T+' × '+p+'/100 = □',x),
+          pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)
+        ],ansS);
+      }
+      if((m=ansS.match(/^정가 ([\d,]+)원의 (\d+)%를 할인하면 ([\d,]+)원이 깎여요\.$/))){
+        const P=+m[1].replace(/,/g,''),p=+m[2],y=+m[3].replace(/,/g,'');
+        if(y!==P*p/100)return null;
+        if(String(y).length>4)return pickZ(); // 5자리 답(예: 10,500원)은 키패드 제한 때문에 숫자 단계 생략
+        return finish([
+          num('깎이는 금액은 정가에 할인율을 곱해 구해요.',nf(P)+' × '+p+'/100 = □',y),
+          pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)
+        ],ansS);
+      }
+      if((m=ansS.match(/^비율이 ([\d.]+)이면 기준량이 100일 때 비교하는 양은 (\d+)이에요\.$/))){
+        const r=m[1],M=+m[2];
+        if(Math.round(parseFloat(r)*100)!==M)return null;
+        return finish([
+          num('비교하는 양은 비율에 100을 곱해 구해요.',r+' × 100 = □',M),
+          pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)
+        ],ansS);
+      }
+      return pickZ();
+    }
+
+    // 25ac — 그래프를 보고 알 수 있는 내용 고르기 (힌트+선택 1단계, pic 필수)
+    if(sk==='25ac'){
+      if(!okChoice(ch)||!q.pic)return null;
+      if(txt!=='그래프를 보고 알 수 있는 내용으로 알맞은 것은?')return null;
+      return finish([pick('그래프에서 각 항목이 차지하는 부분의 크기를 비교해 봐요. 비율이 클수록 차지하는 부분이 커요.','그래프를 보고 알 수 있는 내용으로 알맞은 것은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 25ak — 직육면체·정육면체의 틀린 설명 찾기 (틀린 설명 속 수 □ → 고르기, 수 없는 변형은 힌트+선택)
+    if(sk==='25ak'){
+      if(txt!=='직육면체와 정육면체에 대한 설명으로 틀린 것을 찾아보세요.'||!okChoice(ch))return null;
+      if(ansS==='직육면체의 모든 면은 정사각형이에요.'){
+        return wrongPick('직육면체의 면은 직사각형이에요. 모든 면이 정사각형인 것은 정육면체예요.');
+      }
+      if(ansS==='정육면체의 겉넓이는 한 면의 넓이의 4배예요.'){
+        return finish([
+          num('정육면체의 면은 모두 합동이에요. 면이 몇 개인지 세어 봐요.','정육면체의 면은 □개',6),
+          pick('정육면체는 면이 6개이고 모두 합동이라서 겉넓이는 한 면의 넓이의 6배예요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='1 m³는 1000 cm³예요.'){
+        return finish([
+          num('1 m를 cm로 바꿔 봐요.','1 m = □ cm',100),
+          pick('1 m³ = 100 cm × 100 cm × 100 cm = 1,000,000 cm³예요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='직육면체의 모서리는 8개예요.'){
+        return finish([
+          num('직육면체의 모서리를 세어 봐요.','직육면체의 모서리는 □개',12),
+          pick('직육면체의 모서리는 12개예요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='부피의 단위 cm³는 넓이를 나타내는 단위예요.'){
+        return wrongPick('cm³는 부피의 단위예요. 넓이의 단위는 cm²예요.');
+      }
+      return null;
+    }
+
+    // 26a — (분수)÷(분수)의 몫이 1보다 큰지 어림하기 (통분한 분자 □□ → 고르기)
+    if(sk==='26a'){
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+)의 몫은 1보다 클까요, 작을까요\?\s*$/);
+      if(!m||!okChoice(ch))return null;
+      const x0=+m[1],x1=+m[2],y0=+m[3],y1=+m[4],X=x0*y1,Y=y0*x1,Dd=x1*y1,big=X>Y;
+      if(X===Y)return null;
+      if(ansS!==(big?'1보다 커요':'1보다 작아요'))return null;
+      return finish([
+        num('두 분수를 통분해요. 나누어지는 수의 분자를 구해요.',x0+' × '+y1+' = □',X),
+        num('나누는 수의 분자를 구해요.',y0+' × '+x1+' = □',Y),
+        pick('통분하면 '+J(X+'/'+Dd,'은는')+' '+Y+'/'+Dd+'보다 '+(big?'크므로':'작으므로')+' 몫은 1보다 '+(big?'커요':'작아요')+'.','몫은 □',ansS,ch)
+      ],ansS);
+    }
+
+    // 26aj — 입체도형을 자른 단면의 모양 (힌트+선택 1단계)
+    if(sk==='26aj'){
+      if(!okChoice(ch))return null;
+      let hint=null;
+      if(txt.indexOf('꼭짓점을 지나')>=0)hint='꼭짓점을 지나 밑면에 수직으로 자르면 뾰족한 세모 모양이 나와요. 어떤 모양일까요?';
+      else if(txt.indexOf('평행하게')>=0)hint='밑면과 평행하게 자르면 밑면과 같은 모양의 단면이 나와요. 어떤 모양일까요?';
+      else if(txt.indexOf('수직으로')>=0)hint='밑면에 수직으로(세로로) 자르면 세로로 긴 네모 모양이 나와요. 어떤 모양일까요?';
+      else if(txt.indexOf('구')===0)hint='구는 어느 방향으로 잘라도 같은 모양이에요. 어떤 모양일까요?';
+      if(!hint)return null;
+      return finish([pick(hint,txt.replace(/\?$/,' □'),ansS,ch)],ansS);
+    }
+
+    // 26am — 원기둥·원뿔·구의 틀린 설명 찾기 (틀린 설명 속 수 □ → 고르기, 수 없는 변형은 힌트+선택)
+    if(sk==='26am'){
+      if(txt!=='원기둥, 원뿔, 구에 대한 설명으로 틀린 것을 찾아보세요.'||!okChoice(ch))return null;
+      if(ansS==='원기둥의 옆면은 평면이 아닌 두 개의 원이에요.'){
+        return wrongPick('원기둥의 옆면은 굽은 면이고, 원 모양인 것은 두 밑면이에요.');
+      }
+      if(ansS==='원뿔은 밑면이 2개예요.'){
+        return finish([
+          num('원뿔의 밑면은 원 모양의 면 1개예요.','원뿔의 밑면은 □개',1),
+          pick('원뿔의 밑면은 1개예요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='구는 꼭짓점이 1개 있어요.'){
+        return finish([
+          num('구는 둥근 공 모양이에요. 꼭짓점이 있는지 세어 봐요.','구의 꼭짓점은 □개',0),
+          pick('구에는 꼭짓점이 없어요.','틀린 설명은 □',ansS,ch)
+        ],ansS);
+      }
+      if(ansS==='원기둥의 전개도에서 옆면은 원 모양이에요.'){
+        return wrongPick('원기둥의 전개도에서 옆면은 직사각형이에요.');
+      }
+      if(ansS==='구는 어느 방향에서 보아도 모양이 서로 달라요.'){
+        return wrongPick('구는 어느 방향에서 보아도 원 모양이에요.');
+      }
+      return null;
+    }
+
+    // 26l — 나누는 수에 따라 달라지는 몫의 크기 (힌트+선택 1단계)
+    if(sk==='26l'){
+      const m=txt.match(/^(\d+) ÷ ([\d.]+)의 몫은 (\d+)보다 클까요, 작을까요\?\s*$/);
+      if(!m||!okChoice(ch))return null;
+      const N=+m[1],dStr=m[2],N2=+m[3],d=parseFloat(dStr),less=d<1;
+      if(N!==N2||!isFinite(d)||d===1)return null;
+      if(ansS!==(less?'커요':'작아요'))return null;
+      return finish([pick('1보다 작은 수로 나누면 몫이 커지고, 1보다 큰 수로 나누면 몫이 작아져요. 나누는 수 '+J(dStr,'은는')+' 1보다 '+(less?'작아요':'커요')+'.',N+' ÷ '+dStr+'의 몫은 '+N+'보다 □',ansS,ch)],ansS);
+    }
+
+    // 11d — 각기둥 · 각뿔의 성질: 용어·모양·관계 묻기 변형만 (개수 묻기 변형은 기존 본문 분기가 맡는다)
+    if(sk==='11d'){
+      if(!okChoice(ch))return null;
+      const MAP={
+        '각기둥의 옆면은 모두 어떤 모양일까요?':['각기둥의 옆면은 모두 네 각이 직각인 네모 모양이에요. 어떤 모양일까요?','각기둥의 옆면은 모두 □','직사각형'],
+        '각뿔의 옆면은 모두 어떤 모양일까요?':['각뿔의 옆면은 모두 세모 모양이에요. 어떤 모양일까요?','각뿔의 옆면은 모두 □','삼각형'],
+        '각기둥에서 두 밑면은 서로 어떤 관계일까요?':['각기둥의 두 밑면은 크기와 모양이 똑같고, 서로 마주 보며 나란히 있어요. 어떤 관계일까요?','각기둥의 두 밑면은 서로 □','평행하고 합동이에요'],
+        '각뿔에서 옆면이 모두 만나는 점을 무엇이라고 할까요?':['옆면이 모두 만나는 뾰족한 점은 도형의 꼭짓점이에요. 무엇이라고 할까요?','각뿔에서 옆면이 모두 만나는 점은 □','각뿔의 꼭짓점'],
+        '각기둥에서 두 밑면 사이의 거리를 무엇이라고 할까요?':['서로 평행한 두 면 사이의 거리를 재는 말이에요. 무엇이라고 할까요?','각기둥의 두 밑면 사이의 거리는 □','높이'],
+        '각기둥에서 옆면과 밑면이 만나는 선분을 무엇이라고 할까요?':['면과 면이 만나는 선분이에요. 도형의 뼈대를 이루는 선분을 뭐라고 할까요?','면과 면이 만나는 선분은 □','모서리'],
+        '각뿔에서 꼭짓점에서 밑면에 수직으로 내린 선분의 길이를 무엇이라고 할까요?':['꼭짓점에서 밑면에 수직으로 내린 선분의 길이를 재는 말이에요. 무엇이라고 할까요?','꼭짓점에서 밑면에 수직으로 내린 선분의 길이는 □','높이']
+      };
+      const row=MAP[txt];
+      if(!row||row[2]!==ansS)return null;
+      return finish([pick(row[0],row[1],ansS,ch)],ansS);
+    }
+
+    // 11l — 띠그래프 해석: 가장 많은 과목 고르기 변형만 (%·명수 변형은 기존 본문 분기가 맡는다)
+    if(sk==='11l'){
+      if(txt.indexOf('가장 많은 학생이 좋아하는 과목은?')<0)return null;
+      if(!okChoice(ch)||!q.pic)return null;
+      return finish([pick('띠에서 가장 길게 차지하는 칸이 가장 많은 과목이에요. 그림을 잘 보고 골라 봐요.','가장 많은 학생이 좋아하는 과목은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 11m — 원그래프 해석: 가장 적은 과목 고르기 변형만 (%·명수 변형은 기존 본문 분기가 맡는다)
+    if(sk==='11m'){
+      if(txt.indexOf('가장 적은 학생이 좋아하는 과목은?')<0)return null;
+      if(!okChoice(ch)||!q.pic)return null;
+      return finish([pick('원에서 가장 작은 조각이 가장 적은 과목이에요. 그림을 잘 보고 골라 봐요.','가장 적은 학생이 좋아하는 과목은 □',ansS,ch)],ansS,{pic:true});
+    }
+
+    // 26ai — 평면도형을 돌려서 만든 입체도형: 직각삼각형 변형만 (직사각형 숫자 변형은 기존 본문 분기가 맡는다)
+    if(sk==='26ai'){
+      if(txt!=='직각삼각형의 한 직각변을 기준으로 한 바퀴 돌려 만든 입체도형은?')return null;
+      if(ansS!=='원뿔'||!okChoice(ch))return null;
+      return finish([pick('직각삼각형을 한 변을 축으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 어떤 입체도형일까요?','직각삼각형의 한 직각변을 기준으로 한 바퀴 돌려 만든 입체도형은 □',ansS,ch)],ansS);
+    }
+
+    return null;
+  }catch(e){return null;}
+}
+
+// ---- 몬스터디 6학년 단계 풀이 — stepSolG6AC (혼합 A+C 7개) ----
+// 담당(혼합 A+C 7개 스킬, 전부 sk()):
+//   25h 면·모서리·꼭짓점 수로 입체도형 찾기 (공식 □ → n □ → 고르기, 3단계)
+//   25l 두 입체도형의 면·모서리·꼭짓점 수 비교 (첫 도형 수 □ → 둘째 도형 수 □ → 고르기, 3단계)
+//   25t 비율로 성공률 비교하기 (통분 분자 □□ → 고르기, 3단계)
+//   25u 속력 비교하기 (가 속력 □ → 나 속력 □ → 고르기, 3단계)
+//   25v 인구 밀도 비교하기 (가 밀도 □ → 나 밀도 □ → 고르기, 3단계)
+//   25af 두 직육면체의 부피 비교 (가 부피 □ → 나 부피 □ → 고르기, 3단계)
+//   26ak 반지름과 지름으로 구의 크기 비교 (가 지름 □ → 고르기, 2단계)
+// 연결: stepSol 맨 앞에 `var r=stepSolG6AC(q); if(r) return r;` 1줄 추가 (G5A1 디스패치보다 앞, 숫자 전용 가드보다 앞).
+//   함수 정의 전체를 `function stepSol(q){` 바로 앞에 삽입한다.
+// 단계 형식 (G4AC와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, final} — final=String(q.a).
+// 규칙:
+//   - 단계 수 상한 4개. 숫자 답은 전부 4자리 이하 (25t 통분 분자 최대 132, 25af 부피 최대 729).
+//   - 단계 문장의 조사는 전부 J()로 처리. 하드코딩 조사 금지. J() 유효 키는 이가/은는/을를/아야/와과/이로만.
+//     J(x,p)는 x+조사 통째를 반환하므로 이중 삽입 금지.
+//   - 모든 숫자 단계는 q와 e를 양쪽에서 파싱해 대조한 뒤에만 반환한다 (파싱 실패·불일치 시 null).
+//   - 기존 적용 스킬은 건드리지 않는다 (이 7개 id 외에는 전부 null).
+function stepSolG6AC(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const G6AC={'25h':1,'25l':1,'25t':1,'25u':1,'25v':1,'25af':1,'26ak':1};
+    if(!G6AC[sk])return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ch=(q.ch||[]).map(String);
+    const KN={3:'삼',4:'사',5:'오',6:'육',7:'칠',8:'팔',9:'구'};
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finishC=(steps,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    // 각기둥/각뿔의 면·모서리·꼭짓점 수 (25h·25l 공용)
+    const cnt=(n,prism,k)=>prism?{면:n+2,모서리:3*n,꼭짓점:2*n}[k]:{면:n+1,모서리:2*n,꼭짓점:n+1}[k];
+    const formula=(prism,k)=>prism?{면:'n+2',모서리:'3n',꼭짓점:'2n'}[k]:{면:'n+1',모서리:'2n',꼭짓점:'n+1'}[k];
+
+    // 25h — 면·모서리·꼭짓점 수로 입체도형 찾기
+    if(sk==='25h'){
+      const m=txt.match(/^(면|모서리|꼭짓점)[이가] (\d+)개인 (각기둥|각뿔)의 이름은\?$/);
+      if(!m)return null;
+      const k=m[1],c=+m[2],sp=m[3],prism=sp==='각기둥';
+      const em=eTxt.match(/ (면|모서리|꼭짓점) (\d+)개이면 n = (\d+)이므로 (.+)이에요\./);
+      if(!em||em[1]!==k||+em[2]!==c)return null;
+      const n=+em[3],nm=em[4];
+      if(n<3||n>9||nm!==KN[n]+sp)return null;
+      if(cnt(n,prism,k)!==c)return null;
+      if(ansS!==nm||!okChoice(ch))return null;
+      const f=formula(prism,k);
+      return finishC([
+        pick(sp+'의 '+J(k,'은는')+' n을 이용해 구해요. 어떤 식일까요?',sp+'의 '+J(k,'은는')+' □',f,['n+1','n+2','2n','3n']),
+        num(f+' = '+c+'이므로 n을 구해 봐요.',f+' = '+c+', n = □',n),
+        pick('n = '+n+'인 '+sp+'의 이름은?',sp+'의 이름은 □',ansS,ch)
+      ]);
+    }
+
+    // 25l — 두 입체도형의 면·모서리·꼭짓점 수 비교
+    if(sk==='25l'){
+      const m=txt.match(/^(.+?)과 (.+?) 중 (면|모서리|꼭짓점)[이가] 더 (많은|적은) 도형은\?$/);
+      if(!m)return null;
+      const A=m[1],B=m[2],k=m[3],more=m[4];
+      const em=eTxt.match(/^(.+?)의 (면|모서리|꼭짓점) 수는 (\d+)개, (.+?)의 (면|모서리|꼭짓점) 수는 (\d+)개예요\./);
+      if(!em||em[1]!==A||em[2]!==k||em[4]!==B||em[5]!==k)return null;
+      const c1=+em[3],c2=+em[6];
+      if(c1===c2)return null;
+      const want=more==='많은'?(c1>c2?A:B):(c1<c2?A:B);
+      if(ansS!==want||!okChoice(ch))return null;
+      // 이름에서 n·각기둥/각뿔을 읽어 e의 수와 한 번 더 대조한다.
+      const parseNm=nm=>{const mm=nm.match(/^(삼|사|오|육|칠|팔|구)각(기둥|뿔)$/);if(!mm)return null;const nn={'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9}[mm[1]];return{n:nn,prism:mm[2]==='기둥'};};
+      const pA=parseNm(A),pB=parseNm(B);
+      if(!pA||!pB)return null;
+      if(cnt(pA.n,pA.prism,k)!==c1||cnt(pB.n,pB.prism,k)!==c2)return null;
+      return finishC([
+        num(J(A,'은는')+' '+k+' 수를 구해 봐요.',A+'의 '+J(k,'은는')+' □개',c1),
+        num(J(B,'은는')+' '+k+' 수를 구해 봐요.',B+'의 '+J(k,'은는')+' □개',c2),
+        pick(J(A,'은는')+' '+c1+'개, '+J(B,'은는')+' '+c2+'개예요. '+J(k,'이가')+' 더 '+more+' 도형은?','더 '+more+' 도형은 □',ansS,ch)
+      ]);
+    }
+
+    // 25t — 비율로 성공률 비교하기
+    if(sk==='25t'){
+      const m=txt.match(/^(.+?)(?:은|는) (\d+)번 중 (\d+)번, (.+?)(?:은|는) (\d+)번 중 (\d+)번 성공했어요\. 성공률이 더 높은 사람은\?$/);
+      if(!m)return null;
+      const A=m[1],n1=+m[2],k1=+m[3],B=m[4],n2=+m[5],k2=+m[6];
+      const em=eTxt.match(/^성공률은 \d+\/\d+(?:과|와) \d+\/\d+예요\. 통분하면 (\d+)\/(\d+)(?:과|와) (\d+)\/(\d+)이므로 (.+?)의 성공률이 더 높아요\./);
+      if(!em)return null;
+      const m1=+em[1],D=+em[2],m2=+em[3],D2=+em[4],ansName=em[5];
+      if(D!==n1*n2||D2!==n1*n2)return null;
+      if(m1!==k1*n2||m2!==k2*n1||m1===m2)return null;
+      if(ansName!==ansS||ansS!==(m1>m2?A:B))return null;
+      if(!okChoice(ch)||ch.length!==2||!ch.includes(A)||!ch.includes(B))return null;
+      return finishC([
+        num('두 분수를 분모 '+J(D,'이로')+' 통분해 봐요.',k1+'/'+n1+' = □/'+D,m1),
+        num(J(B,'은는')+' 성공률도 통분해 봐요.',k2+'/'+n2+' = □/'+D,m2),
+        pick('통분한 분자가 더 큰 사람의 성공률이 더 높아요.','성공률이 더 높은 사람은 □',ansS,ch)
+      ]);
+    }
+
+    // 25u — 속력 비교하기
+    if(sk==='25u'){
+      const em=eTxt.match(/^속력 = 거리 ÷ 시간이에요\. 가: (\d+) ÷ (\d+) = (\d+), 나: (\d+) ÷ (\d+) = (\d+)\(km\/시\)\./);
+      if(!em)return null;
+      const d1=+em[1],t1=+em[2],v1=+em[3],d2=+em[4],t2=+em[5],v2=+em[6];
+      const qm=txt.match(/^가 자동차는 (\d+) km를 (\d+)시간 동안, 나 자동차는 (\d+) km를 (\d+)시간 동안 일정한 빠르기로 달렸어요\. 더 빠른 자동차는\?$/);
+      if(!qm||+qm[1]!==d1||+qm[2]!==t1||+qm[3]!==d2||+qm[4]!==t2)return null;
+      if(v1!==d1/t1||v2!==d2/t2||v1===v2)return null;
+      if(ansS!==(v1>v2?'가 자동차':'나 자동차'))return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        num('속력은 거리 ÷ 시간이에요. 가 자동차의 속력을 구해 봐요.',d1+' ÷ '+t1+' = □',v1),
+        num('나 자동차의 속력도 구해 봐요.',d2+' ÷ '+t2+' = □',v2),
+        pick('두 속력을 비교해 봐요. 더 빠른 자동차는?','더 빠른 자동차는 □',ansS,ch)
+      ]);
+    }
+
+    // 25v — 인구 밀도 비교하기 (25u와 같은 뼈대)
+    if(sk==='25v'){
+      const qm=txt.match(/^가 마을은 넓이가 (\d+) km²이고 ([\d,]+)명이 살아요\. 나 마을은 넓이가 (\d+) km²이고 ([\d,]+)명이 살아요\. 인구 밀도가 더 높은 마을은\?$/);
+      if(!qm)return null;
+      const a1=+qm[1],p1=+qm[2].replace(/,/g,''),a2=+qm[3],p2=+qm[4].replace(/,/g,'');
+      const em=eTxt.match(/^인구 밀도 = 인구 ÷ 넓이예요\. 가: ([\d,]+) ÷ (\d+) = (\d+), 나: ([\d,]+) ÷ (\d+) = (\d+)\(명\/km²\)\./);
+      if(!em||+em[1].replace(/,/g,'')!==p1||+em[2]!==a1||+em[4].replace(/,/g,'')!==p2||+em[5]!==a2)return null;
+      const e1=+em[3],e2=+em[6];
+      if(e1!==p1/a1||e2!==p2/a2||e1===e2)return null;
+      if(ansS!==(e1>e2?'가 마을':'나 마을'))return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        num('인구 밀도는 인구 ÷ 넓이예요. 가 마을의 인구 밀도를 구해 봐요.',nf(p1)+' ÷ '+a1+' = □',e1),
+        num('나 마을의 인구 밀도도 구해 봐요.',nf(p2)+' ÷ '+a2+' = □',e2),
+        pick('두 인구 밀도를 비교해 봐요. 인구 밀도가 더 높은 마을은?','인구 밀도가 더 높은 마을은 □',ansS,ch)
+      ]);
+    }
+
+    // 25af — 두 직육면체의 부피 비교
+    if(sk==='25af'){
+      const qm=txt.match(/^가 상자는 가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm이고, 나 상자는 가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm예요\. 부피가 더 큰 상자는\?$/);
+      if(!qm)return null;
+      const A=[+qm[1],+qm[2],+qm[3]],B=[+qm[4],+qm[5],+qm[6]];
+      const va=A[0]*A[1]*A[2],vb=B[0]*B[1]*B[2];
+      if(va===vb)return null;
+      const em=eTxt.match(/^가: (\d+) × (\d+) × (\d+) = (\d+)\(cm³\), 나: (\d+) × (\d+) × (\d+) = (\d+)\(cm³\)예요\./);
+      if(!em||+em[1]!==A[0]||+em[2]!==A[1]||+em[3]!==A[2]||+em[4]!==va||+em[5]!==B[0]||+em[6]!==B[1]||+em[7]!==B[2]||+em[8]!==vb)return null;
+      if(ansS!==(va>vb?'가 상자':'나 상자'))return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        num('직육면체의 부피는 (가로) × (세로) × (높이)예요. 가 상자의 부피를 구해 봐요.',A.join(' × ')+' = □',va),
+        num('나 상자의 부피도 구해 봐요.',B.join(' × ')+' = □',vb),
+        pick('두 부피를 비교해 봐요. 부피가 더 큰 상자는?','부피가 더 큰 상자는 □',ansS,ch)
+      ]);
+    }
+
+    // 26ak — 반지름과 지름으로 구의 크기 비교
+    if(sk==='26ak'){
+      const qm=txt.match(/^가 구의 반지름은 (\d+) cm이고, 나 구의 지름은 (\d+) cm예요\. 더 큰 구는\?$/);
+      if(!qm)return null;
+      const r=+qm[1],d=+qm[2];
+      const em=eTxt.match(/^가 구의 지름은 (\d+) × 2 = (\d+)\(cm\), 나 구의 지름은 (\d+) cm예요\. 지름이 더 큰 구가 더 커요\./);
+      if(!em||+em[1]!==r||+em[2]!==2*r||+em[3]!==d)return null;
+      if(2*r===d)return null;
+      if(ansS!==(2*r>d?'가 구':'나 구'))return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        num('구의 크기는 지름으로 비교해요. 가 구의 지름을 구해 봐요.',r+' × 2 = □',2*r),
+        pick('가 구의 지름은 '+2*r+' cm, 나 구의 지름은 '+d+' cm예요. 더 큰 구는?','더 큰 구는 □',ansS,ch)
+      ]);
+    }
+
+    return null;
+  }catch(e){return null;}
+}
+
 function stepSol(q){
   try{
+    var r=stepSolG6A1(q); if(r) return r;
+    var r=stepSolG6A2(q); if(r) return r;
+    var r=stepSolG6B(q); if(r) return r;
+    var r=stepSolG6C(q); if(r) return r;
+    var r=stepSolG6AC(q); if(r) return r;
     var r=stepSolG5A1(q); if(r) return r;
     var r=stepSolG5A2(q); if(r) return r;
     var r=stepSolG5A3(q); if(r) return r;
