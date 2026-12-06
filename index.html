@@ -4118,11 +4118,13 @@ function banner(b1,b2,ms=2200){const el=$('#banner');el.innerHTML=`<div class=b1
 function floatAt(el,text,cls=''){const r=el&&el.getBoundingClientRect?zRect(el):{left:VW()/2,top:VH()/2,width:0,height:0};const d=document.createElement('div');d.className='dmg '+cls;d.innerHTML=text;const mg=String(text).replace(/<[^>]*>/g,'').length>4?105:40;d.style.left=clamp(r.left+r.width/2,mg,VW()-mg)+'px';d.style.top=clamp(/txt/.test(cls)&&el&&el.getBoundingClientRect?r.top-10:r.top+r.height/2,30,VH()-30)+'px';if(/에너지/.test(String(text)))d.classList.add('mana');if(!/txt/.test(cls)&&!/^[-+]?\d+$/.test(String(text).replace(/<[^>]*>/g,'')))d.classList.add('lbl');d.style.setProperty('--jx',Math.round((Math.random()-.5)*36)+'px');if(/^-\d+$/.test(String(text))&&!/crit|big|txt/.test(cls)){d.style.fontSize=Math.min(60,32+Math.abs(+text)*2.4)+'px';}try{const _all=document.querySelectorAll('.dmg:not(#pxWarm .dmg)'),_cap=document.querySelector('#battle.autoOn')?6:8;for(let _i=0;_all.length-_i>=_cap;_i++)_all[_i].remove();}catch(e){}document.body.appendChild(d);setTimeout(()=>d.remove(),1150);}
 function confetti(n=46){if(S.meta.settings.lowfx)n=Math.min(n,16);const cols=['#ff6b6b','#ffcc4d','#51cf66','#339af0','#cc5de8','#ffffff'];for(let i=0;i<n;i++){const d=document.createElement('div');d.className='confetti';d.style.left=(VW()/2+(Math.random()-.5)*200)+'px';d.style.top=(VH()*.45)+'px';d.style.background=cols[i%cols.length];d.style.setProperty('--dx',((Math.random()-.5)*VW()*.9)+'px');d.style.setProperty('--dy',((Math.random()-.2)*VH()*.7)+'px');d.style.setProperty('--rr',(Math.random()*900-450)+'deg');d.style.animationDelay=(Math.random()*.15)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),1900);}}
 function stkClose(bx){try{if(!bx.isConnected)return;const cb=bx.querySelector('[data-a=x],[data-a=close],[data-a=cl]');let row=cb&&cb.closest('.mbtns');if(!row){const l=bx.querySelectorAll('.mbtns');row=l[l.length-1];}if(!row||row.classList.contains('setClose'))return;row.classList.toggle('stkBtns',bx.scrollHeight>bx.clientHeight+2);}catch(e){}}
-function M(html,acts={},opt={}){const l2=!!opt.layer2;const md=$(l2?'#modal2':'#modal'),bx=$(l2?'#mbox2':'#mbox');bx.className='mbox panel'+(opt.wide?' wide':'');bx.innerHTML=html;md.classList.add('on');bx.scrollTop=0;
+function M(html,acts={},opt={}){const l2=!!opt.layer2;const md=$(l2?'#modal2':'#modal'),bx=$(l2?'#mbox2':'#mbox');
+ try{if(window.PADX&&PADX.suspendForModal)PADX.suspendForModal();}catch(e){}
+ bx.className='mbox panel'+(opt.wide?' wide':'');bx.innerHTML=html;md.classList.add('on');bx.scrollTop=0;
  bx.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();sfx('tap');const f=acts[b.dataset.a];if(f)f(b);});
  stkClose(bx);setTimeout(()=>stkClose(bx),350); // 길어서 스크롤되는 창은 닫기 줄을 아래에 고정
  md.onclick=e=>{if(e.target===md&&acts._close)acts._close();};}
-function closeM(l2){$('#modal'+(l2?'2':'')).classList.remove('on');try{window.__rlHudPing&&window.__rlHudPing();}catch(e){}}
+function closeM(l2){$('#modal'+(l2?'2':'')).classList.remove('on');try{if(!modalOpen()&&window.PADX&&PADX.resumeAfterModal)PADX.resumeAfterModal();}catch(e){}try{window.__rlHudPing&&window.__rlHudPing();}catch(e){}}
 const modalOpen=()=>$('#modal').classList.contains('on')||$('#modal2').classList.contains('on');
 function confirmBox(text,yes='네',no='아니요'){return new Promise(res=>{M(`<p style="text-align:center;font-size:17px;line-height:1.6">${text}</p><div class=mbtns><button class="btn red" data-a=y>${yes}</button><button class="btn ghost" data-a=n>${no}</button></div>`,{y:()=>{closeM(1);res(true);},n:()=>{closeM(1);res(false);},_close:()=>{closeM(1);res(false);}},{layer2:1});});}
 function alertBox(html,btn='알겠어요'){return new Promise(res=>{M(html+`<div class=mbtns><button class="btn gold big" data-a=y>${btn}</button></div>`,{y:()=>{closeM(1);res();},_close:()=>{closeM(1);res();}},{layer2:1});});}
@@ -7930,6 +7932,15 @@ function solHTML(q,c,ok,tail){
 .stepFinal{font-size:16px;line-height:1.6;margin:10px 0}
 @keyframes stepShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .stepShake{animation:stepShake .3s ease-in-out 2}
+.stepBlank{display:inline-flex;gap:3px;align-items:center;justify-content:center;padding:0 6px}
+.stepDigit{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:40px}
+.stepDigit.empty{color:#c9a24a;font-size:22px}
+.stepTop{position:relative}
+.stepDoodle{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
+.stepDoodle.on{pointer-events:auto;cursor:crosshair}
+.stepTools{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+.stepTools button{padding:6px 12px;border:2px solid #d8cfae;border-radius:999px;background:#fffdf3;font:700 14px/1 'Jua','Noto Sans KR',sans-serif;color:#5a4a2a;cursor:pointer}
+.stepTools button.on{background:#ffd43b;border-color:#e8a100}
 `;document.head.appendChild(st);})();
 
 // 수 배열 빈칸(1h/1m/2j/2q): <b>3, 4, □, 6, 7</b>에서 규칙을 읽어요
@@ -11019,13 +11030,15 @@ else if(sk==='26al'){
 // 단계 풀이 팝업: 빈칸을 채우며 한 단계씩 풀어요. 'done'|'skip'을 돌려줘요.
 function showStepSol(q,st){return new Promise(done=>{
   const steps=st.steps;let cur=0,typed='',wrongShow='',msg='',over=false,closed=false;
+  let doodleOn=false,doodle=[],doodleStroke=null; // ✏️ 필기: 윗부분(제목·문제·단계 카드)에 끄적이는 낙서. 단계가 넘어가면 지워져요(카드 배치가 바뀌어서). 팝업을 닫으면 버려져요.
   const box=()=>document.getElementById('mbox');
   function eqHtml(s,state){
     const p=String(s.eq).split('□');
     const pre=esc(p[0]),post=esc(p[1]||'');
     if(state==='done')return pre+'<b class="stepAns">'+esc(s.ans)+'</b>'+post;
-    if(state==='cur'){const show=wrongShow||typed||'□';
-      return pre+'<button type="button" class="stepBlank'+(typed?' has':'')+(wrongShow?' wrong stepShake':'')+'">'+esc(show)+'</button>'+post;}
+    if(state==='cur'){const ans=String(s.ans),neg=ans[0]==='-',digs=ans.replace(/[^0-9]/g,'')||'0',src=wrongShow||typed;
+      const cells=[];for(let i=0;i<digs.length;i++){const c=src[i];cells.push('<span class="stepDigit'+(c?'':' empty')+'">'+esc(c||'□')+'</span>');}
+      return pre+'<button type="button" class="stepBlank'+(typed?' has':'')+(wrongShow?' wrong stepShake':'')+'">'+(neg?'−':'')+cells.join('')+'</button>'+post;}
     return pre+'□'+post;
   }
   function vertHtml(){
@@ -11063,19 +11076,34 @@ function showStepSol(q,st){return new Promise(done=>{
       const cls=j<cur?'done':'cur';
       return '<div class="stepRow '+cls+'"><div class="stepTxt">'+(j<cur?'✔ ':'')+esc(s.text)+'</div><div class="stepEq">'+eqHtml(s,j<cur?'done':'cur')+'</div></div>';
     }).join('');
-    M('<div class="stepSol"><h2>틀렸지만, 같이 풀어 봐요! 🧩</h2>'
+    M('<div class="stepSol"><div class="stepTools"><button type="button" class="stepDoodleBtn'+(doodleOn?' on':'')+'">✏️ 필기</button>'+(doodleOn?'<button type="button" class="stepDoodleClear">🧹 지우기</button>':'')+'</div><div class="stepTop"><h2>틀렸지만, 같이 풀어 봐요! 🧩</h2>'
       +'<div class="stepQ">'+fmtMath(q.q)+'</div>'
       +(st.model&&q.m?'<div class="stepModel">'+q.m+'</div>':st.pic&&q.pic?'<div class="stepModel">'+q.pic+'</div>':'')
       +vertHtml()
       +'<div class="stepList">'+rows+'</div>'
       +'<div class="stepMsg">'+esc(msg||'빈칸을 눌러 숫자를 넣어 봐요.')+'</div>'
+      +'<canvas class="stepDoodle'+(doodleOn?' on':'')+'"></canvas></div>'
       +'<div class="stepPad">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" class="stepKey" data-k="'+n+'">'+n+'</button>').join('')+'<button type="button" class="stepKey" data-k="del">⌫</button><button type="button" class="stepKey" data-k="0">0</button><button type="button" class="stepKey ok" data-k="enter">확인</button></div>'
       +'<button type="button" class="stepSkip">나중에 다시 볼게요</button></div>',{});
     try{const el=box().querySelector('.stepRow.cur');if(el)el.scrollIntoView({block:'nearest'});}catch(e){}
+    setupDoodle();
+  }
+  function setupDoodle(){
+    const cv=box().querySelector('.stepDoodle');if(!cv)return;
+    const top=cv.parentElement;if(!top)return;
+    const draw=()=>{const g=cv.getContext('2d');const d=window.devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,cv.width,cv.height);const r=top.getBoundingClientRect();g.strokeStyle='#2b3a55';g.lineWidth=3;g.lineCap='round';g.lineJoin='round';doodle.forEach(st=>{if(st.length<2)return;g.beginPath();st.forEach((p,i)=>{const x=p.x*r.width,y=p.y*r.height;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();});};
+    const fit=()=>{const r=top.getBoundingClientRect(),d=window.devicePixelRatio||1;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}draw();};
+    if(!doodleOn){fit();return;}
+    const pos=e=>{const r=top.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};
+    cv.addEventListener('pointerdown',e=>{e.preventDefault();doodleStroke=[pos(e)];doodle.push(doodleStroke);try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+    cv.addEventListener('pointermove',e=>{if(!doodleStroke)return;e.preventDefault();doodleStroke.push(pos(e));draw();});
+    const endP=()=>{doodleStroke=null;};
+    cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+    requestAnimationFrame(fit);
   }
   function check(){
     const s=steps[cur];if(!s)return;
-    if(typed===s.ans){sfx('ok');cur++;typed='';wrongShow='';msg='맞았어요! 👏';if(cur>=steps.length)over=true;render();}
+    if(typed===s.ans){sfx('ok');cur++;doodle=[];doodleStroke=null;typed='';wrongShow='';msg='맞았어요! 👏';if(cur>=steps.length)over=true;render();}
     else{wrongShow=typed;typed='';msg='다시 생각해 봐요 💭';sfx('tap');render();
       setTimeout(()=>{if(closed)return;wrongShow='';render();},700);}
   }
@@ -11093,6 +11121,8 @@ function showStepSol(q,st){return new Promise(done=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.classList.contains('stepKey')){key(t.dataset.k);return;}
     if(t.classList.contains('stepBlank')){try{box().querySelector('.stepPad').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(x){}return;}
+    if(t.classList.contains('stepDoodleBtn')){doodleOn=!doodleOn;doodleStroke=null;render();return;}
+    if(t.classList.contains('stepDoodleClear')){doodle=[];doodleStroke=null;render();return;}
     if(t.classList.contains('stepSkip')){finish('skip');return;}
     if(t.classList.contains('stepDone')){finish('done');return;}
   }
@@ -31607,7 +31637,7 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
   t.onclick=off;ob.addEventListener('click',off,{once:true});cv.addEventListener('pointerdown',off,{once:true});
  }
  function show(){
-  build();P.on=true;el.classList.add('on');layout();sync();setTimeout(()=>{if(P.on)tipOnce();},350);
+  build();P._susp=false;P.on=true;el.classList.add('on');layout();sync();setTimeout(()=>{if(P.on)tipOnce();},350);
   clearInterval(iv);iv=setInterval(()=>{ // 문제 화면이 사라지면(그만두기 등) 연습장도 같이 닫아요
    if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard'))hide(true);
    else if(P.mode==='top')layoutFollow();
@@ -32090,6 +32120,8 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
  }
  const SVGBTN=ic('pen');
  window.PADX={
+  suspendForModal(){if(P.on&&!P._susp){P._susp=true;hide();}},
+  resumeAfterModal(){if(!P._susp)return;P._susp=false;if(P.host&&P.host.isConnected&&P.host.querySelector('.qCard'))show();},
   start(host,q,o){
    if(P.hint)clearTimeout(P.hint.t);P.hint=null;hbtn=null;
    if(!host)return; // 영어·국어·IQ 등 모든 문제에서 연습장을 쓸 수 있어요 (힌트는 수학 문제만)
@@ -32115,7 +32147,7 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
   },
   end(host){
    if(P.host!==host)return;
-   hide(true);P.host=null;btn=null;hbtn=null;
+   hide(true);P._susp=false;P.host=null;btn=null;hbtn=null;
    if(P.hint)clearTimeout(P.hint.t);P.hint=null;renderHint();sync();
   },
   hintFor:makeHint,
