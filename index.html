@@ -8234,10 +8234,10 @@ function stepSolG1B(q){
       }
       if(wrong!==1)return null;
       const steps=[
-        stp('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+ans.w+'를 직접 계산해 봐요.',
+        stp('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+J(ans.w,'을를')+' 직접 계산해 봐요.',
             ans.a+' '+ans.op+' '+ans.b+' = □',v),
-        stp('식에는 '+ans.w+'라고 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요!',
-            ans.w+'와 '+v+' 중 바른 값은 □',v)
+        stp('식에는 '+ans.w+(hasJong(String(ans.w))?'이라고':'라고')+' 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요!',
+            J(ans.w,'와과')+' '+v+' 중 바른 값은 □',v)
       ];
       return {steps:steps,final:v};
     }
@@ -8745,8 +8745,8 @@ function stepSolG2B(q){
       }
       if(wrong!==1)return null;
       return finish([
-        num('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+ans.w+'를 직접 계산해 봐요.',ans.a+' '+ans.op+' '+ans.b+' = □',v),
-        pick('식에는 '+ans.w+'라고 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요! 틀린 식을 골라 봐요.','틀린 식은 □',ansS,ch)
+        num('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+J(ans.w,'을를')+' 직접 계산해 봐요.',ans.a+' '+ans.op+' '+ans.b+' = □',v),
+        pick('식에는 '+ans.w+(hasJong(String(ans.w))?'이라고':'라고')+' 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요! 틀린 식을 골라 봐요.','틀린 식은 □',ansS,ch)
       ],{});
     }
 
@@ -9009,8 +9009,866 @@ function stepSolG2C(q){
 }
 
 
+// ---- 몬스터디 3학년 단계 풀이 — stepSolG3 (null 스킬 39개 + 22w 5자리 변형) ----
+// 담당(39개 스킬 + 22w 5자리 변형):
+//   B형(틀린 계산 찾기): 21b, 21n, 22h — 숫자 단계만, final은 바른 값(숫자). G1B 17h 패턴.
+//   B형(식 비교·찾기): 21j, 21m, 22j
+//   C형(보기 고르기): 5h, 6m, 13v, 13w, 13y, 14a, 14e, 21o, 22k, 22m, 22v
+//   혼합 A+C: 5g, 6e, 6f, 13u, 13z, 21e, 21f, 21s, 22g, 22o, 22p, 22q, 22u, 22z
+//     + 혼합 변형: 5r, 21t, 21u, 21x, 22b, 22e, 22r
+//   혼합 A+B: 21k (뺄셈식 변형만)
+//   22w: 최종 비교값이 10000 이상인 변형만 (마지막 단계를 선택 단계로 전환)
+// 연결: stepSol 맨 앞에 `var r=stepSolG3(q); if(r) return r;` 1줄 추가 (숫자 전용 가드보다 앞).
+//   G1C/G2C와 같은 위치·같은 방식.
+// 단계 형식 (G1C/G2C와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리). 기존 키패드 그대로.
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, model?, pic?, final} — C/혼합형은 final=String(q.a), B형은 final=바른 값(숫자).
+//   stepSol 말단의 숫자 전용 검증은 G3 결과에 적용하지 않는다. 대신 아래 finishC/finishB가 검증한다.
+// 의존: stripTags, J, hasJong, wbKind (최상위 스코프에 이미 있음).
+// 규칙: 키패드 4자리 제한은 숫자 단계에만 적용(선택 단계는 버튼이라 해당 없음).
+//   배틀 fast 모드·오답 재출현 큐는 건드리지 않는다(호출부는 기존 stepSol 호출 그대로).
+//   이미 적용된 변형(혼합 스킬의 숫자 답 변형, 22w의 4자리 이하 변형)에는 null을 반환해 기존 stepSol이 처리하게 한다.
+//   얇은 스킬(힌트+선택 1단계)은 억지로 숫자 단계를 지어내지 않는다. (1학년 13a·2학년 20h 전례)
+function stepSolG3(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const G3={'5g':1,'5h':1,'5r':1,'6e':1,'6f':1,'6m':1,'13u':1,'13v':1,'13w':1,'13y':1,'13z':1,'14a':1,'14e':1,'21b':1,'21e':1,'21f':1,'21j':1,'21k':1,'21m':1,'21n':1,'21o':1,'21s':1,'21t':1,'21u':1,'21x':1,'22b':1,'22e':1,'22g':1,'22h':1,'22j':1,'22k':1,'22m':1,'22o':1,'22p':1,'22q':1,'22r':1,'22u':1,'22v':1,'22w':1,'22z':1};
+    if(!G3[sk])return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ch=(q.ch||[]).map(String);
+    const MINUS='−',TIMES='×',DIV='÷';
+    const KR10=['','일','이','삼','사','오','육','칠','팔','구','십'];
+    const RD=['영','일','이','삼','사','오','육','칠','팔','구'];
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finishC=(steps,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){
+          const u=uniq(s.choice);
+          if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;
+        }else{
+          if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+        }
+      }
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    // B형 전용: 숫자 단계만, final은 바른 값(숫자). G1B 17h 패턴.
+    const finishB=(steps,finalNum,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      if(typeof finalNum!=='number'||!isFinite(finalNum))return null;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice)return null;
+        if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;
+      }
+      return Object.assign({steps,final:finalNum},flags||{});
+    };
+    const parseFrac=s=>{const m=String(s).match(/^(\d+)\/(\d+)$/);return m?{n:+m[1],d:+m[2]}:null;};
+    // "a + b = r" / "a − b = r" / "a × b = r" 파싱 (G2B parseEq와 동일)
+    const parseEq=s=>{const m=String(s).match(/(\d+)\s*([+\u2212\u00D7])\s*(\d+)(?:\s*=\s*(\d+))?/);if(!m)return null;return{a:+m[1],op:m[2],b:+m[3],w:m[4]===undefined?null:+m[4]};};
+    const calcEq=(a,op,b)=>op==='+'?a+b:op==='\u2212'?a-b:a*b;
+    // 나눗셈식 "N ÷ k = q … r" (r 없으면 null) 파싱
+    const parseDiv=s=>{const m=String(s).match(/(\d+)\s*\u00F7\s*(\d+)\s*=\s*(\d+)(?:\s*\u2026\s*(\d+))?/);if(!m)return null;return{N:+m[1],k:+m[2],q:+m[3],r:m[4]===undefined?null:+m[4]};};
+
+    // 5g — 색칠한 부분을 분수로: 전체 칸 수(숫자) → 색칠한 칸 수(숫자) → 분수 고르기 (21s와 공유 패턴)
+    if(sk==='5g'){
+      const em=eTxt.match(/전체를 똑같이 (\d+)칸으로 나눈 것 중 (\d+)칸/);
+      if(!em)return null;
+      const d=+em[1],n=+em[2];
+      if(n<1||n>=d||d<3||d>8)return null;
+      if(ansS!==n+'/'+d||!okChoice(ch))return null;
+      return finishC([
+        num('전체를 똑같이 몇 칸으로 나눴을까요?','전체는 □칸',d),
+        num('색칠한 칸은 몇 칸일까요?','색칠한 칸은 □칸',n),
+        pick('분모는 전체 칸 수, 분자는 색칠한 칸 수예요. 색칠한 부분을 분수로 골라 봐요.','색칠한 부분은 전체의 □',ansS,ch)
+      ],{pic:true,model:!!q.m});
+    }
+    // 21s — 그림을 보고 분수로 나타내기: 전체 칸 수 → 색칠한/안 한 칸 수 → 분수 고르기 (5g와 공유 패턴)
+    if(sk==='21s'){
+      const rest=txt.indexOf('색칠하지 않은 부분은')>=0;
+      const em=eTxt.match(/전체가 똑같이 (\d+)칸으로 나뉘어 있고, (색칠한|색칠하지 않은) 칸은 (\d+)칸이에요/);
+      if(!em)return null;
+      if((em[2]==='색칠하지 않은')!==rest)return null;
+      const d=+em[1],n=+em[3];
+      if(n<1||n>=d)return null;
+      if(ansS!==n+'/'+d||!okChoice(ch))return null;
+      const word=rest?'색칠하지 않은':'색칠한';
+      return finishC([
+        num('전체를 똑같이 몇 칸으로 나눴을까요?','전체는 □칸',d),
+        num(word+' 칸은 몇 칸일까요?',word+' 칸은 □칸',n),
+        pick('분모는 전체 칸 수, 분자는 '+word+' 칸 수예요. 분수로 골라 봐요.',word+' 부분은 전체의 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 5h — 단위분수의 크기 비교: 힌트 + 분수 고르기 1단계 (숫자 과정이 없는 정의 확인형)
+    if(sk==='5h'){
+      const m=txt.match(/^더 (큰|작은) 분수는\?$/);
+      if(!m)return null;
+      const big=m[1]==='큰';
+      if(ch.length!==2)return null;
+      const ds=ch.map(c=>{const f=parseFrac(c);return f&&f.n===1?f.d:null;});
+      if(ds[0]===null||ds[1]===null||ds[0]===ds[1])return null;
+      const winD=big?Math.min(ds[0],ds[1]):Math.max(ds[0],ds[1]);
+      if(ansS!=='1/'+winD)return null;
+      return finishC([
+        pick((big?'전체가 같을 때, 더 적게 나눌수록 한 조각이 커요.':'전체가 같을 때, 더 많이 나눌수록 한 조각이 작아요.')+' 더 '+m[1]+' 분수를 골라 봐요.','더 '+m[1]+' 분수는 □',ansS,ch)
+      ],{model:!!q.m});
+    }
+    // 6f — 분모가 같은 분수 비교: 분자 비교(숫자) → 분수 고르기
+    if(sk==='6f'){
+      const m=txt.match(/^더 (큰|작은) 분수는\?$/);
+      if(!m)return null;
+      const big=m[1]==='큰';
+      if(ch.length!==2)return null;
+      const fs=ch.map(parseFrac);
+      if(!fs[0]||!fs[1]||fs[0].d!==fs[1].d||fs[0].n===fs[1].n)return null;
+      const winN=big?Math.max(fs[0].n,fs[1].n):Math.min(fs[0].n,fs[1].n);
+      if(ansS!==winN+'/'+fs[0].d)return null;
+      return finishC([
+        num('분모가 같으면 분자가 큰 쪽이 커요. 두 분수의 분자를 비교해 봐요.','분자가 더 '+(big?'큰':'작은')+' 수는 □',winN),
+        pick('분자가 더 '+(big?'큰':'작은')+' 쪽이 더 '+(big?'큰':'작은')+' 분수예요. 골라 봐요.','더 '+m[1]+' 분수는 □',ansS,ch)
+      ],{model:!!q.m});
+    }
+    // 6m — 진분수·가분수·대분수 구분: 정의 힌트 + 분수 고르기 1단계
+    if(sk==='6m'){
+      const m=txt.match(/^다음 중 (진분수|가분수|대분수)는\?$/);
+      if(!m)return null;
+      const kind=m[1];
+      const cls=c=>{
+        const mm=String(c).match(/^(\d+) (\d+)\/(\d+)$/);
+        if(mm)return '대분수';
+        const f=parseFrac(c);
+        if(!f)return null;
+        return f.n<f.d?'진분수':'가분수';
+      };
+      const HINT={'진분수':'분자가 분모보다 작으면 진분수예요.','가분수':'분자가 분모와 같거나 크면 가분수예요.','대분수':'자연수와 진분수로 이루어진 분수가 대분수예요.'};
+      if(!okChoice(ch))return null;
+      const kinds=ch.map(cls);
+      if(kinds.some(k=>k===null))return null;
+      if(kinds.filter(k=>k===kind).length!==1)return null;
+      if(cls(ansS)!==kind)return null;
+      return finishC([
+        pick(HINT[kind]+' '+kind+'를 골라 봐요.','다음 중 '+kind+'는 □',ansS,ch)
+      ],{});
+    }
+    // 13u — 선분·반직선·직선 구분: 끝 개수(숫자) → 이름 고르기
+    if(sk==='13u'){
+      const ENDS={'선분':2,'반직선':1,'직선':0};
+      if(!(ansS in ENDS))return null;
+      if(!okChoice(ch)||ch.length!==3)return null;
+      const names=Object.keys(ENDS);
+      if(!names.every(n=>ch.includes(n)))return null;
+      const e=ENDS[ansS];
+      return finishC([
+        num('선분은 끝이 2개, 반직선은 끝이 1개, 직선은 끝이 0개예요. 그림의 선은 끝이 몇 개일까요?','이 선의 끝은 □개',e),
+        pick('끝이 '+e+'개인 선을 골라 봐요.','그림과 같은 도형의 이름은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 13v — 반직선의 이름 읽기: 시작점 고르기 → 이름 고르기
+    if(sk==='13v'){
+      if(txt!=='그림의 반직선을 바르게 읽은 것은?')return null;
+      const am=ansS.match(/^반직선 (.)(.)$/);
+      if(!am)return null;
+      const st=am[1],ps=am[2];
+      if(st===ps)return null;
+      const em=eTxt.match(/(.+)에서 시작해서 (.+)를 지나는/);
+      if(!em||em[1]!==st||em[2]!==ps)return null;
+      if(!okChoice(ch)||ch.length!==4)return null;
+      if(!ch.includes('반직선 '+ps+st))return null;
+      return finishC([
+        pick('반직선은 시작하는 점부터 읽어요. 시작하는 점은 어느 점일까요?','시작하는 점은 □',st,[st,ps]),
+        pick('시작하는 점부터 읽어요. 반직선의 이름을 골라 봐요.','그림의 반직선을 바르게 읽은 것은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 13w — 각의 꼭짓점과 이름
+    if(sk==='13w'){
+      if(txt==='이 각의 꼭짓점은 어느 점일까요?'){
+        const em=eTxt.match(/꼭짓점은 (.)이에요/);
+        if(!em||em[1]!==ansS)return null;
+        if(!okChoice(ch)||ch.length!==3)return null;
+        if(!ch.every(c=>/^.$/.test(c)))return null;
+        return finishC([
+          pick('두 변이 만나는 점이 꼭짓점이에요. 그림에서 두 변이 만나는 점을 찾아 골라 봐요.','이 각의 꼭짓점은 □',ansS,ch)
+        ],{pic:true});
+      }
+      if(txt==='이 각을 바르게 읽은 것은?'){
+        const am=ansS.match(/^각 (.)(.)(.)$/);
+        if(!am)return null;
+        const a=am[1],v=am[2],b=am[3];
+        if(a===v||v===b||a===b)return null;
+        const em=eTxt.match(/꼭짓점 (.)을 가운데에/);
+        if(!em||em[1]!==v)return null;
+        if(!okChoice(ch)||ch.length!==4)return null;
+        const set=[a,v,b].sort().join('');
+        for(const c of ch){
+          const cm=c.match(/^각 (.)(.)(.)$/);
+          if(!cm||[cm[1],cm[2],cm[3]].sort().join('')!==set)return null;
+        }
+        return finishC([
+          pick('각을 읽을 때는 꼭짓점을 가운데에 놓고 읽어요. 꼭짓점은 어느 점일까요?','꼭짓점은 □',v,[a,v,b]),
+          pick('꼭짓점을 가운데에 놓고 읽어요. 각의 이름을 골라 봐요.','이 각을 바르게 읽은 것은 □',ansS,ch)
+        ],{pic:true});
+      }
+      return null;
+    }
+    // 13y — 직각삼각형·정사각형 찾기: 정의 힌트 + 라벨 고르기 1단계
+    if(sk==='13y'){
+      const m=txt.match(/^(정사각형|직각삼각형)은 어느 것일까요\?$/);
+      if(!m)return null;
+      const shape=m[1];
+      const HINT={'정사각형':'네 각이 모두 직각이고 네 변의 길이가 모두 같아요.','직각삼각형':'한 각이 직각인 삼각형이에요.'};
+      if(!/^[가나다]$/.test(ansS))return null;
+      if(!okChoice(ch)||ch.length!==3)return null;
+      if(!ch.every(c=>/^[가나다]$/.test(c)))return null;
+      return finishC([
+        pick(HINT[shape]+' 그림에서 찾아 골라 봐요.',shape+'은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 13z — 직각삼각형·직사각형 이름: 변 개수(숫자) → 이름 고르기
+    if(sk==='13z'){
+      if(txt!=='빨간색 표시는 직각이에요. 이 도형의 이름은 무엇일까요?')return null;
+      const SIDES={'직각삼각형':3,'직사각형':4,'정사각형':4};
+      if(!(ansS in SIDES))return null;
+      if(!okChoice(ch))return null;
+      const n=SIDES[ansS];
+      const HINT={'직각삼각형':'변이 3개이고 한 각이 직각인 도형이에요.','직사각형':'변이 4개이고 네 각이 모두 직각이에요. 가로와 세로의 길이가 달라요.','정사각형':'변이 4개이고 네 각이 모두 직각이에요. 네 변의 길이가 모두 같아요.'};
+      return finishC([
+        num('그림을 보며 변을 하나씩 세어 봐요.','이 도형은 변이 □개',n),
+        pick(HINT[ansS]+' 이 도형의 이름을 골라 봐요.','이 도형의 이름은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 14a — 원의 중심·반지름·지름: 정의 힌트 + 이름 고르기 1단계
+    if(sk==='14a'){
+      if(txt!=='그림에서 빨간색으로 나타낸 것의 이름은 무엇일까요?')return null;
+      const HINT={'지름':'원의 중심을 지나서 원 위의 두 점을 이은 선분이에요.','반지름':'원의 중심에서 원 위의 한 점까지 이은 선분이에요.','원의 중심':'원의 한가운데에 있는 점이에요.'};
+      if(!(ansS in HINT))return null;
+      if(!okChoice(ch)||ch.length!==3)return null;
+      return finishC([
+        pick(HINT[ansS]+' 빨간색으로 나타낸 것을 골라 봐요.','빨간색으로 나타낸 것의 이름은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 14e — 그림그래프 해석: 큰 그림 개수 세기(숫자, pic SVG에서 직접 세어 대조) → 학교/마을/과수원 고르기
+    //   SVG 파싱이 실패하면 1단계 힌트+고르기로 떨어진다 (2학년 13t 전례와 동일).
+    if(sk==='14e'){
+      const m=txt.match(/가장 (많은|적은)/);
+      if(!m)return null;
+      const most=m[1]==='많은';
+      if(!okChoice(ch)||ch.length!==4)return null;
+      const picS=String(q.pic||'');
+      let winBig=null,winIdx=-1;
+      const rows={};
+      for(const cm of picS.matchAll(/<circle cx="[\d.]+" cy="(\d+)" r="(10|5)"/g)){
+        const y=+cm[1];
+        if(y!==48&&y!==76&&y!==104&&y!==132)continue;
+        rows[y]=rows[y]||{big:0,small:0};
+        if(cm[2]==='10')rows[y].big++;else rows[y].small++;
+      }
+      const ys=[48,76,104,132];
+      if(ys.every(y=>rows[y])){
+        const vals=ys.map(y=>[rows[y].big,rows[y].small]);
+        const cmp=(a,b)=>a[0]!==b[0]?a[0]-b[0]:a[1]-b[1];
+        const wv=most?vals.reduce((a,b)=>cmp(a,b)>0?a:b):vals.reduce((a,b)=>cmp(a,b)<0?a:b);
+        if(vals.filter(v=>v[0]===wv[0]&&v[1]===wv[1]).length===1){
+          winIdx=vals.findIndex(v=>v[0]===wv[0]&&v[1]===wv[1]);
+          winBig=wv[0];
+          if(ch[winIdx]!==ansS){winBig=null;winIdx=-1;}
+        }
+      }
+      if(winBig!==null){
+        return finishC([
+          num('큰 그림부터 비교해요. 큰 그림이 가장 '+(most?'많은':'적은')+' 줄을 찾아서, 그 줄의 큰 그림은 몇 개일까요?','가장 '+(most?'많은':'적은')+' 줄의 큰 그림은 □개',winBig),
+          pick('큰 그림이 '+winBig+'개인 줄을 찾아 골라 봐요.','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,ch)
+        ],{pic:true});
+      }
+      return finishC([
+        pick('큰 그림부터 비교해요. 큰 그림이 가장 '+(most?'많은':'적은')+' 곳을 찾아 골라 봐요.','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 21b — 틀린 계산 찾기(세 자리): 17h 패턴 그대로 (+/−), 숫자 단계만, final은 바른 값
+    if(sk==='21b'){
+      const ans=parseEq(ansS);
+      if(!ans||ans.w===null||(ans.op!=='+'&&ans.op!==MINUS))return null;
+      const v=calcEq(ans.a,ans.op,ans.b);
+      if(v===ans.w)return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      let wrong=0;
+      for(const c of ch){
+        const p=parseEq(c);
+        if(!p||p.w===null)return null;
+        if(calcEq(p.a,p.op,p.b)!==p.w)wrong++;
+      }
+      if(wrong!==1)return null;
+      return finishB([
+        num('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+J(ans.w,'을를')+' 직접 계산해 봐요.',ans.a+' '+ans.op+' '+ans.b+' = □',v),
+        num('식에는 '+ans.w+(hasJong(String(ans.w))?'이라고':'라고')+' 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요!',J(ans.w,'와과')+' '+v+' 중 바른 값은 □',v)
+      ],v);
+    }
+    // 21n — 틀린 곱셈 찾기(두 자리×한 자리): 17h 패턴의 곱셈 버전
+    if(sk==='21n'){
+      const ans=parseEq(ansS);
+      if(!ans||ans.w===null||ans.op!==TIMES)return null;
+      const v=calcEq(ans.a,ans.op,ans.b);
+      if(v===ans.w)return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      let wrong=0;
+      for(const c of ch){
+        const p=parseEq(c);
+        if(!p||p.w===null)return null;
+        if(calcEq(p.a,p.op,p.b)!==p.w)wrong++;
+      }
+      if(wrong!==1)return null;
+      return finishB([
+        num('틀린 식 '+ans.a+' '+ans.op+' '+ans.b+' = '+J(ans.w,'을를')+' 직접 계산해 봐요.',ans.a+' '+ans.op+' '+ans.b+' = □',v),
+        num('식에는 '+ans.w+(hasJong(String(ans.w))?'이라고':'라고')+' 적혀 있는데, 바르게 계산하면 '+v+(hasJong(String(v))?'이에요.':'예요.')+' 다르니까 이 식이 틀렸어요!',J(ans.w,'와과')+' '+v+' 중 바른 값은 □',v)
+      ],v);
+    }
+    // 22h — 틀린 나눗셈 찾기: 17h 패턴의 나눗셈 버전 (틀림 유형별 2가지 분기)
+    if(sk==='22h'){
+      if(txt!=='계산이 틀린 식은 어느 것일까요?')return null;
+      const ans=parseDiv(ansS);
+      if(!ans)return null;
+      if(ch.length!==4||!okChoice(ch))return null;
+      let wrong=0,wi=-1;
+      for(let i=0;i<ch.length;i++){
+        const p=parseDiv(ch[i]);
+        if(!p)return null;
+        const r=p.r===null?0:p.r;
+        if(!(p.k*p.q+r===p.N&&r<p.k)){wrong++;wi=i;}
+      }
+      if(wrong!==1||ch[wi]!==ansS)return null;
+      const N=ans.N,k=ans.k,qw=ans.q,rw=ans.r===null?0:ans.r;
+      if(rw>=k){
+        // (가) 나머지형: 나머지 ≥ 나누는 수. 바른 몫 qw+1, 바른 나머지 rw-k.
+        const qq=qw+1,r=rw-k;
+        if(r<0||r>=k||k*qq+r!==N)return null;
+        return finishB([
+          num('나머지가 나누는 수보다 크거나 같으면 틀린 나눗셈이에요. 바른 몫을 구해 봐요.',N+' '+DIV+' '+k+'의 몫은 □',qq),
+          num('나머지 '+J(rw,'이가')+' 나누는 수 '+k+'보다 크거나 같아서 틀렸어요. 바른 몫을 써 봐요.','바른 몫은 □',qq)
+        ],qq);
+      }
+      // (나) 몫형: 검산이 안 맞음. 바른 몫 qw-1.
+      const qq=qw-1,chk=k*qw;
+      if(qq<1||k*qq+rw!==N||chk===N)return null;
+      return finishB([
+        num('곱셈으로 검산해 봐요.',k+' '+TIMES+' '+qw+' = □',chk),
+        num(k+' '+TIMES+' '+qw+' = '+chk+(hasJong(String(chk))?'이라서':'라서')+' '+J(N,'와과')+' 맞지 않아요. 바른 몫을 써 봐요.','바른 몫은 □',qq)
+      ],qq);
+    }
+    // 21j — 몫이 가장 큰(작은) 식 찾기: 나누는 수 비교(숫자) → 식 고르기
+    if(sk==='21j'){
+      const m=txt.match(/^계산 결과가 가장 (큰|작은) 식은 어느 것일까요\?$/);
+      if(!m)return null;
+      const big=m[1]==='큰';
+      if(ch.length!==4)return null;
+      const ps=ch.map(c=>{const mm=c.match(/^(\d+) \u00F7 (\d+)$/);return mm?{N:+mm[1],d:+mm[2]}:null;});
+      if(ps.some(p=>!p))return null;
+      const N=ps[0].N;
+      if(!ps.every(p=>p.N===N))return null;
+      const dvs=ps.map(p=>p.d);
+      if(new Set(dvs).size!==4)return null;
+      const winD=big?Math.min(...dvs):Math.max(...dvs);
+      if(N%winD!==0)return null;
+      if(ansS!==N+' '+DIV+' '+winD||!okChoice(ch))return null;
+      return finishC([
+        num('똑같은 '+J(N,'을를')+' 나눌 때 나누는 수가 '+(big?'작을수록 몫이 커져요. 나누는 수가 가장 작은 수를 찾아봐요.':'클수록 몫이 작아져요. 나누는 수가 가장 큰 수를 찾아봐요.'),'나누는 수가 가장 '+(big?'작은':'큰')+' 수는 □',winD),
+        pick('몫이 가장 '+(big?'큰':'작은')+' 식을 골라 봐요.','계산 결과가 가장 '+m[1]+' 식은 □',ansS,ch)
+      ],{});
+    }
+    // 21m — 곱이 가장 큰(작은) 식 찾기: 가장 큰/작은 곱(숫자) → 식 고르기
+    if(sk==='21m'){
+      const m=txt.match(/^계산 결과가 가장 (큰|작은) 식은 어느 것일까요\?$/);
+      if(!m)return null;
+      const big=m[1]==='큰';
+      if(ch.length!==4)return null;
+      const ps=ch.map(c=>{const mm=c.match(/^(\d+) \u00D7 (\d+)$/);return mm?{a:+mm[1],b:+mm[2],p:+mm[1]*+mm[2]}:null;});
+      if(ps.some(p=>!p))return null;
+      const vals=ps.map(p=>p.p);
+      const win=big?Math.max(...vals):Math.min(...vals);
+      if(vals.filter(v=>v===win).length!==1)return null;
+      const wi=vals.indexOf(win);
+      if(ch[wi]!==ansS||!okChoice(ch))return null;
+      return finishC([
+        num('각 식을 계산해 봐요. 가장 '+(big?'큰':'작은')+' 곱은 얼마일까요?','가장 '+(big?'큰':'작은')+' 곱은 □',win),
+        pick('곱이 가장 '+(big?'큰':'작은')+' 식을 골라 봐요.','계산 결과가 가장 '+m[1]+' 식은 □',ansS,ch)
+      ],{});
+    }
+    // 22j — 나누어떨어지는 식 찾기: 힌트 + 식 고르기 1단계
+    if(sk==='22j'){
+      if(txt!=='나누어떨어지는(나머지가 0인) 식은 어느 것일까요?')return null;
+      if(ch.length!==4)return null;
+      const ps=ch.map(c=>{const mm=c.match(/^(\d+) \u00F7 (\d+)$/);return mm?{N:+mm[1],k:+mm[2]}:null;});
+      if(ps.some(p=>!p))return null;
+      const okIdx=ps.map((p,i)=>p.N%p.k===0?i:-1).filter(i=>i>=0);
+      if(okIdx.length!==1||ch[okIdx[0]]!==ansS)return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        pick('나누어떨어지는 식은 나머지가 0인 식이에요. 각 식을 나눠서 나머지를 확인해 봐요.','나누어떨어지는 식은 □',ansS,ch)
+      ],{});
+    }
+    // 21e — 두 바늘이 직각인 시계: 정답 시계의 시각(숫자) → 라벨 고르기
+    if(sk==='21e'){
+      const neg=txt.indexOf('직각을 이루지 않는 시계')>=0;
+      if(txt!=='긴바늘과 짧은바늘이 직각을 이루는 시계는 어느 것일까요?'&&txt!=='긴바늘과 짧은바늘이 직각을 이루지 않는 시계는 어느 것일까요?')return null;
+      const hours={};
+      for(const hm of eTxt.matchAll(/([가나다])는 (\d+)시/g))hours[hm[1]]=+hm[2];
+      const labs=['가','나','다'];
+      if(!labs.every(l=>hours[l]!==undefined))return null;
+      if(!/^[가나다]$/.test(ansS)||!okChoice(ch)||ch.length!==3)return null;
+      const isRight=h=>h===3||h===9;
+      const match=l=>neg?!isRight(hours[l]):isRight(hours[l]);
+      const cands=labs.filter(match);
+      if(cands.length!==1||cands[0]!==ansS)return null;
+      const h=hours[ansS];
+      return finishC([
+        num(neg?'직각을 이루는 시계는 3시나 9시를 가리켜요. 직각이 아닌 시계는 몇 시를 가리킬까요?':'3시와 9시에만 두 바늘이 직각이 돼요. 직각을 이루는 시계는 몇 시를 가리킬까요?',neg?'직각이 아닌 시계는 □시':'직각을 이루는 시계는 □시',h),
+        pick('시계 그림에서 '+h+'시를 가리키는 시계를 찾아 골라 봐요.',neg?'직각을 이루지 않는 시계는 □':'직각을 이루는 시계는 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 21f — 도형의 성질로 이름·설명 찾기
+    if(sk==='21f'){
+      const D={
+        '정사각형':{d:'네 각이 모두 직각이고 네 변의 길이가 모두 같은 도형',t:['네 변의 길이가 모두 같아요','직각이 4개 있어요','변이 4개, 꼭짓점이 4개예요']},
+        '직사각형':{d:'네 각이 모두 직각이고 마주 보는 변의 길이만 같은(이웃한 두 변의 길이는 다른) 도형',t:['네 각이 모두 직각이에요','변이 4개, 꼭짓점이 4개예요','마주 보는 변의 길이가 같아요']},
+        '직각삼각형':{d:'변이 3개이고 한 각이 직각인 도형',t:['직각이 1개 있어요','변이 3개, 꼭짓점이 3개예요']}
+      };
+      const SIDES={'직각삼각형':3,'직사각형':4,'정사각형':4};
+      const m1=txt.match(/^(.+?)에 대한 설명으로 알맞은 것은\?$/);
+      if(m1){
+        const nm=m1[1];
+        if(!D[nm])return null;
+        if(!D[nm].t.includes(ansS))return null;
+        if(!okChoice(ch))return null;
+        const hint=eTxt.split(' 그래서 ')[0];
+        if(!hint||hint.indexOf(D[nm].d)<0)return null;
+        return finishC([
+          pick(hint+' 알맞은 설명을 골라 봐요.',nm+'에 대한 설명으로 알맞은 것은 □',ansS,ch)
+        ],{});
+      }
+      const m2=txt.match(/^다음 설명에 알맞은 도형은\?(.+)$/);
+      if(m2){
+        const desc=m2[1];
+        if(!D[ansS]||D[ansS].d!==desc)return null;
+        if(!okChoice(ch))return null;
+        const n=desc.indexOf('변이 3개')>=0?3:4;
+        if(SIDES[ansS]!==n)return null;
+        return finishC([
+          num('이 도형은 변이 몇 개일까요?','이 도형은 변이 □개',n),
+          pick(desc+' 이 설명에 알맞은 도형을 골라 봐요.','다음 설명에 알맞은 도형은 □',ansS,ch)
+        ],{});
+      }
+      return null;
+    }
+    // 21o — 알맞은 길이 단위 고르기: 힌트 + 단위 고르기 1단계 (2학년 3n 패턴)
+    if(sk==='21o'){
+      const m=txt.match(/^□ 안에 알맞은 단위는\?(.+) 약 (\d+) □$/);
+      if(!m)return null;
+      if(!['mm','cm','m','km'].includes(ansS))return null;
+      if(!okChoice(ch)||ch.length!==4)return null;
+      if(new Set(ch).size!==4||!['mm','cm','m','km'].every(u=>ch.includes(u)))return null;
+      return finishC([
+        pick('아주 짧은 길이는 mm, 손에 잡히는 작은 물건은 cm, 긴 길이는 m, 먼 거리는 km로 나타내요. 이 길이는 어느 단위인지 골라 봐요.',m[1]+' 약 '+m[2]+' □',ansS,ch)
+      ],{});
+    }
+    // 22v — 알맞은 들이·무게 단위 고르기: 힌트 + 단위 고르기 1단계 (21o 패턴)
+    if(sk==='22v'){
+      const m=txt.match(/^□ 안에 알맞은 단위는\?(.+) 약 (\d+) □$/);
+      if(!m)return null;
+      if(!['mL','L','g','kg','t'].includes(ansS))return null;
+      if(!okChoice(ch)||ch.length!==4)return null;
+      if(new Set(ch).size!==4||!ch.every(u=>['mL','L','g','kg','t'].includes(u)))return null;
+      return finishC([
+        pick('적은 양의 들이는 mL, 많은 양의 들이는 L로 나타내요. 가벼운 무게는 g, 우리 주변 물건은 kg, 아주 무거운 것은 t로 나타내요. (1 L = 1000 mL, 1 kg = 1000 g, 1 t = 1000 kg) 이 양은 어느 단위인지 골라 봐요.',m[1]+' 약 '+m[2]+' □',ansS,ch)
+      ],{});
+    }
+    // 22k — 원의 성질 알맞은 설명 고르기: 핵심 사실 힌트 + 설명 고르기 1단계
+    if(sk==='22k'){
+      const TT=['한 원에는 중심이 1개 있어요','한 원에서 반지름의 길이는 모두 같아요','한 원에서 지름은 셀 수 없이 많이 그을 수 있어요','지름은 반지름의 2배예요','지름은 원 안에 그을 수 있는 가장 긴 선분이에요','지름은 원의 중심을 지나요','반지름은 지름의 반이에요','원의 중심과 원 위의 한 점을 이은 선분을 반지름이라고 해요'];
+      const FF=['한 원에서 반지름은 2개뿐이에요','지름은 반지름의 반이에요','한 원에서 지름은 1개뿐이에요','반지름은 지름보다 길어요','원의 중심은 원 위에 있어요','지름은 원의 중심을 지나지 않아도 돼요','지름과 반지름의 길이는 같아요'];
+      const wrong=txt==='원에 대한 설명으로 알맞지 않은 것은?';
+      const right=txt==='원에 대한 설명으로 알맞은 것은?';
+      if(!wrong&&!right)return null;
+      if(!okChoice(ch)||ch.length!==4)return null;
+      if(wrong){if(!FF.includes(ansS))return null;}
+      else{if(!TT.includes(ansS))return null;}
+      let hint;
+      if(wrong){
+        const em=eTxt.match(/^"[^"]+"는 알맞지 않아요\. (.+)$/);
+        if(!em)return null;
+        hint=em[1];
+      }else{
+        hint='한 원에서 반지름의 길이는 모두 같고, 지름은 반지름의 2배예요. 지름은 원의 중심을 지나고, 원 안에 그을 수 있는 가장 긴 선분이에요.';
+      }
+      return finishC([
+        pick(hint+(wrong?' 이 사실들과 맞지 않는 설명을 골라 봐요.':' 이 사실들과 맞는 설명을 골라 봐요.'),'원에 대한 설명으로 알맞'+(wrong?'지 않은':'은')+' 것은 □',ansS,ch)
+      ],{});
+    }
+    // 22m — 원 안에서 가장 긴 선분: 힌트 + 라벨 고르기 1단계
+    if(sk==='22m'){
+      if(txt!=='원 안에 세 선분 ㄱ, ㄴ, ㄷ을 그었어요. 가장 긴 선분은 어느 것일까요?')return null;
+      if(!/^[ㄱㄴㄷ]$/.test(ansS))return null;
+      if(!okChoice(ch)||ch.length!==3)return null;
+      if(!ch.every(c=>/^[ㄱㄴㄷ]$/.test(c)))return null;
+      return finishC([
+        pick('원의 중심을 지나는 선분이 지름이고, 지름은 원 안에 그을 수 있는 가장 긴 선분이에요. 중심(검은 점)을 지나는 선분을 찾아봐요.','가장 긴 선분은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 6e — 가분수와 대분수
+    if(sk==='6e'){
+      const m1=txt.match(/^(\d+)\/(\d+)[을를] 대분수로 나타내면\?$/);
+      if(m1){
+        const imp=+m1[1],d=+m1[2];
+        const w=Math.floor(imp/d),n=imp%d;
+        if(w<1||n<1||n>=d)return null;
+        if(ansS!==w+' '+n+'/'+d||!okChoice(ch))return null;
+        return finishC([
+          num(J(d+'/'+d,'이가')+' 1이에요. '+imp+'/'+d+' 안에 1이 몇 번 들어갈까요?',J(imp,'을를')+' '+J(d,'이로')+' 나누면 몫은 □',w),
+          num('남은 것은 얼마일까요?','나머지는 □',n),
+          pick('몫이 자연수 부분, 나머지가 분자가 돼요. 대분수로 골라 봐요.','대분수로 나타내면 □',ansS,ch)
+        ],{model:!!q.m});
+      }
+      const m2=txt.match(/^(\d+) (\d+)\/(\d+)[을를] 가분수로 나타내면\?$/);
+      if(m2){
+        const w=+m2[1],n=+m2[2],d=+m2[3];
+        if(w<1||n<1||n>=d)return null;
+        const wd=w*d,imp=wd+n;
+        if(ansS!==imp+'/'+d||!okChoice(ch))return null;
+        return finishC([
+          num(J(w,'은는')+' '+J(d+'/'+d,'이가')+' 몇 개일까요?',w+' '+TIMES+' '+d+' = □',wd),
+          num('분자를 더해요.',wd+' + '+n+' = □',imp),
+          pick('가분수로 골라 봐요.','가분수로 나타내면 □',ansS,ch)
+        ],{model:!!q.m});
+      }
+      return null;
+    }
+    // 22g — 몫이 몇 자리 수일까?: 백의 자리 숫자(숫자) → 자릿수 고르기
+    if(sk==='22g'){
+      const m=txt.match(/^(\d+) \u00F7 (\d+)의 몫은 몇 자리 수일까요\?$/);
+      if(!m)return null;
+      const N=+m[1],k=+m[2];
+      const h=Math.floor(N/100);
+      const qv=Math.floor(N/k);
+      const dgs=String(qv).length;
+      const labels=['한 자리 수','두 자리 수','세 자리 수'];
+      if(dgs<1||dgs>3)return null;
+      if(ansS!==labels[dgs-1])return null;
+      if((h>=k)!==(dgs===3))return null;
+      if(!okChoice(ch)||ch.length!==3)return null;
+      return finishC([
+        num(N+'의 백의 자리 숫자를 먼저 봐요.',N+'의 백의 자리 숫자는 □',h),
+        pick(h>=k?('백의 자리 수 '+J(h,'이가')+' 나누는 수 '+k+'보다 크거나 같아서 백의 자리부터 몫이 생겨요. 몫은 몇 자리 수일까요?'):('백의 자리 수 '+J(h,'이가')+' 나누는 수 '+k+'보다 작아서 백의 자리에는 몫을 쓸 수 없어요. 백·십의 자리를 함께 나누니까 몫은 몇 자리 수일까요?'),'몫은 □',ansS,ch)
+      ],{});
+    }
+    // 22o — 수직선에서 분수 읽기: 분모(칸 수) → 분자(칸 수) → 분수 고르기
+    if(sk==='22o'){
+      const mq=txt.match(/^수직선에서 ▼가 가리키는 수를 (가분수|대분수)로 나타내면\?$/);
+      if(!mq)return null;
+      const mixed=mq[1]==='대분수';
+      const em=eTxt.match(/0과 1 사이가 (\d+)칸으로 나뉘어 있어서 한 칸은 1\/(\d+)이에요\. (?:0에서 (\d+)칸 간 곳|(\d+)에서 (\d+)칸 더 간 곳)이니까/);
+      if(!em)return null;
+      const d=+em[1];
+      if(+em[2]!==d)return null;
+      let step2;
+      if(!mixed){
+        if(em[3]===undefined)return null;
+        const k=+em[3];
+        if(k%d===0)return null;
+        if(ansS!==k+'/'+d)return null;
+        step2=num('0에서 몇 칸 간 곳일까요?','0에서 □칸 간 곳',k);
+      }else{
+        if(em[4]===undefined||em[5]===undefined)return null;
+        const w=+em[4],rr=+em[5];
+        if(ansS!==w+' '+rr+'/'+d)return null;
+        step2=num(w+'에서 몇 칸 더 간 곳일까요?',w+'에서 □칸 더 간 곳',rr);
+      }
+      if(!okChoice(ch))return null;
+      return finishC([
+        num('0과 1 사이가 몇 칸으로 나뉘었을까요?','0과 1 사이는 □칸',d),
+        step2,
+        pick('한 칸이 1/'+d+'이에요. ▼가 가리키는 수를 골라 봐요.','▼가 가리키는 수는 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 22p — 분모가 같은 분수의 크기 순서: 가장 큰/작은 분자 → 나머지 극값 → 순서 고르기
+    if(sk==='22p'){
+      const m=txt.match(/^분수를 (큰|작은) 것부터 차례로 쓴 것은\?(.+)$/);
+      if(!m)return null;
+      const desc=m[1]==='큰';
+      const fs=m[2].split(',').map(s=>parseFrac(s.trim()));
+      if(fs.length!==3||fs.some(f=>!f))return null;
+      const d=fs[0].d;
+      if(!fs.every(f=>f.d===d))return null;
+      const nums=fs.map(f=>f.n);
+      if(new Set(nums).size!==3)return null;
+      const sorted=[...nums].sort((a,b)=>desc?b-a:a-b);
+      const ansStr=sorted.map(n=>n+'/'+d).join(', ');
+      if(ansS!==ansStr||!okChoice(ch))return null;
+      const first=sorted[0],second=sorted[2];
+      return finishC([
+        num('분모가 같으면 분자가 클수록 커요. 분자가 가장 '+(desc?'큰':'작은')+' 수는 얼마일까요?','분자가 가장 '+(desc?'큰':'작은')+' 수는 □',first),
+        num('분자가 가장 '+(desc?'작은':'큰')+' 수는 얼마일까요?','분자가 가장 '+(desc?'작은':'큰')+' 수는 □',second),
+        pick('분자를 비교해 순서대로 써 봐요. 차례로 쓴 것을 골라 봐요.','분수를 '+(desc?'큰':'작은')+' 것부터 차례로 쓴 것은 □',ansS,ch)
+      ],{});
+    }
+    // 22q — 가분수와 대분수의 크기 비교: 대분수→가분수 2단계(숫자) → 더 큰/작은 수·비교 결과 고르기
+    if(sk==='22q'){
+      const M1=txt.match(/^(\d+) (\d+)\/(\d+)[와과] (\d+)\/(\d+) 중 더 (큰|작은) 수는\?$/);
+      const M2=txt.match(/^(\d+) (\d+)\/(\d+)[와과] (\d+)\/(\d+)[을를] 비교해 보세요\. 알맞은 것은\?$/);
+      if(!M1&&!M2)return null;
+      const mm=M1||M2;
+      const w=+mm[1],n=+mm[2],d=+mm[3],p=+mm[4],d2=+mm[5];
+      if(d!==d2||n<1||n>=d)return null;
+      const mv=w*d+n;
+      const M=w+' '+n+'/'+d,I=p+'/'+d;
+      const numSteps=[
+        num('대분수를 가분수로 바꿔 봐요. 1은 '+d+'/'+d+(hasJong(String(d))?'이에요.':'예요.'),w+' '+TIMES+' '+d+' = □',w*d),
+        num('분자를 더해요.',(w*d)+' + '+n+' = □',mv)
+      ];
+      if(M2){
+        if(mv!==p)return null;
+        if(ansS!=='두 수의 크기가 같아요')return null;
+        if(ch.length!==3||!okChoice(ch))return null;
+        const others=ch.filter(c=>c!==ansS);
+        if(others.length!==2)return null;
+        if(!others.some(c=>c.indexOf(M)===0&&/더 커요$/.test(c)))return null;
+        if(!others.some(c=>c.indexOf(I)===0&&/더 커요$/.test(c)))return null;
+        return finishC(numSteps.concat([
+          pick('대분수를 가분수로 바꾸었어요. 두 수가 같은지 비교해 봐요.',J(M,'와과')+' '+I+' 중 알맞은 것은 □',ansS,ch)
+        ]),{});
+      }
+      const big=M1[6]==='큰';
+      if(mv===p)return null;
+      const win=(mv>p)===big?M:I;
+      if(ansS!==win||!okChoice(ch)||ch.length!==2)return null;
+      if(!ch.includes(M)||!ch.includes(I))return null;
+      return finishC(numSteps.concat([
+        pick('대분수를 가분수로 바꾸었어요. 분모가 같으니까 분자를 비교해 봐요.',J(M,'와과')+' '+I+' 중 더 '+(big?'큰':'작은')+' 수는 □',ansS,ch)
+      ]),{});
+    }
+    // 22u — 조건에 맞는 분수 찾기: 조건에 맞는 분자/분모(숫자) → 분수 고르기
+    if(sk==='22u'){
+      const m1=txt.match(/^분모가 (\d+)인 (가분수|진분수) 중에서 가장 (작은|큰) 분수는\?$/);
+      const m2=txt.match(/^분자가 (\d+)인 진분수 중에서 가장 큰 분수는\?$/);
+      if(!m1&&!m2)return null;
+      let numAns,stepText,stepEq;
+      if(m1){
+        const d=+m1[1],kind=m1[2],ext=m1[3];
+        if(kind==='가분수'&&ext==='작은'){numAns=d;stepText='가분수는 분자가 분모와 같거나 커요. 가장 작은 가분수의 분자는 얼마일까요?';stepEq='가장 작은 가분수의 분자는 □';if(ansS!==d+'/'+d)return null;}
+        else if(kind==='진분수'&&ext==='큰'){numAns=d-1;stepText='진분수는 분자가 분모보다 작아요. 가장 큰 진분수의 분자는 얼마일까요?';stepEq='가장 큰 진분수의 분자는 □';if(ansS!==(d-1)+'/'+d)return null;}
+        else return null;
+      }else{
+        const n=+m2[1];
+        numAns=n+1;stepText='진분수는 분자가 분모보다 작아요. 분자가 '+n+'인 가장 큰 진분수의 분모는 얼마일까요?';stepEq='가장 큰 진분수의 분모는 □';
+        if(ansS!==n+'/'+(n+1))return null;
+      }
+      if(!okChoice(ch))return null;
+      return finishC([
+        num(stepText,stepEq,numAns),
+        pick('조건에 맞는 분수를 골라 봐요.','조건에 맞는 분수는 □',ansS,ch)
+      ],{});
+    }
+    // 22z — 수를 그림그래프의 그림으로 나타내기: 큰 그림 개수 → 작은 그림 개수 → 문장 고르기
+    if(sk==='22z'){
+      const m=txt.match(/^어느 마을의 .+ ([\d,]+)(권|개|명)(?:이에요|예요)\. 그림그래프에 큰 그림\((\d+)(권|개|명)\)과 작은 그림\((\d+)(권|개|명)\)으로 나타내면\?$/);
+      if(!m)return null;
+      const N=+m[1].replace(/,/g,''),unit=m[2],bigU=+m[3],smallU=+m[5];
+      if(m[4]!==unit||m[6]!==unit)return null;
+      const big=Math.floor(N/bigU),rem=N%bigU,small=rem/smallU;
+      if(rem%smallU!==0||small<0||small>9||big<1||big>9)return null;
+      if(ansS!=='큰 그림 '+big+'개, 작은 그림 '+small+'개')return null;
+      if(!okChoice(ch))return null;
+      return finishC([
+        num(bigU+unit+'짜리 큰 그림은 몇 개일까요?',bigU+unit+'짜리 큰 그림은 □개',big),
+        num(smallU+unit+'짜리 작은 그림은 몇 개일까요?',smallU+unit+'짜리 작은 그림은 □개',small),
+        pick('큰 그림 '+big+'개, 작은 그림 '+small+'개로 나타내요. 그림으로 나타낸 것을 골라 봐요.','그림으로 나타내면 □',ansS,ch)
+      ],{pic:true});
+    }
+    // 5r — 소수→분수 변형만 (분수→소수 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='5r'){
+      const m=txt.match(/^0\.(\d)[을를] 분수로 나타내면\?$/);
+      if(!m)return null;
+      const d=+m[1];
+      if(ansS!==d+'/10'||!okChoice(ch))return null;
+      return finishC([
+        num(J('0.'+d,'은는')+' 0.1이 몇 개예요?',J('0.'+d,'은는')+' 0.1이 □개',d),
+        pick('0.1이 '+d+'개면 '+d+'/10'+(hasJong(String(d))?'이에요.':'예요.')+' 분수로 골라 봐요.','0.'+J(d,'을를')+' 분수로 나타내면 □',ansS,ch)
+      ],{});
+    }
+    // 21t — 읽기/쓰기 변형만 (분모·분자 묻기 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='21t'){
+      const m1=txt.match(/^(\d+)\/(\d+)[을를] 바르게 읽은 것은\?$/);
+      if(m1){
+        const n=+m1[1],d=+m1[2];
+        const rd=KR10[d]+'분의 '+KR10[n];
+        if(!KR10[d]||!KR10[n])return null;
+        if(rd!==ansS||!okChoice(ch))return null;
+        return finishC([
+          num('분모를 먼저 읽어요. 분모는 얼마일까요?','분모는 □',d),
+          num('그다음 분자를 읽어요. 분자는 얼마일까요?','분자는 □',n),
+          pick('분모를 먼저 읽고 \'분의\', 그다음 분자를 읽어요. 바르게 읽은 것을 골라 봐요.','바르게 읽은 것은 □',ansS,ch)
+        ],{});
+      }
+      const m2=txt.match(/^'(.+)분의 (.+)'[을를] 분수로 나타내면\?$/);
+      if(m2){
+        const dw=m2[1],nw=m2[2];
+        const d=KR10.indexOf(dw),n=KR10.indexOf(nw);
+        if(d<1||n<1||n>=d)return null;
+        if(ansS!==n+'/'+d||!okChoice(ch))return null;
+        return finishC([
+          num('\''+dw+'분의 '+nw+'\'에서 아래(분모)는 얼마일까요?','분모는 □',d),
+          num('위(분자)는 얼마일까요?','분자는 □',n),
+          pick('아래는 분모, 위는 분자예요. 분수로 골라 봐요.','분수로 나타내면 □',ansS,ch)
+        ],{});
+      }
+      return null;
+    }
+    // 21u — 읽기 변형만 (자리 숫자·0.1 개수 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='21u'){
+      const m=txt.match(/^(\d+)\.(\d+)[을를] 바르게 읽은 것은\?$/);
+      if(!m)return null;
+      const w=+m[1],f=+m[2];
+      const rd=RD[w]+' 점 '+RD[f];
+      if(!RD[w]||!RD[f])return null;
+      if(rd!==ansS||!okChoice(ch))return null;
+      return finishC([
+        num('소수점 앞(일의 자리)은 얼마일까요?','소수점 앞은 □',w),
+        num('소수점 뒤(소수 첫째 자리)는 얼마일까요?','소수점 뒤는 □',f),
+        pick('소수는 소수점을 \'점\'이라고 읽고, 소수점 뒤의 숫자는 하나씩 읽어요. 바르게 읽은 것을 골라 봐요.','바르게 읽은 것은 □',ansS,ch)
+      ],{});
+    }
+    // 21x — 분수 답 변형만 (소수 답 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='21x'){
+      const m=txt.match(/^가장 (큰|작은) 수는\?$/);
+      if(!m)return null;
+      const big=m[1]==='큰';
+      const fm=ansS.match(/^(\d+)\/10$/);
+      if(!fm)return null;
+      const cnt=c=>{
+        const a=String(c).match(/^(\d)\/10$/);
+        if(a)return +a[1];
+        const b=String(c).match(/^0\.(\d)$/);
+        if(b)return +b[1];
+        return null;
+      };
+      const counts=ch.map(cnt);
+      if(counts.some(v=>v===null))return null;
+      if(!okChoice(ch))return null;
+      const n=+fm[1];
+      const win=big?Math.max(...counts):Math.min(...counts);
+      if(n!==win)return null;
+      if(counts.filter(v=>v===win).length!==1)return null;
+      return finishC([
+        num(J(n+'/10','은는')+' 0.1이 몇 개예요?',J(n+'/10','은는')+' 0.1이 □개',n),
+        pick('분수와 소수를 모두 \'0.1이 몇 개인지\'로 바꿔서 비교해요. 가장 '+(big?'큰':'작은')+' 수를 골라 봐요.','가장 '+(big?'큰':'작은')+' 수는 □',ansS,ch)
+      ],{});
+    }
+    // 22b — 자릿수 변형만 (일의 자리 숫자 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='22b'){
+      const m=txt.match(/^(\d+) \u00D7 (\d+)의 곱은 몇 자리 수일까요\?$/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2],p=a*b;
+      const dgs=String(p).length;
+      const labels=['두 자리 수','세 자리 수','네 자리 수','다섯 자리 수'];
+      if(dgs<2||dgs>5)return null;
+      if(ansS!==labels[dgs-2])return null;
+      if(!okChoice(ch)||ch.length!==4)return null;
+      return finishC([
+        num(a+' '+TIMES+' '+J(b,'을를')+' 계산해 봐요.',a+' '+TIMES+' '+b+' = □',p),
+        pick('곱을 구했어요. 몇 자리 수인지 골라 봐요.',a+' '+TIMES+' '+b+'의 곱은 □',ansS,ch)
+      ],{});
+    }
+    // 22e — "될 수 없는 수" 변형만 ("될 수 있는 가장 큰 수" 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='22e'){
+      const m=txt.match(/^어떤 수를 (\d+)(?:으로|로) 나누었을 때 나머지가 될 수 없는 수는\?$/);
+      if(!m)return null;
+      const d=+m[1];
+      const ansN=+ansS;
+      if(!/^\d+$/.test(ansS)||ansN<d)return null;
+      if(!okChoice(ch))return null;
+      const vals=ch.map(c=>/^\d+$/.test(c)?+c:null);
+      if(vals.some(v=>v===null))return null;
+      if(vals.filter(v=>v>=d).length!==1)return null;
+      return finishC([
+        num('나머지는 나누는 수보다 작아야 해요. 나누는 수는 얼마일까요?','나누는 수는 □',d),
+        pick(d+'보다 크거나 같은 수는 나머지가 될 수 없어요. 골라 봐요.',d+'보다 크거나 같은 수는 □',ansS,ch)
+      ],{});
+    }
+    // 22r — "몇 개이면 얼마" 변형만 ("몇 개인 수일까요?" 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='22r'){
+      const m=txt.match(/^1\/(\d+)이 (\d+)개이면 얼마일까요\?$/);
+      if(!m)return null;
+      const d=+m[1],n=+m[2];
+      if(ansS!==n+'/'+d||!okChoice(ch))return null;
+      return finishC([
+        num('1/'+d+'이 '+n+'개이면 분자는 얼마일까요?','1/'+d+'이 '+n+'개이면 분자는 □',n),
+        pick('1/'+d+'이 '+n+'개이면 분자가 '+J(n,'이가')+' 돼요. 분수를 골라 봐요.','1/'+d+'이 '+n+'개이면 □',ansS,ch)
+      ],{});
+    }
+    // 21k — 뺄셈식 변형만 ("몇 번 빼면 0이 될까요?" 변형은 기존 stepSol이 처리하므로 null)
+    if(sk==='21k'){
+      const m=txt.match(/^(\d+) \u00F7 (\d+)[을를] 뺄셈식으로 나타낸 것 중 0이 되도록 바르게 나타낸 것은\? \(빼는 횟수를 세어 보세요\)$/);
+      if(!m)return null;
+      const n=+m[1],k=+m[2];
+      if(n%k!==0)return null;
+      const q=n/k;
+      const mk=c=>n+Array(c).fill(' '+MINUS+' '+k).join('')+' = 0';
+      if(ansS!==mk(q)||!okChoice(ch))return null;
+      const cntSub=c=>{
+        const parts=String(c).split(' '+MINUS+' '+k);
+        if(parts.length<2)return null;
+        if(parts[0]!==String(n))return null;
+        if(parts[parts.length-1]!==' = 0')return null;
+        for(let i=1;i<parts.length-1;i++)if(parts[i]!=='')return null;
+        return parts.length-1;
+      };
+      const counts=ch.map(cntSub);
+      if(counts.some(v=>v===null))return null;
+      if(counts.filter(v=>v===q).length!==1)return null;
+      if(ch[counts.indexOf(q)]!==ansS)return null;
+      return finishC([
+        num(n+'에서 '+J(k,'을를')+' 몇 번 빼면 0이 될까요?',n+'에서 '+J(k,'을를')+' □번 빼면 0이 돼요',q),
+        pick('빼는 수 '+J(k,'이가')+' '+q+'개인 식이 알맞아요. 뺄셈식을 골라 봐요.','0이 되도록 바르게 나타낸 식은 □',ansS,ch)
+      ],{});
+    }
+    // 22w — 최종 비교값이 10000 이상인 변형만 (4자리 이하 변형은 기존 stepSol이 처리하므로 null)
+    //   마지막 단계만 선택 단계로 전환한다 (1·2단계 숫자 단계는 그대로).
+    if(sk==='22w'){
+      const m=txt.match(/^(.+?)(?:와|과) (.+?) 중 (\S+) 더 (많은|적은|무거운|가벼운) 것은/);
+      if(!m)return null;
+      const A=m[1],B=m[2],want=m[4];
+      const ma=A.match(/(\d+) (L|kg|t)(?: (\d+) (mL|g))?/);
+      if(!ma)return null;
+      const k=+ma[1],uB=ma[2],mm=ma[3]?+ma[3]:0,uS=ma[4]||'kg';
+      const mb=B.match(/(\d+) (mL|g|kg)/);
+      if(!mb)return null;
+      const bv=+mb[1],av=k*1000+mm;
+      const big=want==='많은'||want==='무거운';
+      const winA=(av>bv)===big;
+      const winner=winA?av:bv;
+      if(winner<10000)return null;
+      if(ansS!==(winA?A:B))return null;
+      if(!okChoice(ch)||ch.length!==2)return null;
+      return finishC([
+        num('1 '+uB+'는 1000 '+uS+'예요. '+k+' '+uB+'는 몇 '+uS+'예요?',k+' '+TIMES+' 1000 = □',k*1000),
+        num('남은 '+uS+'도 더해요.',(k*1000)+' + '+mm+' = □',av),
+        pick('A는 '+av+' '+uS+', B는 '+bv+' '+uS+'예요. 더 '+want+' 쪽을 골라 봐요.','더 '+want+' 것은 □',ansS,ch)
+      ],{model:!!q.m});
+    }
+    return null;
+  }catch(e){return null;}
+}
+
+
 function stepSol(q){
   try{
+    var r=stepSolG3(q); if(r) return r;
     var r=stepSolG1C(q); if(r) return r;
     var r=stepSolG1A(q); if(r) return r;
     var r=stepSolG1B(q); if(r) return r;
