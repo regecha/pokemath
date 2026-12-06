@@ -9258,13 +9258,15 @@ function stepSolG3(q){
     }
     // 14e — 그림그래프 해석: 큰 그림 개수 세기(숫자, pic SVG에서 직접 세어 대조) → 학교/마을/과수원 고르기
     //   SVG 파싱이 실패하면 1단계 힌트+고르기로 떨어진다 (2학년 13t 전례와 동일).
+    //   2026-12-06 보완: 1단계에서 큰 그림이 가장 많은(적은) 줄을 점선 네모로 그림 위에 표시하고
+    //   그 줄의 큰 그림 개수까지 알려준다. 큰 그림 개수가 동점인 줄이 2개 이상이면 2단계 선택지는
+    //   동점 줄만으로 좁혀서, 학생이 작은 그림을 비교해 답을 고르게 한다. 동점이 1개면 기존 동작(선택지 4개) 유지.
     if(sk==='14e'){
       const m=txt.match(/가장 (많은|적은)/);
       if(!m)return null;
       const most=m[1]==='많은';
       if(!okChoice(ch)||ch.length!==4)return null;
       const picS=String(q.pic||'');
-      let winBig=null,winIdx=-1;
       const rows={};
       for(const cm of picS.matchAll(/<circle cx="[\d.]+" cy="(\d+)" r="(10|5)"/g)){
         const y=+cm[1];
@@ -9277,17 +9279,35 @@ function stepSolG3(q){
         const vals=ys.map(y=>[rows[y].big,rows[y].small]);
         const cmp=(a,b)=>a[0]!==b[0]?a[0]-b[0]:a[1]-b[1];
         const wv=most?vals.reduce((a,b)=>cmp(a,b)>0?a:b):vals.reduce((a,b)=>cmp(a,b)<0?a:b);
-        if(vals.filter(v=>v[0]===wv[0]&&v[1]===wv[1]).length===1){
-          winIdx=vals.findIndex(v=>v[0]===wv[0]&&v[1]===wv[1]);
-          winBig=wv[0];
-          if(ch[winIdx]!==ansS){winBig=null;winIdx=-1;}
+        const winIdx=vals.findIndex(v=>v[0]===wv[0]&&v[1]===wv[1]);
+        // makeQ가 ch를 섞으므로 행 인덱스로 ch를 직접 참조하면 안 된다. 행 이름은 ch에서 첫 글자(가/나/다/라)로 찾는다.
+        const rowNames=['가','나','다','라'].map(p=>ch.find(c=>c[0]===p));
+        if(winIdx>=0&&rowNames.every(Boolean)&&rowNames[winIdx]===ansS){
+          const winBig=wv[0];
+          const candIdx=vals.map((v,i)=>v[0]===winBig?i:-1).filter(i=>i>=0);
+          // 점선 네모: 동점(후보) 행마다 그림 위에 표시. 행 y±15, x는 72부터 마지막 그림 끝+10까지.
+          let picHi=picS;
+          for(const ci of candIdx){
+            const y=ys[ci],r=rows[y];
+            const endCx=r.small>0?84+r.big*22+(r.small-1)*13:84+(r.big-1)*22;
+            const endX=endCx+(r.small>0?5:10);
+            picHi=picHi.replace('</svg>','<rect x="72" y="'+(y-15)+'" width="'+(endX+10-72)+'" height="30" rx="6" fill="none" stroke="#e8434f" stroke-width="2.5" stroke-dasharray="6 4"/></svg>');
+          }
+          const tied=candIdx.length;
+          const s1txt='큰 그림부터 비교해요. '+(tied>=2?'가장 '+(most?'많은':'적은')+' 줄이 '+tied+'개 있어요. 점선 네모로 표시했어요.':'가장 '+(most?'많은':'적은')+' 줄을 점선 네모로 표시했어요.')+' 네모 안의 큰 그림은 '+winBig+'개예요.';
+          const s1eq='가장 '+(most?'많은':'적은')+' 줄의 큰 그림은 □개';
+          if(tied>=2){
+            const candCh=candIdx.map(i=>rowNames[i]);
+            return finishC([
+              num(s1txt,s1eq,winBig),
+              pick('점선 네모 안의 줄들을 봐요. 작은 그림을 비교해 봐요. 작은 그림이 더 '+(most?'많은':'적은')+' 곳은 어디일까요?','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,candCh)
+            ],{pic:picHi});
+          }
+          return finishC([
+            num(s1txt,s1eq,winBig),
+            pick('점선 네모 안의 줄을 찾아 골라 봐요.','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,ch)
+          ],{pic:picHi});
         }
-      }
-      if(winBig!==null){
-        return finishC([
-          num('큰 그림부터 비교해요. 큰 그림이 가장 '+(most?'많은':'적은')+' 줄을 찾아서, 그 줄의 큰 그림은 몇 개일까요?','가장 '+(most?'많은':'적은')+' 줄의 큰 그림은 □개',winBig),
-          pick('큰 그림이 '+winBig+'개인 줄을 찾아 골라 봐요.','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,ch)
-        ],{pic:true});
       }
       return finishC([
         pick('큰 그림부터 비교해요. 큰 그림이 가장 '+(most?'많은':'적은')+' 곳을 찾아 골라 봐요.','가장 '+(most?'많은':'적은')+' 곳은 □',ansS,ch)
@@ -9698,7 +9718,7 @@ function stepSolG3(q){
       if(ansS!==d+'/10'||!okChoice(ch))return null;
       return finishC([
         num(J('0.'+d,'은는')+' 0.1이 몇 개예요?',J('0.'+d,'은는')+' 0.1이 □개',d),
-        pick('0.1이 '+d+'개면 '+d+'/10'+(hasJong(String(d))?'이에요.':'예요.')+' 분수로 골라 봐요.','0.'+J(d,'을를')+' 분수로 나타내면 □',ansS,ch)
+        pick('소수 첫째 자리는 0.1이 몇 개인지 알려줘요. 분모는 10, 분자는 0.1의 개수예요. 분수로 골라 봐요.','0.'+J(d,'을를')+' 분수로 나타내면 □',ansS,ch)
       ],{});
     }
     // 21t — 읽기/쓰기 변형만 (분모·분자 묻기 변형은 기존 stepSol이 처리하므로 null)
@@ -13668,7 +13688,7 @@ function stepSolG6B(q){
       const flip=d+'/'+c;
       return finish([
         num('나누는 분수 '+J(c+'/'+d,'을를')+' 뒤집어 봐요. 분자와 분모의 자리를 바꿔요.',J(c+'/'+d,'을를')+' 뒤집으면 □/'+c,d),
-        pick('나누는 분수를 뒤집어 곱하면 '+a+'/'+b+' × '+flip+ieyo(flip)+'. 바르게 바꾼 식을 골라 봐요.',a+'/'+b+' ÷ '+J(c+'/'+d,'을를')+' 곱셈식으로 바르게 바꾼 것은 □',ansS,ch)
+        pick('나누는 분수를 뒤집어 곱해요. 뒤집은 분수를 곱한 식을 골라 봐요.',a+'/'+b+' ÷ '+J(c+'/'+d,'을를')+' 곱셈식으로 바르게 바꾼 것은 □',ansS,ch)
       ],ansS);
     }
 
@@ -14718,7 +14738,7 @@ else if(sk==='3j'){let m=txt.match(/□ \+ (\d+) = (\d+)에서/);
   else return null;}
 else if(sk==='3k'||sk==='19g'){if(nums.length<2)return null;const a=nums[0],b=nums[1],op=txt.indexOf('모두')>=0?'+':'−';const r=twoDig(a,b,op);steps=r.steps;vert=r.vert;final=op==='+'?a+b:a-b;}
 else if(sk==='3l'){const m=txt.match(/(\d+) \+ (\d+) = (\d+)이면 (\d+) − (\d+) = □에서/);if(!m)return null;const a=+m[1],b=+m[2],s=+m[3],s2=+m[4],b2=+m[5];if(s2!==s||(b2!==b&&b2!==a))return null;const ans=b2===b?a:b;
-  steps=[stp('덧셈과 뺄셈은 서로 거꾸로예요. '+a+' + '+b+' = '+s+(hasJong(String(s))?'이니까, ':'니까, ')+s+' − '+J(b2,'은는')+' '+ans+(hasJong(String(ans))?'이에요.':'예요.'),s+' − '+b2+' = □',ans)];final=ans;}
+  steps=[stp('덧셈과 뺄셈은 서로 거꾸로예요. '+s+' − '+J(b2,'을를')+' 구하려면 '+b2+'에 무엇을 더해야 '+s+(hasJong(String(s))?'이':'가')+' 되는지 생각해 봐요.',s+' − '+b2+' = □',ans)];final=ans;}
 else if(sk==='3m'){const m=txt.match(/(\d+) m (\d+) cm = □ cm에서/);if(!m)return null;const mm=+m[1],cm=+m[2];
   steps=[stp('1 m는 100 cm예요. '+mm+' m는 몇 cm일까요?','100 × '+mm+' = □',mm*100),
          stp('거기에 '+cm+' cm를 더해요.',(mm*100)+' + '+cm+' = □',mm*100+cm)];final=mm*100+cm;}
@@ -16376,7 +16396,7 @@ else if(sk==='23h'){
            stp('하루에 모으는 장수로 나눠요.',(v-c)+' ÷ '+k+' = □',n)];final=n;}
   else{const m2=eTxt.match(/(\d+) ÷ (\d+) = (\d+)/);if(!m2)return null;
     const v=+m2[1],k=+m2[2],n=+m2[3];
-    steps=[stp('사탕 수에서 봉지 수를 나누면 봉지 수가 나와요.',v+' ÷ '+k+' = □',n)];final=n;}
+    steps=[stp('사탕 수를 한 봉지에 들어 있는 사탕 수로 나누면 봉지 수가 나와요.',v+' ÷ '+k+' = □',n)];final=n;}
 }
 else if(sk==='23i'){
   const m=String(q.a).match(/^(\d+)\/(\d+)$/);if(!m)return null;
@@ -17473,7 +17493,7 @@ function showStepSol(q,st){return new Promise(done=>{
     }).join('');
     M('<div class="stepSol"><div class="stepTools"><button type="button" class="stepDoodleBtn'+(doodleOn?' on':'')+'">✏️ 필기</button>'+(doodleOn?'<button type="button" class="stepDoodleClear">🧹 지우기</button>':'')+'</div><div class="stepTop"><h2>틀렸지만, 같이 풀어 봐요! 🧩</h2>'
       +'<div class="stepQ">'+fmtMath(q.q)+'</div>'
-      +(st.model&&q.m?'<div class="stepModel">'+q.m+'</div>':st.pic&&q.pic?'<div class="stepModel">'+q.pic+'</div>':'')
+      +(st.model&&q.m?'<div class="stepModel">'+q.m+'</div>':st.pic?'<div class="stepModel">'+(typeof st.pic==='string'?st.pic:(q.pic||''))+'</div>':'')
       +vertHtml()
       +'<div class="stepList">'+rows+'</div>'
       +'<div class="stepMsg">'+esc(msg||((steps[cur]&&steps[cur].choice)?'보기 중 하나를 눌러 봐요.':'빈칸을 눌러 숫자를 넣어 봐요.'))+'</div>'
