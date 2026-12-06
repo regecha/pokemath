@@ -7895,6 +7895,3218 @@ function solHTML(q,c,ok,tail){
  const mis=!ok&&q.mis&&q.mis[c]&&ES_MIS[q.mis[c]];
  const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class=solChips><div class="solChip no"><small>내가 고른 답</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
  return `<div class="explain sol">${chips}${mis?`<div class=solMis>⚠️ 혹시 <b>「${esc(mis.l)}」</b> 실수를 했나요?${mis.n?`<span>${esc(mis.n)}</span>`:''}</div>`:''}${solBody(q.e,null,q.a)}${q.m&&!q.pic?`<div class=mdlBox>${q.m}</div>`:''}${tail||''}</div>`;}
+// ---- 단계 풀이 팝업: 틀리면 빈칸을 채우며 같이 풀어요 (1학년 수학) ----
+(function(){if(document.getElementById('stepSolCss'))return;var st=document.createElement('style');st.id='stepSolCss';st.textContent=`
+.stepSol{padding:4px 2px 8px;text-align:center}
+.stepSol h2{font-size:20px;margin:4px 0 10px}
+.stepQ{font-size:19px;font-weight:700;line-height:1.5;margin-bottom:10px}
+.stepModel{margin:2px 0 10px}
+.stepModel svg,.stepModel img{max-width:100%;height:auto}
+.stepVert{display:inline-block;text-align:right;font-size:30px;font-weight:800;line-height:1.25;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.stepVertRow{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.stepVertOp{width:26px;text-align:center}
+.stepVertLine{border-top:3px solid #333;margin:2px 0 4px}
+.stepVertAns{display:flex;gap:2px}
+.stepVertDigits{display:flex;gap:2px}
+.stepVertDigit{display:inline-flex;align-items:center;justify-content:center;width:34px;height:42px}
+.stepVertBox{display:inline-flex;align-items:center;justify-content:center;width:34px;height:42px;border:2px dashed #b9a06a;border-radius:8px;background:#fff8e1;color:#1a73e8}
+.stepVertBox.fill{border-style:solid;border-color:#2e9e5b;background:#e6f7ec;color:#1a7a3a}
+.stepList{margin:4px 0}
+.stepRow{margin:10px 0;padding:10px;border:2px solid #e8e0c4;border-radius:14px;background:#fffdf3;text-align:left}
+.stepRow.cur{border-color:#f0a030;background:#fff6e6;box-shadow:0 2px 0 #f0a030}
+.stepRow.done{border-color:#bfe3c6;background:#f0faf2}
+.stepTxt{font-size:15px;line-height:1.55;margin-bottom:6px}
+.stepEq{font-size:24px;font-weight:800;text-align:center;letter-spacing:1px;line-height:1.4}
+.stepBlank{min-width:46px;height:48px;padding:0 8px;font-size:26px;font-weight:800;border:3px dashed #e67700;border-radius:10px;background:#fff;color:#333;vertical-align:middle;cursor:pointer}
+.stepBlank.has{border-style:solid;border-color:#1a73e8;color:#1a73e8}
+.stepBlank.wrong{border-color:#e03131;color:#e03131;background:#fff0f0}
+.stepAns{color:#1a7a3a}
+.stepMsg{font-size:15px;min-height:22px;margin:4px 0 8px;color:#5a4a2a}
+.stepPad{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 4px 6px;background:#fff;border-top:2px solid #f0e0b8;z-index:2}
+.stepKey{height:56px;font-size:26px;font-weight:800;border:2px solid #d8cfae;border-radius:12px;background:#fffdf3;cursor:pointer}
+.stepKey:active{background:#ffe9bd}
+.stepKey.ok{background:#ffd43b;border-color:#e8a100}
+.stepSkip{margin-top:10px;background:none;border:none;color:#8a8a8a;font-size:13px;text-decoration:underline;cursor:pointer}
+.stepFinal{font-size:16px;line-height:1.6;margin:10px 0}
+@keyframes stepShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.stepShake{animation:stepShake .3s ease-in-out 2}
+`;document.head.appendChild(st);})();
+
+// 수 배열 빈칸(1h/1m/2j/2q): <b>3, 4, □, 6, 7</b>에서 규칙을 읽어요
+function stepSeq(q){
+  const m=String(q.q||'').match(/<b[^>]*>([^<]*)<\/b>/);
+  if(!m)return null;
+  const parts=m[1].split(',').map(s=>s.trim());
+  const bi=parts.indexOf('□');
+  if(bi<0)return null;
+  const vals=parts.map(p=>p==='□'?null:+p);
+  if(vals.some(v=>v!==null&&!isFinite(v)))return null;
+  let step=null;
+  for(let i=1;i<vals.length;i++){if(vals[i]!==null&&vals[i-1]!==null){const d=vals[i]-vals[i-1];if(step===null)step=d;else if(d!==step)return null;}}
+  if(step===null||step===0)return null;
+  let base=null,baseI=-1;
+  for(let i=0;i<vals.length;i++)if(vals[i]!==null){base=vals[i];baseI=i;break;}
+  const ans=base+step*(bi-baseI);
+  if(ans!==+q.a)return null;
+  const prev=bi>0?vals[bi-1]:null,next=bi<vals.length-1?vals[bi+1]:null;
+  const rule=Math.abs(step)+(step>0?'씩 커져요':'씩 작아져요');
+  const txt=(prev!==null&&next!==null?'□ 앞은 '+prev+', 뒤는 '+next+(hasJong(String(next))?'이에요. ':'예요. '):'')+'수가 '+rule+' 규칙을 찾아봐요.';
+  return {steps:[{text:txt,eq:parts.join(', '),ans:String(ans)}],final:ans};
+}
+
+// 질문에서 단계 풀이를 뽑아요. 없으면 null(→ 기존 해설 흐름 그대로).
+function stepSol(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk)return null;
+    const ansS=String(q.a).replace(/,/g,'').replace(/[^\d-]/g,'');const ansN=ansS===''?NaN:+ansS;if(!isFinite(ansN))return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const nums=(txt.match(/\d+/g)||[]).map(Number);
+    const stp=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const eq1=()=>{const m=txt.match(/(\d+)\s*([+−])\s*(\d+)\s*=\s*\?/);return m?{a:+m[1],op:m[2],b:+m[3]}:null;};
+    let steps=null,vert=null,model=false,pic=false,final=null;
+const twoDig=(a,b,op)=>{
+  const o1=a%10,o2=b%10,t1=Math.floor(a/10),t2=Math.floor(b/10);
+  if(op==='+'){
+    const s1=o1+o2;
+    if(s1<10){
+      return {steps:[
+        stp('일의 자리부터 더해요.',o1+' + '+o2+' = □',s1),
+        stp('십의 자리끼리 더해요.',t1+' + '+t2+' = □',t1+t2),
+        stp('이제 답을 써 봐요.',a+' + '+b+' = □',a+b)],vert:{a,b,op}};
+    }
+    return {steps:[
+      stp('일의 자리부터 더해요.',o1+' + '+o2+' = □',s1),
+      stp('일의 자리 합이 10 이상이라서, 10을 십의 자리로 받아올려요.',t1+' + '+t2+' + □ = '+(t1+t2+1),1),
+      stp('이제 답을 써 봐요.',a+' + '+b+' = □',a+b)],vert:null};
+  }
+  if(o1>=o2){
+    return {steps:[
+      stp('일의 자리부터 빼요.',o1+' − '+o2+' = □',o1-o2),
+      stp('십의 자리끼리 빼요.',t1+' − '+t2+' = □',t1-t2),
+      stp('이제 답을 써 봐요.',a+' − '+b+' = □',a-b)],vert:{a,b,op}};
+  }
+  return {steps:[
+    stp('일의 자리 '+o1+'에서 '+J(o2,'을를')+' 뺄 수 없어요. 십의 자리에서 10을 받아내려요.',(o1+10)+' − '+o2+' = □',o1+10-o2),
+    stp('십의 자리 '+J(t1,'은는')+' 10을 빌려줘서 '+J(t1-1,'이가')+' 됐어요.',(t1-1)+' − '+t2+' = □',(t1-1)-t2),
+    stp('이제 답을 써 봐요.',a+' − '+b+' = □',a-b)],vert:null};
+};
+// 자리값: n의 which 자리 숫자·값
+const placeVal=(n,which)=>{
+  const dig={천:Math.floor(n/1000)%10,백:Math.floor(n/100)%10,십:Math.floor(n/10)%10,일:n%10}[which];
+  const unit={천:1000,백:100,십:10,일:1}[which];
+  return {dig,val:dig*unit,unit};
+};
+// 크기 비교: 먼저 달라지는 자리 (3·4자리 공용)
+const cmpPlace=(a,b,big)=>{
+  const sa=String(a),sb=String(b),names=['천','백','십','일'],off=4-sa.length;
+  for(let i=0;i<sa.length;i++){
+    const da=+sa[i],db=+sb[i];
+    if(da!==db){
+      const place=names[off+i],win=big?Math.max(da,db):Math.min(da,db);
+      return {place,da,db,win};
+    }
+  }
+  return null;
+};
+// 자릿값 단계 (3a·4a 공용): 일의 자리면 1단계, 아니면 2단계
+const placeSteps=(n,which)=>{
+  const p=placeVal(n,which);if(!p.dig)return null;
+  if(which==='일')return {steps:[stp(n+'의 일의 자리 숫자를 찾아봐요.','일의 자리 숫자는 □',p.dig)],final:p.val};
+  return {steps:[
+    stp(n+'의 '+which+'의 자리 숫자를 찾아봐요.',which+'의 자리 숫자는 □',p.dig),
+    stp(which+'의 자리 숫자 '+J(p.dig,'은는')+' '+p.unit+'이 '+p.dig+'개라는 뜻이에요.',p.unit+'이 □개면 '+p.val+(hasJong(String(p.val))?'이에요.':'예요.'),p.dig)],final:p.val};
+};
+
+const threeDig=(a,b,op)=>{
+  const o1=a%10,o2=b%10,t1=Math.floor(a/10)%10,t2=Math.floor(b/10)%10,h1=Math.floor(a/100),h2=Math.floor(b/100);
+  if(op==='+'){
+    const s1=o1+o2,c1=s1>=10?1:0,s2=t1+t2+c1,c2=s2>=10?1:0,s3=h1+h2+c2;
+    return {steps:[
+      stp('일의 자리부터 더해요.',o1+' + '+o2+' = □',s1),
+      stp(c1?'일의 자리에서 받아올린 1을 더해요.':'십의 자리끼리 더해요.',c1?(t1+' + '+t2+' + 1 = □'):(t1+' + '+t2+' = □'),s2),
+      stp(c2?'십의 자리에서 받아올린 1을 더해요.':'백의 자리끼리 더해요.',c2?(h1+' + '+h2+' + 1 = □'):(h1+' + '+h2+' = □'),s3),
+      stp('이제 답을 써 봐요.',a+' + '+b+' = □',a+b)],vert:(c1||c2)?null:{a,b,op}};
+  }
+  let d1=o1-o2;const b1=d1<0?1:0;if(b1)d1+=10;
+  const t1a=t1-b1;let d2=t1a-t2;const b2=d2<0?1:0;if(b2)d2+=10;
+  const h1a=h1-b2,d3=h1a-h2;
+  return {steps:[
+    stp(b1?('일의 자리 '+o1+'에서 '+J(o2,'을를')+' 뺄 수 없어요. 십의 자리에서 10을 받아내려요.'):'일의 자리부터 빼요.',b1?((o1+10)+' − '+o2+' = □'):(o1+' − '+o2+' = □'),d1),
+    stp(b2?('십의 자리 '+t1a+'에서 '+J(t2,'을를')+' 뺄 수 없어요. 백의 자리에서 10을 받아내려요.'):(b1?('십의 자리 '+J(t1,'은는')+' 10을 빌려줘서 '+J(t1-1,'이가')+' 됐어요. 이제 빼요.'):'십의 자리끼리 빼요.'),b2?((t1a+10)+' − '+t2+' = □'):(t1a+' − '+t2+' = □'),d2),
+    stp(b2?('백의 자리 '+J(h1,'은는')+' 10을 빌려줘서 '+J(h1-1,'이가')+' 됐어요.'):'백의 자리끼리 빼요.',b2?((h1-1)+' − '+h2+' = □'):(h1+' − '+h2+' = □'),d3),
+    stp('이제 답을 써 봐요.',a+' − '+b+' = □',a-b)],vert:(b1||b2)?null:{a,b,op}};
+};
+const mul2x1=(a,b)=>{
+  const o=a%10,t=Math.floor(a/10)*10,p1=o*b,p2=t*b,p=a*b;
+  return {steps:[
+    stp('일의 자리 '+J(o,'와과')+' '+J(b,'을를')+' 먼저 곱해보세요.',o+' × '+b+' = □',p1),
+    stp('십의 자리 '+J(t,'와과')+' '+J(b,'을를')+' 곱해보세요.',t+' × '+b+' = □',p2),
+    stp('두 곱을 더해보세요.',p1+' + '+p2+' = □',p)],vert:{kind:'mul',a,b,op:'×',parts:[p1,p2],final:p}};
+};
+const mul3x1=(a,b)=>{
+  const o=a%10,t=Math.floor(a/10)%10*10,h=Math.floor(a/100)*100,p1=o*b,p2=t*b,p3=h*b,p=a*b;
+  return {steps:[
+    stp('일의 자리 '+J(o,'와과')+' '+J(b,'을를')+' 먼저 곱해보세요.',o+' × '+b+' = □',p1),
+    stp('십의 자리 '+J(t,'와과')+' '+J(b,'을를')+' 곱해보세요.',t+' × '+b+' = □',p2),
+    stp('백의 자리 '+J(h,'와과')+' '+J(b,'을를')+' 곱해보세요.',h+' × '+b+' = □',p3),
+    stp('세 곱을 모두 더해보세요.',p1+' + '+p2+' + '+p3+' = □',p)],vert:{kind:'mul',a,b,op:'×',parts:[p1,p2,p3],final:p}};
+};
+const mul2x2=(a,b)=>{
+  const o=b%10,t=Math.floor(b/10)*10,p1=a*o,p2=a*t,p=a*b;
+  return {steps:[
+    stp('먼저 '+J(a,'와과')+' 일의 자리 '+J(o,'을를')+' 곱해요.',a+' × '+o+' = □',p1),
+    stp('다음은 십의 자리 '+J(t,'와과')+' 곱해요. 0을 잊지 마세요!',a+' × '+t+' = □',p2),
+    stp('두 곱을 더해보세요.',p1+' + '+p2+' = □',p)],vert:{kind:'mul',a,b,op:'×',parts:[p1,p2],final:p}};
+};
+const concatNum=(...parts)=>{const s=parts.map(String).join('');return s===''?NaN:+s;};
+const jongOf=x=>{const t=String(x);const m=t.match(/(\d+)\/\d+$/);const k=m?m[1]:t;return hasJong(k);};
+const ieyo=x=>jongOf(x)?'이에요':'예요';
+const nikka=x=>jongOf(x)?'이니까':'니까';
+
+const BIG_UNITS={'만':1e4,'십만':1e5,'백만':1e6,'천만':1e7,'억':1e8};
+const placeStepsBig=(n,which)=>{
+  const unit=BIG_UNITS[which];if(!unit)return null;
+  const dig=Math.floor(n/unit)%10;if(!dig)return null;
+  const val=dig*unit;
+  return {steps:[
+    stp(nf(n)+'의 '+which+'의 자리 숫자를 찾아봐요.',which+'의 자리 숫자는 □',dig),
+    stp(which+'의 자리 숫자 '+J(dig,'은는')+' '+nf(unit)+'이 '+dig+'개라는 뜻이에요.',nf(unit)+'이 □개면 '+nf(val)+ieyo(val),dig)],final:val};
+};
+const PLACE_NAMES=['억','천만','백만','십만','만','천','백','십','일'];
+const PLACE_UNITS=[1e8,1e7,1e6,1e5,1e4,1e3,1e2,1e1,1];
+// 자리 숫자 단계 (7b·7i·7j·7e/7s·27d): n의 각 자리 숫자를 높은 자리부터 하나씩
+// minPlace를 주면 그 자리까지만 (예: '백'이면 십·일은 생략)
+const digSteps=(n,intro,minPlace)=>{
+  const s=String(n);const places=PLACE_NAMES.slice(PLACE_NAMES.length-s.length);
+  const units=PLACE_UNITS.slice(PLACE_UNITS.length-s.length);
+  if(minPlace){const mi=places.indexOf(minPlace);if(mi>=0){places.length=mi+1;units.length=mi+1;}}
+  return places.map((pl,i)=>{
+    const d=Math.floor(n/units[i])%10;
+    return stp(i===0?intro:'다음 자리 숫자를 써 봐요.','답의 '+pl+'의 자리 숫자는 □',d);
+  });
+};
+// 소수 문자열 → 100분의 1 단위 정수 ("4.56"→456, "4.5"→450, "5"→500)
+const dec100=str=>{
+  const m=String(str).split('.');const w=+m[0]||0;const f=(m[1]||'').padEnd(2,'0').slice(0,2);
+  return w*100+ +f;
+};
+// 100분의 1 단위 정수의 자리 숫자들 (끝자리 0인 자리는 생략)
+// 답이 10 이상이면 십의 자리 단계가 앞에 붙음 (8e·28m 합이 10을 넘을 수 있음)
+const decDigits=v100=>{
+  const tens=Math.floor(v100/1000),ones=Math.floor(v100/100)%10,t=Math.floor(v100/10)%10,h=v100%10;
+  const ds=[];
+  if(tens!==0)ds.push(['답의 십의 자리 숫자는 □',tens]);
+  ds.push(['답의 일의 자리 숫자는 □',ones]);
+  if(v100%100!==0){ds.push(['소수 첫째 자리 숫자는 □',t]);if(h!==0)ds.push(['소수 둘째 자리 숫자는 □',h]);}
+  return ds;
+};
+const decDigSteps=(v100,intro)=>decDigits(v100).map(([eq,d],i)=>stp(i===0?intro:'다음 자리 숫자를 써 봐요.',eq,d));
+const decFinal=v100=>concatNum(...decDigits(v100).map(([,d])=>d));
+const decDigSteps1000=(v1000,intro)=>{
+  const ones=Math.floor(v1000/1000),t1=Math.floor(v1000/100)%10,t2=Math.floor(v1000/10)%10,t3=v1000%10;
+  const ds=[ones];if(v1000%1000!==0){ds.push(t1);if(v1000%100!==0){ds.push(t2);if(t3!==0)ds.push(t3);}}
+  const names=['답의 일의 자리 숫자는 □','소수 첫째 자리 숫자는 □','소수 둘째 자리 숫자는 □','소수 셋째 자리 숫자는 □'];
+  return ds.map((d,i)=>stp(i===0?intro:'다음 자리 숫자를 써 봐요.',names[i],d));
+};
+const decFinal1000=v1000=>{const ones=Math.floor(v1000/1000),t1=Math.floor(v1000/100)%10,t2=Math.floor(v1000/10)%10,t3=v1000%10;const ds=[ones];if(v1000%1000!==0){ds.push(t1);if(v1000%100!==0){ds.push(t2);if(t3!==0)ds.push(t3);}}return concatNum(...ds);};
+// 분수 답 꼬리 단계 (8a·28e 공용): 분자 s까지 구한 뒤의 단계들
+const fracTail=(s,d)=>{
+  if(s===d)return {steps:[stp('분모와 분자가 같으면 1이에요.','답은 □',1)],final:1};
+  if(s<d)return {steps:[stp('분모는 그대로예요.','분모는 □',d)],final:concatNum(s,d)};
+  const W=Math.floor(s/d),r=s%d;
+  if(r===0)return {steps:[stp(J(s,'을를')+' '+d+'로 나누면 나머지가 없어요.','답은 □',W)],final:W};
+  return {steps:[
+    stp('분자 '+J(s,'을를')+' 분모로 나누면 몫이 나와요.',s+' ÷ '+d+'의 몫은 □',W),
+    stp('나머지를 구해요.',s+' − '+d+' × '+W+' = □',r),
+    stp('분모는 그대로예요.','분모는 □',d)],final:concatNum(W,r,d)};
+};
+// (두·세 자리)×(두 자리) — mul2x2의 5자리 답 대응판 (7e·7s)
+// b가 10의 배수면 7n식(×10 붙이기), 부분곱 p2>9999면 null, 곱>9999면 자리 숫자 단계
+const mul2x2x=(a,b)=>{
+  const o=b%10,t=Math.floor(b/10)*10,p1=a*o,p2=a*t,p=a*b;
+  if(o===0){
+    const k=b/10,pk=a*k;
+    const first=stp(b+'은 '+k+'×10이에요. 먼저 '+J(a,'와과')+' '+J(k,'을를')+' 곱해요.',a+' × '+k+' = □',pk);
+    if(p<=9999)return {steps:[first,stp('×10을 해야 하니까 0을 하나 더 붙여요.',pk+' × 10 = □',p)],vert:null};
+    return {steps:[first].concat(digSteps(p,'×10을 해야 하니까 0을 하나 더 붙여요. 답의 자리 숫자를 하나씩 써 봐요.')),vert:null};
+  }
+  if(p2>9999)return null;
+  const base=[
+    stp('먼저 '+J(a,'와과')+' 일의 자리 '+J(o,'을를')+' 곱해요.',a+' × '+o+' = □',p1),
+    stp('다음은 십의 자리 '+J(t,'와과')+' 곱해요. 0을 잊지 마세요!',a+' × '+t+' = □',p2)];
+  const vert={kind:'mul',a,b,op:'×',parts:[p1,p2],final:p};
+  if(p<=9999)return {steps:base.concat([stp('두 곱을 더해보세요.',p1+' + '+p2+' = □',p)]),vert};
+  return {steps:base.concat(digSteps(p,'두 곱을 더하면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.')),vert};
+};
+// 나눗셈 몫·나머지 (7f·7o·7p 공용): e에서 "d×q=dq"와 "n−dq=r이 남아요"를 파싱
+const divSteps=()=>{
+  const m1=eTxt.match(/(\d+)\s*×\s*(\d+)\s*=\s*(\d+)/);if(!m1)return null;
+  const d=+m1[1],q=+m1[2],dq=+m1[3];
+  const m2=eTxt.match(/(\d+)\s*−\s*(\d+)\s*=\s*(\d+)[이가]/);
+  if(m2){
+    const n=+m2[1],r=+m2[3];
+    return {steps:[
+      stp('몇을 곱하면 '+J(n,'을를')+' 넘지 않으면서 가장 가까울까요?',d+' × □ = '+dq,q),
+      stp('남은 수를 구해요.',n+' − '+dq+' = □',r)],final:concatNum(q,r)};
+  }
+  return {steps:[stp('몇을 곱하면 딱 맞을까요?',d+' × □ = '+dq,q)],final:q};
+};
+const KN_MAP={'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};
+const POLY_MAP={'정삼각형':3,'정사각형':4,'정오각형':5,'정육각형':6,'정팔각형':8};
+
+const DEC_PLACE_N=['일의 자리','십의 자리','백의 자리','천의 자리'];
+const decDigStepsAny=(ansStr,intro)=>{
+  const m=String(ansStr).replace(/,/g,'').match(/^(\d+)(?:\.(\d+))?$/);if(!m)return null;
+  const w=m[1],f=m[2]||'';
+  const steps=[];
+  for(let i=0;i<w.length;i++){const d=+w[i];const pl=DEC_PLACE_N[w.length-1-i];if(!pl)return null;
+    steps.push(stp(i===0?intro:'다음 자리 숫자를 써 봐요.','답의 '+pl+' 숫자는 □',d));}
+  const FN=['첫째','둘째','셋째','넷째'];
+  for(let i=0;i<f.length;i++){if(!FN[i])return null;
+    steps.push(stp(steps.length===0?intro:'다음 자리 숫자를 써 봐요.','소수 '+FN[i]+' 자리 숫자는 □',+f[i]));}
+  return steps;
+};
+const decFinalAny=ansStr=>{const m=String(ansStr).replace(/,/g,'').match(/^(\d+)(?:\.(\d+))?$/);if(!m)return NaN;return +(m[1]+(m[2]||''));};
+// 약분된 분수 꼬리 단계 (23l·23m·15q 공용): n/d를 약분한 최종 형태까지
+const fracRedSteps=(n,d)=>{
+  const g=gcd(n,d),n2=n/g,d2=d/g;const steps=[];
+  if(g>1)steps.push(stp('약분해요. 분자와 분모를 '+g+'로 나눠요.','약분하면 분자는 □',n2));
+  if(n2<d2){steps.push(stp(g>1?'약분한 분모를 써 봐요.':'분모는 그대로예요.','분모는 □',d2));return {steps,final:concatNum(n2,d2)};}
+  const W=Math.floor(n2/d2),r=n2%d2;
+  if(r===0){steps.push(stp('분모로 나누어떨어지면 자연수가 돼요.','답은 □',W));return {steps,final:W};}
+  steps.push(stp('분자 '+J(n2,'을를')+' 분모로 나누면 몫이 나와요.',n2+' ÷ '+d2+'의 몫은 □',W),
+    stp('나머지를 구해요.',n2+' − '+d2+' × '+W+' = □',r),
+    stp('분모는 그대로예요.','분모는 □',d2));
+  return {steps,final:concatNum(W,r,d2)};
+};
+
+const fmtN=(x,d=2)=>{let s=(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);return s.includes('.')?s.replace(/0+$/,'').replace(/\.$/,''):s;};
+const fracDivSteps=(a,b,c,d)=>{
+  const num=a*d,den=b*c;
+  const st=[stp('나누는 분수를 뒤집어 곱해요.',a+' × '+d+' = □',num),stp('분모끼리 곱해요.',b+' × '+c+' = □',den)];
+  const g=gcd(num,den);
+  if(g===1&&num<den)return{steps:st,final:concatNum(num,den)};
+  const tail=fracRedSteps(num,den);
+  return{steps:st.concat(tail.steps),final:tail.final};
+};
+const sumSteps=(ns,intro)=>{
+  const steps=[];let s=ns[0];
+  for(let i=1;i<ns.length;i++){steps.push(stp(i===1?intro:'다음 수를 더해요.',s+' + '+ns[i]+' = □',s+ns[i]));s+=ns[i];}
+  return steps;
+};
+
+    if(sk==='1a'){steps=[stp('●를 하나씩 짚으며 세어 봐요.','●는 모두 □개',ansN)];model=true;final=ansN;}
+    else if(sk==='1b'){const m=txt.match(/(\d+)보다 1 (큰|작은) 수/);if(!m)return null;const n=+m[1],up=m[2]==='큰';
+      steps=[stp(up?n+'보다 1 큰 수는 '+n+'에 1을 더한 수예요.':n+'보다 1 작은 수는 '+n+'에서 1을 뺀 수예요.',up?n+' + 1 = □':n+' − 1 = □',up?n+1:n-1)];final=up?n+1:n-1;}
+    else if(sk==='1c'){if(nums.length<2)return null;const t=nums[0],x=nums[1];
+      steps=[stp(t+'개 중 '+x+'개를 덜어 내면 몇 개가 남아요?',t+' − '+x+' = □',t-x)];model=true;final=t-x;}
+    else if(sk==='1d'){const e=eq1();if(!e||e.op!=='+')return null;
+      steps=[stp('그림의 ●를 모두 세어 봐요.',e.a+' + '+e.b+' = □',e.a+e.b)];model=true;final=e.a+e.b;}
+    else if(sk==='1e'){const e=eq1();if(!e||e.op!=='−')return null;
+      steps=[stp(e.a+'개에서 '+e.b+'개를 빼면 몇 개가 남아요?',e.a+' − '+e.b+' = □',e.a-e.b)];model=true;final=e.a-e.b;}
+    else if(sk==='1f'){const m=txt.match(/묶음 (\d+)개와 낱개 (\d+)개/);
+      if(m){const tt=+m[1],o=+m[2];
+        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10 × '+tt+' = □',tt*10),
+               stp('거기에 낱개 '+o+'개를 더해요.',(tt*10)+' + '+o+' = □',tt*10+o)];final=tt*10+o;}
+      else{const m2=txt.match(/묶음 (\d+)개는\?/);if(!m2)return null;const tt=+m2[1];
+        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10 × '+tt+' = □',tt*10)];final=tt*10;}
+      model=true;}
+    else if(sk==='1h'||sk==='1m'||sk==='2j'||sk==='2q'||sk==='3g'||sk==='4g'||sk==='4n'||sk==='20n'){const r=stepSeq(q);if(!r)return null;steps=r.steps;final=r.final;}
+    else if(sk==='1i'){if(nums.length<2)return null;const x=nums[0],y=nums[1];
+      steps=[stp('모두 몇 개일까요? '+x+'개와 '+y+'개를 합해 봐요.',x+' + '+y+' = □',x+y)];model=true;final=x+y;}
+    else if(sk==='1j'){if(nums.length<2)return null;const x=nums[0],y=nums[1];
+      steps=[stp(x+'개에서 '+y+'개를 주면 몇 개가 남아요?',x+' − '+y+' = □',x-y)];model=true;final=x-y;}
+    else if(sk==='1k'){if(nums.length<2)return null;const x=nums[0],t=nums[1];
+      steps=[stp(t+'에서 '+J(x,'을를')+' 빼면 □가 나와요.',t+' − '+x+' = □',t-x)];model=true;final=t-x;}
+    else if(sk==='1l'){const e=eq1();if(!e)return null;const v=e.op==='+'?e.a+e.b:e.a-e.b;
+      steps=[stp(e.a===e.b&&e.op==='−'?'같은 수를 빼면 아무것도 남지 않아요.':'0을 더하거나 빼면 그대로예요.',e.a+' '+e.op+' '+e.b+' = □',v)];final=v;}
+    else if(sk==='2b'){const e=eq1();if(!e)return null;const n=e.a,k=e.b,op=e.op,o=n%10,v=op==='+'?n+k:n-k,ov=op==='+'?o+k:o-k;
+      steps=[stp('일의 자리끼리만 계산해요.',o+' '+op+' '+k+' = □',ov),
+             stp('십의 자리는 그대로예요. 답을 써 봐요.',n+' '+op+' '+k+' = □',v)];final=v;}
+    else if(sk==='2d'){const m=txt.match(/(\d+) \+ □ = 10/);if(!m)return null;const x=+m[1];
+      steps=[stp('10이 되려면 몇이 더 필요할까요?','10 − '+x+' = □',10-x)];model=true;final=10-x;}
+    else if(sk==='2e'){if(nums.length<3)return null;let pi=-1,pj=-1;
+      for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(nums[i]+nums[j]===10){pi=i;pj=j;}
+      if(pi<0)return null;const z=nums[3-pi-pj];
+      steps=[stp(J(nums[pi],'와과')+' '+J(nums[pj],'을를')+' 먼저 더하면 10이 돼요.',nums[pi]+' + '+nums[pj]+' = □',10),
+             stp('10에 남은 수를 더해요.','10 + '+z+' = □',10+z)];model=true;final=10+z;}
+    else if(sk==='2f'||sk==='2s'){const e=sk==='2f'?eq1():null;let x,y;
+      if(sk==='2f'){if(!e||e.op!=='+')return null;x=e.a;y=e.b;}else{if(nums.length<2)return null;x=nums[0];y=nums[1];}
+      const k=10-x,r=y-k;if(k<1||k>9||r<1)return null;
+      steps=[stp(x+'에 몇을 더하면 10이 될까요?',x+' + □ = 10',k),
+             stp(y+'에서 '+J(k,'을를')+' 먼저 쓰고, 남은 '+J(r,'을를')+' 10에 더해요.','10 + □ = '+(x+y),r)];model=true;final=x+y;}
+    else if(sk==='2g'||sk==='2t'){const e=sk==='2g'?eq1():null;let x,y;
+      if(sk==='2g'){if(!e||e.op!=='−')return null;x=e.a;y=e.b;}else{if(nums.length<2)return null;x=nums[0];y=nums[1];}
+      const k=x-10,r=y-k;if(k<1||k>9||r<1)return null;
+      steps=[stp(x+'에서 몇을 빼면 10이 될까요?',x+' − □ = 10',k),
+             stp(y+'에서 '+J(k,'을를')+' 먼저 빼고, 남은 '+J(r,'을를')+' 10에서 빼요.','10 − □ = '+(x-y),r)];model=true;final=x-y;}
+    else if(sk==='2h'){if(nums.length<2)return null;const n=nums[0],d=nums[1],t=Math.floor(n/10),o=n%10;
+      if(d===t){steps=[stp(n+'의 십의 자리는 '+t+(hasJong(String(t))?'이에요.':'예요.')+' 10이 '+t+'개면 얼마일까요?','10 × '+t+' = □',t*10)];final=t*10;}
+      else if(d===o){steps=[stp(n+'의 일의 자리는 '+o+(hasJong(String(o))?'이에요.':'예요.')+' 낱개 '+o+'개는 얼마를 나타낼까요?','낱개 '+o+'개는 □개',o)];final=o;}
+      else return null;model=true;}
+    else if(sk==='2k'){const e=eq1();if(!e)return null;const x=e.a/10,y=e.b/10;
+      if(e.a%10||e.b%10||!Number.isInteger(x)||!Number.isInteger(y))return null;
+      const v=e.op==='+'?x+y:x-y;
+      steps=[stp('10이 '+x+'개와 10이 '+y+'개예요.',x+' '+e.op+' '+y+' = □',v),
+             stp('10이 '+v+'개는 얼마일까요?','□0',v)];final=v*10;}
+    else if(sk==='2l'||sk==='2m'||sk==='2n'){let a,b,op;
+      if(sk==='2n'){if(nums.length<2)return null;a=nums[0];b=nums[1];op=txt.indexOf('모두')>=0?'+':'−';}
+      else{const e=eq1();if(!e)return null;a=e.a;b=e.b;op=e.op;if(sk==='2l'&&op!=='+')return null;if(sk==='2m'&&op!=='−')return null;}
+      const o1=a%10,o2=b%10,t1=Math.floor(a/10),t2=Math.floor(b/10);
+      const v1=op==='+'?o1+o2:o1-o2,v2=op==='+'?t1+t2:t1-t2,v=op==='+'?a+b:a-b;
+      if(v1<0||v1>9||v2<0||v2>9)return null;
+      steps=[stp(op==='+'?'일의 자리부터 더해요.':'일의 자리부터 빼요.',o1+' '+op+' '+o2+' = □',v1),
+             stp(op==='+'?'십의 자리끼리 더해요.':'십의 자리끼리 빼요.',t1+' '+op+' '+t2+' = □',v2),
+             stp('이제 답을 써 봐요.',a+' '+op+' '+b+' = □',v)];
+      vert={a,b,op};final=v;}
+    else if(sk==='2o'||sk==='3i'){const m=txt.match(/(\d+)\s*([+−])\s*(\d+)\s*([+−])\s*(\d+)\s*=\s*\?/);if(!m)return null;
+      const x=+m[1],op1=m[2],y=+m[3],op2=m[4],z=+m[5];
+      const v1=op1==='+'?x+y:x-y,v=op2==='+'?v1+z:v1-z;
+      steps=[stp('앞의 두 수부터 계산해요.',x+' '+op1+' '+y+' = □',v1),
+             stp('그 답에 남은 수를 계산해요.',v1+' '+op2+' '+z+' = □',v)];final=v;}
+    else if(sk==='2p'||sk==='18e'){let m=txt.match(/(\d+) \+ □ = (\d+)에서/);
+      if(m){const x=+m[1],s=+m[2];steps=[stp(s+'에서 '+J(x,'을를')+' 빼면 □가 나와요.',s+' − '+x+' = □',s-x)];final=s-x;}
+      else{m=txt.match(/(\d+) − □ = (\d+)에서/);if(!m)return null;const s=+m[1],x=+m[2];
+        steps=[stp(s+'에서 '+J(x,'을를')+' 빼면 □가 나와요.',s+' − '+x+' = □',s-x)];final=s-x;}
+      model=true;}
+    else if(sk==='17b'){if(nums.length<2)return null;const x=nums[0];
+      steps=[stp(x+'보다 1 크고, '+(x+2)+'보다 1 작은 수예요.',x+' + 1 = □',x+1)];final=x+1;}
+    else if(sk==='17g'){if(nums.length<2)return null;const x=nums[0],y=nums[1];
+      steps=[stp('몇 개 더 많은지(적은지) 알려면 빼요.',x+' − '+y+' = □',x-y)];model=true;final=x-y;}
+    else if(sk==='17j'){if(txt.indexOf('모으면')>=0){if(nums.length<2)return null;const o=nums[1];
+        steps=[stp('10에 몇을 더하면 얼마일까요?','10 + '+o+' = □',10+o)];model=true;final=10+o;}
+      else{if(nums.length<2)return null;const n=nums[0];
+        steps=[stp(J(n,'은는')+' 10과 몇으로 가를 수 있을까요?',n+' − 10 = □',n-10)];model=true;final=n-10;}}
+    else if(sk==='18b'){const m=txt.match(/(\d+)보다 (1|10) (큰|작은) 수/);if(!m)return null;
+      const n=+m[1],d=+m[2],up=m[3]==='큰',v=up?n+d:n-d;
+      steps=[stp(up?n+'보다 '+d+' 큰 수는 '+J(d,'을를')+' 더한 수예요.':n+'보다 '+d+' 작은 수는 '+J(d,'을를')+' 뺀 수예요.',n+' '+(up?'+':'−')+' '+d+' = □',v)];final=v;}
+    else if(sk==='18g'){if(txt.indexOf('먼저 더하면')>=0){const m=txt.match(/(\d+)[와과] (\d+)[을를] 먼저 더하면 10이에요\. 10에 남은 (\d+)[을를] 더하면/);if(!m)return null;const x=+m[1],k=+m[2],r=+m[3];
+        steps=[stp(J(x,'와과')+' '+J(k,'을를')+' 먼저 더하면 10이에요. 10에 남은 '+J(r,'을를')+' 더해요.','10 + '+r+' = □',x+k+r)];model=true;final=x+k+r;}
+      else{const m1=txt.match(/(\d+) \+ (\d+)[을를] 10을 만들어/),m2=txt.match(/(\d+)[를을] (\d+)[와과] □로 가르면/);if(!m1||!m2)return null;const x=+m1[1],y=+m1[2],k=+m2[2];if(+m2[1]!==y)return null;const r=y-k;if(r<1)return null;
+        steps=[stp(J(y,'을를')+' '+J(k,'와과')+' □로 가르면 '+x+'에 '+J(k,'을를')+' 더해 10을 만들 수 있어요.',k+' + □ = '+y,r)];model=true;final=r;}}
+    else if(sk==='18i'){if(txt.indexOf('괄호 안의 값은')>=0){const m=txt.match(/(\d+) − (\d+) = \(10 − (\d+)\) \+ (\d+)/);if(!m)return null;
+        const x=+m[1],y=+m[2],k=+m[4];
+        steps=[stp(J(x,'은는')+' 10과 '+k+(hasJong(String(k))?'이에요.':'예요.')+' 10에서 '+J(y,'을를')+' 빼요.','10 − '+y+' = □',10-y)];model=true;final=10-y;}
+      else{const m=txt.match(/(\d+)[를을] (\d+)[와과] □로 가르면/);if(!m)return null;const y=+m[1],k=+m[2],r=y-k;if(r<1)return null;
+        steps=[stp(J(y,'을를')+' '+J(k,'와과')+' □로 가르면 '+y+'에서 '+J(k,'을를')+' 빼 10을 만들 수 있어요.',k+' + □ = '+y,r)];model=true;final=r;}}
+else if(sk==='3a'){const m=txt.match(/(\d+)에서 (백|십|일)의 자리 숫자가 나타내는 값은\?/);if(!m)return null;const r=placeSteps(+m[1],m[2]);if(!r)return null;steps=r.steps;model=true;final=r.final;}
+else if(sk==='4a'){const m=txt.match(/(\d+)에서 (천|백|십)의 자리 숫자가 나타내는 값은\?/);if(!m)return null;const r=placeSteps(+m[1],m[2]);if(!r)return null;steps=r.steps;model=true;final=r.final;}
+else if(sk==='3b'||sk==='3c'){const e=eq1();if(!e)return null;const r=twoDig(e.a,e.b,e.op);steps=r.steps;vert=r.vert;model=true;final=e.op==='+'?e.a+e.b:e.a-e.b;}
+else if(sk==='3d'){const m=txt.match(/(\d+)씩 (\d+)묶음은 모두 몇 개\?/);if(!m)return null;const e=+m[1],g=+m[2];
+  steps=[stp(e+'씩 '+g+'묶음은 '+J(e,'을를')+' '+g+'번 더한 것과 같아요.',Array.from({length:g},()=>e).join(' + ')+' = □',e*g)];model=true;final=e*g;}
+else if(sk==='3e'){const m=eTxt.match(/100이 (\d+)개, 10이 (\d+)개, 1이 (\d+)개/);if(!m)return null;const h=+m[1],t=+m[2],o=+m[3],n=h*100+t*10+o;
+  steps=[stp('100이 몇 개인지 세어 봐요.','100 × '+h+' = □',h*100),
+         stp('10이 몇 개인지 세어 봐요.','10 × '+t+' = □',t*10),
+         stp('모두 더해요.',(h*100)+' + '+(t*10)+' + '+o+' = □',n)];model=true;final=n;}
+else if(sk==='3f'||sk==='4f'){const m=txt.match(/(\d+)[와과] (\d+) 중 더 (큰|작은) 수/);if(!m)return null;
+  const a=+m[1],b=+m[2],big=m[3]==='큰',c=cmpPlace(a,b,big);if(!c)return null;
+  steps=[stp(c.place+'의 자리부터 비교해요. '+c.place+'의 자리 '+J(c.da,'와과')+' '+c.db+' 중 더 '+(big?'큰':'작은')+' 쪽이 더 '+(big?'큰':'작은')+' 수예요.',J(c.da,'와과')+' '+c.db+' 중 더 '+(big?'큰':'작은')+' 수는 □',c.win)];final=ansN;}
+else if(sk==='3g'||sk==='4g'||sk==='4n'||sk==='20n'){const r=stepSeq(q);if(!r)return null;steps=r.steps;final=r.final;}
+else if(sk==='3h'){const m=txt.match(/백의 자리 숫자가 (\d+), 십의 자리 숫자가 (\d+), 일의 자리 숫자가 (\d+)인 수/);if(!m)return null;const h=+m[1],t=+m[2],o=+m[3],n=h*100+t*10+o;
+  steps=[stp('백의 자리 '+J(h,'은는')+' '+(h*100)+'을 나타내요.','100 × '+h+' = □',h*100),
+         stp('십의 자리 '+J(t,'은는')+' '+(t*10)+'을 나타내요.','10 × '+t+' = □',t*10),
+         stp('일의 자리 '+J(o,'은는')+' '+o+(hasJong(String(o))?'이에요.':'예요.')+' 모두 더해요.',(h*100)+' + '+(t*10)+' + '+o+' = □',n)];model=true;final=n;}
+else if(sk==='3j'){let m=txt.match(/□ \+ (\d+) = (\d+)에서/);
+  if(m){const b=+m[1],s=+m[2];steps=[stp('전체에서 아는 수를 빼면 □가 나와요.',s+' − '+b+' = □',s-b)];final=s-b;}
+  else if(m=txt.match(/(\d+) − □ = (\d+)에서/)){const a=+m[1],r=+m[2];steps=[stp('처음 수에서 남은 수를 빼면 □가 나와요.',a+' − '+r+' = □',a-r)];final=a-r;}
+  else if(m=txt.match(/□ − (\d+) = (\d+)에서/)){const b=+m[1],x=+m[2];steps=[stp('남은 수에 뺀 수를 더하면 처음 수예요.',x+' + '+b+' = □',x+b)];final=x+b;}
+  else return null;}
+else if(sk==='3k'||sk==='19g'){if(nums.length<2)return null;const a=nums[0],b=nums[1],op=txt.indexOf('모두')>=0?'+':'−';const r=twoDig(a,b,op);steps=r.steps;vert=r.vert;final=op==='+'?a+b:a-b;}
+else if(sk==='3l'){const m=txt.match(/(\d+) \+ (\d+) = (\d+)이면 (\d+) − (\d+) = □에서/);if(!m)return null;const a=+m[1],b=+m[2],s=+m[3],s2=+m[4],b2=+m[5];if(s2!==s||(b2!==b&&b2!==a))return null;const ans=b2===b?a:b;
+  steps=[stp('덧셈과 뺄셈은 서로 거꾸로예요. '+a+' + '+b+' = '+s+(hasJong(String(s))?'이니까, ':'니까, ')+s+' − '+J(b2,'은는')+' '+ans+(hasJong(String(ans))?'이에요.':'예요.'),s+' − '+b2+' = □',ans)];final=ans;}
+else if(sk==='3m'){const m=txt.match(/(\d+) m (\d+) cm = □ cm에서/);if(!m)return null;const mm=+m[1],cm=+m[2];
+  steps=[stp('1 m는 100 cm예요. '+mm+' m는 몇 cm일까요?','100 × '+mm+' = □',mm*100),
+         stp('거기에 '+cm+' cm를 더해요.',(mm*100)+' + '+cm+' = □',mm*100+cm)];final=mm*100+cm;}
+else if(sk==='3p'){let m=txt.match(/(\d+)의 (\d+)배는\?/);
+  if(m){const a=+m[1],k=+m[2];steps=[stp(a+'의 '+k+'배는 '+a+'씩 '+k+'번 더한 거예요.',a+' × '+k+' = □',a*k)];final=a*k;}
+  else if(m=txt.match(/(\d+)의 □배가 (\d+)일 때 □는\?/)){const a=+m[1],p=+m[2];if(p%a!==0)return null;steps=[stp(J(a,'을를')+' 몇 번 더하면 '+J(p,'이가')+' 될까요?',a+' × □ = '+p,p/a)];final=p/a;}
+  else return null;}
+else if(sk==='3q'||sk==='4j'){const m=txt.match(/(\d+)개씩 (\d+)(봉지|상자|접시|바구니)/);if(!m)return null;const e=+m[1],g=+m[2];
+  steps=[stp(e+'씩 '+g+'묶음은 '+J(e,'을를')+' '+g+'번 더한 거예요.',e+' × '+g+' = □',e*g)];model=true;final=e*g;}
+else if(/^4b[2-9]$/.test(sk)){const m=txt.match(/(\d+) × (\d+) = \?/);if(!m)return null;const t=+m[1],k=+m[2];
+  if(k===1){steps=[stp(J(t,'을를')+' 1번이면 '+t+(hasJong(String(t))?'이에요.':'예요.'),t+' × 1 = □',t)];}
+  else{steps=[stp('먼저 '+t+' × '+J(k-1,'을를')+' 구해요.',t+' × '+(k-1)+' = □',t*(k-1)),
+             stp('거기에 '+J(t,'을를')+' 한 번 더 더해요.',(t*(k-1))+' + '+t+' = □',t*k)];}
+  model=!!q.m;final=t*k;}
+else if(sk==='4c'){let m=txt.match(/1 × (\d+) = \?/);
+  if(m){const k=+m[1];steps=[stp('1을 '+k+'번 더하면 '+k+(hasJong(String(k))?'이에요.':'예요.'),'1 × '+k+' = □',k)];final=k;}
+  else if(m=txt.match(/(\d+) × 0 = \?/)){const k=+m[1];steps=[stp(J(k,'을를')+' 0번 더하면 아무것도 없어요.',k+' × 0 = □',0)];final=0;}
+  else return null;}
+else if(sk==='4e'){const m=txt.match(/(\d+)시간 (\d+)분은 몇 분일까요\?/);if(!m)return null;const h=+m[1],mn=+m[2];
+  steps=[stp('1시간은 60분이에요. '+h+'시간은 몇 분일까요?','60 × '+h+' = □',60*h),
+         stp('거기에 '+mn+'분을 더해요.',(60*h)+' + '+mn+' = □',60*h+mn)];final=60*h+mn;}
+else if(sk==='4h'){const m=txt.match(/1000이 (\d+)개, 100이 (\d+)개, 10이 (\d+)개, 1이 (\d+)개인 수/);if(!m)return null;const th=+m[1],h=+m[2],t=+m[3],o=+m[4],n=th*1000+h*100+t*10+o;
+  steps=[stp('1000이 '+th+'개면 '+(th*1000)+'이에요.','1000 × '+th+' = □',th*1000),
+         stp('100이 '+h+'개면 '+(h*100)+'이에요.','100 × '+h+' = □',h*100),
+         stp('10이 '+t+'개면 '+(t*10)+', 1이 '+o+'개면 '+o+(hasJong(String(o))?'이에요.':'예요.')+' 모두 더해요.',(th*1000)+' + '+(h*100)+' + '+(t*10)+' + '+o+' = □',n)];final=n;}
+else if(sk==='4i'){const m=txt.match(/(\d+) × □ = (\d+)에서/);if(!m)return null;const a=+m[1],p=+m[2];if(p%a!==0)return null;const b=p/a;if(b<2||b>9)return null;
+  const list=Array.from({length:b},(_,i)=>a*(i+1)).join(', ');
+  steps=[stp(a+'씩 뛰어 세어요: '+list+' → '+J(a,'을를')+' 몇 번 곱하면 '+J(p,'이가')+' 될까요?',a+' × □ = '+p,b)];final=b;}
+else if(sk==='4m'){let m=txt.match(/(\d+)주일은 며칠일까요\?/);
+  if(m){const k=+m[1];steps=[stp('1주일은 7일이에요.','7 × '+k+' = □',7*k)];final=7*k;}
+  else if(m=txt.match(/(\d+)일은 모두 몇 시간일까요\?/)){const k=+m[1];steps=[stp('하루는 24시간이에요.','24 × '+k+' = □',24*k)];final=24*k;}
+  else if(m=txt.match(/(\d+)년은 모두 몇 개월일까요\?/)){const k=+m[1];steps=[stp('1년은 12개월이에요.','12 × '+k+' = □',12*k)];final=12*k;}
+  else return null;}
+else if(sk==='13i'){const m=eTxt.match(/(삼각형|사각형|오각형|육각형)은 변과 꼭짓점이 각각 (\d+)개씩/);if(!m)return null;const nm=m[1],n=+m[2],isV=txt.indexOf('꼭짓점')>=0;
+  steps=[stp('이 도형은 '+nm+'이에요. '+nm+'의 '+(isV?'꼭짓점':'변')+'을 하나씩 세어 봐요.',nm+'의 '+(isV?'꼭짓점은':'변은')+' □개',n)];pic=true;final=n;}
+else if(sk==='13j'){const m=eTxt.match(/변이 (\d+)개인 도형을 찾아 세면 (\d+)개/);if(!m)return null;const sd=+m[1],cnt=+m[2];
+  const qm=txt.match(/(\S+)은 모두 몇 개일까요\?/);if(!qm)return null;const nm=qm[1];
+  steps=[stp('변이 '+sd+'개인 도형을 찾아 세어 봐요.',J(nm,'은는')+' 모두 □개',cnt)];pic=true;final=cnt;}
+else if(sk==='13k'){const m=eTxt.match(/다른 쪽 끝이 (\d+)에 있으니까 (\d+) cm/);if(!m)return null;const L=+m[2];
+  steps=[stp('막대의 한쪽 끝이 눈금 0에 있어요. 다른 쪽 끝의 눈금을 읽어 봐요.','막대의 길이는 □ cm',L)];pic=true;final=L;}
+else if(sk==='13l'){const m=eTxt.match(/눈금 (\d+)에서 (\d+)까지이니까 (\d+) − (\d+) = (\d+)/);if(!m)return null;const a=+m[1],b=+m[2],L=+m[5];if(b-a!==L)return null;
+  steps=[stp('막대가 눈금 '+a+'에서 '+b+'까지예요. 시작 눈금을 읽어 봐요.','시작 눈금은 □',a),
+         stp('끝 눈금에서 시작 눈금을 빼요.',b+' − '+a+' = □',L)];pic=true;final=L;}
+else if(sk==='13m'){const m=eTxt.match(/가는 (\d+) cm, 나는 (\d+) cm예요. (\d+) − (\d+) = (\d+)/);if(!m)return null;const l1=+m[1],l2=+m[2],d=+m[5];if(l1-l2!==d)return null;
+  steps=[stp('가는 막대의 길이를 읽어 봐요.','가는 □ cm',l1),
+         stp('나는 막대의 길이를 읽어 봐요.','나는 □ cm',l2),
+         stp('얼마나 더 긴지 빼 봐요.',l1+' − '+l2+' = □',d)];pic=true;final=d;}
+else if(sk==='13n'){const qm=txt.match(/(\S+) 도형은 모두 몇 개일까요\?/);if(!qm)return null;const col=qm[1];
+  const m=eTxt.match(/(\S+) 도형만 골라서 세면 (\d+)개/);if(!m)return null;const cnt=+m[2];
+  steps=[stp(J(col,'은는')+' 도형만 골라서 세어 봐요.',J(col,'은는')+' 도형은 모두 □개',cnt)];pic=true;final=cnt;}
+else if(sk==='13o'){const qm=txt.match(/^(.*?)는 모두 몇 개일까요\?/);if(!qm)return null;const subj=qm[1];
+  const m=eTxt.match(/색깔과 모양이 모두 맞는 것만 세면 (\d+)개/);if(!m)return null;const cnt=+m[1];
+  steps=[stp('색깔과 모양이 모두 맞는 것만 골라서 세어 봐요.',J(subj,'은는')+' 모두 □개',cnt)];pic=true;final=cnt;}
+else if(sk==='13q'){const m=eTxt.match(/표에서 (\S+) 칸을 찾아.*?(\d+)명이에요/);if(!m)return null;const nm=m[1],cnt=+m[2];
+  steps=[stp('표에서 '+nm+' 칸을 찾아 그 아래 수를 읽어 봐요.',J(nm,'을를')+' 좋아하는 학생은 □명',cnt)];pic=true;final=cnt;}
+else if(sk==='13r'){const m=eTxt.match(/(\d+) \+ (\d+) \+ (\d+) \+ (\d+) = (\d+)/);if(!m)return null;const v1=+m[1],v2=+m[2],v3=+m[3],v4=+m[4],sum=+m[5];
+  if(v1+v2+v3+v4!==sum)return null;
+  steps=[stp('첫 두 수를 더해요.',v1+' + '+v2+' = □',v1+v2),
+         stp('거기에 세 번째 수를 더해요.',(v1+v2)+' + '+v3+' = □',v1+v2+v3),
+         stp('마지막 수를 더해요.',(v1+v2+v3)+' + '+v4+' = □',sum)];pic=true;final=sum;}
+else if(sk==='13s'){const m=eTxt.match(/(\S+) 위의 ○를 세어 보면 (\d+)개이니까 (\d+)명/);if(!m)return null;const nm=m[1],cnt=+m[3];
+  steps=[stp(J(nm,'은는')+' 위에 있는 ○를 하나씩 세어 봐요.',J(nm,'을를')+' 좋아하는 학생은 □명',cnt)];pic=true;final=cnt;}
+else if(sk==='19a'){const m=txt.match(/숫자 카드 ([\d, ]+)[을를] 한 번씩 써서 만들 수 있는 가장 (큰|작은) 세 자리 수/);if(!m)return null;
+  const ds=m[1].split(',').map(s=>+s.trim()).sort((x,y)=>x-y);if(ds.length!==3)return null;const ord=m[2]==='큰'?[...ds].reverse():ds;
+  steps=[stp((m[2]==='큰'?'큰 수부터':'작은 수부터')+' 백, 십, 일의 자리에 놓아요.','백의 자리는 □',ord[0]),
+         stp((m[2]==='큰'?'다음으로 큰 수를':'다음으로 작은 수를')+' 십의 자리에 놓아요.','십의 자리는 □',ord[1]),
+         stp('남은 수를 일의 자리에 놓아요.','일의 자리는 □',ord[2])];final=ord[0]*100+ord[1]*10+ord[2];}
+else if(sk==='19b'){const m=txt.match(/(\d+)보다 (10|100) (큰|작은) 수/);if(!m)return null;const n=+m[1],d=+m[2],up=m[3]==='큰';
+  steps=[stp((d===10?'십':'백')+'의 자리 숫자만 1 '+(up?'커져요.':'작아져요.'),n+' '+(up?'+':'−')+' '+d+' = □',up?n+d:n-d)];final=up?n+d:n-d;}
+else if(sk==='19c'){const m=txt.match(/(\d{2})□는 (\d{3})보다 (큰|작은) 수예요/);if(!m)return null;const pre=m[1],cmp=+m[2],dir=m[3],o=cmp%10;
+  const ans=dir==='큰'?o+1:o-1;if(ans<0||ans>9)return null;
+  steps=[stp(pre+'□가 '+cmp+'보다 '+(dir==='큰'?'크려면':'작으려면')+' 일의 자리 □가 '+o+'보다 '+(dir==='큰'?'커야':'작아야')+' 해요.',o+'보다 '+(dir==='큰'?'큰':'작은')+' 수 중 가장 '+(dir==='큰'?'작은':'큰')+' 수는 □',ans)];final=ans;}
+else if(sk==='19d'){const m=txt.match(/(\S+)의 꼭짓점은 모두 몇 개일까요\?/);if(!m)return null;const nm=m[1],NM={삼각형:3,사각형:4,오각형:5,육각형:6},n=NM[nm];if(!n)return null;
+  steps=[stp('변과 꼭짓점의 수는 항상 같아요. '+nm+'의 변은 '+n+'개예요.',nm+'의 꼭짓점은 □개',n)];final=n;}
+else if(sk==='19e'){const m=txt.match(/(\d+)□ \+ (\d+) = (\d+)에서/);if(!m)return null;const t1=+m[1],b=+m[2],s=+m[3],tgt=s-b;if(Math.floor(tgt/10)!==t1||tgt<10)return null;const x=tgt%10;
+  steps=[stp('합이 '+s+(hasJong(String(s))?'이니까 ':'니까 ')+'□가 들어 있는 수는 '+s+' − '+b+(hasJong(String(b))?'이에요.':'예요.'),s+' − '+b+' = □',tgt),
+         stp(tgt+'의 일의 자리 숫자가 □예요.',tgt+'의 일의 자리는 □',x)];final=x;}
+else if(sk==='19j'){const m=txt.match(/약 (\d+) cm예요. 한 뼘씩 (\d+)번/);if(!m)return null;const u=+m[1],k=+m[2];
+  steps=[stp(u+' cm씩 '+k+'번이니까 '+J(u,'을를')+' '+k+'번 더해요.',u+' × '+k+' = □',u*k)];final=u*k;}
+else if(sk==='19l'){const m=txt.match(/(\d+) × (\d+)[은는] (\d+)[을를] 몇 번 더한/);if(!m)return null;const a=+m[1],b=+m[2],a2=+m[3];if(a2!==a)return null;
+  steps=[stp(a+' × '+J(b,'을를')+' 덧셈으로 바꾸면 '+J(a,'이가')+' '+b+'번 나와요.',J(a,'이가')+' □번 나왔어요',b)];final=b;}
+else if(sk==='19m'){const m=txt.match(/(\d+) × (\d+) = (\d+) × □에서/);if(!m)return null;const a=+m[1],b=+m[2],b2=+m[3];if(b2!==b)return null;const p=a*b;
+  steps=[stp(a+' × '+b+' = '+p+(hasJong(String(p))?'이에요.':'예요.')+' '+b2+' × □ = '+J(p,'이가')+' 되려면 □는 몇일까요?',b2+' × □ = '+p,a)];final=a;}
+else if(sk==='20a'){const m=txt.match(/숫자 카드 ([\d, ]+)[을를] 한 번씩 써서 만들 수 있는 가장 (큰|작은) 네 자리 수/);if(!m)return null;
+  const ds=m[1].split(',').map(s=>+s.trim()).sort((x,y)=>x-y);if(ds.length!==4)return null;const ord=m[2]==='큰'?[...ds].reverse():ds;
+  steps=[stp((m[2]==='큰'?'큰 수부터':'작은 수부터')+' 천, 백, 십, 일의 자리에 놓아요.','천의 자리는 □',ord[0]),
+         stp('다음 수를 백의 자리에 놓아요.','백의 자리는 □',ord[1]),
+         stp('다음 수를 십의 자리에 놓아요.','십의 자리는 □',ord[2]),
+         stp('남은 수를 일의 자리에 놓아요.','일의 자리는 □',ord[3])];final=ord[0]*1000+ord[1]*100+ord[2]*10+ord[3];}
+else if(sk==='20b'){const m=txt.match(/(\d+)보다 (10|100|1000) (큰|작은) 수/);if(!m)return null;const n=+m[1],d=+m[2],up=m[3]==='큰';
+  const place=d===10?'십':d===100?'백':'천';
+  steps=[stp(place+'의 자리 숫자만 1 '+(up?'커져요.':'작아져요.'),n+' '+(up?'+':'−')+' '+d+' = □',up?n+d:n-d)];final=up?n+d:n-d;}
+else if(sk==='20c'){const m=txt.match(/(\d)□(\d{2})[은는] (\d{4})보다 (큰|작은) 수예요/);if(!m)return null;const first=m[1],last2=m[2],cmp=+m[3],dir=m[4],o=Math.floor(cmp/100)%10;
+  const ans=dir==='큰'?o+1:o-1;if(ans<0||ans>9)return null;
+  steps=[stp(J(first+'□'+last2,'이가')+' '+cmp+'보다 '+(dir==='큰'?'크려면':'작으려면')+' 백의 자리 □가 '+o+'보다 '+(dir==='큰'?'커야':'작아야')+' 해요.',o+'보다 '+(dir==='큰'?'큰':'작은')+' 수 중 가장 '+(dir==='큰'?'작은':'큰')+' 수는 □',ans)];final=ans;}
+else if(sk==='20f'){const m=txt.match(/(\d+)개씩 (\d+)(접시|봉지|상자)와 낱개 (\d+)개/);if(!m)return null;const e=+m[1],g=+m[2],unit=m[3],r=+m[4];
+  steps=[stp('한 '+unit+'에 '+e+'개씩 '+g+unit+'예요. 먼저 곱해요.',e+' × '+g+' = □',e*g),
+         stp('낱개 '+r+'개를 더해요.',(e*g)+' + '+r+' = □',e*g+r)];final=e*g+r;}
+else if(sk==='20i'){const m=txt.match(/(오전|오후) (\d+)시부터 (오전|오후) (\d+)시까지는 몇 시간일까요\?/);if(!m)return null;
+  const ap1=m[1],s=+m[2],ap2=m[3],e2=+m[4];
+  const s24=ap1==='오후'?s+12:s,e24=ap2==='오후'?e2+12:e2,d=e24-s24;if(d<=0||d!==ansN)return null;
+  const fmt=h=>h<12?'오전 '+h+'시':h===12?'오후 12시':'오후 '+(h-12)+'시';
+  const list=[];for(let h=s24;h<=e24;h++)list.push(fmt(h));
+  steps=[stp('시계의 짧은바늘이 몇 칸 움직였는지 세어 봐요: '+list.join(' → '),'움직인 칸은 □칸',d)];final=d;}
+else if(sk==='20k'){
+  if(txt.indexOf('몇 명 더 많을까요')>=0){
+    const m=txt.match(/^(바나나|사과|딸기|귤|포도|배)[은는] (바나나|사과|딸기|귤|포도|배)보다 몇 명 더 많을까요\?/);
+    if(!m)return null;
+    const em=eTxt.match(/(\d+) − (\d+) = (\d+)\(명\)/);
+    if(!em)return null;
+    const c1=+em[1],c2=+em[2];
+    steps=[stp('표에서 두 과일의 학생 수를 보고 빼요.',c1+' − '+c2+' = □',c1-c2)];
+    pic=true;final=c1-c2;
+  } else {
+    if(txt.indexOf('모두 몇 명')<0)return null;
+    const m=eTxt.match(/(\d+) \+ (\d+) = (\d+)/);
+    if(!m)return null;
+    const v1=+m[1],v2=+m[2],sum=+m[3];
+    if(v1+v2!==sum)return null;
+    steps=[stp('표에서 두 과일을 좋아하는 학생 수를 찾아 더해요.',v1+' + '+v2+' = □',sum)];
+    pic=true;final=sum;
+  }
+}
+else if(sk==='20l'){const m=txt.match(/(\d+) × (\d+) = (\d+)일 때, (\d+) × (\d+) = □에서/);if(!m)return null;const a=+m[1],b=+m[2],v=+m[3],a2=+m[4],nb=+m[5];if(a2!==a||v!==a*b||Math.abs(nb-b)!==1)return null;const up=nb>b;
+  steps=[stp('곱하는 수가 1 '+(up?'커지면':'작아지면')+' 곱은 '+a+'만큼 '+(up?'커져요.':'작아져요.'),v+' '+(up?'+':'−')+' '+a+' = □',up?v+a:v-a)];final=up?v+a:v-a;}
+else if(sk==='5a'||sk==='5b'){
+  const m=txt.match(/(\d+)\s*([+−])\s*(\d+)\s*=\s*\?/);if(!m)return null;
+  const r=threeDig(+m[1],+m[3],m[2]);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;
+}
+else if(sk==='5c'){
+  const m=txt.match(/(\d+)\s*÷\s*(\d+)\s*=\s*\?/);if(!m)return null;
+  const n=+m[1],g=+m[2];if(n%g)return null;
+  steps=[stp(J(g,'이가')+' 똑같이 나누면 한 묶음에 몇 개씩 들어가요?',g+' × □ = '+n,n/g)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5d'||sk==='5o'||sk==='6i'){
+  const m=txt.match(/(\d+)\s*×\s*(\d+)\s*=\s*\?/);
+  let a1,b1;
+  if(m){a1=+m[1];b1=+m[2];}
+  else{
+    const nm=nums;
+    if(sk==='5o'||sk==='6i'){if(nm.length<2)return null;a1=nm[0];b1=nm[1];}
+    else return null;
+  }
+  if(String(a1).length!==2||String(b1).length!==1)return null;
+  const r=mul2x1(a1,b1);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;
+}
+else if(sk==='5e'){
+  const m=txt.match(/(\d+) (cm|km) (\d+) (mm|m) = □/);if(!m)return null;
+  const c1=+m[1],uB=m[2],mm=+m[3],w=uB==='cm'?10:1000;
+  steps=[stp('1'+uB+'는 '+w+(uB==='cm'?' mm':' m')+'예요. '+c1+' '+uB+'는 몇 '+(uB==='cm'?'mm':'m')+'예요?',c1+' × '+w+' = □',c1*w),
+    stp('남은 작은 단위도 더해요.',(c1*w)+' + '+mm+' = □',c1*w+mm)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5f'){
+  const m=txt.match(/(\d+)분 (\d+)초는 몇 초일까요/);if(!m)return null;
+  const mi=+m[1],s=+m[2];
+  steps=[stp('1분은 60초예요. '+mi+'분은 몇 초예요?','60 × '+mi+' = □',mi*60),
+    stp('남은 초도 더해요.',(mi*60)+' + '+s+' = □',mi*60+s)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5i'){
+  const m=txt.match(/0\.1이 (\d+)개이면\?/);if(!m)return null;
+  const n=+m[1],w=Math.floor(n/10),f=n%10;
+  if(f===0){steps=[stp('0.1이 10개면 1이에요. '+n+'개는 몇이에요?',n+' ÷ 10 = □',w)];}
+  else steps=[stp('0.1이 10개면 1이에요. 일의 자리 숫자는 몇이에요?','□.'+f,w),
+    stp('소수 첫째 자리 숫자는 몇이에요?',w+'.□',f)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5j'){
+  const nm=nums;if(nm.length<2)return null;
+  const op=txt.includes('모두')?'+':'−';
+  if(op==='−'&&nm[0]<nm[1])return null;
+  const r=threeDig(nm[0],nm[1],op);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;
+}
+else if(sk==='5k'){
+  const m1=txt.match(/□ \+ (\d+) = (\d+)에서 □는/);
+  const m2=txt.match(/(\d+) − □ = (\d+)에서 □는/);
+  if(m1){const b=+m1[1],c=+m1[2];steps=[stp('합에서 아는 수를 빼면 □가 돼요.',c+' − '+b+' = □',c-b)];}
+  else if(m2){const a=+m2[1],c=+m2[2];steps=[stp('처음 수에서 남은 수를 빼면 □가 돼요.',a+' − '+c+' = □',a-c)];}
+  else return null;
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5l'){
+  const m=eTxt.match(/(\d+)\s*÷\s*(\d+)\s*=\s*(\d+)/);if(!m)return null;
+  const p=+m[1],d=+m[2],r=+m[3];
+  steps=[stp(J(d,'이가')+' 몇 개씩 들어가면 '+J(p,'이가')+' 돼요?',d+' × □ = '+p,r)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5m'){
+  const nm=nums;if(nm.length<2)return null;
+  const t=nm[0],g=nm[1];
+  steps=[stp(J(g,'이가')+' 똑같이 나누면 한 묶음에 몇 개씩 들어가요?',g+' × □ = '+t,t/g)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5n'){
+  const m=eTxt.match(/(\d+)\s*×\s*(\d+)\s*=\s*(\d+)/);if(!m)return null;
+  const a=+m[1],k=+m[2];
+  steps=[stp('먼저 '+J(a,'을를')+' '+J(k,'을를')+' 곱해요.',a+' × '+k+' = □',a*k),
+    stp('그 답의 10배를 구해요.',(a*k)+' × 10 = □',a*k*10)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5p'){
+  const m=txt.match(/(\d+)(시간|분) (\d+)(분|초) ([+−]) (\d+)(시간|분) (\d+)(분|초) = \?/);if(!m)return null;
+  const a1=+m[1],uB=m[2],a2=+m[3],uS=m[4],op=m[5],b1=+m[6],b2=+m[8];
+  const base=60;let r1,r2;
+  if(op==='+'){
+    const s2=a2+b2;r2=s2%base;r1=a1+b1+Math.floor(s2/base);
+    steps=[stp('작은 단위끼리 먼저 더해요.',a2+' + '+b2+' = □',s2),
+      stp(s2>=base?(J('60'+uS,'은는')+' 1'+uB+ieyo(uB)+'. 큰 단위끼리 더하고 1을 더해요.'):'큰 단위끼리 더해요.',s2>=base?(a1+' + '+b1+' + 1 = □'):(a1+' + '+b1+' = □'),r1)];
+  }else{
+    if(a2>=b2){r2=a2-b2;r1=a1-b1;
+      steps=[stp('작은 단위끼리 빼요.',a2+' − '+b2+' = □',r2),stp('큰 단위끼리 빼요.',a1+' − '+b1+' = □',r1)];
+    }else{r2=a2+base-b2;r1=a1-1-b1;
+      steps=[stp('작은 단위가 모자라서 1'+J(uB,'을를')+' '+J('60'+uS,'이로')+' 바꿔요.',(a2+base)+' − '+b2+' = □',r2),
+        stp('1'+J(uB,'을를')+' 빌려줬으니까 큰 단위는 '+(a1-1)+ieyo(a1-1)+'.',(a1-1)+' − '+b1+' = □',r1)];
+    }
+  }
+  final=r1>0&&r2>0?concatNum(r1,r2):(r1>0?r1:r2);
+  model=!!q.m;
+}
+else if(sk==='5q'){
+  const m=txt.match(/(\d+)\.(\d+)(?:와|과) (\d+)\.(\d+) 중 더 (큰|작은) 수는/);if(!m)return null;
+  const a1=+m[1],a2=+m[2],b1=+m[3],b2=+m[4],dir=m[5];
+  const av=a1*10+a2,bv=b1*10+b2;
+  const wv=dir==='큰'?Math.max(av,bv):Math.min(av,bv);
+  const w=Math.floor(wv/10),f=wv%10;
+  steps=[stp('더 '+dir+' 수는 '+w+'.'+f+ieyo(w+'.'+f)+'. 소수 첫째 자리는 몇이에요?',w+'.□',f)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='5r'){
+  if(txt.includes('를 분수로 나타내면'))return null;
+  const m=txt.match(/(\d+)\/10[을를] 소수로 나타내면/);if(!m)return null;
+  const k=+m[1];
+  steps=[stp('1/10은 0.1이에요. '+k+'/10은 0.1이 몇 개예요?',k+'/10은 0.1이 □개',k)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6a'){
+  const m=txt.match(/(\d+)\s*×\s*(\d+)\s*=\s*\?/);if(!m)return null;
+  const a1=+m[1],b1=+m[2];if(String(a1).length!==3||String(b1).length!==1)return null;
+  const r=mul3x1(a1,b1);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;
+}
+else if(sk==='6b'){
+  const m=txt.match(/(\d+)\s*×\s*(\d+)\s*=\s*\?/);if(!m)return null;
+  const a1=+m[1],b1=+m[2];if(String(a1).length!==2||String(b1).length!==2)return null;
+  const r=mul2x2(a1,b1);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;
+}
+else if(sk==='6c'){
+  const m=txt.match(/(\d+) ÷ (\d+)의 몫과 나머지는/);if(!m)return null;
+  const n=+m[1],b=+m[2],q0=Math.floor(n/b),r=n-b*q0;
+  steps=[stp(J(b,'이가')+' 몇 개씩 들어가요?',b+' × □ = '+(b*q0),q0),
+    stp('남은 수를 구해요.',n+' − '+(b*q0)+' = □',r)];
+  final=concatNum(q0,r);model=!!q.m;
+}
+else if(sk==='6d'){
+  const m=txt.match(/(\d+)\s*÷\s*(\d+)\s*=\s*\?/);if(!m)return null;
+  const n=+m[1],b=+m[2];if(n%b)return null;
+  steps=[stp(J(b,'이가')+' 몇 개씩 들어가요?',b+' × □ = '+n,n/b)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6g'){
+  const m=txt.match(/(\d+)의 (\d+)\/(\d+)[은는] 얼마일까요/);if(!m)return null;
+  const T=+m[1],n=+m[2],d=+m[3];
+  if(T%d)return null;
+  const e=T/d;
+  steps=[stp(J(T,'을를')+' 똑같이 '+d+'묶음으로 나누면 한 묶음에 몇 개예요?',T+' ÷ '+d+' = □',e),
+    stp('그중 '+n+'묶음은 몇 개예요?',e+' × '+n+' = □',e*n)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6h'){
+  const m=txt.match(/(\d+) (L|kg) (\d+) (mL|g) = □/);if(!m)return null;
+  const k=+m[1],L=m[2],mm=+m[3],s=m[4];
+  steps=[stp('1 '+L+'는 1000 '+s+'예요. '+k+' '+L+'는 몇 '+s+'예요?',k+' × 1000 = □',k*1000),
+    stp('남은 '+s+'도 더해요.',(k*1000)+' + '+mm+' = □',k*1000+mm)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6j'){
+  const m=eTxt.match(/(\d+)\s*×\s*(\d+)\s*=\s*(\d+)/);if(!m)return null;
+  const a=+m[1],b=+m[2],mult=ansN/(a*b);
+  if(mult!==10&&mult!==100)return null;
+  steps=[stp('먼저 '+J(a,'와과')+' '+J(b,'을를')+' 곱해요.',a+' × '+b+' = □',a*b),
+    stp('그 답의 '+mult+'배를 구해요.',(a*b)+' × '+mult+' = □',a*b*mult)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6k'){
+  const m=txt.match(/□ ÷ (\d+) = (\d+) … (\d+)에서 □는/);if(!m)return null;
+  const d=+m[1],q0=+m[2],r=+m[3],n=d*q0+r;
+  steps=[stp('나누는 수와 몫을 곱해요.',d+' × '+q0+' = □',d*q0),
+    stp('거기에 나머지를 더해요.',(d*q0)+' + '+r+' = □',n)];
+  model=!!q.m;final=ansN;
+}
+else if(sk==='6l'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+) … (\d+)/);if(!m)return null;
+  const n=+m[1],d=+m[2],q0=+m[3],r=+m[4];
+  steps=[stp(J(d,'이가')+' 몇 개씩 들어가요?',d+' × □ = '+(d*q0),q0),
+    stp('남은 수를 구해요.',n+' − '+(d*q0)+' = □',r)];
+  final=txt.includes('남을까요')?r:q0;model=!!q.m;
+}
+else if(sk==='6n'){
+  const m=txt.match(/(\d+) (L|kg) (\d+) (mL|g) ([+−]) (\d+) (L|kg) (\d+) (mL|g) = \?/);if(!m)return null;
+  const a1=+m[1],uB=m[2],a2=+m[3],op=m[5],b1=+m[6],b2=+m[8];
+  const base=1000;let r1,r2;
+  if(op==='+'){
+    const s2=a2+b2;r2=s2%base;r1=a1+b1+Math.floor(s2/base);
+    steps=[stp('작은 단위끼리 먼저 더해요.',a2+' + '+b2+' = □',s2),
+      stp(s2>=base?(J('1000'+m[4],'은는')+' 1'+uB+ieyo(uB)+'. 큰 단위끼리 더하고 1을 더해요.'):'큰 단위끼리 더해요.',s2>=base?(a1+' + '+b1+' + 1 = □'):(a1+' + '+b1+' = □'),r1)];
+  }else{
+    if(a2>=b2){r2=a2-b2;r1=a1-b1;
+      steps=[stp('작은 단위끼리 빼요.',a2+' − '+b2+' = □',r2),stp('큰 단위끼리 빼요.',a1+' − '+b1+' = □',r1)];
+    }else{r2=a2+base-b2;r1=a1-1-b1;
+      steps=[stp('작은 단위가 모자라서 1'+J(uB,'을를')+' '+J('1000'+m[4],'이로')+' 바꿔요.',(a2+base)+' − '+b2+' = □',r2),
+        stp('1'+J(uB,'을를')+' 빌려줬으니까 큰 단위는 '+(a1-1)+ieyo(a1-1)+'.',(a1-1)+' − '+b1+' = □',r1)];
+    }
+  }
+  final=r1>0&&r2>0?concatNum(r1,r2):(r1>0?r1:r2);
+  model=!!q.m;
+}
+else if(sk==='6o'){
+  if(!eTxt)return null;
+  if(eTxt.includes('지름은 반지름의 2배')){const v=ansN/2;if(v%1)return null;steps=[stp('지름은 반지름의 2배예요.',v+' × 2 = □',v*2)];}
+  else if(eTxt.includes('반지름은 지름의 반')){const v=ansN*2;steps=[stp('반지름은 지름의 절반이에요.',v+' ÷ 2 = □',v/2)];}
+  else return null;
+  model=!!q.m;final=ansN;
+}
+else if(sk==='13x'){
+  let n=null;
+  if(eTxt.includes('하나도 없어요'))n=0;
+  else{const m=eTxt.match(/직각이 (\d+)개 있어요/);if(m)n=+m[1];}
+  if(n===null)return null;
+  steps=[stp('삼각자의 직각 부분을 대어 봐요. 직각은 몇 개예요?','직각은 □개',n)];
+  pic=true;final=n;
+}
+else if(sk==='14b'){
+  if(txt.includes('반지름은')){
+    const m=eTxt.match(/지름이 (\d+) cm이면 반지름은 그 반인 (\d+) cm예요/);if(!m)return null;
+    const d=+m[1],r=+m[2];
+    steps=[stp('지름의 절반이 반지름이에요.',d+' ÷ 2 = □',r)];
+    pic=true;final=r;
+  }else if(txt.includes('지름은')){
+    const m=eTxt.match(/반지름이 (\d+) cm이면 지름은 그 두 배인 (\d+) cm예요/);if(!m)return null;
+    const r=+m[1],d=+m[2];
+    steps=[stp('지름은 반지름의 2배예요.',r+' × 2 = □',d)];
+    pic=true;final=d;
+  }else return null;
+}
+else if(sk==='14c'){
+  const m=eTxt.match(/가로 (\d+) cm에 원 (\d+)개의 지름이 꼭 맞아요\. 지름은 (\d+) ÷ (\d+) = (\d+)\(cm\)이고, 반지름은 그 반인 (\d+) cm예요/);if(!m)return null;
+  const L=+m[1],n=+m[2],d=+m[5],r=+m[6];
+  steps=[stp('가로에 원 '+n+'개의 지름이 꼭 맞아요. 지름은 몇 cm예요?',L+' ÷ '+n+' = □',d),
+    stp('반지름은 지름의 절반이에요.',d+' ÷ 2 = □',r)];
+  pic=true;final=r;
+}
+else if(sk==='14d'){
+  const m=eTxt.match(/큰 그림 (\d+)개는 ([\d,]+)(\S+), 작은 그림 (\d+)개는 ([\d,]+)\S+이에요\. 모두 ([\d,]+)/);if(!m)return null;
+  const nb=+m[1],bigVal=+m[2].replace(/,/g,''),u=m[3],ns=+m[4],smallVal=+m[5].replace(/,/g,''),v=+m[6].replace(/,/g,'');
+  steps=[];
+  if(nb>0){const bu=bigVal/nb;if(bu%1)return null;steps.push(stp('큰 그림 '+nb+'개는 몇 '+u+'예요?',nb+' × '+bu+' = □',bigVal));}
+  if(ns>0){const su=smallVal/ns;if(su%1)return null;steps.push(stp('작은 그림 '+ns+'개는 몇 '+u+'예요?',ns+' × '+su+' = □',smallVal));}
+  steps.push(stp('모두 몇 '+u+'예요?',bigVal+' + '+smallVal+' = □',v));
+  pic=true;final=v;
+}
+else if(sk==='14f'){
+  if(eTxt.includes('합을 구하는 덧셈')){
+    const m=eTxt.match(/(.+?) ([\d,]+)(\S+), (.+?) ([\d,]+)\S+이니까 합을 구하는 덧셈이에요\. ([\d,]+) \+ ([\d,]+) = ([\d,]+)/);if(!m)return null;
+    const nA=m[1],v1=+m[2].replace(/,/g,''),u=m[3],nB=m[4],v2=+m[5].replace(/,/g,''),sum=+m[8].replace(/,/g,'');
+    steps=[stp(nA+'의 수를 읽어 봐요.',nA+'의 수는 □ '+u,v1),
+      stp(nB+'의 수를 읽어 봐요.',nB+'의 수는 □ '+u,v2),
+      stp('합하면 몇 '+u+'예요?',v1+' + '+v2+' = □',sum)];
+    pic=true;final=sum;
+  }else if(eTxt.includes('큰 값에서 작은 값을 빼요')){
+    const m=eTxt.match(/그림의 수를 읽어 큰 값에서 작은 값을 빼요\(차\)\. ([\d,]+) − ([\d,]+) = ([\d,]+)/);if(!m)return null;
+    const hi=+m[1].replace(/,/g,''),lo=+m[2].replace(/,/g,''),d=+m[3].replace(/,/g,'');
+    const nm=txt.match(/^(.+?)[은는] (.+?)보다/);if(!nm)return null;
+    const um=txt.match(/몇 (\S+) 더 많을까요/);if(!um)return null;
+    const nH=nm[1],nL=nm[2],u=um[1];
+    steps=[stp(nH+'의 수를 읽어 봐요.',nH+'의 수는 □ '+u,hi),
+      stp(nL+'의 수를 읽어 봐요.',nL+'의 수는 □ '+u,lo),
+      stp('큰 값에서 작은 값을 빼요.',hi+' − '+lo+' = □',d)];
+    pic=true;final=d;
+  }else return null;
+}
+else if(sk==='21a'){
+  const m=eTxt.match(/(\d+) ([+−]) (\d+) = (\d+)(?:이에요|예요)/);if(!m)return null;
+  const pm=eTxt.match(/빈칸은 (\S+)의 자리이고 (\d+)(?:이에요|예요)/);if(!pm)return null;
+  const a=+m[1],op=m[2],b=+m[3],r=+m[4],place=pm[1],digit=+pm[2];
+  const r3=threeDig(a,b,op);
+  steps=[r3.steps[0],r3.steps[1],r3.steps[2],
+    stp('빈칸은 '+place+'의 자리예요. '+r+'에서 '+place+'의 자리 숫자는?',r+'에서 '+place+'의 자리 숫자는 □',digit)];
+  pic=true;final=digit;
+}
+else if(sk==='21c'){
+  const m=eTxt.match(/가장 큰 수는 큰 숫자부터 백·십·일의 자리에 놓은 (\d+), 가장 작은 수는 (\d+)\. (\d+) ([+−]) (\d+) = (\d+)/);if(!m)return null;
+  const bg=+m[1],sm=+m[2],op=m[4],ans=+m[6];
+  steps=[stp('가장 큰 수는 큰 숫자부터 백, 십, 일의 자리에 놓아요.','가장 큰 수는 □',bg),
+    stp('가장 작은 수는 작은 숫자부터 백, 십, 일의 자리에 놓아요.','가장 작은 수는 □',sm),
+    stp('두 수의 '+(op==='+'?'합':'차')+'을 구해요.',bg+' '+op+' '+sm+' = □',ans)];
+  model=!!q.m;final=ans;
+}
+else if(sk==='21d'){
+  const m1=txt.match(/어떤 수에 (\d+)[을를] 더했더니 (\d+)[이가] 되었어요/);
+  const m2=txt.match(/어떤 수에서 (\d+)[을를] 뺐더니 (\d+)[이가] 되었어요/);
+  const m3=txt.match(/(\d+)에서 어떤 수를 뺐더니 (\d+)[이가] 되었어요/);
+  if(m1){const b=+m1[1],s=+m1[2];steps=[stp('거꾸로 생각해요. 더한 수를 빼면 돼요.',s+' − '+b+' = □',s-b)];}
+  else if(m2){const b=+m2[1],dd=+m2[2];steps=[stp('거꾸로 생각해요. 뺀 수를 더하면 돼요.',dd+' + '+b+' = □',dd+b)];}
+  else if(m3){const A=+m3[1],dd=+m3[2];steps=[stp('처음 수에서 남은 수를 빼면 돼요.',A+' − '+dd+' = □',A-dd)];}
+  else return null;
+  model=!!q.m;final=ansN;
+}
+else if(sk==='21g'){
+  if(txt.includes('정사각형')){
+    const m=eTxt.match(/한 변이 (\d+) cm이니까 빨간색 변도 (\d+) cm예요/);if(!m)return null;
+    steps=[stp('정사각형은 네 변의 길이가 모두 같아요.','빨간색 변은 □ cm',+m[1])];
+    pic=true;final=+m[1];
+  }else if(txt.includes('직사각형')){
+    const m=eTxt.match(/빨간색 변의 맞은편 변이 (\d+) cm이니까 빨간색 변도 (\d+) cm예요/);if(!m)return null;
+    steps=[stp('직사각형은 마주 보는 두 변의 길이가 같아요.','빨간색 변은 □ cm',+m[1])];
+    pic=true;final=+m[1];
+  }else return null;
+}
+else if(sk==='21h'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+)\./);if(!m)return null;
+  const N=+m[1],k=+m[2],q0=+m[3];
+  steps=[stp('똑같이 나누면 몇씩 돼요?',k+' × □ = '+N,q0)];
+  model=!!q.m;final=q0;
+}
+else if(sk==='21i'){
+  const m1=txt.match(/(\d+) ÷ □ = (\d+)에서 □는/);
+  const m2=txt.match(/□ ÷ (\d+) = (\d+)에서 □는/);
+  const m3=txt.match(/□ × (\d+) = (\d+)이면 (\d+) ÷ (\d+) = □에서 □는/);
+  if(m1){const n=+m1[1],q0=+m1[2];if(n%q0)return null;steps=[stp('나누는 수를 구하려면 거꾸로 곱해요.','□ × '+q0+' = '+n,n/q0)];}
+  else if(m2){const k=+m2[1],q0=+m2[2];steps=[stp('나누어지는 수는 나누는 수와 몫을 곱한 거예요.',k+' × '+q0+' = □',k*q0)];}
+  else if(m3){const k=+m3[1],n=+m3[2];if(n%k)return null;steps=[stp('곱셈과 나눗셈은 서로 거꾸로예요.',n+' ÷ '+k+' = □',n/k)];}
+  else return null;
+  model=!!q.m;final=ansN;
+}
+else if(sk==='21k'){
+  if(!txt.includes('몇 번 빼면 0이 될까요'))return null;
+  const m=txt.match(/(\d+)에서 (\d+)[을를] 몇 번 빼면 0이 될까요/);if(!m)return null;
+  const n=+m[1],k=+m[2];if(n%k)return null;
+  steps=[stp(J(k,'이가')+' 몇 번 빼면 0이 돼요?',k+' × □ = '+n,n/k)];
+  model=!!q.m;final=n/k;
+}
+else if(sk==='21l'){
+  const m=eTxt.match(/(\d+) × (\d+) = (\d+)이므로/);if(!m)return null;
+  const pm=eTxt.match(/그래서 (\d+) × (\d+) = (\d+)이고 빈칸은 (\S+)의 자리 (\d+)(?:이에요|예요)/);if(!pm)return null;
+  const a=+pm[1],k=+pm[2],r=+pm[3],place=pm[4],digit=+pm[5];
+  const r2=mul2x1(a,k);
+  steps=[r2.steps[0],r2.steps[1],r2.steps[2],
+    stp('빈칸은 '+place+'의 자리예요. '+r+'에서 '+place+'의 자리 숫자는?',r+'에서 '+place+'의 자리 숫자는 □',digit)];
+  vert=r2.vert;pic=true;final=digit;
+}
+else if(sk==='21p'){
+  const m=txt.match(/(.+?)와 (.+?) 중 더 (긴|짧은) 것은/);if(!m)return null;
+  const A=m[1],B=m[2],want=m[3];
+  const ma=A.match(/(\d+) (km|cm) (\d+) (m|mm)/);if(!ma)return null;
+  const k=+ma[1],uB=ma[2],mm=+ma[3],uS=ma[4];
+  const mb=B.match(/(\d+) (m|mm)/);if(!mb)return null;
+  const bv=+mb[1],mult=uB==='km'?1000:10,av=k*mult+mm;
+  const big=want==='긴',winA=(av>bv)===big,winner=winA?av:bv;
+  steps=[stp('1 '+uB+'는 '+mult+' '+uS+'예요. '+k+' '+uB+'는 몇 '+uS+'예요?',k+' × '+mult+' = □',k*mult),
+    stp('남은 '+uS+'도 더해요.',(k*mult)+' + '+mm+' = □',av),
+    stp('A는 '+av+' '+uS+', B는 '+bv+' '+uS+'예요. 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
+  final=winner;model=!!q.m;
+}
+else if(sk==='21q'){
+  const m=txt.match(/(\d+) (km|cm) (\d+) (m|mm) ([+−]) (\d+) (km|cm) (\d+) (m|mm) = \?/);if(!m)return null;
+  const a1=+m[1],uB=m[2],a2=+m[3],uS=m[4],op=m[5],b1=+m[6],b2=+m[8];
+  const base=uB==='km'?1000:10;let r1,r2;
+  if(op==='+'){
+    const s2=a2+b2;r2=s2%base;r1=a1+b1+Math.floor(s2/base);
+    steps=[stp('작은 단위끼리 먼저 더해요.',a2+' + '+b2+' = □',s2),
+      stp(s2>=base?(J(base+uS,'은는')+' 1'+uB+ieyo(uB)+'. 큰 단위끼리 더하고 1을 더해요.'):'큰 단위끼리 더해요.',s2>=base?(a1+' + '+b1+' + 1 = □'):(a1+' + '+b1+' = □'),r1)];
+  }else{
+    if(a2>=b2){r2=a2-b2;r1=a1-b1;
+      steps=[stp('작은 단위끼리 빼요.',a2+' − '+b2+' = □',r2),stp('큰 단위끼리 빼요.',a1+' − '+b1+' = □',r1)];
+    }else{r2=a2+base-b2;r1=a1-1-b1;
+      steps=[stp('작은 단위가 모자라서 1'+J(uB,'을를')+' '+J(base+uS,'이로')+' 바꿔요.',(a2+base)+' − '+b2+' = □',r2),
+        stp('1'+J(uB,'을를')+' 빌려줬으니까 큰 단위는 '+(a1-1)+ieyo(a1-1)+'.',(a1-1)+' − '+b1+' = □',r1)];
+    }
+  }
+  final=r1>0&&r2>0?concatNum(r1,r2):(r1>0?r1:r2);
+  model=!!q.m;
+}
+else if(sk==='21r'){
+  const m=txt.match(/(\d+)시(?: (\d+)분)?에 끝난 공연이 (\d+)시간 (\d+)분 동안/);if(!m)return null;
+  const eh=+m[1],em=m[2]?+m[2]:0,dh=+m[3],dm=+m[4];
+  const t=(eh*60+em)-(dh*60+dm);
+  if(t<=0)return null;
+  const h=Math.floor(t/60)||12,mm=t%60;
+  if(em>=dm){
+    const hh=eh-dh;
+    steps=[stp('끝난 시각에서 먼저 시간을 빼요.'+(hh===0?' 0시는 12시예요.':''),eh+' − '+dh+' = □',hh),
+      stp('분은 그대로 빼요.',em+' − '+dm+' = □',em-dm)];
+  }else{
+    const hh=eh-dh-1;
+    steps=[stp('분부터 계산해요. '+em+'분에서 '+dm+'분을 빼면 모자라니까 1시간을 60분으로 바꿔요.',(em+60)+' − '+dm+' = □',em+60-dm),
+      stp('1시간을 빌려줬으니까 시간은 1을 더 빼요.'+(hh===0?' 0시는 12시예요.':''),eh+' − '+dh+' − 1 = □',hh)];
+  }
+  final=mm>0?concatNum(h,mm):h;
+  model=!!q.m;
+}
+else if(sk==='21t'){
+  if(txt.includes('바르게 읽은')||txt.includes('분수로 나타내면'))return null;
+  const m=txt.match(/(\d+)\/(\d+)에서 (분모|분자)는/);if(!m)return null;
+  const n=+m[1],d=+m[2],ask=m[3],ans=ask==='분모'?d:n;
+  steps=[stp(ask==='분모'?'분수는 가로줄 아래의 수가 분모예요.':'분수는 가로줄 위의 수가 분자예요.',n+'/'+d+'에서 '+(ask==='분모'?'아래':'위')+'의 수는 □',ans)];
+  model=!!q.m;final=ans;
+}
+else if(sk==='21u'){
+  if(txt.includes('바르게 읽은'))return null;
+  if(txt.includes('0.1이 몇 개')){
+    const m=txt.match(/(\d+)\.(\d+)(?:은|는) 0\.1이 몇 개인 수일까요/);if(!m)return null;
+    const w=+m[1],f=+m[2];
+    steps=[stp('일의 자리는 0.1이 몇 개예요?',w+' × 10 = □',w*10),
+      stp('소수 첫째 자리는 0.1이 몇 개예요?',J('0.'+f,'은는')+' 0.1이 □개',f),
+      stp('합하면 몇 개예요?',(w*10)+' + '+f+' = □',w*10+f)];
+    model=!!q.m;final=w*10+f;
+  }else if(txt.includes('일의 자리 숫자가')){
+    const m=txt.match(/일의 자리 숫자가 (\d+)이고 소수 첫째 자리 숫자가 (\d+)인 소수는/);if(!m)return null;
+    const w=+m[1],f=+m[2];
+    steps=[stp('일의 자리 숫자는 몇이에요?','□.'+f,w),
+      stp('소수 첫째 자리 숫자는 몇이에요?',w+'.□',f)];
+    model=!!q.m;final=concatNum(w,f);
+  }else if(txt.includes('에서 소수 첫째 자리 숫자')||txt.includes('에서 일의 자리 숫자')){
+    const m=txt.match(/(\d+)\.(\d+)에서 (소수 첫째 자리|일의 자리) 숫자는/);if(!m)return null;
+    const w=+m[1],f=+m[2],ask=m[3],ans=ask==='소수 첫째 자리'?f:w;
+    steps=[stp('소수점 앞은 일의 자리, 소수점 뒤는 소수 첫째 자리예요.',w+'.'+f+'에서 '+ask+' 숫자는 □',ans)];
+    model=!!q.m;final=ans;
+  }else return null;
+}
+else if(sk==='21v'){
+  const m=eTxt.match(/(\d+)에서 (\d+)칸 간 곳이니까 (\d+)\.(\d+)(?:이에요|예요)/);if(!m)return null;
+  const w=+m[1],k=+m[2],f=+m[4];
+  steps=[stp('한 칸은 0.1이에요. '+w+'에서 '+k+'칸 간 곳은?',w+'.□',k)];
+  pic=true;final=concatNum(w,k);
+}
+else if(sk==='21w'){
+  const m1=txt.match(/^(\d+) mm = □ cm에서 □는/);
+  const m2=txt.match(/(\d+) cm (\d+) mm = □ cm에서 □는/);
+  const m3=txt.match(/(\d+)\.(\d+) cm = □ cm □ mm에서 □ 안에 알맞은 것은/);
+  if(m1){const mm=+m1[1],w=Math.floor(mm/10),f=mm%10;
+    steps=[stp(mm+' mm는 몇 cm예요? 일의 자리 숫자는?','□.'+f,w),
+      stp('소수 첫째 자리 숫자는?',w+'.□',f)];
+    model=!!q.m;final=mm;
+  }else if(m2){const cm=+m2[1],mm=+m2[2];
+    steps=[stp(mm+' mm는 0.'+mm+' cm예요. 소수 첫째 자리 숫자는?',cm+'.□',mm)];
+    model=!!q.m;final=concatNum(cm,mm);
+  }else if(m3){const cm=+m3[1],mm=+m3[2];
+    steps=[stp('소수점 앞은 cm예요. 몇 cm이에요?','□.'+mm+' cm',cm),
+      stp('소수점 뒤는 mm예요. 몇 mm이에요?',cm+'.□ cm',mm)];
+    model=!!q.m;final=concatNum(cm,mm);
+  }else return null;
+}
+else if(sk==='21x'){
+  const m=eTxt.match(/가장 (큰|작은) 수는 (\S+)\./);if(!m)return null;
+  const dir=m[1],ansStr=m[2];
+  const items=[...eTxt.matchAll(/(\S+)(?:은|는) 0\.1이 (\d+)개/g)];
+  const hit=items.find(x=>x[1]===ansStr);if(!hit)return null;
+  steps=[stp('가장 '+dir+' 수는 '+ansStr+ieyo(ansStr)+'. 0.1이 몇 개예요?',J(ansStr,'은는')+' 0.1이 □개',+hit[2])];
+  model=!!q.m;final=+hit[2];
+}
+else if(sk==='22a'){
+  if(txt.includes('계산하는 과정')){
+    const m=txt.match(/(\d+) × (\d+)[을를] 계산하는 과정이에요/);if(!m)return null;
+    const a=+m[1],b=+m[2],x=Math.floor(b/10),y=b%10;
+    steps=[stp(J(b,'은는')+' '+(x*10)+' + '+y+ieyo(y)+'. '+J(a,'와과')+' '+(x*10)+'을 먼저 곱해요.',a+' × '+(x*10)+' = □',a*x*10)];
+    model=!!q.m;final=a*x*10;
+  }else{
+    const m=txt.match(/(\d+) × (\d+) = (\d+) × (\d+) \+ (\d+) × □에서 □는/);if(!m)return null;
+    const a=+m[1],b=+m[2],x10=+m[4];
+    const y=b%10;if(x10!==Math.floor(b/10)*10)return null;
+    steps=[stp(J(b,'을를')+' 십의 자리와 일의 자리로 나눠요. 일의 자리는 몇이에요?',b+' = '+x10+' + □',y)];
+    model=!!q.m;final=y;
+  }
+}
+else if(sk==='22b'){
+  if(!txt.includes('곱의 일의 자리 숫자'))return null;
+  const m=txt.match(/(\d+) × (\d+)의 곱의 일의 자리 숫자는/);if(!m)return null;
+  const a=+m[1],b=+m[2],o1=a%10,o2=b%10,prod=o1*o2;
+  steps=[stp('두 수의 일의 자리 숫자끼리 곱해요.',o1+' × '+o2+' = □',prod),
+    stp('그 곱의 일의 자리 숫자를 써 봐요.',prod+'의 일의 자리 숫자는 □',prod%10)];
+  model=!!q.m;final=prod%10;
+}
+else if(sk==='22c'){
+  const nm=nums;if(nm.length<2)return null;
+  const x=nm[0],y=nm[1];
+  if(String(x).length===2&&String(y).length===2){const r=mul2x2(x,y);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;}
+  else if(String(x).length===3&&String(y).length===1){const r=mul3x1(x,y);steps=r.steps;vert=r.vert;model=!!q.m;final=ansN;}
+  else return null;
+}
+else if(sk==='22d'){
+  const m=eTxt.match(/(\d+) × (\d+) = ([\d,]+)(?:이에요|예요)\. 일의 자리부터 차례로 곱하고/);if(!m)return null;
+  const pm=eTxt.match(/빈칸은 (\S+)의 자리 숫자 (\d+)(?:이에요|예요)/);if(!pm)return null;
+  const a=+m[1],k=+m[2],r=+m[3].replace(/,/g,''),place=pm[1],digit=+pm[2];
+  const r3=mul3x1(a,k);
+  steps=[r3.steps[0],r3.steps[1],r3.steps[2],r3.steps[3],
+    stp('빈칸은 '+place+'의 자리예요. '+r+'에서 '+place+'의 자리 숫자는?',r+'에서 '+place+'의 자리 숫자는 □',digit)];
+  vert=r3.vert;pic=true;final=digit;
+}
+else if(sk==='22e'){
+  if(!txt.includes('될 수 있는 가장 큰 수'))return null;
+  const m=txt.match(/어떤 수를 (\d+)(?:으로|로|이) 나누었을 때 나머지가 될 수 있는 가장 큰 수는/);if(!m)return null;
+  const d=+m[1];
+  steps=[stp('나머지는 나누는 수보다 작아야 해요. '+d+'보다 1 작은 수는?',d+' − 1 = □',d-1)];
+  model=!!q.m;final=d-1;
+}
+else if(sk==='22f'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+) … (\d+)/);if(!m)return null;
+  const N=+m[1],k=+m[2],q0=+m[3],r=+m[4];
+  steps=[stp(J(k,'이가')+' 몇 묶음이 돼요?',k+' × □ = '+(k*q0),q0),
+    stp('남은 수는 몇이에요?',N+' − '+(k*q0)+' = □',r),
+    stp('남은 것도 담아야 하니까 1을 더해요.',q0+' + 1 = □',q0+1)];
+  model=!!q.m;final=q0+1;
+}
+else if(sk==='22i'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+)\./);if(!m)return null;
+  const N=+m[1],k=+m[2],q0=+m[3];
+  steps=[stp('똑같이 나누면 몇씩 돼요?',k+' × □ = '+N,q0)];
+  model=!!q.m;final=q0;
+}
+else if(sk==='22l'){
+  const m0=txt.match(/반지름이 (\d+) cm인 원을 그리려면 컴퍼스를 몇 cm만큼 벌려야 할까요/);
+  const m1=txt.match(/지름이 (\d+) cm인 원을 그리려면 컴퍼스를 몇 cm만큼 벌려야 할까요/);
+  const m2=txt.match(/컴퍼스를 (\d+) cm만큼 벌려서 원을 그렸어요/);
+  if(m0){const r=+m0[1];steps=[stp('컴퍼스를 벌린 길이가 반지름이에요.','컴퍼스를 벌리는 길이는 □ cm',r)];final=r;}
+  else if(m1){const d=+m1[1];steps=[stp('컴퍼스를 벌린 길이는 반지름, 곧 지름의 절반이에요.',d+' ÷ 2 = □',d/2)];final=d/2;}
+  else if(m2){const r=+m2[1];steps=[stp('지름은 반지름의 2배예요.',r+' × 2 = □',2*r)];final=2*r;}
+  else return null;
+  model=!!q.m;
+}
+else if(sk==='22n'){
+  if(txt.includes('첫 번째 원의 중심')){
+    const m=txt.match(/반지름이 (\d+) cm인 크기가 같은 원 (\d+)개/);if(!m)return null;
+    const r=+m[1],n=+m[2];
+    steps=[stp('이웃한 두 원의 중심 사이는 몇 cm예요?',r+' × 2 = □',2*r),
+      stp('중심 사이가 몇 칸이에요?',n+' − 1 = □',n-1),
+      stp('이웃한 중심 사이가 '+(n-1)+'칸이면?', (2*r)+' × '+(n-1)+' = □',(n-1)*2*r)];
+    pic=true;final=(n-1)*2*r;
+  }else if(txt.includes('빨간색 선의 길이')){
+    const m=txt.match(/반지름이 (\d+) cm인 크기가 같은 원 (\d+)개/);if(!m)return null;
+    const r=+m[1],n=+m[2];
+    steps=[stp('원 하나의 지름은 몇 cm예요?',r+' × 2 = □',2*r),
+      stp('지름 '+n+'개를 이으면?',(2*r)+' × '+n+' = □',2*r*n)];
+    pic=true;final=2*r*n;
+  }else if(txt.includes('두 원이 서로 맞닿아')){
+    const m=txt.match(/반지름이 (\d+) cm, (\d+) cm인 두 원/);if(!m)return null;
+    const r1=+m[1],r2=+m[2];
+    steps=[stp('두 원의 중심 사이는 반지름을 더한 거예요.',r1+' + '+r2+' = □',r1+r2)];
+    pic=true;final=r1+r2;
+  }else return null;
+}
+else if(sk==='22r'){
+  if(txt.includes('개이면 얼마일까요'))return null;
+  const m2=txt.match(/(\d+) (\d+)\/(\d+)(?:은|는) 1\/(\d+)이 몇 개인 수일까요/);
+  const m0=txt.match(/(\d+)\/(\d+)(?:은|는) 1\/(\d+)이 몇 개인 수일까요/);
+  if(m2){const w=+m2[1],n=+m2[2],d=+m2[3],tot=w*d+n;
+    steps=[stp(J(w,'은는')+' 1/'+d+'이 몇 개예요?',w+' × '+d+' = □',w*d),
+      stp('거기에 '+n+'/'+d+'의 '+n+'개를 더해요.',(w*d)+' + '+n+' = □',tot)];
+    model=!!q.m;final=tot;
+  }else if(m0){const n=+m0[1],d=+m0[2];
+    steps=[stp('분자가 '+n+nikka(n)+' 1/'+d+'이 '+n+'개예요.','1/'+d+'이 □개',n)];
+    model=!!q.m;final=n;
+  }else return null;
+}
+else if(sk==='22s'){
+  const mq=txt.match(/(\d+)\/(\d+)만큼/);if(!mq)return null;
+  const n=+mq[1],d=+mq[2];
+  const me=eTxt.match(/(\d+)의 1\/(\d+)은 (\d+)(?:이에요|예요)/);if(!me)return null;
+  const N=+me[1],e=+me[3];
+  const ml=eTxt.match(/남은 것은 (\d+) − (\d+) = (\d+)/);if(!ml)return null;
+  const used=+ml[2],left=+ml[3];
+  if(e*n!==used)return null;
+  steps=[stp(N+'의 1/'+d+'은 몇이에요?',N+' ÷ '+d+' = □',e),
+    stp(J(n,'은는')+'/'+J(d,'을를')+'만큼은 몇이에요?',e+' × '+n+' = □',used),
+    stp('남은 것은 몇이에요?',N+' − '+used+' = □',left)];
+  model=!!q.m;final=left;
+}
+else if(sk==='22t'){
+  const m0=txt.match(/(\d+) = □\/(\d+)에서 □는/);
+  const m1=txt.match(/(\d+)\/(\d+)[은는] 자연수로 얼마일까요/);
+  if(m0){const w=+m0[1],d=+m0[2];
+    steps=[stp('1 = '+d+'/'+d+nikka(d+'/'+d)+' '+J(w,'은는')+' □/'+d+ieyo('□/'+d)+'.',w+' = □/'+d,w*d)];
+    model=!!q.m;final=w*d;
+  }else if(m1){const n=+m1[1],d=+m1[2];if(n%d)return null;
+    steps=[stp(J(d,'은는')+'/'+J(d,'은는')+' = 1이니까 '+J(n,'은는')+' '+J(d+'/'+d,'이가')+' 몇 개예요?',n+' ÷ '+d+' = □',n/d)];
+    model=!!q.m;final=n/d;
+  }else return null;
+}
+else if(sk==='22w'){
+  const m=txt.match(/^(.+?)(?:와|과) (.+?) 중 (\S+) 더 (많은|적은|무거운|가벼운) 것은/);if(!m)return null;
+  const A=m[1],B=m[2],want=m[4];
+  const ma=A.match(/(\d+) (L|kg|t)(?: (\d+) (mL|g))?/);if(!ma)return null;
+  const k=+ma[1],uB=ma[2],mm=ma[3]?+ma[3]:0,uS=ma[4]||'kg';
+  const mb=B.match(/(\d+) (mL|g|kg)/);if(!mb)return null;
+  const bv=+mb[1],av=k*1000+mm;
+  const big=want==='많은'||want==='무거운';
+  const winA=(av>bv)===big;
+  if(uB==='t'){
+    steps=[stp('1 t는 1000 kg예요. '+k+' t는 몇 kg예요?',k+' × 1000 = □',av),
+      stp('A는 '+av+' kg, B는 '+bv+' kg예요. 더 '+want+' 쪽은 어느 쪽이에요?','이긴 쪽의 값은 □ '+(winA?'t':'kg'),winA?k:bv)];
+    final=winA?k:bv;
+  }else{
+    const winner=winA?av:bv;
+    steps=[stp('1 '+uB+'는 1000 '+uS+'예요. '+k+' '+uB+'는 몇 '+uS+'예요?',k+' × 1000 = □',k*1000),
+      stp('남은 '+uS+'도 더해요.',(k*1000)+' + '+mm+' = □',av),
+      stp('A는 '+av+' '+uS+', B는 '+bv+' '+uS+'예요. 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
+    final=winner;
+  }
+  model=!!q.m;
+}
+else if(sk==='22x'){
+  const m=txt.match(/(\d+) (mL|g)예요\. (\d+)(?:병|봉지)(?:은|는) 모두 몇 (L|kg) 몇 (mL|g)일까요/);if(!m)return null;
+  const each=+m[1],u1=m[2],n=+m[3],u0=m[4],tot=each*n;
+  if(tot<1000||tot%1000===0)return null;
+  const kk=Math.floor(tot/1000),mm=tot%1000;
+  steps=[stp('모두 몇 '+u1+'예요?',each+' × '+n+' = □',tot),
+    stp('1000 '+u1+'은 1 '+u0+'예요. 1000이 몇 번 들어가요?','1000 × □ = '+(kk*1000),kk),
+    stp('남은 것은 몇 '+u1+'예요?',tot+' − '+(kk*1000)+' = □',mm)];
+  model=!!q.m;final=concatNum(kk,mm);
+}
+else if(sk==='22y'){
+  const m=eTxt.match(/물의 높이를 눈금에서 읽으면 ([\d,]+) mL예요/);if(!m)return null;
+  const lv=+m[1].replace(/,/g,''),marks=lv/50;
+  if(marks%1)return null;
+  steps=[stp('눈금 한 칸은 50 mL예요. 물은 몇 칸까지 차 있어요?','□ 칸',marks),
+    stp('한 칸이 50 mL이니까 물의 양은?',marks+' × 50 = □',lv)];
+  pic=true;final=lv;
+}
+else if(sk==='22aa'){
+  const m=eTxt.match(/보이는 세 곳의 합은 ([\d, +]+) = ([\d,]+)\S+이에요\. 전체 ([\d,]+)에서 빼면 ([\d,]+) − ([\d,]+) = ([\d,]+)/);if(!m)return null;
+  const sumExpr=m[1].trim(),restSum=+m[2].replace(/,/g,''),tot=+m[3].replace(/,/g,''),ans=+m[6].replace(/,/g,'');
+  steps=[stp('보이는 세 곳을 모두 더해요.',sumExpr+' = □',restSum),
+    stp('전체에서 빼요.',tot+' − '+restSum+' = □',ans)];
+  pic=true;final=ans;
+}
+else if(sk==='7a'){
+  const m=txt.match(/([\d,]+)에서 (천만|백만|십만|만|억)의 자리 숫자가 나타내는 값은\?/);if(!m)return null;
+  const n=+m[1].replace(/,/g,'');const r=placeStepsBig(n,m[2]);if(!r)return null;
+  steps=r.steps;final=r.final;
+}
+else if(sk==='7b'){
+  const m=txt.match(/([\d,]+)에서 ([\d,]+)씩 3번 뛰어 세면\?/);if(!m)return null;
+  const b=+m[1].replace(/,/g,''),st=+m[2].replace(/,/g,''),n=b+st*3;
+  steps=[stp(nf(st)+'씩 3번이면 모두 몇 만이 될까요?',nf(st)+' × 3 = □만',st*3/10000)]
+    .concat(digSteps(n,'이제 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=n;
+}
+else if(sk==='7c'){
+  const m=eTxt.match(/180°−(\d+)°−(\d+)°=(\d+)°/);if(!m)return null;
+  const a=+m[1],b=+m[2],x=+m[3];
+  steps=[stp('삼각형의 세 각의 합은 180°예요. 먼저 한 각을 빼요.','180 − '+a+' = □',180-a),
+         stp('남은 각에서 또 빼요.','(180 − '+a+') − '+b+' = □',x)];
+  pic=true;final=x;
+}
+else if(sk==='7d'){
+  const m=txt.match(/(\d+)° ([+−]) (\d+)° = \?/);if(!m)return null;
+  const a=+m[1],op=m[2],b=+m[3],r=op==='+'?a+b:a-b;
+  steps=[stp(op==='+'?'각을 이어 붙이면 두 각의 크기를 더해요.':'각을 겹치면 큰 각에서 작은 각을 빼요.',a+' '+op+' '+b+' = □',r)];
+  final=r;
+}
+else if(sk==='7e'){
+  const m=txt.match(/(\d+) × (\d+) = \?/);if(!m)return null;
+  const a=+m[1],b=+m[2];const r=mul2x2x(a,b);if(!r)return null;
+  steps=r.steps;vert=r.vert;final=a*b;
+}
+else if(sk==='7s'){
+  const m=txt.match(/한 (?:상자|봉지|바구니)에 (\d+)개씩 (\d+)(?:상자|봉지|바구니)가 있어요/);if(!m)return null;
+  const a=+m[1],b=+m[2];const r=mul2x2x(a,b);if(!r)return null;
+  steps=r.steps;vert=r.vert;final=a*b;
+}
+else if(sk==='7f'||sk==='7o'||sk==='7p'){
+  const r=divSteps();if(!r)return null;
+  steps=r.steps;final=r.final;
+}
+else if(sk==='7i'){
+  if(txt.includes('10000이')){
+    const m=txt.match(/10000이 ([\d,]+)개이면\?/);if(!m)return null;
+    const k=+m[1].replace(/,/g,'');
+    steps=[stp('10000이 '+nf(k)+'개면 몇 만일까요?','10000이 □만',k),
+           stp(nf(k)+'만은 뒤에 0이 4개 붙은 수예요.','뒤에 0이 □개 붙어요',4)];
+    final=k*10000;
+  }else{
+    const m=txt.match(/(\d+)억은 1만이 몇 개인 수일까요\?/);if(!m)return null;
+    const k=+m[1];
+    steps=[stp(nf(k)+'억은 1억의 몇 배일까요?',k+'억은 1억의 □배예요',k),
+           stp('1억은 1만이 10000개예요.','1만이 □만 개예요',k)];
+    final=k*10000;
+  }
+}
+else if(sk==='7j'){
+  const m=txt.match(/([\d,]+)의 (10배|100배|1\/10)[은는]\?/);if(!m)return null;
+  const a=+m[1].replace(/,/g,''),op=m[2];
+  if(op==='10배'){const n=a*10;
+    if(n<=9999){steps=[stp('10배 하면 자리가 한 칸씩 올라가요.',a+' × 10 = □',n)];}
+    else steps=digSteps(n,'10배는 뒤에 0을 하나 붙이는 거예요. 답의 자리 숫자를 하나씩 써 봐요.');
+    final=n;}
+  else if(op==='100배'){const n=a*100;
+    if(n<=9999){steps=[stp('100배 하면 0이 두 개 붙어요.',a+' × 100 = □',n)];}
+    else steps=digSteps(n,'100배는 0이 두 개 붙어요. 답의 자리 숫자를 하나씩 써 봐요.');
+    final=n;}
+  else{const n=a/10;steps=[stp('1/10은 10으로 나눈 것이에요.',a+' ÷ 10 = □',n)];final=n;}
+}
+else if(sk==='7l'){
+  const m=eTxt.match(/360° − (\d+)° − (\d+)° − (\d+)° = (\d+)°/);if(!m)return null;
+  const a=+m[1],b=+m[2],c3=+m[3],d=+m[4];
+  steps=[stp('사각형 네 각의 합은 360°예요. 먼저 한 각을 빼요.','360 − '+a+' = □',360-a),
+         stp('남은 각에서 또 빼요.','(360 − '+a+') − '+b+' = □',360-a-b),
+         stp('마지막 각을 빼면 나머지 한 각이 나와요.','(360 − '+a+' − '+b+') − '+c3+' = □',d)];
+  final=d;
+}
+else if(sk==='7m'){
+  const m=txt.match(/한 각이 (\d+)°일 때 나머지 한 각은 몇 도일까요\?/);if(!m)return null;
+  const a=+m[1];
+  steps=[stp('직선이 이루는 각은 180°예요.','180 − '+a+' = □',180-a)];
+  final=180-a;
+}
+else if(sk==='7n'){
+  const m=txt.match(/([\d,]+) × (\d+) = \?/);if(!m)return null;
+  const a=+m[1].replace(/,/g,''),b=+m[2],k=b/10,p1=a*k,n=a*b;
+  steps=[stp(b+'은 '+k+'×10이에요. 먼저 '+J(a,'와과')+' '+J(k,'을를')+' 곱해요.',a+' × '+k+' = □',p1)];
+  if(n<=9999)steps.push(stp('×10을 해야 하니까 0을 하나 더 붙여요.',p1+' × 10 = □',n));
+  else steps=steps.concat(digSteps(n,'×10을 해야 하니까 0을 하나 더 붙여요. 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=n;
+}
+else if(sk==='7q'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+) … (\d+)/);if(!m)return null;
+  const n=+m[1],d=+m[2],q=+m[3],r=+m[4];
+  steps=[stp('한 상자에 '+J(d,'을를')+' 담으면 몇 상자일까요?',d+' × □ = '+(d*q),q),
+         stp('남은 개수를 구해요.',n+' − '+(d*q)+' = □',r),
+         stp('남은 것도 담아야 하니까 상자가 하나 더 필요해요.',q+' + 1 = □',q+1)];
+  final=q+1;
+}
+else if(sk==='7r'){
+  const m=eTxt.match(/(\d+) × (\d+) \+ (\d+) = ([\d,]+)/);if(!m)return null;
+  const d=+m[1],q=+m[2],r=+m[3],n=+m[4].replace(/,/g,'');
+  steps=[stp('나누는 수에 몫을 곱해요.',d+' × '+q+' = □',d*q),
+         stp('나머지를 더하면 원래 수가 나와요.',(d*q)+' + '+r+' = □',n)];
+  final=n;
+}
+else if(sk==='7t'){
+  const m1=eTxt.match(/(\d+) \+ (\d+) \+ (\d+) = (\d+)/);
+  const m2=eTxt.match(/(\d+) − (\d+) − (\d+) = (\d+)/);
+  const m3=eTxt.match(/(\d+) × 3 = (\d+)/);
+  if(m1){const a=+m1[1],b=+m1[3],n=+m1[4];
+    steps=[stp('같은 두 변을 먼저 더해요.',a+' + '+a+' = □',2*a),
+           stp('나머지 한 변을 더해요.',(2*a)+' + '+b+' = □',n)];final=n;}
+  else if(m2){const P=+m2[1],a=+m2[2],b=+m2[4];
+    steps=[stp('세 변의 합에서 길이가 같은 두 변을 빼면 나머지 한 변이에요.',P+' − '+a+' = □',P-a),
+           stp('한 변을 더 빼요.','('+P+' − '+a+') − '+a+' = □',b)];final=b;}
+  else if(m3){const a=+m3[1],n=+m3[2];
+    steps=[stp('정삼각형은 세 변의 길이가 같아요.',a+' × 3 = □',n)];final=n;}
+  else return null;
+}
+else if(sk==='7u'){
+  const m0=eTxt.match(/180° − (\d+)° − (\d+)° = (\d+)°/);
+  const m1=eTxt.match(/\(180° − (\d+)°\) ÷ 2 = (\d+)°/);
+  if(m0){const b=+m0[1],v=+m0[3];
+    steps=[stp('삼각형의 세 각의 합은 180°예요. 먼저 한 각을 빼요.','180 − '+b+' = □',180-b),
+           stp('남은 각에서 또 빼요.','(180 − '+b+') − '+b+' = □',v)];final=v;}
+  else if(m1){const v=+m1[1],b=+m1[2];
+    steps=[stp('밑각은 서로 같아요. 먼저 꼭지각을 빼요.','180 − '+v+' = □',180-v),
+           stp('남은 각을 둘로 나누면 밑각 한 개가 나와요.','(180 − '+v+') ÷ 2 = □',b)];final=b;}
+  else if(txt.includes('정삼각형의 한 각')){
+    steps=[stp('정삼각형은 세 각의 크기가 같아요.','180 ÷ 3 = □',60)];final=60;}
+  else return null;
+}
+else if(sk==='7z'){
+  const mx=eTxt.match(/1개 늘 때마다 구슬이 (\d+)개씩 늘어요\. 구슬 수 = 상자 수 × (\d+) → (\d+) × (\d+) = (\d+)/);
+  const mn=eTxt.match(/항상 (\d+)살 적어요\. (\d+) − (\d+) = (\d+)/);
+  if(mx){const a=+mx[1],x=+mx[3],ans=+mx[5];
+    steps=[stp('상자가 1개 늘 때마다 구슬이 몇 개씩 늘까요?','1개 늘 때마다 □개씩 늘어요',a),
+           stp('구슬 수는 상자 수에 늘어난 개수를 곱한 거예요.',x+' × '+a+' = □',ans)];final=ans;}
+  else if(mn){const b=+mn[1],x=+mn[2],ans=+mn[4];
+    steps=[stp('동생은 형보다 항상 몇 살 적을까요?','항상 □살 적어요',b),
+           stp('형의 나이에서 그만큼 빼요.',x+' − '+b+' = □',ans)];final=ans;}
+  else return null;
+}
+else if(sk==='7za'){
+  const m=eTxt.match(/(\d+) × (\d+) \+ 1 = (\d+)/);if(!m)return null;
+  const d=+m[1],n=+m[2],ans=+m[3];
+  steps=[stp('1개 늘 때마다 성냥개비가 몇 개씩 늘까요?','1개 늘 때마다 □개씩 늘어요',d),
+         stp('늘어난 개수에 개수를 곱해요.',d+' × '+n+' = □',d*n),
+         stp('처음 1개를 더해요.',(d*n)+' + 1 = □',ans)];
+  final=ans;
+}
+else if(sk==='14k'){
+  const m=eTxt.match(/180 − (\d+) − (\d+) = (\d+)/);if(!m)return null;
+  const a=+m[1],b=+m[2],x=+m[3];
+  steps=[stp('삼각형의 세 각의 합은 180°예요. 먼저 한 각을 빼요.','180 − '+a+' = □',180-a),
+         stp('남은 각에서 또 빼요.','(180 − '+a+') − '+b+' = □',x)];
+  pic=true;final=x;
+}
+else if(sk==='14n'){
+  const m=eTxt.match(/180 − (\d+) − (\d+) = (\d+)/);if(!m)return null;
+  const b=+m[1],ap=+m[3];
+  steps=[stp('이등변삼각형의 두 밑각은 크기가 같아요. 먼저 한 밑각을 빼요.','180 − '+b+' = □',180-b),
+         stp('남은 각에서 밑각을 한 번 더 빼요.','(180 − '+b+') − '+b+' = □',ap)];
+  pic=true;final=ap;
+}
+else if(sk==='27a'){
+  const m=txt.match(/숫자 카드 ([\d, ]+)[을를] 한 번씩 모두 써서 만들 수 있는 가장 (큰|작은) 여섯 자리 수/);if(!m)return null;
+  const d=m[1].split(',').map(s=>+s.trim());if(d.length!==6)return null;
+  const big=m[2]==='큰';
+  const desc=[...d].sort((x,y)=>y-x),asc=[...d].sort((x,y)=>x-y);
+  if(asc[0]===0){const t=asc[0];asc[0]=asc[1];asc[1]=t;}
+  const arr=big?desc:asc;
+  const places=['십만','만','천','백','십','일'];
+  steps=arr.map((dg,i)=>stp(i===0?(big?'가장 큰 수는 큰 숫자부터 높은 자리에 차례로 놓아요.':'가장 작은 수는 작은 숫자부터 높은 자리에 놓되, 맨 앞자리에는 0을 쓸 수 없어요.'):'다음 자리에는 어떤 숫자를 놓을까요?',places[i]+'의 자리에는 □',dg));
+  final=concatNum(...arr);
+}
+else if(sk==='27d'){
+  const m1=txt.match(/만 원짜리 지폐 (\d+)장, 천 원짜리 지폐 (\d+)장, 백 원짜리 동전 (\d+)개가 있어요/);
+  if(m1){
+    const a=+m1[1],b=+m1[2],c0=+m1[3],tot=a*10000+b*1000+c0*100;
+    steps=[
+      stp('만 원짜리 지폐 '+a+'장은 만 원이 '+a+'장이에요.','만 원짜리 '+a+'장은 □만 원',a),
+      stp('천 원짜리 지폐 '+b+'장은 천 원이 '+b+'장이에요.','천 원짜리 '+b+'장은 □천 원',b),
+      stp('백 원짜리 동전 '+c0+'개는 백 원이 '+c0+'개예요.','백 원짜리 '+c0+'개는 □백 원',c0)]
+      .concat(digSteps(tot,'이제 모두 합한 답의 자리 숫자를 하나씩 써 봐요.','백'));
+    final=tot;
+  }else{
+    const m2=txt.match(/([\d,]+)원을 만 원짜리 지폐로 가장 많이 바꾸면 몇 장까지 바꿀 수 있을까요\?/);if(!m2)return null;
+    const tot=+m2[1].replace(/,/g,''),a=Math.floor(tot/10000);
+    steps=[stp(nf(tot)+'원에서 만의 자리 이상의 수를 찾아봐요.','만의 자리 이상의 수는 □',a)];
+    final=a;
+  }
+}
+else if(sk==='27e'){
+  const m=txt.match(/(\d+)°인 각과 (\d+)°인 각을 (이어 붙이면|겹쳐서 차를 구하면)/);if(!m)return null;
+  const a=+m[1],b=+m[2],plus=m[3]==='이어 붙이면',r=plus?a+b:a-b;
+  steps=[stp(plus?'각을 이어 붙이면 두 각의 크기를 더해요.':'각을 겹치면 큰 각에서 작은 각을 빼서 차를 구해요.',a+' '+(plus?'+':'−')+' '+b+' = □',r)];
+  final=r;
+}
+else if(sk==='27i'){
+  const m=eTxt.match(/(\d+) ≈ ([\d,]+), (\d+) ≈ (\d+)이니까 ([\d,]+) × (\d+) = ([\d,]+)/);if(!m)return null;
+  const a=+m[1],ra=+m[2].replace(/,/g,''),b=+m[3],rb=+m[4],ans=+m[7].replace(/,/g,'');
+  if(ans>9999)return null;
+  steps=[stp(nf(a)+J(a,'을를')+' 백 단위로 어림하면 얼마일까요?','백 단위로 어림하면 □',ra),
+         stp(nf(b)+J(b,'을를')+' 십 단위로 어림하면 얼마일까요?','십 단위로 어림하면 □',rb),
+         stp('어림한 수끼리 곱해요.',nf(ra)+' × '+rb+' = □',ans)];
+  final=ans;
+}
+else if(sk==='27k'){
+  if(txt.includes('곱했더니')){
+    const m=eTxt.match(/□ = ([\d,]+) ÷ (\d+) = (\d+)/);if(!m)return null;
+    const p=+m[1].replace(/,/g,''),b=+m[2],a=+m[3];
+    steps=[stp('어떤 수를 □라 하고 거꾸로 생각해요.',nf(p)+' ÷ '+b+' = □',a)];final=a;
+  }else if(txt.includes('몫이')){
+    const m=eTxt.match(/(\d+) × (\d+) \+ (\d+) = (\d+)/);if(!m)return null;
+    const b=+m[1],q=+m[2],r=+m[3],n=+m[4];
+    steps=[stp('나누는 수에 몫을 곱해요.',b+' × '+q+' = □',b*q),
+           stp('나머지를 더하면 원래 수가 나와요.',(b*q)+' + '+r+' = □',n)];final=n;
+  }else{
+    const m=eTxt.match(/□ = (\d+) × (\d+) = (\d+)/);if(!m)return null;
+    const b=+m[1],q=+m[2],n=+m[3];
+    steps=[stp('어떤 수를 □라 하고 거꾸로 생각해요.',b+' × '+q+' = □',n)];final=n;
+  }
+}
+else if(sk==='27l'){
+  const m1=eTxt.match(/(\d+) \+ (\d+) \+ (\d+) = (\d+)/);
+  const m2=eTxt.match(/(\d+) − (\d+) − (\d+) = (\d+)/);
+  const m3=eTxt.match(/(\d+) × 3 = (\d+)/);
+  const m4=eTxt.match(/(\d+) ÷ 3 = (\d+)/);
+  if(m1){const a=+m1[1],b=+m1[3],n=+m1[4];
+    steps=[stp('이등변삼각형은 두 변의 길이가 같아요. 같은 두 변을 먼저 더해요.',a+' + '+a+' = □',2*a),
+           stp('나머지 한 변을 더해요.',(2*a)+' + '+b+' = □',n)];final=n;}
+  else if(m2){const N=+m2[1],a=+m2[2],b=+m2[4];
+    steps=[stp('세 변의 합에서 길이가 같은 두 변을 빼면 나머지 한 변이에요.',N+' − '+a+' = □',N-a),
+           stp('한 변을 더 빼요.','('+N+' − '+a+') − '+a+' = □',b)];final=b;}
+  else if(m3){const a=+m3[1],n=+m3[2];
+    steps=[stp('정삼각형은 세 변의 길이가 모두 같아요.',a+' × 3 = □',n)];final=n;}
+  else if(m4){const t3=+m4[1],a=+m4[2];
+    steps=[stp('정삼각형은 세 변의 길이가 같으니까 셋으로 나눠요.',t3+' ÷ 3 = □',a)];final=a;}
+  else return null;
+}
+else if(sk==='27p'){
+  if(txt.includes('몇 칸이 되어야 할까요?')){
+    const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+)\(칸\)/);if(!m)return null;
+    const v=+m[1],pc=+m[2],k=+m[3];
+    steps=[stp('눈금 한 칸이 '+J(pc,'이가')+'면, '+nf(v)+'명 안에 '+J(pc,'이가')+' 몇 번 들어갈까요?',v+' ÷ '+pc+' = □',k)];final=k;
+  }else{
+    const m=eTxt.match(/(\d+) × (\d+) = (\d+)\(명\)/);if(!m)return null;
+    const pc=+m[1],k=+m[2],ans=+m[3];
+    steps=[stp('한 칸이 '+nf(pc)+'명이고 '+k+'칸이니까 곱해서 구해요.',pc+' × '+k+' = □',ans)];final=ans;
+  }
+}
+else if(sk==='27s'){
+  const m=String(q.q||'').match(/<b[^>]*>([^<]*)<\/b>/);if(!m)return null;
+  const parts=m[1].split(', ').map(s=>s.trim());const bi=parts.indexOf('□');if(bi<0)return null;
+  const vals=parts.map(p=>p==='□'?null:+p.replace(/,/g,''));
+  if(vals.some(v=>v!==null&&!isFinite(v)))return null;
+  let step=null;
+  for(let i=1;i<vals.length;i++){if(vals[i]!==null&&vals[i-1]!==null){const d=vals[i]-vals[i-1];if(step===null)step=d;else if(d!==step){step=null;break;}}}
+  if(step!==null&&step!==0){
+    let base=null,baseI=-1;
+    for(let i=0;i<vals.length;i++)if(vals[i]!==null){base=vals[i];baseI=i;break;}
+    const ans=base+step*(bi-baseI);
+    steps=[{text:'수가 '+Math.abs(step)+(step>0?'씩 커져요':'씩 작아져요')+' 규칙을 찾아봐요.',eq:parts.join(', '),ans:String(ans)}];
+    final=ans;
+  }else{
+    const em=eTxt.match(/(\d+)배씩 커지는 규칙/);
+    if(em){const mm=+em[1];const prev=vals[bi-1];if(prev===null||prev===undefined)return null;const ans=prev*mm;
+      steps=[stp('수가 몇 배씩 커지는지 찾아봐요.','규칙은 □배씩 커져요',mm),
+             stp('□ 앞의 수에 배수를 곱해요.',prev+' × '+mm+' = □',ans)];final=ans;}
+    else{const dm=eTxt.match(/더하는 수가 (\d+), (\d+), (\d+), (\d+)(?:으로|로) 1씩 커지는 규칙/);if(!dm)return null;
+      const d0=+dm[1];const prev=vals[bi-1];if(prev===null||prev===undefined)return null;
+      const inc=d0+bi-1,ans=prev+inc;
+      steps=[stp('더하는 수가 1씩 커져요. □ 앞에 있는 수에서 □까지 더하는 수는?',prev+' + □ = '+(prev+inc),inc),
+             stp('앞의 수에 더하는 수를 더해요.',prev+' + '+inc+' = □',ans)];final=ans;}
+  }
+}
+else if(sk==='27t'){
+  const mm=eTxt.match(/(\S+) 수는 (\S+) 수의 (\d+)배예요\. (\d+) × (\d+) = (\d+)/);
+  const md=eTxt.match(/(\S+) 수는 (\S+) 수의 (\d+)배이니까 (\d+) ÷ (\d+) = (\d+)/);
+  if(mm){const X1=mm[1],X0=mm[2],k=+mm[3],n=+mm[4],ans=+mm[6];
+    steps=[stp(X1+' 수는 '+X0+' 수의 몇 배일까요?',X1+' 수는 '+X0+' 수의 □배예요',k),
+           stp('표에서 1개에 '+k+'개예요. '+n+'개면?',n+' × '+k+' = □',ans)];
+    pic=true;final=ans;}
+  else if(md){const X1=md[1],X0=md[2],k=+md[3],nk=+md[4],n=+md[6];
+    steps=[stp(X1+' 수는 '+X0+' 수의 몇 배일까요?',X1+' 수는 '+X0+' 수의 □배예요',k),
+           stp(X1+' 수가 '+nk+'개이면 '+X0+' 수는?',nk+' ÷ '+k+' = □',n)];
+    pic=true;final=n;}
+  else return null;
+}
+else if(sk==='27u'){
+  const m1=eTxt.match(/(\d+)개씩 늘어나요\. (\d+)번째 = (\d+) \+ (\d+) × (\d+) = (\d+)/);
+  const m2=eTxt.match(/\((\d+) − (\d+)\) ÷ (\d+) = (\d+)이니까 (\d+)번째/);
+  if(m1){const d=+m1[1],n=+m1[2],a=+m1[3],ans=+m1[6];
+    steps=[stp('한 번에 몇 개씩 늘어날까요?','한 번에 □개씩 늘어요',d),
+           stp(n+'번째는 '+(n-1)+'번 늘어난 거예요.',d+' × '+(n-1)+' = □',d*(n-1)),
+           stp('처음 수에 늘어난 수를 더해요.',a+' + '+(d*(n-1))+' = □',ans)];
+    final=ans;}
+  else if(m2){const ans=+m2[1],a=+m2[2],d=+m2[3],nm1=+m2[4],n=+m2[5];
+    steps=[stp('한 번에 몇 개씩 늘어날까요?','한 번에 □개씩 늘어요',d),
+           stp('처음 수에서 몇 번 늘어났을까요?','('+ans+' − '+a+') ÷ '+d+' = □',nm1),
+           stp('늘어난 횟수에 1을 더하면 몇 번째예요.',nm1+' + 1 = □',n)];
+    final=n;}
+  else return null;
+}
+else if(sk==='27v'){
+  if(txt.includes('1111 × 1111'))return null;
+  if(txt.includes('1 + 3 + 5 + 7 + 9 = □')){
+    steps=[stp('1부터 홀수를 차례로 더하면 합은 (더한 개수) × (더한 개수)예요. 홀수가 몇 개예요?','홀수가 □개예요',5),
+           stp('5개이니까 5 × 5를 해요.','5 × 5 = □',25)];final=25;
+  }else{
+    const m=eTxt.match(/□ = ([\d,]+)/);if(!m)return null;
+    const val=+m[1].replace(/,/g,'');
+    if(txt.includes('× 1000 = □')){const a=val/1000;
+      steps=[stp('곱하는 수의 0이 하나씩 늘면 곱도 0이 하나씩 늘어요.',a+' × 1000 = □',val)];final=val;}
+    else{const a=val*1000;
+      steps=[stp('나누는 수의 0이 하나씩 늘면 몫의 0이 하나씩 줄어요.',nf(a)+' ÷ 1000 = □',val)];final=val;}
+  }
+}
+else if(sk==='8a'){
+  const m=txt.match(/(\d+)\/(\d+) \+ (\d+)\/(\d+) = \?/);if(!m)return null;
+  const p=+m[1],d=+m[2],qq=+m[3],s=p+qq;
+  const tail=fracTail(s,d);
+  steps=[stp('분모는 그대로, 분자끼리 더해요.',p+' + '+qq+' = □',s)].concat(tail.steps);
+  model=true;final=tail.final;
+}
+else if(sk==='8b'){
+  const m=txt.match(/(\d+)\/(\d+) − (\d+)\/(\d+) = \?/);if(!m)return null;
+  const p=+m[1],d=+m[2],qq=+m[3],r=p-qq;
+  steps=[stp('분모는 그대로, 분자끼리 빼요.',p+' − '+qq+' = □',r),
+         stp('분모는 그대로예요.','분모는 □',d)];
+  model=true;final=concatNum(r,d);
+}
+else if(sk==='8c'){
+  const m=txt.match(/(\d+) (\d+)\/(\d+) \+ (\d+) (\d+)\/(\d+) = \?/);if(!m)return null;
+  const w1=+m[1],a=+m[2],d=+m[3],w2=+m[4],b=+m[5],s=a+b;
+  const W=w1+w2+Math.floor(s/d),r=s%d;
+  steps=[stp('자연수끼리 먼저 더해요.',w1+' + '+w2+' = □',w1+w2),
+         stp('분수끼리 더해요. 분자끼리 더하면?',a+' + '+b+' = □',s)];
+  if(s<d){steps.push(stp('분모는 그대로예요.','분모는 □',d));final=concatNum(W,s,d);}
+  else{
+    steps.push(stp(J(s,'을를')+' '+d+(hasJong(String(d))?'으로':'로')+' 나누면 몫이 나와요.',s+' ÷ '+d+'의 몫은 □',Math.floor(s/d)));
+    steps.push(stp('나머지를 구해요.',s+' − '+d+' × '+Math.floor(s/d)+' = □',r));
+    if(r===0){steps.push(stp('자연수끼리의 합에 몫을 더하면 답이 돼요.',(w1+w2)+' + '+Math.floor(s/d)+' = □',W));final=W;}
+    else{steps.push(stp('분모는 그대로예요.','분모는 □',d));final=concatNum(W,r,d);}
+  }
+}
+else if(sk==='8e'||sk==='8n'){
+  const m=sk==='8e'?txt.match(/([\d.]+) \+ ([\d.]+) = \?/):txt.match(/각각 ([\d.]+) m, ([\d.]+) m/);if(!m)return null;
+  const a100=dec100(m[1]),b100=dec100(m[2]),s100=a100+b100;
+  steps=[stp('소수점끼리 맞추어 같은 자리끼리 더해요.',a100+' + '+b100+' = □',s100)]
+    .concat(decDigSteps(s100,'이제 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=decFinal(s100);
+}
+else if(sk==='8f'||sk==='8o'){
+  const m=sk==='8f'?txt.match(/([\d.]+) − ([\d.]+) = \?/):txt.match(/물이 ([\d.]+) L 있었는데 ([\d.]+) L만큼/);if(!m)return null;
+  const a100=dec100(m[1]),b100=dec100(m[2]),d100=a100-b100;
+  steps=[stp('소수점끼리 맞추어 같은 자리끼리 빼요.',a100+' − '+b100+' = □',d100)]
+    .concat(decDigSteps(d100,'이제 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=decFinal(d100);
+}
+else if(sk==='8g'){
+  const m=txt.match(/(\d+) (\d+)\/(\d+) − (\d+) (\d+)\/(\d+) = \?/);if(!m)return null;
+  const a=+m[1],p=+m[2],d=+m[3],b=+m[4],qq=+m[5];
+  if(p>=qq){
+    const w=a-b,n=p-qq;
+    steps=[stp('분수 부분을 먼저 빼요.',p+' − '+qq+' = □',n),
+           stp('자연수끼리 빼요.',a+' − '+b+' = □',w),
+           stp('분모는 그대로예요.','분모는 □',d)];
+    final=n===0?w:concatNum(w,n,d);
+  }else{
+    const w=a-1-b,n=p+d-qq;
+    steps=[stp('분수 부분을 뺄 수 없어요. 자연수 1을 빌려서 분수로 바꿔요.',p+' + '+d+' = □',p+d),
+           stp('빌린 분수에서 빼요.',(p+d)+' − '+qq+' = □',n),
+           stp('자연수 1을 빌려줬어요. 자연수끼리 빼요.',(a-1)+' − '+b+' = □',w),
+           stp('분모는 그대로예요.','분모는 □',d)];
+    final=n===0?w:concatNum(w,n,d);
+  }
+}
+else if(sk==='8h'){
+  const m=txt.match(/(\d+) − (\d+)\/(\d+) = \?/);if(!m)return null;
+  const w=+m[1],p=+m[2],d=+m[3],n=d-p;
+  steps=[stp('자연수 1을 '+d+'/'+d+'로 바꾸어 계산해요.',d+' − '+p+' = □',n)];
+  if(w>1){steps.push(stp('자연수 1을 썼으니까 남은 자연수는?','자연수는 □',w-1));}
+  steps.push(stp('분모는 그대로예요.','분모는 □',d));
+  final=w===1?concatNum(n,d):concatNum(w-1,n,d);
+}
+else if(sk==='8i'){
+  const m=txt.match(/(\d+)\/(\d+) \+ (\d+)\/(\d+) = \? \(대분수로\)/);if(!m)return null;
+  const p=+m[1],d=+m[2],qq=+m[3],s=p+qq;
+  steps=[stp('분모는 그대로, 분자끼리 더해요.',p+' + '+qq+' = □',s),
+         stp(J(d+'/'+d,'은는')+' 1이에요. 1을 빼면 나머지가 나와요.',s+' − '+d+' = □',s-d),
+         stp('분모는 그대로예요.','분모는 □',d)];
+  model=true;final=concatNum(1,s-d,d);
+}
+else if(sk==='8j'){
+  const mp=txt.match(/어제는 (\d+)\/(\d+) L, 오늘은 (\d+)\/(\d+) L/);
+  const mn=txt.match(/우유 (\d+)\/(\d+) L 중에서 (\d+)\/(\d+) L/);
+  if(mp){const p=+mp[1],d=+mp[2],qq=+mp[3],s=p+qq;
+    steps=[stp("'모두'는 더해요. 분자끼리 더하면?",p+' + '+qq+' = □',s),
+           stp('분모는 그대로예요.','분모는 □',d)];
+    final=concatNum(s,d);}
+  else if(mn){const p=+mn[1],d=+mn[2],qq=+mn[3],r=p-qq;
+    steps=[stp("'남은'은 빼요. 분자끼리 빼면?",p+' − '+qq+' = □',r),
+           stp('분모는 그대로예요.','분모는 □',d)];
+    final=concatNum(r,d);}
+  else return null;
+}
+else if(sk==='8k'||sk==='8l'){
+  const m=txt.match(/([\d.]+)에서 (\d+)(은|는) 얼마를 나타낼까요\?/);if(!m)return null;
+  const d=+m[2];
+  const km=eTxt.match(/소수 (첫째|둘째|셋째) 자리/);if(!km)return null;
+  const k=['첫째','둘째','셋째'].indexOf(km[1]);
+  const unit=['0.1','0.01','0.001'][k],eq0=['0.□','0.0□','0.00□'][k];
+  steps=[stp(d+J(d,'은는')+' 소수 몇째 자리 숫자일까요?','소수 □째 자리 숫자예요',k+1),
+         stp('소수 '+km[1]+' 자리는 '+unit+' 단위예요.',eq0,d)];
+  final=d;
+}
+else if(sk==='8p'){
+  const m0=txt.match(/□ \+ ([\d.]+) = ([\d.]+)에서 □는\?/);
+  const m1=txt.match(/([\d.]+) − □ = ([\d.]+)에서 □는\?/);
+  let T100,b100,x100;
+  if(m0){b100=dec100(m0[1]);T100=dec100(m0[2]);x100=T100-b100;
+    steps=[stp('전체를 0.01 단위로 세어 봐요. ('+m0[2]+')','0.01이 □개',T100),
+           stp('아는 수를 0.01 단위로 세어 봐요. ('+m0[1]+')','0.01이 □개',b100),
+           stp('전체에서 아는 수를 빼요.',T100+' − '+b100+' = □',x100)];
+  }else if(m1){const a100=dec100(m1[1]);const r100=dec100(m1[2]);x100=a100-r100;
+    steps=[stp('처음 수를 0.01 단위로 세어 봐요. ('+m1[1]+')','0.01이 □개',a100),
+           stp('남은 수를 0.01 단위로 세어 봐요. ('+m1[2]+')','0.01이 □개',r100),
+           stp('처음 수에서 남은 수를 빼요.',a100+' − '+r100+' = □',x100)];
+  }else return null;
+  steps=steps.concat(decDigSteps(x100,'이제 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=decFinal(x100);
+}
+else if(sk==='8r'){
+  if(txt.includes('마주 보는 각'))return null;
+  if(txt.includes('이웃한 각')){
+    const m=eTxt.match(/180° − (\d+)° = (\d+)°/);if(!m)return null;
+    const a=+m[1],ans=+m[2];
+    steps=[stp('평행사변형에서 이웃한 두 각의 크기의 합은 180°예요.','180 − '+a+' = □',ans)];final=ans;
+  }else if(txt.includes('마름모의 네 변')){
+    const m=eTxt.match(/(\d+) × 4 = (\d+)/);if(!m)return null;
+    const a=+m[1],ans=+m[2];
+    steps=[stp('마름모는 네 변의 길이가 같아요.',a+' × 4 = □',ans)];final=ans;
+  }else{
+    const m=eTxt.match(/\((\d+) \+ (\d+)\) × 2 = (\d+)/);if(!m)return null;
+    const a=+m[1],b=+m[2],ans=+m[3];
+    steps=[stp('마주 보는 변의 길이는 같아요. 이웃한 두 변을 먼저 더해요.',a+' + '+b+' = □',a+b),
+           stp('두 변의 합을 두 배 해요.','('+a+' + '+b+') × 2 = □',ans)];final=ans;
+  }
+}
+else if(sk==='8t'){
+  const m=txt.match(/(삼|사|오|육|칠|팔|구)각형에서 한 꼭짓점에서 그을 수 있는 대각선/);if(!m)return null;
+  const n=KN_MAP[m[1]];
+  steps=[stp(m[1]+'각형은 변이 몇 개일까요?',J(m[1]+'각형','은는')+' 변이 □개',n),
+         stp('자기 자신과 이웃한 두 꼭짓점을 빼요.',n+' − 3 = □',n-3)];
+  final=n-3;
+}
+else if(sk==='8u'){
+  const m=txt.match(/한 변이 (\d+) cm인 정(삼|사|오|육|칠|팔)각형의 둘레/);if(!m)return null;
+  const a=+m[1],n=KN_MAP[m[2]];
+  steps=[stp('정'+m[2]+'각형은 변이 몇 개일까요?',J('정'+m[2]+'각형','은는')+' 변이 □개',n),
+         stp('정다각형은 모든 변의 길이가 같아요.',a+' × '+n+' = □',n*a)];
+  final=n*a;
+}
+else if(sk==='8aa'){
+  if(txt.includes('시계 방향으로 90°씩')){
+    const m=eTxt.match(/90° × (\d+) = (\d+)°/);if(!m)return null;
+    const k=+m[1],ans=+m[2];
+    steps=[stp('90°씩 '+k+'번 돌렸어요.','90 × '+k+' = □',ans)];final=ans;
+  }else{
+    const m=eTxt.match(/360° − (\d+)° = (\d+)°/);if(!m)return null;
+    const d=+m[1],ans=+m[2];
+    steps=[stp('한 바퀴는 360°예요.','360 − '+d+' = □',ans)];final=ans;
+  }
+}
+else if(sk==='14r'){
+  if(!txt.includes('각 ㄴ은'))return null;
+  const m=eTxt.match(/180 − (\d+) = (\d+)/);if(!m)return null;
+  const a=+m[1],ans=+m[2];
+  steps=[stp('평행사변형에서 이웃한 두 각의 크기의 합은 180°예요.','180 − '+a+' = □',ans)];
+  pic=true;final=ans;
+}
+else if(sk==='28b'){
+  const mp=txt.match(/(\d+)\/(\d+) \+ □ = 1/);
+  const mn=txt.match(/1 − (\d+)\/(\d+) = □/);
+  let n,d;
+  if(mp){n=+mp[1];d=+mp[2];}else if(mn){n=+mn[1];d=+mn[2];}else return null;
+  steps=[stp('1은 '+d+'/'+d+'로 생각해요.',d+' − '+n+' = □',d-n),
+         stp('분모는 그대로예요.','분모는 □',d)];
+  final=concatNum(d-n,d);
+}
+else if(sk==='28e'){
+  const m=txt.match(/(\d+)\/(\d+) \+ (\d+)\/(\d+) (\+|−) (\d+)\/(\d+) = \?/);if(!m)return null;
+  const a=+m[1],d=+m[2],b=+m[3],c3=+m[6],op=m[5];
+  const s1=a+b,s=op==='+'?s1+c3:s1-c3;
+  const tail=fracTail(s,d);
+  steps=[stp('분모는 그대로 두고 분자끼리 차례로 계산해요.',a+' + '+b+' = □',s1),
+         stp(op==='+'?'세 번째 분자를 더해요.':'세 번째 분자를 빼요.',s1+' '+op+' '+c3+' = □',s)]
+    .concat(tail.steps);
+  final=tail.final;
+}
+else if(sk==='28g'){
+  if(txt.includes('이웃한 변은')){
+    const m=eTxt.match(/이웃한 두 변의 합은 (\d+) ÷ 2 = (\d+)\(cm\)이니까 (\d+) − (\d+) = (\d+)\(cm\)/);if(!m)return null;
+    const N=+m[1],half=+m[2],a=+m[4],b=+m[5];
+    steps=[stp('평행사변형은 마주 보는 변의 길이가 같아요. 이웃한 두 변의 합은 둘레의 절반이에요.',N+' ÷ 2 = □',half),
+           stp('합에서 아는 변을 빼요.',half+' − '+a+' = □',b)];final=b;
+  }else if(txt.includes('마름모예요. 한 변의 길이')){
+    const m=eTxt.match(/(\d+) ÷ 4 = (\d+)/);if(!m)return null;
+    const t4=+m[1],a=+m[2];
+    steps=[stp('마름모는 네 변의 길이가 모두 같아요.',t4+' ÷ 4 = □',a)];final=a;
+  }else{
+    const m=eTxt.match(/(\d+) × 4 = (\d+)/);if(!m)return null;
+    const a=+m[1],ans=+m[2];
+    steps=[stp('마름모는 네 변의 길이가 같아요.',a+' × 4 = □',ans)];final=ans;
+  }
+}
+else if(sk==='28j'){
+  const m0=txt.match(/([\d.]+)(은|는) 0\.01이 몇 개/);
+  const m1=txt.match(/0\.01이 (\d+)개이면/);
+  const m2=txt.match(/0\.1이 (\d+)개, 0\.01이 (\d+)개인 수/);
+  if(m0){const n=Math.round(parseFloat(m0[1])*100);
+    steps=[stp('0.01이 100개이면 1이에요. ('+m0[1]+')','0.01이 □개',n)];final=n;}
+  else if(m1){const n=+m1[1];
+    steps=decDigSteps(n,'0.01이 '+n+'개면 얼마일까요? 답의 자리 숫자를 하나씩 써 봐요.');
+    final=decFinal(n);}
+  else if(m2){const v=(+m2[1])*10+(+m2[2]);
+    steps=decDigSteps(v,'0.1이 '+m2[1]+'개, 0.01이 '+m2[2]+'개예요. 답의 자리 숫자를 하나씩 써 봐요.');
+    final=decFinal(v);}
+  else return null;
+}
+else if(sk==='28l'){
+  const m01=txt.match(/(\d+) (m|kg) (\d+) (cm|g) = □ (m|kg)에서 □는\?/);
+  const m2=txt.match(/([\d.]+) m = □ m □ cm에서 □ 안에 알맞은 것은\?/);
+  const m3=txt.match(/([\d.]+) kg = □ kg □ g에서 □ 안에 알맞은 것은\?/);
+  if(m01){
+    const k=+m01[1],U0=m01[2],s=+m01[3];
+    if(U0==='m'){
+      const v100=k*100+s;
+      steps=decDigSteps(v100,'1 cm = 0.01 m예요. 답의 자리 숫자를 하나씩 써 봐요.');
+      final=decFinal(v100);
+    }else{
+      const v1000=k*1000+s;
+      steps=decDigSteps1000(v1000,'1 g = 0.001 kg예요. 답의 자리 숫자를 하나씩 써 봐요.');
+      final=decFinal1000(v1000);
+    }
+  }else if(m2){
+    const v100=Math.round(parseFloat(m2[1])*100),k=Math.floor(v100/100),s=v100%100;
+    steps=[stp('소수점 앞은 m, 소수 첫째 자리와 둘째 자리는 cm예요. 몇 m예요?','□ m',k),
+           stp('소수점 뒤는 cm예요. 몇 cm예요?','□ cm',s)];
+    final=concatNum(k,s);
+  }else if(m3){
+    const x1000=Math.round(parseFloat(m3[1])*1000),k=Math.floor(x1000/1000),g=x1000%1000;
+    steps=[stp('소수점 앞은 kg예요. 몇 kg예요?','□ kg',k),
+           stp('소수점 뒤의 수는 g예요. 몇 g예요?','□ g',g)];
+    final=concatNum(k,g);
+  }else return null;
+}
+else if(sk==='28m'){
+  const m=eTxt.match(/가장 큰 수는 ([\d.]+), 가장 작은 수는 ([\d.]+)\. ([\d.]+) (\+|−) ([\d.]+) = ([\d.]+)/);if(!m)return null;
+  const mx100=dec100(m[1]),mn100=dec100(m[2]),op=m[4];
+  const s100=op==='+'?mx100+mn100:mx100-mn100;
+  steps=[stp('가장 큰 수를 0.01 단위로 세어 봐요. ('+m[1]+')','0.01이 □개',mx100),
+         stp('가장 작은 수를 0.01 단위로 세어 봐요. ('+m[2]+')','0.01이 □개',mn100),
+         stp(op==='+'?'가장 큰 수와 가장 작은 수를 더해요.':'가장 큰 수에서 가장 작은 수를 빼요.',mx100+' '+op+' '+mn100+' = □',s100)]
+    .concat(decDigSteps(s100,'이제 답의 자리 숫자를 하나씩 써 봐요.'));
+  final=decFinal(s100);
+}
+else if(sk==='28n'){
+  const m=txt.match(/둘레가 (\d+) cm인 (정삼각형|정사각형|정오각형|정육각형|정팔각형)이에요/);if(!m)return null;
+  const t=+m[1],n=POLY_MAP[m[2]];
+  steps=[stp(m[2]+'은 변이 몇 개일까요?',J(m[2],'은는')+' 변이 □개',n),
+         stp('둘레를 변의 개수로 나눠요.',t+' ÷ '+n+' = □',t/n)];
+  final=t/n;
+}
+else if(sk==='28u'){
+  const m=txt.match(/수 카드 (\d+)(을|를) 시계 방향으로 180°만큼 돌렸어요/);if(!m)return null;
+  const d=m[1];
+  const rev=d.split('').reverse().join('');
+  const mp={'0':'0','1':'1','6':'9','8':'8','9':'6'};
+  const swapped=rev.split('').map(c=>mp[c]).join('');
+  steps=[stp('수 카드 '+d+J(+d,'을를')+' 거꾸로 써 봐요.','거꾸로 하면 □',+rev),
+         stp('6은 9로, 9는 6으로 바꿔요. 0, 1, 8은 그대로예요.','바꾸면 □',+swapped)];
+  final=+swapped;
+}
+else if(sk==='9a'){
+  const m1=eTxt.match(/(\d+) ÷ (\d+) = (\d+)/);
+  if(m1){const x=+m1[1],a=+m1[2],r=+m1[3];
+    steps=[stp('사탕 수를 '+a+'로 나누면 한 명이 받는 수예요.',x+' ÷ '+a+' = □',r)];final=r;}
+  else{const m2=eTxt.match(/(\d+) \+ (\d+) = (\d+)\(살\)/);
+    if(m2){const x=+m2[1],b=+m2[2],r=+m2[3];
+      steps=[stp('언니는 동생보다 항상 '+b+'살 많아요.',x+' + '+b+' = □',r)];final=r;}
+    else{const m3=eTxt.match(/(\d+) − (\d+) = (\d+)\(살\)/);
+      if(m3){const x=+m3[1],b=+m3[2],r=+m3[3];
+        steps=[stp('동생은 오빠보다 항상 '+b+'살 적어요.',x+' − '+b+' = □',r)];final=r;}
+      else{const m4=eTxt.match(/(\d+) × (\d+) = (\d+)/);
+        if(!m4)return null;const x=+m4[1],a=+m4[2],r=+m4[3];
+        steps=[stp('1개 늘면 '+a+'개씩 늘어요.',x+' × '+a+' = □',r)];final=r;}}}
+}
+else if(sk==='9b'){
+  const mm=eTxt.match(/○ = □ × (\d+)/);
+  if(mm){const a=+mm[1];
+    steps=[stp('□가 1일 때 ○는 얼마일까요?','○는 □',a),
+           stp('□가 1씩 커질 때 ○가 몇씩 커질까요?','○가 □씩 커져요',a)];final=a;}
+  else{const ma=eTxt.match(/○ = □ \+ (\d+)/);if(!ma)return null;const b=+ma[1];
+    steps=[stp('□가 1일 때 ○는 얼마일까요?','○는 □',1+b),
+           stp('□가 1씩 커질 때 ○가 몇씩 커질까요?','○는 □만큼 더 커요',b)];final=b;}
+}
+else if(sk==='9c'){
+  const m=txt.match(/정사각형 (\d+)개를 이어 붙인/);if(!m)return null;
+  const n=+m[1];
+  steps=[stp('정사각형이 1개 늘 때마다 둘레가 2 cm씩 늘어요.',n+' × 2 = □',n*2),
+         stp('2를 더하면 둘레가 돼요.',(n*2)+' + 2 = □',n*2+2)];
+  final=n*2+2;
+}
+else if(sk==='9d'){
+  const ms=txt.match(/한 변이 (\d+) cm인 정사각형의 둘레/);
+  if(ms){const a=+ms[1];steps=[stp('정사각형의 네 변은 모두 같아요.',a+' × 4 = □',a*4)];final=a*4;pic=true;}
+  else{const m=txt.match(/가로가 (\d+) cm, 세로가 (\d+) cm인 직사각형의 둘레/);if(!m)return null;
+    const a=+m[1],b=+m[2];
+    steps=[stp('가로와 세로를 먼저 더해요.',a+' + '+b+' = □',a+b),
+           stp('둘레는 (가로 + 세로) × 2예요.',(a+b)+' × 2 = □',2*(a+b))];final=2*(a+b);pic=true;}
+}
+else if(sk==='9e'){
+  const ms=txt.match(/한 변이 (\d+) cm인 정사각형의 넓이/);
+  if(ms){const a=+ms[1];steps=[stp('정사각형의 넓이는 한 변 × 한 변이에요.',a+' × '+a+' = □',a*a)];final=a*a;pic=true;}
+  else{const m=txt.match(/가로가 (\d+) cm, 세로가 (\d+) cm인 직사각형의 넓이/);if(!m)return null;
+    const a=+m[1],b=+m[2];
+    steps=[stp('직사각형의 넓이는 가로 × 세로예요.',a+' × '+b+' = □',a*b)];final=a*b;pic=true;}
+}
+else if(sk==='9f'){
+  const m=txt.match(/밑변이 (\d+) cm, 높이가 (\d+) cm인 평행사변형의 넓이/);if(!m)return null;
+  const b=+m[1],h=+m[2];
+  steps=[stp('평행사변형의 넓이는 밑변 × 높이예요.',b+' × '+h+' = □',b*h)];final=b*h;pic=true;
+}
+else if(sk==='9g'){
+  const m=txt.match(/밑변이 (\d+) cm, 높이가 (\d+) cm인 삼각형의 넓이/);if(!m)return null;
+  const b=+m[1],h=+m[2];
+  steps=[stp('먼저 밑변과 높이를 곱해요.',b+' × '+h+' = □',b*h),
+         stp('삼각형은 그 절반이에요.',(b*h)+' ÷ 2 = □',b*h/2)];final=b*h/2;pic=true;
+}
+else if(sk==='9h'){
+  const m=txt.match(/두 대각선의 길이가 (\d+) cm, (\d+) cm인 마름모의 넓이/);if(!m)return null;
+  const d1=+m[1],d2=+m[2];
+  steps=[stp('먼저 두 대각선을 곱해요.',d1+' × '+d2+' = □',d1*d2),
+         stp('마름모는 그 절반이에요.',(d1*d2)+' ÷ 2 = □',d1*d2/2)];final=d1*d2/2;pic=true;
+}
+else if(sk==='9i'){
+  const m=txt.match(/윗변이 (\d+) cm, 아랫변이 (\d+) cm, 높이가 (\d+) cm인 사다리꼴의 넓이/);if(!m)return null;
+  const t=+m[1],b=+m[2],h=+m[3];
+  steps=[stp('윗변과 아랫변을 먼저 더해요.',t+' + '+b+' = □',t+b),
+         stp('높이를 곱해요.',(t+b)+' × '+h+' = □',(t+b)*h),
+         stp('사다리꼴은 그 절반이에요.',((t+b)*h)+' ÷ 2 = □',(t+b)*h/2)];final=(t+b)*h/2;pic=true;
+}
+else if(sk==='9j'){
+  if(txt.includes('km²')){
+    const m=txt.match(/(\d+) km² = □ m²/);if(!m)return null;const k=+m[1],n=k*1000000;
+    steps=digSteps(n,'1 km² = 1000000 m²예요. 답의 자리 숫자를 하나씩 써 봐요.');final=n;
+  }else if(txt.includes('cm² = □ m²')){
+    const m=txt.match(/([\d,]+) cm² = □ m²/);if(!m)return null;const n=+m[1].replace(/,/g,''),k=n/10000;
+    steps=[stp('10000 cm² = 1 m²예요.',nf(n)+' ÷ 10000 = □',k)];final=k;
+  }else{
+    const m=txt.match(/(\d+) m² = □/);if(!m)return null;const k=+m[1],n=k*10000;
+    steps=digSteps(n,'1 m² = 10000 cm²예요. 답의 자리 숫자를 하나씩 써 봐요.');final=n;
+  }
+}
+else if(sk==='9k'){
+  const m=txt.match(/넓이가 (\d+) .*?가로가 (\d+) cm인 직사각형의 세로/);if(!m)return null;
+  const A=+m[1],a=+m[2];
+  steps=[stp('넓이 = 가로 × 세로이니까 세로 = 넓이 ÷ 가로예요.',A+' ÷ '+a+' = □',A/a)];final=A/a;
+}
+else if(sk==='9l'){
+  const m=txt.match(/둘레가 (\d+) cm이고 가로가 (\d+) cm인 직사각형의 세로/);if(!m)return null;
+  const P=+m[1],a=+m[2];
+  steps=[stp('가로 + 세로 = 둘레 ÷ 2예요.',P+' ÷ 2 = □',P/2),
+         stp('세로는 (가로 + 세로)에서 가로를 뺀 거예요.',(P/2)+' − '+a+' = □',P/2-a)];final=P/2-a;
+}
+else if(sk==='9m'){
+  const m=txt.match(/넓이가 (\d+) .*?밑변이 (\d+) cm인 (평행사변형|삼각형)의 높이/);if(!m)return null;
+  const A=+m[1],b=+m[2],kind=m[3];
+  if(kind==='평행사변형'){
+    steps=[stp('높이 = 넓이 ÷ 밑변이에요.',A+' ÷ '+b+' = □',A/b)];final=A/b;pic=true;
+  }else{
+    steps=[stp('삼각형의 넓이에 2를 곱해요.',A+' × 2 = □',A*2),
+           stp('밑변으로 나눠요.',(A*2)+' ÷ '+b+' = □',A*2/b)];final=A*2/b;pic=true;
+  }
+}
+else if(sk==='10a'){
+  const ms=txt.match(/변 (\S+)의 길이가 (\d+) cm일 때, 변 (\S+)의 길이는 몇 cm/);
+  if(ms){const a=+ms[2],p1=ms[3];
+    steps=[stp('합동인 도형에서 대응변의 길이는 같아요.','변 '+p1+'의 길이는 □ cm',a)];final=a;}
+  else{const ma=txt.match(/각 (\S+)의 크기가 (\d+)°일 때, 각 (\S+)의 크기는 몇 도/);if(!ma)return null;
+    const d=+ma[2],p1=ma[3];
+    steps=[stp('합동인 도형에서 대응각의 크기는 같아요.','각 '+p1+'의 크기는 □°',d)];final=d;}
+}
+else if(sk==='10b'){
+  if(txt.includes('두 대응점 사이의 거리')){
+    const m=txt.match(/각각 (\d+) cm 떨어져/);if(!m)return null;const a=+m[1];
+    steps=[stp('대응점을 이은 선분은 대칭축과 수직으로 만나고, 양쪽 거리가 같아요.',a+' + '+a+' = □',2*a)];final=2*a;
+  }else{
+    const m=txt.match(/점 ㄱ까지의 거리가 (\d+) cm/);if(!m)return null;const a=+m[1];
+    steps=[stp('선대칭도형에서 대칭축으로부터 대응점까지의 거리는 서로 같아요.','점 ㄱ의 대응점은 대칭축으로부터 □ cm 떨어져 있어요',a)];final=a;
+  }
+}
+else if(sk==='10c'){
+  if(txt.includes('몇 도 돌리면')){
+    steps=[stp('점대칭도형은 대칭의 중심을 중심으로 180° 돌리면 처음 도형과 완전히 겹쳐요.','□° 돌리면 처음 도형과 완전히 겹쳐요',180)];final=180;
+  }else if(txt.includes('두 대응점 사이의 거리')){
+    const m=txt.match(/각각 (\d+) cm 떨어져/);if(!m)return null;const a=+m[1];
+    steps=[stp('대응점을 이은 선분은 대칭의 중심을 지나고 양쪽 거리가 같아요.',a+' + '+a+' = □',2*a)];final=2*a;
+  }else{
+    const m=txt.match(/점 ㄱ까지의 거리가 (\d+) cm/);if(!m)return null;const a=+m[1];
+    steps=[stp('대칭의 중심으로부터 대응점까지의 거리는 서로 같아요.','점 ㄱ의 대응점은 대칭의 중심으로부터 □ cm 떨어져 있어요',a)];final=a;
+  }
+}
+else if(sk==='10e'){
+  if(txt.includes('원의 대칭축'))return null;
+  const mt=txt.match(/정(삼|사|오|육|칠|팔)각형의 대칭축은 모두 몇 개/);
+  if(mt){const n=KN_MAP[mt[1]];
+    steps=[stp('정다각형은 변의 수와 대칭축의 수가 같아요.','정'+mt[1]+'각형의 변은 □개',n),
+           stp('대칭축은 변의 수와 같아요.','정'+mt[1]+'각형의 대칭축은 □개',n)];final=n;}
+  else{const mn=txt.match(/(직사각형|마름모|이등변삼각형|정사각형)의 대칭축은 모두 몇 개/);if(!mn)return null;
+    const nm=mn[1];
+    const tx2={직사각형:'직사각형은 가로·세로 방향으로 접으면 겹쳐요.',마름모:'마름모는 두 대각선으로 접으면 겹쳐요.',이등변삼각형:'이등변삼각형은 꼭짓점에서 밑변의 가운데로 그은 선으로 접으면 겹쳐요.',정사각형:'정사각형은 가로·세로·대각선 방향으로 접으면 겹쳐요.'}[nm];
+    steps=[stp(tx2,nm+'의 대칭축은 □개',ansN)];final=ansN;}
+}
+else if(sk==='10f'){
+  if(!txt.includes('몇 개일까요?'))return null;
+  const eq=txt.replace(/몇 개일까요\?/,'□개');
+  steps=[stp('직육면체의 면·모서리·꼭짓점 수를 떠올려 봐요.',eq,ansN)];final=ansN;
+}
+else if(sk==='10g'){
+  const mc=txt.match(/한 모서리의 길이가 (\d+) cm인 정육면체의 모든 모서리의 길이의 합/);
+  if(mc){const a=+mc[1];
+    steps=[stp('정육면체는 모서리가 12개이고 길이가 모두 같아요.',a+' × 12 = □',a*12)];final=a*12;}
+  else{const m=txt.match(/가로가 (\d+) cm, 세로가 (\d+) cm, 높이가 (\d+) cm인 직육면체의 모든 모서리의 길이의 합/);if(!m)return null;
+    const a=+m[1],b=+m[2],h=+m[3];
+    steps=[stp('가로, 세로, 높이를 먼저 더해요.',a+' + '+b+' + '+h+' = □',a+b+h),
+           stp('가로, 세로, 높이에 해당하는 모서리가 각각 4개씩이에요.',(a+b+h)+' × 4 = □',4*(a+b+h))];final=4*(a+b+h);}
+}
+else if(sk==='10h'){
+  if(txt.includes('평행한 면은?'))return null;
+  if(txt.includes('평행한 면은 몇 개')){
+    steps=[stp('직육면체에서 한 면과 평행한 면은 마주 보는 면 1개예요.','직육면체에서 한 면과 평행한 면은 □개',1)];final=1;
+  }else if(txt.includes('수직인 면은 몇 개')){
+    steps=[stp('직육면체에서 한 면과 수직인 면은 옆에 있는 면 4개예요.','직육면체에서 한 면과 수직인 면은 □개',4)];final=4;
+  }else return null;
+}
+else if(sk==='10i'){
+  const m=eTxt.match(/\(([\d +]+)\) ÷ (\d+) = (\d+) ÷ \d+ = (\d+)/);
+  if(!m)return null;
+  const parts=m[1],n=+m[2],S=+m[3],av=+m[4];
+  steps=[stp('평균을 구하려면 먼저 모두 더해요.',parts+' = □',S),
+         stp('합을 개수로 나눠요.',S+' ÷ '+n+' = □',av)];final=av;
+}
+else if(sk==='10j'){
+  const m1=eTxt.match(/합 = 평균 × 회수 = (\d+) × (\d+) = (\d+)\(점\)/);
+  if(m1){const mm=+m1[1],n=+m1[2],s=+m1[3];
+    steps=[stp('합은 평균에 회수를 곱해서 구해요.',mm+' × '+n+' = □',s)];final=s;}
+  else{const m2=eTxt.match(/전체 합 = (\d+) × (\d+) = (\d+)\. 마지막 점수 = \d+ − \(([\d +]+)\) = (\d+)\(점\)/);
+    if(!m2)return null;const mm=+m2[1],n=+m2[2],S=+m2[3],parts=m2[4],last=+m2[5];
+    steps=[stp('먼저 전체 합을 구해요.',mm+' × '+n+' = □',S),
+           stp('전체 합에서 지금까지의 점수를 빼요.',S+' − ('+parts+') = □',last)];final=last;}
+}
+else if(sk==='10l'){
+  const ev=[
+    [/11 이상/,0,null],[/눈의 수가 7/,0,null],[/흰 공/,0,null],
+    [/1 이상 6 이하/,6,6],[/3 이하/,3,6],[/짝수/,3,6],[/홀수/,3,6],
+    [/앞면/,1,2],[/뒷면/,1,2],[/빨간 공만/,1,1],
+    [/불가능한 일/,0,null],[/확실한 일/,1,1]];
+  let hit=null;
+  for(const [re,f,t] of ev){if(re.test(txt)){hit=[f,t];break;}}
+  if(!hit)return null;
+  const [f,t]=hit;
+  if(t===null){
+    if(f===0){steps=[stp('해당하는 경우가 하나도 없어요.','해당하는 경우의 수는 □',0)];final=0;}
+    else{steps=[stp('모든 경우가 해당해요.','가능성은 □',1)];final=1;}
+  }else if(f===t){
+    steps=[stp('모든 경우가 해당해요.','가능성은 □',1)];final=1;
+  }else{
+    const g=gcd(f,t),f2=f/g,t2=t/g;
+    steps=[stp('해당하는 경우를 세어 봐요.','해당하는 경우의 수는 □',f),
+           stp('전체 경우를 세어 봐요.','전체 경우의 수는 □',t)];
+    if(g>1)steps.push(stp('분자와 분모를 '+g+'로 나눠 약분해요.','약분하면 분자는 □',f2),
+                      stp('약분하면 분모도 '+g+'로 나눈 수가 돼요.','분모는 □',t2));
+    final=concatNum(f2,t2);
+  }
+}
+else if(sk==='15a'){
+  const m=txt.match(/(\d+)번째 모양을 만들려면 성냥개비가 모두 몇 개 필요할까요\?/);if(!m)return null;
+  const n=+m[1];
+  steps=[stp('1번째는 4개이고, 한 번째가 늘 때마다 3개씩 늘어요.','3 × '+(n-1)+' = □',3*(n-1)),
+         stp('처음 4개에 늘어난 개수를 더해요.','4 + '+(3*(n-1))+' = □',3*n+1)];final=3*n+1;pic=true;
+}
+else if(sk==='15b'){
+  const m=txt.match(/(\d+)번째 모양을 만들려면 성냥개비가 모두 몇 개 필요할까요\?/);if(!m)return null;
+  const n=+m[1];
+  steps=[stp('1번째는 3개이고, 한 번째가 늘 때마다 2개씩 늘어요.','2 × '+(n-1)+' = □',2*(n-1)),
+         stp('처음 3개에 늘어난 개수를 더해요.','3 + '+(2*(n-1))+' = □',2*n+1)];final=2*n+1;pic=true;
+}
+else if(sk==='15c'){
+  const m=eTxt.match(/(\d+) ([×+−]) (\d+) = (\d+)/);if(!m)return null;
+  const x3=+m[1],op=m[2],k=+m[3],ans=+m[4];
+  const opWord=op==='×'?'를 곱하면':op==='+'?'를 더하면':'를 빼면';
+  steps=[stp('입력과 출력의 관계를 찾아봐요. 입력에 무엇을 하면 출력이 될까요?','입력에 □'+opWord+' 출력이 돼요',k),
+         stp('입력 '+x3+'에 규칙을 적용해요.',x3+' '+op+' '+k+' = □',ans)];final=ans;pic=true;
+}
+else if(sk==='15d'){
+  const m=eTxt.match(/(\d+) × (\d+) − (\d+) × (\d+) = (\d+)/);if(!m)return null;
+  const W=+m[1],H=+m[2],cw=+m[3],ch=+m[4],a=+m[5];
+  steps=[stp('큰 직사각형의 넓이를 먼저 구해요.',W+' × '+H+' = □',W*H),
+         stp('빈 부분의 넓이를 구해요.',cw+' × '+ch+' = □',cw*ch),
+         stp('큰 직사각형에서 빈 부분을 빼요.',(W*H)+' − '+(cw*ch)+' = □',a)];final=a;pic=true;
+}
+else if(sk==='15e'){
+  const m=eTxt.match(/\((\d+) \+ (\d+)\) × 2 = (\d+)/);if(!m)return null;
+  const W=+m[1],H=+m[2],a=+m[3];
+  steps=[stp('안으로 들어간 부분을 밖으로 밀어 내면 큰 직사각형과 둘레가 같아요.',W+' + '+H+' = □',W+H),
+         stp('둘레는 (가로 + 세로) × 2예요.',(W+H)+' × 2 = □',a)];final=a;pic=true;
+}
+else if(sk==='15g'){
+  const m=eTxt.match(/변 (\S+)의 대응변은 변 (\S+)이니까 (\d+) cm/);if(!m)return null;
+  const p0=m[1],v=+m[3];
+  steps=[stp('합동인 도형에서 대응변의 길이는 같아요.','변 '+p0+'의 길이는 □ cm',v)];final=v;pic=true;
+}
+else if(sk==='15h'){
+  const m=eTxt.match(/각 (\S+)의 대응각은 각 (\S+)이니까 (\d+)°/);if(!m)return null;
+  const p0=m[1],v=+m[3];
+  steps=[stp('합동인 도형에서 대응각의 크기는 같아요.','각 '+p0+'의 크기는 □°',v)];final=v;pic=true;
+}
+else if(sk==='15i'){
+  steps=[stp('한 직선으로 접었을 때 완전히 겹치는 직선을 찾아봐요.','이 도형의 대칭축은 □개',ansN)];final=ansN;pic=true;
+}
+else if(sk==='15l'){
+  if(txt.includes('점 ㄴ에서 대칭축까지의 거리')){
+    const m=eTxt.match(/점 ㄱ이 (\d+) cm이니까/);if(!m)return null;const d=+m[1];
+    steps=[stp('대응점에서 대칭축까지의 거리는 같아요.','점 ㄴ에서 대칭축까지의 거리는 □ cm',d)];final=d;pic=true;
+  }else{
+    const m=eTxt.match(/각각 (\d+) cm로 같으니까 선분 ㄱㄴ은 (\d+) \+ (\d+) = (\d+)\(cm\)/);if(!m)return null;
+    const d=+m[1];
+    steps=[stp('대응점에서 대칭축까지의 거리가 각각 '+d+' cm로 같아요.',d+' + '+d+' = □',2*d)];final=2*d;pic=true;
+  }
+}
+else if(sk==='15m'){
+  if(txt.includes('선분 ㄴㅇ의 길이')){
+    const m=eTxt.match(/선분 ㄱㅇ이 (\d+) cm이니까/);if(!m)return null;const d=+m[1];
+    steps=[stp('대응점에서 대칭의 중심까지의 거리는 같아요.','선분 ㄴㅇ의 길이는 □ cm',d)];final=d;pic=true;
+  }else{
+    const m=eTxt.match(/(\d+) \+ (\d+) = (\d+)\(cm\)/);if(!m)return null;
+    const d=+m[1];
+    steps=[stp('대칭의 중심 ㅇ이 선분 ㄱㄴ을 똑같이 둘로 나누어요.',d+' + '+d+' = □',2*d)];final=2*d;pic=true;
+  }
+}
+else if(sk==='15n'){
+  const m=eTxt.match(/\((\d+) \+ (\d+) \+ (\d+)\) × 4 = (\d+)/);if(!m)return null;
+  const a=+m[1],b=+m[2],c=+m[3],s=+m[4];
+  steps=[stp('길이가 다른 모서리를 먼저 더해요.',a+' + '+b+' + '+c+' = □',a+b+c),
+         stp('각각 4개씩 있어요.',(a+b+c)+' × 4 = □',s)];final=s;pic=true;
+}
+else if(sk==='15p'){
+  const m=eTxt.match(/\(([\d +]+)\) ÷ (\d+) = (\d+) ÷ \d+ = (\d+)/);
+  if(!m)return null;
+  const parts=m[1],n=+m[2],S=+m[3],av=+m[4];
+  steps=[stp('막대의 수를 모두 더해요.',parts+' = □',S),
+         stp('합을 횟수로 나눠요.',S+' ÷ '+n+' = □',av)];final=av;pic=true;
+}
+else if(sk==='15q'){
+  const m=eTxt.match(/전체 (\d+)칸 중 파란색이 (\d+)칸/);if(!m)return null;
+  const n=+m[1],k=+m[2],g=gcd(k,n),k2=k/g,n2=n/g;
+  steps=[stp('파란색 칸 수를 세어 봐요.','파란색 칸은 □칸',k),
+         stp('전체 칸 수를 세어 봐요.','전체 칸은 □칸',n)];
+  if(g>1)steps.push(stp('분자와 분모를 '+g+'로 나눠 약분해요.','약분하면 분자는 □',k2),
+                    stp('약분하면 분모도 '+g+'로 나눈 수가 돼요.','분모는 □',n2));
+  final=concatNum(k2,n2);pic=true;
+}
+else if(sk==='23a'){
+  const m=txt.match(/(\d+) \+ (\d+) × (\d+) − (\d+) ÷ (\d+)에서 가장 먼저/);if(!m)return null;
+  const b=+m[2],c=+m[3];
+  steps=[stp('곱셈·나눗셈을 먼저 계산해요. 가장 먼저 계산할 부분은 어디일까요?','먼저 계산할 부분의 첫 번째 수는 □',b),
+         stp('두 번째 수도 써 봐요.','두 번째 수는 □',c)];final=concatNum(b,c);
+}
+else if(sk==='23b'){
+  const m=txt.match(/한 자루 (\d+)원인 연필과 한 개 (\d+)원인 지우개를 한 세트로 묶어 (\d+)세트/);if(!m)return null;
+  const a=+m[1],b=+m[2],c=+m[3];
+  steps=[stp('한 세트의 값은 연필 값에 지우개 값을 더한 거예요.','한 세트의 첫 번째 수는 □',a),
+         stp('두 번째 수도 써 봐요.','두 번째 수는 □',b),
+         stp('세트는 몇 개일까요?','세트는 □개',c)];final=concatNum(a,b,c);
+}
+else if(sk==='23d'){
+  const m=eTxt.match(/(\d+)[와과] (\d+)의 최대공약수가 (\d+)/);if(!m)return null;
+  const g=+m[3];
+  steps=[stp('두 수를 남김없이 똑같이 나누려면 두 수의 최대공약수를 구해요.','가장 많은 친구 수는 □명',g)];final=g;
+}
+else if(sk==='23e'){
+  steps=[stp('두 버스가 동시에 출발하는 때는 두 수의 최소공배수예요.','가장 작은 공배수는 □',ansN)];final=ansN;
+}
+else if(sk==='23f'){
+  const m=txt.match(/(\d+)의 약수가 아닌 것은\?/);if(!m)return null;
+  const n=+m[1];
+  steps=[stp('약수는 나누어떨어지게 하는 수예요. 나누어떨어지지 않는 수를 찾아봐요.',n+'의 약수가 아닌 수는 □',ansN)];final=ansN;
+}
+else if(sk==='23g'){
+  const mm=eTxt.match(/△ = ○ × (\d+)(?: \+ (\d+))?/);
+  if(mm){const k=+mm[1],c=mm[2]?+mm[2]:0;
+    const y1=eTxt.match(/○가 1일 때 △는 (\d+)/);if(!y1)return null;const v1=+y1[1];
+    steps=[stp('표를 보고 ○가 1일 때 △를 찾아봐요.','○가 1일 때 △는 □',v1)];
+    if(c){steps.push(stp('○가 1씩 커질 때 △는 몇씩 커질까요?','○가 1씩 커질 때 △는 □씩 커져요',k),
+                  stp('△는 ○ × '+k+'에 몇을 더한 거예요?','△는 ○ × '+k+'에 □를 더해요',c));final=concatNum(k,c);}
+    else{steps.push(stp('○가 1씩 커질 때 △는 몇씩 커질까요?','○가 1씩 커질 때 △는 □씩 커져요',k));final=k;}
+  }else{const ma=eTxt.match(/△ = ○ \+ (\d+)/);if(!ma)return null;const c=+ma[1];
+    const y1=eTxt.match(/○가 1일 때 △는 (\d+)/);if(!y1)return null;const v1=+y1[1];
+    steps=[stp('표를 보고 ○가 1일 때 △를 찾아봐요.','○가 1일 때 △는 □',v1),
+           stp('○는 △보다 항상 몇만큼 클까요?','△는 □만큼 더 커요',c)];final=c;}
+  pic=true;
+}
+else if(sk==='23h'){
+  const mc=eTxt.match(/\((\d+) − (\d+)\) ÷ (\d+) = (\d+)/);
+  if(mc){const v=+mc[1],c=+mc[2],k=+mc[3],n=+mc[4];
+    steps=[stp('먼저 처음 있던 스티커 수를 빼요.',v+' − '+c+' = □',v-c),
+           stp('하루에 모으는 장수로 나눠요.',(v-c)+' ÷ '+k+' = □',n)];final=n;}
+  else{const m2=eTxt.match(/(\d+) ÷ (\d+) = (\d+)/);if(!m2)return null;
+    const v=+m2[1],k=+m2[2],n=+m2[3];
+    steps=[stp('사탕 수에서 봉지 수를 나누면 봉지 수가 나와요.',v+' ÷ '+k+' = □',n)];final=n;}
+}
+else if(sk==='23i'){
+  const m=String(q.a).match(/^(\d+)\/(\d+)$/);if(!m)return null;
+  const n1=+m[1],d1=+m[2];
+  steps=[stp('기약분수는 분모와 분자의 공약수가 1뿐인 분수예요.','분자는 □',n1),
+         stp('분모도 써 봐요.','분모는 □',d1)];final=concatNum(n1,d1);
+}
+else if(sk==='23j'){
+  const mb=eTxt.match(/(\d+)[와과] (\d+)의 공배수/);
+  const mw=eTxt.match(/(\d+)[은는] 두 수의 공배수가 아니에요/);
+  if(!mb||!mw)return null;
+  const b=+mb[1],d=+mb[2],w=+mw[1],l=lcm(b,d);
+  steps=[stp('공통분모는 두 분모의 공배수여야 해요. 먼저 최소공배수를 구해요.',J(b,'와과')+' '+d+'의 최소공배수는 □',l),
+         stp('최소공배수의 배수는 모두 공통분모가 돼요. 보기 중 공배수가 아닌 수는 □','공통분모가 될 수 없는 수는 □',w)];final=w;
+}
+else if(sk==='23k'){
+  const aS=String(q.a);
+  if(aS.includes('/')){
+    const m=aS.match(/^(\d+)\/(\d+)$/);if(!m)return null;const n=+m[1],d=+m[2];
+    steps=[stp('세 수를 모두 소수로 바꿔서 비교해요.','답의 분자는 □',n),
+           stp('분모를 써 봐요.','분모는 □',d)];final=concatNum(n,d);
+  }else{
+    const ds=decDigStepsAny(aS,'세 수를 모두 소수로 바꿔서 비교해요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;steps=ds;final=decFinalAny(aS);
+  }
+}
+else if(sk==='23l'){
+  const mt=txt.match(/어제는 (\d+)\/(\d+)시간, 오늘은 (\d+)\/(\d+)시간/);if(!mt)return null;
+  const a=+mt[1],b=+mt[2],c=+mt[3],d=+mt[4];
+  const m=eTxt.match(/분모를 (\d+)(?:으로|로) 통분해요\. (\d+)\/(\d+) \+ (\d+)\/(\d+) = (\d+)\/(\d+)/);
+  if(!m)return null;
+  const L=+m[1],n1=+m[2],n2=+m[4],n=+m[6];
+  const tail=fracRedSteps(n,L);
+  steps=[stp('분모를 '+J(L,'이로')+' 통분해요. 첫 번째 분수를 바꿔 봐요.',a+'/'+b+' = □/'+L,n1),
+         stp('두 번째 분수도 통분해요.',c+'/'+d+' = □/'+L,n2),
+         stp('두 분자를 더해요.',n1+' + '+n2+' = □',n)].concat(tail.steps);
+  final=tail.final;
+}
+else if(sk==='23m'){
+  const mq=txt.match(/□ \+ (.+?) = (.+?)에서 □는\?/);if(!mq)return null;
+  const cdS=mq[1],sumS=mq[2];
+  const ml=eTxt.match(/분모를 (\d+)(?:으로|로) 맞춰/);if(!ml)return null;const L=+ml[1];
+  const parseFrac=s=>{const mm=s.match(/^(?:(\d+) )?(\d+)(?:\/(\d+))?$/);if(!mm)return null;const w=+mm[1]||0,n=+mm[2],d=+(mm[3]||1);return (w*d+n)/d;};
+  const sv=parseFrac(sumS),cv=parseFrac(cdS);if(sv===null||cv===null)return null;
+  const sN=Math.round(sv*L),cN=Math.round(cv*L);
+  if(Math.abs(sv*L-sN)>1e-9||Math.abs(cv*L-cN)>1e-9)return null;
+  const x=sN-cN;
+  const tail=fracRedSteps(x,L);
+  steps=[stp('□ = '+sumS+' − '+cdS+ieyo(cdS)+'. 분모를 '+J(L,'이로')+' 맞춰요.',sumS+' = □/'+L,sN),
+         stp(J(cdS,'을를')+' 분모 '+J(L,'이로')+' 바꾸면 분자는 □',cdS+' = □/'+L,cN),
+         stp('분자를 빼요.',sN+' − '+cN+' = □',x)].concat(tail.steps);
+  final=tail.final;
+}
+else if(sk==='23o'){
+  const m=txt.match(/밑변이 (\d+) cm, 높이가 (\d+) cm인 삼각형과 넓이가 같은 직사각형/);if(!m)return null;
+  const b=+m[1],h=+m[2],A=b*h/2;
+  const me=eTxt.match(/직사각형은 가로 (\d+) cm, 세로 (\d+) cm/);if(!me)return null;
+  const x=+me[1],y=+me[2];
+  steps=[stp('삼각형의 넓이를 먼저 구해요.',b+' × '+h+' ÷ 2 = □',A),
+         stp('가로 × 세로가 '+A+'인 직사각형의 가로를 찾아봐요.','가로는 □ cm',x),
+         stp('세로도 써 봐요.','세로는 □ cm',y)];final=concatNum(x,y);
+}
+else if(sk==='23p'){
+  const m=txt.match(/가\(밑변 (\d+) cm\)와 나\(밑변 (\d+) cm\)/);if(!m)return null;
+  const a=+m[1],ak=+m[2],k=ak/a;
+  steps=[stp('높이가 같으면 넓이는 밑변의 길이에 비례해요.','나의 밑변은 가의 □배예요',k)];final=k;
+}
+else if(sk==='24b'){
+  const m=txt.match(/학생 (\d+)명이 모두 타려면 (\d+)인승 승합차/);if(!m)return null;
+  const n=+m[1],k=+m[2],q=Math.floor(n/k),a=Math.ceil(n/k);
+  steps=[stp('학생 수에서 승합차 정원을 나눠요.',n+' ÷ '+k+'의 몫은 □',q),
+         stp('남은 학생도 타야 하니까 올림해요.','필요한 승합차는 □대',a)];final=a;
+}
+else if(sk==='24c'){
+  const m=txt.match(/([\d,]+)원으로 한 개에 ([\d,]+)원인 빵을 최대 몇 개까지/);if(!m)return null;
+  const mm=+m[1].replace(/,/g,''),p=+m[2].replace(/,/g,''),a=Math.floor(mm/p);
+  steps=[stp('돈이 모자라면 살 수 없으니 몫의 정수 부분만 써요. 버림해요.',nf(mm)+' ÷ '+nf(p)+'의 몫은 □개',a)];final=a;
+}
+else if(sk==='24f'){
+  const m=eTxt.match(/(\d+)의 (\d+)\/(\d+) = .* = (\d+)\(m\)를 사용했어요\. 남은 끈은 (\d+) − (\d+) = (\d+)\(m\)/);
+  if(!m)return null;
+  const L=+m[1],a=+m[2],b=+m[3],use=+m[4],rem=+m[7];
+  steps=[stp('먼저 사용한 양을 구해요.',L+'의 '+a+'/'+b+' = □',use),
+         stp('전체에서 사용한 양을 빼요.',L+' − '+use+' = □',rem)];final=rem;
+}
+else if(sk==='24g'){
+  if(txt.includes('어떻게 나누나요')||txt.includes('무엇이라고 할까요'))return null;
+  if(txt.includes('각의 크기는')){
+    steps=[stp('선대칭도형에서 대응점을 이은 선분은 대칭축과 수직으로 만나요.','대응점을 이은 선분과 대칭축이 이루는 각은 □°',90)];final=90;
+  }else if(txt.includes('몇 °돌렸을')){
+    steps=[stp('점대칭도형은 대칭의 중심을 기준으로 180° 돌렸을 때 처음 도형과 완전히 겹쳐요.','□° 돌리면 처음 도형과 완전히 겹쳐요',180)];final=180;
+  }else if(txt.includes('선분 ㄱㅇ이')){
+    const m=txt.match(/선분 ㄱㅇ이 (\d+) cm이면/);if(!m)return null;const d=+m[1];
+    steps=[stp('대칭축은 대응점을 이은 선분을 똑같이 둘로 나누어요.',d+' × 2 = □',2*d)];final=2*d;
+  }else if(txt.includes('대칭의 중심 ㅇ에서 점 ㄱ까지의 거리가')){
+    const m=txt.match(/대칭의 중심 ㅇ에서 점 ㄱ까지의 거리가 (\d+) cm/);if(!m)return null;const d=+m[1];
+    steps=[stp('대칭의 중심에서 각 대응점까지의 거리는 같아요.','선분 ㄴㅇ의 길이는 □ cm',d)];final=d;
+  }else return null;
+}
+else if(sk==='24h'){
+  const m=eTxt.match(/소수점 아래 자릿수는 (\d+)\+(\d+)=(\d+)자리/);if(!m)return null;
+  const s1=+m[1],s2=+m[2],s=+m[3];
+  const ds=decDigStepsAny(q.a,'소수점 아래 자릿수만큼 소수점을 찍어요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=[stp('소수점 아래 자릿수를 더해요.',s1+' + '+s2+' = □자리',s)].concat(ds);
+  final=decFinalAny(q.a);
+}
+else if(sk==='24i'){
+  const m=eTxt.match(/([\d,]+) × ([\d.]+) = ([\d,]+)\(원\)/);if(!m)return null;
+  const p=+m[1].replace(/,/g,''),w=+m[2],cost=+m[3].replace(/,/g,'');
+  if(cost<=9999){
+    steps=[stp('1 kg의 값에 무게를 곱해서 구해요.',nf(p)+' × '+w+' = □',cost)];final=cost;
+  }else{
+    steps=digSteps(cost,'1 kg의 값에 무게를 곱해요. 답의 자리 숫자를 하나씩 써 봐요.');final=cost;
+  }
+}
+else if(sk==='24j'){
+  if(!txt.includes('몇 개일까요?'))return null;
+  const eq=txt.replace(/몇 개일까요\?/,'□개');
+  steps=[stp('직육면체의 겨냥도를 떠올려 봐요.',eq,ansN)];final=ansN;
+}
+else if(sk==='24k'){
+  const m=txt.match(/눈이 (\d+)인 면과 마주 보는 면의 눈은 몇일까요\?/);if(!m)return null;
+  const x=+m[1];
+  steps=[stp('마주 보는 두 면의 눈의 수의 합은 7이에요.','7 − '+x+' = □',7-x)];final=7-x;
+}
+else if(sk==='24l'){
+  const m=eTxt.match(/\((\d+) × (\d+) \+ (\d+)\) ÷ (\d+) = (\d+) ÷ \d+ = (\d+)\(점\)/);
+  if(!m)return null;
+  const a=+m[1],n=+m[2],x=+m[3],n1=+m[4],S=+m[5],b=+m[6];
+  steps=[stp('먼저 원래 모둠의 점수 합을 구해요.',a+' × '+n+' = □',a*n),
+         stp('들어온 사람의 점수를 더해요.',(a*n)+' + '+x+' = □',S),
+         stp('전체 합을 사람 수로 나눠요.',S+' ÷ '+n1+' = □',b)];final=b;
+}
+else if(sk==='11a'||sk==='11b'){
+  const m=txt.match(/^([삼사오육칠팔구])각(기둥|뿔)의 (면|모서리|꼭짓점)/);
+  if(!m)return null;
+  const n=KN_MAP[m[1]],kind=m[2],what=m[3];
+  let eq,v,tx;
+  if(kind==='기둥'){
+    if(what==='면'){v=n+2;eq=n+' + 2 = □';tx='각기둥의 면은 밑면 2개와 옆면 '+n+'개예요.';}
+    else if(what==='모서리'){v=3*n;eq='3 × '+n+' = □';tx='각기둥의 모서리는 밑면의 변 수의 3배예요.';}
+    else{v=2*n;eq='2 × '+n+' = □';tx='각기둥의 꼭짓점은 밑면의 꼭짓점 수의 2배예요.';}
+  }else{
+    if(what==='면'){v=n+1;eq=n+' + 1 = □';tx='각뿔의 면은 밑면 1개와 옆면 '+n+'개예요.';}
+    else if(what==='모서리'){v=2*n;eq='2 × '+n+' = □';tx='각뿔의 모서리는 밑면의 변 수의 2배예요.';}
+    else{v=n+1;eq=n+' + 1 = □';tx='각뿔의 꼭짓점은 밑면의 꼭짓점 '+n+'개와 위의 꼭짓점 1개예요.';}
+  }
+  steps=[stp(tx,eq,v)];final=v;
+}
+else if(sk==='11d'){
+  const m=eTxt.match(/(\d+)개예요/);
+  if(!m)return null;
+  const v=+m[1];
+  if(txt.includes('밑면은 몇 개')){steps=[stp('밑면의 개수를 세어 봐요.','밑면은 □개',v)];final=v;}
+  else if(txt.includes('옆면은 모두 몇 개')){steps=[stp('옆면의 개수는 밑면의 변의 수와 같아요.','옆면은 □개',v)];final=v;}
+  else return null;
+}
+else if(sk==='11e'){
+  const m=String(q.a).match(/(\d+)\s*[:대]\s*(\d+)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2];
+  steps=[stp('비의 앞수를 써 봐요.','앞수는 □',a),stp('비의 뒷수를 써 봐요.','뒷수는 □',b)];final=concatNum(a,b);
+}
+else if(sk==='11f'){
+  const m=txt.match(/(\d+)\s*:\s*(\d+)의 비율/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],g=gcd(a,b),a2=a/g,b2=b/g;
+  steps=[stp(g>1?'약분해요. 분자와 분모를 '+g+'로 나눠요.':'이미 기약분수예요. 분자를 써 봐요.','분자는 □',a2),stp(g>1?'약분한 분모를 써 봐요.':'분모도 써 봐요.','분모는 □',b2)];final=concatNum(a2,b2);
+}
+else if(sk==='11g'){
+  if(txt.includes('%를 소수')){
+    steps=decDigStepsAny(String(q.a),'1% = 0.01이에요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=decFinalAny(String(q.a));
+  }else if(txt.includes('/')){
+    const m=txt.match(/비율 (\d+)\/(\d+)[을를] 백분율로/);
+    if(!m)return null;
+    const n=+m[1],d=+m[2],p=n/d*100;
+    if(!Number.isInteger(p))return null;
+    steps=[stp('분수를 백분율로 바꾸려면 100을 곱해요.',n+'/'+d+' × 100 = □',p)];final=p;
+  }else{
+    const m=txt.match(/비율 ([\d.]+)[을를] 백분율로/);
+    if(!m)return null;
+    const d=parseFloat(m[1]),p=Math.round(d*100);
+    steps=[stp('소수를 백분율로 바꾸려면 100을 곱해요.',m[1]+' × 100 = □',p)];final=p;
+  }
+}
+else if(sk==='11h'){
+  const m0=eTxt.match(/([\d,]+) ÷ ([\d,]+) × 100 = (\d+)\(%\)/);
+  if(m0){
+    const x=+m0[1].replace(/,/g,''),T=+m0[2].replace(/,/g,''),pct=+m0[3];
+    steps=[stp('비교하는 양을 기준량으로 나누고 100을 곱해요.',nf(x)+' ÷ '+nf(T)+' × 100 = □',pct)];final=pct;
+  }else{
+    const m1=eTxt.match(/([\d,]+) × ([\d.]+) = (\d+)/);
+    if(!m1)return null;
+    const base=+m1[1].replace(/,/g,''),dec=m1[2],n=+m1[3];
+    steps=[stp('기준량에 비율을 곱해요.',nf(base)+' × '+dec+' = □',n)];final=n;
+  }
+}
+else if(sk==='11i'){
+  const m0=txt.match(/기준량이 ([\d,]+)이고 비율이 ([\d.]+)일 때 비교하는 양/);
+  if(m0){
+    const B=+m0[1].replace(/,/g,''),r=m0[2],V=B*parseFloat(r);
+    if(!Number.isInteger(V))return null;
+    steps=[stp('비교하는 양은 기준량에 비율을 곱한 값이에요.',nf(B)+' × '+r+' = □',V)];final=V;
+  }else if(txt.includes('비율은 얼마일까요?')){
+    steps=decDigStepsAny(String(q.a),'비교하는 양을 기준량으로 나눠요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=decFinalAny(String(q.a));
+  }else{
+    const m2=txt.match(/비교하는 양이 ([\d,]+)이고 비율이 ([\d.]+)일 때 기준량/);
+    if(!m2)return null;
+    const V=+m2[1].replace(/,/g,''),r=m2[2],B=V/parseFloat(r);
+    if(!Number.isInteger(B))return null;
+    steps=[stp('기준량은 비교하는 양을 비율로 나눈 값이에요.',nf(V)+' ÷ '+r+' = □',B)];final=B;
+  }
+}
+else if(sk==='11j'){
+  if(txt.includes('km²')){
+    const m=txt.match(/넓이가 ([\d,]+) km²인 지역에 ([\d,]+)명이/);
+    if(!m)return null;
+    const A=+m[1].replace(/,/g,''),P=+m[2].replace(/,/g,''),k=P/A;
+    if(!Number.isInteger(k))return null;
+    steps=[stp('인구 밀도는 인구 수를 넓이로 나눈 값이에요.',nf(P)+' ÷ '+nf(A)+' = □',k)];final=k;
+  }else{
+    const m=txt.match(/(\d+)시간 동안 ([\d,]+) km/);
+    if(!m)return null;
+    const t=+m[1],d=+m[2].replace(/,/g,''),v=d/t;
+    if(!Number.isInteger(v))return null;
+    steps=[stp('속력은 간 거리를 시간으로 나눈 값이에요.',nf(d)+' ÷ '+t+' = □',v)];final=v;
+  }
+}
+else if(sk==='11k'){
+  const m=eTxt.match(/([\d,]+) ÷ ([\d,]+) × 100 = (\d+)\(%\)/);
+  if(!m)return null;
+  const x=+m[1].replace(/,/g,''),y=+m[2].replace(/,/g,''),pct=+m[3];
+  steps=[stp('비교하는 양을 기준량으로 나누고 100을 곱해요.',nf(x)+' ÷ '+nf(y)+' × 100 = □',pct)];final=pct;
+}
+else if(sk==='11l'||sk==='11m'){
+  if(txt.includes('?에 알맞은 수는 몇 %일까요?')){
+    const ps=(String(q.pic||'').match(/(\d+)%/g)||[]).map(x=>+x.replace('%',''));
+    if(ps.length!==3)return null;
+    const s3=ps[0]+ps[1]+ps[2];
+    steps=[stp('그래프에 보이는 세 비율을 먼저 더해요.',ps[0]+' + '+ps[1]+' + '+ps[2]+' = □',s3),stp('전체가 100%예요. 100에서 빼면 ?의 비율이 나와요.','100 − '+s3+' = □',100-s3)];final=100-s3;pic=true;
+  }else{
+    const m=eTxt.match(/(\d+) × (\d+)\/100 = (\d+)/);
+    if(!m)return null;
+    const T=+m[1],pct=+m[2],n=+m[3];
+    steps=[stp('전체의 몇 %인지 먼저 확인해요.',T+' × '+fmtN(pct/100,2)+' = □',n)];final=n;pic=true;
+  }
+}
+else if(sk==='11o'||sk==='11u'){
+  let m=txt.match(/가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm인 직육면체/);
+  if(!m)m=txt.match(/가로 (\d+)개, 세로 (\d+)개, 높이 (\d+)층으로/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],h=+m[3],ab=a*b;
+  steps=[stp('밑면의 넓이를 먼저 구해요.',a+' × '+b+' = □',ab),stp('밑면의 넓이에 높이를 곱해요.',ab+' × '+h+' = □',ab*h)];final=ab*h;
+}
+else if(sk==='11p'){
+  const m=txt.match(/한 모서리(?:의 길이가|가) (\d+) cm인 정육면체의 부피/);
+  if(!m)return null;
+  const a=+m[1],a2=a*a;
+  steps=[stp('한 면의 넓이를 먼저 구해요.',a+' × '+a+' = □',a2),stp('한 면의 넓이에 모서리를 곱해요.',a2+' × '+a+' = □',a2*a)];final=a2*a;
+}
+else if(sk==='11q'){
+  const m=txt.match(/가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm인 직육면체의 겉넓이/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],h=+m[3],p1=a*b,p2=b*h,p3=h*a,n=2*(p1+p2+p3);
+  steps=[stp('합동인 면이 3쌍 있어요. 한 면의 넓이를 구해요.',a+' × '+b+' = □',p1),stp('두 번째 면의 넓이를 구해요.',b+' × '+h+' = □',p2),stp('세 번째 면의 넓이를 구해요.',h+' × '+a+' = □',p3),stp('세 면의 넓이 합에 2를 곱해요.','('+p1+' + '+p2+' + '+p3+') × 2 = □',n)];final=n;
+}
+else if(sk==='11r'){
+  const m=txt.match(/한 모서리(?:의 길이가|가) (\d+) cm인 정육면체의 겉넓이/);
+  if(!m)return null;
+  const a=+m[1],a2=a*a;
+  steps=[stp('한 면의 넓이를 먼저 구해요.',a+' × '+a+' = □',a2),stp('정육면체의 면은 6개로 모두 합동이에요.',a2+' × 6 = □',a2*6)];final=a2*6;
+}
+else if(sk==='11s'){
+  const m0=txt.match(/(\d+) m³ = □ cm³/);
+  if(m0){
+    const k=+m0[1],n=k*1000000;
+    steps=digSteps(n,'1 m³ = 1000000 cm³예요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=n;
+  }else{
+    const m1=txt.match(/([\d,]+) cm³ = □ m³/);
+    if(!m1)return null;
+    const n=+m1[1].replace(/,/g,''),k=n/1000000;
+    if(!Number.isInteger(k))return null;
+    steps=[stp('1000000 cm³ = 1 m³예요.',nf(n)+' ÷ 1000000 = □',k)];final=k;
+  }
+}
+else if(sk==='11t'){
+  const m=txt.match(/부피가 ([\d,]+) cm³이고 밑면의 가로가 (\d+) cm, 세로가 (\d+) cm/);
+  if(!m)return null;
+  const V=+m[1].replace(/,/g,''),a=+m[2],b=+m[3],ab=a*b;
+  if(V%ab!==0)return null;
+  steps=[stp('밑면의 넓이를 먼저 구해요.',a+' × '+b+' = □',ab),stp('부피를 밑면의 넓이로 나눠요.',nf(V)+' ÷ '+ab+' = □',V/ab)];final=V/ab;
+}
+else if(sk==='15t'){
+  const m=eTxt.match(/^([삼사오육])각(기둥|뿔)의 (면|모서리|꼭짓점)의 수는 (\d+)개예요/);
+  if(!m)return null;
+  const n=KN_MAP[m[1]],kind=m[2],what=m[3],v=+m[4];
+  let eq,tx,exp;
+  if(kind==='기둥'){
+    if(what==='면'){exp=n+2;eq=n+' + 2 = □';tx='각기둥의 면은 밑면 2개와 옆면 '+n+'개예요.';}
+    else if(what==='모서리'){exp=3*n;eq='3 × '+n+' = □';tx='각기둥의 모서리는 밑면의 변 수의 3배예요.';}
+    else{exp=2*n;eq='2 × '+n+' = □';tx='각기둥의 꼭짓점은 밑면의 꼭짓점 수의 2배예요.';}
+  }else{
+    if(what==='면'){exp=n+1;eq=n+' + 1 = □';tx='각뿔의 면은 밑면 1개와 옆면 '+n+'개예요.';}
+    else if(what==='모서리'){exp=2*n;eq='2 × '+n+' = □';tx='각뿔의 모서리는 밑면의 변 수의 2배예요.';}
+    else{exp=n+1;eq=n+' + 1 = □';tx='각뿔의 꼭짓점은 밑면의 꼭짓점 '+n+'개와 위의 꼭짓점 1개예요.';}
+  }
+  if(v!==exp)return null;
+  steps=[stp(tx,eq,v)];final=v;pic=true;
+}
+else if(sk==='15v'){
+  let A,B;
+  if(txt.includes('비율을 분수로')){
+    const m=eTxt.match(/파란색 (\d+)개, 기준\(빨간색\) (\d+)개/);
+    if(!m)return null;
+    B=+m[1];A=+m[2];
+  }else{
+    const m=eTxt.match(/(\d+)\s*:\s*(\d+)/);
+    if(!m)return null;
+    B=+m[1];A=+m[2];
+  }
+  steps=[stp('빨간색 사각형은 몇 개일까요?','빨간색 사각형은 □개',A),stp('파란색 사각형은 몇 개일까요?','파란색 사각형은 □개',B)];final=concatNum(B,A);pic=true;
+}
+else if(sk==='15w'){
+  const m=eTxt.match(/전체 (\d+)칸 중 (\d+)칸/);
+  if(!m)return null;
+  const tot=+m[1],k=+m[2],pct=k/tot*100;
+  if(!Number.isInteger(pct))return null;
+  steps=[stp('색칠한 칸이 전체의 몇 %인지 구해요.',k+' ÷ '+tot+' × 100 = □',pct)];final=pct;pic=true;
+}
+else if(sk==='15x'||sk==='15y'){
+  const m=eTxt.match(/100 [−-] (\d+) [−-] (\d+) [−-] (\d+) = (\d+)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],c=+m[3],pct=+m[4];
+  if(a+b+c+pct!==100)return null;
+  steps=[stp('보이는 세 비율을 먼저 더해요.',a+' + '+b+' + '+c+' = □',a+b+c),stp('전체가 100%예요. 100에서 빼면 물음표의 비율이 나와요.','100 − '+(a+b+c)+' = □',pct)];final=pct;pic=true;
+}
+else if(sk==='15z'){
+  if(txt.includes('부피')){
+    const m=eTxt.match(/(\d+) × (\d+) × (\d+) = (\d+)\(cm³\)/);
+    if(!m)return null;
+    const a=+m[1],b=+m[2],c=+m[3],v=+m[4];
+    if(a*b*c!==v)return null;
+    steps=[stp('부피는 가로 × 세로 × 높이예요.',a+' × '+b+' = □',a*b),stp('높이를 곱해요.',(a*b)+' × '+c+' = □',v)];final=v;pic=true;
+  }else if(txt.includes('겉넓이')){
+    const m=eTxt.match(/\((\d+)×(\d+) \+ (\d+)×(\d+) \+ (\d+)×(\d+)\) × 2 = (\d+)/);
+    if(!m)return null;
+    const a=+m[1],b=+m[2],b2=+m[3],c=+m[4],c2=+m[5],a2=+m[6],n=+m[7];
+    if(b!==b2||c!==c2||a!==a2)return null;
+    const p1=a*b,p2=b*c,p3=c*a;
+    if(2*(p1+p2+p3)!==n)return null;
+    steps=[stp('합동인 면이 3쌍 있어요. 한 면의 넓이를 구해요.',a+' × '+b+' = □',p1),stp('두 번째 면의 넓이를 구해요.',b+' × '+c+' = □',p2),stp('세 번째 면의 넓이를 구해요.',c+' × '+a+' = □',p3),stp('세 면의 넓이 합에 2를 곱해요.','('+p1+' + '+p2+' + '+p3+') × 2 = □',n)];final=n;pic=true;
+  }else return null;
+}
+else if(sk==='16a'){
+  const m=eTxt.match(/\((\d+)×(\d+) \+ (\d+)×(\d+) \+ (\d+)×(\d+)\) × 2 = (\d+)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],b2=+m[3],c=+m[4],c2=+m[5],a2=+m[6],n=+m[7];
+  if(b!==b2||c!==c2||a!==a2)return null;
+  const p1=a*b,p2=b*c,p3=c*a;
+  if(2*(p1+p2+p3)!==n)return null;
+  steps=[stp('합동인 면이 3쌍 있어요. 한 면의 넓이를 구해요.',a+' × '+b+' = □',p1),stp('두 번째 면의 넓이를 구해요.',b+' × '+c+' = □',p2),stp('세 번째 면의 넓이를 구해요.',c+' × '+a+' = □',p3),stp('세 면의 넓이 합에 2를 곱해요.','('+p1+' + '+p2+' + '+p3+') × 2 = □',n)];final=n;pic=true;
+}
+else if(sk==='25a'){
+  const m=String(q.a).match(/(\d+) ÷ (\d+)/);
+  if(!m)return null;
+  const x=+m[1],y=+m[2];
+  steps=[stp('나누어지는 수를 써 봐요.','나누어지는 수는 □',x),stp('나누는 수를 써 봐요.','나누는 수는 □',y)];final=concatNum(x,y);
+}
+else if(sk==='25b'){
+  const m=eTxt.match(/(\d+) ÷ (\d+) = /);
+  if(!m)return null;
+  const tail=fracRedSteps(+m[1],+m[2]);
+  steps=tail.steps;final=tail.final;
+}
+else if(sk==='25c'){
+  const m=txt.match(/(\d+)\/(\d+)[^0-9]+(\d+)명/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],n=+m[3];
+  const dv=fracDivSteps(a,b,n,1);
+  steps=[stp(J(n,'이로')+' 나누기는 1/'+n+(hasJong(String(n))?'을':'를')+' 곱하는 것과 같아요.','1/□',n)].concat(dv.steps);final=dv.final;
+}
+else if(sk==='25d'){
+  const m=txt.match(/÷ (\d+)[을를]/);
+  if(!m)return null;
+  const n=+m[1];
+  steps=[stp('자연수로 나누는 것은 그 수의 역수를 곱하는 것과 같아요.','1/□',n)];final=concatNum(1,n);
+}
+else if(sk==='25f'){
+  const m=eTxt.match(/(\d+)\/(\d+) × (\d+) = /);
+  if(!m)return null;
+  const p=+m[1],qq=+m[2],n=+m[3],num=p*n;
+  const tail=fracRedSteps(num,qq);
+  steps=[stp('분자를 먼저 구해요.',p+' × '+n+' = □',num)].concat(tail.steps);final=tail.final;
+}
+else if(sk==='25g'){
+  const m=String(q.a).match(/(\d+)\/(\d+) ÷ (\d+)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],n=+m[3];
+  steps=[stp('나누어지는 분수의 분자를 써 봐요.','분자는 □',a),stp('분모를 써 봐요.','분모는 □',b),stp('나누는 수를 써 봐요.','나누는 수는 □',n)];final=concatNum(a,b,n);
+}
+else if(sk==='25i'||sk==='25j'){
+  const m=eTxt.match(/(\d+) × (\d+) \+ (\d+) × (\d+) = (\d+)/);
+  if(!m)return null;
+  const x1=+m[1],y1=+m[2],x2=+m[3],y2=+m[4],ans=+m[5];
+  if(x1*y1+x2*y2!==ans)return null;
+  steps=[stp('한쪽 모서리들의 길이 합을 구해요.',x1+' × '+y1+' = □',x1*y1),stp('다른 쪽 모서리들도 더해요.',x2+' × '+y2+' = □',x2*y2),stp('두 합을 더해요.',(x1*y1)+' + '+(x2*y2)+' = □',ans)];final=ans;
+}
+else if(sk==='25m'){
+  const m=eTxt.match(/나누어지는 수가 (\d+)분의 1배가 되면/);
+  if(!m)return null;
+  const k=m[1];
+  steps=decDigStepsAny(String(q.a),'나누어지는 수가 '+k+'분의 1배가 되면 몫도 '+k+'분의 1배가 돼요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));
+}
+else if(sk==='25o'){
+  steps=decDigStepsAny(String(q.a),'몫의 소수점은 나누어지는 수의 소수점 위치에 맞춰 찍어요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));
+}
+else if(sk==='25p'){
+  const m=eTxt.match(/([\d.]+) [×÷] ([\d.]+) = ([\d.]+)/);
+  if(!m)return null;
+  steps=decDigStepsAny(String(q.a),m[0]+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));
+}
+else if(sk==='25r'){
+  const m=txt.match(/([\d,]+) (kg|L|m)[을를] (\d+)명이/);
+  if(!m)return null;
+  steps=decDigStepsAny(String(q.a),'나누어떨어질 때까지 0을 내려 계산해요. '+m[1]+' ÷ '+m[3]+' = '+q.a+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));
+}
+else if(sk==='25s'){
+  const m=String(q.a).match(/([\d.]+) ÷ (\d+)/);
+  if(!m)return null;
+  const ds=decDigStepsAny(m[1],'나누어지는 수의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=ds.concat([stp('나누는 수도 써 봐요.','나누는 수는 □',+m[2])]);final=concatNum(decFinalAny(m[1]),+m[2]);
+}
+else if(sk==='25w'){
+  const m=txt.match(/정가가 ([\d,]+)원인 물건을 (\d+)% 할인/);
+  if(!m)return null;
+  const P=+m[1].replace(/,/g,''),pc=+m[2],u=P/100;
+  if(!Number.isInteger(u))return null;
+  const dis=u*pc,ans=P-dis;
+  if(dis>9999||ans>9999){
+    const st1=[stp('정가를 100으로 나누면 1%의 값이에요.',nf(P)+' ÷ 100 = □',u)];
+    const st2=dis>9999?digSteps(dis,'할인 금액의 자리 숫자를 하나씩 써 봐요.'):null;
+    const st3=ans>9999?digSteps(ans,'할인한 가격의 자리 숫자를 하나씩 써 봐요.'):null;
+    if(st2===null&&dis>9999)return null;
+    if(st3===null&&ans>9999)return null;
+    steps=st1;
+    if(dis>9999)steps=steps.concat(st2);
+    else steps.push(stp('1%의 값에 할인하는 %를 곱해요.',u+' × '+pc+' = □',dis));
+    if(ans>9999)steps=steps.concat(st3);
+    else steps.push(stp('정가에서 할인 금액을 빼요.',nf(P)+' − '+nf(dis)+' = □',ans));
+    final=ans;
+  }else{
+    steps=[stp('정가를 100으로 나누면 1%의 값이에요.',nf(P)+' ÷ 100 = □',u),stp('1%의 값에 할인하는 %를 곱해요.',u+' × '+pc+' = □',dis),stp('정가에서 할인 금액을 빼요.',nf(P)+' − '+nf(dis)+' = □',ans)];final=ans;
+  }
+}
+else if(sk==='25x'){
+  const m=txt.match(/소금 (\d+) g을 물 (\d+) g에/);
+  if(!m)return null;
+  const S=+m[1],W=+m[2],T=S+W,pct=S/T*100;
+  if(!Number.isInteger(pct))return null;
+  steps=[stp('소금물의 양을 먼저 구해요.',S+' + '+W+' = □',T),stp('소금의 양을 소금물의 양으로 나누고 100을 곱해요.',S+' ÷ '+T+' × 100 = □',pct)];final=pct;
+}
+else if(sk==='25y'){
+  const conv=[...eTxt.matchAll(/([\d./%]+) = (\d+)%/g)].map(x=>[x[1],+x[2]]);
+  if(conv.length!==3)return null;
+  steps=[];
+  for(const cv of conv)steps.push(stp('백분율로 바꾸면 얼마일까요?',J(cv[0],'은는')+' □%',cv[1]));
+  const aS=String(q.a);
+  if(aS.includes('/')){
+    const m=aS.match(/(\d+)\/(\d+)/);
+    if(!m)return null;
+    steps.push(stp('답의 분자를 써 봐요.','분자는 □',+m[1]),stp('분모를 써 봐요.','분모는 □',+m[2]));final=concatNum(+m[1],+m[2]);
+  }else if(aS.includes('.')){
+    const ds=decDigStepsAny(aS,'이제 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;
+    steps=steps.concat(ds);final=decFinalAny(aS);
+  }else{
+    const hit=conv.find(cv=>cv[0]===aS);
+    if(!hit)return null;
+    final=hit[1];
+  }
+}
+else if(sk==='25aa'){
+  const m=eTxt.match(/(\d+) \+ (\d+) = (\d+)\(%\)/);
+  if(!m)return null;
+  const p1=+m[1],p2=+m[2],ans=+m[3];
+  if(p1+p2!==ans)return null;
+  steps=[stp('두 항목의 비율을 더해요.',p1+' + '+p2+' = □',ans)];final=ans;pic=true;
+}
+else if(sk==='25ab'){
+  const ms=[...eTxt.matchAll(/(\d+) × (\d+)\/100 = (\d+)명/g)].map(x=>[+x[1],+x[2],+x[3]]);
+  const ma=eTxt.match(/차는 (\d+)명/);
+  if(ms.length!==2||!ma)return null;
+  if(ms[0][0]!==ms[1][0])return null;
+  const T=ms[0][0],n1=ms[0][2],n2=ms[1][2],ans=+ma[1];
+  if(n1-n2!==ans)return null;
+  steps=[stp('첫 번째 항목의 수를 구해요.',T+' × '+ms[0][1]+' ÷ 100 = □',n1),stp('두 번째 항목의 수를 구해요.',T+' × '+ms[1][1]+' ÷ 100 = □',n2),stp('두 수의 차를 구해요.',n1+' − '+n2+' = □',ans)];final=ans;pic=true;
+}
+else if(sk==='25ad'){
+  const m=eTxt.match(/(\d+) × (\d+)\/100 = (\d+)/);
+  if(!m)return null;
+  const L=+m[1],p=+m[2],n=+m[3];
+  steps=[stp('전체의 몇 %인지 먼저 확인해요.',L+' × '+p+' ÷ 100 = □',n)];final=n;
+}
+else if(sk==='25ae'){
+  const m=eTxt.match(/한 면의 넓이는 (\d+) ÷ 6 = (\d+)\(cm²\)이고, (\d+) × (\d+) = \d+이므로 한 모서리는 (\d+) cm/);
+  if(!m)return null;
+  const S=+m[1],a2=+m[2],a=+m[3],aB=+m[4],a3=+m[5];
+  if(a!==aB||a!==a3||a*a!==a2||S/6!==a2)return null;
+  steps=[stp('정육면체의 면은 6개로 모두 합동이에요.',S+' ÷ 6 = □',a2),stp(J(a2,'은는')+' '+a+' × '+a+ieyo(a)+'. 한 모서리를 찾아봐요.','한 모서리는 □',a)];final=a;
+}
+else if(sk==='25ag'){
+  const m=txt.match(/(\d+)배로 늘리면 (겉넓이|부피)는/);
+  if(!m)return null;
+  const k=+m[1],kind=m[2];
+  if(kind==='겉넓이'){steps=[stp('한 면의 넓이는 모서리를 두 번 곱한 거예요.',k+' × '+k+' = □',k*k)];final=k*k;}
+  else{steps=[stp('부피는 모서리를 세 번 곱해요. 먼저 두 번 곱해요.',k+' × '+k+' = □',k*k),stp('한 번 더 곱해요.',(k*k)+' × '+k+' = □',k*k*k)];final=k*k*k;}
+}
+else if(sk==='25ah'){
+  const m=eTxt.match(/부피는 (\d+) × (\d+) × (\d+) = ([\d,]+)\(cm³\)이고, 1000 cm³가 1 L이므로 ([\d,]+) ÷ 1000 = (\d+)\(L\)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],c=+m[3],v=+m[4].replace(/,/g,''),v2=+m[5].replace(/,/g,''),L=+m[6];
+  if(a*b*c!==v||v!==v2||v/1000!==L)return null;
+  steps=[stp('부피를 먼저 구해요.',a+' × '+b+' = □',a*b),stp('높이를 곱하고 1000으로 나누면 L가 돼요.',(a*b)+' × '+c+' ÷ 1000 = □',L)];final=L;
+}
+else if(sk==='25ai'){
+  const m=txt.match(/가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm인 상자에 한 모서리가 (\d+) cm인/);
+  if(!m)return null;
+  const X=+m[1],Y=+m[2],Z=+m[3],e=+m[4],nx=X/e,ny=Y/e,nz=Z/e;
+  if(!Number.isInteger(nx)||!Number.isInteger(ny)||!Number.isInteger(nz))return null;
+  const ans=nx*ny*nz;
+  steps=[stp('가로에 몇 개가 들어갈까요?',X+' ÷ '+e+' = □',nx),stp('세로에 몇 개가 들어갈까요?',Y+' ÷ '+e+' = □',ny),stp('높이에 몇 개가 들어갈까요?',Z+' ÷ '+e+' = □',nz),stp('세 방향의 개수를 곱해요.',nx+' × '+ny+' × '+nz+' = □',ans)];final=ans;
+}
+else if(sk==='25aj'){
+  const m=eTxt.match(/겉넓이는 ([\d,]+) cm²이고, 없는 윗면 (\d+) × (\d+) = ([\d,]+)\(cm²\)를 빼요\. ([\d,]+) [−-] ([\d,]+) = ([\d,]+)\(cm²\)/);
+  if(!m)return null;
+  const full=+m[1].replace(/,/g,''),a=+m[2],b=+m[3],ab=+m[4].replace(/,/g,''),full2=+m[5].replace(/,/g,''),ab2=+m[6].replace(/,/g,''),ans=+m[7].replace(/,/g,'');
+  if(full!==full2||ab!==ab2||a*b!==ab||full-ab!==ans)return null;
+  steps=[stp('없는 윗면의 넓이를 먼저 구해요.',a+' × '+b+' = □',ab),stp('전체 겉넓이에서 윗면을 빼요.',nf(full)+' − '+nf(ab)+' = □',ans)];final=ans;
+}
+else if(sk==='12a'){
+  const m=txt.match(/1층에 (\d+)개, 2층에 (\d+)개, 3층에 (\d+)개/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],c=+m[3];
+  steps=[stp('층마다 쌓은 개수를 모두 더해요.',a+' + '+b+' = □',a+b),stp('3층 것도 더해요.',(a+b)+' + '+c+' = □',a+b+c)];final=a+b+c;
+}
+else if(sk==='12b'){
+  const m=eTxt.match(/각 칸의 수를 모두 더해요\. ([\d +]+) = (\d+)/);
+  if(!m)return null;
+  const ns=m[1].split('+').map(x=>+x.trim());
+  if(ns.length<2)return null;
+  steps=sumSteps(ns,'각 칸의 수를 모두 더해요.');final=ansN;
+}
+else if(sk==='12c'){
+  const m=txt.match(/(\S+) : (\S+) = (\S+) : (\S+)/);
+  if(!m)return null;
+  const toks=[m[1],m[2],m[3],m[4]].map(x=>x.replace(/에서$/,''));
+  const pos=toks.indexOf('□');
+  if(pos<0)return null;
+  const em=eTxt.match(/(\d+) × (\d+) = (\d+) × (\d+) \(=/);
+  if(!em)return null;
+  const x1=+em[1],y1=+em[2],x2=+em[3],y2=+em[4];
+  if(x1*y1!==x2*y2)return null;
+  const v=toks.map(s=>s==='□'?null:+s);
+  let s1,s2,ans;
+  if(pos===0){s1=v[1]*v[2];s2=s1/v[3];ans=s2;steps=[stp('외항의 곱과 내항의 곱은 같아요. 알려진 쪽을 먼저 곱해요.',v[1]+' × '+v[2]+' = □',s1),stp('곱을 나머지 수로 나눠요.',s1+' ÷ '+v[3]+' = □',s2)];}
+  else if(pos===1){s1=v[0]*v[3];s2=s1/v[2];ans=s2;steps=[stp('외항의 곱과 내항의 곱은 같아요. 알려진 쪽을 먼저 곱해요.',v[0]+' × '+v[3]+' = □',s1),stp('곱을 나머지 수로 나눠요.',s1+' ÷ '+v[2]+' = □',s2)];}
+  else if(pos===2){s1=v[0]*v[3];s2=s1/v[1];ans=s2;steps=[stp('외항의 곱과 내항의 곱은 같아요. 알려진 쪽을 먼저 곱해요.',v[0]+' × '+v[3]+' = □',s1),stp('곱을 나머지 수로 나눠요.',s1+' ÷ '+v[1]+' = □',s2)];}
+  else{s1=v[1]*v[2];s2=s1/v[0];ans=s2;steps=[stp('외항의 곱과 내항의 곱은 같아요. 알려진 쪽을 먼저 곱해요.',v[1]+' × '+v[2]+' = □',s1),stp('곱을 나머지 수로 나눠요.',s1+' ÷ '+v[0]+' = □',s2)];}
+  if(!Number.isInteger(ans))return null;
+  final=ans;
+}
+else if(sk==='12d'){
+  const m=eTxt.match(/(\d+)×(\d+)\s*:\s*(\d+)×(\d+) = /);
+  if(!m)return null;
+  const a=+m[1],k1=+m[2],b=+m[3],k2=+m[4];
+  if(k1!==k2)return null;
+  steps=[stp('비의 앞뒤 항에 같은 수를 곱해요. 앞 항을 곱해요.',a+' × '+k1+' = □',a*k1),stp('뒤 항도 곱해요.',b+' × '+k1+' = □',b*k1)];final=concatNum(a*k1,b*k1);
+}
+else if(sk==='12e'){
+  if(txt.includes('/')){
+    const m=txt.match(/1\/(\d+)\s*:\s*1\/(\d+)[을를] 가장 간단한/);
+    if(!m)return null;
+    const p=+m[1],qq=+m[2],g=gcd(p,qq);
+    steps=[stp('두 분모의 최소공배수를 곱하면 분모가 거꾸로 돼요.',qq+' ÷ '+g+' = □',qq/g),stp('뒤 수도 나눠요.',p+' ÷ '+g+' = □',p/g)];final=concatNum(qq/g,p/g);
+  }else if(txt.includes('.')){
+    const m=txt.match(/([\d.]+)\s*:\s*([\d.]+)[을를] 가장 간단한/);
+    if(!m)return null;
+    const a=Math.round(parseFloat(m[1])*10),b=Math.round(parseFloat(m[2])*10);
+    steps=[stp('두 소수에 10을 곱해요.',m[1]+' × 10 = □',a),stp('뒤 수도 10을 곱해요.',m[2]+' × 10 = □',b)];final=concatNum(a,b);
+  }else{
+    const m=txt.match(/(\d+)\s*:\s*(\d+)[을를] 가장 간단한/);
+    if(!m)return null;
+    const ag=+m[1],bg=+m[2],g=gcd(ag,bg);
+    steps=[stp('두 수를 최대공약수 '+g+'로 나눠요.',ag+' ÷ '+g+' = □',ag/g),stp('뒤 수도 나눠요.',bg+' ÷ '+g+' = □',bg/g)];final=concatNum(ag/g,bg/g);
+  }
+}
+else if(sk==='12f'){
+  const m=txt.match(/사탕 (\d+)개를 지수와 민수가 (\d+)\s*:\s*(\d+)의 비로 나누어 가지려고 해요\. (지수|민수)는 사탕을 몇 개/);
+  if(!m)return null;
+  const T=+m[1],a=+m[2],b=+m[3],who=m[4],share=who==='지수'?a:b,s=a+b,k=T/s;
+  if(!Number.isInteger(k))return null;
+  steps=[stp('전체를 몇 묶음으로 볼까요?',a+' + '+b+' = □',s),stp('한 묶음은 몇 개일까요?',T+' ÷ '+s+' = □',k),stp(J(who,'은는')+' 몇 묶음을 가질까요?',k+' × '+share+' = □',k*share)];final=k*share;
+}
+else if(sk==='12g'){
+  const m=txt.match(/연필 (\d+)자루가 ([\d,]+)원일 때 연필 (\d+)자루/);
+  if(!m)return null;
+  const a=+m[1],ap=+m[2].replace(/,/g,''),b=+m[3],p=ap/a;
+  if(!Number.isInteger(p))return null;
+  steps=[stp('연필 1자루의 값을 먼저 구해요.',nf(ap)+' ÷ '+a+' = □',p),stp('1자루의 값에 자루 수를 곱해요.',nf(p)+' × '+b+' = □',p*b)];final=p*b;
+}
+else if(sk==='12h'){
+  if(txt.includes('원주가')){
+    const m=txt.match(/원주가 ([\d.]+) cm인 원의 지름/);
+    if(!m)return null;
+    const C=m[1],d=Math.round(parseFloat(C)*100/314);
+    if(Math.abs(d*3.14-parseFloat(C))>0.011)return null;
+    steps=[stp('지름 = 원주 ÷ 원주율이에요.',C+' ÷ 3.14 = □',d)];final=d;
+  }else{
+    steps=decDigStepsAny(String(q.a),'원주 = 지름 × 원주율이에요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=decFinalAny(String(q.a));
+  }
+}
+else if(sk==='12i'){
+  steps=decDigStepsAny(String(q.a),'원의 넓이 = 반지름 × 반지름 × 3.14예요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));pic=true;
+}
+else if(sk==='12j'){
+  const m=txt.match(/넓이가 ([\d.]+) cm²인 원의 반지름/);
+  if(!m)return null;
+  const A=m[1],r2=Math.round(parseFloat(A)*100/314);
+  if(Math.abs(r2*3.14-parseFloat(A))>0.011)return null;
+  const r=Math.round(Math.sqrt(r2));
+  if(r*r!==r2)return null;
+  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp(J(r2,'은는')+' '+r+' × '+r+ieyo(r)+'. 반지름을 찾아봐요.','반지름은 □',r)];final=r;
+}
+else if(sk==='12m'){
+  if(txt.includes('옆면(직사각형)의 가로는')){
+    steps=decDigStepsAny(String(q.a),'옆면의 가로는 밑면의 둘레(원주)와 같아요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=decFinalAny(String(q.a));
+  }else if(txt.includes('옆면(직사각형)의 세로는')){
+    const m=txt.match(/높이가 (\d+) cm, 밑면의 반지름이 (\d+) cm인 원기둥의 전개도에서 옆면\(직사각형\)의 세로/);
+    if(!m)return null;
+    const h=+m[1];
+    steps=[stp('옆면의 세로는 원기둥의 높이와 같아요.','옆면의 세로는 □',h)];final=h;
+  }else return null;
+}
+else if(sk==='12n'){
+  const m1=txt.match(/반지름이 (\d+) cm인 구의 지름/);
+  if(m1){
+    const r=+m1[1];
+    steps=[stp('구의 지름은 반지름의 2배예요.',r+' × 2 = □',2*r)];final=2*r;
+  }else{
+    const m2=txt.match(/지름이 (\d+) cm인 구의 반지름/);
+    if(!m2)return null;
+    const d=+m2[1];
+    steps=[stp('구의 반지름은 지름의 반이에요.',d+' ÷ 2 = □',d/2)];final=d/2;
+  }
+}
+else if(sk==='16b'){
+  const m=eTxt.match(/칸에 쓴 수를 모두 더해요\. ([\d +]+) = (\d+)/);
+  if(!m)return null;
+  const ns=m[1].split('+').map(x=>+x.trim());
+  if(ns.length<2)return null;
+  steps=sumSteps(ns,'칸에 쓴 수를 모두 더해요.');final=ansN;pic=true;
+}
+else if(sk==='16c'){
+  const m=eTxt.match(/가장 높은 수는 ([\d, ]+)이니까 ([\d +]+) = (\d+)/);
+  if(!m)return null;
+  const ns=m[1].split(',').map(x=>+x.trim());
+  if(ns.length<2)return null;
+  steps=sumSteps(ns,'줄마다 가장 높은 수를 더해요.');final=ansN;pic=true;
+}
+else if(sk==='16e'){
+  const m=txt.match(/길이가 (\d+) cm인 끈을 (\d+)\s*:\s*(\d+)(?:으로|로) 나누었어요\. (가|나)의 길이/);
+  if(!m)return null;
+  const T=+m[1],a=+m[2],b=+m[3],who=m[4],share=who==='가'?a:b,s=a+b,unit=T/s;
+  if(!Number.isInteger(unit))return null;
+  steps=[stp('전체를 몇 묶음으로 볼까요?',a+' + '+b+' = □',s),stp('한 묶음은 몇 cm일까요?',T+' ÷ '+s+' = □',unit),stp(J(who,'은는')+' 몇 묶음일까요?',unit+' × '+share+' = □',unit*share)];final=unit*share;pic=true;
+}
+else if(sk==='16f'){
+  const mr=eTxt.match(/지름은 반지름의 2배인 (\d+) cm예요\. (\d+) × 3\.14 = ([\d.]+)/);
+  if(mr){
+    const d=+mr[1],d2=+mr[2],C=mr[3];
+    if(d!==d2)return null;
+    const r=d/2;
+    const ds=decDigStepsAny(C,'원주 = 지름 × 3.14예요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;
+    steps=[stp('지름은 반지름의 2배예요.',r+' × 2 = □',d)].concat(ds);final=decFinalAny(C);pic=true;
+  }else{
+    const md=eTxt.match(/\(원주\) = \(지름\) × \(원주율\) = (\d+) × 3\.14 = ([\d.]+)/);
+    if(!md)return null;
+    const C=md[2];
+    steps=decDigStepsAny(C,'원주 = 지름 × 3.14예요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!steps)return null;
+    final=decFinalAny(C);pic=true;
+  }
+}
+else if(sk==='16i'){
+  const m=eTxt.match(/반지름이 (\d+) cm이니까 (\d+) × 2 × 3\.14 = ([\d.]+)/);
+  if(!m)return null;
+  const r=+m[1],d=2*r,C=m[3];
+  if(+m[2]!==r)return null;
+  const ds=decDigStepsAny(C,'원주 = 지름 × 3.14예요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=[stp('지름은 반지름의 2배예요.',r+' × 2 = □',d)].concat(ds);final=decFinalAny(C);pic=true;
+}
+else if(sk==='16k'){
+  const mr=eTxt.match(/구의 반지름이 (\d+) cm이면 지름은 그 두 배인 (\d+) cm/);
+  if(mr){
+    const r=+mr[1],d=+mr[2];
+    steps=[stp('구의 지름은 반지름의 2배예요.',r+' × 2 = □',d)];final=d;pic=true;
+  }else{
+    const md=eTxt.match(/구의 지름이 (\d+) cm이면 반지름은 그 반인 (\d+) cm/);
+    if(!md)return null;
+    const d=+md[1],r=+md[2];
+    steps=[stp('구의 반지름은 지름의 반이에요.',d+' ÷ 2 = □',r)];final=r;pic=true;
+  }
+}
+else if(sk==='26b'){
+  const m=eTxt.match(/(\d+)\/(\d+) ÷ (\d+)\/(\d+) = /);
+  if(!m)return null;
+  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4]);
+  steps=dv.steps;final=dv.final;
+}
+else if(sk==='26c'){
+  const aS=String(q.a);
+  if(txt.includes('역수가')){
+    const m=aS.match(/^1\/(\d+)$/);
+    if(!m)return null;
+    steps=[stp('어떤 수에 곱해서 1이 되면 그 수가 역수예요.','분자는 □',1),stp('분모를 써 봐요.','분모는 □',+m[1])];final=concatNum(1,+m[1]);
+  }else if(txt.includes('의 역수는?')){
+    if(txt.includes('/')){
+      const m=aS.match(/^(\d+)\/(\d+)$/);
+      if(m){steps=[stp('역수는 분자와 분모를 바꾼 수예요.','분자는 □',+m[1]),stp('분모도 써 봐요.','분모는 □',+m[2])];final=concatNum(+m[1],+m[2]);}
+      else{
+        const n2=+aS;
+        if(!Number.isInteger(n2)||n2<2)return null;
+        steps=[stp('역수는 분자와 분모를 바꾼 수예요.','분자는 □',n2),stp('분모도 써 봐요.','분모는 □',1)];final=n2;
+      }
+    }else{
+      const m=txt.match(/(\d+)의 역수는\?/);
+      if(!m)return null;
+      const n=+m[1];
+      if(n===1)return null;
+      steps=[stp('자연수는 분모가 1인 분수로 바꿔요.','분자는 □',1),stp('분모를 써 봐요.','분모는 □',n)];final=concatNum(1,n);
+    }
+  }else return null;
+}
+else if(sk==='26d'){
+  const m=eTxt.match(/□ = (\d+)\/(\d+) ÷ (\d+)\/(\d+) = /);
+  if(!m)return null;
+  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4]);
+  steps=dv.steps;final=dv.final;
+}
+else if(sk==='26f'){
+  const m=eTxt.match(/(\d+)\/(\d+) ÷ (\d+)\/(\d+) = /);
+  if(!m)return null;
+  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4]);
+  steps=dv.steps;final=dv.final;
+}
+else if(sk==='26g'){
+  const m=eTxt.match(/(\d+) ÷ (\d+)\/(\d+) = (\d+) × (\d+)(?:\/(\d+))? = (\d+)/);
+  if(!m)return null;
+  const N=+m[1],c=+m[2],d=+m[3],N2=+m[4],d2=+m[5],c2=m[6]?+m[6]:1,ans=+m[7];
+  if(N2!==N||d2!==d||c2!==c)return null;
+  steps=[stp('분수로 나눌 땐 나누는 분수를 뒤집어 곱해요.',N+' × '+d+' = □',N*d)];
+  if(c>1)steps.push(stp('분모로 나눠요.',(N*d)+' ÷ '+c+' = □',ans));
+  else if(N*d!==ans)return null;
+  final=ans;
+}
+else if(sk==='26h'){
+  const m=String(q.a).match(/(\d+) ÷ (\d+)\/(\d+)/);
+  if(!m)return null;
+  const N=+m[1],a=+m[2],b=+m[3];
+  steps=[stp('나누어지는 수를 써 봐요.','나누어지는 수는 □',N),stp('나누는 분수의 분자를 써 봐요.','분자는 □',a),stp('분모도 써 봐요.','분모는 □',b)];final=concatNum(N,a,b);
+}
+else if(sk==='26i'){
+  const m=eTxt.match(/가장 큰 수를 찾으면 ([\d층, ]+)이에요/);
+  if(!m)return null;
+  const vs=m[1].split(',').map(x=>parseInt(x,10));
+  if(vs.length<2||vs.some(v=>!Number.isInteger(v)))return null;
+  steps=[];
+  for(let i=0;i<vs.length;i++)steps.push(stp('앞에서 보면 각 세로줄에서 가장 높게 쌓인 층만 보여요.','왼쪽에서 '+(i+1)+'번째 줄은 □층',vs[i]));
+  final=concatNum(...vs);pic=true;
+}
+else if(sk==='26j'){
+  const m=txt.match(/한 모서리에 (\d+)개씩 쌓아/);
+  if(!m)return null;
+  const n=+m[1],kind=txt.match(/(한 면도 칠해지지 않은|한 면만 칠해진|두 면만 칠해진|세 면이 칠해진) 쌓기나무는 모두 몇 개/);
+  if(!kind)return null;
+  const mm=n-2;
+  steps=[stp('한 모서리에서 양쪽 끝을 빼면 가운데가 남아요.',n+' − 2 = □',mm)];
+  if(kind[1]==='세 면이 칠해진'){steps.push(stp('세 면이 칠해진 쌓기나무는 모서리 끝에 8개 있어요.','세 면이 칠해진 쌓기나무는 □개',8));final=8;}
+  else if(kind[1]==='두 면만 칠해진'){steps.push(stp('모서리마다 가운데가 있어요. 모서리는 12개예요.','12 × '+mm+' = □',12*mm));final=12*mm;}
+  else if(kind[1]==='한 면만 칠해진'){const sq=mm*mm;steps.push(stp('한 면의 가운데를 구해요.',mm+' × '+mm+' = □',sq),stp('면이 6개예요.','6 × '+sq+' = □',6*sq));final=6*sq;}
+  else{const sq=mm*mm;steps.push(stp('안쪽 한 변의 수를 구해요.',mm+' × '+mm+' = □',sq),stp('안쪽은 세 변을 곱해요.',sq+' × '+mm+' = □',sq*mm));final=sq*mm;}
+}
+else if(sk==='26k'){
+  const m=txt.match(/([\d.]+) ÷ ([\d.]+) = □ ÷ (\d+)에서/);
+  if(!m)return null;
+  const aS=m[1],bS=m[2],target=+m[3],b100=Math.round(parseFloat(bS)*100);
+  let mult=null;
+  if(target*100===10*b100)mult=10;
+  else if(target===b100)mult=100;
+  else return null;
+  const ans=Math.round(parseFloat(aS)*mult);
+  steps=[stp('나누어지는 수와 나누는 수에 똑같이 '+mult+'을 곱하면 몫은 그대로예요.',aS+' × '+mult+' = □',ans)];final=ans;
+}
+else if(sk==='26m'){
+  const m=eTxt.match(/([\d.]+) ÷ ([\d.]+) = (\d+) ÷ (\d+) = (\d+)/);
+  if(!m)return null;
+  const AS=m[1],BS=m[2],A10=+m[3],B10=+m[4],ans=+m[5];
+  if(Math.round(parseFloat(AS)*10)!==A10||Math.round(parseFloat(BS)*10)!==B10)return null;
+  steps=[stp('나누어지는 수와 나누는 수에 똑같이 10을 곱해 자연수로 만들어요.',AS+' × 10 = □',A10),stp('나누는 수도 10을 곱해요.',BS+' × 10 = □',B10),stp('자연수의 나눗셈으로 계산해요.',A10+' ÷ '+B10+' = □',ans)];final=ans;
+}
+else if(sk==='26n'){
+  const mq=txt.match(/밀가루 ([\d.]+) kg을 ([\d.]+) kg씩/);
+  if(!mq)return null;
+  const AS=mq[1],BS=mq[2],A10=Math.round(parseFloat(AS)*10),B10=Math.round(parseFloat(BS)*10);
+  const me=eTxt.match(/몫은 (\d+)(?:이고|,) ?나머지는 (\d+)/);
+  if(!me)return null;
+  const qq=+me[1],rr=+me[2];
+  if(qq!==Math.floor(A10/B10)||rr!==A10%B10)return null;
+  steps=[stp('나누어지는 수와 나누는 수에 똑같이 10을 곱해 자연수로 만들어요.',AS+' × 10 = □',A10),stp('나누는 수도 10을 곱해요.',BS+' × 10 = □',B10)];
+  if(txt.includes('몇 개까지 만들 수 있을까요?')){steps.push(stp('가득 채운 봉지는 몫만큼 만들 수 있어요.',A10+' ÷ '+B10+'의 몫은 □',qq));final=qq;}
+  else if(txt.includes('남는 밀가루는 몇 kg일까요?')){steps.push(stp('나머지의 소수점은 원래 나누어지는 수의 소수점 위치에 맞춰 찍어요.',A10+' ÷ '+B10+'의 나머지는 □',rr));final=rr%10===0?rr/10:rr;}
+  else return null;
+}
+else if(sk==='26p'){
+  const m=eTxt.match(/([\d.]+) [×÷] ([\d.]+) = ([\d.]+)/);
+  if(!m)return null;
+  steps=decDigStepsAny(String(q.a),m[0]+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!steps)return null;
+  final=decFinalAny(String(q.a));
+}
+else if(sk==='26q'){
+  const m=eTxt.match(/([\d.]+)[는은] 약 (\d+), ([\d.]+)[는은] 약 (\d+)이므로 (\d+) ÷ (\d+) = (\d+)에 가까워요/);
+  if(!m)return null;
+  const AS=m[1],rA=+m[2],BS=m[3],rB=+m[4],rA2=+m[5],rB2=+m[6],ans=+m[7];
+  if(rA!==rA2||rB!==rB2)return null;
+  steps=[stp('나누어지는 수를 어림해요.',J(AS,'은는')+' 약 □',rA),stp('나누는 수도 어림해요.',J(BS,'은는')+' 약 □',rB),stp('어림한 수로 나눠요.',rA+' ÷ '+rB+' = □',ans)];final=ans;
+}
+else if(sk==='26r'){
+  const m=eTxt.match(/([\d,]+) ÷ ([\d.]+) = ([\d,]+)\(원\)/);
+  if(!m)return null;
+  const price=+m[1].replace(/,/g,''),wS=m[2],unit=+m[3].replace(/,/g,'');
+  const w10=Math.round(parseFloat(wS)*10),unit10=unit/10;
+  if(unit%10!==0)return null;
+  steps=[stp('전체 값을 무게로 나누면 0.1 kg의 값이에요.',nf(price)+' ÷ '+w10+' = □',unit10)];
+  if(unit>9999){
+    const ds=digSteps(unit,'1 kg의 값의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;
+    steps=steps.concat(ds);
+  }else{
+    steps.push(stp('10을 곱하면 1 kg의 값이에요.',unit10+' × 10 = □',unit));
+  }
+  final=unit;
+}
+else if(sk==='26s'){
+  const m=String(q.a).match(/(\d+)[와과] (\d+)/);
+  if(!m)return null;
+  const x=+m[1],y=+m[2];
+  if(txt.includes('외항')){steps=[stp('외항은 바깥쪽 두 수예요. 첫 번째 수를 써 봐요.','첫 번째 수는 □',x),stp('두 번째 수도 써 봐요.','두 번째 수는 □',y)];}
+  else{steps=[stp('내항은 안쪽 두 수예요. 첫 번째 수를 써 봐요.','첫 번째 수는 □',x),stp('두 번째 수도 써 봐요.','두 번째 수는 □',y)];}
+  final=concatNum(x,y);
+}
+else if(sk==='26t'){
+  const m=eTxt.match(/(\d+)\s*:\s*(\d+)의 앞뒤 항에 (\d+)[을를] 곱한 (\d+)\s*:\s*(\d+)도/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],k=+m[3],ak=+m[4],bk=+m[5];
+  if(a*k!==ak||b*k!==bk)return null;
+  steps=[stp('비의 앞뒤 항에 같은 수를 곱해도 비율은 같아요.',a+' × '+k+' = □',ak),stp('뒤 항도 곱해요.',b+' × '+k+' = □',bk)];final=concatNum(a,b,ak,bk);
+}
+else if(sk==='26u'){
+  const m1=eTxt.match(/전체 비의 합은 (\d+)\+(\d+)\+(\d+) = (\d+)이므로/);
+  const m2=eTxt.match(/(\d+) × (\d+)\/(\d+) = (\d+)\(개\)/);
+  if(!m1||!m2)return null;
+  const a=+m1[1],b=+m1[2],c=+m1[3],s=+m1[4],T=+m2[1],share=+m2[2],s2=+m2[3],ans=+m2[4];
+  if(a+b+c!==s||s2!==s||(T*share)%s!==0||(T*share)/s!==ans)return null;
+  steps=[stp('비의 합을 먼저 구해요.',a+' + '+b+' + '+c+' = □',s),stp('전체에 비를 곱해요.',T+' × '+share+' = □',T*share),stp('비의 합으로 나눠요.',(T*share)+' ÷ '+s+' = □',ans)];final=ans;
+}
+else if(sk==='26v'){
+  const m=eTxt.match(/\(가로\) \+ \(세로\) = (\d+) ÷ 2 = (\d+)\(cm\)이고, (\d+)\s*:\s*(\d+)(?:으로|로) 나누면 (가로|세로)는 (\d+) × (\d+)\/(\d+) = (\d+)\(cm\)/);
+  if(!m)return null;
+  const P=+m[1],half=+m[2],a=+m[3],b=+m[4],which=m[5],half2=+m[6],share=+m[7],s=+m[8],ans=+m[9];
+  if(P/2!==half||half!==half2||a+b!==s||(half*share)%s!==0||(half*share)/s!==ans)return null;
+  steps=[stp('둘레의 반이 가로와 세로의 합이에요.',P+' ÷ 2 = □',half),stp('비의 합을 구해요.',a+' + '+b+' = □',s),stp(which+'의 비만큼 곱해요.',half+' × '+share+' = □',half*share),stp('비의 합으로 나눠요.',(half*share)+' ÷ '+s+' = □',ans)];final=ans;
+}
+else if(sk==='26w'){
+  const m=eTxt.match(/비의 차 (\d+)[−-](\d+) = (\d+)[이가] (\d+)개이므로 비 1이 (\d+)개예요\. 전체는 비의 합 (\d+)이므로 (\d+) × (\d+) = (\d+)\(개\)/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],df=+m[3],D=+m[4],unit=+m[5],s=+m[6],s2=+m[7],unit2=+m[8],ans=+m[9];
+  if(a-b!==df||D/df!==unit||a+b!==s||s2!==s||unit2!==unit||s*unit!==ans)return null;
+  steps=[stp('비의 차를 구해요.',a+' − '+b+' = □',df),stp('차에 해당하는 개수로 나누면 비 1이 몇 개인지 나와요.',D+' ÷ '+df+' = □',unit),stp('비의 합을 구해요.',a+' + '+b+' = □',s),stp('비의 합에 비 1의 개수를 곱해요.',s+' × '+unit+' = □',ans)];final=ans;
+}
+else if(sk==='26x'){
+  const m=txt.match(/축척이 1\s*:\s*([\d,]+)인 지도에서 (\d+) cm인 거리/);
+  if(!m)return null;
+  const N=+m[1].replace(/,/g,''),mtr=+m[2],N100=N/100,ans=mtr*N100;
+  steps=[stp('축척 1 : '+nf(N)+'에서 1 cm는 실제로 몇 cm일까요?',nf(N)+' ÷ 100 = □',N100),stp('지도에서의 거리에 곱해요.',mtr+' × '+N100+' = □',ans)];final=ans;
+}
+else if(sk==='26y'){
+  const m=txt.match(/톱니가 (\d+)개인 가 톱니바퀴와 톱니가 (\d+)개인 나 톱니바퀴가 맞물려 돌아가요\. 가 톱니바퀴가 (\d+)바퀴 도는 동안/);
+  if(!m)return null;
+  const a=+m[1],b=+m[2],x=+m[3],total=a*x,y=total/b;
+  if(!Number.isInteger(y))return null;
+  steps=[stp('맞물린 톱니의 수는 같아요. 가 톱니바퀴가 돌린 톱니 수를 구해요.',a+' × '+x+' = □',total),stp('나 톱니바퀴의 톱니 수로 나눠요.',total+' ÷ '+b+' = □',y)];final=y;
+}
+else if(sk==='26z'){
+  const m=txt.match(/(\d+)배로 늘리면 원의 (넓이|둘레\(원주\))/);
+  if(!m)return null;
+  const k=+m[1],kind=m[2];
+  if(kind==='넓이'){steps=[stp('원의 넓이는 반지름 × 반지름 × 3.14예요. 반지름이 '+k+'배면 넓이는 '+k+' × '+k+'배가 돼요.',k+' × '+k+' = □',k*k)];final=k*k;}
+  else{steps=[stp('원주는 지름 × 3.14예요. 지름이 '+k+'배가 되면 원주도 '+k+'배가 돼요.','원주는 □배',k)];final=k;}
+}
+else if(sk==='26aa'){
+  const m=eTxt.match(/원주는 (\d+) × 3\.14 = ([\d.]+)\(cm\)이므로 (\d+)바퀴는 ([\d.]+) × (\d+) = ([\d.]+)\(cm\)/);
+  if(!m)return null;
+  const d=+m[1],C1=m[2],t=+m[3],C1b=m[4],t2=+m[5],C2=m[6];
+  if(C1!==C1b||t!==t2)return null;
+  const ds1=decDigStepsAny(C1,'한 바퀴 구르면 원주만큼 가요. 원주의 자리 숫자를 하나씩 써 봐요.');
+  const ds2=decDigStepsAny(C2,'이제 바퀴 수만큼 곱해요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds1||!ds2)return null;
+  steps=ds1.concat(ds2);final=decFinalAny(C2);
+}
+else if(sk==='26ab'){
+  const m=txt.match(/한 변이 (\d+) cm인 정사각형/);
+  if(!m)return null;
+  const a=+m[1];
+  if(a%2!==0)return null;
+  const r=a/2,r2=r*r;
+  const ds=decDigStepsAny(String(q.a),'원의 넓이 = 반지름 × 반지름 × 3.14예요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=[stp('가장 큰 원의 지름은 정사각형의 한 변과 같아요. 반지름을 구해요.',a+' ÷ 2 = □',r),stp('반지름끼리 곱해요.',r+' × '+r+' = □',r2)].concat(ds);final=decFinalAny(String(q.a));pic=true;
+}
+else if(sk==='26ac'){
+  if(txt.includes('반원의 둘레')){
+    const m=txt.match(/반지름이 (\d+) cm인 반원의 둘레/);
+    if(!m)return null;
+    const r=+m[1],d=2*r,curve=fmtN(r*3.14,2);
+    const ds=decDigStepsAny(String(q.a),'곡선 부분(원주의 반)은 '+curve+' cm이고 지름 '+d+' cm를 더해요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;
+    steps=[stp('반원의 둘레는 곡선 부분과 지름을 더한 거예요. 지름을 먼저 구해요.',r+' × 2 = □',d)].concat(ds);final=decFinalAny(String(q.a));
+  }else if(txt.includes('반원의 넓이')){
+    const m=txt.match(/반지름이 (\d+) cm인 반원의 넓이/);
+    if(!m)return null;
+    const r=+m[1];
+    const ds=decDigStepsAny(String(q.a),'원의 넓이의 반이에요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds)return null;
+    steps=[stp('반원의 넓이는 원의 넓이의 반이에요. 반지름끼리 먼저 곱해요.',r+' × '+r+' = □',r*r)].concat(ds);final=decFinalAny(String(q.a));
+  }else return null;
+}
+else if(sk==='26ad'){
+  const m=txt.match(/반지름이 (\d+) cm인 큰 원 안에 반지름이 (\d+) cm인 작은 원/);
+  if(!m)return null;
+  const R=+m[1],r=+m[2];
+  const ds=decDigStepsAny(String(q.a),'큰 원의 넓이에서 작은 원의 넓이를 빼요. 답의 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=[stp('큰 원의 넓이를 구하려면 반지름끼리 곱해요.',R+' × '+R+' = □',R*R),stp('작은 원도 반지름끼리 곱해요.',r+' × '+r+' = □',r*r)].concat(ds);final=decFinalAny(String(q.a));pic=true;
+}
+else if(sk==='26ae'){
+  const m=txt.match(/넓이는 (\d+) cm², 원 밖에 꼭 맞게 그린 정사각형의 넓이는 (\d+) cm²/);
+  if(!m)return null;
+  const inn=+m[1],out=+m[2];
+  if((inn+out)%2!==0)return null;
+  steps=[stp('안쪽과 바깥쪽 정사각형의 넓이를 더해요.',inn+' + '+out+' = □',inn+out),stp('평균을 구해요. 2로 나눠요.',(inn+out)+' ÷ 2 = □',(inn+out)/2)];final=(inn+out)/2;
+}
+else if(sk==='26af'){
+  const m=txt.match(/원주가 ([\d.]+) cm인 원의 반지름/);
+  if(!m)return null;
+  const C=m[1],d=Math.round(parseFloat(C)*100/314);
+  if(Math.abs(d*3.14-parseFloat(C))>0.011)return null;
+  const r=d/2;
+  steps=[stp('지름 = 원주 ÷ 3.14예요.',C+' ÷ 3.14 = □',d),stp('반지름은 지름의 반이에요.',d+' ÷ 2 = □',r)];final=r;
+}
+else if(sk==='26ag'){
+  const m=txt.match(/넓이가 ([\d.]+) cm²인 원의 지름/);
+  if(!m)return null;
+  const A=m[1],r2=Math.round(parseFloat(A)*100/314);
+  if(Math.abs(r2*3.14-parseFloat(A))>0.011)return null;
+  const r=Math.round(Math.sqrt(r2));
+  if(r*r!==r2)return null;
+  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp(J(r2,'은는')+' '+r+' × '+r+ieyo(r)+'. 반지름을 찾아봐요.','반지름은 □',r),stp('지름은 반지름의 2배예요.',r+' × 2 = □',2*r)];final=2*r;
+}
+else if(sk==='26ah'){
+  const m=txt.match(/밑면의 반지름이 (\d+) cm, 높이가 (\d+) cm인 원기둥의 전개도에서 옆면\(직사각형\)의 넓이/);
+  if(!m)return null;
+  const r=+m[1],h=+m[2],d=2*r,C=fmtN(d*3.14,2);
+  const ds=decDigStepsAny(C,'옆면의 가로예요. 자리 숫자를 하나씩 써 봐요.');
+  if(!ds)return null;
+  steps=[stp('옆면의 가로는 밑면의 둘레와 같아요. 지름을 먼저 구해요.',r+' × 2 = □',d)].concat(ds);
+  if(String(q.a).includes('.')){
+    const ds2=decDigStepsAny(String(q.a),'이제 세로(높이)를 곱해요. 답의 자리 숫자를 하나씩 써 봐요.');
+    if(!ds2)return null;
+    steps=steps.concat(ds2);final=decFinalAny(String(q.a));
+  }else{
+    const ans=Math.round(d*314*h/100);
+    steps.push(stp('가로에 세로를 곱해요.',C+' × '+h+' = □',ans));final=ans;
+  }
+}
+else if(sk==='26ai'){
+  const m=txt.match(/가로 (\d+) cm, 세로 (\d+) cm인 직사각형을 세로 변을 기준으로 한 바퀴 돌려 원기둥을 만들었어요\. 이 원기둥의 (높이|밑면의 반지름)[는은] 몇 cm/);
+  if(!m)return null;
+  const W=+m[1],H=+m[2],which=m[3];
+  if(which==='높이'){steps=[stp('돌리는 기준인 세로 변이 원기둥의 높이가 돼요.','원기둥의 높이는 □',H)];final=H;}
+  else{steps=[stp('가로 변이 밑면의 반지름이 돼요.','밑면의 반지름은 □',W)];final=W;}
+}
+else if(sk==='26al'){
+  const m=txt.match(/옆면의 가로가 ([\d.]+) cm예요/);
+  if(!m)return null;
+  const C=m[1],d=Math.round(parseFloat(C)*100/314);
+  if(Math.abs(d*3.14-parseFloat(C))>0.011)return null;
+  const r=d/2;
+  steps=[stp('옆면의 가로는 밑면의 원주와 같아요. 지름을 먼저 구해요.',C+' ÷ 3.14 = □',d),stp('반지름은 지름의 반이에요.',d+' ÷ 2 = □',r)];final=r;
+}
+    else return null;
+    if(!steps||!steps.length)return null;
+    for(const s of steps){if(!String(s.eq).includes('□')||!/^\d+$/.test(s.ans)||s.ans.length>4)return null;}
+    if(final===null||final!==ansN)return null;
+    return {steps,vert,model,pic,final};
+  }catch(e){return null;}
+}
+
+// 단계 풀이 팝업: 빈칸을 채우며 한 단계씩 풀어요. 'done'|'skip'을 돌려줘요.
+function showStepSol(q,st){return new Promise(done=>{
+  const steps=st.steps;let cur=0,typed='',wrongShow='',msg='',over=false,closed=false;
+  const box=()=>document.getElementById('mbox');
+  function eqHtml(s,state){
+    const p=String(s.eq).split('□');
+    const pre=esc(p[0]),post=esc(p[1]||'');
+    if(state==='done')return pre+'<b class="stepAns">'+esc(s.ans)+'</b>'+post;
+    if(state==='cur'){const show=wrongShow||typed||'□';
+      return pre+'<button type="button" class="stepBlank'+(typed?' has':'')+(wrongShow?' wrong stepShake':'')+'">'+esc(show)+'</button>'+post;}
+    return pre+'□'+post;
+  }
+  function vertHtml(){
+    if(!st.vert)return '';
+    const v=st.vert;
+    const dg=d=>'<span class="stepVertBox'+(d?' fill':'')+'">'+esc(d||'')+'</span>';
+    const sp=()=>'<span class="stepVertDigit"></span>';
+    if(v.kind==='mul'){
+      const parts=v.parts||[];
+      const W=Math.max(String(v.a).length,String(v.b).length,...parts.map(p=>String(p).length),String(v.final).length);
+      const dgs=n=>{const ds=String(n).split('');while(ds.length<W)ds.unshift('');return '<span class="stepVertDigits">'+ds.map(d=>'<span class="stepVertDigit">'+esc(d)+'</span>').join('')+'</span>';};
+      const boxes=(val,fill)=>{const ds=String(val).split('');while(ds.length<W)ds.unshift('');return '<span class="stepVertAns">'+ds.map(d=>d===''?sp():dg(fill?d:'')).join('')+'</span>';};
+      let rows='<div class="stepVertRow"><span class="stepVertOp"></span>'+dgs(v.a)+'</div>'
+        +'<div class="stepVertRow"><span class="stepVertOp">'+v.op+'</span>'+dgs(v.b)+'</div><div class="stepVertLine"></div>';
+      parts.forEach((p,i)=>{rows+='<div class="stepVertRow"><span class="stepVertOp">'+(i===parts.length-1?'+':'')+'</span>'+boxes(p,cur>i)+'</div>';});
+      rows+='<div class="stepVertLine"></div><div class="stepVertRow"><span class="stepVertOp"></span>'+boxes(v.final,cur>=steps.length)+'</div>';
+      return '<div class="stepVert">'+rows+'</div>';
+    }
+    const W=Math.max(String(v.a).length,String(v.b).length);
+    const dgs=n=>{const ds=String(n).split('');while(ds.length<W)ds.unshift('');return '<span class="stepVertDigits">'+ds.map(d=>'<span class="stepVertDigit">'+esc(d)+'</span>').join('')+'</span>';};
+    const ansBoxes=[];for(let j=0;j<W;j++){const pi=W-1-j;ansBoxes.push(dg(cur>pi?steps[pi].ans:''));}
+    return '<div class="stepVert"><div class="stepVertRow"><span class="stepVertOp"></span>'+dgs(v.a)+'</div><div class="stepVertRow"><span class="stepVertOp">'+v.op+'</span>'+dgs(v.b)+'</div><div class="stepVertLine"></div><div class="stepVertRow"><span class="stepVertOp"></span><span class="stepVertAns">'+ansBoxes.join('')+'</span></div></div>';
+  }
+  function render(){
+    if(over){
+      M('<div class="stepSol"><h2>다 풀었어요! 🎉</h2>'
+        +'<div class="stepList">'+steps.map(s=>'<div class="stepRow done"><div class="stepTxt">✔ '+esc(s.text)+'</div><div class="stepEq">'+eqHtml(s,'done')+'</div></div>').join('')+'</div>'
+        +vertHtml()
+        +'<div class="stepFinal">원래 문제: <b>'+fmtMath(q.q)+'</b> → 정답 <b>'+fmtMath(esc(q.a))+'</b></div>'
+        +'<div class="mbtns"><button type="button" class="btn gold big stepDone">알겠어요!</button></div></div>',{});
+      return;
+    }
+    const rows=steps.map((s,j)=>{
+      if(j>cur)return '';
+      const cls=j<cur?'done':'cur';
+      return '<div class="stepRow '+cls+'"><div class="stepTxt">'+(j<cur?'✔ ':'')+esc(s.text)+'</div><div class="stepEq">'+eqHtml(s,j<cur?'done':'cur')+'</div></div>';
+    }).join('');
+    M('<div class="stepSol"><h2>틀렸지만, 같이 풀어 봐요! 🧩</h2>'
+      +'<div class="stepQ">'+fmtMath(q.q)+'</div>'
+      +(st.model&&q.m?'<div class="stepModel">'+q.m+'</div>':st.pic&&q.pic?'<div class="stepModel">'+q.pic+'</div>':'')
+      +vertHtml()
+      +'<div class="stepList">'+rows+'</div>'
+      +'<div class="stepMsg">'+esc(msg||'빈칸을 눌러 숫자를 넣어 봐요.')+'</div>'
+      +'<div class="stepPad">'+[1,2,3,4,5,6,7,8,9].map(n=>'<button type="button" class="stepKey" data-k="'+n+'">'+n+'</button>').join('')+'<button type="button" class="stepKey" data-k="del">⌫</button><button type="button" class="stepKey" data-k="0">0</button><button type="button" class="stepKey ok" data-k="enter">확인</button></div>'
+      +'<button type="button" class="stepSkip">나중에 다시 볼게요</button></div>',{});
+    try{const el=box().querySelector('.stepRow.cur');if(el)el.scrollIntoView({block:'nearest'});}catch(e){}
+  }
+  function check(){
+    const s=steps[cur];if(!s)return;
+    if(typed===s.ans){sfx('ok');cur++;typed='';wrongShow='';msg='맞았어요! 👏';if(cur>=steps.length)over=true;render();}
+    else{wrongShow=typed;typed='';msg='다시 생각해 봐요 💭';sfx('tap');render();
+      setTimeout(()=>{if(closed)return;wrongShow='';render();},700);}
+  }
+  function key(k){
+    if(over||closed||wrongShow)return;
+    const s=steps[cur];if(!s)return;
+    if(k==='del'){typed=typed.slice(0,-1);render();return;}
+    if(k==='enter'){if(typed)check();return;}
+    if(typed.length>=s.ans.length)return;
+    typed+=k;render();
+    if(typed.length>=s.ans.length)check();
+  }
+  function finish(r){if(closed)return;closed=true;box().removeEventListener('click',onClick);document.removeEventListener('keydown',onKey,true);closeM();done(r);}
+  function onClick(e){
+    const t=e.target.closest('button');if(!t)return;
+    if(t.classList.contains('stepKey')){key(t.dataset.k);return;}
+    if(t.classList.contains('stepBlank')){try{box().querySelector('.stepPad').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(x){}return;}
+    if(t.classList.contains('stepSkip')){finish('skip');return;}
+    if(t.classList.contains('stepDone')){finish('done');return;}
+  }
+  function onKey(e){
+    if(closed)return;
+    if(e.key>='0'&&e.key<='9'){key(e.key);}
+    else if(e.key==='Backspace'){key('del');}
+    else if(e.key==='Enter'){if(over)finish('done');else if(typed)check();}
+  }
+  box().addEventListener('click',onClick);
+  document.addEventListener('keydown',onKey,true);
+  render();
+});}
+
 function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false;const res=v=>{try{window.PADX&&PADX.end(host);}catch(e){}if(v&&typeof v==='object')v.hint=hinted?1:0;res0(v);};
  if(S.carefulMsg&&!window.__sim)await carefulPopup();
  S.curQ=q;host.innerHTML=qHTML(q,opt.head||'');const t0=performance.now();let done=false;try{window.PADX&&PADX.start(host,q,opt.hint?{mode:opt.hint,onUse:()=>{hinted=true;}}:null);}catch(e){}
@@ -7918,6 +11130,8 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false;co
    await wait(opt.fast?380:560);return res({ok,ms,choice:c,guess:false});}
   sfx('wrong');
   const mis=q.mis&&q.mis[c]&&ES_MIS[q.mis[c]];
+  // 단계 풀이 팝업: 1~6학년 수학은 틀리면 빈칸을 채우며 같이 풀어요(빠른 모드·시뮬레이션 제외)
+  if(!opt.fast&&!window.__sim){try{const st=stepSol(q);if(st){try{window.PADX&&PADX.end(host);}catch(e){}const r=await showStepSol(q,st);if(r==='done')return res({ok,ms,choice:c,guess});}}catch(e){console.warn('stepSol',e);}}
   host.querySelector('.qAfter').innerHTML=solHTML(q,c,false,`<div class=mbtns><button class="btn gold big" data-k=1>알겠어요!</button></div><div class=mut style="font-size:12px;text-align:center;margin-top:4px">${opt.noRetry?'':'이 문제는 조금 뒤에 다시 나와요. 그때 맞히면 내 것이 돼요!'}</div>`);
   const k=host.querySelector('[data-k]');try{k.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
   // 풀이를 읽을 시간을 조금 줘요(배틀처럼 빠른 곳·시뮬레이션은 제외)
