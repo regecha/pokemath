@@ -3622,6 +3622,7 @@ f.innerHTML=h;})();</script>
 <input type="file" id="fileIn" accept=".md,.markdown,.txt" class="hidden">
 <script src="art.js"></script>
 <script src="bg.js"></script>
+<script src="chasi.js"></script>
 <script>
 
 
@@ -5139,7 +5140,139 @@ sk('2q','1-2',5,'규칙 찾기(수 배열)',R=>{const step=R.p([2,3,4,5,10]),st=
 sk('2r','1-2',5,'규칙 찾기(모양 반복)',R=>{const SYM=['🍎','🍌','🍇','🍓','⭐','🔵'];const sh=[...SYM].sort(()=>R.r()-.5),len=R.p([2,2,3]),unit=sh.slice(0,len),total=len===2?5:7,seq=[...Array(total)].map((_,i)=>unit[i%len]),a=unit[total%len];return{q:`규칙에 따라 □에 알맞은 것은?<br><b style="font-size:1.5em;letter-spacing:4px">${seq.join(' ')} □</b>`,a,ch:[a,...unit.filter(x=>x!==a),...sh.slice(len,len+2)].slice(0,4),e:`${unit.join(' ')} 순서가 되풀이돼요. 다음은 ${a}.`};});
 sk('2s','1-2',6,'이야기로 덧셈(받아올림)',R=>{const[A,B,u]=ob2(R),a=R.i(4,9),b=R.i(11-a,9),n=a+b;const c=choicesNum(n,[n+10,n-10,n+1,n-1],R.r);return{q:`${A} ${josa(a+u,'와과')} ${B} ${josa(b+u,'이가')} 있어요. 모두 몇 ${u}일까요?`,...c,e:`${J(a,'와과')} ${J(b,'을를')} 더하면 10이 넘어요. ${a} + ${b} = ${n}`};});
 sk('2t','1-2',6,'이야기로 뺄셈(받아내림)',R=>{const[A,B,u]=ob2(R),a=R.i(11,18),b=R.i(a-9,9),n=a-b;const c=choicesNum(n,[n+10,n+1,n-1,a+b],R.r);return{q:`${josa(A,'이가')} ${a}${u} 있어요. ${josa(b+u,'을를')} 친구에게 주면 몇 ${u}가 남을까요?`,...c,e:`친구에게 주면 줄어드니까 뺄셈이에요. ${a} − ${b} = ${n}. ${n}${u}가 남아요.`};});
+sk('1y201','1-2',1,'60, 70, 80, 90 읽기',R=>{const t=R.i(6,9),n=t*10,H=['육십','칠십','팔십','구십'][t-6],K=['예순','일흔','여든','아흔'][t-6],mode=R.i(0,2);
+  if(mode===0){const ch=[...['육십','칠십','팔십','구십']].sort(()=>R.r()-.5);return{q:`${n}을 한자어로 읽으면?`,a:H,ch,e:`${n}은 10이 ${t}개예요. ${t}0은 한자어로 '${H}'이라고 읽어요.`};}
+  if(mode===1){const ch=[...['예순','일흔','여든','아흔']].sort(()=>R.r()-.5);return{q:`${n}을 우리말로 읽으면?`,a:K,ch,e:`${n}은 10이 ${t}개예요. ${t}0은 우리말로 '${K}'이라고 읽어요.`};}
+  const w=R.r()<.5?H:K;const ch=[...[60,70,80,90]].sort(()=>R.r()-.5).map(String);return{q:`${w}을 숫자로 쓰면?`,a:String(n),ch,e:`${w}은 10이 ${t}개, 곧 ${n}이에요.`};});
+sk('1y202','1-2',1,'60, 70, 80, 90 순서 빈칸',R=>{const b=R.p([10,20,30,40,50]),seq=[0,1,2,3,4].map(i=>b+i*10),k=R.i(1,4),a=seq[k];
+  const c=choicesNum(a,[a+1,a-1,a+10,a-10],R.r);return{q:`10씩 커지는 순서예요. □에 알맞은 수는?<br><b style="font-size:1.1em">${seqQ(seq,k)}</b>`,...c,e:`10씩 커져요. ${seq[k-1]} + 10 = ${a}`};});
+// 1-2-01-05 (0→2): 수를 넣어 이야기를 해 볼까요
+sk('1y203','1-2',1,'행복 시장 그림 속 수 찾기',R=>{const F=[['장난감',99,'가지','장난감은 모두 몇 가지일까요?'],['호두과자',60,'년 전통','호두과자는 몇 년 전통일까요?'],['시장로',82,'번지','시장로는 몇 번지일까요?'],['축제',90,'회','축제는 몇 회째일까요?'],['버스',63,'번','버스 번호는 몇 번일까요?'],['옷',86,'벌','옷은 모두 몇 벌일까요?'],['사과',75,'개','사과는 모두 몇 개일까요?']];
+  const idx=[0,1,2,3,4,5,6].sort(()=>R.r()-.5).slice(0,3);const fs=idx.map(i=>F[i]);const tgt=fs[Math.floor(R.r()*3)];const disp=f=>f[0]+' '+f[1]+f[2];const near=tgt[1]===99?98:tgt[1]+1;
+  const c=choicesNum(tgt[1],[fs[0][1],fs[1][1],fs[2][1],near].filter(v=>v!==tgt[1]),R.r);return{q:`행복 시장 그림이에요. ${fs.map(disp).join(', ')}이 적혀 있어요. ${tgt[3]}`,...c,e:`그림에서 ${tgt[0]}을 찾아봐요. '${disp(tgt)}'이라고 적혀 있어요. → ${tgt[1]}${tgt[2]}`};});
+sk('1y204','1-2',1,'행복 시장 이야기 속 수 크기 비교',R=>{const F=[['장난감',99,'가지'],['호두과자',60,'년 전통'],['시장로',82,'번지'],['축제',90,'회'],['버스',63,'번'],['옷',86,'벌'],['사과',75,'개']];const idx=[0,1,2,3,4,5,6].sort(()=>R.r()-.5).slice(0,2);const f1=F[idx[0]],f2=F[idx[1]];const d=f=>f[0]+' '+f[1]+f[2];const win=f1[1]>f2[1]?f1:f2;
+  return{q:`행복 시장 이야기예요. ${d(f1)}, ${d(f2)}이 있어요. 더 큰 수가 적힌 것은?`,a:d(win),ch:[d(f1),d(f2)].sort(()=>R.r()-.5),e:`${f1[1]}와 ${f2[1]} 중 더 큰 수는 ${Math.max(f1[1],f2[1])}예요. → ${win[0]}`};});
+// 1-2-01-08 (1→2): 짝수와 홀수를 알아볼까요 (기존 2i: 짝·홀수 고르기 1개)
+sk('1y205','1-2',1,'짝수·홀수 가르기(개수 세기)',R=>{const even=R.r()<.5,nT=R.i(1,3);
+  const pickN=(par,need)=>{const out=[],used=new Set();let g=0;while(out.length<need&&g++<80){const x=R.i(10,99);if(used.has(x)||(x%2===0)!==par)continue;used.add(x);out.push(x);}return out;};
+  const tNums=pickN(even,nT),oNums=pickN(!even,4-nT);if(tNums.length<nT||oNums.length<4-nT)return null;
+  const nums=[...tNums,...oNums].sort(()=>R.r()-.5);const n=nT;
+  const c=choicesNum(n,[n+1,n-1,4-n],R.r);return{q:`${nums.join(', ')} 중 ${even?'짝':'홀'}수는 모두 몇 개일까요?`,...c,e:`일의 자리 숫자가 ${even?'0, 2, 4, 6, 8':'1, 3, 5, 7, 9'}인 수가 ${even?'짝':'홀'}수예요. → ${n}개`};});
 
+// ---------- 2학기 2단원: 덧셈과 뺄셈(1) ----------
+// 1-2-02-03 (1→2): 세 수의 뺄셈을 해 볼까요 (기존 2o에는 a+b−c, a−b+c만 있고 a−b−c는 없음)
+sk('1y206','1-2',2,'세 수 연달아 빼기',R=>{const a=R.i(12,19),b=R.i(1,6),c3=R.i(1,a-b-1);if(a-b-1<1)return null;const ans=a-b-c3;
+  const c=choicesNum(ans,[ans+1,ans-1,ans+2,a-b+c3],R.r);return{q:`${a} − ${b} − ${c3} = ?`,...c,e:`앞에서부터 차례로 계산해요. ${a}−${b}=${a-b}, ${a-b}−${c3}=${ans}`};});
+// 1-2-02-04-05 (1→2): 10이 되는 더하기를 해 볼까요 (기존 2d: □ 구하기)
+sk('1y207','1-2',2,'10이 되는 두 수 찾기',R=>{const a=R.p([2,3,4,6,7,8]),b=10-a;let pool=[1,2,3,4,5,6,7,8,9].filter(x=>x!==a&&x!==b);
+  const c=pool.splice(R.i(0,pool.length-1),1)[0];pool=pool.filter(x=>x!==10-c);const d=pool[R.i(0,pool.length-1)];
+  const cards=[a,b,c,d].sort(()=>R.r()-.5);const ok=`${Math.min(a,b)}와 ${Math.max(a,b)}`;
+  const pairs=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const s=`${Math.min(cards[i],cards[j])}와 ${Math.max(cards[i],cards[j])}`;if(s!==ok)pairs.push(s);}
+  const ch=[ok,...pairs.sort(()=>R.r()-.5).slice(0,3)].sort(()=>R.r()-.5);
+  return{q:`수 카드 ${cards.join(', ')}이 있어요. 더해서 10이 되는 두 수는?`,a:ok,ch,e:`${a} + ${b} = 10이에요. → ${ok}`};});
+// 1-2-02-06 (1→2): 10에서 빼기를 해 볼까요 (기존 18i: 가르기 방법 설명형)
+sk('1y208','1-2',2,'10에서 빼기 계산',R=>{const a=R.i(2,9),ans=10-a;
+  const c=choicesNum(ans,[ans+1,ans-1,a],R.r);return{q:`10 − ${a} = ?`,...c,m:MODEL.dots(10),e:`10을 ${a}와 ${ans}로 가를 수 있어요. 10 − ${a} = ${ans}`};});
+
+// ---------- 2학기 3단원: 모양과 시각 ----------
+// 1-2-03-02 (1→2): □△○ 모양을 찾아볼까요 (기존 13e: 모양 개수 세기 — 그림형)
+sk('1y209','1-2',3,'그림 속 모양 개수 세기',R=>{const SH=[['🔺','세모'],['🟥','네모'],['🔵','동그라미']],ti=R.i(0,2),len=R.i(6,8);let seq,cnt,g=0;
+  do{seq=[...Array(len)].map(()=>SH[R.i(0,2)][0]);cnt=seq.filter(x=>x===SH[ti][0]).length;}while((cnt<1||cnt>=len)&&g++<40);if(cnt<1||cnt>=len)return null;
+  const c=choicesNum(cnt,[cnt+1,cnt-1,len-cnt],R.r);return{q:`<b style="font-size:1.5em;letter-spacing:4px">${seq.join(' ')}</b> 중 ${SH[ti][1]}는 모두 몇 개일까요?`,...c,e:`${SH[ti][0]}를 하나씩 짚어 세어 봐요. → ${cnt}개`};});
+// 1-2-03-04 (0→2): 여러 가지 모양을 만들어 볼까요
+sk('1y210','1-2',3,'모양으로 만들기 — 필요한 모양',R=>{const OB=[['집','세모','네모','지붕은 세모, 벽은 네모'],['자동차','네모','동그라미','몸통은 네모, 바퀴는 동그라미'],['물고기','동그라미','세모','몸통은 동그라미, 꼬리는 세모'],['꽃','동그라미','세모','꽃잎은 동그라미, 잎은 세모']];
+  const o=R.p(OB),ans=`${o[1]}와 ${o[2]}`;
+  const others=[...new Set(['세모와 네모','네모와 동그라미','세모와 동그라미',o[1]+'만'])].filter(x=>x!==ans).sort(()=>R.r()-.5).slice(0,3);
+  const ch2=[ans,...others].sort(()=>R.r()-.5);
+  return{q:`${o[0]}을 만들려고 해요. ${o[3]}예요. 필요한 모양은?`,a:ans,ch:ch2,e:`${o[3]}이니까 ${ans}가 필요해요.`};});
+sk('1y211','1-2',3,'모양 조합 — 빠진 모양 찾기',R=>{const OB=[['집',['네모','벽',1],['세모','지붕',1]],['자동차',['네모','몸통',1],['동그라미','바퀴',2]],['물고기',['동그라미','몸통',1],['세모','꼬리',1]],['꽃',['동그라미','꽃잎',5],['세모','잎',2]]];
+  const o=R.p(OB),h=R.i(0,1),hv=o[1+h],ms=o[1+(1-h)];
+  return{q:`${o[0]}을 만들었어요. ${hv[0]} ${hv[1]} ${hv[2]}개와 ${ms[0]} ${ms[1]} ${ms[2]}개가 필요해요. ${J(hv[0],'은는')} 있는데 ${ms[0]}가 없어요. 더 필요한 모양은?`,a:ms[0],ch:['세모','네모','동그라미'].sort(()=>R.r()-.5),e:`${ms[0]} ${ms[1]} ${ms[2]}개가 더 필요해요.`};});
+
+// ---------- 2학기 4단원: 덧셈과 뺄셈(2) ----------
+// 1-2-04-02 (1→2): 덧셈을 알아볼까요 (기존 2f: 받아올림 (몇)+(몇) 계산)
+sk('1y212','1-2',4,'받아올림 덧셈 — 10개씩 묶음',R=>{const a=R.i(5,9),b=R.i(11-a,9),s=a+b,left=s-10;
+  const c=choicesNum(left,[left+1,left-1,s],R.r);return{q:`${a} + ${b}를 계산해요. 10개씩 묶으면 1묶음이 돼요. 낱개는 몇 개일까요?`,...c,m:MODEL.dots(s),e:`${a} + ${b} = ${s}. 10개씩 묶으면 1묶음과 낱개 ${left}개예요.`};});
+// 1-2-04-05 (1→2): 여러 가지 덧셈을 해 볼까요 (기존 18j: 계산 결과가 같은 식)
+sk('1y213','1-2',4,'여러 가지 덧셈 — 1씩 커지는 패턴·합이 같은 식',R=>{if(R.r()<.5){const a=R.i(5,9),s3=a+3;const c=choicesNum(s3,[s3+1,s3-1,s3+2],R.r);return{q:`${a} + 1 = ${a+1}, ${a} + 2 = ${a+2}, ${a} + 3 = □`,...c,e:`더하는 수가 1씩 커져요. ${a} + 3 = ${s3}.`};} 
+  const s=R.i(10,16);let x,y,g=0;do{x=R.i(2,9);y=s-x;g++;}while((y<2||y>9)&&g<40);if(y<2||y>9)return null;const ans=`${x} + ${y}`;const wr=[],seen=new Set([s]);let t=0;
+  while(wr.length<3&&t++<80){const p=R.i(2,9),q2=R.i(2,9),r=p+q2;if(seen.has(r))continue;seen.add(r);wr.push(`${p} + ${q2}`);}if(wr.length<3)return null;const ch=[ans,...wr].sort(()=>R.r()-.5);
+  return{q:`다음 식 중에서 합이 ${s}인 식은?`,a:ans,ch,e:`합이 ${s}인 식은 ${ans} = ${s}예요.`};});
+// 1-2-04-06 (1→2): 뺄셈을 알아볼까요 (기존 2g: 받아내림 (십몇)−(몇) 계산)
+sk('1y214','1-2',4,'받아내림 뺄셈 — 10개 묶음에서 덜어내기',R=>{const a=R.i(12,18),b=R.i(a-9,9);if(b<=a-10)return null;const o=a%10,rest=b-o,d=a-b;
+  const c=choicesNum(d,[d+1,d-1,d+10],R.r);return{q:`●이 ${a}개 있어요. ${b}개를 덜어내요. 10개 묶음에서 덜어내면 몇 개가 남을까요?`,...c,m:MODEL.dots(a),e:`${a}에서 ${o}를 먼저 빼면 10이 돼요. 10에서 ${rest}를 더 빼면 ${d}개가 남아요.`};});
+// 1-2-04-09 (0→2): 여러 가지 뺄셈을 해 볼까요
+sk('1y215','1-2',4,'여러 가지 뺄셈 — 빼는 수가 1씩 커지는 패턴',R=>{const a=R.i(12,18),st=R.r()<.5?1:2;const d1=a-st,d2=a-st-1,d3=a-st-2;const c=choicesNum(d3,[d3+1,d3-1,d3+2],R.r);return{q:`${a} − ${st} = ${d1}, ${a} − ${st+1} = ${d2}, ${a} − ${st+2} = □`,...c,e:`빼는 수가 1씩 커져요. ${a} − ${st+2} = ${d3}.`};});
+sk('1y216','1-2',4,'계산 결과가 같은 뺄셈식 찾기',R=>{const a=R.i(12,18),b=R.i(2,9),d=a-b;let c,e,g=0;
+  do{c=R.i(12,19);e=c-d;g++;}while((e<2||e>9||(c===a&&e===b))&&g<40);if(e<2||e>9)return null;
+  const ans=`${c} − ${e}`,wr=[],seen=new Set([d]);let t=0;
+  while(wr.length<3&&t++<60){const c2=R.i(11,19),e2=R.i(2,9),r=c2-e2;if(seen.has(r))continue;seen.add(r);wr.push(`${c2} − ${e2}`);}
+  if(wr.length<3)return null;const ch=[ans,...wr].sort(()=>R.r()-.5);
+  return{q:`${a} − ${b}와 계산 결과가 같은 식은?`,a:ans,ch,e:`${a} − ${b} = ${d}. ${c} − ${e} = ${d}로 같아요.`};});
+
+// ---------- 2학기 5단원: 규칙 찾기 ----------
+// 1-2-05-03 (0→2): 규칙을 만들어 볼까요(1) — 모양 규칙
+sk('1y217','1-2',5,'모양 규칙 이어 만들기(ABAB)',R=>{const SYM=['🍎','🍌','🍇','🍓','⭐','🔵'];const sh=[...SYM].sort(()=>R.r()-.5),x=sh[0],y=sh[1];
+  const seq=[x,y,x,y,x],ans=y;const ch=[ans,...sh.slice(2,5)].slice(0,4).sort(()=>R.r()-.5);
+  return{q:`규칙에 따라 다음에 올 모양을 골라 봐요.<br><b style="font-size:1.5em;letter-spacing:4px">${seq.join(' ')} □</b>`,a:ans,ch,e:`${x} ${y} 순서가 되풀이돼요. 다음은 ${ans}.`};});
+sk('1y218','1-2',5,'모양 규칙 이어 만들기(AAB)',R=>{const SYM=['🍎','🍌','🍇','🍓','⭐','🔵'];const sh=[...SYM].sort(()=>R.r()-.5),x=sh[0],y=sh[1];
+  const seq=[x,x,y,x,x],ans=y;const ch=[ans,...sh.slice(2,5)].slice(0,4).sort(()=>R.r()-.5);
+  return{q:`규칙에 따라 다음에 올 모양을 골라 봐요.<br><b style="font-size:1.5em;letter-spacing:4px">${seq.join(' ')} □</b>`,a:ans,ch,e:`${x} ${x} ${y} 순서가 되풀이돼요. 다음은 ${ans}.`};});
+// 1-2-05-04 (0→2): 규칙을 만들어 볼까요(2) — 수 규칙
+sk('1y219','1-2',5,'규칙에 따라 색칠하기',R=>{const COLS=[['🔴','빨강'],['🔵','파랑'],['🟡','노랑'],['🟢','초록']];const ix=[0,1,2,3].sort(()=>R.r()-.5).slice(0,2);const c1=COLS[ix[0]],c2=COLS[ix[1]];const seq=[c1[0],c2[0],c1[0],c2[0],c1[0]];const others=COLS.filter((_,i)=>i!==ix[0]&&i!==ix[1]).map(c=>c[0]);const ch=[c1[0],c2[0],...others].sort(()=>R.r()-.5);
+  return{q:`규칙에 따라 색칠해요.<br><b style="font-size:1.1em">${seq.join(' ')} □</b> □에 들어갈 색은?`,a:c2[0],ch,e:`${c1[1]}, ${c2[1]} 순서가 되풀이돼요. 다음은 ${c2[1]}이에요.`};});
+sk('1y220','1-2',5,'모양으로 무늬 꾸미기',R=>{const SH=['🔺','🔵','🟥','⭐'];const ix=[0,1,2,3].sort(()=>R.r()-.5).slice(0,2);const s1=SH[ix[0]],s2=SH[ix[1]];const ok=s1+' '+s2+' '+s1+' '+s2;const wr=[s1+' '+s1+' '+s2+' '+s2,s2+' '+s1+' '+s2+' '+s1,s1+' '+s2+' '+s2+' '+s1];const ch=[ok,...wr].sort(()=>R.r()-.5);
+  return{q:`규칙에 맞게 무늬를 꾸며요. ${s1} ${s2} 순서가 되풀이돼요.<br>무늬로 알맞은 것은?`,a:ok,ch,e:`${s1} ${s2} 순서가 되풀이돼요. 무늬는 ${ok}예요.`};});
+// 1-2-05-05 (1→2): 수 배열에서 규칙을 찾아볼까요 (기존 2q: 커지는 수열만 다룸)
+sk('1y221','1-2',5,'줄어드는 수 배열 규칙 찾기',R=>{const s=R.p([2,3,4,5,10]),st=R.i(30,60);if(st-4*s<1)return null;const seq=[0,1,2,3,4].map(i=>st-i*s),k=R.i(2,3),a=seq[k];
+  const c=choicesNum(a,[a+1,a-1,a+s,a-s],R.r);return{q:`규칙에 따라 □에 알맞은 수는?<br><b style="font-size:1.1em">${seqQ(seq,k)}</b>`,...c,e:`${s}씩 작아지는 규칙이에요. ${seq[k-1]} − ${s} = ${a}`};});
+// 1-2-05-06 (0→2): 수 배열표에서 규칙을 찾아볼까요
+sk('1y222','1-2',5,'수 배열표 빈칸 채우기',R=>{const dir=R.p(['아래','위','오른쪽','왼쪽']);let n,ans,eq;
+  if(dir==='아래'){n=R.i(11,89);ans=n+10;eq=`${n} + 10 = ${ans}`;}
+  else if(dir==='위'){n=R.i(11,89);ans=n-10;eq=`${n} − 10 = ${ans}`;}
+  else if(dir==='오른쪽'){n=R.i(11,89);if(n%10===0)return null;ans=n+1;eq=`${n} + 1 = ${ans}`;}
+  else{n=R.i(11,89);if(n%10===1)return null;ans=n-1;eq=`${n} − 1 = ${ans}`;}
+  const c=choicesNum(ans,[ans+1,ans-1,ans+10,ans-10],R.r);return{q:`수 배열표에서 ${n}의 ${dir}에 있는 수는?`,...c,e:`수 배열표에서 ${dir}에 있는 수는 ${dir==='아래'?'10이 더 커요':dir==='위'?'10이 더 작아요':dir==='오른쪽'?'1이 더 커요':'1이 더 작아요'}. ${eq}`};});
+sk('1y223','1-2',5,'수 배열표 가로·세로 규칙',R=>{const dir=R.p(['가로','세로']);const sub=dir==='가로'?R.p(['오른쪽','왼쪽']):R.p(['아래','위']);
+  const ans=dir==='가로'?(sub==='오른쪽'?'1씩 커져요':'1씩 작아져요'):(sub==='아래'?'10씩 커져요':'10씩 작아져요');
+  const ch=['1씩 커져요','1씩 작아져요','10씩 커져요','10씩 작아져요'].sort(()=>R.r()-.5);
+  const ex=dir==='가로'?'23의 오른쪽에 있는 수는 24예요. 24 − 23 = 1': '23의 아래에 있는 수는 33예요. 33 − 23 = 10';
+  return{q:`수 배열표에서 ${dir}로 ${sub} 가면 수는 어떻게 될까요?`,a:ans,ch,e:`${ex}. → ${ans}`};});
+// 1-2-05-07 (0→2): 규칙을 여러 가지 방법으로 나타내 볼까요
+sk('1y224','1-2',5,'규칙을 모양으로 나타내기',R=>{const s=R.p([2,3,4,5]);const st=R.i(1,4);const mk=(step,start)=>[0,1,2].map(i=>'●'.repeat(start+i*step)).join(' ');const ans=mk(s,st);const cands=[mk(s+1,st),mk(s,st+1),mk(s-1>0?s-1:s+2,st),mk(s+2,st),mk(s,st+2)];const wr=[...new Set(cands.filter(w=>w!==ans))].slice(0,3);const ch=[ans,...wr].sort(()=>R.r()-.5);
+  return{q:`'${s}씩 커져요'라는 규칙을 모양으로 나타낸 것은?<br>●의 개수가 ${s}씩 커져요.`,a:ans,ch,e:`●가 ${st}개, ${st+s}개, ${st+2*s}개로 ${s}씩 커져요.`};});
+sk('1y225','1-2',5,'규칙을 수로 나타내기',R=>{const s=R.p([2,3,5]),st=R.i(2,9),seq=[0,1,2,3].map(i=>st+i*s),ans=seq.join(', ');
+  const ws=[...new Set([s+1,s+2,s+3,s*2].filter(x=>x!==s))].slice(0,3).map(x=>[0,1,2,3].map(i=>st+i*x).join(', '));
+  const ch=[ans,...ws].sort(()=>R.r()-.5);
+  return{q:`'${s}씩 커져요'라는 규칙을 수로 나타낸 것은?`,a:ans,ch,e:`${seq[0]}에서 ${s}씩 커지면 ${ans}가 돼요.`};});
+
+// ---------- 2학기 6단원: 덧셈과 뺄셈(3) — 단원 전체 유형 0개, 최우선 ----------
+// 1-2-06-02-03 (0→2): 덧셈을 알아볼까요
+sk('1y226','1-2',6,'받아올림 있는 (몇십몇)+(몇)',R=>{const t=R.i(2,8),o=R.i(2,9),k=R.i(10-o,9),n=t*10+o,s=n+k;
+  const c=choicesNum(s,[s+1,s-1,s+10,s-10],R.r);return{q:`${n} + ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`일의 자리끼리 더해요: ${o} + ${k} = ${o+k}. 10이 넘으니 받아올림해요. → ${n} + ${k} = ${s}`};});
+sk('1y227','1-2',6,'10을 만들어 더하기(두 자리 수)',R=>{const t=R.i(2,8),o=R.i(2,9),need=10-o,k=R.i(need+1,9),rest=k-need,n=t*10+o,mid=(t+1)*10,s=n+k;
+  const c=choicesNum(s,[s+1,s-1,s+10],R.r);return{q:`${n} + ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`${k}를 ${need}와 ${rest}로 가르면 ${n} + ${need} = ${mid}, ${mid} + ${rest} = ${s}`};});
+// 1-2-06-04-05 (0→2): 뺄셈을 알아볼까요
+sk('1y228','1-2',6,'받아내림 있는 (몇십몇)−(몇)',R=>{const t=R.i(2,9),o=R.i(1,8),k=R.i(o+1,9),n=t*10+o,d=n-k;
+  const c=choicesNum(d,[d+1,d-1,d+10,d-10],R.r);return{q:`${n} − ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`일의 자리 ${o}에서 ${k}를 뺄 수 없어요. ${n}에서 ${o}를 먼저 빼면 ${t*10}, 남은 ${k-o}를 더 빼면 ${d}`};});
+sk('1y229','1-2',6,'10에서 빼기(두 자리 수)',R=>{const t=R.i(2,9),o=R.i(1,8),k=R.i(o+1,9),rest=k-o,n=t*10+o,d=n-k;
+  const c=choicesNum(d,[d+1,d-1,d+10],R.r);return{q:`${n} − ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`${k}에서 ${o}를 빼고 남은 ${rest}는 10에서 빼요. 10 − ${rest} = ${10-rest}, ${(t-1)*10} + ${10-rest} = ${d}`};});
+// 1-2-06-06-07 (0→2): 덧셈과 뺄셈을 해 볼까요
+sk('1y230','1-2',6,'덧셈·뺄셈 섞어 계산(받아올림·받아내림 없음)',R=>{const mode=R.i(0,3);
+  if(mode===0){const t=R.i(1,8),o=R.i(1,8),k=R.i(1,9-o),n=t*10+o,s=n+k;const c=choicesNum(s,[s+1,s-1,s+10],R.r);return{q:`${n} + ${k} = ?`,...c,e:`일의 자리끼리 더해요: ${o} + ${k} = ${o+k}. → ${n} + ${k} = ${s}`};} 
+  if(mode===1){const t=R.i(1,9),o=R.i(1,9),k=R.i(1,o),n=t*10+o,d=n-k;const c=choicesNum(d,[d+1,d-1,d+10],R.r);return{q:`${n} − ${k} = ?`,...c,e:`일의 자리끼리 빼요: ${o} − ${k} = ${o-k}. → ${n} − ${k} = ${d}`};} 
+  if(mode===2){const[a,b]=noCarry(R),s=a+b;const c=choicesNum(s,[s+10,s-10,s+1,s-1],R.r);return{q:`${a} + ${b} = ?`,...c,e:`일의 자리끼리 ${a%10}+${b%10}=${a%10+b%10}, 십의 자리끼리 ${Math.floor(a/10)}+${Math.floor(b/10)}=${Math.floor(a/10)+Math.floor(b/10)}묶음 → ${s}`};} 
+  const[a,b]=noBorrow(R),d=a-b;const c=choicesNum(d,[d+10,d-10,d+1,d-1],R.r);return{q:`${a} − ${b} = ?`,...c,e:`일의 자리끼리 ${a%10}−${b%10}=${a%10-b%10}, 십의 자리끼리 ${Math.floor(a/10)}−${Math.floor(b/10)}=${Math.floor(a/10)-Math.floor(b/10)}묶음 → ${d}`};});
+sk('1y231','1-2',6,'이야기로 덧셈·뺄셈(받아올림·받아내림 없음)',R=>{const[A,B,u]=ob2(R);const mode=R.i(0,3);
+  if(mode===0){const t=R.i(1,8),o=R.i(1,8),k=R.i(1,9-o),n=t*10+o,s=n+k;const c=choicesNum(s,[s+1,s-1,s+10],R.r);return{q:`${A} ${josa(n+u,'와과')} ${B} ${josa(k+u,'이가')} 있어요. 모두 몇 ${u}일까요?`,...c,e:`일의 자리끼리 더해요: ${o} + ${k} = ${o+k}. → ${n} + ${k} = ${s}. 모두 ${s}${u}${u==='장'?'이에요':'예요'}.`};} 
+  if(mode===1){const t=R.i(1,9),o=R.i(1,9),k=R.i(1,o),n=t*10+o,d=n-k;const c=choicesNum(d,[d+1,d-1,d+10],R.r);return{q:`${josa(A,'이가')} ${n}${u} 있어요. ${josa(k+u,'을를')} 친구에게 주면 몇 ${u}가 남을까요?`,...c,e:`일의 자리끼리 빼요: ${o} − ${k} = ${o-k}. → ${n} − ${k} = ${d}. ${d}${u}가 남아요.`};} 
+  if(mode===2){const[a,b]=noCarry(R),s=a+b;const c=choicesNum(s,[s+10,s-10,a+b+1],R.r);return{q:`${A} ${josa(a+u,'와과')} ${B} ${josa(b+u,'이가')} 있어요. 모두 몇 ${u}일까요?`,...c,e:`'모두 몇 ${u}'는 두 수를 합치는 거라서 덧셈이에요. ${a} + ${b} = ${s}. 모두 ${s}${u}${u==='장'?'이에요':'예요'}.`};} 
+  const[a,b]=noBorrow(R),d=a-b;const c=choicesNum(d,[d+10,d-10,a+b],R.r);return{q:`${josa(A,'이가')} ${a}${u} 있어요. ${josa(b+u,'을를')} 친구에게 주면 몇 ${u}가 남을까요?`,...c,e:`친구에게 주면 줄어드니까 뺄셈이에요. ${a} − ${b} = ${d}. ${d}${u}가 남아요.`};});
+
+sk('1y232','1-2',6,'받아올림 없는 (몇십몇)+(몇)',R=>{const t=R.i(1,8),o=R.i(1,8),k=R.i(1,9-o),n=t*10+o,s=n+k;const c=choicesNum(s,[s+1,s-1,s+10],R.r);return{q:`${n} + ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`일의 자리끼리 더해요: ${o} + ${k} = ${o+k}. 10이 넘지 않으니 받아올림하지 않아요. → ${n} + ${k} = ${s}`};});
+sk('1y233','1-2',6,'받아올림 없는 (몇십)+(몇십)·(몇십몇)+(몇십몇)',R=>{if(R.r()<.5){const x=R.i(1,8),y=R.i(1,9-x),a=x*10,b=y*10,s=a+b;const c=choicesNum(s,[s+10,s-10,s+1],R.r);return{q:`${a} + ${b} = ?`,...c,e:`10개씩 묶음끼리 더해요: ${x} + ${y} = ${x+y}묶음 → ${a} + ${b} = ${s}`};}const[a,b]=noCarry(R),s=a+b;const c=choicesNum(s,[s+10,s-10,s+1,s-1],R.r);return{q:`${a} + ${b} = ?`,...c,e:`일의 자리끼리 ${a%10}+${b%10}=${a%10+b%10}, 십의 자리끼리 ${Math.floor(a/10)}+${Math.floor(b/10)}=${Math.floor(a/10)+Math.floor(b/10)}묶음 → ${s}`};});
+sk('1y234','1-2',6,'받아내림 없는 (몇십몇)−(몇)',R=>{const t=R.i(1,9),o=R.i(1,9),k=R.i(1,o),n=t*10+o,d=n-k;const c=choicesNum(d,[d+1,d-1,d+10],R.r);return{q:`${n} − ${k} = ?`,...c,m:MODEL.blocks(0,t,o),e:`일의 자리끼리 빼요: ${o} − ${k} = ${o-k}. 받아내림하지 않아요. → ${n} − ${k} = ${d}`};});
+sk('1y235','1-2',6,'받아내림 없는 (몇십)−(몇십)·(몇십몇)−(몇십몇)',R=>{if(R.r()<.5){const x=R.i(2,9),y=R.i(1,x-1),a=x*10,b=y*10,d=a-b;const c=choicesNum(d,[d+10,d-10,d+1],R.r);return{q:`${a} − ${b} = ?`,...c,e:`10개씩 묶음끼리 빼요: ${x} − ${y} = ${x-y}묶음 → ${a} − ${b} = ${d}`};}const[a,b]=noBorrow(R),d=a-b;const c=choicesNum(d,[d+10,d-10,d+1,d-1],R.r);return{q:`${a} − ${b} = ?`,...c,e:`일의 자리끼리 ${a%10}−${b%10}=${a%10-b%10}, 십의 자리끼리 ${Math.floor(a/10)}−${Math.floor(b/10)}=${Math.floor(a/10)-Math.floor(b/10)}묶음 → ${d}`};});
 // ---------- 2-1 ----------
 sk('3e','2-1',1,'수 모형으로 세 자리 수 읽기',R=>{const h=R.i(1,5),t=R.i(0,9),o=R.i(0,9),n=h*100+t*10+o;const c=choicesNum(n,[h*100+o*10+t,n+10,n-10,n+100],R.r,String);return{q:'모형이 나타내는 수는?',pic:MODEL.blocks(h,t,o),...c,m:MODEL.blocks(h,t,o),e:`100이 ${h}개, 10이 ${t}개, 1이 ${o}개 → ${h*100} + ${t*10} + ${o} = ${n}`};});
 sk('3f','2-1',1,'세 자리 수의 크기 비교',R=>{let a=R.i(100,999),b=R.r()<.5?a+R.p([-1,1])*R.i(1,90):R.i(100,999);b=Math.max(100,Math.min(999,b));if(a===b)b=a<999?a+1:a-1;const big=R.r()<.5,ans=big?Math.max(a,b):Math.min(a,b);return{q:`${J(a,'와과')} ${b} 중 더 ${big?'큰':'작은'} 수는?`,a:String(ans),ch:[a,b],e:`백의 자리부터 차례로 비교해요. → 더 ${big?'큰':'작은'} 수는 ${ans}`};});
@@ -5865,6 +5998,69 @@ sk('18j','1-2',6,'계산 결과가 같은 식',R=>{const a=R.i(4,9),b=R.i(Math.m
 sk('18k','1-2',5,'규칙에서 되풀이되는 부분',R=>{const pr=R.p([['🍎','🍌'],['⭐','🔵'],['🍓','🍇'],['🐶','🐱'],['🚗','🚌'],['🌸','🍀'],['🧁','🍪'],['🦋','🐞']]),[A,B]=R.r()<.5?pr:[pr[1],pr[0]],unit=R.p([[A,B,B],[A,A,B]]),seq=[...unit,...unit,...unit],u=unit.join(''),all=[];
  for(const x of[A,B])for(const y of[A,B])for(const z of[A,B]){const s=x+y+z;if(s!==u)all.push(s);}
  return{q:'처음부터 되풀이되는 규칙의 한 묶음은?',pic:row(seq),a:u,ch:[u,...sh(R,all).slice(0,3)],e:`${unit.join(' ')} 순서가 처음부터 되풀이되고 있어요.`};});
+// ============================================================================
+// 몬스터디 1학년 차시 선택 — 1학기 부족 차시 보충용 새 스킬 (1x01~1x28)
+// 베이스: 테스트본 ~/workspace/monsterdi-town22-test/index.html (라이브 ab00ac7)
+// 업로드 금지 — 이 파일은 코드 조각. 병합 시 아래 "삽입 위치" 참조.
+// ----------------------------------------------------------------------------
+// 삽입 위치 1) 스킬 등록: index.html의 1학년 문제 풀 확장 블록
+//   (`// ==== 1학년 문제 풀 확장` 블록, sk('18k',...) 등록 바로 뒤,
+//    블록 닫는 `}` 바로 앞)에 이 파일 전체를 그대로 붙여넣는다.
+//   이 블록 안에서는 sh, uniq, TENS, ONES, nat, ORD, ANI, row, pick2, GR,
+//   SOL, eq, CMP가 보이고, 전역으로 MODEL, choicesNum, J, josa, hasJong,
+//   nf, sk가 보인다. (SOLN/SOLD/OBJ는 다른 블록이라 안 보이므로 이 파일이
+//   X1_SOLD/X1_OBJ를 따로 정의한다. SOL의 키가 모양 이름이다.)
+// 삽입 위치 2) 단계 풀이: stepsol-g1d.js의 stepSolG1D()를
+//   `function stepSol(q){` 바로 앞에 붙이고, stepSol() 맨 앞 디스패치에
+//   `var r=stepSolG1D(q); if(r) return r;` 1줄을 추가한다.
+//   (G1C 디스패치 바로 뒤가 권장. G1D는 '1x' 스킬에만 반응하고 나머지는 null.)
+// 차시 배정(CHASI_G1_MAP용)은 README.md 참조.
+// 규칙: 조사 문장은 전부 J()로 처리. J() 유효 키는 이가/은는/을를/아야/와과/이로만.
+// ============================================================================
+
+// ---- 이 파일 전용 헬퍼 (X1_ 접두사 — 기존 이름과 충돌 방지) ----
+const X1_SOLD={'상자 모양':'평평한 면이 여섯 개 있는 모양이에요.','둥근기둥 모양':'위와 아래는 평평하고 옆은 둥근 모양이에요.','공 모양':'어느 쪽에서 보아도 둥글게 생긴 모양이에요.'};
+const X1_OBJ=[['주사위','🎲','상자 모양'],['선물 상자','🎁','상자 모양'],['벽돌','🧱','상자 모양'],['얼음 조각','🧊','상자 모양'],['통조림','🥫','둥근기둥 모양'],['북','🥁','둥근기둥 모양'],['드럼통','🛢️','둥근기둥 모양'],['축구공','⚽','공 모양'],['농구공','🏀','공 모양'],['야구공','⚾','공 모양'],['지구본','🌐','공 모양'],['구슬','🔮','공 모양']];
+const X1_FRUITS=['🍎','🍓','🍇','🍊','🍒'];
+const X1_BARS=(a,b)=>{let s='';[[a,'#ff9f43','가'],[b,'#4dabf7','나']].forEach(([n,c,l],r)=>{s+=`<rect x="34" y="${8+r*30}" width="${n*16}" height="20" fill="${c}" stroke="#4a3b2a" stroke-width="2"/><text x="12" y="${8+r*30+15}" font-size="15" font-weight="800" fill="#4a3b2a">${l}</text>`;});return `<svg viewBox="0 0 ${34+9*16+8} 68" class="mdl" style="max-width:280px">${s}</svg>`;};
+
+// ---- 1단원 9까지의 수 ----
+sk('1x01','1-1',1,'숫자 보고 개수 고르기',R=>{const n=R.i(1,5),f=R.p(X1_FRUITS);const mk=k=>f.repeat(k);const vals=[n];for(const d of[1,-1,2,-2,3,-3]){const v=n+d;if(v>=1&&v<=6&&!vals.includes(v))vals.push(v);}const ch=sh(R,vals.slice(0,4).map(mk));return{q:`숫자 ${n}과 같은 개수는 어느 것일까요?`,pic:row([String(n)],44),a:mk(n),ch,e:`숫자 ${n}과 같은 개수는 ${f} ${n}개예요.`};});
+sk('1x02','1-1',1,'6~9개 사물 세기',R=>{const f=R.p(X1_FRUITS),g=R.p(X1_FRUITS.filter(x=>x!==f));const n=R.i(6,9),m=R.i(1,3);const arr=[];for(let i=0;i<n;i++)arr.push(f);for(let i=0;i<m;i++)arr.push(g);const c=choicesNum(n,[n+1,n-1,n+m],R.r);return{q:`그림에서 ${f}는 모두 몇 개일까요?`,pic:row(sh(R,arr),26),...c,m:MODEL.dots(n),e:`${f}만 하나씩 짚으며 세어 보면 ${n}개예요. (${g} ${m}개는 세지 않아요.)`};});
+sk('1x03','1-1',1,'앞·뒤에서 몇째인지',R=>{const n=R.i(5,9),arr=sh(R,ANI).slice(0,n),k=R.i(2,n-1),fr=R.r()<.5;const ans=n-k+1;const c=choicesNum(ans,[k,n-k,ans+1,ans-1],R.r);return{q:`${fr?'앞':'뒤'}에서 ${k}번째 동물은 ${fr?'뒤':'앞'}에서 몇 번째일까요?`,pic:row(arr),...c,e:`동물은 모두 ${n}마리예요. ${fr?'앞':'뒤'}에서 ${k}번째면 반대쪽에서는 ${ans}번째예요.`};});
+sk('1x04','1-1',1,'수직선에서 1만큼 이동하기',R=>{const n=R.i(1,8),rt=R.r()<.5;const a=rt?n+1:n-1;if(a<0||a>9)return null;const c=choicesNum(a,[n,a+1,a-1],R.r);return{q:`수직선에서 ${n}에서 ${rt?'오른쪽':'왼쪽'}으로 1칸 가면?`,...c,m:MODEL.line(0,10,1,n,i=>String(i)),e:`수직선에서 ${rt?'오른쪽으로 1칸 가면 1 커져요':'왼쪽으로 1칸 가면 1 작아져요'}. ${n} → ${a}`};});
+sk('1x05','1-1',1,'0의 뜻 찾기',R=>{const items=[['사과','🍎'],['공','⚽'],['꽃','🌸'],['연필','✏️'],['사탕','🍬'],['구슬','🔮']];const ns=sh(R,items).slice(0,3);const zi=R.i(0,2);const cs=[R.i(1,9),R.i(1,9)];if(cs[0]===cs[1])cs[1]=cs[1]%9+1;const counts=[0,0,0];let j=0;for(let i=0;i<3;i++){if(i!==zi)counts[i]=cs[j++];}const ans=`${ns[zi][0]} 0개`;const ch=sh(R,ns.map((it,i)=>`${it[0]} ${counts[i]}개`));return{q:'그림을 보세요. 아무것도 없는 것은 어느 것일까요?',pic:`<div style="font-size:26px;text-align:center;line-height:1.6">${ns.map((it,i)=>`${it[1]} ${counts[i]}개`).join('<br>')}</div>`,a:ans,ch,e:`0개인 것은 ${ans}예요. 0은 아무것도 없다는 뜻이에요.`};});
+sk('1x06','1-1',1,'0과 수의 크기 비교',R=>{const n=R.i(1,9),big=R.r()<.5,ans=big?n:0;return{q:`0과 ${n} 중 더 ${big?'큰':'작은'} 수는?`,a:String(ans),ch:[0,n],m:MODEL.line(0,10,1,ans,i=>String(i)),e:big?`0보다 ${n}이 커요. 더 큰 수는 ${n}.`:`0은 아무것도 없어서 가장 작은 수예요. 더 작은 수는 0.`};});
+sk('1x07','1-1',1,'점 그림으로 두 수 크기 비교',R=>{let a=R.i(1,9),b=R.i(1,9);if(a===b)b=a<9?a+1:a-1;const big=R.r()<.5,ans=big?Math.max(a,b):Math.min(a,b);return{q:`${'●'.repeat(a)}와 ${'●'.repeat(b)} 중 더 ${big?'큰':'작은'} 수는?`,a:String(ans),ch:[a,b],m:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),e:`점을 세어 보면 ${a}개와 ${b}개예요. 더 ${big?'큰':'작은'} 수는 ${ans}.`};});
+
+// ---- 2단원 여러 가지 모양 ----
+sk('1x08','1-1',2,'물건 3개 중 모양 찾기',R=>{const kind=R.p(Object.keys(SOL));const tgt=R.p(X1_OBJ.filter(o=>o[2]===kind));const oth=X1_OBJ.filter(o=>o[2]!==kind);const o2=sh(R,oth).slice(0,2);const arr=sh(R,[tgt,o2[0],o2[1]]);return{q:`${kind}인 물건은 어느 것일까요?`,pic:row(arr.map(o=>o[1]),44),a:tgt[0],ch:arr.map(o=>o[0]),e:`${josa(tgt[0],'은는')} ${kind}이에요. ${X1_SOLD[kind]}`};});
+sk('1x09','1-1',2,'모양 물건 이름 맞히기',R=>{const o=R.p(X1_OBJ);return{q:'이 물건의 모양은 무엇일까요?',pic:row([o[1]],64),a:o[2],ch:Object.keys(SOL),e:`${o[2]}이에요. ${X1_SOLD[o[2]]}`};});
+sk('1x10','1-1',2,'놀이터 만들기에 필요한 모양',R=>{const TH=[['그네','둥근기둥 모양'],['시소','상자 모양'],['미끄럼틀','상자 모양'],['모래 상자','상자 모양'],['놀이터 공','공 모양'],['공','공 모양'],['축구공','공 모양'],['농구공','공 모양'],['둥근 기둥 놀이대','둥근기둥 모양'],['회전 놀이 기구','둥근기둥 모양']];const t=R.p(TH);return{q:`놀이터에 ${J(t[0],'을를')} 만들려고 해요. 어떤 모양이 필요할까요?`,a:t[1],ch:Object.keys(SOL),e:`${josa(t[0],'은는')} ${t[1]}으로 만들 수 있어요. ${X1_SOLD[t[1]]}`};});
+sk('1x11','1-1',2,'쌓은 모양에서 빠진 모양 찾기',R=>{const kinds=sh(R,Object.keys(SOL));const miss=kinds[0];const arr=[kinds[1],kinds[2]];const em=k=>R.p(SOL[k]);const e1=em(arr[0]),e2=em(arr[1]);return{q:'놀이터에 미끄럼틀을 만들어요. 왼쪽부터 쌓은 모양이에요. 가운데 빠진 모양은?',pic:row([e1,'❓',e2],44),a:miss,ch:Object.keys(SOL),e:`빠진 모양은 ${miss}이에요. ${X1_SOLD[miss]}`};});
+sk('1x12','1-1',2,'숨은 모양 개수 세기',R=>{const kind=R.p(Object.keys(SOL));const tc=R.i(2,5),tot=R.i(8,12);const arr=[];for(let i=0;i<tc;i++)arr.push(R.p(SOL[kind]));const oth=Object.keys(SOL).filter(x=>x!==kind);while(arr.length<tot)arr.push(R.p(SOL[R.p(oth)]));const c=choicesNum(tc,[tc+1,tc-1,tot-tc],R.r);return{q:`${kind}인 물건은 모두 몇 개일까요?`,pic:row(sh(R,arr),26),...c,e:`${kind}인 물건만 하나씩 짚으며 세어 보면 ${tc}개예요.`};});
+
+// ---- 3단원 덧셈과 뺄셈 ----
+sk('1x13','1-1',3,'덧셈 그림 보고 식 고르기',R=>{const a=R.i(1,8),b=R.i(1,9-a),s=a+b,ans=`${a} + ${b} = ${s}`;return{q:'그림을 보고 알맞은 덧셈식을 골라 보세요.',pic:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),a:ans,ch:sh(R,[ans,`${a} − ${b} = ${a-b}`,`${a} + ${b+1} = ${s+1}`,`${a+1} + ${b} = ${s+1}`]),m:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),e:`● ${a}개와 ● ${b}개를 합하니까 ${a} + ${b} = ${s}예요.`};});
+sk('1x14','1-1',3,'뺄셈 그림 보고 식 고르기',R=>{const a=R.i(2,9),b=R.i(1,a-1),d=a-b,ans=`${a} − ${b} = ${d}`;return{q:'그림을 보고 알맞은 뺄셈식을 골라 보세요.',pic:MODEL.dots(a),a:ans,ch:sh(R,[ans,`${a} + ${b} = ${a+b}`,`${a} − ${b+1} = ${d-1}`,`${a-1} − ${b} = ${d-1}`]),m:MODEL.dots(a),e:`● ${a}개에서 ${b}개를 덜어 내면 ${a} − ${b} = ${d}예요.`};});
+sk('1x15','1-1',3,'뺄셈 □ 구하기',R=>{const a=R.i(2,9),b=R.i(1,a-1),d=a-b;if(R.r()<.5){const c=choicesNum(b,[a,d,b+1,b-1],R.r);return{q:`${a} − □ = ${d}에서 □는?`,...c,m:MODEL.dots(a),e:`${a}에서 ${d}개를 남기려면 ${b}개를 빼야 해요. ${a} − ${d} = ${b}.`};}const c=choicesNum(a,[d,b,a+1,a-1],R.r);return{q:`□ − ${b} = ${d}에서 □는?`,...c,m:MODEL.dots(a),e:`남은 ${d}개에 뺀 ${b}개를 더하면 처음 수예요. ${d} + ${b} = ${a}.`};});
+sk('1x16','1-1',3,'0이 있는 덧셈·뺄셈 이야기',R=>{const nm=R.p(['민준','서연','지호','하은','도윤','수아']),it=R.p([['사과','개'],['사탕','개'],['공','개'],['꽃','송이'],['연필','자루']]);const a=R.i(1,9),t=R.i(0,2);let q,ans,e;if(t===0){q=`${josa(nm,'이가')} ${it[0]} ${J(a+it[1],'을를')} 가지고 있어요. ${it[0]} ${J('0'+it[1],'을를')} 더 받으면 몇 ${it[1]}일까요?`;ans=a;e=`${J('0'+it[1],'을를')} 더 받아도 수는 그대로예요. ${a} + 0 = ${a}.`;}else if(t===1){q=`${josa(nm,'이가')} ${it[0]} ${J('0'+it[1],'을를')} 가지고 있어요. ${it[0]} ${J(a+it[1],'을를')} 더 받으면 몇 ${it[1]}일까요?`;ans=a;e=`0에 ${a}를 더하면 ${a}예요. 0 + ${a} = ${a}.`;}else{q=`${josa(nm,'이가')} ${it[0]} ${J(a+it[1],'을를')} 가지고 있어요. ${it[0]} ${J('0'+it[1],'을를')} 친구에게 주면 몇 ${it[1]} 남을까요?`;ans=a;e=`${a}에서 0을 빼면 그대로예요. ${a} − 0 = ${a}.`;}const c=choicesNum(ans,[ans+1,a+1,0,1],R.r);return{q,...c,e};});
+
+// ---- 4단원 비교하기 ----
+sk('1x17','1-1',4,'저울로 무게 비교하기',R=>{const P=[['수박','사과'],['책가방','연필'],['돌','깃털'],['코끼리','병아리'],['호박','귤'],['강아지','새'],['냄비','숟가락'],['자전거','공']];const p=R.p(P);const down=R.r()<.5?0:1;const heavy=R.r()<.5;const ans=heavy?p[down]:p[1-down];return{q:`${josa(p[0],'와과')} ${p[1]}를 저울에 올렸더니 ${p[down]} 쪽이 아래로 내려갔어요. 더 ${heavy?'무거운':'가벼운'} 것은?`,a:ans,ch:[p[0],p[1]],e:`저울에서 아래로 내려간 쪽이 더 무거워요. ${josa(p[down],'은는')} ${p[1-down]}보다 무거워요.`};});
+sk('1x18','1-1',4,'넓이 비교하기(칸 수)',R=>{let a=R.i(2,9),b=R.i(2,9);if(a===b)b=a<9?a+1:a-1;const wd=R.r()<.5,ans=(a>b)===wd?'가':'나';return{q:`종이 가는 ${a}칸, 종이 나는 ${b}칸이에요. 더 ${wd?'넓은':'좁은'} 종이는?`,pic:X1_BARS(a,b),a:ans,ch:['가','나'],m:X1_BARS(a,b),e:`칸이 ${wd?'더 많은':'더 적은'} 쪽이 더 ${wd?'넓어요':'좁아요'}. → ${ans}`};});
+sk('1x19','1-1',4,'들이 비교하기',R=>{const P=[['큰 컵','작은 컵'],['물통','컵'],['냄비','그릇'],['양동이','바구니'],['큰 병','작은 병'],['주전자','컵'],['대야','그릇']];const p=R.p(P);const more=R.r()<.5;const ans=more?p[0]:p[1];return{q:`${josa(p[0],'와과')} ${p[1]} 중 더 ${more?'많이':'적게'} 담을 수 있는 것은?`,a:ans,ch:[p[0],p[1]],e:`${josa(p[0],'은는')} ${p[1]}보다 커서 더 많이 담을 수 있어요.`};});
+sk('1x20','1-1',4,'들이 직접 비교하기(세 그릇)',R=>{const SETS=[['양동이','물통','컵'],['대야','냄비','그릇'],['양동이','주전자','컵'],['물통','주전자','작은 컵'],['대야','물통','컵']];const s=R.p(SETS);const more=R.r()<.5;const ans=more?s[0]:s[2];const disp=[...s].sort(()=>R.r()-.5);const ch=[...s].sort(()=>R.r()-.5);return{q:`${disp.join(', ')}이 있어요. 이 중 가장 ${more?'많이':'적게'} 담을 수 있는 것은?`,a:ans,ch,e:`${josa(s[0],'은는')} ${s[1]}보다 크고, ${josa(s[1],'은는')} ${s[2]}보다 커요. 가장 ${more?'많이':'적게'} 담을 수 있는 것은 ${ans}예요.`};});
+
+// ---- 5단원 50까지의 수 ----
+sk('1x21','1-1',5,'10 알아보기',R=>{const mode=R.i(0,2);if(mode===0){const f=R.p(X1_FRUITS);const arr=[];for(let i=0;i<10;i++)arr.push(f);const c=choicesNum(10,[9,11,8],R.r);return{q:`${josa(f,'은는')} 모두 몇 개일까요?`,pic:row(arr,24),...c,m:MODEL.dots(10),e:`10개씩 묶으면 1묶음이에요. ${josa(f,'은는')} 모두 10개예요.`};}if(mode===1){const a=R.i(1,9),b=10-a;const c=choicesNum(b,[a,b+1,b-1],R.r);return{q:`10을 ${a}와 □로 가르면 □는?`,...c,m:MODEL.dots(10),e:`10을 둘로 가르면 ${a}와 ${b}예요. ${a} + ${b} = 10.`};}const a=R.i(1,9),b=10-a;const c=choicesNum(b,[a,b+1,b-1],R.r);return{q:`${a}개가 있어요. 10개가 되려면 몇 개 더 필요할까요?`,...c,m:MODEL.dots(a),e:`${a}에 ${b}를 더하면 10이 돼요. ${a} + ${b} = 10.`};});
+sk('1x22','1-1',5,'십몇 수 모형 읽기',R=>{const o=R.i(1,9),n=10+o;const c=choicesNum(n,[o,n+1,n-1,o*10],R.r);return{q:'수 모형을 보고 얼마인지 알아봐요.',...c,m:MODEL.blocks(0,1,o),e:`10개씩 묶음 1개는 10, 낱개 ${o}개예요. 10 + ${o} = ${n}.`};});
+sk('1x23','1-1',5,'50까지의 수 가르기',R=>{const t=R.i(1,4);const o=R.i(1,9);const n=t*10+o;const ok=`${J(t*10,'와과')} ${o}`;const bad=[];const push=s=>{if(s!==ok&&!bad.includes(s))bad.push(s);};push(`${J(o*10,'와과')} ${t}`);if(t<4)push(`${J((t+1)*10,'와과')} ${o}`);if(o<9)push(`${J(t*10,'와과')} ${o+1}`);if(o>1)push(`${J(t*10,'와과')} ${o-1}`);if(bad.length<3)return null;return{q:`${J(n,'을를')} 몇십과 몇으로 가르면?`,a:ok,ch:[ok,...bad.slice(0,3)],m:MODEL.blocks(0,t,o),e:`${n}은 ${t*10}과 ${o}로 가를 수 있어요. 십의 자리 숫자는 ${t}, 일의 자리 숫자는 ${o}예요.`};});
+sk('1x24','1-1',5,'10개씩 묶음 수 세기',R=>{const t=R.i(2,4),o=R.i(0,9);const c=choicesNum(t,[t+1,t-1,t*10+o],R.r);return{q:'10개씩 묶음은 모두 몇 개일까요?',...c,m:MODEL.blocks(0,t,o),e:`10개씩 묶인 막대를 세어 보면 ${t}개예요. (낱개 ${o}개는 묶음이 아니에요.)`};});
+sk('1x25','1-1',5,'50까지 사물 개수 세기',R=>{const n=R.i(11,50),t=Math.floor(n/10),o=n%10;const c=choicesNum(n,[n+1,n-1,n+10],R.r);return{q:'점은 모두 몇 개일까요?',...c,m:MODEL.dots(n),e:`10개씩 묶으면 ${t}묶음과 낱개 ${o}개예요. ${t*10} + ${o} = ${n}.`};});
+sk('1x26','1-1',5,'50까지 수 순서 빈칸 채우기',R=>{const st=R.i(10,46),seq=[0,1,2,3,4].map(i=>st+i),k=R.i(1,3),a=seq[k];const c=choicesNum(a,[a+1,a-1,a+2],R.r);return{q:`순서에 맞게 □에 알맞은 수는?<br><b style="font-size:1.1em">${seq.map((x,i)=>i===k?'□':x).join(', ')}</b>`,...c,m:MODEL.line(0,50,5,a,i=>i%10===0?String(i):''),e:`1씩 커지는 순서예요. □는 ${seq[k-1]} 다음 수인 ${a}.`};});
+sk('1x27','1-1',5,'50까지 수 순서대로 나열하기',R=>{const a=R.i(10,38),b=a+R.i(2,6),c2=b+R.i(2,6);if(c2>50)return null;const ok=`${a}, ${b}, ${c2}`;const bad=[`${c2}, ${b}, ${a}`,`${b}, ${a}, ${c2}`,`${a}, ${c2}, ${b}`];return{q:'작은 수부터 순서대로 나열한 것은?',a:ok,ch:sh(R,[ok,...bad]),e:`작은 수부터 순서대로 나열하면 ${ok}예요.`};});
+sk('1x28','1-1',5,'수 모형으로 두 수 크기 비교',R=>{let a=R.i(10,49),b=R.i(10,49);if(a===b)b=a<49?a+1:a-1;const big=R.r()<.5,ans=big?Math.max(a,b):Math.min(a,b);return{q:`수 모형을 보고 더 ${big?'큰':'작은'} 수는 어느 것일까요?`,a:String(ans),ch:[a,b],m:MODEL.blocks(0,Math.floor(a/10),a%10)+MODEL.blocks(0,Math.floor(b/10),b%10),e:`10개씩 묶음 수를 먼저 비교해요. 같으면 낱개를 비교해요. → ${ans}`};});
 
 }
 
@@ -6841,9 +7037,10 @@ function ttTxt(n){n=ttIn(n);return n?ttIco(n)+n+' ':'';}
 // 선행 방지: 코드 학기보다 앞 학기는 전부, 코드 학기는 '지금 배우는 단원'까지만
 function allowedSkills(){const m=S.meta,gi=semIdx(m.gs);if(gi<0)return[];const uMax=m.uMax||99;
  return SK.filter(s=>{const i=semIdx(s.s);return i<gi||(i===gi&&s.u<=uMax);});}
-function focusSkills(){const m=S.meta,al=allowedSkills();
+function focusSkills(opts={}){const m=S.meta,al=allowedSkills();
  if(m.focus&&m.focus.length){const f=al.filter(s=>m.focus.includes(unitKey(s.s,s.u)));if(f.length)return f;}
- {const x=mathSel();if(x){const f=al.filter(s=>x.C.has(unitKey(s.s,s.u)));if(f.length)return f;}}   // 수학 설정에서 체크한 단원
+ {const x=mathSel();if(x){if(opts.chasi&&x.CH&&x.CH.size)return al.filter(s=>chasiOK(s,x));   // 차시 모드: 단원 키 우회, 스킬 id → 차시 키로만 판정 (폴백 없음)
+  const f=al.filter(s=>x.C.has(unitKey(s.s,s.u)));if(f.length)return f;}}   // 수학 설정에서 체크한 단원
  const cur=al.filter(s=>s.s===m.gs);if(cur.length)return cur;
  const gi=semIdx(m.gs);for(let k=gi-1;k>=0;k--){const p=al.filter(s=>s.s===SEMS[k]);if(p.length)return p;}return al;}
 // 단원 집중: 집중으로 고른 단원의 개념 중 별 5개를 아직 못 모은 것이 남아 있으면, 그 개념만 계속 나와요 (다 모으면 자동으로 풀려요)
@@ -6858,8 +7055,9 @@ function skState(id){const m=S.meta;return m.sk[id]||(m.sk[id]={c:0,x:0,st:0,run
 function needW(s){const v=S.meta.sk[s.id];if(!v)return 3;let w=1+Math.max(0,3-v.st)*.8+v.w*2;if(v.last&&dayDiff(v.last,today())>=3)w+=1;return w;}
 function wpick(list){let t=0;for(const s of list)t+=needW(s);let r=rnd()*t;for(const s of list){r-=needW(s);if(r<=0)return s;}return list[list.length-1];}
 const RECENT=[];
-function reviewSkills(){const m=S.meta,gi=semIdx(m.gs);const al=allowedSkills();let r=al.filter(s=>{const i=semIdx(s.s);const v=m.sk[s.id];return i>=gi-2||(v&&v.w>0);});
- const x=mathSel();if(x){   // 수학 설정: 이번 학기는 체크한 단원만, 아래 학년 문제는 그대로, 마스터한 단원 문제도 섞어요
+function reviewSkills(opts={}){const m=S.meta,gi=semIdx(m.gs);const al=allowedSkills();let r=al.filter(s=>{const i=semIdx(s.s);const v=m.sk[s.id];return i>=gi-2||(v&&v.w>0);});
+ const x=mathSel();if(x){if(opts.chasi&&x.CH&&x.CH.size)return al.filter(s=>chasiOK(s,x));   // 차시 모드: 그 차시만 (아래 학년·마스터 섞기 끔, 폴백 없음)
+  // 수학 설정: 이번 학기는 체크한 단원만, 아래 학년 문제는 그대로, 마스터한 단원 문제도 섞어요
   r=r.filter(s=>selOK(s,x));const have=new Set(r.map(s=>s.id));al.forEach(s=>{if(!have.has(s.id)&&x.ms.has(unitKey(s.s,s.u)))r.push(s);});
   if(!r.length)return focusSkills();}
  return r.length?r:al;}
@@ -6868,10 +7066,19 @@ function mathMastered(){const m=S.meta,by={};SK.forEach(s=>{const k=unitKey(s.s,
  for(const k in by)if(by[k].every(s=>(m.sk[s.id]&&m.sk[s.id].st)>=5))r.add(k);return r;}
 // 지금 적용할 체크 단원: {C:출제할 단원 키 집합, ms:마스터한 단원 키 집합, fb:1이면 체크한 단원을 전부 마스터해서 보정함} / 설정 안 했으면 null(예전과 같이)
 function mathSel(){const m=S.meta;if(!m||!Array.isArray(m.mathUnits)||!m.mathUnits.length)return null;
- const cur=new Set(allowedSkills().filter(s=>s.s===m.gs).map(s=>unitKey(s.s,s.u)));const C=m.mathUnits.filter(k=>cur.has(k));if(!C.length)return null;
- const ms=mathMastered();
- if(C.every(k=>ms.has(k))){const rest=[...cur].filter(k=>!ms.has(k));return{C:new Set(rest.concat(C)),ms,fb:1};}   // 마스터한 단원만 남았으면 아직 안 한 단원을 같이 내요
- return{C:new Set(C),ms};}
+ const cur=new Set(allowedSkills().filter(s=>s.s===m.gs).map(s=>unitKey(s.s,s.u)));let C=m.mathUnits.filter(k=>cur.has(k));if(!C.length)return null;
+ const ms=mathMastered();let fb=0;
+ if(C.every(k=>ms.has(k))){const rest=[...cur].filter(k=>!ms.has(k));C=rest.concat(C);fb=1;}   // 마스터한 단원만 남았으면 아직 안 한 단원을 같이 내요
+ // 차시 선택: S.meta.mathChasi (선택한 차시 키 배열). 비어 있으면 단원 전체(기본값).
+ const CH=new Set((Array.isArray(m.mathChasi)?m.mathChasi:[]).filter(k=>{const mt=(typeof CHASI_G1_META!=='undefined'&&CHASI_G1_META[k])||null;return mt&&mt.sem===m.gs&&C.includes(unitKey(mt.sem,mt.u));}));
+ return fb?{C:new Set(C),ms,fb:1,CH}:{C:new Set(C),ms,CH};}
+// ---- 차시 선택: 스킬 id → 차시 키로 직접 판정 (등록 단원 u 우회; u 불일치 스킬 11개 대응) ----
+function chasiOK(sk,x){if(!x||!x.CH||!x.CH.size)return true;if(typeof CHASI_G1_MAP==='undefined')return true;
+ const keys=CHASI_G1_MAP[sk.id]||[];
+ if(keys.some(k=>x.CH.has(k)))return true;   // 배정된 차시 중 하나라도 선택됨
+ for(const k of x.CH){const mt=CHASI_G1_META[k];if(mt&&mt.kind==='review'&&chasiReviewSkills(k).includes(sk.id))return true;} // 확인해요: 그 단원 풀 전체
+ return false;}
+function chasiPool(){const x=mathSel();if(!x||!x.CH||!x.CH.size)return null;return allowedSkills().filter(s=>chasiOK(s,x));}
 function selOK(s,x){x=x||mathSel();if(!x||s.s!==S.meta.gs)return true;const k=unitKey(s.s,s.u);return x.C.has(k)||x.ms.has(k);}
 
 // ---- 기초 쌓기: 어떤 개념을 자꾸 틀리면, 그 개념의 바탕이 되는 아래 학년 개념을 함께 연습해요 ----
@@ -7780,7 +7987,7 @@ SKM['iq']={id:'iq',s:'',u:0,n:'🧠 IQ 퀴즈',es:[]};
 
 function pickQ(opt={}){let pool=opt.pool,found=null;const fl=(!opt.pool&&!opt.lad)?focusLock():null;if(fl)pool=fl;let tier=opt.cyc?(opt.tier||nextCyc()):null;if(tier==='I'){const iq=fl?null:iqQ();if(iq)return iq;tier='H';} // 단원 집중 중에는 배틀 문제도 그 단원 개념만 (난이도 단계는 유지, IQ 문제는 건너뜀)
  if(!fl&&(!opt.pool||opt.lad)&&window.LADX){const lq=LADX.pick(tier);if(lq)return lq;}
- if(!pool){const fp=foundPool();if(fp.length&&rnd()<(struggleLv()>=1?.5:.35)){pool=fp;found=1;}else pool=rnd()<.7?focusSkills():reviewSkills();}
+ if(!pool){const fp=opt.chasi?[]:foundPool();if(fp.length&&rnd()<(struggleLv()>=1?.5:.35)){pool=fp;found=1;}else pool=rnd()<.7?focusSkills({chasi:opt.chasi}):reviewSkills({chasi:opt.chasi});} // 차시 모드: 기초 쌓기(foundPool) 끔 — 차시 세션에 차시 밖 문제 끼어듦 방지
  if(!pool.length)return null;
  if(tier)pool=tierPool(pool,tier);
  for(let k=0;k<12;k++){const s=wpick(pool);const q=makeQ(s,rnd);if(!q)continue;if(RECENT.includes(q.key)&&k<10)continue;RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();balanceAns(q);q.tier=tier;
@@ -14357,8 +14564,737 @@ function stepSolG6AC(q){
   }catch(e){return null;}
 }
 
+// ============================================================================
+// 몬스터디 1학년 단계 풀이 — D조 (새 스킬 1x01~1x28 전용)
+// 베이스: 테스트본 ~/workspace/monsterdi-town22-test/index.html (라이브 ab00ac7)
+// 업로드 금지 — 이 파일은 코드 조각. 병합 시 아래 "삽입 위치" 참조.
+// ----------------------------------------------------------------------------
+// 삽입 위치 1) 함수 정의: 이 파일 전체를 `function stepSol(q){` 바로 앞에 삽입.
+// 삽입 위치 2) 디스패치: stepSol() 맨 앞, G1C 디스패치 바로 뒤에 1줄 추가:
+//   var r=stepSolG1D(q); if(r) return r;
+//   (G1D는 '1x' 스킬에만 반응하고 나머지는 null을 반환하므로 순서는 무관.)
+// 규칙 (기존 stepSolG1A/B/C와 동일): 모든 단계 답은 코드에서 직접 계산,
+//   단계 답은 숫자만·최대 4자리(선택 단계는 choice 버튼이라 해당 없음),
+//   각 단계 식(eq)에 □ 정확히 하나. 배틀 fast 모드·오답 재출현 큐는 건드리지 않음.
+//   숫자 답 스킬은 final=숫자(ansN), 보기 고르기 스킬은 final=String(q.a).
+//   1x13/1x14는 정답이 식 문자열이라 final=계산값(숫자) — G1B(17d/17h/18j)와 같은 방식.
+// 의존: 전역 wbKind, J, hasJong, stripTags (index.html에 이미 있음).
+// ============================================================================
+function stepSolG1D(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk||sk.slice(0,2)!=='1x')return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ansN0=ansS.replace(/,/g,'').replace(/[^\d-]/g,'');
+    const ansN=ansN0===''?NaN:+ansN0;
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const parseEq=s=>{const m=String(s).match(/(\d+)\s*([+−])\s*(\d+)(?:\s*=\s*(\d+))?/);if(!m)return null;return{a:+m[1],op:m[2],b:+m[3],w:m[4]===undefined?null:+m[4]};};
+    const checkSteps=steps=>{
+      if(!steps||steps.length<1||steps.length>4)return false;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return false;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return false;
+        if(s.choice){const u=uniq(s.choice);if(u.length<2||u.length>4||!u.includes(String(s.ans)))return false;}
+        else{if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return false;}
+      }
+      return true;
+    };
+    const finish=(steps,final,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(final!==ansS&&final!==ansN)return null;
+      return Object.assign({steps,final},flags||{});
+    };
+    // 두 수 크기 비교 공용 (G1A cmpPair와 동일 — 1x28 전용, 두 자리 수만 옴).
+    const cmpPair=(a,b,big,pre)=>{
+      const dir=big?'큰':'작은',ans=big?Math.max(a,b):Math.min(a,b);
+      if(ans!==ansN)return null;
+      const subj=J(a,'와과')+' '+b+' 중 더 '+dir+' 수는';
+      const t1=Math.floor(a/10),t2=Math.floor(b/10),o1=a%10,o2=b%10;
+      if(t1!==t2){
+        const w=big?Math.max(t1,t2):Math.min(t1,t2);
+        return [num((pre||'')+'십의 자리부터 비교해요. 십의 자리 '+J(t1,'와과')+' '+t2+' 중 더 '+dir+' 쪽이 더 '+dir+' 수예요.',J(t1,'와과')+' '+t2+' 중 더 '+dir+' 수는 □',w),
+                num('이제 답을 써 봐요.',subj+' □',ans)];
+      }
+      const w=big?Math.max(o1,o2):Math.min(o1,o2);
+      return [num((pre||'')+'십의 자리 숫자는 둘 다 '+t1+(hasJong(String(t1))?'이에요':'예요')+'. 십의 자리가 같으면 일의 자리를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',w),
+              num('이제 답을 써 봐요.',subj+' □',ans)];
+    };
+
+    // 1x01 — 숫자 보고 개수 고르기: 숫자 읽기 → 같은 개수 고르기 (1단계)
+    if(sk==='1x01'){
+      const m=eTxt.match(/[와과] 같은 개수는 (\S+) (\d+)개예요/);if(!m)return null;
+      const f=m[1],n=+m[2];
+      if(txt!=='숫자 '+J(n,'와과')+' 같은 개수는 어느 것일까요?')return null;
+      if(ansS!==f.repeat(n)||!okChoice(ch))return null;
+      return finish([pick('숫자 '+n+'을 읽어 봐요. '+f+'가 '+n+'개인 것을 골라 봐요.','숫자 '+J(n,'와과')+' 같은 개수는 □',ansS,ch)],ansS,{pic:true});
+    }
+    // 1x02 — 6~9개 사물 세기: 목표 사물만 세기 (1단계)
+    if(sk==='1x02'){
+      const m=txt.match(/^그림에서 (\S+)는 모두 몇 개일까요\?$/);if(!m)return null;
+      const em=eTxt.match(/(\d+)개예요/);if(!em||+em[1]!==ansN)return null;
+      return finish([num(m[1]+'만 하나씩 짚어 세어 봐요.',m[1]+'는 모두 □개',ansN)],ansN,{pic:true});
+    }
+    // 1x03 — 앞·뒤에서 몇째인지: 뒤에 남은 수 → 반대쪽 몇 번째 (2단계)
+    if(sk==='1x03'){
+      const m=txt.match(/^(앞|뒤)에서 (\d+)번째 동물은 (앞|뒤)에서 몇 번째일까요\?$/);if(!m)return null;
+      const k=+m[2];
+      const em=eTxt.match(/동물은 모두 (\d+)마리예요/);if(!em)return null;
+      const n=+em[1];
+      if(ansN!==n-k+1||n-k<1)return null;
+      return finish([num('동물은 모두 '+n+'마리예요. '+m[1]+'에서 '+k+'번째 동물 뒤에 남은 동물을 세어 봐요.',n+' − '+k+' = □',n-k),
+                     num('남은 동물 수에 자기 자신 1을 더하면 반대쪽에서 몇 번째인지 알 수 있어요.',(n-k)+' + 1 = □',n-k+1)],ansN,{pic:true});
+    }
+    // 1x04 — 수직선에서 1만큼 이동하기: 1칸 이동 = 1 크거나 작아지기 (1단계)
+    if(sk==='1x04'){
+      const m=txt.match(/^수직선에서 (\d+)에서 (오른쪽|왼쪽)으로 1칸 가면\?$/);if(!m)return null;
+      const n=+m[1],rt=m[2]==='오른쪽';
+      if(ansN!==(rt?n+1:n-1))return null;
+      return finish([num(rt?'수직선에서 오른쪽으로 1칸 가면 1 커져요.':'수직선에서 왼쪽으로 1칸 가면 1 작아져요.',n+(rt?' + 1 = □':' − 1 = □'),ansN)],ansN,{model:true});
+    }
+    // 1x05 — 0의 뜻 찾기: 0개인 것 고르기 (1단계)
+    if(sk==='1x05'){
+      if(txt!=='그림을 보세요. 아무것도 없는 것은 어느 것일까요?')return null;
+      const m=eTxt.match(/0개인 것은 (.+?)예요/);if(!m||m[1]!==ansS||!okChoice(ch))return null;
+      return finish([pick('0은 아무것도 없다는 뜻이에요. 0개인 것을 골라 봐요.','아무것도 없는 것은 □',ansS,ch)],ansS,{pic:true});
+    }
+    // 1x06 — 0과 수의 크기 비교: 0이 가장 작은 수 (1단계)
+    if(sk==='1x06'){
+      const m=txt.match(/^0과 (\d+) 중 더 (큰|작은) 수는\?$/);if(!m)return null;
+      const n=+m[1],big=m[2]==='큰';
+      if(ansN!==(big?n:0))return null;
+      return finish([num('0은 아무것도 없어서 가장 작은 수예요. 수직선에서 0은 맨 왼쪽에 있어요.','0과 '+n+' 중 더 '+m[2]+' 수는 □',ansN)],ansN,{model:true});
+    }
+    // 1x07 — 점 그림으로 두 수 크기 비교: 왼쪽 점 세기 → 비교 (2단계)
+    if(sk==='1x07'){
+      const m=txt.match(/^(●+)와 (●+) 중 더 (큰|작은) 수/);if(!m)return null;
+      const a=m[1].length,b=m[2].length,big=m[3]==='큰';
+      const ans=big?Math.max(a,b):Math.min(a,b);
+      if(ans!==ansN)return null;
+      return finish([num('왼쪽 점을 하나씩 세어 봐요.','왼쪽 점은 □개',a),
+                     num('오른쪽 점은 '+b+'개예요. 두 수를 비교해 봐요.',a+'와 '+b+' 중 더 '+m[3]+' 수는 □',ans)],ansN,{model:true});
+    }
+    // 1x08 — 물건 3개 중 모양 찾기: 특징 힌트 → 모양 이름 고르기 (1단계)
+    if(sk==='1x08'){
+      const m=txt.match(/^(.+? 모양)인 물건은 어느 것일까요\?$/);if(!m)return null;
+      const kind=m[1];
+      const em=eTxt.match(/^(.+?)[은는] (.+? 모양)이에요\. (.+)$/);if(!em||em[2]!==kind||em[1]!==ansS||!okChoice(ch))return null;
+      return finish([pick(em[3]+' '+J(ansS,'와과')+' 같은 모양을 골라 봐요.',kind+'인 물건은 □',ansS,ch)],ansS,{pic:true});
+    }
+    // 1x09 — 모양 물건 이름 맞히기: 특징 힌트 → 모양 이름 고르기 (1단계)
+    if(sk==='1x09'){
+      if(txt!=='이 물건의 모양은 무엇일까요?')return null;
+      const em=eTxt.match(/^(.+? 모양)이에요\. (.+)$/);if(!em||em[1]!==ansS||!okChoice(ch))return null;
+      return finish([pick(em[2]+' 이 물건의 모양 이름을 골라 봐요.','이 물건의 모양은 □',ansS,ch)],ansS,{pic:true});
+    }
+    // 1x10 — 만들기에 필요한 모양: 특징 힌트 → 필요한 모양 고르기 (1단계)
+    if(sk==='1x10'){
+      const em=eTxt.match(/^(.+?)[은는] (.+? 모양)으로 만들 수 있어요\. (.+)$/);if(!em||em[2]!==ansS||!okChoice(ch))return null;
+      const thing=em[1];
+      if(txt.indexOf(thing)<0)return null;
+      return finish([pick(em[3]+' '+J(thing,'을를')+' 만드는 데 필요한 모양을 골라 봐요.',J(thing,'을를')+' 만들려면 □',ansS,ch)],ansS,{});
+    }
+    // 1x11 — 쌓은 모양에서 빠진 모양 찾기: 특징 힌트 → 빠진 모양 고르기 (1단계)
+    if(sk==='1x11'){
+      if(txt!=='놀이터에 미끄럼틀을 만들어요. 왼쪽부터 쌓은 모양이에요. 가운데 빠진 모양은?')return null;
+      const em=eTxt.match(/^빠진 모양은 (.+? 모양)이에요\. (.+)$/);if(!em||em[1]!==ansS||!okChoice(ch))return null;
+      return finish([pick(em[2]+' 빠진 모양을 골라 봐요.','가운데 빠진 모양은 □',ansS,ch)],ansS,{pic:true});
+    }
+    // 1x12 — 숨은 모양 개수 세기: 목표 모양만 세기 (1단계)
+    if(sk==='1x12'){
+      const m=txt.match(/^(.+? 모양)인 물건은 모두 몇 개일까요\?$/);if(!m)return null;
+      const em=eTxt.match(/(\d+)개예요/);if(!em||+em[1]!==ansN)return null;
+      return finish([num(m[1]+'인 물건만 하나씩 짚어 세어 봐요.',m[1]+'인 물건은 모두 □개',ansN)],ansN,{pic:true});
+    }
+    // 1x13 — 덧셈 그림 보고 식 고르기: 합 세기 → 식 계산 (2단계, G1B 방식)
+    if(sk==='1x13'){
+      const ans=parseEq(q.a);if(!ans||ans.op!=='+'||ans.w===null)return null;
+      const em=eTxt.match(/● (\d+)개와 ● (\d+)개를 합하니까/);if(!em)return null;
+      const a=+em[1],b=+em[2];
+      if(ans.a!==a||ans.b!==b||ans.w!==a+b)return null;
+      const s=a+b;
+      const steps=[num('점을 모두 합해 봐요.',a+'개와 '+b+'개를 합하면 □개',s),
+                   num('알맞은 식을 직접 계산해 봐요.',a+' + '+b+' = □',s)];
+      if(!checkSteps(steps))return null;
+      return {steps,final:s,model:true};
+    }
+    // 1x14 — 뺄셈 그림 보고 식 고르기: 남은 수 세기 → 식 계산 (2단계, G1B 방식)
+    if(sk==='1x14'){
+      const ans=parseEq(q.a);if(!ans||ans.op!=='−'||ans.w===null)return null;
+      const em=eTxt.match(/● (\d+)개에서 (\d+)개를 덜어 내면/);if(!em)return null;
+      const a=+em[1],b=+em[2];
+      if(ans.a!==a||ans.b!==b||ans.w!==a-b)return null;
+      const d=a-b;
+      const steps=[num('덜어 내고 남은 점을 세어 봐요.',a+'개에서 '+b+'개를 덜어 내면 □개가 남아요',d),
+                   num('알맞은 식을 직접 계산해 봐요.',a+' − '+b+' = □',d)];
+      if(!checkSteps(steps))return null;
+      return {steps,final:d,model:true};
+    }
+    // 1x15 — 뺄셈 □ 구하기: 빼는 수/처음 수 구하기 (1단계)
+    if(sk==='1x15'){
+      let m=txt.match(/^(\d+) − □ = (\d+)에서 □는\?$/);
+      if(m){const a=+m[1],d=+m[2],b=a-d;if(b<1||ansN!==b)return null;
+        return finish([num('□는 빼는 수예요. 전체 수에서 남은 수를 빼면 구할 수 있어요.',a+' − '+d+' = □',b)],ansN,{model:true});}
+      m=txt.match(/^□ − (\d+) = (\d+)에서 □는\?$/);
+      if(!m)return null;
+      const b=+m[1],d=+m[2],a=d+b;
+      if(ansN!==a)return null;
+      return finish([num('□는 처음 수예요. 남은 수에 뺀 수를 더하면 구할 수 있어요.',d+' + '+b+' = □',a)],ansN,{model:true});
+    }
+    // 1x16 — 0이 있는 덧셈·뺄셈 이야기: 0을 더하거나 빼면 그대로 (1단계)
+    if(sk==='1x16'){
+      if(txt.indexOf('0')<0)return null;
+      let m=eTxt.match(/(\d+) \+ 0 = (\d+)/);
+      if(m){const a=+m[1];if(+m[2]!==a||ansN!==a)return null;
+        return finish([num('0을 더해도 수는 그대로예요.',a+' + 0 = □',a)],ansN,{});}
+      m=eTxt.match(/0 \+ (\d+) = (\d+)/);
+      if(m){const a=+m[1];if(+m[2]!==a||ansN!==a)return null;
+        return finish([num('0에 어떤 수를 더하면 그 수 그대로예요.','0 + '+a+' = □',a)],ansN,{});}
+      m=eTxt.match(/(\d+) − 0 = (\d+)/);
+      if(!m)return null;
+      const a=+m[1];if(+m[2]!==a||ansN!==a)return null;
+      return finish([num('어떤 수에서 0을 빼면 그 수 그대로예요.',a+' − 0 = □',a)],ansN,{});
+    }
+    // 1x17 — 저울로 무게 비교하기: 아래로 내려간 쪽이 더 무거워요 (1단계)
+    if(sk==='1x17'){
+      const m=txt.match(/^(.+?)[와과] (.+?)를 저울에 올렸더니 (.+?) 쪽이 아래로 내려갔어요\. 더 (무거운|가벼운) 것은\?$/);
+      if(!m)return null;
+      const A=m[1],B=m[2],down=m[3],dir=m[4];
+      if(down!==A&&down!==B)return null;
+      const ans=dir==='무거운'?down:(down===A?B:A);
+      if(ans!==ansS||!okChoice(ch))return null;
+      return finish([pick('저울에서 아래로 내려간 쪽이 더 무거워요. '+J(down,'은는')+' 아래로 내려갔어요. 골라 봐요.','더 '+dir+' 것은 □',ansS,ch)],ansS,{});
+    }
+    // 1x18 — 넓이 비교하기(칸 수): 칸 수 비교 → 더 넓은/좁은 종이 고르기 (2단계)
+    if(sk==='1x18'){
+      const m=txt.match(/^종이 가는 (\d+)칸, 종이 나는 (\d+)칸이에요\. 더 (넓은|좁은) 종이는\?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],dir=m[3];
+      const win=dir==='넓은'?Math.max(a,b):Math.min(a,b);
+      const winSym=(dir==='넓은'?(a>b):(a<b))?'가':'나';
+      if(winSym!==ansS||!okChoice(ch))return null;
+      return finish([num('먼저 두 종이의 칸 수를 비교해요.',a+'칸과 '+b+'칸 중 더 '+(dir==='넓은'?'많은':'적은')+' 칸 수는 □',win),
+                     pick('칸이 더 '+(dir==='넓은'?'많은':'적은')+' 쪽이 더 '+dir+' 종이예요. 골라 봐요.','더 '+dir+' 종이는 □',ansS,ch)],ansS,{model:true});
+    }
+    // 1x19 — 들이 비교하기: 더 큰 그릇이 더 많이 담겨요 (1단계)
+    if(sk==='1x19'){
+      const m=txt.match(/^(.+?)[와과] (.+?) 중 더 (많이|적게) 담을 수 있는 것은\?$/);if(!m)return null;
+      const A=m[1],B=m[2],dir=m[3];
+      const em=eTxt.match(/^(.+?)[은는] (.+?)보다 커서 더 많이 담을 수 있어요/);if(!em||em[1]!==A||em[2]!==B)return null;
+      const ans=dir==='많이'?A:B;
+      if(ans!==ansS||!okChoice(ch))return null;
+      return finish([pick(J(A,'은는')+' '+B+'보다 커서 더 많이 담을 수 있어요. 골라 봐요.','더 '+dir+' 담을 수 있는 것은 □',ansS,ch)],ansS,{});
+    }
+    // 1x20 — 들이 직접 비교하기(세 그릇): 가장 많이/적게 담기는 그릇 (1단계)
+    if(sk==='1x20'){
+      const m=txt.match(/^(.+?), (.+?), (.+?)[이가] 있어요\. 이 중 가장 (많이|적게) 담을 수 있는 것은\?$/);if(!m)return null;
+      const dir=m[4];
+      const em=eTxt.match(/^(.+?)[은는] (.+?)보다 크고, (.+?)[은는] (.+?)보다 커요\. 가장 (많이|적게) 담을 수 있는 것은 (.+?)(?:예요|이에요)\.$/);if(!em)return null;
+      const big=em[1],mid=em[2],small=em[4];
+      if(em[3]!==mid||em[5]!==dir||em[6]!==ansS)return null;
+      const ans=dir==='많이'?big:small;
+      if(ans!==ansS)return null;
+      const names=[m[1],m[2],m[3]].sort();const want=[big,mid,small].sort();
+      if(JSON.stringify(names)!==JSON.stringify(want))return null;
+      if(!okChoice(ch))return null;
+      return finish([pick(J(big,'이가')+' '+mid+'보다 크고, '+J(mid,'이가')+' '+small+'보다 커요. 골라 봐요.','가장 '+dir+' 담을 수 있는 것은 □',ansS,ch)],ansS,{});
+    }
+    // 1x21 — 10 알아보기: 10 세기 / 10 가르기 / 10 만들기 (1~2단계)
+    if(sk==='1x21'){
+      if(/모두 몇 개일까요\?$/.test(txt)){
+        if(!/모두 10개예요/.test(eTxt)||ansN!==10)return null;
+        return finish([num('10개씩 묶어 봐요.','10개씩 묶음은 □개',1),
+                       num('모두 몇 개인지 세어 봐요.','모두 □개',10)],ansN,{pic:true});}
+      let m=txt.match(/^10을 (\d+)[와과] □로 가르면 □는\?$/);
+      if(m){const a=+m[1],b=10-a;if(ansN!==b)return null;
+        return finish([num(a+'에 몇을 더하면 10이 될까요?',a+' + □ = 10',b)],ansN,{model:true});}
+      m=txt.match(/^(\d+)개가 있어요\. 10개가 되려면 몇 개 더 필요할까요\?$/);
+      if(!m)return null;
+      const a=+m[1],b=10-a;if(ansN!==b)return null;
+      return finish([num(a+'에 몇을 더하면 10이 될까요?',a+' + □ = 10',b)],ansN,{model:true});
+    }
+    // 1x22 — 십몇 수 모형 읽기: 묶음 10 → 낱개 더하기 → 답 (3단계)
+    if(sk==='1x22'){
+      if(txt!=='수 모형을 보고 얼마인지 알아봐요.')return null;
+      const em=eTxt.match(/10 \+ (\d+) = (\d+)/);if(!em)return null;
+      const o=+em[1],n=+em[2];
+      if(ansN!==n||n!==10+o)return null;
+      return finish([num('10개씩 묶음 1개는 10이에요.','10개씩 묶음 1개는 □',10),
+                     num('낱개를 더해 봐요.','10 + □ = '+n,o),
+                     num('이제 답을 써 봐요.','모두 □',n)],ansN,{model:true});
+    }
+    // 1x23 — 50까지의 수 가르기: 십의 자리 → 알맞은 가르기 고르기 (2단계)
+    if(sk==='1x23'){
+      const m=txt.match(/^(\d+)[을를] 몇십과 몇으로 가르면\?$/);if(!m)return null;
+      const n=+m[1];
+      const em=eTxt.match(/(\d+)과 (\d+)(?:으)?로 가를 수 있어요/);if(!em)return null;
+      const t10=+em[1],o=+em[2];
+      if(t10+o!==n||t10%10!==0)return null;
+      const t=t10/10;
+      if(ansS!==J(t10,'와과')+' '+o||!okChoice(ch))return null;
+      return finish([num('십의 자리 숫자를 봐요.',n+'의 십의 자리 숫자는 □',t),
+                     pick('십의 자리가 '+t+'이니까 몇십은 '+t10+'이에요. 알맞은 가르기를 골라 봐요.',J(n,'을를')+' 가르면 □',ansS,ch)],ansS,{model:true});
+    }
+    // 1x24 — 10개씩 묶음 수 세기: 묶인 막대만 세기 (1단계)
+    if(sk==='1x24'){
+      if(txt!=='10개씩 묶음은 모두 몇 개일까요?')return null;
+      const em=eTxt.match(/막대를 세어 보면 (\d+)개예요/);if(!em||+em[1]!==ansN)return null;
+      return finish([num('10개씩 묶인 막대만 하나씩 세어 봐요. 낱개는 세지 않아요.','10개씩 묶음은 □개',ansN)],ansN,{model:true});
+    }
+    // 1x25 — 50까지 사물 개수 세기: 묶음 수 → 낱개 더하기 → 답 (3단계)
+    if(sk==='1x25'){
+      const em=eTxt.match(/(\d+) \+ (\d+) = (\d+)/);if(!em)return null;
+      const t10=+em[1],o=+em[2],n=+em[3];
+      if(t10%10!==0||ansN!==n)return null;
+      return finish([num('10개씩 묶음을 세어 봐요.','10개씩 묶음은 □개',t10/10),
+                     num('낱개를 더해 봐요.',t10+' + □ = '+n,o),
+                     num('이제 답을 써 봐요.','모두 □개',n)],ansN,{model:true});
+    }
+    // 1x26 — 50까지 수 순서 빈칸 채우기: □ 앞의 수 + 1 (1단계)
+    if(sk==='1x26'){
+      const m=txt.match(/수는\?([\d, □]+)$/);if(!m)return null;
+      const ent=m[1].split(',').map(s=>s.trim());
+      const k=ent.indexOf('□');if(k<1)return null;
+      const prev=+ent[k-1];
+      if(!Number.isInteger(prev)||ansN!==prev+1)return null;
+      return finish([num('앞뒤 수를 봐요. □ 앞의 수는 '+prev+'예요. 1씩 커지는 순서니까 다음 수를 써 봐요.',prev+' 다음 수는 □',ansN)],ansN,{model:true});
+    }
+    // 1x27 — 50까지 수 순서대로 나열하기: 오름차순인 보기 고르기 (1단계)
+    if(sk==='1x27'){
+      if(txt!=='작은 수부터 순서대로 나열한 것은?')return null;
+      const em=eTxt.match(/나열하면 (.+?)예요/);if(!em||em[1]!==ansS||!okChoice(ch))return null;
+      const nums=ansS.split(',').map(s=>+s.trim());
+      if(nums.length!==3||nums.some(v=>!Number.isInteger(v)))return null;
+      if(!(nums[0]<nums[1]&&nums[1]<nums[2]))return null;
+      let asc=0;
+      for(const c of ch){const vs=c.split(',').map(s=>+s.trim());if(vs.length===3&&vs[0]<vs[1]&&vs[1]<vs[2])asc++;}
+      if(asc!==1)return null;
+      return finish([pick('작은 수부터 커지는 순서로 나열된 것을 골라 봐요.','작은 수부터 순서대로 나열한 것은 □',ansS,ch)],ansS,{});
+    }
+    // 1x28 — 수 모형으로 두 수 크기 비교: 자리 비교 → 답 (G1A cmpPair 재사용, 2단계)
+    if(sk==='1x28'){
+      const m=txt.match(/^수 모형을 보고 더 (큰|작은) 수는 어느 것일까요\?$/);if(!m)return null;
+      const big=m[1]==='큰';
+      const chs=ch.map(Number);
+      if(chs.length!==2||chs.some(v=>!Number.isInteger(v)||v<10||v>49)||chs[0]===chs[1])return null;
+      if(!chs.includes(ansN))return null;
+      const r=cmpPair(chs[0],chs[1],big,'수 모형의 두 수는 '+chs[0]+'와 '+chs[1]+(hasJong(String(chs[1]))?'이에요. ':'예요. '));
+      if(!r)return null;
+      return finish(r,ansN,{model:true});
+    }
+    return null;
+  }catch(e){return null;}
+}
+
+// ---- 몬스터디 1학년 2학기 차시 선택 — 새 스킬 31개(1y201~1y231) 단계 풀이 stepSolG1S2 ----
+// 담당: 1y201~1y231 전부 (A 숫자형 + C 보기 고르기형 혼합).
+//   A형(숫자 답): 1y202, 1y205, 1y206, 1y208, 1y209, 1y212, 1y214, 1y221, 1y222,
+//                 1y226, 1y227, 1y228, 1y229, 1y230, 1y231, 1y232, 1y233, 1y234, 1y235 (+ 1y201 숫자 변형)
+//   C형(단어·식·모양 답, 숫자 선행 단계 포함): 1y201(한자어·우리말 변형), 1y203, 1y204, 1y207, 1y210, 1y211,
+//                 1y213, 1y215, 1y216, 1y217, 1y218, 1y219, 1y220, 1y223, 1y224, 1y225
+//   1y203은 숫자 답이지만 마지막 단계가 보기 고르기라 C형 finish를 씀 (답이 q.ch 안에 있음).
+// 연결: 이 함수 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//   stepSol() 맨 앞 첫 줄에 `var r=stepSolG1S2(q); if(r) return r;` 1줄 추가
+//   (숫자 전용 가드보다 앞. G1A/G1B/G1C와 담당 스킬이 겹치지 않음).
+// 단계 형식 (G1A/G1C와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 정확히 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, model?, pic?, final} — A형 final=ansN(숫자), C형 final=String(q.a).
+//   stepSol 말단의 숫자 전용 검증은 이 결과에 적용하지 않음. 아래 finishA/finishC가 검증한다.
+// 의존: stripTags, J, hasJong, wbKind (index.html 최상위 스코프에 이미 있음).
+// 규칙: 모든 단계 답은 코드에서 직접 계산하고 q·e와 대조, 틀리면 null. 키패드 4자리 제한은 숫자 단계에만 적용.
+//   배틀 fast 모드·오답 재출현 큐는 건드리지 않는다(호출부는 기존 stepSol 호출 그대로).
+//   얇은 스킬은 억지로 단계를 늘리지 않는다 (1단계짜리: 1y205, 1y208-2단계, 1y209, 1y210, 1y211, 1y222).
+function stepSolG1S2(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk||sk.slice(0,3)!=='1y2')return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ansN0=ansS.replace(/,/g,'').replace(/[^\d-]/g,'');const ansN=ansN0===''?NaN:+ansN0;
+    const ch=(q.ch||[]).map(String);
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const uniq=a=>[...new Set(a.map(String))];
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const finishA=(steps,final,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      for(const s of steps){if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice)return null;
+        if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;}
+      if(final===null||!isFinite(ansN)||final!==ansN)return null;
+      return Object.assign({steps,final},flags||{});
+    };
+    const finishC=(steps,flags)=>{
+      if(!steps||steps.length<1||steps.length>4)return null;
+      for(const s of steps){if(!s||typeof s.text!=='string'||!s.text)return null;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
+        if(s.choice){const u=uniq(s.choice);if(u.length<2||u.length>4||!u.includes(String(s.ans)))return null;}
+        else{if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return null;}}
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    const bSeq=()=>{const m=String(q.q||'').match(/<b[^>]*>([^<]*)<\/b>/);return m?m[1].trim().split(/\s*,\s*|\s+/).filter(s=>s):null;};
+
+    // 1y201 — 60~90 읽기: 한자어/우리말 변형(C) / 숫자 변형(A)
+    if(sk==='1y201'){
+      let m=txt.match(/^(\d+)을 한자어로 읽으면\?$/);
+      if(m){const n=+m[1],t=n/10,H=['육십','칠십','팔십','구십'][t-6];
+        if(!Number.isInteger(t)||t<6||t>9||H!==ansS||!okChoice(ch))return null;
+        return finishC([pick(n+'은 10이 '+t+'개예요. 한자어로 읽은 것을 골라 봐요.','한자어로 읽으면 □',ansS,ch)],{});}
+      m=txt.match(/^(\d+)을 우리말로 읽으면\?$/);
+      if(m){const n=+m[1],t=n/10,K=['예순','일흔','여든','아흔'][t-6];
+        if(!Number.isInteger(t)||t<6||t>9||K!==ansS||!okChoice(ch))return null;
+        return finishC([pick(n+'은 10이 '+t+'개예요. 우리말로 읽은 것을 골라 봐요.','우리말로 읽으면 □',ansS,ch)],{});}
+      m=txt.match(/^(육십|칠십|팔십|구십|예순|일흔|여든|아흔)[을를] 숫자로 쓰면\?$/);
+      if(!m)return null;const W=m[1],t={'육십':6,'칠십':7,'팔십':8,'구십':9,'예순':6,'일흔':7,'여든':8,'아흔':9}[W],n=t*10;
+      if(n!==ansN)return null;
+      return finishA([num(W+'은 10이 '+t+'개, 곧 '+n+'이에요.','숫자로 쓰면 □',n)],n,{});
+    }
+    // 1y202 — 60~90 순서 빈칸: 10씩 커지는 수 배열
+    if(sk==='1y202'){
+      const tok=bSeq();if(!tok||tok.length!==5)return null;
+      const k=tok.indexOf('□');if(k<0)return null;
+      const vs=tok.map(x=>x==='□'?null:+x);
+      if(vs.some((v,i)=>i!==k&&(v===null||!Number.isInteger(v))))return null;
+      let i0=-1;for(let i=0;i<4;i++){if(vs[i]!==null&&vs[i+1]!==null){i0=i;break;}}
+      if(i0<0||vs[i0+1]-vs[i0]!==10)return null;
+      for(let i=0;i<4;i++){if(vs[i]!==null&&vs[i+1]!==null&&vs[i+1]-vs[i]!==10)return null;}
+      const a=k>0?vs[k-1]+10:vs[k+1]-10;
+      if(a!==ansN)return null;
+      const step2=k>0?num(vs[k-1]+'에 10을 더해요.',vs[k-1]+' + 10 = □',a)
+                     :num(vs[k+1]+'에서 10을 빼요.',vs[k+1]+' − 10 = □',a);
+      return finishA([num('얼마씩 커지는지 알아봐요.',vs[i0+1]+' − '+vs[i0]+' = □',10),step2],a,{});
+    }
+    // 1y203 — 행복 시장 그림 속 수 찾기 (그림에 적힌 수 읽기)
+    if(sk==='1y203'){
+      const m=txt.match(/^행복 시장 그림이에요\. (.+)[이가] 적혀 있어요\. (.+)\?$/);if(!m)return null;
+      const facts=m[1].split(', ');if(facts.length!==3)return null;
+      const fm=facts.map(f=>f.match(/^(.+?) (\d+)(.+)$/));if(fm.some(x=>!x))return null;
+      const qpart=m[2];let tgt=null;
+      for(const x of fm){if(qpart.indexOf(x[1])>=0){tgt=x;break;}}
+      if(!tgt||+tgt[2]!==ansN)return null;
+      return finishA([num('그림에서 '+tgt[1]+'에 적힌 수를 찾아봐요.',tgt[1]+'에 적힌 수는 □',+tgt[2])],+tgt[2],{});
+    }
+    // 1y204 — 행복 시장 이야기 속 수 크기 비교: 두 수 비교(숫자) → 더 큰 수가 적힌 것 고르기
+    if(sk==='1y204'){
+      const m=txt.match(/^행복 시장 이야기예요\. (.+?), (.+?)[이가] 있어요\. 더 큰 수가 적힌 것은\?$/);if(!m)return null;
+      const p=s=>s.match(/^(.+?) (\d+)(.+)$/);const x1=p(m[1]),x2=p(m[2]);if(!x1||!x2)return null;
+      const v1=+x1[2],v2=+x2[2],mx=Math.max(v1,v2),win=v1>v2?m[1]:m[2];
+      if(win!==ansS||!okChoice(ch))return null;
+      return finishC([num('먼저 두 수를 비교해요.',v1+'와 '+v2+' 중 더 큰 수는 □',mx),
+        pick('수가 더 큰 쪽을 골라 봐요.','더 큰 수가 적힌 것은 □',ansS,ch)],{});
+    }
+    // 1y205 — 짝수·홀수 가르기: 수 4개 중 짝수(홀수) 개수 세기
+    if(sk==='1y205'){
+      const m=txt.match(/^([\d, ]+) 중 (짝|홀)수는 모두 몇 개일까요\?$/);if(!m)return null;
+      const nums=m[1].split(',').map(s=>+s.trim());
+      if(nums.length!==4||nums.some(v=>!Number.isInteger(v)||v<10||v>99))return null;
+      const even=m[2]==='짝',n=nums.filter(v=>(v%2===0)===even).length;
+      if(n!==ansN)return null;
+      return finishA([num('일의 자리 숫자가 '+(even?'0, 2, 4, 6, 8':'1, 3, 5, 7, 9')+'인 수를 찾아 세어 봐요.',(even?'짝':'홀')+'수는 모두 □개',n)],n,{});
+    }
+    // 1y206 — 세 수 연달아 빼기
+    if(sk==='1y206'){
+      const m=txt.match(/^(\d+) − (\d+) − (\d+) = \?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],ans=a-b-c;
+      if(ans!==ansN||ans<0)return null;
+      return finishA([num(a+'에서 '+b+'를 먼저 빼요.',a+' − '+b+' = □',a-b),
+        num('남은 '+c+'를 더 빼요.',(a-b)+' − '+c+' = □',ans)],ans,{});
+    }
+    // 1y207 — 10이 되는 두 수 찾기: 카드 중 합이 10인 짝 고르기
+    if(sk==='1y207'){
+      const m=txt.match(/^수 카드 ([\d, ]+)[이가] 있어요\. 더해서 10이 되는 두 수는\?$/);if(!m)return null;
+      const cards=m[1].split(',').map(s=>+s.trim());
+      if(cards.length!==4||cards.some(v=>!Number.isInteger(v)||v<1||v>9))return null;
+      let pair=null;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(cards[i]+cards[j]===10)pair=[cards[i],cards[j]];
+      if(!pair)return null;const p=Math.min(pair[0],pair[1]),pp=10-p;
+      if(J(p,'와과')+' '+pp!==ansS||!okChoice(ch))return null;
+      return finishC([num(p+'에 몇을 더하면 10이 될까요?',p+' + □ = 10',pp),
+        pick('더해서 10이 되는 두 수를 골라 봐요.','더해서 10이 되는 두 수는 □',ansS,ch)],{});
+    }
+    // 1y208 — 10에서 빼기 계산
+    if(sk==='1y208'){
+      const m=txt.match(/^10 − (\d+) = \?$/);if(!m)return null;
+      const a=+m[1],ans=10-a;
+      if(ans!==ansN)return null;
+      return finishA([num(a+'에 몇을 더하면 10이 될까요?',a+' + □ = 10',ans),
+        num('10에서 '+a+'를 빼요.','10 − '+a+' = □',ans)],ans,{model:true});
+    }
+    // 1y209 — 그림 속 모양 개수 세기 (이모지 배열)
+    if(sk==='1y209'){
+      const m=txt.match(/중 (세모|네모|동그라미)는 모두 몇 개일까요\?$/);if(!m)return null;
+      const nm=m[1],EM={'세모':'🔺','네모':'🟥','동그라미':'🔵'}[nm];
+      const tok=bSeq();if(!tok)return null;
+      const cnt=tok.filter(x=>x===EM).length;
+      if(tok.some(x=>!['🔺','🟥','🔵'].includes(x)))return null;
+      if(cnt!==ansN)return null;
+      return finishA([num(EM+'를 하나씩 짚어 세어 봐요.',nm+'는 모두 □개',cnt)],cnt,{});
+    }
+    // 1y210 — 모양으로 만들기: 필요한 모양 고르기
+    if(sk==='1y210'){
+      const m=txt.match(/^(.+?)[을를] 만들려고 해요\. (.+?)예요\. 필요한 모양은\?$/);if(!m)return null;
+      const desc=m[2],sm=desc.match(/(세모|네모|동그라미)/g);
+      if(!sm||sm.length<2)return null;const ans=sm[0]+'와 '+sm[1];
+      if(ans!==ansS||!okChoice(ch))return null;
+      return finishC([pick(desc+'예요. 필요한 모양을 골라 봐요.','필요한 모양은 □',ansS,ch)],{});
+    }
+    // 1y211 — 모양 조합: 빠진 모양 찾기
+    if(sk==='1y211'){
+      const m=txt.match(/^(.+?)[을를] 만들었어요\. (.+?)가 필요해요\. .+?[은는] 있는데 (세모|네모|동그라미)가 없어요\. 더 필요한 모양은\?$/);if(!m)return null;
+      const need=m[2],ms=m[3];
+      if(ms!==ansS||!okChoice(ch))return null;
+      return finishC([pick(need+'가 필요해요. 없어진 모양을 골라 봐요.','더 필요한 모양은 □',ansS,ch)],{});
+    }
+    // 1y212 — 받아올림 덧셈: 10개씩 묶음, 낱개 수 묻기
+    if(sk==='1y212'){
+      const m=txt.match(/^(\d+) \+ (\d+)[을를] 계산해요\. 10개씩 묶으면 1묶음이 돼요\. 낱개는 몇 개일까요\?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],s=a+b,left=s-10;
+      if(left!==ansN||left<1)return null;
+      return finishA([num('먼저 모두 몇 개인지 더해 봐요.',a+' + '+b+' = □',s),
+        num('10개씩 묶으면 1묶음이 돼요. 남은 낱개를 세어 봐요.','낱개는 □개',left)],left,{model:true});
+    }
+    // 1y213 — 여러 가지 덧셈: 더하는 수가 1씩 커지는 패턴 / 합이 같은 식 찾기
+    if(sk==='1y213'){
+      let m=txt.match(/^(\d+) \+ 1 = (\d+), \d+ \+ 2 = (\d+), \d+ \+ 3 = □$/);
+      if(m){const a=+m[1],s1=+m[2],s2=+m[3];
+        if(s1!==a+1||s2!==a+2||ansN!==a+3)return null;
+        return finishA([num('더하는 수가 1씩 커져요.',a+' + 3 = □',a+3)],a+3,{});}
+      m=txt.match(/^다음 식 중에서 합이 (\d+)인 식은\?$/);if(!m)return null;
+      const s=+m[1],am=ansS.match(/^(\d+) \+ (\d+)$/);if(!am||+am[1]+ +am[2]!==s||!okChoice(ch))return null;
+      return finishC([pick('각 식의 합을 계산해 봐요. 합이 '+s+'인 식을 골라 봐요.','합이 '+s+'인 식은 □',ansS,ch)],{});
+    }
+    // 1y214 — 받아내림 뺄셈: 10개 묶음에서 덜어내기
+    if(sk==='1y214'){
+      const m=txt.match(/^●이 (\d+)개 있어요\. (\d+)개를 덜어내요\. 10개 묶음에서 덜어내면 몇 개가 남을까요\?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],o=a%10,rest=b-o,d=a-b;
+      if(rest<1||d!==ansN)return null;
+      return finishA([num(a+'에서 '+o+'를 먼저 빼면 10이 돼요.',a+' − '+o+' = □',10),
+        num('10에서 '+rest+'를 더 빼요.','10 − '+rest+' = □',d)],d,{model:true});
+    }
+    // 1y215 — 여러 가지 뺄셈: 빼는 수가 1씩 커지는 패턴
+    if(sk==='1y215'){
+      const m=txt.match(/^(\d+) − (\d+) = (\d+), \d+ − (\d+) = (\d+), \d+ − (\d+) = □$/);if(!m)return null;
+      const a=+m[1],b1=+m[2],d1=+m[3],b2=+m[4],d2=+m[5],b3=+m[6];
+      if(d1!==a-b1||d2!==a-b2||b2!==b1+1||b3!==b2+1||ansN!==a-b3)return null;
+      return finishA([num('빼는 수가 1씩 커져요.',a+' − '+b3+' = □',a-b3)],a-b3,{});
+    }
+    // 1y216 — 계산 결과가 같은 뺄셈식 찾기
+    if(sk==='1y216'){
+      const m=txt.match(/^(\d+) − (\d+)[와과] 계산 결과가 같은 식은\?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],d=a-b;
+      const am=ansS.match(/^(\d+) − (\d+)$/);if(!am||+am[1]-+am[2]!==d||!okChoice(ch))return null;
+      return finishC([num(a+'에서 '+b+'를 빼요.',a+' − '+b+' = □',d),
+        pick('계산 결과가 '+d+'인 식을 골라 봐요.','계산 결과가 같은 식은 □',ansS,ch)],{});
+    }
+    // 1y217 / 1y218 — 모양 규칙 이어 만들기 (ABAB / AAB)
+    if(sk==='1y217'||sk==='1y218'){
+      const tok=bSeq();if(!tok||tok.length!==6||tok[5]!=='□')return null;
+      const seq=tok.slice(0,5),unitLen=sk==='1y217'?2:3,unit=seq.slice(0,unitLen);
+      for(let i=0;i<5;i++)if(seq[i]!==unit[i%unitLen])return null;
+      const ans=unit[5%unitLen];
+      if(ans!==ansS||!okChoice(ch))return null;
+      return finishC([num('처음부터 같은 모양이 되풀이돼요. 한 묶음은 몇 개인지 세어 봐요.','되풀이되는 한 묶음은 □개',unitLen),
+        pick(unit.join(' ')+' 순서가 되풀이돼요. 다음에 올 모양을 골라 봐요.','다음에 올 모양은 □',ansS,ch)],{});
+    }
+    // 1y219 — 규칙에 따라 색칠하기: 색이 되풀이되는 순서
+    if(sk==='1y219'){
+      const tok=bSeq();if(!tok||tok.length!==6||tok[5]!=='□')return null;
+      const seq=tok.slice(0,5),NM={'🔴':'빨강','🔵':'파랑','🟡':'노랑','🟢':'초록'};
+      if(seq.some(x=>!NM[x]))return null;
+      if(seq[0]!==seq[2]||seq[2]!==seq[4]||seq[1]!==seq[3]||seq[0]===seq[1])return null;
+      const ans=seq[1];
+      if(ans!==ansS||!okChoice(ch))return null;
+      return finishC([num('처음부터 같은 색이 되풀이돼요. 한 묶음은 몇 개인지 세어 봐요.','되풀이되는 한 묶음은 □개',2),
+        pick(NM[seq[0]]+', '+NM[seq[1]]+' 순서가 되풀이돼요. 다음에 올 색을 골라 봐요.','다음에 올 색은 □',ansS,ch)],{});
+    }
+    // 1y220 — 모양으로 무늬 꾸미기: 되풀이되는 순서에 맞는 무늬 고르기
+    if(sk==='1y220'){
+      const m=txt.match(/^규칙에 맞게 무늬를 꾸며요\. (.+?) (.+?) 순서가 되풀이돼요\./);if(!m)return null;
+      const s1=m[1],s2=m[2],ok=s1+' '+s2+' '+s1+' '+s2;
+      if(ok!==ansS||!okChoice(ch))return null;
+      return finishC([pick(s1+' '+s2+' 순서가 되풀이돼요. 무늬를 골라 봐요.','무늬로 알맞은 것은 □',ansS,ch)],{});
+    }
+    // 1y221 — 줄어드는 수 배열 규칙 찾기: 중간 빈칸
+    if(sk==='1y221'){
+      const tok=bSeq();if(!tok||tok.length!==5)return null;
+      const k=tok.indexOf('□');if(k<1||k>3)return null;
+      const vs=tok.map(x=>x==='□'?null:+x);
+      if(vs.some((v,i)=>i!==k&&(v===null||!Number.isInteger(v))))return null;
+      const s=vs[0]-vs[1];if(s<=0)return null;
+      for(let i=1;i<5;i++){if(i===k)continue;if(i>0&&i-1!==k&&vs[i]!==vs[i-1]-s)return null;}
+      const a=vs[k-1]-s;if(a!==ansN)return null;
+      if(k+1<5&&vs[k+1]!==a-s)return null;
+      return finishA([num('얼마씩 작아지는지 알아봐요.',vs[0]+' − '+vs[1]+' = □',s),
+        num(vs[k-1]+'에서 '+s+'를 빼요.',vs[k-1]+' − '+s+' = □',a)],a,{});
+    }
+    // 1y222 — 수 배열표 빈칸 채우기
+    if(sk==='1y222'){
+      const m=txt.match(/^수 배열표에서 (\d+)의 (아래|위|오른쪽|왼쪽)에 있는 수는\?$/);if(!m)return null;
+      const n=+m[1],dir=m[2],d={아래:10,위:-10,오른쪽:1,왼쪽:-1}[dir],ans=n+d;
+      if(ans!==ansN)return null;
+      const word={아래:'10이 더 커요',위:'10이 더 작아요',오른쪽:'1이 더 커요',왼쪽:'1이 더 작아요'}[dir];
+      return finishA([num('수 배열표에서 '+dir+'에 있는 수는 '+word+'.',n+(d>0?' + ':' − ')+Math.abs(d)+' = □',ans)],ans,{});
+    }
+    // 1y223 — 수 배열표 가로·세로 규칙
+    if(sk==='1y223'){
+      const m=txt.match(/^수 배열표에서 (가로|세로)로 (오른쪽|왼쪽|아래|위) 가면 수는 어떻게 될까요\?$/);if(!m)return null;
+      const dir=m[1],sub=m[2];
+      const ans=dir==='가로'?(sub==='오른쪽'?'1씩 커져요':'1씩 작아져요'):(sub==='아래'?'10씩 커져요':'10씩 작아져요');
+      if(ans!==ansS||!okChoice(ch))return null;
+      const ex=dir==='가로'?['23의 오른쪽에 있는 수는 24예요.','24 − 23 = □',1]:['23의 아래에 있는 수는 33예요.','33 − 23 = □',10];
+      return finishC([num(ex[0],ex[1],ex[2]),
+        pick(dir+'로 '+sub+' 가면 어떻게 될까요?',dir+'로 '+sub+' 가면 □',ansS,ch)],{});
+    }
+    // 1y224 — 규칙을 모양으로 나타내기: ● 개수 배열이 규칙과 맞는지 확인
+    if(sk==='1y224'){
+      const m=txt.match(/^'(\d+)씩 커져요'라는 규칙을 모양으로 나타낸 것은\?/);if(!m)return null;
+      const s=+m[1],gs=ansS.split(' ');if(gs.length!==3)return null;
+      const cs=gs.map(g=>{if(!/^●+$/.test(g))return -1;return [...g].length;});
+      if(cs.some(v=>v<1)||cs[1]-cs[0]!==s||cs[2]-cs[1]!==s||!okChoice(ch))return null;
+      return finishC([num('●가 몇씩 커지는지 세어 봐요.',cs[1]+' − '+cs[0]+' = □',s),
+        pick("'"+s+"씩 커져요'를 모양으로 나타낸 것을 골라 봐요.",'모양으로 나타내면 □',ansS,ch)],{});
+    }
+    // 1y225 — 규칙을 수로 나타내기
+    if(sk==='1y225'){
+      const m=txt.match(/^'(\d+)씩 커져요'라는 규칙을 수로 나타낸 것은\?$/);if(!m)return null;
+      const s=+m[1],vs=ansS.split(', ').map(Number);
+      if(vs.length!==4||vs.some(v=>!Number.isInteger(v)))return null;
+      if(vs[1]-vs[0]!==s||vs[2]-vs[1]!==s||vs[3]-vs[2]!==s||!okChoice(ch))return null;
+      return finishC([num('몇씩 커지는 수인지 알아봐요.',vs[1]+' − '+vs[0]+' = □',s),
+        pick("'"+s+"씩 커져요'를 수로 나타낸 것을 골라 봐요.",'수로 나타내면 □',ansS,ch)],{});
+    }
+    // 1y226 — 받아올림 있는 (몇십몇)+(몇): 일의 자리 합 → 전체 합
+    if(sk==='1y226'){
+      const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,s=n+k;
+      if(o+k<10||s!==ansN)return null;
+      return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+        num('받아올림해요.',n+' + '+k+' = □',s)],s,{model:true});
+    }
+    // 1y227 — 10을 만들어 더하기(두 자리 수): 가르기 → 10 만들기 → 더하기
+    if(sk==='1y227'){
+      const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,need=10-o,rest=k-need,mid=Math.floor(n/10)*10+10,s=n+k;
+      if(rest<1||s!==ansN)return null;
+      return finishA([num(k+'를 '+need+'와 몇으로 가르면 10을 만들 수 있을까요?',k+' = '+need+' + □',rest),
+        num(n+'에 '+need+'를 더하면 10이 돼요.',n+' + '+need+' = □',mid),
+        num(mid+'에 '+rest+'를 더해요.',mid+' + '+rest+' = □',s)],s,{model:true});
+    }
+    // 1y228 — 받아내림 있는 (몇십몇)−(몇): 낱개 빼기 → 남은 수 빼기
+    if(sk==='1y228'){
+      const m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,t0=Math.floor(n/10)*10,d=n-k;
+      if(k<=o||d!==ansN)return null;
+      return finishA([num(n+'에서 '+o+'를 먼저 빼요.',n+' − '+o+' = □',t0),
+        num('남은 '+(k-o)+'를 더 빼요.',t0+' − '+(k-o)+' = □',d)],d,{model:true});
+    }
+    // 1y229 — 10에서 빼기(두 자리 수): 남은 수 → 10에서 빼기 → 합치기
+    if(sk==='1y229'){
+      const m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,rest=k-o,mid2=10-rest,base=(Math.floor(n/10)-1)*10,d=n-k;
+      if(rest<1||d!==ansN)return null;
+      return finishA([num(k+'에서 '+o+'를 빼고 남은 수를 알아봐요.',k+' − '+o+' = □',rest),
+        num('10에서 '+rest+'를 빼요.','10 − '+rest+' = □',mid2),
+        num(base+'에 '+mid2+'를 더해요.',base+' + '+mid2+' = □',d)],d,{model:true});
+    }
+    // 1y230 — 덧셈·뺄셈 섞어 계산(받아올림·받아내림 없음): 부호·자릿수에 따라 단계
+    if(sk==='1y230'){
+      let m=txt.match(/^(\d+) \+ (\d+) = \?$/);
+      if(m){const n=+m[1],k=+m[2];
+        if(k<10){const o=n%10,s=n+k;if(o+k>=10||s!==ansN)return null;
+          return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+            num('받아올림하지 않아요.',n+' + '+k+' = □',s)],s,{});}
+        const o1=n%10,o2=k%10,s=n+k;
+        if(o1+o2>=10||s!==ansN)return null;
+        return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+          num('전체를 더해요.',n+' + '+k+' = □',s)],s,{});}
+      m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2];
+      if(k<10){const o=n%10,d=n-k;if(k>o||d!==ansN)return null;
+        return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
+          num('받아내림하지 않아요.',n+' − '+k+' = □',d)],d,{});}
+      const o1=n%10,o2=k%10,d=n-k;
+      if(o1<o2||d!==ansN)return null;
+      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+        num('전체를 빼요.',n+' − '+k+' = □',d)],d,{});
+    }
+    // 1y231 — 이야기로 덧셈·뺄셈(받아올림·받아내림 없음): 문제문에서 두 수 파싱
+    if(sk==='1y231'){
+      let m=txt.match(/(\d+)(?:개|장)[와과] \S+ (\d+)(?:개|장)[이가] 있어요\. 모두 몇/);
+      if(m){const n=+m[1],k=+m[2];
+        if(k<10){const o=n%10,s=n+k;if(o+k>=10||s!==ansN)return null;
+          return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+            num('모두 몇 개인지 더해요.',n+' + '+k+' = □',s)],s,{});}
+        const o1=n%10,o2=k%10,s=n+k;
+        if(o1+o2>=10||s!==ansN)return null;
+        return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+          num('모두 몇 개인지 더해요.',n+' + '+k+' = □',s)],s,{});}
+      m=txt.match(/(\d+)(?:개|장) 있어요\. (\d+)(?:개|장)[을를] 친구에게 주면/);if(!m)return null;
+      const n=+m[1],k=+m[2];
+      if(k<10){const o=n%10,d=n-k;if(k>o||d!==ansN)return null;
+        return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
+          num('몇 개가 남는지 빼요.',n+' − '+k+' = □',d)],d,{});}
+      const o1=n%10,o2=k%10,d=n-k;
+      if(o1<o2||d!==ansN)return null;
+      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+        num('몇 개가 남는지 빼요.',n+' − '+k+' = □',d)],d,{});
+    }
+    // 1y232 — 받아올림 없는 (몇십몇)+(몇): 일의 자리 합 → 전체 합
+    if(sk==='1y232'){
+      const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,s=n+k;
+      if(k>=10||o+k>=10||s!==ansN)return null;
+      return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+        num('받아올림하지 않아요.',n+' + '+k+' = □',s)],s,{model:true});
+    }
+    // 1y233 — 받아올림 없는 (몇십)+(몇십)·(몇십몇)+(몇십몇)
+    if(sk==='1y233'){
+      const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],s=a+b;
+      if(s!==ansN)return null;
+      if(a%10===0&&b%10===0){const x=a/10,y=b/10;
+        return finishA([num('10개씩 묶음끼리 더해요.',x+' + '+y+' = □',x+y),
+          num('묶음을 수로 바꿔요.',(x+y)+'묶음은 □',s)],s,{});}
+      const o1=a%10,o2=b%10;
+      if(o1+o2>=10)return null;
+      return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+        num('전체를 더해요.',a+' + '+b+' = □',s)],s,{});
+    }
+    // 1y234 — 받아내림 없는 (몇십몇)−(몇): 일의 자리 차 → 전체 차
+    if(sk==='1y234'){
+      const m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
+      const n=+m[1],k=+m[2],o=n%10,d=n-k;
+      if(k>=10||k>o||d!==ansN)return null;
+      return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
+        num('받아내림하지 않아요.',n+' − '+k+' = □',d)],d,{model:true});
+    }
+    // 1y235 — 받아내림 없는 (몇십)−(몇십)·(몇십몇)−(몇십몇)
+    if(sk==='1y235'){
+      const m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
+      const a=+m[1],b=+m[2],d=a-b;
+      if(d!==ansN)return null;
+      if(a%10===0&&b%10===0){const x=a/10,y=b/10;
+        return finishA([num('10개씩 묶음끼리 빼요.',x+' − '+y+' = □',x-y),
+          num('묶음을 수로 바꿔요.',(x-y)+'묶음은 □',d)],d,{});}
+      const o1=a%10,o2=b%10;
+      if(o1<o2)return null;
+      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+        num('전체를 빼요.',a+' − '+b+' = □',d)],d,{});
+    }
+    return null;
+  }catch(e){return null;}
+}
+
 function stepSol(q){
   try{
+    var r=stepSolG1D(q); if(r) return r;
+    var r=stepSolG1S2(q); if(r) return r;
     var r=stepSolG6A1(q); if(r) return r;
     var r=stepSolG6A2(q); if(r) return r;
     var r=stepSolG6B(q); if(r) return r;
@@ -17633,7 +18569,12 @@ async function startTraining(opt={}){
  const m=S.meta;if(!allowedSkills().length){toast('이 학기에는 아직 연습할 단원이 없어요');return;}
  S.screen='train';S.newStars=[];S.newBadges=[];S.lvUp=0;S.foundMsg='';
  S.ballGot={};const endless=!!opt.endless;const rescue=opt.rescue||null;S.rqQuiet=!!rescue;S.rescueCtx=(endless&&rescue&&rescue.pool&&rescue.pool.length)?rescue.pool:null;S.trainEndless=endless;S.trainSpray=!!(endless&&rescue&&window.RESQ&&RESQ.R().spray);const N=endless?Infinity:(opt.n||trainN());const ghost=(opt.pool||endless)?null:lastTrain();
- const rx=(!opt.pool&&!endless)?buildRx():null;
+ // 차시 모드: 훈련 경로에서만, 단원 집중(focusLock)보다 우선순위가 낮고, 처방(buildRx)은 건너뜀
+ let chasiOn=!opt.pool&&!endless&&!rescue&&!focusLock()&&!!(mathSel()&&mathSel().CH&&mathSel().CH.size);
+ const rx=(!opt.pool&&!endless&&!chasiOn)?buildRx():null;
+ if(chasiOn&&!chasiPool().length){ // 0유형 차시 등 빈 풀: 단원 전체로 풀지, 설정으로 돌아갈지 훈련 시작 전에 물어요
+  const goAll=await confirmBox('이 차시는 아직 문제가 없어요.<br>단원 전체 문제로 풀까요?','단원 전체로 풀기','설정으로 돌아가기');
+  if(!goAll){chooseMathMode();return;}chasiOn=false;}
  const v=$('#view');
  let idx=0,correct=0,combo=0,maxCombo=0,candy=0,rt=0,gw=0;let wRars=endless?rollEndlessSet():[],wBase=0;const wNeed=()=>Math.max(0,...wRars);const retryQ=[];let revN=0,revOk=0,revSolved=0;const dueRev=(!opt.pool&&!endless&&!focusLock())?wbDueList(m):[];const revAt=new Set();{const R=Math.min(dueRev.length,Math.max(1,Math.ceil((isFinite(N)?N:0)*.3)));if(isFinite(N)&&N>=4)for(let k=0;k<R;k++)revAt.add(Math.floor((k+.5)*N/R));}const wbPool=(endless&&!rescue)?shuffle((()=>{const qm=m.questionMode||'math',ks=qm==='english'?['en']:qm==='mix'?['math','en']:qm==='korean'?['ko']:['math'];return wbList(m).filter(e=>!e.d&&ks.includes(wbKindOf(e)));})()):[];
  const startT=performance.now();let ghT=0;let stop=null;const stopP=new Promise(r=>stop=r);
@@ -17655,7 +18596,7 @@ async function startTraining(opt={}){
   let q,retry=false;
   const due=retryQ.findIndex(r=>r.at<=idx||idx>=N);
   if(due>=0){q=retryQ.splice(due,1)[0].q;q.retry=true;retry=true;q.ch=shuffle(q.ch.slice());}
-  else{if(idx>=N)break;{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?Object.assign(wbMakeQ(rv,false),{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제`,rvE:rv}):e?Object.assign(wbMakeQ(e,false),{rxTag:'📝 오답 노트 문제'}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ());}if(!q){toast('문제를 만들지 못했어요');break;}}
+  else{if(idx>=N)break;{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?Object.assign(wbMakeQ(rv,false),{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제`,rvE:rv}):e?Object.assign(wbMakeQ(e,false),{rxTag:'📝 오답 노트 문제'}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ(chasiOn?{chasi:1}:{}));}if(!q){toast('문제를 만들지 못했어요');break;}}
   const r=await Promise.race([askQ($('#qHost'),q,{hint:'train',head:q.rxTag&&!retry?`<div style="text-align:center;margin:0 0 6px"><span class=pill style="font-size:13px;border-color:#f0b35a;background:#fff6e6">${q.rxTag}</span></div>`:''}),stopP]);
   if(r.stop){quit=!!r.quit;if(r.saved)S.savedRest=1;break;}
   recordAnswer(q,r.ok,r.ms,{retry,choice:r.choice,guess:r.guess});
@@ -35141,20 +36082,34 @@ function chooseMathMode(fromHub){
  if(um.length&&![...set].some(k=>um.some(x=>x.k===k)))um.forEach(x=>set.add(x.k));   // 저장된 선택이 전부 마스터 단원이면 아직 못 한 단원도 같이 켜요
  const bad=nx=>{if(!nx.size)return '단원은 최소 1개 골라야 해요';
   if(um.length&&![...nx].some(k=>um.some(x=>x.k===k)))return '🏅 마스터한 단원은 혼자 고를 수 없어요. 아직 마스터하지 못한 단원도 같이 골라 주세요';return '';};
- const rows=list.map(x=>`<label class="btn ${set.has(x.k)?'green':'ghost'}" data-row="${x.k}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer"><input type=checkbox data-k="${x.k}" ${set.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span><b>${x.u}. ${esc(x.n)}</b>${x.master?' <span title="별을 모두 모았어요">🏅 마스터</span>':''}<br><small style="font-size:12px;font-family:'Noto Sans KR'">개념 ${x.cnt}개 · 별 ${x.st}/${x.max}</small></span></label>`).join('');
+ // ---- 차시 선택: 체크된 단원 아래에 차시 칩 펼침. cset = 선택한 차시 키 Set ----
+ const hasChasi=typeof CHASI_G1_META!=='undefined';
+ const unitChasiKeys=x=>hasChasi?chasiUnitKeys(m.gs,x.u):[];
+ let cset=new Set((Array.isArray(m.mathChasi)?m.mathChasi:[]).filter(k=>hasChasi&&CHASI_G1_META[k]&&CHASI_G1_META[k].sem===m.gs&&set.has(unitKey(CHASI_G1_META[k].sem,CHASI_G1_META[k].u))));
+ const chasiChipHTML=k=>{const mt=CHASI_G1_META[k],n=chasiCount(k),ready=n>=2;
+  const lab=mt.kind==='review'?'📘 단원 복습':mt.c+'차시 · '+esc(mt.title);
+  const sub=mt.kind==='review'?'단원 전체 · 유형 '+n+'개':'유형 '+n+'개'+(ready?'':' · 준비 중');
+  return `<button type=button class="chasiChip${cset.has(k)?' on':''}${ready?'':' soon'}" data-ck="${k}">${lab}<br><small>${sub}</small></button>`;};
+ const chipsFor=x=>{const ks=unitChasiKeys(x);if(!ks.length)return '';
+  return `<div class="chasiBox" data-ub="${x.k}" style="display:${set.has(x.k)?'flex':'none'};flex-wrap:wrap;gap:6px;padding:8px 10px 10px;background:#f7f3ea;border:1px solid #e3d9c2;border-top:none;border-radius:0 0 10px 10px"><button type=button class="chasiChip all" data-all="${x.k}">전체</button>${ks.map(chasiChipHTML).join('')}</div>`;};
+ const rows=list.map(x=>`<div><label class="btn ${set.has(x.k)?'green':'ghost'}" data-row="${x.k}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer"><input type=checkbox data-k="${x.k}" ${set.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span><b>${x.u}. ${esc(x.n)}</b>${x.master?' <span title="별을 모두 모았어요">🏅 마스터</span>':''}<br><small style="font-size:12px;font-family:'Noto Sans KR'">개념 ${x.cnt}개 · 별 ${x.st}/${x.max}</small></span></label>${chipsFor(x)}</div>`).join('');
  const act={_close:()=>{},cancel:()=>closeM(),
   all:()=>{set=new Set(list.map(x=>x.k));paint();msg('');},
-  save:()=>{const w=bad(set);if(w){msg(w);return;}m.mathUnits=[...set];m.mathSet=1;m.questionMode='math';m.focus=null;m.focusRe=null;autoSave();closeM();toast('수학 설정을 저장했어요');if(fromHub)renderHub();else goStart();}};
- M(`<h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:8px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나오고, <b>아래 학년 문제</b>와 <b>마스터한 🏅 단원</b> 문제는 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>🎖️ 이 학년 단원을 마스터할 때마다 닉네임 앞에 <b>칭호 번호(1~12)</b>가 붙고, 많이 모을수록 아이콘과 색이 멋져져요! (${unitMasterHTML(m)})</p><div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
+  save:()=>{const w=bad(set);if(w){msg(w);return;}m.mathUnits=[...set];if(hasChasi)m.mathChasi=[...cset].filter(k=>{const mt=CHASI_G1_META[k];return mt&&set.has(unitKey(mt.sem,mt.u));});m.mathSet=1;m.questionMode='math';m.focus=null;m.focusRe=null;autoSave();closeM();toast('수학 설정을 저장했어요');if(fromHub)renderHub();else goStart();}};
+ M(`<style>.chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all}.chasiChip small{font-size:11px;color:#8a7d63}.chasiChip.on{background:#dff2dc;border-color:#3c9a5f;font-weight:700}.chasiChip.on small{color:#2f7a4a}.chasiChip.soon{opacity:.62}.chasiChip.all{font-weight:700;background:#fff8e1}</style><h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:8px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나오고, <b>아래 학년 문제</b>와 <b>마스터한 🏅 단원</b> 문제는 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>📘 단원을 체크하면 아래에 차시가 나와요. 차시를 고르면 <b>그 차시 문제만</b> 나와요. 차시를 안 고르면 단원 전체 문제가 나와요.<br>🎖️ 이 학년 단원을 마스터할 때마다 닉네임 앞에 <b>칭호 번호(1~12)</b>가 붙고, 많이 모을수록 아이콘과 색이 멋져져요! (${unitMasterHTML(m)})</p><div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
  const bx=$('#mbox'),msg=t=>{const e=bx.querySelector('#muMsg');if(e)e.textContent=t;};
- const paint=()=>bx.querySelectorAll('input[data-k]').forEach(i=>{const on=set.has(i.dataset.k);i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('ghost',!on);}});
- bx.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const nx=new Set(set);if(i.checked)nx.add(i.dataset.k);else nx.delete(i.dataset.k);
-  const w=bad(nx);if(w){i.checked=!i.checked;msg(w);return;}set=nx;msg('');paint();});}
+ const paint=()=>{bx.querySelectorAll('input[data-k]').forEach(i=>{const on=set.has(i.dataset.k);i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('ghost',!on);}});
+  bx.querySelectorAll('.chasiBox').forEach(b=>{b.style.display=set.has(b.dataset.ub)?'flex':'none';});
+  bx.querySelectorAll('.chasiChip[data-ck]').forEach(c=>c.classList.toggle('on',cset.has(c.dataset.ck)));};
+ bx.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const nx=new Set(set);let drop=[];if(i.checked)nx.add(i.dataset.k);else{nx.delete(i.dataset.k);const x=list.find(v=>v.k===i.dataset.k);if(x)drop=unitChasiKeys(x);}
+  const w=bad(nx);if(w){i.checked=!i.checked;msg(w);return;}drop.forEach(k=>cset.delete(k));set=nx;msg('');paint();});
+ bx.querySelectorAll('.chasiChip[data-ck]').forEach(c=>c.onclick=()=>{const k=c.dataset.ck;if(cset.has(k))cset.delete(k);else cset.add(k);paint();});
+ bx.querySelectorAll('.chasiChip[data-all]').forEach(c=>c.onclick=()=>{const x=list.find(v=>v.k===c.dataset.all);if(x)unitChasiKeys(x).forEach(k=>cset.delete(k));paint();});}
 const __renderHubBeforeMathSet=renderHub;
 renderHub=function(){__renderHubBeforeMathSet.apply(this,arguments);const panel=$('#englishModePanel');if(!panel)return;const qm=S.meta.questionMode||'math',isMath=qm==='math';
  const b=$('#hMathMode');if(b){const f=b.querySelector('.mFull');if(f)f.textContent=isMath?'수학 설정':'수학 모드';
   b.onclick=()=>{sfx('tap');if(isMath||!S.meta.mathSet)chooseMathMode(true);else{S.meta.questionMode='math';autoSave();renderHub();}};}
- if(isMath){const x=mathSel(),d=panel.querySelector('.mut');if(x&&d)d.textContent=semName(S.meta.gs)+' · 단원 '+x.C.size+'개 선택 (아래 학년·마스터 단원 문제도 섞여요)';
+ if(isMath){const x=mathSel(),d=panel.querySelector('.mut');if(x&&d)d.textContent=semName(S.meta.gs)+' · 단원 '+x.C.size+'개 선택'+(x.CH&&x.CH.size?' · 차시 '+x.CH.size+'개 선택 (고른 차시 문제만 나와요)':' (아래 학년·마스터 단원 문제도 섞여요)');
   if(x&&x.fb&&!S.__mathFbToast){S.__mathFbToast=1;setTimeout(()=>toast('🏅 고른 단원을 모두 마스터했어요! 수학 설정에서 다른 단원도 골라 주세요'),400);}}
 };
 // ---- 모드 버튼: 지금 선택된 모드의 버튼은 '○○ 설정'으로 이름이 바뀌어요 (짧은 이름 표시에도 적용) ----
