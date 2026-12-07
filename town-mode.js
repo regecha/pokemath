@@ -3322,12 +3322,14 @@ function townOpen(){
   <div class="gf-pad"><div class="gf-joy" id=townJoy aria-label="이동 조이스틱"><span class="ja u">▲</span><span class="ja d">▼</span><span class="ja l">◀</span><span class="ja r">▶</span><div class="gf-knob"></div></div>${gfDpadHTML()}<div class="gf-ab"><button data-k="b">B</button><button data-k="a">A</button></div></div><div id=townClawPanel aria-label="인형뽑기 기계 조작부"><button type=button id=townClawGrab aria-label="뽑기"><img alt="뽑기!"></button><button type=button id=townClawExit aria-label="나가기"><img alt="나가기"></button></div></div>`;
   document.body.appendChild(w);try{gfPadApply();}catch(e){}
   const st=w.querySelector('#townStage'),cv=w.querySelector('#townCv');
-  // 시작 위치: 마지막 위치가 있으면 거기, 없으면 내 집 문 앞
+  // 시작 위치: 마지막 위치가 있으면 거기, 없으면 내 방(집 안)에서 시작해요
   const hb=ZB.main.find(b=>b.id==='home'),hd=bDoor(hb);let sx=hd.x,sy=hd.y+1,sd=0;
   if((!tm.pos&&ZID!=='main')||(tm.pos&&!(tm.pos.x>=0&&tm.pos.y>=0&&tm.pos.x<W&&tm.pos.y<H&&!MAP.solid[tm.pos.y*W+tm.pos.x]&&!MAP.exits[tm.pos.y*W+tm.pos.x]&&!MAP.doors[tm.pos.y*W+tm.pos.x]&&!(MAP.zx&&MAP.zx[tm.pos.y*W+tm.pos.x]))))townZoneSet('main');
-  if(tm.pos&&!MAP.solid[tm.pos.y*W+tm.pos.x]&&tm.pos.x>=0&&tm.pos.y>=0&&tm.pos.x<W&&tm.pos.y<H&&!MAP.exits[tm.pos.y*W+tm.pos.x]&&!MAP.doors[tm.pos.y*W+tm.pos.x]){sx=tm.pos.x;sy=tm.pos.y;sd=tm.pos.d|0;}
+  let hasPos=false;
+  if(tm.pos&&!MAP.solid[tm.pos.y*W+tm.pos.x]&&tm.pos.x>=0&&tm.pos.y>=0&&tm.pos.x<W&&tm.pos.y<H&&!MAP.exits[tm.pos.y*W+tm.pos.x]&&!MAP.doors[tm.pos.y*W+tm.pos.x]){sx=tm.pos.x;sy=tm.pos.y;sd=tm.pos.d|0;hasPos=true;}
   let scene='town';
-  if(fresh){const c=homeSpawn();scene='home';sx=c[0];sy=c[1];sd=0;}
+  // 첫 진입(fresh)이나 저장된 위치가 없을 때는 내 방에서 시작해요 — 집 앞이 아니에요 (마지막 위치가 있으면 그대로 이어해요)
+  if(fresh||!hasPos){const c=homeSpawn();scene='home';sx=c[0];sy=c[1];sd=0;}
   TW={scene,w,st,cv,g:cv.getContext('2d'),bx:w.querySelector('#townBx'),tx:w.querySelector('#townTx'),mo:w.querySelector('#townMore'),fade:w.querySelector('#townFade'),
    p:{x:sx,y:sy,px:sx*T,py:sy*T,dir:sd,moving:false,t:0,nx:0,ny:0,par:0},held:[],pend:-1,
    D:{on:false,pages:[],pi:0,full:'',shown:0,state:'',cb:null},bub:null,busy:false,last:0,fr:0,errs:0,timers:[],s:3,vw:200,vh:150,cx:0,cy:0,parts:[],raf:0,
@@ -4076,9 +4078,9 @@ function townReviewQuest(cl){ // 오답 노트에 복습할 문제가 있을 때
  return{id:'c',txt:'틀린 문제 복습 '+max+'개 맞히기',cur,max,rw:6,done:cur>=max,got:!!cl.c,sub:cur+'/'+max+' (훈련소 · 틀린 문제 복습)'};}
 function townSchoolBadge(){try{if(!trainDone(S.meta)||townCalReady())return true;const t=townMeta();if(t.learn.d===today())return false;return !!(townWeak()||townDueList().length>0);}catch(e){return false;}}
 function townLearnMark(){try{townMeta().learn.d=today();autoSave();}catch(e){}if(TW){TW.qc=null;}}
-function townRecGo(){const w=townWeak();if(!w){toast('지금은 추천할 단원이 없어요. 오늘의 훈련을 해 봐요!');return;}townLearnMark();startTraining({pool:w.sk,n:8});}
+function townRecGo(){const w=townWeak();if(!w){toast('지금은 추천할 단원이 없어요. 오늘의 훈련을 해 봐요!');return;}townLearnMark();townLeave(()=>startTraining({pool:w.sk,n:8}));}
 function townWrongGo(){const m=S.meta;let L=townDueList();if(!L.length)L=wbList(m).filter(e=>!e.d&&wbKindOf(e)==='math').sort((a,b)=>(b.n||1)-(a.n||1));
- const pick=L.slice(0,5);if(!pick.length){toast('다시 풀 문제가 없어요');return;}townLearnMark();startWrongBook(pick.map(e=>e.k));}
+ const pick=L.slice(0,5);if(!pick.length){toast('다시 풀 문제가 없어요');return;}townLearnMark();townLeave(()=>startWrongBook(pick.map(e=>e.k)));}
 function townLearnItems(id){const out=[];if(id!=='school')return out;
  let done=true,n=8;try{done=trainDone(S.meta);n=trainN();}catch(e){}
  out.push(['train','🔥','오늘의 훈련',done?'오늘 훈련 완료! 한 번 더 하면 사탕을 더 받아요':'문제 '+n+'개 · 카드팩 1개 받기',!done]);
@@ -4294,7 +4296,7 @@ Object.assign(window.townCoinApi,{FURN:FURN,SHOP:SHOP,furnPlace:townFurnPlace,fu
 function townTutorAsk(){let w=null,due=0,done=true;try{if(townRecOk())w=townWeak();due=townDueList().length;done=trainDone(S.meta);}catch(e){return;}
  if(!w&&!due&&done)return; // 권할 게 없으면 대사만
  const acts={_close:()=>closeM(),x:()=>closeM()},b=[];
- if(!done){acts.tr=()=>{closeM();townLearnMark();startTraining();};b.push('<button class="btn gold" data-a=tr>🔥 오늘의 훈련 시작</button>');}
+ if(!done){acts.tr=()=>{closeM();townLearnMark();townLeave(()=>startTraining());};b.push('<button class="btn gold" data-a=tr>🔥 오늘의 훈련 시작</button>');}
  if(w){acts.rc=()=>{closeM();townRecGo();};b.push(`<button class="btn gold" data-a=rc>🎯 ${esc(w.nm)} 연습 (8문제)</button>`);}
  if(due){acts.wr=()=>{closeM();townWrongGo();};b.push(`<button class="btn gold" data-a=wr>📒 틀린 문제 복습 (${Math.min(5,due)}개)</button>`);}
  M(`<h2>📚 선생님의 한마디</h2><p class=mut style="text-align:center;font-size:14px">${w?esc(w.nm)+' 단원이 '+esc(w.why)+'. ':''}${due?'복습할 문제가 '+due+'개 쌓였어요. ':''}지금 해 볼까요?</p><div class="mbtns" style="flex-direction:column;gap:8px">${b.join('')}<button class="btn ghost" data-a=x>나중에 할게요</button></div>`,acts);}
@@ -4516,7 +4518,10 @@ function townLeave(fn,posKind){
   if(posKind==='boss'){const db=BUILD.find(b=>b.id==='dungeon');if(db){const d=bDoor(db);pos={x:d.x,y:d.y+1,d:0};}}
   else if(posKind==='hackarena'){const hb=BUILD.find(b=>b.id==='hackarena');if(hb){const d=bDoor(hb);pos={x:d.x,y:d.y+1,d:0};}}
   else if(posKind==='castle'){const d=bDoor(BUILD.find(b=>b.id==='castle'));pos={x:d.x,y:d.y+1,d:0};}
-  tm.pos=pos;tm.zone=ZID;autoSave();}catch(e){}
+  // 방(집 안)·친구 집에서 나가면 방 안 좌표를 마을 위치로 저장하지 않아요 — 돌아올 때 내 방에서 시작해요
+  if(!posKind&&(TW.scene==='home'||TW.scene==='fhome')){tm.pos=null;tm.zone='main';}
+  else{tm.pos=pos;tm.zone=ZID;}
+  autoSave();}catch(e){}
  townClose();
  try{fn();}catch(e){console.warn('마을에서 기존 모드 열기 오류',e);try{townBroken=true;toast('열 수 없어서 기존 로비로 왔어요');}catch(e2){}renderHub();}}
 function townGo(kind){if(!TW||TW.busy)return;TW.busy=true;TW.held.length=0;townSnd('door');TW.fade.classList.add('on');
@@ -4604,7 +4609,7 @@ function townDailyPop(){
   const row=(ic,t,sub,btnHtml,tg)=>`<div ${tg?`data-a="${tg}" `:''}style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid rgba(0,0,0,.08)${tg?';cursor:pointer':''}"><span style="font-size:26px">${ic}</span><div style="flex:1;text-align:left;min-width:0"><b style="font-size:15px">${t}</b><div class=mut style="font-size:13px;line-height:1.4">${sub}</div></div>${tg?`<span class=mut id="${tg}Chev" style="font-size:16px;flex-shrink:0">▾</span>`:''}${btnHtml||''}</div>`;
   const det=(id,html)=>`<div id="${id}" style="display:none;max-height:30vh;overflow-y:auto;text-align:left;padding:2px 0 8px">${html}</div>`;
   M(`<h2>📋 오늘 할 일</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 4px">오늘 할 일을 끝내면 카드팩을 받아요!</p><div style="text-align:left">${row('🔥','오늘의 훈련',trDone?'오늘 훈련 완료! 🎉':'문제 '+trN+'개 · 🎴 카드팩 1개 받기',trDone?'<span class=mut style="font-size:14px;white-space:nowrap">오늘 완료 ✓</span>':'<button class="btn gold" data-a="go_train">훈련하기</button>')}${row('🎯','이번 주 목표',wgState==='ready'?'보상을 받을 수 있어요! 🎴 카드팩 10개':wgState==='pend'?'진행 중이에요 · 🎴 카드팩 10개':'이번 주 목표 달성! 🎉','<button class="btn gold" data-a="go_weekly">게시판 보기</button>','tg_wg')}${det('wgDetail',goalsHtml)}${row('📋','주간 퀘스트',wqState==='ready'?'모두 완료! 보상 받기 🎴 카드팩 10개':wqState==='pend'?'진행 중 '+wqDone+'/4개 · 🎴 카드팩 10개':'이번 주 퀘스트 완료! 🎉','<button class="btn gold" data-a="go_weekly">게시판 보기</button>','tg_wq')}${det('wqDetail',questsHtml)}</div><div class="mbtns"><button class="btn gold" data-a=x>확인했어요</button></div>`,{
-   go_train:()=>{closeM();try{townLearnMark();}catch(e){}if(typeof startTraining==='function')startTraining();},
+   go_train:()=>{closeM();try{townLearnMark();}catch(e){}if(typeof startTraining==='function')townLeave(()=>startTraining());},
    go_weekly:()=>{closeM();townWeeklyMenu();},
    tg_wg:()=>{const d=document.getElementById('wgDetail'),c=document.getElementById('tg_wgChev');if(!d)return;const open=d.style.display!=='none';d.style.display=open?'none':'block';if(c)c.textContent=open?'▾':'▴';},
    tg_wq:()=>{const d=document.getElementById('wqDetail'),c=document.getElementById('tg_wqChev');if(!d)return;const open=d.style.display!=='none';d.style.display=open?'none':'block';if(c)c.textContent=open?'▾':'▴';},
