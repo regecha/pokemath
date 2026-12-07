@@ -1990,6 +1990,8 @@ function townWhackHit(g,i){if(g.st!=='run'||i<0||i>8)return;const L=townWhackLay
 function townGmPointer(ev,kind){const g=TW.gm;if(!g)return;const r=TW.cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*TW.vw,y=(ev.clientY-r.top)/r.height*TW.vh;
  if(g.st==='ready'&&g.kind==='beat'&&kind===0&&g._mbtn){const B=g._mbtn,inB=(b)=>b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;if(inB(B.n)){if(g.hard){g.hard=false;townBeatBuild(g);}gmTone(440,.05,'triangle',.04);return;}if(inB(B.h)){if(!g.hard){g.hard=true;townBeatBuild(g);}gmTone(660,.06,'square',.04);return;}}
  if(g.st==='over'&&kind===0&&g._lbBtn){const B=g._lbBtn;if(x>=B.x&&x<=B.x+B.w&&y>=B.y&&y<=B.y+B.h){gmTone(660,.06,'triangle',.04);townLbModal(g.kind,g.lb);return;}}
+ if(g.spec&&kind===0&&g._specExitBtn){const B=g._specExitBtn;if(x>=B.x&&x<=B.x+B.w&&y>=B.y&&y<=B.y+B.h){gmTone(660,.06,'triangle',.04);townRaceSpecEnd(g);return;}}
+ if(g.spec)return;
  if(g.st==='ready'||g.st==='over'){if(kind===0)townGmAction();return;}
  if(g.st!=='run')return;
  if(g.kind==='jump'){if(kind===0)townJumpPress(g);return;}
@@ -1999,6 +2001,7 @@ function townGmPointer(ev,kind){const g=TW.gm;if(!g)return;const r=TW.cv.getBoun
  if(g.kind==='calc'&&g.btn){g.btn.forEach((b,i)=>{if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)townCalcPick(g,i);});}
  if(g.kind==='whack'){const L=townWhackLayout();const cx=Math.floor((x-L.gx)/L.cs),cy=Math.floor((y-L.gy)/L.cs);if(cx>=0&&cx<3&&cy>=0&&cy<3)townWhackHit(g,cy*3+cx);}}
 function townGmKey(e,k){const g=TW.gm;if(!g)return false;
+ if(g.spec&&(k==='b'||k==='B'||k==='Escape')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townRaceSpecEnd(g);return true;}
  if(g.kind==='jump'&&g.st==='run'&&!g.dead&&(k==='ArrowDown'||k==='s'||k==='S')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&g.h>4&&g.vy>-180){g.vy=-270;g.stomp=1;gmTone(240,.06,'triangle',.04,0,120);}return true;}
  if((g.kind==='race'||g.kind==='claw'||g.kind==='beat')&&gmNewKey(e,k,g))return true;
  if(g.kind==='catch'&&(k in KM)&&KM[k]>=2){e.preventDefault();e.stopImmediatePropagation();setHeld(KM[k],true);return true;}
@@ -2100,13 +2103,14 @@ function townGmDraw(ts){const t=TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;con
  const A=townMeta().arcade,best=Math.max(G.kind==='jump'?(A.best|0):(A.g[G.kind]|0),G.score),left=Math.max(0,GM_LIMIT-G.rt);
  let sx=0,sy=0;if(G.shake>0&&!low){sx=Math.round((Math.random()-.5)*4);sy=Math.round((Math.random()-.5)*4);}TW._shx=sx;TW._shy=sy;
  g.save();g.translate(sx,sy);
- if(G.kind==='calc')townCalcDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='catch')townCatchDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='whack')townWhackDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='jump')townJumpDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);else gmNewDraw(g,G,tx,vw,vh,yo,ts);
+ if(G.kind==='calc')townCalcDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='catch')townCatchDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='whack')townWhackDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='jump')townJumpDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);else gmNewDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);
  townVsGhostDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);gmFxDraw(G,tx);g.restore();
  if(G.flash>0&&G.fc&&!low){g.fillStyle=G.fc;g.globalAlpha=Math.min(.2,G.flash/1100);g.fillRect(0,0,vw,vh);g.globalAlpha=1;}
- gmHud(g,G,tx,vw,vh,yo,ts,best,G.kind!=='jump'&&G.kind!=='race',left);
+ gmHud(g,G.spec&&G.kind==='race'?Object.assign(Object.create(G),{score:(TW.vs&&TW.vs.s)|0}):G,tx,vw,vh,yo,ts,best,G.kind!=='jump'&&G.kind!=='race',left);
  if(G.kind==='catch'&&G.st==='run'){let oy=yo+30;if(G.star>0){gmChip(g,vw-52,oy-6,46,13,'#ffd23f');gmStar(g,vw-44,oy,6,true);tx(Math.ceil(G.star/1000)+'초',vw-12,oy+1,7,'#fff','right');oy+=15;}if(G.mag>0){gmChip(g,vw-52,oy-6,46,13,'#ff9fc2');gmSpr(g,'magnet',vw-44,oy,1);tx(Math.ceil(G.mag/1000)+'초',vw-12,oy+1,7,'#fff','right');oy+=15;}if(G.dbl>0){gmChip(g,vw-52,oy-6,46,13,'#c8a8ff');tx('×2',vw-44,oy+1,8,'#e6d8ff');tx(Math.ceil(G.dbl/1000)+'초',vw-12,oy+1,7,'#fff','right');}}
  townVsHud(tx,vw,vh,yo,G.st==='over',G.score);
- gmOverlay(g,G,tx,vw,vh,yo,ts);}
+ gmOverlay(g,G,tx,vw,vh,yo,ts);
+ if(G.spec&&G.kind==='race'){const bx=vw-64,by=yo+18,bw=58,bh=14;G._specExitBtn={x:bx,y:by,w:bw,h:bh};gmBox(g,bx,by,bw,bh,'rgba(14,10,36,.85)','#ff9aa8',true);tx('✕ 관전 나가기',bx+bw/2,by+7,7,'#ffd0d6');}}
 function gmHex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];}
 function gmMix(a,b,t){const A=gmHex(a),B=gmHex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
 // ===== 오락실 신작 3종: 🏎️ 레이싱 · 🧸 인형뽑기 · 🎵 리듬 =====
@@ -2143,8 +2147,8 @@ function gmNewKey(e,k,g){
 const RC={rw:150};
 function townRaceGeo(){const vw=TW.vw,vh=TW.vh,rw=Math.min(vw-26,150),lw=rw/3,rx=Math.round((vw-rw)/2),bw=28,bh=24,by=vh-68,lx=Math.max(6,rx-36),rxB=Math.min(vw-bw-6,rx+rw+8);return{vw,vh,rw,lw,rx,py:vh-62,bw,bh,by,lx,rxB};}
 function townRaceInit(g){g.lane=1;g.lx=1;g.dist=0;g.speed=95;g.boost=0;g.inv=0;g.slow=0;g.obs=[];g.items=[];g.nextD=170;g.bonus=0;g.coins=0;g.spin=0;g.ch=0;g.crash=0;g.pads=0;g.nextCp=600;g.cps=0;g.puff=0;g.near=0;g.nitro=0;g.shield=0;g.shBlockT=0;g.hp=2;g.maxHp=2;g._btnL=0;g._btnR=0;g._px0=null;}
-function townRaceBoost(g){if(!g||g.st!=='run'||(g.nitro||0)<3||g.boost>0)return false;g.nitro=0;g.boost=2400;g.inv=Math.max(g.inv,2400);g.flash=240;g.fc='#38bdf8';g.shake=140;gmPop(g,TW.vw/2,Math.round(TW.vh*.32),'⚡ 니트로 부스트!','#ffd23f',13);gmTone(240,.14,'sawtooth',.07,0,880);gmTone(520,.24,'square',.06,.06,1280);gmTone(1046,.2,'triangle',.065,.12,1568);const G=townRaceGeo();gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py,['#38bdf8','#ffd23f','#fff'],22,115);return true;}
-function townRaceMove(g,d){if(g.st!=='run')return;if(d<0)g._btnL=140;else if(d>0)g._btnR=140;if(g.spin>0)return;const n=Math.max(0,Math.min(2,g.lane+d));if(n!==g.lane){g.lane=n;gmTone(300+n*60,.05,'square',.04,0,520);}}
+function townRaceBoost(g){if(!g||g.spec||g.st!=='run'||(g.nitro||0)<3||g.boost>0)return false;g.nitro=0;g.boost=2400;g.inv=Math.max(g.inv,2400);g.flash=240;g.fc='#38bdf8';g.shake=140;gmPop(g,TW.vw/2,Math.round(TW.vh*.32),'⚡ 니트로 부스트!','#ffd23f',13);gmTone(240,.14,'sawtooth',.07,0,880);gmTone(520,.24,'square',.06,.06,1280);gmTone(1046,.2,'triangle',.065,.12,1568);const G=townRaceGeo();gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py,['#38bdf8','#ffd23f','#fff'],22,115);return true;}
+function townRaceMove(g,d){if(g.spec||g.st!=='run')return;if(d<0)g._btnL=140;else if(d>0)g._btnR=140;if(g.spin>0)return;const n=Math.max(0,Math.min(2,g.lane+d));if(n!==g.lane){g.lane=n;gmTone(300+n*60,.05,'square',.04,0,520);}}
 function townRaceSpawn(g){const r=g.rng,at=g.nextD;let free=[0,1,2];const k=r();
  const nobs=g.dist<450?1:(r()<.28?2:1);
  for(let i=0;i<nobs;i++){const li=Math.floor(r()*free.length),lane=free.splice(li,1)[0],t=r(),kind=t<.4?'cone':(t<.7?'oil':'car');g.obs.push({lane,d0:at,d:at,k:kind,col:Math.floor(r()*3),v:kind==='car'?26+Math.floor(r()*22):0,nm:0,hit:0});}
@@ -2160,10 +2164,12 @@ function townRaceSpecStart(g){const v=TW.vs;if(!g.vs||!v||v.kind!=='race'||v.st=
  const tgt=v.gs[0];let n=0;while(sp.dist<tgt-4&&n++<6000){townRaceUpdate(sp,25);sp.fx.parts.length=0;sp.fx.pops.length=0;}
  return true;}
 function townRaceSpectate(g,dt){const v=TW.vs,sp=g.sp;
- if(!sp||!v||v.st==='over'||v.gone||!v.gs||v.gs[5]){g.spec=0;g.sp=null;townGmOver(g);return;}
+ if(!sp||!v||v.st==='over'||v.gone||!v.gs||v.gs[5]||(v.ghAt&&performance.now()-v.ghAt>10000)){townRaceSpecEnd(g);return;}
  sp.inv=1e9;sp.hp=2;sp.lane=Math.max(0,Math.min(2,Math.round(v.gs[1])));sp.lx=v.gs[1];
- townRaceUpdate(sp,dt);sp.fx.parts.length=0;sp.fx.pops.length=0;
+ sp.boost=v.gs[3]?Math.max(sp.boost||0,600):0;
+ townRaceUpdate(sp,dt);sp.speed=v.gs[4]||sp.speed;sp.fx.parts.length=0;sp.fx.pops.length=0;
  const d=(v.gs[0]-sp.dist)*Math.min(1,dt/200);sp.dist+=d;while(sp.nextD<sp.dist+Math.max(560,(TW.vh||320)+180))townRaceSpawn(sp);}
+function townRaceSpecEnd(g){if(!g||!g.spec)return;g.spec=0;g.sp=null;townGmOver(g);}
 function townRaceUpdate(g,dt){const s=dt/1000,G=townRaceGeo();
  if(g.spin>0){g.spin-=dt;}if(g._btnL>0)g._btnL=Math.max(0,g._btnL-dt);if(g._btnR>0)g._btnR=Math.max(0,g._btnR-dt);
  g.lx+=(g.lane-g.lx)*Math.min(1,dt/42);if(Math.abs(g.lane-g.lx)<.01)g.lx=g.lane;
@@ -2249,7 +2255,7 @@ function townRaceDraw(g,G,tx,vw,vh,yo,ts){const Q=townRaceGeo(),{rx,rw,lw,py}=Q,
  }
  // 아래 계기판
  gmBox(g,4,vh-17,vw-8,14,'rgba(14,10,36,.85)','#4c408a',true);tx(Math.floor(G.dist/10)+'m',10,vh-10,8,'#fff','left');for(let ni=0;ni<3;ni++){g.fillStyle=G.boost>0?'#ffd23f':(ni<(G.nitro||0)?'#ffd23f':'#2a2252');g.fillRect(vw/2-15+ni*11,vh-12,8,4);}tx(Math.round(G.speed*1.2)+' km/h',vw-10,vh-10,8,G.boost>0?'#ffd23f':'#bfe3ff','right');
- if(G.st==='ready'||G.st==='run'){const aL=G._btnL>0,aR=G._btnR>0,al=G.st==='ready'?.68:.92;
+ if(!G.spec&&(G.st==='ready'||G.st==='run')){const aL=G._btnL>0,aR=G._btnR>0,al=G.st==='ready'?.68:.92;
   g.save();g.globalAlpha=al;
   gmBox(g,Q.lx,Q.by+(aL?1:0),Q.bw,Q.bh,aL?'rgba(255,210,63,.88)':'rgba(14,10,36,.74)',aL?'#fff6b0':'#7ad7ff',true);tx('◀',Q.lx+Q.bw/2,Q.by+Q.bh/2+(aL?1:0),12,aL?'#2b2140':'#fff');
   gmBox(g,Q.rxB,Q.by+(aR?1:0),Q.bw,Q.bh,aR?'rgba(255,210,63,.88)':'rgba(14,10,36,.74)',aR?'#fff6b0':'#7ad7ff',true);tx('▶',Q.rxB+Q.bw/2,Q.by+Q.bh/2+(aR?1:0),12,aR?'#2b2140':'#fff');
