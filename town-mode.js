@@ -3532,9 +3532,9 @@ function townBind(){
   setSrc(gi,'c_mob_grab');setSrc(ei,'c_mob_exit');
   if(gb){gb.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();setSrc(gi,'c_mob_grab_dn');townAction();});const up=()=>setSrc(gi,'c_mob_grab');gb.addEventListener('pointerup',up);gb.addEventListener('pointercancel',up);gb.addEventListener('pointerleave',up);}
   if(eb){eb.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();setSrc(ei,'c_mob_exit_dn');});eb.addEventListener('pointerup',ev=>{ev.preventDefault();ev.stopPropagation();setSrc(ei,'c_mob_exit');townGameExit();});const up=()=>setSrc(ei,'c_mob_exit');eb.addEventListener('pointercancel',up);eb.addEventListener('pointerleave',up);}}
- w.querySelectorAll('.gf-ab button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(k==='a')townAction();else if(TW&&TW.scene==='arcade')townGameExit();else if(TW&&TW.D.on)townAdvance(true);});const rel=()=>{if(k==='a'&&TW&&TW.scene==='arcade'&&TW.gm)townJumpRelease(TW.gm);};b.addEventListener('pointerup',rel);b.addEventListener('pointercancel',rel);b.addEventListener('contextmenu',e=>e.preventDefault());});
+ w.querySelectorAll('.gf-ab button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(k==='a')townAction(true);else if(TW&&TW.scene==='arcade')townGameExit();else if(TW&&TW.D.on)townAdvance(true);});const rel=()=>{if(k==='a'&&TW&&TW.scene==='arcade'&&TW.gm)townJumpRelease(TW.gm);};b.addEventListener('pointerup',rel);b.addEventListener('pointercancel',rel);b.addEventListener('contextmenu',e=>e.preventDefault());});
  {const joy=w.querySelector('#townJoy'),pad=w.querySelector('.gf-pad');let pj=-1;
-  gfFloatJoy(pad,joy,d=>{if(pj>=0)setHeld(pj,false);pj=d;if(d>=0&&TW&&!TW.D.on&&!TW.busy)setHeld(d,true);},()=>{townAction();});}
+  gfFloatJoy(pad,joy,d=>{if(pj>=0)setHeld(pj,false);pj=d;if(d>=0&&TW&&!TW.D.on&&!TW.busy)setHeld(d,true);},()=>{townAction(true);});}
  gfDpadBind(w.querySelector('.gf-pad'),d=>{if(!TW.D.on&&!TW.busy)setHeld(d,true);},d=>setHeld(d,false));
  // 화면(맵)을 직접 터치: 끌면 그 방향으로 걷고, 톡 누르면 A(말 걸기·넘기기)
  const cv=t.cv;let gid=null,ox=0,oy=0,sx0=0,sy0=0,mode='',gd=-1,gax='';
@@ -3552,7 +3552,7 @@ function townBind(){
   if(gax==='x'&&ay>ax*1.3)gax='y';else if(gax==='y'&&ax>ay*1.3)gax='x';else if(!gax)gax=ax>=ay?'x':'y';
   gset(gax==='x'?(dx<0?2:3):(dy<0?1:0));
   const L=46,len=Math.hypot(dx,dy);if(len>L){const kk=L/len;ox=ev.clientX-dx*kk;oy=ev.clientY-dy*kk;}});
- const gend=ev=>{if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){townJumpRelease(TW.gm);if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction();};
+ const gend=ev=>{if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){townJumpRelease(TW.gm);if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
  stage.addEventListener('pointerup',gend);stage.addEventListener('pointercancel',gend);stage.addEventListener('lostpointercapture',gend);
  // 위쪽 버튼
  w.querySelector('#townDex').onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townBuildMenu('center');};
@@ -3604,11 +3604,16 @@ function townAdvance(cancel){const D=TW.D;if(!D.on)return;
  if(cancel&&D.pi<D.pages.length-1){D.pi=D.pages.length-1;townPage();D.shown=D.full.length;TW.tx.textContent=D.full;D.state='wait';TW.mo.style.visibility='visible';return;}
  if(D.pi<D.pages.length-1){D.pi++;townPage();townSnd('talk');return;}
  D.on=false;D.state='';TW.bx.style.display='none';const cb=D.cb;D.cb=null;if(cb)try{cb();}catch(e){console.warn(e);}}
+// 점프로 넘을 수 있는 낮은 타일: 울타리(4) · 덤불(7) · 벤치(10). 나무(2)·건물(5)·연못(8)·가로등(9)·12/13은 그대로 막혀요.
+function townVaultable(x,y){if(x<0||y<0||x>=W||y>=H)return false;const t=MAP.tile[y*W+x];return t===4||t===7||t===10;}
+// 점프로 넘을 수 있는 길막는 존재: 걷는 NPC(이웃·의뢰 NPC 포함) · 마당 포켓몬. 말 걸기와 구분하려고 '이동키를 누른 채' 점프할 때만 넘어가요.
+function townVaultEnt(x,y){if(x<0||y<0||x>=W||y>=H)return false;if(townPetAt(x,y))return true;if(TW.vis&&TW.vis.some(q=>q.tx===x&&q.ty===y))return true;return ZID==='main'&&typeof NPC!=='undefined'&&NPC&&x===NPC.x&&y===NPC.y;}
 function townHeroJump(){if(!TW||TW.busy||TW.D.on)return;const p=TW.p;if(p.moving||p.jh>0)return;
  if(TW.scene==='town'){const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir],jx=p.x+DX[p.dir]*2,jy=p.y+DY[p.dir]*2;
-  if(fx>=0&&fy>=0&&fx<W&&fy<H&&MAP.tile[fy*W+fx]===4&&jx>=0&&jy>=0&&jx<W&&jy<H&&townWalkable(jx,jy)){p.moving=true;p.vault=1;p.nx=jx;p.ny=jy;p.t=0;townSnd('jump');return;}}
+  if(townVaultable(fx,fy)&&jx>=0&&jy>=0&&jx<W&&jy<H&&townWalkable(jx,jy)){p.moving=true;p.vault=1;p.jhop=0;p.jt=0;p.nx=jx;p.ny=jy;p.t=0;townSnd('jump');return;}}
  p.jhop=1;p.jt=0;p.jh=1;townSnd('jump');}
-function townAction(allowJump){if(!TW||TW.busy)return;if(TW.scene==='arcade'){townGameAction();return;}if(TW.scene==='hall'){if(!townHallAction()&&allowJump)townHeroJump();return;}if(TW.D.on){townAdvance();return;}const p=TW.p;if(p.moving){if(allowJump&&!p.jh)p.jhop=1;return;}
+function townAction(allowJump){if(!TW||TW.busy)return;if(TW.scene==='arcade'){townGameAction();return;}if(TW.scene==='hall'){if(!townHallAction()&&allowJump)townHeroJump();return;}if(TW.D.on){townAdvance();return;}const p=TW.p;if(allowJump&&!p.moving&&TW.scene==='town'){const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];if(townVaultEnt(fx,fy)&&curDir()===p.dir){const jx=p.x+DX[p.dir]*2,jy=p.y+DY[p.dir]*2;if(jx>=0&&jy>=0&&jx<W&&jy<H&&townWalkable(jx,jy)){p.moving=true;p.vault=1;p.jhop=0;p.jt=0;p.nx=jx;p.ny=jy;p.t=0;townSnd('jump');return;}}}
+ if(p.moving){if(allowJump&&!p.jh&&!p.vault)p.jhop=1;return;}
  const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];
  if((TW.scene==='home'||TW.scene==='fhome')&&townHomePetTalk(fx,fy))return;
  if(TW.scene==='fhome'){const _ip=townIncPos();if(fx===_ip[0]&&fy===_ip[1]){townFriendGardenMenu(t2VT());return;}const i=homeIndexAt(fx,fy);if(i>=0){const f=townCurFur()[i];townSay(['친구의 '+FURN[f[0]].n+' '+FURN[f[0]].ic]);return;}if(allowJump)townHeroJump();return;}
@@ -4583,12 +4588,12 @@ function townUpdate(dt){
  const D=TW.D,p=TW.p;
  if(D.on&&D.state==='type'){D.shown+=dt*.05;const n=Math.min(D.full.length,Math.floor(D.shown));TW.tx.textContent=D.full.slice(0,n);if(n>=D.full.length){D.state='wait';TW.mo.style.visibility='visible';}}
  if(TW.scene==='town'){townPetsUpdate(dt);townVisUpdate(dt);}else if(TW.scene==='home'||TW.scene==='fhome')townHomePetsUpdate(dt);
+ if(p.jhop&&!p.vault){p.jt=(p.jt||0)+dt/240;if(p.jt>=1){p.jhop=0;p.jt=0;p.jh=0;}else p.jh=Math.sin(p.jt*Math.PI)*9;} // 점프는 대화·페이드 중에도 끝까지 이어져요 (공중에 멈춰 있지 않게)
  if(D.on||TW.busy){return;}
  let guard=0,left=dt;
- if(p.jhop&&!p.vault){p.jt=(p.jt||0)+dt/240;if(p.jt>=1){p.jhop=0;p.jt=0;p.jh=0;}else p.jh=Math.sin(p.jt*Math.PI)*9;}
  while(guard++<3){
   if(p.moving){p.t+=left/(p.vault?MOVE_MS*1.45:MOVE_MS);left=0;
-   if(p.t>=1){left=(p.t-1)*(p.vault?MOVE_MS*1.45:MOVE_MS);p.t=0;p.vault=0;p.jh=0;p.x=p.nx;p.y=p.ny;p.px=p.x*T;p.py=p.y*T;p.moving=false;p.par^=1;townStepDone();if(!TW||TW.busy||TW.D.on)return;}
+   if(p.t>=1){left=(p.t-1)*(p.vault?MOVE_MS*1.45:MOVE_MS);p.t=0;p.vault=0;if(!p.jhop)p.jh=0;p.x=p.nx;p.y=p.ny;p.px=p.x*T;p.py=p.y*T;p.moving=false;p.par^=1;townStepDone();if(!TW||TW.busy||TW.D.on)return;}
    else{p.px=(p.x+(p.nx-p.x)*p.t)*T;p.py=(p.y+(p.ny-p.y)*p.t)*T;if(p.vault)p.jh=Math.sin(p.t*Math.PI)*12;return;}}
   if(!p.moving){
    let d=curDir();if(d<0&&TW.pend>=0&&performance.now()-(TW.pendT||0)<220)d=TW.pend;TW.pend=-1;

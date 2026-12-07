@@ -903,7 +903,7 @@ function mount(run){
  const entAt=(x,y)=>ents.find(e=>e.x===x&&e.y===y);
  const walk=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!BLOCK.has(M.t[y*W+x])&&!entAt(x,y);
  const lp0=(M.clr&&run.lastPos&&run.lastPos.k===(run.floor||1)+':'+(run.step|0))?run.lastPos:null,lp=(lp0&&!ents.some(q=>q.x===lp0.x&&q.y===lp0.y)&&!BLOCK.has(M.t[lp0.y*W+lp0.x]))?lp0:null; // 분기점을 끝냈다면 그 자리에서 다시 시작해요
- const p={x:lp?lp.x:M.sx,y:lp?lp.y:M.sy,px:(lp?lp.x:M.sx)*T,py:(lp?lp.y:M.sy)*T,dir:lp?(lp.dir|0):1,moving:false,t:0,nx:0,ny:0,par:0};
+ const p={x:lp?lp.x:M.sx,y:lp?lp.y:M.sy,px:(lp?lp.x:M.sx)*T,py:(lp?lp.y:M.sy)*T,dir:lp?(lp.dir|0):1,moving:false,t:0,nx:0,ny:0,par:0,jhop:0,jt:0,jh:0,vault:0};
  // 입력
  const CAM={x:0,y:0},path=[];let ptalk=null;const held=[];let pend=-1,just=false,tms=0,fx={type:'in',t:0,dur:380},locked=false;
  const D={on:false,pages:[],pi:0,full:'',shown:0,lastN:-1,state:'',opt:{},sel:0};
@@ -1083,6 +1083,14 @@ function mount(run){
   fx={type:'out',t:0,dur:520,cb:()=>{try{teardownForText();const r=RUN();if(r){r.clr=null;rlSave();}__adv();}catch(err){console.warn('portal next',err);try{rlRenderMap();}catch(e2){}}}};}
  function teardownForText(){try{dispose();}catch(er){}try{wrap.remove();}catch(er){}try{if(gfSp&&gfSp.parentNode)gfSp.remove();}catch(er){}document.body.classList.remove('gfBig');ST=null;window.__rlHudPing=null;}
  function action(){if(locked||fx||gact)return;if(D.on){advance();return;}const t=[p.x+DX[p.dir],p.y+DY[p.dir]],e=entAt(t[0],t[1]);if(e&&!p.moving)talk(e);}
+ function jumpSnd(){try{if(S.meta.settings.sound&&typeof tone==='function')tone(520,.07,'square',.04);}catch(er){}}
+ // 점프(스페이스·A): 앞이 뭔가면 말 걸기, 아무것도 없으면 제자리 점프. 필드 몬스터는 부딪히면 바로 대화가 떠서 '이동키를 누른 채 넘어가기'가 안 통해요 — 몬스터를 넘어가며 전투를 피우는 건 게임 설계 문제라, 사용자 확인 전까지 볼트는 안 넣어요 (점프 모션만).
+ function fieldActJump(){if(locked||fx||gact)return;if(D.on){advance();return;}
+  if(p.moving){if(!p.vault&&!p.jh){p.jhop=1;p.jt=0;p.jh=1;jumpSnd();}return;}
+  const fx2=p.x+DX[p.dir],fy2=p.y+DY[p.dir],e=entAt(fx2,fy2);
+  if(e){talk(e);return;}
+  p.jhop=1;p.jt=0;p.jh=1;jumpSnd();}
+
  function back(){if(D.on)cancel();}
  // 이동
  function startMove(d){p.dir=d;const nx=p.x+DX[d],ny=p.y+DY[d],e=entAt(nx,ny);
@@ -1095,11 +1103,12 @@ function mount(run){
   if(tms%900<dt){}
   const f=Math.floor(tms/480)&1;if(!document.documentElement.classList.contains('idleSleep')&&(f!==af||AX.x!==(CAM.x/T|0)||AX.y!==(CAM.y/T|0))){af=f;AX.x=CAM.x/T|0;AX.y=CAM.y/T|0;const vw2=Math.ceil(((typeof VW==='number'&&VW)||CW)/T)+4,vh2=Math.ceil(((typeof VH==='number'&&VH)||CH)/T)+4,x0=AX.x-4,y0=AX.y-4;for(let i=0;i<anim.length;i++){const a=anim[i];if(a[2]!==f&&a[0]>=x0&&a[0]<=x0+vw2+4&&a[1]>=y0&&a[1]<=y0+vh2+4){a[2]=f;paint(a[0],a[1]);}}}
   if(fx){fx.t+=dt;if(fx.t>=fx.dur){const cb=fx.cb;if(fx.type==='in')fx=null;else{fx.t=fx.dur;fx.cb=null;if(cb)cb();}}}
+  if(p.jhop&&!p.vault){p.jt=(p.jt||0)+dt/240;if(p.jt>=1){p.jhop=0;p.jt=0;p.jh=0;}else p.jh=Math.sin(p.jt*Math.PI)*7;} // 점프는 연출 중에도 끝까지 이어져요 (공중에 멈춰 있지 않게)
   if(gact){try{gStep(dt);}catch(er){console.warn('gate act',er);gact=null;}return;}
   if(locked||fx&&fx.type!=='in')return;
   let guard=2;
   while(guard--){
-   if(p.moving){p.t+=dt/MOVE_MS;dt=0;if(!p.rs&&p.t>=.4){p.rs=1;if(tallAt(p.nx,p.ny))startRustle(p.nx,p.ny);}if(p.t>=1){dt=Math.min(40,(p.t-1)*MOVE_MS);p.x=p.nx;p.y=p.ny;p.moving=false;p.par^=1;p.px=p.x*T;p.py=p.y*T;}else{p.px=(p.x+(p.nx-p.x)*p.t)*T;p.py=(p.y+(p.ny-p.y)*p.t)*T;break;}}
+   if(p.moving){p.t+=dt/(p.vault?MOVE_MS*1.45:MOVE_MS);dt=0;if(!p.rs&&p.t>=.4){p.rs=1;if(tallAt(p.nx,p.ny))startRustle(p.nx,p.ny);}if(p.t>=1){dt=Math.min(40,(p.t-1)*(p.vault?MOVE_MS*1.45:MOVE_MS));p.x=p.nx;p.y=p.ny;p.moving=false;p.par^=1;p.vault=0;if(!p.jhop)p.jh=0;p.px=p.x*T;p.py=p.y*T;}else{p.px=(p.x+(p.nx-p.x)*p.t)*T;p.py=(p.y+(p.ny-p.y)*p.t)*T;if(p.vault)p.jh=Math.sin(p.t*Math.PI)*7;break;}}
    if(!p.moving&&!D.on){let d=curDir();if(d>=0)path.length=0;else if(pend>=0)d=pend;pend=-1;if(d<0&&path.length)d=path.shift();if(d<0&&ptalk&&!path.length){const e=ptalk.e;ptalk=null;p.dir=ptalk0(e);if(Math.abs(e.x-p.x)+Math.abs(e.y-p.y)===1)talk(e);break;}if(d>=0){startMove(d);if(!p.moving){path.length=0;ptalk=null;}}else break;if(!p.moving)break;}else break;}
   if(!p.moving){p.px=p.x*T;p.py=p.y*T;}
   if(!held.length)just=false;
@@ -1229,7 +1238,7 @@ function mount(run){
   g.save();g.translate(-cx,-cy);if(M.boss)drawHallBack();drawRustle();
   const list=ents.map(e=>({y:e.y*T,e})).concat(ents.filter(e=>e.n&&bkey(e.n)).map(e=>({y:e.y*T-1,gym:e})),(M.decor||[]).map(d=>({y:d.y*T+(d.k==='pil'?9:7),dec:d})),[{y:p.py+(p.moving?0:0),p:1},{y:p.py+.5,ov:1}].concat(typeof rl2PeerList==='function'?rl2PeerList():[])).sort((a,b)=>a.y-b.y);
   const vis=q=>q.x==null||q.y==null||(q.x*T+8>cx-128&&q.x*T<cx+vw+128&&q.y*T+8>cy-128&&q.y*T<cy+vh+260);
-  list.forEach(o=>{if(o.pe){try{rl2DrawPeer(sprite,g,o.pe);}catch(er){}return;}if(o.ov){grassOver();return;}if(o.dec){if(vis(o.dec))drawDecor(o.dec);return;}if(o.gym){if(vis(o.gym))drawGym(o.gym);return;}if(o.e){if(vis(o.e))drawEnt(o.e);}else{const wf=p.moving&&p.t<.62,rd=gact&&gact.k==='ride';if(rd)gRideBelow();(window.pskDraw&&window.pskDraw(g,p.dir,wf,Math.round(p.px),Math.round(p.py)-3-(rd?Math.round(gact.up):0),(p.dir<2&&wf&&p.par)?1:0,16))||sprite(rl2MyHs(HSPR()),p.dir,wf,Math.round(p.px),Math.round(p.py)-3-(rd?Math.round(gact.up):0),(p.dir<2&&wf&&p.par)?1:0);}});
+  list.forEach(o=>{if(o.pe){try{rl2DrawPeer(sprite,g,o.pe);}catch(er){}return;}if(o.ov){grassOver();return;}if(o.dec){if(vis(o.dec))drawDecor(o.dec);return;}if(o.gym){if(vis(o.gym))drawGym(o.gym);return;}if(o.e){if(vis(o.e))drawEnt(o.e);}else{const wf=p.moving&&p.t<.62,rd=gact&&gact.k==='ride';if(rd)gRideBelow();(window.pskDraw&&window.pskDraw(g,p.dir,wf,Math.round(p.px),Math.round(p.py)-3-(p.jh||0)-(rd?Math.round(gact.up):0),(p.dir<2&&wf&&p.par)?1:0,16))||sprite(rl2MyHs(HSPR()),p.dir,wf,Math.round(p.px),Math.round(p.py)-3-(p.jh||0)-(rd?Math.round(gact.up):0),(p.dir<2&&wf&&p.par)?1:0);}});
   gDraw();drawLeaves();drawReward();try{rl2BubblesDraw(g,cx,cy,KE,p);}catch(er){}
   g.restore();
   if(th.tint){g.fillStyle=th.tint;g.fillRect(0,0,CW,CH);}
@@ -1256,12 +1265,13 @@ function mount(run){
  const kd=e=>{if(!cv.isConnected){destroy();return;}if(modal()||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;
   if(e.key in KM){e.preventDefault();if(D.state==='menu'){if(!e.repeat){const d=KM[e.key];if(d===0||d===3)moveMenu(1);else moveMenu(-1);}return;}if(D.on)return;setHeld(KM[e.key],true);return;}
   if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'){e.preventDefault();if(!e.repeat)setZoom(e.key==='-'||e.key==='_'?-1:1);return;}
-  if(e.key==='Enter'||e.key===' '||e.key==='z'||e.key==='Z'||e.key==='e'||e.key==='E'){e.preventDefault();if(!e.repeat)action();return;}
+  if(e.key===' '){e.preventDefault();if(!e.repeat)fieldActJump();return;}
+  if(e.key==='Enter'||e.key==='z'||e.key==='Z'||e.key==='e'||e.key==='E'){e.preventDefault();if(!e.repeat)action();return;}
   if(e.key==='Escape'||e.key==='x'||e.key==='X'||e.key==='Backspace'){e.preventDefault();if(!e.repeat)back();}};
  const ku=e=>{if(!cv.isConnected)return;if(e.key in KM)setHeld(KM[e.key],false);};
  const KB={up:1,down:0,left:2,right:3};
  wrap.querySelectorAll('.gf-pad button').forEach(b=>{const k=b.dataset.k;
-  const dn=ev=>{ev.preventDefault();if(k==='a'){action();return;}if(k==='b'){back();return;}
+  const dn=ev=>{ev.preventDefault();if(k==='a'){fieldActJump();return;}if(k==='b'){back();return;}
    if(D.state==='menu'){moveMenu(k==='down'||k==='right'?1:-1);return;}if(D.on)return;b.classList.add('dn');setHeld(KB[k],true);try{b.setPointerCapture(ev.pointerId);}catch(e){}};
   const up=ev=>{if(k==='a'||k==='b')return;b.classList.remove('dn');setHeld(KB[k],false);};
   b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);b.addEventListener('contextmenu',e=>e.preventDefault());});
