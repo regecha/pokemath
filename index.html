@@ -4179,7 +4179,7 @@ function codeValid(){try{const o=String(S.meta.code||'').toUpperCase().replace(/
 
 // ===== 상태 =====
 const SAVE_KEY=GAME.id+'-v1';
-const SAVE_VER=6; // 저장 형식이 바뀌면 올리고 upgradeMeta에 변환을 한 단계 추가해요(옛 저장도 이어서 하기)
+const SAVE_VER=7; // 저장 형식이 바뀌면 올리고 upgradeMeta에 변환을 한 단계 추가해요(옛 저장도 이어서 하기)
 function defaultMeta(){return{ver:SAVE_VER,name:'',pg:'m',code:'',gs:'',cls:'',focus:null,uMax:null,misc:{},starter:0,created:0,
  xp:0,lp:0,lpRetrofit:false,lpBonus5Done:false,trainerSkills:{heal:0,counter:0,attack:0,cheer:0,mana:0,study:0,vit:0,hand:0},coins:0,candy:0,packs:0,dust:0,pity:{p4:0,p5:0},col:{},seen:{},dexSeen:{},deck:[],
  sk:{},days:{},hist:[],train:{last:'',best:0,count:0,lastRes:null,daily:''},
@@ -4205,6 +4205,18 @@ function upgradeMeta(m){
   if((m.ver||1)<5){m.trainerSkills=Object.assign({heal:0,counter:0,attack:0,cheer:0,mana:0,study:0,vit:0,hand:0},m.trainerSkills||{});m.ver=5;}
   // v5 → v6: 5레벨마다 레벨 포인트 +2를 현재 레벨 기준으로 한 번만 소급 지급해요(기본값에 섞여 건너뛰지 않도록 별도 표시를 써요).
   if((m.ver||1)<6){if(!m.lpBonus5Done){m.lp=(Number(m.lp)||0)+lvBonusPts(1,lvOf(Math.max(0,Number(m.xp)||0)).lv);m.lpBonus5Done=true;}m.ver=6;}
+  // v6 → v7: 4학년 단원 순서를 아이스크림 순서로 바꿨어요 (2026-12-07). 단원 키('학기|단원')를 새 번호로 옮겨요.
+  // 4방향 맞교환이라 원본 키 기준으로 한 번에 옮깁니다 (순차 치환 금지).
+  if((m.ver||1)<7){
+   const G4={'4-1|4':'4-2|2','4-2|6':'4-1|4','4-2|2':'4-2|4','4-2|4':'4-2|6'};
+   const remapKeys=o=>{if(!o||typeof o!=='object')return o;const n={};for(const k in o)n[G4[k]||k]=o[k];return n;};
+   const remapArr=a=>Array.isArray(a)?a.map(k=>G4[k]||k):a;
+   m.badges=remapKeys(m.badges);m.focus=remapArr(m.focus);m.focusRe=remapKeys(m.focusRe);m.mathUnits=remapArr(m.mathUnits);
+   // uMax는 숫자만 저장돼 단원 이름을 몰라요. 새 순서에 대응값이 없는 경계는 전체(99)로 풀어요.
+   if(m.gs==='4-1'&&m.uMax===4)m.uMax=99;
+   else if(m.gs==='4-2'){if(m.uMax===2)m.uMax=4;else if(m.uMax===4)m.uMax=6;else if(m.uMax===6)m.uMax=99;}
+   m.ver=7;
+  }
  m.ver=SAVE_VER;return m;}
 const S={meta:defaultMeta(),screen:'title',busy:false};
 
@@ -4853,8 +4865,8 @@ const UNITS={ // 2022 개정 교과서 단원 (30_es_math/seoksan/data/units.yam
  '2-2':['네 자리 수','곱셈구구','길이 재기','시각과 시간','표와 그래프','규칙 찾기'],
  '3-1':['덧셈과 뺄셈','평면도형','나눗셈','곱셈','길이와 시간','분수와 소수'],
  '3-2':['곱셈','나눗셈','원','분수와 소수','들이와 무게','그림그래프'],
- '4-1':['큰 수','각도','곱셈과 나눗셈','삼각형','막대그래프','관계와 규칙'],
- '4-2':['분수의 덧셈과 뺄셈','사각형','소수의 덧셈과 뺄셈','다각형','꺾은선그래프','평면도형의 이동'],
+ '4-1':['큰 수','각도','곱셈과 나눗셈','평면도형의 이동','막대그래프','관계와 규칙'],
+ '4-2':['분수의 덧셈과 뺄셈','삼각형','소수의 덧셈과 뺄셈','사각형','꺾은선그래프','다각형'],
  '5-1':['자연수의 혼합 계산','약수와 배수','대응 관계','약분과 통분','분수의 덧셈과 뺄셈','다각형의 둘레와 넓이'],
  '5-2':['수의 범위와 올림, 버림, 반올림','분수의 곱셈','합동과 대칭','소수의 곱셈','직육면체와 정육면체','평균과 가능성'],
  '6-1':['분수의 나눗셈','각기둥과 각뿔','소수의 나눗셈','비와 비율','여러 가지 그래프','직육면체의 겉넓이와 부피'],
@@ -5349,15 +5361,15 @@ sk('7m','4-1',2,'직선 위의 각',R=>{const a=R.i(2,16)*10;const c=choicesNum(
 // ---------- 4-1 · 곱셈과 나눗셈 ----------
 sk('7n','4-1',3,'(세 자리) × (몇십)',R=>{const a=R.i(11,99)*10,b=R.i(2,9)*10,n=a*b;const c=choicesNum(n,[n/10,n*10,n+a,n-a],R.r,nf);return{q:`${nf(a)} × ${b} = ?`,...c,e:`${b}은 ${b/10}×10이에요. 먼저 ${a} × ${b/10} = ${nf(a*b/10)}을 구하고, ×10을 해야 하니까 0을 하나 더 붙여요. → ${nf(n)}`};});
 sk('7o','4-1',3,'(두 자리) ÷ (두 자리)',R=>{const d=R.i(11,40),q=R.i(1,Math.floor(99/d)),r=R.r()<.6?R.i(1,d-1):0,n=d*q+r;if(n>99||n<d)return null;const a=r?`${q} … ${r}`:String(q);return{q:r?`${n} ÷ ${d}의 몫과 나머지는?`:`${n} ÷ ${d} = ?`,a,ch:uniq(r?[a,`${q+1} … ${Math.abs(r-d)}`,`${q} … ${r+1}`,`${Math.max(0,q-1)} … ${r}`]:[a,String(q+1),String(Math.max(0,q-1)),String(q*10)]),e:`${d}에 몇을 곱하면 ${n}을 넘지 않으면서 가장 가까운지 찾아요. ${d} × ${q} = ${d*q}${r?`, ${n} − ${d*q} = ${r}이(가) 남아요`:`로 딱 맞아요`}. → ${r?`몫 ${q}, 나머지 ${r}`:`몫 ${q}`}`};});
-sk('7p','4-1',3,'(두·세 자리) ÷ (몇십)',R=>{const d=R.i(2,9)*10,q=R.i(1,9),r=R.r()<.5?0:R.i(1,d-1),n=d*q+r;if(n>99&&d*q+r>=1000)return null;const a=r?`${q} … ${r}`:String(q);return{q:r?`${n} ÷ ${d}의 몫과 나머지는?`:`${n} ÷ ${d} = ?`,a,ch:uniq(r?[a,`${q+1} … ${Math.abs(r-d)}`,`${q} … ${r+10<d?r+10:r+1}`,`${Math.max(0,q-1)} … ${r}`]:[a,String(q+1),String(Math.max(0,q-1)),String(q*10)]),e:`${d}에 몇을 곱하면 ${n}을 넘지 않으면서 가장 가까운지 찾아요. ${d} × ${q} = ${d*q}${r?`, ${n} − ${d*q} = ${r}이(가) 남아요`:`로 딱 맞아요`}. → ${r?`몫 ${q}, 나머지 ${r}`:`몫 ${q}`}`};});
+sk('7p','4-1',3,'(두·세 자리) ÷ (몇십)',R=>{const two=R.r()<.35,d=two?R.p([10,20,30,40]):R.i(2,9)*10,q=two?R.i(10,19):R.i(1,9),r=R.r()<.5?0:R.i(1,d-1),n=d*q+r;if(n>99&&d*q+r>=1000)return null;const a=r?`${q} … ${r}`:String(q);return{q:r?`${n} ÷ ${d}의 몫과 나머지는?`:`${n} ÷ ${d} = ?`,a,ch:uniq(r?[a,`${q+1} … ${Math.abs(r-d)}`,`${q} … ${r+10<d?r+10:r+1}`,`${Math.max(0,q-1)} … ${r}`]:[a,String(q+1),String(Math.max(0,q-1)),String(q*10)]),e:`${d}에 몇을 곱하면 ${n}을 넘지 않으면서 가장 가까운지 찾아요. ${d} × ${q} = ${d*q}${r?`, ${n} − ${d*q} = ${r}이(가) 남아요`:`로 딱 맞아요`}. → ${r?`몫 ${q}, 나머지 ${r}`:`몫 ${q}`}`};});
 sk('7q','4-1',3,'이야기로 나눗셈(모자라지 않게 담기)',R=>{const d=R.i(12,25),q=R.i(4,15),r=R.i(1,d-1),n=d*q+r;const c=choicesNum(q+1,[q,q+2,q-1,r],R.r);return{q:`물건 ${n}개를 한 상자에 ${d}개씩 담으려고 해요. 상자는 적어도 몇 개 필요할까요?`,...c,e:`${n} ÷ ${d} = ${q} … ${r}. 남은 ${r}개도 담아야 하니까 상자는 ${q+1}개 필요해요.`};});
 sk('7r','4-1',3,'나눗셈의 검산(두 자리로 나누기)',R=>{const d=R.i(11,29),q=R.i(3,25),r=R.i(1,d-1),n=d*q+r;const c=choicesNum(n,[d*q,d*q+d,q*r+d,n+1],R.r,nf);return{q:`□ ÷ ${d} = ${q} … ${r}에서 □는?`,...c,e:`나누는 수 × 몫 + 나머지 = ${d} × ${q} + ${r} = ${nf(n)}`};});
 sk('7s','4-1',3,'이야기로 곱셈((세 자리)×(두 자리))',R=>{const a=R.i(101,399),b=R.i(12,49),n=a*b,w=R.p(['상자','봉지','바구니']);const c=choicesNum(n,[a+b,n+a,n-a,n+100],R.r,nf);return{q:`한 ${w}에 ${a}개씩 ${b}${w}가 있어요. 모두 몇 개일까요?`,...c,e:`같은 수를 여러 번 더할 땐 곱셈을 써요. ${b>=20&&b%10?`${a} × ${b}를 ${a} × ${b-b%10} = ${nf(a*(b-b%10))}와 ${a} × ${b%10} = ${nf(a*(b%10))}로 나누어 더해요. `:''}→ ${a} × ${b} = ${nf(n)}(개)`};});
 
-// ---------- 4-1 · 삼각형 ----------
-sk('7t','4-1',4,'이등변삼각형 · 정삼각형의 변',R=>{const t=R.i(0,2);if(t===0){const a=R.i(3,20);const c=choicesNum(3*a,[2*a,a+3,4*a,a*a],R.r);return{q:`한 변이 ${a} cm인 정삼각형의 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 같아요. ${a} × 3 = ${3*a}(cm)`};}if(t===1){const a=R.i(5,20);let b=R.i(3,20);if(a===b)b++;const n=2*a+b;const c=choicesNum(n,[a+b,3*a,a+2*b,n+a],R.r);return{q:`이등변삼각형의 같은 두 변이 ${a} cm, 나머지 한 변이 ${b} cm일 때 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`이등변삼각형은 두 변의 길이가 같아요. 세 변을 모두 더해요. ${a} + ${a} + ${b} = ${n}(cm)`};}const a=R.i(5,15);let b=R.i(3,12);if(a===b)b++;const P=2*a+b;const c=choicesNum(b,[a,P-a,P-b,b+a],R.r);return{q:`세 변의 길이의 합이 ${P} cm인 이등변삼각형에서 같은 두 변이 ${a} cm일 때, 나머지 한 변은 몇 cm일까요?`,...c,e:`세 변의 합에서 길이가 같은 두 변을 빼면 나머지 한 변이에요. ${P} − ${a} − ${a} = ${b}(cm)`};});
-sk('7u','4-1',4,'이등변삼각형 · 정삼각형의 각',R=>{const t=R.i(0,2);if(t===0){const b=R.i(2,17)*5,v=180-2*b;const c=choicesNum(v,[b,180-b,2*b,v+10],R.r,x=>x+'°');return{q:`이등변삼각형에서 크기가 같은 두 각이 각각 ${b}°일 때 나머지 한 각은 몇 도일까요?`,...c,e:`삼각형의 세 각의 합은 180°. 180° − ${b}° − ${b}° = ${v}°`};}if(t===1){const v=R.i(1,16)*10,b=(180-v)/2;const c=choicesNum(b,[v,180-v,b+10,b-10],R.r,x=>x+'°');return{q:`이등변삼각형에서 꼭지각이 ${v}°일 때 밑각 한 개는 몇 도일까요?`,...c,e:`밑각은 서로 같아요. (180° − ${v}°) ÷ 2 = ${b}°`};}const c=choicesNum(60,[30,90,45,180],R.r,x=>x+'°');return{q:'정삼각형의 한 각은 몇 도일까요?',...c,e:'정삼각형은 세 각의 크기가 같아요. 180° ÷ 3 = 60°'};});
-sk('7v','4-1',4,'각으로 삼각형 분류하기',R=>{const k=R.p(['예각','직각','둔각']);let a,b,c3,g=0;do{if(k==='예각'){a=R.i(40,80);b=R.i(40,80);c3=180-a-b;}else if(k==='직각'){a=90;b=R.i(20,70);c3=90-b;}else{a=R.i(95,140);b=R.i(10,Math.max(11,175-a-10));c3=180-a-b;}g++;}while(g<80&&!((k==='예각'&&a<90&&b<90&&c3<90&&c3>0)||(k==='직각'&&c3>0)||(k==='둔각'&&c3>0&&b>0)));const arr=[a,b,c3].sort(()=>R.r()-.5);return{q:`세 각이 ${arr[0]}°, ${arr[1]}°, ${arr[2]}°인 삼각형은?`,a:k+'삼각형',ch:['예각삼각형','직각삼각형','둔각삼각형'],e:`가장 큰 각이 ${Math.max(a,b,c3)}°예요. 세 각이 모두 90°보다 작으면 예각삼각형, 한 각이 90°이면 직각삼각형, 한 각이 90°보다 크면 둔각삼각형이에요.`};});
+// ---------- 4-2 · 삼각형 ----------
+sk('7t','4-2',2,'이등변삼각형 · 정삼각형의 변',R=>{const t=R.i(0,2);if(t===0){const a=R.i(3,20);const c=choicesNum(3*a,[2*a,a+3,4*a,a*a],R.r);return{q:`한 변이 ${a} cm인 정삼각형의 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 같아요. ${a} × 3 = ${3*a}(cm)`};}if(t===1){const a=R.i(5,20);let b=R.i(3,20);if(a===b)b++;const n=2*a+b;const c=choicesNum(n,[a+b,3*a,a+2*b,n+a],R.r);return{q:`이등변삼각형의 같은 두 변이 ${a} cm, 나머지 한 변이 ${b} cm일 때 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`이등변삼각형은 두 변의 길이가 같아요. 세 변을 모두 더해요. ${a} + ${a} + ${b} = ${n}(cm)`};}const a=R.i(5,15);let b=R.i(3,12);if(a===b)b++;const P=2*a+b;const c=choicesNum(b,[a,P-a,P-b,b+a],R.r);return{q:`세 변의 길이의 합이 ${P} cm인 이등변삼각형에서 같은 두 변이 ${a} cm일 때, 나머지 한 변은 몇 cm일까요?`,...c,e:`세 변의 합에서 길이가 같은 두 변을 빼면 나머지 한 변이에요. ${P} − ${a} − ${a} = ${b}(cm)`};});
+sk('7u','4-2',2,'이등변삼각형 · 정삼각형의 각',R=>{const t=R.i(0,2);if(t===0){const b=R.i(2,17)*5,v=180-2*b;const c=choicesNum(v,[b,180-b,2*b,v+10],R.r,x=>x+'°');return{q:`이등변삼각형에서 크기가 같은 두 각이 각각 ${b}°일 때 나머지 한 각은 몇 도일까요?`,...c,e:`삼각형의 세 각의 합은 180°. 180° − ${b}° − ${b}° = ${v}°`};}if(t===1){const v=R.i(1,16)*10,b=(180-v)/2;const c=choicesNum(b,[v,180-v,b+10,b-10],R.r,x=>x+'°');return{q:`이등변삼각형에서 꼭지각이 ${v}°일 때 밑각 한 개는 몇 도일까요?`,...c,e:`밑각은 서로 같아요. (180° − ${v}°) ÷ 2 = ${b}°`};}const c=choicesNum(60,[30,90,45,180],R.r,x=>x+'°');return{q:'정삼각형의 한 각은 몇 도일까요?',...c,e:'정삼각형은 세 각의 크기가 같아요. 180° ÷ 3 = 60°'};});
+sk('7v','4-2',2,'각으로 삼각형 분류하기',R=>{const k=R.p(['예각','직각','둔각']);let a,b,c3,g=0;do{if(k==='예각'){a=R.i(40,80);b=R.i(40,80);c3=180-a-b;}else if(k==='직각'){a=90;b=R.i(20,70);c3=90-b;}else{a=R.i(95,140);b=R.i(10,Math.max(11,175-a-10));c3=180-a-b;}g++;}while(g<80&&!((k==='예각'&&a<90&&b<90&&c3<90&&c3>0)||(k==='직각'&&c3>0)||(k==='둔각'&&c3>0&&b>0)));const arr=[a,b,c3].sort(()=>R.r()-.5);return{q:`세 각이 ${arr[0]}°, ${arr[1]}°, ${arr[2]}°인 삼각형은?`,a:k+'삼각형',ch:['예각삼각형','직각삼각형','둔각삼각형'],e:`가장 큰 각이 ${Math.max(a,b,c3)}°예요. 세 각이 모두 90°보다 작으면 예각삼각형, 한 각이 90°이면 직각삼각형, 한 각이 90°보다 크면 둔각삼각형이에요.`};});
 
 // ---------- 4-1 · 막대그래프 ----------
 const FR=['딸기','사과','귤','배','포도'],PL=['축구','야구','농구','배구','탁구'];
@@ -5386,14 +5398,14 @@ sk('8o','4-2',3,'이야기로 소수의 뺄셈',R=>{const a=R.i(200,999),b=R.i(1
 sk('8p','4-2',3,'소수 □ 구하기',R=>{const t=R.i(0,1);const f=x=>fmtD(Math.round(x),2);if(t===0){const b=R.i(11,300),x=R.i(11,500),T=b+x;const c=choicesNum(x/100,[(x+10)/100,(x-10)/100,(T+b)/100,(x+100)/100],R.r,v=>f(v*100));return{q:`□ + ${fmtD(b,2)} = ${fmtD(T,2)}에서 □는?`,...c,e:`□ + ${fmtD(b,2)} = ${fmtD(T,2)} → □ = ${fmtD(T,2)} − ${fmtD(b,2)} (전체 − 아는 수). 소수점끼리 맞추어 빼요. ${fmtD(T,2)} − ${fmtD(b,2)} = ${fmtD(x,2)}`};}const a=R.i(300,900),x=R.i(11,a-50),r=a-x;const c=choicesNum(x/100,[(x+10)/100,(x-10)/100,(a+r)/100,(x+100)/100],R.r,v=>f(v*100));return{q:`${fmtD(a,2)} − □ = ${fmtD(r,2)}에서 □는?`,...c,e:`${fmtD(a,2)} − □ = ${fmtD(r,2)} → □ = ${fmtD(a,2)} − ${fmtD(r,2)} (처음 수 − 남은 수). 소수점끼리 맞추어 빼요. ${fmtD(a,2)} − ${fmtD(r,2)} = ${fmtD(x,2)}`};});
 
 // ---------- 4-2 · 사각형 ----------
-sk('8q','4-2',2,'사각형의 이름 알아보기',R=>{const Q=[['네 각이 모두 직각이고 네 변의 길이가 모두 같은 사각형은?','정사각형',['정사각형','직사각형','마름모','평행사변형'],'네 각이 모두 직각이고 네 변의 길이도 모두 같은 사각형이 정사각형이에요.'],['마주 보는 한 쌍의 변만 서로 평행한 사각형은?','사다리꼴',['사다리꼴','평행사변형','마름모','직사각형'],'평행한 변이 한 쌍만 있는 사각형이 사다리꼴이에요.'],['마주 보는 두 쌍의 변이 서로 평행하고 네 변의 길이가 모두 같은 사각형은?','마름모',['마름모','사다리꼴','직사각형','평행사변형'],'두 쌍의 변이 평행하고 네 변의 길이가 모두 같은 사각형이 마름모예요.'],['네 각이 모두 직각이지만 네 변의 길이가 모두 같지는 않은 사각형은?','직사각형',['직사각형','정사각형','마름모','평행사변형'],'네 각이 모두 직각이고 마주 보는 변의 길이만 같은 사각형이 직사각형이에요.']],x=R.p(Q);return{q:x[0],a:x[1],ch:x[2],e:x[3]};});
-sk('8ab','4-2',2,'사각형 사이의 관계',R=>{const Q=[['정사각형은 직사각형이라고 할 수 있나요?','예','정사각형은 네 각이 모두 직각이니까 직사각형이라고 할 수 있어요.'],['정사각형은 마름모라고 할 수 있나요?','예','정사각형은 네 변의 길이가 모두 같으니까 마름모라고 할 수 있어요.'],['평행사변형은 사다리꼴이라고 할 수 있나요?','예','평행한 변이 한 쌍이라도 있으면 사다리꼴이에요. 평행사변형은 두 쌍이 있으니까 사다리꼴이에요.'],['직사각형은 마름모라고 할 수 있나요?','아니요','직사각형은 네 변의 길이가 모두 같지 않을 수 있으니까 마름모라고 할 수 없어요.'],['사다리꼴은 평행사변형이라고 할 수 있나요?','아니요','사다리꼴은 평행한 변이 한 쌍뿐일 수 있으니까 평행사변형이라고 할 수 없어요.'],['마름모는 직사각형이라고 할 수 있나요?','아니요','마름모는 네 각이 직각이 아닐 수 있으니까 직사각형이라고 할 수 없어요.'],['직사각형은 평행사변형이라고 할 수 있나요?','예','직사각형은 마주 보는 두 쌍의 변이 서로 평행하니까 평행사변형이라고 할 수 있어요.']],x=R.p(Q);return{q:x[0],a:x[1],ch:['예','아니요'],e:x[2]};});
-sk('8r','4-2',2,'평행사변형 · 마름모의 각과 둘레',R=>{const t=R.i(0,3);if(t===0){const a=R.i(4,16)*10;const c=choicesNum(a,[180-a,360-2*a,90,a+10],R.r,x=>x+'°');return{q:`평행사변형에서 한 각이 ${a}°일 때 마주 보는 각은 몇 도일까요?`,...c,e:`평행사변형에서 마주 보는 각의 크기는 같아요 → ${a}°`};}if(t===1){const a=R.i(4,16)*10;if(a===90)return null;const c=choicesNum(180-a,[a,360-a,90,180-a+10],R.r,x=>x+'°');return{q:`평행사변형에서 한 각이 ${a}°일 때 이웃한 각은 몇 도일까요?`,...c,e:`평행사변형에서 이웃한 두 각의 크기의 합은 180°예요. 180° − ${a}° = ${180-a}°`};}if(t===2){const a=R.i(3,15);const c=choicesNum(4*a,[2*a,a*a,a+4,3*a],R.r);return{q:`한 변이 ${a} cm인 마름모의 네 변의 길이의 합은 몇 cm일까요?`,...c,e:`마름모는 네 변의 길이가 같아요. ${a} × 4 = ${4*a}(cm)`};}const a=R.i(3,15);let b=R.i(3,15);if(a===b)b++;const c=choicesNum(2*(a+b),[a+b,a*b,2*a+b,4*a],R.r);return{q:`평행사변형의 이웃한 두 변이 ${a} cm, ${b} cm일 때 네 변의 길이의 합은 몇 cm일까요?`,...c,e:`마주 보는 변의 길이는 같아요. (${a} + ${b}) × 2 = ${2*(a+b)}(cm)`};});
+sk('8q','4-2',4,'사각형의 이름 알아보기',R=>{const Q=[['네 각이 모두 직각이고 네 변의 길이가 모두 같은 사각형은?','정사각형',['정사각형','직사각형','마름모','평행사변형'],'네 각이 모두 직각이고 네 변의 길이도 모두 같은 사각형이 정사각형이에요.'],['마주 보는 한 쌍의 변만 서로 평행한 사각형은?','사다리꼴',['사다리꼴','평행사변형','마름모','직사각형'],'평행한 변이 한 쌍만 있는 사각형이 사다리꼴이에요.'],['마주 보는 두 쌍의 변이 서로 평행하고 네 변의 길이가 모두 같은 사각형은?','마름모',['마름모','사다리꼴','직사각형','평행사변형'],'두 쌍의 변이 평행하고 네 변의 길이가 모두 같은 사각형이 마름모예요.'],['네 각이 모두 직각이지만 네 변의 길이가 모두 같지는 않은 사각형은?','직사각형',['직사각형','정사각형','마름모','평행사변형'],'네 각이 모두 직각이고 마주 보는 변의 길이만 같은 사각형이 직사각형이에요.']],x=R.p(Q);return{q:x[0],a:x[1],ch:x[2],e:x[3]};});
+sk('8ab','4-2',4,'사각형 사이의 관계',R=>{const Q=[['정사각형은 직사각형이라고 할 수 있나요?','예','정사각형은 네 각이 모두 직각이니까 직사각형이라고 할 수 있어요.'],['정사각형은 마름모라고 할 수 있나요?','예','정사각형은 네 변의 길이가 모두 같으니까 마름모라고 할 수 있어요.'],['평행사변형은 사다리꼴이라고 할 수 있나요?','예','평행한 변이 한 쌍이라도 있으면 사다리꼴이에요. 평행사변형은 두 쌍이 있으니까 사다리꼴이라고 할 수 있어요.'],['직사각형은 마름모라고 할 수 있나요?','아니요','직사각형은 네 변의 길이가 모두 같지 않을 수 있으니까 마름모라고 할 수 없어요.'],['사다리꼴은 평행사변형이라고 할 수 있나요?','아니요','사다리꼴은 평행한 변이 한 쌍뿐일 수 있으니까 평행사변형이라고 할 수 없어요.'],['마름모는 직사각형이라고 할 수 있나요?','아니요','마름모는 네 각이 직각이 아닐 수 있으니까 직사각형이라고 할 수 없어요.'],['직사각형은 평행사변형이라고 할 수 있나요?','예','직사각형은 마주 보는 두 쌍의 변이 서로 평행하니까 평행사변형이라고 할 수 있어요.']],x=R.p(Q);return{q:x[0],a:x[1],ch:['예','아니요'],e:x[2]};});
+sk('8r','4-2',4,'평행사변형 · 마름모의 각과 둘레',R=>{const t=R.i(0,3);if(t===0){const a=R.i(4,16)*10;const c=choicesNum(a,[180-a,360-2*a,90,a+10],R.r,x=>x+'°');return{q:`평행사변형에서 한 각이 ${a}°일 때 마주 보는 각은 몇 도일까요?`,...c,e:`평행사변형에서 마주 보는 각의 크기는 같아요 → ${a}°`};}if(t===1){const a=R.i(4,16)*10;if(a===90)return null;const c=choicesNum(180-a,[a,360-a,90,180-a+10],R.r,x=>x+'°');return{q:`평행사변형에서 한 각이 ${a}°일 때 이웃한 각은 몇 도일까요?`,...c,e:`평행사변형에서 이웃한 두 각의 크기의 합은 180°예요. 180° − ${a}° = ${180-a}°`};}if(t===2){const a=R.i(3,15);const c=choicesNum(4*a,[2*a,a*a,a+4,3*a],R.r);return{q:`한 변이 ${a} cm인 마름모의 네 변의 길이의 합은 몇 cm일까요?`,...c,e:`마름모는 네 변의 길이가 같아요. ${a} × 4 = ${4*a}(cm)`};}const a=R.i(3,15);let b=R.i(3,15);if(a===b)b++;const c=choicesNum(2*(a+b),[a+b,a*b,2*a+b,4*a],R.r);return{q:`평행사변형의 이웃한 두 변이 ${a} cm, ${b} cm일 때 네 변의 길이의 합은 몇 cm일까요?`,...c,e:`마주 보는 변의 길이는 같아요. (${a} + ${b}) × 2 = ${2*(a+b)}(cm)`};});
 
 // ---------- 4-2 · 다각형 ----------
-sk('8s','4-2',4,'다각형의 이름과 변의 수',R=>{const n=R.i(3,9);if(R.r()<.5){const a=`${KN[n]}각형`;return{q:`변이 ${n}개인 다각형의 이름은?`,a,ch:uniq([a,`${KN[Math.max(3,n-1)]}각형`,`${KN[Math.min(9,n+1)]}각형`,`${KN[n===3?5:Math.max(3,n-2)]}각형`]),e:`변이 ${n}개이면 ${a}이에요.`};}const a=`${n}개`;return{q:`${KN[n]}각형의 꼭짓점은 몇 개일까요?`,a,ch:uniq([a,`${n-1}개`,`${n+1}개`,`${n*2}개`]),e:`${KN[n]}각형은 변과 꼭짓점이 각각 ${n}개씩 있어요.`};});
-sk('8t','4-2',4,'다각형의 대각선',R=>{const n=R.i(4,9),a=n-3;const c=choicesNum(a,[n,n-1,n-2,n+1],R.r);return{q:`${KN[n]}각형에서 한 꼭짓점에서 그을 수 있는 대각선은 몇 개일까요?`,...c,e:`자기 자신과 이웃한 두 꼭짓점을 뺀 나머지 꼭짓점과 이어요. ${n} − 3 = ${a}(개)`};});
-sk('8u','4-2',4,'정다각형의 둘레',R=>{const n=R.i(3,8),a=R.i(2,15);const c=choicesNum(n*a,[(n-1)*a,(n+1)*a,n+a,a*a],R.r);return{q:`한 변이 ${a} cm인 정${KN[n]}각형의 둘레는 몇 cm일까요?`,...c,e:`정다각형은 모든 변의 길이가 같아요. ${a} × ${n} = ${n*a}(cm)`};});
+sk('8s','4-2',6,'다각형의 이름과 변의 수',R=>{const n=R.i(3,9);if(R.r()<.5){const a=`${KN[n]}각형`;return{q:`변이 ${n}개인 다각형의 이름은?`,a,ch:uniq([a,`${KN[Math.max(3,n-1)]}각형`,`${KN[Math.min(9,n+1)]}각형`,`${KN[n===3?5:Math.max(3,n-2)]}각형`]),e:`변이 ${n}개이면 ${a}이에요.`};}const a=`${n}개`;return{q:`${KN[n]}각형의 꼭짓점은 몇 개일까요?`,a,ch:uniq([a,`${n-1}개`,`${n+1}개`,`${n*2}개`]),e:`${KN[n]}각형은 변과 꼭짓점이 각각 ${n}개씩 있어요.`};});
+sk('8t','4-2',6,'다각형의 대각선',R=>{const n=R.i(4,9),a=n-3;const c=choicesNum(a,[n,n-1,n-2,n+1],R.r);return{q:`${KN[n]}각형에서 한 꼭짓점에서 그을 수 있는 대각선은 몇 개일까요?`,...c,e:`자기 자신과 이웃한 두 꼭짓점을 뺀 나머지 꼭짓점과 이어요. ${n} − 3 = ${a}(개)`};});
+sk('8u','4-2',6,'정다각형의 둘레',R=>{const n=R.i(3,8),a=R.i(2,15);const c=choicesNum(n*a,[(n-1)*a,(n+1)*a,n+a,a*a],R.r);return{q:`한 변이 ${a} cm인 정${KN[n]}각형의 둘레는 몇 cm일까요?`,...c,e:`정다각형은 모든 변의 길이가 같아요. ${a} × ${n} = ${n*a}(cm)`};});
 
 // ---------- 4-2 · 꺾은선그래프 ----------
 const lineSet=R=>{const kind=R.r()<.5?['기온','℃','월',['3월','4월','5월','6월','7월']]:['몸무게','kg','학년',['1학년','2학년','3학년','4학년','5학년']];let tick,vals;if(kind[0]==='기온'){tick=R.p([2,5]);vals=[0,1,2,3,4].map(()=>tick*R.i(1,Math.floor(30/tick)));}else{tick=5;vals=[];let v=5*R.i(4,5);for(let i=0;i<5;i++){vals.push(v);v+=5*R.i(1,2);}}return{kind,tick,vals,labs:kind[3]};};
@@ -5401,10 +5413,10 @@ sk('8v','4-2',5,'꺾은선그래프 읽기(값)',R=>{const{kind,tick,vals,labs}=
 sk('8w','4-2',5,'꺾은선그래프 해석(변화량)',R=>{let S,g=0;do{S=lineSet(R);g++;}while(g<40&&new Set(S.vals.slice(1).map((v,i)=>Math.abs(v-S.vals[i]))).size<3);const{kind,tick,vals,labs}=S,i=R.i(0,3),d=vals[i+1]-vals[i];const word=d>0?'늘었':'줄었';const ans=Math.abs(d);if(ans===0)return null;const c=choicesNum(ans,[ans+tick,Math.max(0,ans-tick),vals[i]+vals[i+1],vals[i+1]],R.r);return{q:`${kind[0]}의 변화를 나타낸 꺾은선그래프예요. ${labs[i]}에서 ${labs[i+1]}까지 ${josa(kind[0],'은는')} 몇 ${kind[1]} ${word}을까요?`,pic:lineSVG(labs,vals,tick),...c,m:lineSVG(labs,vals,tick),e:`그래프에서 두 점의 높이(값)를 읽어요. ${labs[i]}은 ${vals[i]}, ${labs[i+1]}은 ${vals[i+1]}. 변화한 양은 두 값의 차예요. → ${Math.max(vals[i],vals[i+1])} − ${Math.min(vals[i],vals[i+1])} = ${ans} ${kind[1]}`};});
 sk('8x','4-2',5,'꺾은선그래프 해석(가장 많이 변한 때)',R=>{let S,g=0,diffs;do{S=lineSet(R);diffs=S.vals.slice(1).map((v,i)=>Math.abs(v-S.vals[i]));g++;}while(g<80&&diffs.filter(x=>x===Math.max(...diffs)).length>1);if(diffs.filter(x=>x===Math.max(...diffs)).length>1)return null;const{kind,tick,vals,labs}=S,k=diffs.indexOf(Math.max(...diffs)),ans=`${labs[k]}~${labs[k+1]}`;const ch=labs.slice(0,4).map((l,i)=>`${l}~${labs[i+1]}`);return{q:`${kind[0]}의 변화를 나타낸 꺾은선그래프예요. ${josa(kind[0],'이가')} 가장 많이 변한 때는 언제일까요?`,pic:lineSVG(labs,vals,tick),a:ans,ch,m:lineSVG(labs,vals,tick),e:`선이 가장 가파른 구간을 찾아요 → ${ans} (${Math.max(...diffs)} ${kind[1]} 변화)`};});
 
-// ---------- 4-2 · 평면도형의 이동 ----------
-sk('8y','4-2',6,'평면도형 밀기 · 뒤집기',R=>{const t=R.i(0,2);if(t===0){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']),lr=dir==='오른쪽'||dir==='왼쪽',a=lr?'왼쪽과 오른쪽':'위쪽과 아래쪽';return{q:`도형을 ${dir}으로 뒤집으면 서로 바뀌는 것은?`,a,ch:['왼쪽과 오른쪽','위쪽과 아래쪽','모양과 크기'],e:lr?'오른쪽이나 왼쪽으로 뒤집으면 도형의 왼쪽과 오른쪽이 서로 바뀌어요.':'위쪽이나 아래쪽으로 뒤집으면 도형의 위쪽과 아래쪽이 서로 바뀌어요.'};}if(t===1){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']);return{q:`도형을 ${dir}으로 밀면 도형의 모양은 어떻게 될까요?`,a:'모양과 크기는 그대로예요',ch:['모양과 크기는 그대로예요','모양이 바뀌어요','크기가 커져요','방향이 반대가 돼요'],e:'도형을 밀어도 모양, 크기, 방향은 그대로이고 위치만 바뀌어요.'};}const act=R.p(['밀어도','돌려도','뒤집어도']);if(act==='뒤집어도')return{q:'도형을 뒤집으면 달라지는 것은?',a:'방향',ch:['방향','모양','크기','변의 길이'],e:'뒤집으면 모양과 크기는 그대로이지만 방향이 달라져요.'};return{q:`도형을 ${act} 변하지 않는 것은?`,a:'모양과 크기',ch:['모양과 크기','위치','방향','색깔 자리'].slice(0,act==='밀어도'?3:4),e:act==='밀어도'?'밀어도 모양과 크기는 그대로예요.':'돌려도 모양과 크기는 그대로예요.'};});
-sk('8z','4-2',6,'평면도형 돌리기(방향)',R=>{const cw=R.r()<.6,deg=R.p([90,180,270]),from=R.p(['위','오른','아래','왼']),ord=['위','오른','아래','왼'],i=ord.indexOf(from),step=deg/90,j=(i+(cw?step:-step)+8)%4,ans=ord[j];const nm=x=>x==='위'?'위쪽':x==='아래'?'아래쪽':x+'쪽';return{q:`도형을 ${cw?'시계 방향':'시계 반대 방향'}으로 ${deg}° 돌렸어요. 처음에 ${nm(from)}에 있던 부분은 어느 쪽으로 갈까요?`,a:nm(ans),ch:['위쪽','오른쪽','아래쪽','왼쪽'],e:`${cw?'시계 방향':'시계 반대 방향'}으로 90°씩 돌리면 ${cw?'위쪽 → 오른쪽 → 아래쪽 → 왼쪽':'위쪽 → 왼쪽 → 아래쪽 → 오른쪽'} 순서로 옮겨 가요. ${deg/90}번 옮기면 ${nm(ans)}.`};});
-sk('8aa','4-2',6,'돌린 각도 계산',R=>{if(R.r()<.5){const k=R.i(2,3),n=90*k;const c=choicesNum(n,[90,360,90*(k+1),n/2],R.r,x=>x+'°');return{q:`도형을 시계 방향으로 90°씩 ${k}번 돌렸어요. 한 번에 돌린 것과 같으려면 시계 방향으로 몇 도 돌려야 할까요?`,...c,e:`90° × ${k} = ${n}°`};}const d=R.p([90,180,270]),n=360-d;const c=choicesNum(n,[d,d+90>360?90:d+90,360,180],R.r,x=>x+'°');return{q:`도형을 시계 반대 방향으로 ${d}° 돌린 모양은 시계 방향으로 몇 도 돌린 모양과 같을까요?`,...c,e:`한 바퀴는 360°예요. 360° − ${d}° = ${n}°`};});
+// ---------- 4-1 · 평면도형의 이동 ----------
+sk('8y','4-1',4,'평면도형 밀기 · 뒤집기',R=>{const t=R.i(0,2);if(t===0){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']),lr=dir==='오른쪽'||dir==='왼쪽',a=lr?'왼쪽과 오른쪽':'위쪽과 아래쪽';return{q:`도형을 ${dir}으로 뒤집으면 서로 바뀌는 것은?`,a,ch:['왼쪽과 오른쪽','위쪽과 아래쪽','모양과 크기'],e:lr?'오른쪽이나 왼쪽으로 뒤집으면 도형의 왼쪽과 오른쪽이 서로 바뀌어요.':'위쪽이나 아래쪽으로 뒤집으면 도형의 위쪽과 아래쪽이 서로 바뀌어요.'};}if(t===1){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']);return{q:`도형을 ${dir}으로 밀면 도형의 모양은 어떻게 될까요?`,a:'모양과 크기는 그대로예요',ch:['모양과 크기는 그대로예요','모양이 바뀌어요','크기가 커져요','방향이 반대가 돼요'],e:'도형을 밀어도 모양, 크기, 방향은 그대로이고 위치만 바뀌어요.'};}const act=R.p(['밀어도','돌려도','뒤집어도']);if(act==='뒤집어도')return{q:'도형을 뒤집으면 달라지는 것은?',a:'방향',ch:['방향','모양','크기','변의 길이'],e:'뒤집으면 모양과 크기는 그대로이지만 방향이 달라져요.'};return{q:`도형을 ${act} 변하지 않는 것은?`,a:'모양과 크기',ch:['모양과 크기','위치','방향','색깔 자리'].slice(0,act==='밀어도'?3:4),e:act==='밀어도'?'밀어도 모양과 크기는 그대로예요.':'돌려도 모양과 크기는 그대로예요.'};});
+sk('8z','4-1',4,'평면도형 돌리기(방향)',R=>{const cw=R.r()<.6,deg=R.p([90,180,270]),from=R.p(['위','오른','아래','왼']),ord=['위','오른','아래','왼'],i=ord.indexOf(from),step=deg/90,j=(i+(cw?step:-step)+8)%4,ans=ord[j];const nm=x=>x==='위'?'위쪽':x==='아래'?'아래쪽':x+'쪽';return{q:`도형을 ${cw?'시계 방향':'시계 반대 방향'}으로 ${deg}° 돌렸어요. 처음에 ${nm(from)}에 있던 부분은 어느 쪽으로 갈까요?`,a:nm(ans),ch:['위쪽','오른쪽','아래쪽','왼쪽'],e:`${cw?'시계 방향':'시계 반대 방향'}으로 90°씩 돌리면 ${cw?'위쪽 → 오른쪽 → 아래쪽 → 왼쪽':'위쪽 → 왼쪽 → 아래쪽 → 오른쪽'} 순서로 옮겨 가요. ${deg/90}번 옮기면 ${nm(ans)}.`};});
+sk('8aa','4-1',4,'돌린 각도 계산',R=>{if(R.r()<.5){const k=R.i(2,3),n=90*k;const c=choicesNum(n,[90,360,90*(k+1),n/2],R.r,x=>x+'°');return{q:`도형을 시계 방향으로 90°씩 ${k}번 돌렸어요. 한 번에 돌린 것과 같으려면 시계 방향으로 몇 도 돌려야 할까요?`,...c,e:`90° × ${k} = ${n}°`};}const d=R.p([90,180,270]),n=360-d;const c=choicesNum(n,[d,d+90>360?90:d+90,360,180],R.r,x=>x+'°');return{q:`도형을 시계 반대 방향으로 ${d}° 돌린 모양은 시계 방향으로 몇 도 돌린 모양과 같을까요?`,...c,e:`한 바퀴는 360°예요. 360° − ${d}° = ${n}°`};});
 }
 
 // ==== 5학년 문제 유형 확장 (한 단계 · 20초 안에 풀리는 문제) ====
@@ -5692,18 +5704,18 @@ const triSide=(a,b,c)=>{const x=(b*b+c*c-a*a)/(2*c),y=Math.sqrt(Math.max(b*b-x*x
 const angLab=(P,idx,t)=>{const c=cen(P),q=outPt(P[idx],c,18);return tx(q[0],q[1]+5,t,{s:13});};
 sk('14k','4-1',2,'삼각형의 나머지 한 각(그림)',R=>{const a=R.i(3,8)*10,b=R.i(3,8)*10,c=180-a-b;if(c<25||c>120)return null;const arr=shuf(R,[a,b,c]),u=R.i(0,2),P=triAng(...arr);let s=poly(P);arr.forEach((v,i)=>{s+=angLab(P,i,i===u?'?':v+'°');});
  return{q:'? 안에 알맞은 각도는 몇 도일까요?',pic:SV(260,150,s,300),a:arr[u]+'°',ch:[arr[u]+'°',(arr[u]+10)+'°',(arr[u]-10)+'°',(180-arr[u])+'°'],e:`삼각형의 세 각의 합은 180°예요. 180 − ${arr.filter((_,i)=>i!==u).join(' − ')} = ${arr[u]}(°)`};});
-sk('14l','4-1',4,'변의 길이로 삼각형 분류하기(그림)',R=>{const t=R.i(0,2);let sd;if(t===0){const a=R.i(3,9);let b=R.i(2,2*a-1);if(b===a)b=a+1;sd=[a,a,b];}else if(t===1){const a=R.i(3,9);sd=[a,a,a];}else{let x=R.i(3,9),y=R.i(3,9),z=R.i(3,9);if(x===y||y===z||x===z||x+y<=z||x+z<=y||y+z<=x)return null;sd=[x,y,z];}
+sk('14l','4-2',2,'변의 길이로 삼각형 분류하기(그림)',R=>{const t=R.i(0,2);let sd;if(t===0){const a=R.i(3,9);let b=R.i(2,2*a-1);if(b===a)b=a+1;sd=[a,a,b];}else if(t===1){const a=R.i(3,9);sd=[a,a,a];}else{let x=R.i(3,9),y=R.i(3,9),z=R.i(3,9);if(x===y||y===z||x===z||x+y<=z||x+z<=y||y+z<=x)return null;sd=[x,y,z];}
  sd=shuf(R,sd);const P=triSide(sd[0],sd[1],sd[2]);let s=poly(P);const sides=[[P[1],P[2]],[P[0],P[2]],[P[0],P[1]]],c=cen(P);sides.forEach((sg,i)=>{const m=[(sg[0][0]+sg[1][0])/2,(sg[0][1]+sg[1][1])/2],q=outPt(m,c,17);s+=tx(q[0],q[1]+5,sd[i]+' cm',{s:12});});
  const S3='세 변의 길이가 모두 다른 삼각형',ans=['이등변삼각형','정삼각형',S3][t],ch=[['이등변삼각형',S3,'정삼각형'],['정삼각형',S3,'직각삼각형'],[S3,'이등변삼각형','정삼각형']][t];
  return{q:'변의 길이가 그림과 같은 삼각형의 이름으로 알맞은 것은?',pic:SV(260,150,s,300),a:ans,ch,e:[`두 변의 길이가 같으니까 이등변삼각형이에요. (세 변이 모두 같지는 않아요.)`,'세 변의 길이가 모두 같으니까 정삼각형이에요.','길이가 같은 변이 없어서 세 변의 길이가 모두 다른 삼각형이에요.'][t]};});
-sk('14m','4-1',4,'각의 크기로 삼각형 분류하기(그림)',R=>{const k=R.p(['예각삼각형','직각삼각형','둔각삼각형']);let A;if(k==='직각삼각형'){const x=R.i(3,7)*10;A=[90,x,90-x];}else if(k==='둔각삼각형'){const o=R.i(10,13)*10,x=R.i(2,(180-o)/10-2)*10;A=[o,x,180-o-x];}else{let x,y;do{x=R.i(5,8)*10;y=R.i(5,8)*10;}while(x+y<=100||180-x-y>=90||180-x-y<30);A=[x,y,180-x-y];}
+sk('14m','4-2',2,'각의 크기로 삼각형 분류하기(그림)',R=>{const k=R.p(['예각삼각형','직각삼각형','둔각삼각형']);let A;if(k==='직각삼각형'){const x=R.i(3,7)*10;A=[90,x,90-x];}else if(k==='둔각삼각형'){const o=R.i(10,13)*10,x=R.i(2,(180-o)/10-2)*10;A=[o,x,180-o-x];}else{let x,y;do{x=R.i(5,8)*10;y=R.i(5,8)*10;}while(x+y<=100||180-x-y>=90||180-x-y<30);A=[x,y,180-x-y];}
  A=shuf(R,A);const P=triAng(...A);let s=poly(P);A.forEach((v,i)=>{s+=angLab(P,i,v+'°');});const j=A.indexOf(90);if(j>=0)s+=rmark(P[j],P[(j+1)%3],P[(j+2)%3],12);
  return{q:'세 각의 크기가 그림과 같은 삼각형을 각의 크기에 따라 분류하면 무엇일까요?',pic:SV(260,150,s,300),a:k,ch:['예각삼각형','직각삼각형','둔각삼각형'],e:{예각삼각형:'세 각이 모두 직각(90°)보다 작으니까 예각삼각형이에요.',직각삼각형:'한 각이 직각(90°)이니까 직각삼각형이에요.',둔각삼각형:'한 각이 직각보다 큰 둔각이니까 둔각삼각형이에요.'}[k]};});
-sk('14n','4-1',4,'이등변삼각형의 각(그림)',R=>{const b=R.i(7,15)*5,ap=180-2*b,askApex=R.r()<.5,P=triAng(b,b,ap);let s=poly(P)+sideTick(P[0],P[2],1)+sideTick(P[1],P[2],1);
+sk('14n','4-2',2,'이등변삼각형의 각(그림)',R=>{const b=R.i(7,15)*5,ap=180-2*b,askApex=R.r()<.5,P=triAng(b,b,ap);let s=poly(P)+sideTick(P[0],P[2],1)+sideTick(P[1],P[2],1);
  if(askApex){s+=angLab(P,0,b+'°')+angLab(P,1,b+'°')+angLab(P,2,'?');return{q:'길이가 같은 두 변에 같은 표시를 했어요. ? 안에 알맞은 각도는 몇 도일까요?',pic:SV(260,150,s,300),a:ap+'°',ch:[ap+'°',(2*b)+'°',(180-b)+'°',b+'°'],e:`이등변삼각형은 두 각의 크기가 같아요. 180 − ${b} − ${b} = ${ap}(°)`};}
  s+=angLab(P,0,'?')+angLab(P,1,b+'°')+angLab(P,2,ap+'°');return{q:'길이가 같은 두 변에 같은 표시를 했어요. ? 안에 알맞은 각도는 몇 도일까요?',pic:SV(260,150,s,300),a:b+'°',ch:[b+'°',ap+'°',(180-ap)+'°',(b+10)+'°'],e:`이등변삼각형은 두 밑각의 크기가 같으니까 ?는 ${b}°예요.`};});
 // ---- 4-2 사각형 ----
-sk('14o','4-2',2,'수직과 평행 알아보기(그림)',R=>{const t=R.i(0,2),th=R.i(0,179),O=[130,85];const dir=a=>[Math.cos(rad(a)),Math.sin(rad(a))];let s='';const seg=(c,a,L=72)=>{const d=dir(a);return line([c[0]-d[0]*L,c[1]-d[1]*L],[c[0]+d[0]*L,c[1]+d[1]*L],INK,3);};
+sk('14o','4-2',4,'수직과 평행 알아보기(그림)',R=>{const t=R.i(0,2),th=R.i(0,179),O=[130,85];const dir=a=>[Math.cos(rad(a)),Math.sin(rad(a))];let s='';const seg=(c,a,L=72)=>{const d=dir(a);return line([c[0]-d[0]*L,c[1]-d[1]*L],[c[0]+d[0]*L,c[1]+d[1]*L],INK,3);};
  if(t===0){s=seg(O,th);const d=dir(th+90);s+=seg(O,th+90);}else if(t===1){const d=dir(th+90);s=seg([O[0]+d[0]*22,O[1]+d[1]*22],th)+seg([O[0]-d[0]*22,O[1]-d[1]*22],th);}else{const o=R.p([55,65,115,125]);s=seg(O,th)+seg(O,th+o);}
  const N=['서로 수직이에요','서로 평행해요','수직도 평행도 아니에요'];return{q:'두 직선의 관계로 알맞은 것은?',pic:SV(260,170,s,300),a:N[t],ch:N,e:['두 직선이 만나서 이루는 각이 직각이니까 서로 수직이에요. (삼각자의 직각을 대어 보면 알 수 있어요.)','두 직선이 아무리 늘여도 만나지 않으니까 서로 평행해요.','만나서 이루는 각이 직각이 아니고 평행하지도 않아요.'][t]};});
 const QD={
@@ -5711,10 +5723,10 @@ const QD={
  평행사변형:{pts:[[50,120],[190,120],[230,40],[90,40]],mk:P=>chev(P[0],P[1],1)+chev(P[3],P[2],1)+chev(P[0],P[3],2)+chev(P[1],P[2],2),ch:['평행사변형','직사각형','마름모','정사각형'],e:'마주 보는 두 쌍의 변이 서로 평행해서(화살표 표시) 평행사변형이에요.'},
  마름모:{pts:[[130,22],[215,75],[130,128],[45,75]],mk:P=>P.map((p,i)=>sideTick(p,P[(i+1)%4],1)).join(''),ch:['마름모','직사각형','정사각형','오각형'],e:'네 변의 길이가 모두 같고(같은 표시) 각이 직각이 아니라서 마름모예요.'},
  직사각형:{pts:[[45,110],[215,110],[215,45],[45,45]],mk:P=>sideTick(P[0],P[1],1)+sideTick(P[3],P[2],1)+sideTick(P[0],P[3],2)+sideTick(P[1],P[2],2)+rmark(P[0],P[1],P[3])+rmark(P[1],P[0],P[2])+rmark(P[2],P[1],P[3])+rmark(P[3],P[0],P[2]),ch:['직사각형','마름모','정사각형','오각형'],e:'네 각이 모두 직각이고(직각 표시) 가로와 세로의 길이가 달라서 직사각형이에요.'}};
-sk('14p','4-2',2,'사각형의 이름 알아보기(그림)',R=>{const k=R.p(Object.keys(QD)),d=QD[k];return{q:'같은 표시가 있는 변은 길이가 같고, 화살표 표시가 있는 변은 서로 평행해요. 이 사각형의 이름은 무엇일까요?',pic:SV(260,150,poly(d.pts)+d.mk(d.pts),300),a:k,ch:d.ch,e:d.e};});
-sk('14q','4-2',2,'평행선 사이의 거리(그림)',R=>{const xs=shuf(R,[55,130,205]),lab=['가','나','다'],vi=R.i(0,2);let s=line([15,30],[245,30])+line([15,120],[245,120]);xs.forEach((x,i)=>{if(i===vi)s+=line([x,30],[x,120],'#1e88e5',3);else s+=line([x,30],[x+(R.r()<.5?-1:1)*R.i(22,45),120],'#1e88e5',3);s+=tx(x,20,lab[i],{s:15});});
+sk('14p','4-2',4,'사각형의 이름 알아보기(그림)',R=>{const k=R.p(Object.keys(QD)),d=QD[k];return{q:'같은 표시가 있는 변은 길이가 같고, 화살표 표시가 있는 변은 서로 평행해요. 이 사각형의 이름은 무엇일까요?',pic:SV(260,150,poly(d.pts)+d.mk(d.pts),300),a:k,ch:d.ch,e:d.e};});
+sk('14q','4-2',4,'평행선 사이의 거리(그림)',R=>{const xs=shuf(R,[55,130,205]),lab=['가','나','다'],vi=R.i(0,2);let s=line([15,30],[245,30])+line([15,120],[245,120]);xs.forEach((x,i)=>{if(i===vi)s+=line([x,30],[x,120],'#1e88e5',3);else s+=line([x,30],[x+(R.r()<.5?-1:1)*R.i(22,45),120],'#1e88e5',3);s+=tx(x,20,lab[i],{s:15});});
  return{q:'두 평행선 사이의 거리를 나타내는 선분은 어느 것일까요?',pic:SV(260,136,s,300),a:lab[vi],ch:lab,e:'평행선 사이의 거리는 한 평행선에서 다른 평행선에 수직으로 그은 선분의 길이예요. 수직인 선분은 '+lab[vi]+'이에요.'};});
-sk('14r','4-2',2,'평행사변형의 각과 변(그림)',R=>{const a=R.p([50,55,60,65,70,75,80,100,110,120,130]),h=70,w=R.i(100,130),ox=h/Math.tan(rad(a));let P=[[0,0],[w,0],[w+ox,-h],[ox,-h]];P=fit(P,200,92,130,76);const L=['ㄱ','ㄴ','ㄷ','ㄹ'],c=cen(P);let s=poly(P);P.forEach((p,i)=>{const q=outPt(p,c,15);s+=tx(q[0],q[1]+6,L[i],{s:18});});
+sk('14r','4-2',4,'평행사변형의 각과 변(그림)',R=>{const a=R.p([50,55,60,65,70,75,80,100,110,120,130]),h=70,w=R.i(100,130),ox=h/Math.tan(rad(a));let P=[[0,0],[w,0],[w+ox,-h],[ox,-h]];P=fit(P,200,92,130,76);const L=['ㄱ','ㄴ','ㄷ','ㄹ'],c=cen(P);let s=poly(P);P.forEach((p,i)=>{const q=outPt(p,c,15);s+=tx(q[0],q[1]+6,L[i],{s:18});});
  const t=R.i(0,2);if(t<2){{const u1=[P[1][0]-P[0][0],P[1][1]-P[0][1]],u2=[P[3][0]-P[0][0],P[3][1]-P[0][1]],l1=Math.hypot(...u1),l2=Math.hypot(...u2),bx=u1[0]/l1+u2[0]/l2,by=u1[1]/l1+u2[1]/l2,bl=Math.hypot(bx,by);s+=tx(P[0][0]+bx/bl*30,P[0][1]+by/bl*30+4,a+'°',{s:12,c:RED});}const ans=t===0?a:180-a;return{q:`평행사변형 ㄱㄴㄷㄹ에서 각 ㄱ이 ${a}°일 때, 각 ${t===0?'ㄷ':'ㄴ'}은 몇 도일까요?`,pic:SV(260,150,s,300),a:ans+'°',ch:[ans+'°',(t===0?180-a:a)+'°',(360-2*a)+'°',(ans+10)+'°'],e:t===0?`평행사변형에서 마주 보는 두 각의 크기는 같아요. 각 ㄷ = ${a}°`:`이웃한 두 각의 크기의 합은 180°예요. 180 − ${a} = ${180-a}(°)`};}
  const x=R.i(4,12),y=R.i(3,10);const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];const m1=outPt(mid(P[0],P[1]),c,16),m2=outPt(mid(P[0],P[3]),c,16);s+=tx(m1[0],m1[1]+4,x+' cm',{s:12,c:RED})+tx(m2[0]-6,m2[1]+4,y+' cm',{s:12,c:RED});const ask=R.r()<.5;
  return{q:`평행사변형 ㄱㄴㄷㄹ에서 변 ${ask?'ㄹㄷ':'ㄴㄷ'}의 길이는 몇 cm일까요?`,pic:SV(260,150,s,300),a:(ask?x:y)+' cm',ch:[(ask?x:y)+' cm',(ask?y:x)+' cm',(x+y)+' cm',(2*(ask?x:y))+' cm'],e:`평행사변형에서 마주 보는 변의 길이는 같아요. 변 ${ask?'ㄹㄷ은 변 ㄱㄴ':'ㄴㄷ은 변 ㄱㄹ'}과 같으니까 ${ask?x:y} cm예요.`};});
@@ -5722,19 +5734,19 @@ sk('14r','4-2',2,'평행사변형의 각과 변(그림)',R=>{const a=R.p([50,55,
 const regP=(n,cx,cy,r,o=-90)=>[...Array(n)].map((_,i)=>[cx+Math.cos(rad(o+i*360/n))*r,cy+Math.sin(rad(o+i*360/n))*r]);
 const polyShape=(R,cx,cy,r)=>{if(R.r()<.3){return[[-.9,-.9],[.9,-.9],[.25,0],[.9,.9],[-.9,.9]].map(p=>[cx+p[0]*r,cy+p[1]*r]);}const n=R.i(4,6),o=R.i(0,359);return regP(n,cx,cy,r*1.0,o).map((p,i)=>[p[0]+(R.r()-.5)*8,p[1]+(R.r()-.5)*8]);};
 const nonPoly=(R,cx,cy,r)=>{const t=R.i(0,2);if(t===0){const o=R.i(0,359),P=regP(R.i(4,5),cx,cy,r,o);return{svg:`<polyline points="${ps(P)}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,why:'한 곳이 끊어져 있어서 닫혀 있지 않아요.'};}if(t===1)return{svg:`<path d="M${cx-r} ${cy+r*.5} A${r} ${r} 0 0 1 ${cx+r} ${cy+r*.5} Z" fill="#fff4d6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,why:'곡선(굽은 선)이 있어서 선분으로만 둘러싸이지 않았어요.'};return{svg:`<path d="M${cx} ${cy-r} C${cx+r*1.2} ${cy} ${cx+r*.9} ${cy+r} ${cx} ${cy+r} C${cx-r*.9} ${cy+r} ${cx-r*1.2} ${cy} ${cx} ${cy-r} Z" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>`,why:'굽은 선으로 둘러싸여 있어서 다각형이 아니에요.'};};
-sk('14s','4-2',4,'다각형 찾기(그림)',R=>{const lab=['가','나','다'],askPoly=R.r()<.5,idx=R.i(0,2);let s='',why='';for(let i=0;i<3;i++){const cx=50+i*100,cy=58;const isPolyOdd=i===idx;const wantPoly=askPoly?isPolyOdd:!isPolyOdd;if(wantPoly){s+=poly(polyShape(R,cx,cy,36),'#fff4d6',3);}else{const np=nonPoly(R,cx,cy,36);s+=np.svg;if(isPolyOdd||true)why=why||np.why;}s+=tx(cx,120,lab[i],{s:16});}
+sk('14s','4-2',6,'다각형 찾기(그림)',R=>{const lab=['가','나','다'],askPoly=R.r()<.5,idx=R.i(0,2);let s='',why='';for(let i=0;i<3;i++){const cx=50+i*100,cy=58;const isPolyOdd=i===idx;const wantPoly=askPoly?isPolyOdd:!isPolyOdd;if(wantPoly){s+=poly(polyShape(R,cx,cy,36),'#fff4d6',3);}else{const np=nonPoly(R,cx,cy,36);s+=np.svg;if(isPolyOdd||true)why=why||np.why;}s+=tx(cx,120,lab[i],{s:16});}
  return{q:askPoly?'다각형인 것은 어느 것일까요?':'다각형이 아닌 것은 어느 것일까요?',pic:SV(300,130,s,340),a:lab[idx],ch:lab,e:askPoly?'다각형은 선분으로만 둘러싸인 도형이에요. 나머지는 끊어져 있거나 굽은 선이 있어요.':`다각형은 선분으로만 완전히 둘러싸인 도형이에요. ${lab[idx]}는 ${why}`};});
-sk('14t','4-2',4,'정다각형의 이름(그림)',R=>{const n=R.i(3,8),P=regP(n,130,76,60,-90);let s=poly(P);P.forEach((p,i)=>{s+=sideTick(p,P[(i+1)%n],1);});const nm=`정${NM[n]}각형`,all=[3,4,5,6,7,8].map(x=>`정${NM[x]}각형`);return{q:'변의 길이가 모두 같고 각의 크기도 모두 같은 다각형이에요. 이름은 무엇일까요?',pic:SV(260,150,s,300),a:nm,ch:[nm,...shuf(R,all.filter(x=>x!==nm)).slice(0,3)],e:`변이 ${n}개인 정다각형이니까 ${nm}이에요.`};});
-sk('14u','4-2',4,'한 꼭짓점에서 그은 대각선(그림)',R=>{const n=R.i(5,8),P=regP(n,130,76,62,-90).map(p=>[p[0]+(R.r()-.5)*6,p[1]+(R.r()-.5)*6]);let s=poly(P);for(let j=2;j<n-1;j++)s+=line(P[0],P[j],RED,2.2,'5 4');s+=`<circle cx="${P[0][0]}" cy="${P[0][1]}" r="5" fill="${RED}"/>`;
+sk('14t','4-2',6,'정다각형의 이름(그림)',R=>{const n=R.i(3,8),P=regP(n,130,76,60,-90);let s=poly(P);P.forEach((p,i)=>{s+=sideTick(p,P[(i+1)%n],1);});const nm=`정${NM[n]}각형`,all=[3,4,5,6,7,8].map(x=>`정${NM[x]}각형`);return{q:'변의 길이가 모두 같고 각의 크기도 모두 같은 다각형이에요. 이름은 무엇일까요?',pic:SV(260,150,s,300),a:nm,ch:[nm,...shuf(R,all.filter(x=>x!==nm)).slice(0,3)],e:`변이 ${n}개인 정다각형이니까 ${nm}이에요.`};});
+sk('14u','4-2',6,'한 꼭짓점에서 그은 대각선(그림)',R=>{const n=R.i(5,8),P=regP(n,130,76,62,-90).map(p=>[p[0]+(R.r()-.5)*6,p[1]+(R.r()-.5)*6]);let s=poly(P);for(let j=2;j<n-1;j++)s+=line(P[0],P[j],RED,2.2,'5 4');s+=`<circle cx="${P[0][0]}" cy="${P[0][1]}" r="5" fill="${RED}"/>`;
  return{q:'빨간 점에서 그은 대각선은 모두 몇 개일까요?',pic:SV(260,150,s,300),a:n-3,ch:[n-3,n-2,n-1,n-4],e:`${NM[n]}각형에서 한 꼭짓점에서 그을 수 있는 대각선은 ${n} − 3 = ${n-3}(개)예요. (자기 자신과 이웃한 두 꼭짓점 빼고)`};});
 // ---- 4-2 도형의 이동 ----
 const FS=[[0,0],[3,0],[3,1],[1,1],[1,2],[2,2],[2,3],[1,3],[1,5],[0,5]];
 const FT={flipH:([x,y])=>[3-x,y],flipV:([x,y])=>[x,5-y],cw:([x,y])=>{const dx=x-1.5,dy=y-2.5;return[1.5-dy,2.5+dx];},ccw:([x,y])=>{const dx=x-1.5,dy=y-2.5;return[1.5+dy,2.5-dx];},r180:([x,y])=>[3-x,5-y]};
 const Fdraw=(pts,cx,cy,u,f)=>poly(pts.map(([x,y])=>[cx+(x-1.5)*u,cy+(y-2.5)*u]),f,2.5);
-sk('14v','4-2',6,'움직인 방법 알아보기(그림)',R=>{const MV=[['flipH','오른쪽으로 뒤집기'],['flipV','위쪽으로 뒤집기'],['cw','시계 방향으로 90°만큼 돌리기'],['ccw','시계 반대 방향으로 90°만큼 돌리기'],['r180','180°만큼 돌리기']],m=R.p(MV);
+sk('14v','4-1',4,'움직인 방법 알아보기(그림)',R=>{const MV=[['flipH','오른쪽으로 뒤집기'],['flipV','위쪽으로 뒤집기'],['cw','시계 방향으로 90°만큼 돌리기'],['ccw','시계 반대 방향으로 90°만큼 돌리기'],['r180','180°만큼 돌리기']],m=R.p(MV);
  let s=`<rect x="10" y="8" width="120" height="116" rx="8" fill="#fffdf5" stroke="#c9b48a" stroke-width="2"/><rect x="170" y="8" width="120" height="116" rx="8" fill="#fffdf5" stroke="#c9b48a" stroke-width="2"/>`+Fdraw(FS,70,66,16,'#ffd180')+Fdraw(FS.map(FT[m[0]]),230,66,16,'#90caf9')+tx(70,140,'가',{s:15})+tx(230,140,'나',{s:15})+`<path d="M138 66 H162 M154 58 l8 8 -8 8" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
  return{q:'가 도형을 움직여서 나 도형이 되었어요. 어떻게 움직였을까요?',pic:SV(300,148,s,340),a:m[1],ch:[m[1],...shuf(R,MV.filter(x=>x!==m).map(x=>x[1])).slice(0,3)],e:{flipH:'오른쪽으로 뒤집으면 좌우가 서로 바뀌어요. 모양의 왼쪽과 오른쪽이 바뀌었어요.',flipV:'위쪽으로 뒤집으면 위와 아래가 서로 바뀌어요.',cw:'시계 방향으로 90° 돌리면 위쪽이 오른쪽으로 가요.',ccw:'시계 반대 방향으로 90° 돌리면 위쪽이 왼쪽으로 가요.',r180:'180° 돌리면 위아래와 좌우가 모두 바뀌어 거꾸로 된 모양이 돼요.'}[m[0]]};});
-sk('14w','4-2',6,'밀기: 몇 칸 움직였을까',R=>{const k=R.i(2,6),c0=R.i(0,10-k),right=R.r()<.5,u=19,gx=8,gy=22;let s='';for(let i=0;i<=13;i++)s+=line([gx+i*u,gy],[gx+i*u,gy+5*u],'#d8c9a8',1);for(let j=0;j<=5;j++)s+=line([gx,gy+j*u],[gx+13*u,gy+j*u],'#d8c9a8',1);
+sk('14w','4-1',4,'밀기: 몇 칸 움직였을까',R=>{const k=R.i(2,6),c0=R.i(0,10-k),right=R.r()<.5,u=19,gx=8,gy=22;let s='';for(let i=0;i<=13;i++)s+=line([gx+i*u,gy],[gx+i*u,gy+5*u],'#d8c9a8',1);for(let j=0;j<=5;j++)s+=line([gx,gy+j*u],[gx+13*u,gy+j*u],'#d8c9a8',1);
  const A=right?c0:c0+k,B=right?c0+k:c0,pl=(col,c)=>poly(FS.map(([x,y])=>[gx+(c+x)*u,gy+y*u]),col,2.5);s+=pl('#ffd180',A)+pl('#90caf9',B)+tx(gx+(A+1.5)*u,14,'가',{s:14})+tx(gx+(B+1.5)*u,14,'나',{s:14});
  const c=choicesNum(k,[k+1,k-1,k+2,k>3?k-3:k+3],R.r,v=>v+'칸');return{q:`가 도형을 ${right?'오른쪽':'왼쪽'}으로 밀었더니 나 도형이 되었어요. 몇 칸 밀었을까요?`,pic:SV(262,130,s,330),...c,e:`같은 부분(예: 왼쪽 끝)이 ${k}칸 옮겨졌으니까 ${right?'오른쪽':'왼쪽'}으로 ${k}칸 밀었어요. 밀기만 하면 모양과 방향은 그대로예요.`};});
 }
@@ -7204,7 +7216,7 @@ sk('27g','4-1',3,'세로셈 빈칸 채우기((세 자리)×(두 자리))',R=>{co
 sk('27h','4-1',3,'틀린 곱셈·나눗셈 찾기',R=>{const mul=R.r()<.5,fmt=(a,b,q,r)=>mul?`${a} × ${b} = ${nf(q)}`:(r?`${a} ÷ ${b} = ${q} … ${r}`:`${a} ÷ ${b} = ${q}`);const arr=[],seen=new Set();let g=0;
  while(arr.length<4&&g++<80){let o;if(mul){const a=R.i(105,499),b=R.i(11,39);o={a,b,q:a*b,r:0};}else{const b=R.i(12,39),q=R.i(3,25),r=R.r()<.3?0:R.i(1,b-1),a=b*q+r;if(a>999)continue;o={a,b,q,r};}const k=o.a+'/'+o.b;if(seen.has(k))continue;seen.add(k);arr.push(o);}
  if(arr.length<4)return null;const w=R.i(0,3),o=arr[w];let wrong,why;
- if(mul){const e=R.p([10,-10,100,-100,o.a,-o.a]);wrong=fmt(o.a,o.b,o.q+e);why=`${o.a} × ${o.b} = ${nf(o.q)}이니까 ${wrong}은 틀렸어요. 부분곱을 더할 때 자리를 맞췄는지 확인해요.`;}
+ if(mul){const e=R.p([10,-10,100,-100,o.a,-o.a]);wrong=fmt(o.a,o.b,o.q+e);why=`${o.a} × ${o.b} = ${nf(o.q)}${hasJong(String(o.q).replace(/,/g,'').slice(-1))?'이니까':'니까'} ${wrong}은 틀렸어요. 부분곱을 더할 때 자리를 맞췄는지 확인해요.`;}
  else if(R.r()<.5){wrong=fmt(o.a,o.b,o.q-1,o.r+o.b);why=`나머지 ${o.r+o.b}이(가) 나누는 수 ${o.b}보다 크거나 같으면 안 돼요. 바른 식은 ${fmt(o.a,o.b,o.q,o.r)}이에요.`;}
  else{wrong=fmt(o.a,o.b,o.q+1,o.r);why=`${o.b} × ${o.q+1} + ${o.r} = ${o.b*(o.q+1)+o.r}으로 ${o.a}과 맞지 않아요. 바른 식은 ${fmt(o.a,o.b,o.q,o.r)}이에요.`;}
  const lines=arr.map((x,i)=>i===w?wrong:fmt(x.a,x.b,x.q,x.r));return{q:'계산이 틀린 식은 어느 것일까요?',a:lines[w],ch:lines,e:why};});
@@ -7217,18 +7229,18 @@ sk('27k','4-1',3,'어떤 수 구하기(곱셈·나눗셈)',R=>{const t=R.i(0,2);
  if(t===1){const b=R.i(12,39),q=R.i(5,25),r=R.i(1,b-1),n=b*q+r,c=choicesNum(n,[b*q,b*q+b,q*r,n+1],R.r);return{q:`어떤 수를 ${b}로 나누었더니 몫이 ${q}이고 나머지가 ${r}이 되었어요. 어떤 수는?`,...c,e:`나누는 수 × 몫 + 나머지 = ${b} × ${q} + ${r} = ${n}`};}
  const b=R.i(12,39),q=R.i(11,29),n=b*q,c=choicesNum(n,[q+b,n+b,n-b,Math.floor(n/10)],R.r);return{q:`어떤 수를 ${b}로 나누었더니 ${q}이(가) 되었어요. 어떤 수는?`,...c,e:`어떤 수를 □라 하고 거꾸로 생각해요. □ ÷ ${b} = ${q}이니까 □ = ${b} × ${q} = ${n}`};});
 
-// ---------- 4-1 · 삼각형 ----------
-sk('27l','4-1',4,'이등변삼각형·정삼각형의 세 변의 합',R=>{const t=R.i(0,3);
+// ---------- 4-2 · 삼각형 ----------
+sk('27l','4-2',2,'이등변삼각형·정삼각형의 세 변의 합',R=>{const t=R.i(0,3);
  if(t===0){const a=R.i(5,15);let b=R.i(3,2*a-1);if(b===a)b++;const c=choicesNum(2*a+b,[a+b,3*a,a*2,2*a+b+a],R.r,x=>x+' cm');return{q:`이등변삼각형의 세 변 중 두 변의 길이가 ${a} cm, 나머지 한 변이 ${b} cm예요. 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`이등변삼각형은 두 변의 길이가 같아요. ${a} + ${a} + ${b} = ${2*a+b}(cm)`};}
  if(t===1){const a=R.i(4,20),c=choicesNum(3*a,[2*a,a+3,4*a,a*a],R.r,x=>x+' cm');return{q:`한 변의 길이가 ${a} cm인 정삼각형의 세 변의 길이의 합은 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 모두 같아요. ${a} × 3 = ${3*a}(cm)`};}
  if(t===2){const a=R.i(4,20),c=choicesNum(a,[3*a,a+3,a-1,a*3-a],R.r,x=>x+' cm');return{q:`세 변의 길이의 합이 ${3*a} cm인 정삼각형이에요. 한 변의 길이는 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 같으니까 ${3*a} ÷ 3 = ${a}(cm)`};}
  const a=R.i(6,15);let b=R.i(3,2*a-1);if(b===a)b++;const N=2*a+b,c=choicesNum(b,[a,N-a,N-b,b+2],R.r,x=>x+' cm');return{q:`세 변의 길이의 합이 ${N} cm인 이등변삼각형이에요. 같은 두 변의 길이가 ${a} cm이면 나머지 한 변은 몇 cm일까요?`,...c,e:`${N} − ${a} − ${a} = ${b}(cm)`};});
-sk('27m','4-1',4,'삼각형에 대한 설명 알맞은 것 고르기',R=>{
+sk('27m','4-2',2,'삼각형에 대한 설명 알맞은 것 고르기',R=>{
  const TT=['정삼각형은 이등변삼각형이라고 할 수 있어요','이등변삼각형은 두 변의 길이가 같아요','정삼각형은 세 각의 크기가 모두 같아요','둔각삼각형은 둔각이 1개 있어요','예각삼각형은 세 각이 모두 예각이에요','삼각형의 세 각의 크기의 합은 180°예요','직각삼각형에는 직각이 1개 있어요'];
  const FF=[['삼각형에는 둔각이 2개 있을 수 있어요','삼각형의 세 각의 합이 180°이므로 둔각은 2개일 수 없어요'],['삼각형에는 직각이 2개 있을 수 있어요','직각이 2개이면 두 각의 합이 180°가 되어 삼각형이 될 수 없어요'],['정삼각형의 세 각은 각각 90°예요','정삼각형의 세 각은 각각 60°예요'],['이등변삼각형은 세 변의 길이가 모두 달라요','이등변삼각형은 두 변의 길이가 같아요'],['직각삼각형에는 둔각이 1개 있어요','직각삼각형에는 직각이 1개 있고 나머지 두 각은 예각이에요'],['삼각형의 세 각의 합은 360°예요','삼각형의 세 각의 합은 180°예요']];
  if(R.r()<.6){const t=R.p(TT);return{q:'삼각형에 대한 설명으로 알맞은 것은?',a:t,ch:sh(R,[t,...sh(R,FF).slice(0,3).map(x=>x[0])]),e:`"${t}"는 알맞은 설명이에요.`};}
  const f=R.p(FF);return{q:'삼각형에 대한 설명으로 <b>알맞지 않은</b> 것은?',a:f[0],ch:sh(R,[f[0],...sh(R,TT).slice(0,3)]),e:`"${f[0]}"는 알맞지 않아요. ${f[1]}.`};});
-sk('27n','4-1',4,'삼각형의 세 각이 될 수 있는 것',R=>{const trip=()=>{const a=R.i(2,10)*10,b=R.i(2,10)*10;return[a,b,180-a-b];};let ok;do{ok=trip();}while(ok[2]<=0);const fmt=t=>t.map(x=>x+'°').join(', ');const arr=[ok];const seen=new Set([fmt(ok)]);let g=0;
+sk('27n','4-2',2,'삼각형의 세 각이 될 수 있는 것',R=>{const trip=()=>{const a=R.i(2,10)*10,b=R.i(2,10)*10;return[a,b,180-a-b];};let ok;do{ok=trip();}while(ok[2]<=0);const fmt=t=>t.map(x=>x+'°').join(', ');const arr=[ok];const seen=new Set([fmt(ok)]);let g=0;
  while(arr.length<4&&g++<50){const t=trip();if(t[2]<=0)continue;const d=R.p([10,-10,20,-20]);t[2]+=d;if(t[2]<=0||t[0]+t[1]+t[2]===180||seen.has(fmt(t)))continue;seen.add(fmt(t));arr.push(t);}if(arr.length<4)return null;
  return{q:'삼각형의 세 각의 크기가 될 수 있는 것은?',a:fmt(ok),ch:sh(R,arr.map(fmt)),e:`삼각형의 세 각의 크기의 합은 180°예요. ${ok.join(' + ')} = 180이니까 ${fmt(ok)}가 알맞아요.`};});
 
@@ -7279,19 +7291,19 @@ sk('28b','4-2',1,'합이 1이 되는 분수',R=>{const d=R.i(3,12),n=R.i(1,d-1),
 sk('28c','4-2',1,'틀린 분수 계산 찾기',R=>{const mk=()=>{const d=R.i(5,12);if(R.r()<.5){const a=R.i(1,d-2),b=R.i(1,d-1-a);return{s:`${a}/${d} + ${b}/${d}`,v:`${a+b}/${d}`,w:[`${a+b}/${d*2}`,`${a+b+1}/${d}`,`${a*b}/${d}`],d};}const a=R.i(3,d-1),b=R.i(1,a-1);return{s:`${a}/${d} − ${b}/${d}`,v:`${a-b}/${d}`,w:[`${a-b}/0`.replace('/0',`/${d-b}`),`${a+b>d?a-b+1:a+b}/${d}`,`${a-b+1}/${d}`],d};};
  const arr=[],seen=new Set();let g=0;while(arr.length<4&&g++<60){const o=mk();if(seen.has(o.s))continue;seen.add(o.s);arr.push(o);}if(arr.length<4)return null;
  const w=R.i(0,3),o=arr[w],wr=R.p(o.w.filter(x=>x!==o.v)),lines=arr.map((x,i)=>`${x.s} = ${i===w?wr:x.v}`);
- return{q:'계산이 틀린 식은 어느 것일까요?',a:lines[w],ch:lines,e:`분모가 같은 분수의 덧셈과 뺄셈은 분모는 그대로 두고 분자끼리 계산해요. ${o.s} = ${o.v}이니까 ${lines[w]}은 틀렸어요.`};});
+ return{q:'계산이 틀린 식은 어느 것일까요?',a:lines[w],ch:lines,e:`분모가 같은 분수의 덧셈과 뺄셈은 분모는 그대로 두고 분자끼리 계산해요. ${o.s} = ${o.v}${hasJong(String(o.v.split('/')[0]))?'이니까':'니까'} ${lines[w]}은 틀렸어요.`};});
 sk('28d','4-2',1,'합이 1보다 큰 식 찾기',R=>{const arr=[];const w=R.i(0,3);const seen=new Set();for(let i=0;i<4;i++){let g=0;while(g++<50){const d=R.i(5,12),a=R.i(1,d-1),b=R.i(1,d-1),big=a+b>d;if(big!==(i===w)||a+b===d)continue;const s=`${a}/${d} + ${b}/${d}`;if(seen.has(s))continue;seen.add(s);arr.push([s,a+b,d]);break;}}
  if(arr.length<4)return null;return{q:'계산 결과가 1보다 큰 식은 어느 것일까요?',a:arr[w][0],ch:arr.map(x=>x[0]),e:`분자끼리 더한 값이 분모보다 크면 1보다 커요. ${arr.map(x=>`${x[0]} = ${x[1]}/${x[2]}`).join(', ')}. 분자가 분모보다 큰 식은 ${arr[w][0]}.`};});
 sk('28e','4-2',1,'세 분수의 덧셈과 뺄셈',R=>{const d=R.i(5,12);let a,b,c3,s,q;if(R.r()<.5){a=R.i(1,d-1);b=R.i(1,d-1);c3=R.i(1,d-1);s=a+b+c3;q=`${a}/${d} + ${b}/${d} + ${c3}/${d}`;}else{a=R.i(3,d-1);b=R.i(1,d-1);c3=R.i(1,a+b-1>0?a+b-1:1);s=a+b-c3;if(s<=0)return null;q=`${a}/${d} + ${b}/${d} − ${c3}/${d}`;}
  const ans=fr(s,d);return{q:`${q} = ?`,a:ans,ch:uniq([ans,fr(s+1,d),fr(Math.max(1,s-1),d),`${s}/${d*2}`]).slice(0,4),e:`분모는 그대로 두고 분자끼리 차례로 계산해요 → ${s}/${d}${s>=d?' = '+ans:''}`};});
 
 // ---------- 4-2 · 사각형 ----------
-sk('28f','4-2',2,'사각형에 대한 설명 알맞은 것 고르기',R=>{
+sk('28f','4-2',4,'사각형에 대한 설명 알맞은 것 고르기',R=>{
  const TT=['사다리꼴은 평행한 변이 한 쌍이라도 있는 사각형이에요','평행사변형은 마주 보는 두 쌍의 변이 서로 평행해요','평행사변형은 마주 보는 각의 크기가 같아요','마름모는 네 변의 길이가 모두 같아요','직사각형은 네 각이 모두 직각이에요','정사각형은 마름모라고 할 수 있어요','정사각형은 직사각형이라고 할 수 있어요','마름모는 평행사변형이라고 할 수 있어요','평행사변형은 이웃한 두 각의 크기의 합이 180°예요'];
  const FF=[['마름모는 네 각이 모두 직각이에요','마름모는 네 변의 길이가 같지만 각은 직각이 아닐 수 있어요'],['평행사변형은 네 변의 길이가 항상 모두 같아요','평행사변형은 마주 보는 변의 길이만 같아도 돼요'],['사다리꼴은 평행한 변이 반드시 두 쌍 있어야 해요','사다리꼴은 평행한 변이 한 쌍만 있어도 돼요'],['정사각형은 평행사변형이 아니에요','정사각형은 평행사변형이라고 할 수 있어요'],['평행사변형은 이웃한 두 각의 크기가 항상 같아요','평행사변형은 이웃한 두 각의 크기의 합이 180°예요'],['직사각형은 마름모라고 항상 말할 수 있어요','네 변의 길이가 모두 같은 직사각형(정사각형)만 마름모라고 할 수 있어요']];
  if(R.r()<.6){const t=R.p(TT);return{q:'사각형에 대한 설명으로 알맞은 것은?',a:t,ch:sh(R,[t,...sh(R,FF).slice(0,3).map(x=>x[0])]),e:`"${t}"는 알맞은 설명이에요.`};}
  const f=R.p(FF);return{q:'사각형에 대한 설명으로 <b>알맞지 않은</b> 것은?',a:f[0],ch:sh(R,[f[0],...sh(R,TT).slice(0,3)]),e:`"${f[0]}"는 알맞지 않아요. ${f[1]}.`};});
-sk('28g','4-2',2,'사각형의 둘레에서 모르는 변 구하기',R=>{const t=R.i(0,2);
+sk('28g','4-2',4,'사각형의 둘레에서 모르는 변 구하기',R=>{const t=R.i(0,2);
  if(t===0){const a=R.i(4,15),b=R.i(3,14);if(a===b)return null;const N=2*(a+b),c=choicesNum(b,[N/2,N-a,N-2*a,a],R.r,x=>x+' cm');return{q:`둘레가 ${N} cm인 평행사변형이에요. 한 변이 ${a} cm이면 이웃한 변은 몇 cm일까요?`,...c,e:`평행사변형은 마주 보는 변의 길이가 같아요. 이웃한 두 변의 합은 ${N} ÷ 2 = ${N/2}(cm)이니까 ${N/2} − ${a} = ${b}(cm)`};}
  if(t===1){const a=R.i(3,20),c=choicesNum(a,[4*a,a+4,a*2,a*a],R.r,x=>x+' cm');return{q:`둘레가 ${4*a} cm인 마름모예요. 한 변의 길이는 몇 cm일까요?`,...c,e:`마름모는 네 변의 길이가 모두 같아요. ${4*a} ÷ 4 = ${a}(cm)`};}
  const a=R.i(3,20),c=choicesNum(4*a,[2*a,a+4,a*a,6*a],R.r,x=>x+' cm');return{q:`한 변이 ${a} cm인 마름모의 네 변의 길이의 합은 몇 cm일까요?`,...c,e:`마름모는 네 변의 길이가 모두 같아요. ${a} × 4 = ${4*a}(cm)`};});
@@ -7316,12 +7328,12 @@ sk('28l','4-2',3,'단위를 소수로 바꾸기(m·cm, kg·g, L·mL)',R=>{const 
  if(t===2){const k=R.i(1,9),s=R.i(1,99),v=k*100+s,a=`${k} m ${s} cm`;return{q:`${dec(v)} m = □ m □ cm에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} m ${s*10>99?s:s*10} cm`,`${s} m ${k} cm`,`${k} m ${s+10>99?s-1:s+10} cm`]),e:`소수점 앞은 m, 소수 첫째 자리와 둘째 자리는 cm예요. ${dec(v)} m = ${a}`};}
  const k=R.i(1,9),g=R.i(1,99)*10,a=`${k} kg ${g} g`,x=+(k+g/1000).toFixed(3);return{q:`${x} kg = □ kg □ g에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} kg ${g/10} g`,`${k} kg ${g*10>999?g:g*10} g`,`${k} kg ${g+100>999?g-100:g+100} g`]),e:`소수점 뒤의 수는 ${'0.001 kg = 1 g'}씩이에요. ${x} kg = ${k} kg ${g} g`};});
 sk('28m','4-2',3,'가장 큰 수와 가장 작은 수의 합·차',R=>{const vs=[];let g=0;while(vs.length<4&&g++<60){const v=R.i(101,999);if(v%10!==0&&!vs.includes(v))vs.push(v);}if(vs.length<4)return null;const mx=Math.max(...vs),mn=Math.min(...vs),plus=R.r()<.5,ans=plus?mx+mn:mx-mn;
- const c=choicesNum(ans,[plus?mx-mn:mx+mn,ans+10,ans-10,ans+100],R.r,dec);return{q:`네 소수 ${sh(R,vs).map(dec).join(', ')} 중에서 가장 큰 수와 가장 작은 수의 ${plus?'합':'차'}는?`,...c,e:`가장 큰 수는 ${dec(mx)}, 가장 작은 수는 ${dec(mn)}. ${dec(mx)} ${plus?'+':'−'} ${dec(mn)} = ${dec(ans)}`};});
+ const c=choicesNum(ans,[plus?mx-mn:mx+mn,ans+10,ans-10,ans+100],R.r,dec);return{q:`네 소수 ${sh(R,vs).map(dec).join(', ')} 중에서 가장 큰 수와 가장 작은 수의 ${plus?'합은':'차는'}?`,...c,e:`가장 큰 수는 ${dec(mx)}, 가장 작은 수는 ${dec(mn)}. ${dec(mx)} ${plus?'+':'−'} ${dec(mn)} = ${dec(ans)}`};});
 
 // ---------- 4-2 · 다각형 ----------
-sk('28n','4-2',4,'정다각형의 둘레에서 한 변 구하기',R=>{const N={3:'정삼각형',4:'정사각형',5:'정오각형',6:'정육각형',8:'정팔각형'},n=R.p([3,4,5,6,8]),s=R.i(3,15),t=n*s,c=choicesNum(s,[t-n,t/ (n-1)>0&&Number.isInteger(t/(n-1))?t/(n-1):s+n,s+1,s-1,n],R.r,x=>x+' cm');
+sk('28n','4-2',6,'정다각형의 둘레에서 한 변 구하기',R=>{const N={3:'정삼각형',4:'정사각형',5:'정오각형',6:'정육각형',8:'정팔각형'},n=R.p([3,4,5,6,8]),s=R.i(3,15),t=n*s,c=choicesNum(s,[t-n,t/ (n-1)>0&&Number.isInteger(t/(n-1))?t/(n-1):s+n,s+1,s-1,n],R.r,x=>x+' cm');
  return{q:`둘레가 ${t} cm인 ${N[n]}이에요. 한 변의 길이는 몇 cm일까요?`,...c,e:`${N[n]}은 변이 ${n}개이고 길이가 모두 같아요. ${t} ÷ ${n} = ${s}(cm)`};});
-sk('28o','4-2',4,'다각형에 대한 설명 알맞은 것 고르기',R=>{
+sk('28o','4-2',6,'다각형에 대한 설명 알맞은 것 고르기',R=>{
  const TT=['다각형은 선분으로만 둘러싸인 도형이에요','변이 6개인 다각형은 육각형이에요','정다각형은 변의 길이가 모두 같고 각의 크기도 모두 같아요','다각형에서 이웃하지 않는 두 꼭짓점을 이은 선분을 대각선이라고 해요','사각형에는 대각선을 2개 그을 수 있어요','삼각형에는 대각선을 그을 수 없어요'];
  const FF=[['원은 다각형이에요','원은 곡선이 있어서 다각형이 아니에요'],['변이 5개인 다각형은 육각형이에요','변이 5개이면 오각형이에요'],['변의 길이가 모두 같으면 항상 정다각형이에요','각의 크기도 모두 같아야 정다각형이에요(예: 마름모는 정다각형이 아니에요)'],['삼각형에는 대각선을 1개 그을 수 있어요','삼각형은 이웃하지 않는 꼭짓점이 없어서 대각선을 그을 수 없어요'],['오각형의 대각선은 3개예요','오각형의 대각선은 5개예요']];
  if(R.r()<.6){const t=R.p(TT);return{q:'다각형에 대한 설명으로 알맞은 것은?',a:t,ch:sh(R,[t,...sh(R,FF).slice(0,3).map(x=>x[0])]),e:`"${t}"는 알맞은 설명이에요.`};}
@@ -7353,10 +7365,327 @@ sk('28s','4-2',5,'꺾은선그래프를 보고 알맞은 설명 찾기',R=>{cons
  const k=R.i(0,2),oth=[0,1,2].filter(x=>x!==k);const ch=[T[k],...oth.map(x=>Fz[x])];while(ch.length<4)ch.push(`${labs[0]}부터 ${labs[4]}까지 계속 ${vals[4]>vals[0]?'낮아졌':'높아졌'}어요`);
  return{q:`${kind[0]}의 변화를 나타낸 꺾은선그래프예요. 그래프를 보고 알맞게 말한 것은?`,pic:linePic(labs,vals,pc),a:T[k],ch:sh(R,uniq(ch)),e:`점의 높이를 눈금(한 칸 ${pc}${u})으로 읽어요. ${labs.map((l,x)=>`${l} ${vals[x]}${u}`).join(', ')}.`};});
 
-// ---------- 4-2 · 평면도형의 이동 ----------
-sk('28u','4-2',6,'수 카드를 180° 돌렸을 때 만들어지는 수',R=>{const D=[0,1,6,8,9],mp={0:0,1:1,6:9,8:8,9:6};const len=R.i(2,4);let d;do{d=Array.from({length:len},()=>R.p(D));}while(d[0]===0||d[len-1]===0);
+// ---------- 4-1 · 평면도형의 이동 ----------
+sk('28u','4-1',4,'수 카드를 180° 돌렸을 때 만들어지는 수',R=>{const D=[0,1,6,8,9],mp={0:0,1:1,6:9,8:8,9:6};const len=R.i(2,4);let d;do{d=Array.from({length:len},()=>R.p(D));}while(d[0]===0||d[len-1]===0);
  const rot=[...d].reverse().map(x=>mp[x]),ans=num(rot),orig=num(d),rev=num([...d].reverse()),mpOnly=num(d.map(x=>mp[x]));const c=uniq([ans,orig,rev,mpOnly,ans+R.p([10,-10,100])]).filter(x=>String(x).length>=1);
  const chs=c.slice(0,4);if(!chs.includes(String(ans))||chs.length<3)return null;return{q:`수 카드 ${J(d.join(''),'을를')} 시계 방향으로 180°만큼 돌렸어요. 돌린 모양이 나타내는 수는?`,a:String(ans),ch:chs,e:`180° 돌리면 위아래·좌우가 모두 바뀌어요. 수의 순서가 거꾸로 되고, 6은 9로, 9는 6으로 보이고 0, 1, 8은 그대로예요. → ${ans}`};});
+}
+
+// ---- 몬스터디 4학년 차시 선택 — 부족 차시 보충용 새 스킬 (4x01~4x25, 4y201~4y224) ----
+// 삽입 위치 1) 스킬: 4학년 문제 풀 확장 블록 끝(28u 뒤, const SKM 바로 앞)에 이 블록 전체를 붙인다.
+// 삽입 위치 2) 단계 풀이: stepSolG4D()를 `function stepSol(q){` 바로 앞에 붙이고,
+//   stepSol() 맨 앞 디스패치에 `var r=stepSolG4D(q); if(r) return r;` 1줄을 추가한다.
+// 차시 배정(CHASI_G4_MAP용): work/chasi-g4-map.md §7 참조.
+//   JOSAFIX 함정: stepSol 정규식은 숫자/분수 뒤 조사를 [을를]/[와과]/[은는] 클래스로 쓸 것.
+//   새 스킬 전부 단계 풀이 필수(null 금지). 숫자 단계 답은 4자리 이하(키패드 제한) —
+//   큰 답은 자리 숫자 단계(digSteps)나 선택 단계로 받는다.
+//   J() 유효 키는 이가/은는/을를/아야/와과/이로만. nikka()/jongOf() 사용 금지(5학년 지역 함수).
+//   교과서 문항을 그대로 베끼지 않고 같은 개념의 새 문제로 만든다.
+{
+const G4sh=(R,a)=>a.map(v=>[R.r(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const G4uniq=a=>[...new Set(a.map(String))];
+const G4mk=(a,cs)=>{const A=String(a),out=[A];for(const c of cs){const s=String(c);if(!out.includes(s))out.push(s);}return{a:A,ch:out.slice(0,4)};};
+const G4NAMES=['민준','지호','서연','하은','도윤','수아','예준','채원'];
+const G4pair=R=>G4sh(R,G4NAMES).slice(0,2);
+const G4THINGS=['사탕','구슬','딱지','스티커','연필','쿠키','초콜릿','사과'];
+const G4INK='#4a3b2a',G4RED='#e8434f';
+const G4tx=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||13}" font-weight="${o.w||800}" fill="${o.c||'#2b2340'}" text-anchor="${o.a||'middle'}">${t}</text>`;
+// 각도 쐐기 그림 (정점 왼쪽 아래, 밑변 수평; 둔각까지 표시)
+const G4wedge=(deg)=>{const r=95,cx=100,cy=100,rad=deg*Math.PI/180;
+ const x2=cx+r*Math.cos(rad),y2=cy-r*Math.sin(rad);
+ const bx=cx+50*Math.cos(rad),by=cy-50*Math.sin(rad);
+ return `<svg viewBox="0 0 200 115" class="mdl" style="max-width:200px"><line x1="${cx}" y1="${cy}" x2="195" y2="${cy}" stroke="${G4INK}" stroke-width="3"/><line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${G4INK}" stroke-width="3"/><path d="M ${cx+50} ${cy} A 50 50 0 0 0 ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke="${G4RED}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="4" fill="${G4RED}"/></svg>`;};
+// 사각형 그림 (세 각 표시 + ? 한 각)
+const G4quad=(a,b,c)=>{const pts='40,130 90,30 230,45 250,140';
+ return `<svg viewBox="0 0 290 170" class="mdl" style="max-width:290px"><polygon points="${pts}" fill="#fff7e6" stroke="${G4INK}" stroke-width="3"/>${G4tx(66,112,a+'°',{s:15})}${G4tx(112,52,b+'°',{s:15})}${G4tx(206,66,c+'°',{s:15})}${G4tx(224,128,'? ',{s:20,c:G4RED})}</svg>`;};
+// 10×10 모눈 그림 (0.01짜리 n칸 색칠)
+const G4grid=(n)=>{let s='';for(let i=0;i<100;i++){const x=(i%10)*17,y=Math.floor(i/10)*17;s+=`<rect x="${x}" y="${y}" width="16" height="16" fill="${i<n?'#ff9f43':'#fff'}" stroke="${G4INK}" stroke-width="1"/>`;}
+ return `<svg viewBox="0 0 170 170" class="mdl" style="max-width:170px">${s}</svg>`;};
+// 수선 찾기 그림: 기준선(가로)과 가/나/다 세 직선 — correct 위치만 직각
+const G4perp=(correct,vi=0)=>{const xs=[70,150,230],labs=['가','나','다'];let s=`<line x1="20" y1="110" x2="280" y2="110" stroke="${G4INK}" stroke-width="3"/>`;
+ const angs=[[60,120],[45,135],[70,110],[30,150]][vi%4];let oi=0;
+ xs.forEach((x,i)=>{let th;if(i===correct)th=90;else{th=angs[oi++];}
+  const L=80,dx=L*Math.cos(th*Math.PI/180),dy=-L*Math.sin(th*Math.PI/180);
+  s+=`<line x1="${x}" y1="110" x2="${(x+dx).toFixed(1)}" y2="${(110+dy).toFixed(1)}" stroke="${i===correct?G4RED:'#4dabf7'}" stroke-width="3"/>`;
+  s+=G4tx(x,132,labs[i],{s:16});});
+ return `<svg viewBox="0 0 300 145" class="mdl" style="max-width:300px">${s}</svg>`;};
+// 평행선 찾기 그림: 세 직선 가/나/다 — pair 쌍만 평행
+const G4par=(pair,vi=0)=>{const labs=['가','나','다'];let s='';
+ const YS=[[50,110],[40,120],[60,100],[45,115]][vi%4];
+ const DG=[[60,10,200,150],[40,20,220,140],[80,15,190,155],[50,5,210,145]][vi%4];
+ const H=(y)=>`<line x1="20" y1="${y}" x2="260" y2="${y}" stroke="#4dabf7" stroke-width="3"/>`;
+ const S=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#4dabf7" stroke-width="3"/>`;
+ // pair: 0=가·나, 1=가·다, 2=나·다 (가·나·다 순서대로 그려요)
+ const types=pair===0?['H','H','S']:pair===1?['H','S','H']:['S','H','H'];
+ let hi=0;
+ types.forEach((t,i)=>{if(t==='H'){const y=YS[hi++];s+=H(y)+G4tx(10,y+4,labs[i],{s:16});}else{s+=S(DG[0],DG[1],DG[2],DG[3])+G4tx(DG[2]+8,DG[3]-2,labs[i],{s:16});}});
+ return `<svg viewBox="0 0 280 160" class="mdl" style="max-width:280px">${s}</svg>`;};
+
+// ---------- 1학기 1단원: 큰 수 ----------
+sk('4x01','4-1',1,'조 읽기',R=>{let J1,E;const big=R.r()<.5;do{J1=big?R.i(100,999):R.i(1,9);E=R.i(1,9);}while(J1===E);
+ const u=R.p([['억',1e8],['백억',1e10],['천억',1e11]]);
+ const N=J1*1e12+E*u[1],read=`${J1}조 ${E}${u[0]}`;
+ const up=u[0]==='억'?'백억':u[0]==='백억'?'천억':'억';
+ const cs=[`${J1}조 ${E}${up}`,`${E}조 ${J1}${u[0]}`,`${J1}조 ${E*10}${u[0]}`];
+ const c=G4mk(read,cs);
+ return{q:`숫자 ${nf(N)}을(를) 읽으면 어떻게 될까요?`,...c,e:`네 자리씩 끊어 읽어요. ${nf(N)}은 ${read}예요. 조는 1,000,000,000,000이에요.`};});
+sk('4x02','4-1',1,'조 단위로 나타내기',R=>{const J1=R.r()<.5?R.i(1,9):R.r()<.6?R.i(10,99):R.i(100,999),unit=R.p([['억',10000],['만',100000000]]);
+ const base=unit[1],ans=J1*base;
+ const c=choicesNum(ans,[ans+base,ans-base,ans*10],R.r);
+ return{q:`${J1}조는 1${unit[0]}이 몇 개일까요?`,...c,e:`1조는 1${unit[0]}이 ${nf(base)}개예요. ${J1}조는 ${nf(base)} × ${J1} = ${nf(ans)}개예요.`};});
+sk('4x03','4-1',1,'뛰어 세기 빈칸 채우기',R=>{const step=R.p([10000,30000,100000,200000,1000000,10000000,100000000,10000000000,1000000000000,200000000000000]);
+ const back=R.r()<.35,dir=back?-1:1;
+ const start=(back?R.i(4,9):R.i(1,9))*step,bi=R.i(1,3);
+ const vals=[0,1,2,3].map(i=>start+dir*i*step),ans=vals[bi];
+ const shown=vals.map((v,i)=>i===bi?'□':nf(v)).join(', ');
+ const c=choicesNum(ans,[ans+step,ans-step,ans+step*10],R.r);
+ return{q:`${nf(step)}씩 ${back?'거꾸로 ':''}뛰어 세어요. ${shown}에서 □ 안에 들어갈 수는?`,...c,e:`${nf(step)}씩 ${back?'거꾸로 ':''}뛰어 세면 ${shown.replace('□',nf(ans))}이에요. □는 ${nf(ans)}이에요.`};});
+
+sk('4x26','4-1',1,'만의 자리 숫자가 나타내는 값',R=>{const n=R.i(10000,99999),d=Math.floor(n/10000),ans=d*10000;
+ const c=choicesNum(ans,[d*1000,(d===9?1:d+1)*10000,d*100000],R.r);
+ return{q:`${nf(n)}에서 만의 자리 숫자가 나타내는 값은?`,...c,e:`만의 자리 숫자는 ${d} → ${nf(ans)}. 네 자리씩 끊어 읽으면 쉬워요.`};});
+sk('4x27','4-1',1,'다섯 자리 수 읽기',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};const n=R.i(10000,99999),ans=koR(n);
+ const s=String(n),alt=[];
+ for(let t=0;t<30&&alt.length<3;t++){const i=Math.floor(R.r()*s.length);const dg=String((+s[i]+R.i(1,9))%10);const m=+(s.slice(0,i)+dg+s.slice(i+1));if(m<10000||String(m).length!==5)continue;const r=koR(m);if(r!==ans&&!alt.includes(r))alt.push(r);}
+ return{q:`다음 수를 바르게 읽은 것은?<br><b style="font-size:1.1em;color:#2f5aa8">${nf(n)}</b>`,a:ans,ch:[ans,...alt],e:`뒤에서부터 네 자리씩 끊어 읽어요. 만 · 일의 순서로 읽어요 → ${ans}`};});
+sk('4x28','4-1',1,'억 읽기(십억·백억·천억)',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};const E=R.p([R.i(10,99),R.i(100,999),R.i(1000,9999)]),man=R.i(0,9999),il=R.r()<.5?0:R.i(1,9999),n=E*1e8+man*1e4+il,ans=koR(n);
+ const s=String(n),alt=[];
+ for(let t=0;t<40&&alt.length<3;t++){const i=Math.floor(R.r()*s.length);const dg=String((+s[i]+R.i(1,9))%10);const m=+(s.slice(0,i)+dg+s.slice(i+1));if(String(m).length!==s.length||m<1e9)continue;const r=koR(m);if(r!==ans&&!alt.includes(r))alt.push(r);}
+ return{q:`다음 수를 바르게 읽은 것은?<br><b style="font-size:1.1em;color:#2f5aa8">${nf(n)}</b>`,a:ans,ch:[ans,...alt],e:`뒤에서부터 네 자리씩 끊어 읽어요. 억 · 만 · 일의 순서로 읽어요 → ${ans}`};});
+
+// ---------- 1학기 2단원: 각도 ----------
+sk('4x04','4-1',2,'각의 크기 비교(각도 수로)',R=>{let d1,d2;do{d1=R.i(2,34)*5;d2=R.i(2,34)*5;}while(d1===d2);
+ const big=R.r()<.5,ans=big?(d1>d2?'가':'나'):(d1<d2?'가':'나');
+ const c=G4mk(ans,['가','나']);
+ return{q:`가 각은 ${d1}°, 나 각은 ${d2}°예요. 더 ${big?'큰':'작은'} 각은 어느 것일까요?`,...c,e:`${d1}°와 ${d2}°를 비교해요. 더 ${big?'큰':'작은'} 각은 ${ans} 각이에요.`};});
+sk('4x05','4-1',2,'각도 어림하기(기준 각과 비교)',R=>{if(R.r()<.5){const deg=R.i(10,17)*10;
+  const c=G4mk(deg+'°',['45°','90°','180°']);
+  return{q:'직각보다 크고 평각보다 작은 각은 몇 도쯤 될까요?',...c,e:`직각은 90°, 평각은 180°예요. 90°보다 크고 180°보다 작은 각은 ${deg}°쯤이에요.`};}
+ const deg=R.i(2,8)*10;
+ const c=G4mk(deg+'°',['90°','120°','180°']);
+ return{q:'직각보다 작은 각은 몇 도쯤 될까요?',...c,e:`직각은 90°예요. 90°보다 작은 각은 ${deg}°쯤이에요.`};});
+sk('4x06','4-1',2,'각도 어림하기(그림)',R=>{const deg=R.p([25,35,45,55,65,75,85,95,105,115,120,135,145,150,165,170]);
+ const cs=[deg+30+'°쯤','90°쯤',deg-30+'°쯤',deg+60+'°쯤',deg-60+'°쯤','180°쯤','10°쯤'].filter(x=>{const n=+x.replace('°쯤','');return n>=5&&n<=180&&x!==deg+'°쯤';});
+ const c=G4mk(deg+'°쯤',cs);
+ return{q:'그림의 각은 몇 도쯤 될까요?',pic:G4wedge(deg),...c,e:`직각(90°)과 비교해 어림해요. 이 각은 ${deg}°쯤이에요.`};});
+sk('4x07','4-1',2,'사각형의 나머지 한 각(그림)',R=>{let a,b,c2;do{a=R.i(3,15)*10;b=R.i(3,15)*10;c2=R.i(3,15)*10;}while(a+b+c2>=340||a+b+c2<180);
+ const x=360-a-b-c2;
+ const cc=choicesNum(x,[x+10,x-10,x+20],R.r,v=>v+'°');
+ return{q:`그림의 사각형에서 세 각은 ${a}°, ${b}°, ${c2}°예요. 나머지 한 각은 몇 도일까요?`,pic:G4quad(a,b,c2),...cc,e:`사각형 네 각의 합은 360°예요. 360° − ${a}° − ${b}° − ${c2}° = ${x}°`};});
+
+// ---------- 1학기 3단원: 곱셈과 나눗셈 ----------
+sk('4x08','4-1',3,'이야기로 (세 자리)×(몇십)',R=>{const a=R.i(102,499),t=R.i(1,9),b=t*10,ans=a*b,th=R.p(G4THINGS);
+ const c=choicesNum(ans,[ans+100,ans-100,ans+1000],R.r);
+ return{q:`한 상자에 ${J(th,'이가')} ${a}개씩 들어 있어요. ${b}상자에는 ${J(th,'은는')} 모두 몇 개 있을까요?`,...c,e:`${a} × ${b}를 계산해요. ${a} × ${t} = ${a*t}${hasJong(String(a*t))?'이니까':'니까'} 0을 하나 붙이면 ${nf(ans)}개예요.`};});
+sk('4x09','4-1',3,'이야기로 (몇십)으로 나누기',R=>{const b=R.p([10,20,30,40,50,60,70,80,90]),q=R.i(2,9),n=b*q,th=R.p(G4THINGS);
+ const c=choicesNum(q,[q+1,q-1,q+2],R.r);
+ return{q:`${th} ${n}개를 ${b}명에게 똑같이 나누어 주려고 해요. 한 명이 몇 개씩 받을까요?`,...c,e:`${n} ÷ ${b}를 계산해요. 끝의 0을 하나씩 떼면 ${n/10} ÷ ${b/10} = ${q}이에요.`};});
+sk('4x10','4-1',3,'나눗셈 어림하기',R=>{const d=R.i(2,9),qe=R.i(4,12)*10;
+ const off=(R.r()<.5?1:-1)*R.i(1,d>=5?2:1),n=d*qe+off,m=d*qe;
+ const c=choicesNum(qe,[qe+10,qe-10,qe+20],R.r);
+ return{q:`${n} ÷ ${d}의 몫을 어림하면 얼마쯤 될까요?`,...c,e:`${n}은(는) ${m}쯤이에요. ${m} ÷ ${d} = ${qe} → 약 ${qe}`};});
+
+// ---------- 2학기 2단원: 삼각형 ----------
+sk('4x11','4-2',2,'정삼각형의 한 변 구하기(둘레)',R=>{if(R.r()<.5){const P=R.i(6,30)*3,s=P/3;
+  const c=choicesNum(s,[s+1,s-1,s+2],R.r,x=>x+' cm');
+  return{q:`정삼각형의 둘레가 ${P} cm이에요. 한 변의 길이는 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 모두 같아요. ${P} ÷ 3 = ${s} cm` };}
+ const s=R.i(5,30),P=s*3;
+ const c=choicesNum(P,[P+3,P-3,P+1],R.r,x=>x+' cm');
+ return{q:`한 변이 ${s} cm인 정삼각형의 둘레는 몇 cm일까요?`,...c,e:`정삼각형은 세 변의 길이가 모두 같아요. ${s} × 3 = ${P} cm`};});
+sk('4x12','4-2',2,'두 가지 기준으로 삼각형 분류하기(표)',R=>{const sides=[['모두 다르','부등변삼각형'],['두 변만 같','이등변삼각형'],['모두 같','정삼각형']];
+ const angs=[['세 각이 모두 90°보다 작아','예각삼각형'],['한 각이 90°예','직각삼각형'],['한 각이 90°보다 커','둔각삼각형']];
+ const si=R.i(0,2),ai=si===2?0:R.i(0,2),lab=R.p(['가','나','다']);
+ const ans=sides[si][1]+', '+angs[ai][1];
+ const pool=['부등변삼각형, 예각삼각형','부등변삼각형, 직각삼각형','부등변삼각형, 둔각삼각형','이등변삼각형, 예각삼각형','이등변삼각형, 직각삼각형','이등변삼각형, 둔각삼각형','정삼각형, 예각삼각형'].filter(x=>x!==ans);
+ const c=G4mk(ans,G4sh(R,pool).slice(0,3));
+ return{q:`삼각형 ${lab}: 세 변의 길이가 ${sides[si][0]}고, ${angs[ai][0]}요. 이 삼각형은 변의 길이와 각의 크기, 두 가지 기준으로 어떻게 분류할까요?`,...c,e:`변의 길이로는 ${sides[si][1]}, 각의 크기로는 ${angs[ai][1]}이에요.`};});
+
+// ---------- 1학기 5단원: 막대그래프 ----------
+sk('4x13','4-1',5,'막대그래프 읽기(눈금)',R=>{const pc=R.p([2,5,10,20]),k=R.i(2,9),item=R.p(['사과','귤','딸기','포도','바나나']);
+ const c=choicesNum(pc*k,[pc*(k+1),pc*(k-1),pc*(k+2)],R.r,x=>x+'명');
+ return{q:`막대그래프에서 눈금 한 칸은 ${pc}명이에요. ${J(item,'을를')} 좋아하는 학생의 막대가 눈금 ${k}칸까지 올라가 있어요. ${J(item,'을를')} 좋아하는 학생은 몇 명일까요?`,...c,e:`눈금 한 칸이 ${pc}명이니까 ${pc} × ${k} = ${pc*k}명이에요.`};});
+sk('4x14','4-1',5,'자료를 조사하여 막대그래프로 나타내기',R=>{const items=['사과','귤','딸기','포도'];let cs;do{cs=[0,1,2,3].map(()=>R.i(3,20));}while(new Set(cs).size<4);
+ const mx=Math.max(...cs),ans=items[cs.indexOf(mx)];
+ const c=G4mk(ans,G4sh(R,items.filter(x=>x!==ans)));
+ return{q:`우리 반 학생들이 좋아하는 과일을 조사했어요. 사과 ${cs[0]}명, 귤 ${cs[1]}명, 딸기 ${cs[2]}명, 포도 ${cs[3]}명이에요. 막대그래프로 나타내면 가장 긴 막대는 어느 과일일까요?`,...c,e:`가장 많은 학생이 좋아하는 과일은 ${ans} ${mx}명이에요. 가장 긴 막대는 ${ans}예요.`};});
+sk('4x15','4-1',5,'막대그래프 그리기(자료 값 구하기)',R=>{const items=['사과','귤','딸기','포도'],pc=R.p([2,5,10]),k=R.i(2,6),ti=R.i(0,3);
+ const cs=items.map((it,i)=>i===ti?pc*k:R.i(3,20));
+ const c=choicesNum(k,[k+1,k-1,k+2],R.r,x=>x+'칸');
+ return{q:`조사한 자료예요. 사과 ${cs[0]}명, 귤 ${cs[1]}명, 딸기 ${cs[2]}명, 포도 ${cs[3]}명이에요. 눈금 한 칸이 ${pc}명인 막대그래프를 그리려고 해요. ${items[ti]} 막대는 눈금 몇 칸까지 그려야 할까요?`,...c,e:`${items[ti]}은(는) ${cs[ti]}명이에요. ${cs[ti]} ÷ ${pc} = ${k}칸이에요.`};});
+sk('4x16','4-1',5,'막대그래프를 보고 생활 문제 해결하기',R=>{let vs;do{vs=[0,1,2,3].map(()=>R.i(2,10)*5);}while(new Set(vs).size<4);
+ const mx=Math.max(...vs),mn=Math.min(...vs),ans=mx-mn;
+ const c=choicesNum(ans,[ans+5,ans-5,ans+10],R.r,x=>x+'명');
+ return{q:`도서관 이용 학생 수예요. 월요일 ${vs[0]}명, 화요일 ${vs[1]}명, 수요일 ${vs[2]}명, 목요일 ${vs[3]}명이에요. 가장 많이 이용한 날과 가장 적게 이용한 날의 차이는 몇 명일까요?`,...c,e:`가장 많은 날은 ${mx}명, 가장 적은 날은 ${mn}명이에요. ${mx} − ${mn} = ${ans}명`};});
+sk('4x17','4-1',5,'막대그래프 비교하기',R=>{const item=R.p(['사과','귤','딸기','포도']);let a,b;do{a=R.i(5,20);b=R.i(5,20);}while(a===b);
+ const more=b>a?'2반':'1반',diff=Math.abs(a-b);
+ const c=choicesNum(diff,[diff+1,diff-1,diff+2],R.r,x=>x+'명');
+ return{q:`4학년 1반에서 ${J(item,'을를')} 좋아하는 학생은 ${a}명, 2반에서는 ${b}명이에요. ${J(more,'은는')} ${more==='2반'?'1반':'2반'}보다 몇 명 더 많을까요?`,...c,e:`${J(more,'은는')} 더 많아요. ${Math.max(a,b)} − ${Math.min(a,b)} = ${diff}명`};});
+
+// ---------- 1학기 6단원: 규칙과 관계 ----------
+sk('4x18','4-1',6,'수의 배열 규칙을 식으로 나타내기',R=>{const a=R.i(2,9);
+ const c=G4mk(`□ × ${a}`,[`□ + ${a}`,`□ × ${a+1}`,`□ × ${a-1}`]);
+ const q5=R.r()<.5;
+ return{q:q5?`수의 배열: ${a}, ${2*a}, ${3*a}, ${4*a}, ${5*a}, … □번째 수는 어떤 식으로 나타낼 수 있을까요?`:`수의 배열: ${a}, ${2*a}, ${3*a}, ${4*a}, … □번째 수는 어떤 식으로 나타낼 수 있을까요?`,...c,e:`${a}씩 커져요. □번째 수는 □ × ${a}로 나타낼 수 있어요.`};});
+sk('4x19','4-1',6,'식으로 나타낸 규칙으로 값 구하기',R=>{const a=R.i(2,9),n=R.i(5,12);
+ if(R.r()<.5){const ans=n*a;
+  const c=choicesNum(ans,[ans+a,ans-a,ans+10],R.r);
+  return{q:`수의 배열 규칙은 □ × ${a}${hasJong(String(a))?'이에요':'예요'}. ${n}번째 수는 얼마일까요?`,...c,e:`□에 ${n}을 넣어요. ${n} × ${a} = ${ans}` };}
+ const ans=n+a;
+ const c=choicesNum(ans,[ans+1,ans-1,ans+10],R.r);
+ return{q:`수의 배열 규칙은 □ + ${a}${hasJong(String(a))?'이에요':'예요'}. ${n}번째 수는 얼마일까요?`,...c,e:`□에 ${n}을 넣어요. ${n} + ${a} = ${ans}`};});
+sk('4x20','4-1',6,'도형 배열 규칙을 식으로 나타내기',R=>{const sh2=R.p([['정사각형',3],['정삼각형',2],['정오각형',4],['정육각형',5],['정칠각형',6],['정팔각형',7]]),d=sh2[1];
+ const c1=d+1,c2=2*d+1,c3=3*d+1;
+ const c=G4mk(`□ × ${d} + 1`,[`□ × ${d+1}`,`□ × ${d}`,`□ + ${d}`]);
+ const q2=R.r()<.5;
+ return{q:q2?`성냥개비로 ${sh2[0]}을 1개 만들면 ${c1}개, 2개 만들면 ${c2}개가 필요해요. □개를 만들려면 성냥개비가 몇 개 필요할까요? 식으로 나타내어 보세요.`:`성냥개비로 ${sh2[0]}을 1개 만들면 ${c1}개, 2개 만들면 ${c2}개, 3개 만들면 ${c3}개가 필요해요. □개를 만들려면 성냥개비가 몇 개 필요할까요? 식으로 나타내어 보세요.`,...c,e:`하나씩 늘 때마다 ${d}개씩 더 필요해요. □개를 만들려면 □ × ${d} + 1개가 필요해요.`};});
+sk('4x21','4-1',6,'식으로 나타낸 도형 배열 규칙으로 개수 구하기',R=>{const d=R.p([2,3,4]),n=R.i(4,9),ans=n*d+1;
+ const c=choicesNum(ans,[ans+1,ans-1,ans+d],R.r,x=>x+'개');
+ return{q:`성냥개비로 정사각형을 만드는 규칙은 □ × ${d} + 1개예요. 정사각형 ${n}개를 만들려면 성냥개비가 몇 개 필요할까요?`,...c,e:`□에 ${n}을 넣어요. ${n} × ${d} + 1 = ${ans}개`};});
+sk('4x22','4-1',6,'덧셈식·뺄셈식 배열에서 규칙 찾기',R=>{if(R.r()<.5){const k=R.i(3,7),terms=Array.from({length:k},(_,i)=>2*i+1),ans=k*k;
+  const c=choicesNum(ans,[ans+k,ans-k,(k+1)*(k+1)],R.r);
+  return{q:`${terms.join(' + ')}은 얼마일까요?`,...c,e:`홀수를 차례로 더하면 1, 4, 9, 16, …이 돼요. 홀수가 ${k}개면 ${k} × ${k} = ${ans}` };}
+ const S=R.p([50,100,200]),d=R.p([2,3,5]),ans=S-4*d;
+ const c=choicesNum(ans,[ans+d,ans-d,ans+10],R.r);
+ return{q:`${S} − ${d} = ${S-d}, ${S} − ${2*d} = ${S-2*d}, ${S} − ${3*d} = ${S-3*d}, … 다음 ${S} − ${4*d}는 얼마일까요?`,...c,e:`빼는 수가 ${d}씩 커져요. ${S} − ${4*d} = ${ans}`};});
+sk('4x23','4-1',6,'곱셈식·나눗셈식 배열에서 규칙 찾기',R=>{if(R.r()<.5){
+  const pat=R.p(['1111','2222','11111']);
+  if(pat==='2222'){const c=G4mk('4,937,284',['493,284','49,372,840','4,937,824']);
+   return{q:'22 × 22 = 484, 222 × 222 = 49,284, … 2222 × 2222은 얼마일까요?',...c,e:`2가 하나씩 늘면 자리 수가 늘어나요. 2222 × 2222 = 4,937,284` };}
+  if(pat==='11111'){const c=G4mk('123,454,321',['12,345,432','1,234,543,210','123,454,231']);
+   return{q:'11 × 11 = 121, 111 × 111 = 12,321, 1111 × 1111 = 1,234,321, … 11111 × 11111은 얼마일까요?',...c,e:`1이 하나씩 늘면 1, 2, 3, 4, 5를 올라갔다 내려와요. 11111 × 11111 = 123,454,321` };}
+  const c=G4mk('1,234,321',['123,321','1,234,3210','1,234,432']);
+  return{q:'11 × 11 = 121, 111 × 111 = 12,321, … 1111 × 1111은 얼마일까요?',...c,e:`1이 하나씩 늘면 1, 2, 3, 4를 올라갔다 내려와요. 1111 × 1111 = 1,234,321` };}
+ const N=R.p([2000,3000,4000,5000,6000,7000,8000,9000]),r1=N/10,r2=N/100,r3=N/1000;
+ const c=choicesNum(r3,[r3*10,r3+1,r3-1],R.r);
+ return{q:`${nf(N)} ÷ 10 = ${nf(r1)}, ${nf(N)} ÷ 100 = ${nf(r2)}, … ${nf(N)} ÷ 1000은 얼마일까요?`,...c,e:`나누는 수가 10배가 되면 몫은 10분의 1이 돼요. ${nf(r2)} ÷ 10 = ${r3}`};});
+sk('4x24','4-1',6,'크기가 같은 두 양의 관계를 식으로 나타내기',R=>{const k=R.i(2,5),A=R.p([['사과','개'],['공책','권'],['물병','개']]),B=R.p([['귤','개'],['연필','자루'],['사탕','개']]);
+ const c=G4mk(`□ = △ × ${k}`,[`□ × ${k} = △`,`□ = △ + ${k}`,`□ + ${k} = △`]);
+ return{q:`${A[0]} 1${A[1]}의 무게와 ${B[0]} ${k}${B[1]}의 무게가 같아요. ${A[0]} 1${A[1]}의 무게를 □, ${B[0]} 1${B[1]}의 무게를 △라고 할 때, 두 양의 관계를 식으로 나타내면?`,...c,e:`${A[0]} 1${A[1]}의 무게는 ${B[0]} ${k}${B[1]}의 무게와 같아요. □ = △ × ${k}`};});
+sk('4x25','4-1',6,'식으로 나타낸 두 양의 관계로 값 구하기',R=>{const k=R.i(2,5),w=R.i(2,9)*10,A=R.p([['사과','귤'],['공책','연필']]);
+ if(R.r()<.5){const ans=w*k;
+  const c=choicesNum(ans,[ans+w,ans-w,ans+10],R.r,x=>x+' g');
+  return{q:`${A[0]} 1개의 무게와 ${A[1]} ${k}개의 무게가 같아요. ${A[1]} 1개의 무게가 ${w} g이면 ${A[0]} 1개의 무게는 몇 g일까요?`,...c,e:`${A[1]} ${k}개와 같아요. ${w} × ${k} = ${ans} g` };}
+ const ans=w;
+ const c=choicesNum(ans,[ans+10,ans-10,ans*2],R.r,x=>x+' g');
+ return{q:`${A[0]} 1개의 무게와 ${A[1]} ${k}개의 무게가 같아요. ${A[0]} 1개의 무게가 ${w*k} g이면 ${A[1]} 1개의 무게는 몇 g일까요?`,...c,e:`${A[0]} 1개는 ${A[1]} ${k}개와 같아요. ${w*k} ÷ ${k} = ${w} g`};});
+
+// ---------- 2학기 1단원: 분수의 덧셈과 뺄셈 ----------
+sk('4y201','4-2',1,'분수 부분끼리 뺄 수 있는 대분수의 뺄셈(순수)',R=>{const d=R.i(3,9),w1=R.i(1,4),w2=R.i(1,w1),a=R.i(2,d-1),b=R.i(1,a-1);
+ const W=w1-w2,fr=a-b,ans=W?`${W} ${fr}/${d}`:`${fr}/${d}`;
+ const fmt=(w,n)=>w?`${w} ${n}/${d}`:`${n}/${d}`;
+ const c=G4mk(ans,[fmt(W,fr+1),fmt(W+1,fr),W>=1?fmt(W-1,fr):fmt(W+2,fr)]);
+ return{q:`${w1} ${a}/${d} − ${w2} ${b}/${d} = ?`,...c,e:`자연수끼리 ${w1} − ${w2}, 분수끼리 ${a}/${d} − ${b}/${d} = ${fr}/${d} → ${ans}`};});
+sk('4y202','4-2',1,'이야기로 자연수와 분수의 뺄셈',R=>{const W=R.i(2,4),d=R.i(3,9),n=R.i(1,d-1),ans=`${W-1} ${d-n}/${d}`;
+ const c=G4mk(ans,[`${W} ${d-n}/${d}`,`${W-1} ${n}/${d}`,d-n-1>=1?`${W-1} ${d-n-1}/${d}`:`${W} ${n}/${d}`]);
+ return{q:`피자 ${W}판이 있어요. ${n}/${d}판을 먹었어요. 남은 피자는 몇 판일까요?`,...c,e:`1판에서 ${n}/${d}판을 빼요. 1판은 ${d}/${d}${hasJong(String(d))?'이니까':'니까'} ${d}/${d} − ${n}/${d} = ${d-n}/${d}. 남은 피자는 ${ans}판이에요.`};});
+sk('4y203','4-2',1,'분수 부분끼리 뺄 수 없는 대분수의 뺄셈(순수)',R=>{const d=R.i(3,9),w1=R.i(2,4),w2=R.i(1,w1-1),a=R.i(1,d-2),b=R.i(a+1,d-1);
+ const W=w1-1-w2,fr=d+a-b,ans=W?`${W} ${fr}/${d}`:`${fr}/${d}`;
+ const fmt=(w,n)=>w?`${w} ${n}/${d}`:`${n}/${d}`;
+ const c=G4mk(ans,[fmt(W+1,fr),fmt(W,b-a),fr+1<d?fmt(W,fr+1):fmt(W,fr-1)]);
+ return{q:`${w1} ${a}/${d} − ${w2} ${b}/${d} = ?`,...c,e:`분수 부분끼리 뺄 수 없어서 자연수에서 1을 빌려와요. ${w1} ${a}/${d} = ${w1-1} ${d+a}/${d} → ${ans}`};});
+
+// ---------- 2학기 4단원: 사각형 ----------
+sk('4y204','4-2',4,'수선 긋기(그림)',R=>{const correct=R.i(0,2),labs=['가','나','다'];
+ const c=G4mk(labs[correct]+' 직선',labs.filter((_,i)=>i!==correct).map(x=>x+' 직선'));
+ return{q:'그림에서 기준선에 수직인 직선은 어느 것일까요?',pic:G4perp(correct,R.i(0,3)),...c,e:`수선은 기준선과 직각으로 만나요. ${labs[correct]} 직선이 기준선과 직각으로 만나요.`};});
+sk('4y205','4-2',4,'평행선 찾기(그림)',R=>{const pair=R.i(0,2),pairs=[['가','나'],['가','다'],['나','다']];
+ const ans=pairs[pair][0]+' 직선과 '+pairs[pair][1]+' 직선';
+ const c=G4mk(ans,pairs.filter((_,i)=>i!==pair).map(p=>p[0]+' 직선과 '+p[1]+' 직선'));
+ return{q:'그림에서 서로 평행한 직선은 어느 것일까요?',pic:G4par(pair,R.i(0,3)),...c,e:`평행한 직선은 아무리 늘여도 만나지 않아요. ${ans}이 평행해요.`};});
+sk('4y206','4-2',4,'평행선 사이의 거리 재기',R=>{const pc=R.p([1,2,3]),k=R.i(2,8),k2=k+R.i(1,3),ans=pc*k;
+ const c=choicesNum(ans,[ans+pc,ans-pc,pc*k2],R.r,x=>x+' cm');
+ return{q:`두 평행선 사이에 수선과 비스듬한 선을 그었어요. 수선의 길이는 눈금 ${k}칸, 비스듬한 선의 길이는 눈금 ${k2}칸이에요. 눈금 한 칸은 ${pc} cm일 때, 두 평행선 사이의 거리는 몇 cm일까요?`,...c,e:`평행선 사이의 거리는 수선의 길이에요. ${pc} × ${k} = ${ans} cm`};});
+sk('4y207','4-2',4,'사다리꼴 알아보기',R=>{const c=G4mk('사다리꼴',['평행사변형','마름모','직사각형']);
+ const qs=['평행한 변이 한 쌍만 있는 사각형은 무엇일까요?','마주 보는 변 중 한 쌍만 평행한 사각형은 무엇일까요?','평행한 변이 한 쌍인 사각형은 무엇일까요?','네 변 중 평행한 변이 한 쌍만 있는 사각형은 무엇일까요?','위쪽 변과 아래쪽 변만 평행한 사각형은 무엇일까요?','평행한 변이 두 쌍이 아니라 한 쌍만 있는 사각형은 무엇일까요?','한 쌍의 변만 서로 평행한 사각형의 이름은 무엇일까요?','평행한 변이 한 쌍만 있고 나머지 한 쌍은 평행하지 않은 사각형은 무엇일까요?','두 변만 평행하고 다른 두 변은 평행하지 않은 사각형은 무엇일까요?','평행한 변을 한 쌍만 가진 사각형은 무엇일까요?'];
+ return{q:R.p(qs),...c,e:`평행한 변이 한 쌍만 있는 사각형은 사다리꼴이에요. 평행사변형은 평행한 변이 두 쌍이에요.`};});
+sk('4y208','4-2',4,'사다리꼴의 변과 각',R=>{if(R.r()<.5){const a=R.i(6,15),b=R.i(2,a-1),ans=a-b;
+  const c=choicesNum(ans,[ans+1,ans-1,ans+2],R.r,x=>x+' cm');
+  return{q:`사다리꼴에서 평행한 두 변 중 길이가 ${a} cm인 변과 ${b} cm인 변이 있어요. 두 변의 길이의 차는 몇 cm일까요?`,...c,e:`평행한 두 변의 길이의 차는 ${a} − ${b} = ${ans} cm` };}
+ let a,b;do{a=R.i(3,15)*10;b=R.i(3,15)*10;}while(a+b<100||a+b>=330||a+b===180);
+ const ans=360-a-b;
+ const c=choicesNum(ans,[ans+10,ans-10,ans+20],R.r,v=>v+'°');
+ return{q:`사다리꼴의 네 각 중 두 각이 ${a}°와 ${b}°예요. 나머지 두 각의 합은 몇 도일까요?`,...c,e:`사각형 네 각의 합은 360°예요. 360° − ${a}° − ${b}° = ${ans}°`};});
+
+// ---------- 2학기 3단원: 소수의 덧셈과 뺄셈 ----------
+sk('4y209','4-2',3,'소수 두 자리 수 나타내기(그림)',R=>{const n=R.i(11,89),ans=(n/100).toFixed(2);
+ const c=choicesNum(n/100,[(n+10)/100,(n-10)/100,(n+1)/100],R.r,v=>v.toFixed(2));
+ return{q:'그림에서 색칠한 부분은 0.01짜리 모눈 '+n+'칸이에요. 색칠한 부분을 소수로 나타내면?',pic:G4grid(n),...c,e:`0.01이 ${n}개면 ${(n/100).toFixed(2)}${hasJong(String(n%10))?'이에요':'예요'}.`};});
+sk('4y210','4-2',3,'소수 세 자리 수 나타내기(그림)',R=>{const n=R.i(101,899),ans=(n/1000).toFixed(3);
+ const c=choicesNum(n/1000,[(n+100)/1000,(n-100)/1000,(n+10)/1000],R.r,v=>v.toFixed(3));
+ return{q:`0.001이 ${n}개면 얼마일까요?`,...c,e:`0.001이 1000개면 1이에요. 0.001이 ${n}개면 ${(n/1000).toFixed(3)}${hasJong(String(n%10))?'이에요':'예요'}.`};});
+sk('4y211','4-2',3,'소수 한 자리 수의 덧셈(순수)',R=>{let t1,t2;do{t1=R.i(1,9);t2=R.i(1,9);}while((t1+t2)%10===0);
+ const a10=R.i(1,8)*10+t1,b10=R.i(1,8)*10+t2,s10=a10+b10,ans=(s10/10).toFixed(1);
+ const f=v=>String(Math.round(v*10)/10);
+ const c=choicesNum(s10/10,[(s10+1)/10,(s10-1)/10,(s10+10)/10],R.r,f);
+ return{q:`${f(a10/10)} + ${f(b10/10)} = ?`,...c,e:`소수점을 떼고 생각해요. ${a10} + ${b10} = ${s10} → ${ans}`};});
+sk('4y212','4-2',3,'이야기로 소수 한 자리 수의 덧셈',R=>{let t1,t2;do{t1=R.i(1,9);t2=R.i(1,9);}while((t1+t2)%10===0);
+ const a10=R.i(1,8)*10+t1,b10=R.i(1,8)*10+t2,s10=a10+b10,[n1,n2]=G4pair(R);
+ const f=v=>String(Math.round(v*10)/10);
+ const c=choicesNum(s10/10,[(s10+1)/10,(s10-1)/10,(s10+10)/10],R.r,v=>f(v)+' km');
+ return{q:`${J(n1,'은는')} ${f(a10/10)} km를 걷고, ${J(n2,'은는')} ${f(b10/10)} km를 걸었어요. 두 사람이 걸은 거리는 모두 몇 km일까요?`,...c,e:`${f(a10/10)} km와 ${f(b10/10)} km를 더해요. 소수점을 떼면 ${a10} + ${b10} = ${s10} → ${f(s10/10)} km`};});
+sk('4y213','4-2',3,'소수 한 자리 수의 뺄셈(순수)',R=>{let a10,b10;do{a10=R.i(21,89);b10=R.i(11,a10-1);}while(a10%10===b10%10||(a10-b10)%10===0);
+ const d10=a10-b10,f=v=>String(Math.round(v*10)/10);
+ const c=choicesNum(d10/10,[(d10+1)/10,(d10-1)/10,(d10+10)/10],R.r,f);
+ return{q:`${f(a10/10)} − ${f(b10/10)} = ?`,...c,e:`소수점을 떼고 생각해요. ${a10} − ${b10} = ${d10} → ${f(d10/10)}`};});
+sk('4y214','4-2',3,'이야기로 소수 한 자리 수의 뺄셈',R=>{let a10,b10;do{a10=R.i(21,89);b10=R.i(11,a10-1);}while(a10%10===b10%10||(a10-b10)%10===0);
+ const d10=a10-b10,f=v=>String(Math.round(v*10)/10);
+ const c=choicesNum(d10/10,[(d10+1)/10,(d10-1)/10,(d10+10)/10],R.r,v=>f(v)+' m');
+ return{q:`리본 ${f(a10/10)} m가 있었어요. ${f(b10/10)} m를 썼어요. 남은 리본은 몇 m일까요?`,...c,e:`${f(a10/10)} m에서 ${f(b10/10)} m를 빼요. 소수점을 떼면 ${a10} − ${b10} = ${d10} → ${f(d10/10)} m`};});
+
+sk('4y225','4-2',3,'소수 사이의 관계(0.1·0.01 개수)',R=>{const t=R.i(0,2);
+ if(t===0){const v=R.i(11,99);if(v%10===0)return null;const x=dec(v,1);
+  const c=choicesNum(v,[v+1,v-1,v+10],R.r,String);
+  return{q:`0.1이 몇 개 모이면 ${J(x,'이가')} 될까요?`,...c,e:`0.1이 10개면 1이에요. ${J(x,'은는')} 0.1이 ${v}개 모인 수예요.`};}
+ if(t===1){const n=R.i(11,99);if(n%10===0)return null;const f=v=>String(Math.round(v*10)/10);
+  const c=choicesNum(n/10,[(n+1)/10,(n-1)/10,(n+10)/10],R.r,f),fv=f(n/10);
+  return{q:`0.1이 ${n}개면 얼마일까요?`,...c,e:`0.1이 10개면 1이에요. 0.1이 ${n}개면 ${fv}${hasJong(fv)?'이에요':'예요'}.`};}
+ const k=R.i(1,9),u=R.p([[100,'0.01'],[10,'0.1']]),ans=k*u[0];
+ const c=choicesNum(ans,[ans+u[0],ans-u[0]>0?ans-u[0]:ans+u[0]*2,ans*10],R.r,String);
+ return{q:`${J(k,'은는')} ${u[1]}이 몇 개일까요?`,...c,e:`${u[1]}이 ${u[0]}개면 1이에요. ${J(k,'은는')} ${u[1]}이 ${ans}개예요.`};});
+
+// ---------- 2학기 6단원: 다각형 ----------
+sk('4y215','4-2',6,'다각형으로 모양 만들기',R=>{const v=R.p([['정삼각형','마름모',['직사각형','정사각형','오각형']],['직각삼각형','직사각형',['마름모','정삼각형','평행사변형']],['정사각형','직사각형',['정사각형','마름모','삼각형']],['이등변삼각형','마름모',['직사각형','정사각형','평행사변형']]]);
+ const c=G4mk(v[1],v[2]);
+ const tm=R.i(0,2);
+ const qtxt=tm===0?`${v[0]} 2개를 붙이면 어떤 모양이 될까요?`:tm===1?`똑같은 ${v[0]} 2개를 붙여 만들 수 있는 모양은 무엇일까요?`:`${v[0]} 2개를 붙여서 만들 수 있는 모양을 골라 보세요.`;
+ return{q:qtxt,...c,e:`${v[0]} 2개를 붙이면 ${J(v[1],'이가')} 돼요.`};});
+sk('4y216','4-2',6,'모양 속 다각형 찾기',R=>{const n=R.p([4,9,16,25]),ans=n+1;
+ const c=choicesNum(ans,[ans+1,ans+2,n],R.r,x=>x+'개');
+ const tm=R.i(0,2);
+ const qtxt=tm===0?`정사각형 ${n}개를 붙여 만든 큰 정사각형에서 정사각형은 모두 몇 개일까요?`:tm===1?`작은 정사각형 ${n}개를 붙여 큰 정사각형 1개를 만들었어요. 정사각형은 모두 몇 개일까요?`:`${n}개의 작은 정사각형으로 만든 큰 정사각형에서 정사각형은 모두 몇 개일까요?`;
+ return{q:qtxt,...c,e:`작은 정사각형 ${n}개에 큰 정사각형 1개를 더하면 ${ans}개예요.`};});
+sk('4y217','4-2',6,'다각형으로 모양 채우기',R=>{const w=R.i(3,6),h=R.i(2,5),ans=w*h;
+ const c=choicesNum(ans,[ans+w,ans-w,ans+1],R.r,x=>x+'개');
+ return{q:`직사각형 모양의 빈칸을 정사각형으로 채우려고 해요. 가로에 ${w}개, 세로에 ${h}개가 들어가요. 정사각형은 모두 몇 개 필요할까요?`,...c,e:`가로 ${w}개, 세로 ${h}개니까 ${w} × ${h} = ${ans}개`};});
+sk('4y218','4-2',6,'채운 모양의 다각형 개수',R=>{const w=R.i(2,6),h=R.i(2,5),tot=w*h;
+ const c=choicesNum(h,[h+1,h-1,w],R.r,x=>x+'개');
+ return{q:`직사각형을 정사각형 ${tot}개로 채웠어요. 가로에 ${w}개가 들어가면 세로에는 몇 개가 들어갈까요?`,...c,e:`${tot} ÷ ${w} = ${h}개`};});
+
+// ---------- 2학기 5단원: 꺾은선그래프 ----------
+sk('4y219','4-2',5,'꺾은선그래프 읽기(눈금)',R=>{const pc=R.p([2,5]),k=R.i(3,12),mo=R.p(['3월','4월','5월','6월']);
+ const c=choicesNum(pc*k,[pc*(k+1),pc*(k-1),pc*(k+2)],R.r,x=>x+'℃');
+ return{q:`꺾은선그래프에서 눈금 한 칸은 ${pc}℃예요. ${mo}의 점이 눈금 ${k}칸까지 올라가 있어요. ${mo}의 기온은 몇 ℃일까요?`,...c,e:`눈금 한 칸이 ${pc}℃니까 ${pc} × ${k} = ${pc*k}℃예요.`};});
+sk('4y220','4-2',5,'꺾은선그래프 그리기(점 찍기)',R=>{const pc=R.p([2,5]),k=R.i(2,8),v=pc*k,mo=R.p(['3월','4월','5월','6월']);
+ const c=choicesNum(k,[k+1,k-1,k+2],R.r,x=>x+'칸');
+ return{q:`${mo}의 기온은 ${v}℃예요. 눈금 한 칸이 ${pc}℃인 꺾은선그래프에 ${mo}의 점을 찍으려면 눈금 몇 칸까지 올라가야 할까요?`,...c,e:`${v} ÷ ${pc} = ${k}칸이에요.`};});
+sk('4y221','4-2',5,'자료를 조사하여 꺾은선그래프로 나타내기',R=>{const st=R.i(110,125),d=R.p([3,4,5,6]),vs=[0,1,2,3].map(i=>st+i*d);
+ const c=choicesNum(d,[d+1,d-1,d+2],R.r,x=>x+' cm');
+ return{q:`우리 반 학생들의 키를 조사했어요. 1학년 때 ${vs[0]} cm, 2학년 때 ${vs[1]} cm, 3학년 때 ${vs[2]} cm, 4학년 때 ${vs[3]} cm이에요. 1년에 키가 몇 cm씩 컸을까요?`,...c,e:`${vs[1]} − ${vs[0]} = ${d} cm씩 커졌어요.`};});
+sk('4y222','4-2',5,'꺾은선그래프 그리기(표→그래프)',R=>{const pc=R.p([2,5]),ks=[0,1,2,3].map(()=>R.i(2,8)),vs=ks.map(k=>pc*k),ti=R.i(0,3),mos=['3월','4월','5월','6월'];
+ const c=choicesNum(ks[ti],[ks[ti]+1,ks[ti]-1,ks[ti]+2],R.r,x=>x+'칸');
+ return{q:`표: ${mos[0]} ${vs[0]}℃, ${mos[1]} ${vs[1]}℃, ${mos[2]} ${vs[2]}℃, ${mos[3]} ${vs[3]}℃예요. 꺾은선그래프에 점을 찍으려고 해요. ${mos[ti]}의 점은 눈금 한 칸이 ${pc}℃일 때 몇 칸까지 올라가야 할까요?`,...c,e:`${mos[ti]}의 기온은 ${vs[ti]}℃예요. ${vs[ti]} ÷ ${pc} = ${ks[ti]}칸이에요.`};});
+sk('4y223','4-2',5,'꺾은선그래프를 보고 생활 문제 해결하기',R=>{let ds;do{ds=[0,1,2,3,4].map(()=>R.i(2,6));}while(new Set(ds).size<5||Math.max(...ds)===Math.min(...ds));
+ const mx=Math.max(...ds),mi=ds.indexOf(mx),st=R.i(3,8),vs=[st];for(let i=0;i<5;i++)vs.push(vs[i]+ds[i]);
+ const labs=['1월→2월','2월→3월','3월→4월','4월→5월','5월→6월'];
+ const ans=labs[mi];
+ const c=G4mk(ans,labs.filter((_,i)=>i!==mi));
+ return{q:`1월부터 6월까지의 기온이 ${vs.slice(0,6).join('℃, ')}℃였어요. 기온이 가장 많이 오른 때는 언제일까요?`,...c,e:`${labs[mi]}에 ${mx}℃ 올랐어요. 가장 많이 오른 때는 ${ans}예요.`};});
+sk('4y224','4-2',5,'꺾은선그래프 비교하기',R=>{const s1=R.i(115,125),d1=R.i(5,8),d2=R.i(5,8),s2=R.i(115,125),e2=R.i(5,8);
+ const a3=s1+d1+d2,b3=s2+e2+R.i(5,8);
+ if(a3===b3)return null;
+ const ans=Math.abs(a3-b3);
+ const c=choicesNum(ans,[ans+1,ans-1,ans+2],R.r,x=>x+' cm');
+ return{q:`민준이의 키: 1학년 ${s1} cm, 2학년 ${s1+d1} cm, 3학년 ${a3} cm. 지호의 키: 1학년 ${s2} cm, 2학년 ${s2+e2} cm, 3학년 ${b3} cm. 3학년 때 두 사람의 키 차이는 몇 cm일까요?`,...c,e:`3학년 때 민준이는 ${a3} cm, 지호는 ${b3} cm이에요. ${Math.max(a3,b3)} − ${Math.min(a3,b3)} = ${ans} cm`};});
 }
 
 const SKM={};SK.forEach(s=>SKM[s.id]=s);
@@ -10555,7 +10884,8 @@ function stepSolG4A(q){
     const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
     const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
     const finishA=(steps,flags)=>{
-      if(!steps||steps.length<1||steps.length>7)return null;
+      // 2026-12-07: 27g 감사 수정(§1-2)으로 자리 숫자 5개+S4까지 최대 8단계가 되어 상한을 7→8로 올림.
+      if(!steps||steps.length<1||steps.length>8)return null;
       for(const s of steps){
         if(!s||typeof s.text!=='string'||!s.text)return null;
         if(!s.eq||(String(s.eq).split('□').length-1)!==1)return null;
@@ -10660,7 +10990,7 @@ function stepSolG4A(q){
       return finishA([
         num('짧은바늘이 가리키는 시간은 몇 시일까요? 시계를 봐요.','□시',h),
         num('12에서 '+h+'까지 몇 칸 떨어져 있을까요?','□칸',k),
-        num('숫자 한 칸은 30°이에요.',k+' × 30 = □',ans)
+        num('숫자 한 칸은 30°예요.',k+' × 30 = □',ans)
       ],{pic:true,model:!!q.m});
     }
     // 14u — 한 꼭짓점에서 그은 대각선: 몇 각형 → n−3
@@ -10724,13 +11054,16 @@ function stepSolG4A(q){
       const r=a*b;
       if(r!==r1||r!==r2)return null;
       if(placeDigit(r,place)!==digit||digit!==ansN)return null;
+      const td=Math.floor(b/10);
       const steps=[num('먼저 '+J(a,'와과')+' 일의 자리 '+J(o,'을를')+' 곱해요.',a+' × '+o+' = □',p1)];
       if(p2<=9999){
         steps.push(num('다음은 십의 자리 '+J(t,'와과')+' 곱해요. 0을 잊지 마세요!',a+' × '+t+' = □',p2));
-        steps.push(num('두 곱을 더하면 '+nf(r)+ieyo(r)+'. 빈칸은 '+place+'의 자리 숫자예요.',nf(r)+'의 '+place+'의 자리 숫자는 □',digit));
+        digSteps(r,'두 곱을 더하면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.').forEach(s=>steps.push(s));
       }else{
-        steps.push(num('십의 자리 곱은 '+nf(p2)+ieyo(p2)+'. 두 곱을 더하면 '+nf(r)+ieyo(r)+'. 빈칸은 '+place+'의 자리 숫자예요.',nf(r)+'의 '+place+'의 자리 숫자는 □',digit));
+        steps.push(num('다음은 십의 자리 수와 곱해요.',a+' × '+td+' = □',a*td));
+        digSteps(r,'0을 하나 붙이면 십의 자리 곱이 돼요. 두 곱을 더하면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.').forEach(s=>steps.push(s));
       }
+      steps.push(num('빈칸은 '+place+'의 자리 숫자예요.','빈칸은 □',digit));
       return finishA(steps,{pic:true,model:!!q.m});
     }
     // 27o — 막대그래프 눈금 한 칸의 크기: 5칸 위 숫자 → ÷5
@@ -10833,8 +11166,10 @@ function stepSolG4A(q){
       const o=b%10,t=Math.floor(b/10)*10,p1=a*o,p2=a*t,p=a*b;
       if(o===0||p2<=9999)return null;
       if(p!==ansN||p1>9999)return null;
-      const intro='십의 자리 곱은 '+nf(p2)+'이에요. 두 곱을 더하면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.';
-      const steps=[num('먼저 '+J(a,'와과')+' 일의 자리 '+J(o,'을를')+' 곱해요.',a+' × '+o+' = □',p1)]
+      const td=Math.floor(b/10);
+      const intro='0을 하나 붙이면 십의 자리 곱이 돼요. 두 곱을 더하면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.';
+      const steps=[num('먼저 '+J(a,'와과')+' 일의 자리 '+J(o,'을를')+' 곱해요.',a+' × '+o+' = □',p1),
+        num('다음은 십의 자리 수와 곱해요.',a+' × '+td+' = □',a*td)]
         .concat(digSteps(p,intro));
       return finishA(steps,{vert:{kind:'mul',a,b,op:'×',parts:[p1,p2],final:p}});
     }
@@ -10962,7 +11297,7 @@ function stepSolG4B(q){
           // 21b 패턴 그대로 (바른 값 4자리 이하)
           return finish([
             num('틀린 식 '+a+' '+TIMES+' '+b+' = '+J(nf(w),'을를')+' 직접 계산해 봐요.',a+' '+TIMES+' '+b+' = □',v),
-            num('식에는 '+nf(w)+rago(nf(w))+' 적혀 있는데, 바르게 계산하면 '+nf(v)+ieyo(String(v))+'. 다르니까 이 식이 틀렸어요!',J(nf(w),'와과')+' '+J(nf(v),'와과')+' 중 바른 값은 □',v)
+            num('식에는 '+nf(w)+rago(nf(w))+' 적혀 있는데, 바르게 계산하면 '+nf(v)+ieyo(String(v))+'. 다르니까 이 식이 틀렸어요!',J(nf(w),'와과')+' '+nf(v)+' 중 바른 값은 □',v)
           ],v);
         }
         // 바른 값 5자리: 부분곱 단계 + 선택 단계 (키패드 4자리 제한 회피)
@@ -11028,7 +11363,7 @@ function stepSolG4B(q){
       const vStr=s+'/'+pa.d,wStr=pa.n+'/'+pa.dd;
       return finish([
         num('틀린 식 '+pa.a+'/'+pa.d+' '+pa.op+' '+pa.b+'/'+pa.d+' = '+J(wStr,'을를')+' 직접 계산해 봐요.',pa.a+'/'+pa.d+' '+pa.op+' '+pa.b+'/'+pa.d+' = □/'+pa.d,s),
-        num('식에는 '+wStr+rago(wStr)+' 적혀 있는데, 바르게 계산하면 '+vStr+ieyo(vStr)+'. 다르니까 이 식이 틀렸어요!',J(wStr,'와과')+' '+J(vStr,'와과')+' 중 바른 값은 □/'+pa.d,s)
+        num('식에는 '+wStr+rago(wStr)+' 적혀 있는데, 바르게 계산하면 '+vStr+ieyo(vStr)+'. 다르니까 이 식이 틀렸어요!',J(wStr,'와과')+' '+vStr+' 중 바른 값은 □/'+pa.d,s)
       ],vStr);
     }
     // 28d — 합이 1보다 큰 식 찾기: 힌트+식 고르기 1단계 (3학년 22j 전례)
@@ -11355,6 +11690,7 @@ function stepSolG4C1(q){
       if(!(X+'-'+Y in TABLE)||TABLE[X+'-'+Y]!==ansS)return null;
       if(ch.length!==2||!ch.includes('예')||!ch.includes('아니요'))return null; // makeQ가 ch 순서를 섞는다
       let hint=eTxt.replace('라고 할 수 있어요.','라고 할 수 있을까요?').replace('라고 할 수 없어요.','라고 할 수 있을까요?');
+      if(hint===eTxt)hint=eTxt.replace(/이에요\.$/,'이라고 할 수 있을까요?');
       if(hint===eTxt||hint.indexOf('할 수 있어요')>=0||hint.indexOf('할 수 없어요')>=0||!hint)return null;
       return finish([
         pick(hint+' 예와 아니요 중에서 골라 봐요.',txt.replace('있나요?','있을까요?')+' □',ansS,ch)
@@ -17065,6 +17401,671 @@ function stepSolG3S2(q){
     return null;
   }catch(e){return null;}
 }
+// ---- 몬스터디 4학년 단계 풀이 — stepSolG4D (새 스킬 4x01~4x25, 4y201~4y224, 49개) ----
+// 연결: 이 함수 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//   stepSol() 맨 앞 디스패치에 `var r=stepSolG4D(q); if(r) return r;` 1줄을 추가한다.
+// 단계 형식 (G3D/G4A와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, final, pic?, model?, vert?} — 숫자 답은 final=ansN, 문자열 답은 final=ansS.
+// 의존: stripTags, J, hasJong, wbKind, nf (index.html 최상위 스코프에 이미 있음).
+// 규칙:
+//   - 해당 없으면 null 반환 (다른 스킬·다른 변형 가로채기 금지).
+//   - 단계 문장의 조사는 전부 J()로 처리. 하드코딩 조사 금지. J(x,p)는 x+조사 통째 반환 — 이중 삽입 금지.
+//   - JOSAFIX 함정: q.q는 makeQ에서 JOSAFIX를 거친 표시 문장이다. 정규식·문구 비교는
+//     숫자 뒤 조사를 [을를]/[와과]/[은는] 클래스로 쓸 것. 하드코딩 조사로 매칭하지 말 것.
+//   - 단계 수 상한 8개 (자리 숫자 단계(digSteps) 포함 시 — G4A와 동일).
+//   - 분수·소수·식 답은 finishS/finishC로 문자열 final을 반환한다. 숫자 단계 답은 4자리 이하.
+function stepSolG4D(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk||(sk.slice(0,2)!=='4x'&&sk.slice(0,2)!=='4y'))return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ansN0=ansS.replace(/,/g,'').replace(/[^\d-]/g,'');
+    const ansN=ansN0===''?NaN:+ansN0;
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const checkSteps=steps=>{
+      if(!steps||steps.length<1||steps.length>8)return false;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return false;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return false;
+        if(s.choice){const u=uniq(s.choice);if(u.length<2||u.length>4||!u.includes(String(s.ans)))return false;}
+        else{if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return false;}
+      }
+      return true;
+    };
+    const finishA=(steps,final,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(final!==ansN)return null;
+      return Object.assign({steps,final},flags||{});
+    };
+    const finishC=(steps,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(!okChoice(ch))return null;
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    const finishS=(steps,expected,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(ansS!==expected)return null;
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    const PLACE_NAMES=['억','천만','백만','십만','만','천','백','십','일'];
+    const PLACE_UNITS=[1e8,1e7,1e6,1e5,1e4,1e3,1e2,1e1,1];
+    const digSteps=(n,intro)=>{
+      const s=String(n);const places=PLACE_NAMES.slice(PLACE_NAMES.length-s.length);
+      const units=PLACE_UNITS.slice(PLACE_UNITS.length-s.length);
+      return places.map((pl,i)=>{
+        const d=Math.floor(n/units[i])%10;
+        return num(i===0?intro:'다음 자리 숫자를 써 봐요.','답의 '+pl+'의 자리 숫자는 □',d);
+      });
+    };
+    const parseFracAns=s=>{const m=String(s).match(/^(?:(\d+) )?(\d+)\/(\d+)$/);return m?{w:m[1]?+m[1]:0,n:+m[2],d:+m[3]}:null;};
+
+    // ---------- 4x01 조 읽기 ----------
+    if(sk==='4x01'){
+      const m=txt.match(/숫자 ([\d,]+)[을를] 읽으면/);if(!m)return null;
+      const N=+m[1].replace(/,/g,'');
+      const J1=Math.floor(N/1e12),rem=N-J1*1e12;
+      if(J1<1||J1>999||rem<=0)return null;
+      let unit,E;
+      if(rem%1e11===0){unit='천억';E=rem/1e11;}
+      else if(rem%1e10===0){unit='백억';E=rem/1e10;}
+      else if(rem%1e8===0){unit='억';E=rem/1e8;}
+      else return null;
+      if(E<1||E>9)return null;
+      return finishC([
+        num('조 앞에 오는 수는?', '□조', J1),
+        num('조 뒤에 오는 수는?', '□'+unit, E)
+      ]);
+    }
+    // ---------- 4x02 조 단위로 나타내기 ----------
+    if(sk==='4x02'){
+      const m=txt.match(/(\d+)조는 1(억|만)이 몇 개일까요\?/);if(!m)return null;
+      const J1=+m[1],unit=m[2],base=unit==='억'?10000:100000000,ans=J1*base;
+      if(+ansS.replace(/,/g,'')!==ans)return null;
+      if(J1===1){
+        return finishC([pick('1조는 1'+unit+'이 몇 개일까요?','1조는 1'+unit+'이 □개',ansS,ch)]);
+      }
+      return finishC([
+        pick('1조는 1'+unit+'이 몇 개일까요?','1조는 1'+unit+'이 □개',nf(base),[nf(base),nf(base/10),nf(base*10),nf(base/100)]),
+        pick(J1+'조는 1'+unit+'이 몇 개일까요?',J1+'조는 1'+unit+'이 □개',ansS,ch)
+      ]);
+    }
+    // ---------- 4x03 뛰어 세기 빈칸 채우기 ----------
+    if(sk==='4x03'){
+      const m=txt.match(/([\d,]+)씩 (?:거꾸로 )?뛰어 세어요\. (.+?)에서 □ 안에 들어갈 수는\?/);if(!m)return null;
+      const step=+m[1].replace(/,/g,'');
+      const parts=m[2].split(', ');
+      if(parts.length!==4)return null;
+      const bi=parts.indexOf('□');if(bi<0)return null;
+      const nums=parts.map(p=>p==='□'?null:+p.replace(/,/g,''));
+      if(nums.some(v=>v!==null&&!isFinite(v)))return null;
+      let dir=1;
+      for(let i=0;i<3;i++){if(nums[i]!==null&&nums[i+1]!==null){dir=nums[i+1]>nums[i]?1:-1;break;}}
+      let blank;
+      if(bi>0)blank=nums[bi-1]+dir*step;
+      else blank=nums[bi+1]-dir*step;
+      if(blank!==ansN)return null;
+      return finishC([
+        pick('얼마씩 뛰어 세고 있나요?','□씩 뛰어 세어요',nf(step),[nf(step),nf(step*10),nf(step/10),nf(step*2)]),
+        pick('□ 안에 들어갈 수는?','빈칸에 들어갈 수는 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x26 만의 자리 숫자가 나타내는 값 ----------
+    if(sk==='4x26'){
+      const m=txt.match(/([\d,]+)에서 만의 자리 숫자가 나타내는 값은\?/);if(!m)return null;
+      const n=+m[1].replace(/,/g,'');
+      if(n<10000||n>99999)return null;
+      const d=Math.floor(n/10000);
+      if(d*10000!==ansN)return null;
+      return finishC([
+        num('만의 자리 숫자는 몇일까요?','만의 자리 숫자는 □',d),
+        pick('그 숫자가 나타내는 값은?','만의 자리 숫자가 나타내는 값은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x27 다섯 자리 수 읽기 ----------
+    if(sk==='4x27'){
+      if(txt.indexOf('다음 수를 바르게 읽은 것은?')!==0)return null;
+      const nm=txt.match(/(\d[\d,]*)/);
+      if(!nm)return null;
+      const n=+nm[1].replace(/,/g,'');
+      if(!isFinite(n)||n<10000||n>99999)return null;
+      const KD=['','일','이','삼','사','오','육','칠','팔','구'];
+      const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};
+      const koNumR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};
+      if(koNumR(n)!==ansS||!okChoice(ch))return null;
+      return finishC([
+        pick('뒤에서부터 네 자리씩 끊어 읽어요. 만 · 일의 순서로 읽어요. 바르게 읽은 것을 골라 봐요.','다음 수를 바르게 읽은 것은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x28 억 읽기(십억·백억·천억) ----------
+    if(sk==='4x28'){
+      if(txt.indexOf('다음 수를 바르게 읽은 것은?')!==0)return null;
+      const nm=txt.match(/(\d[\d,]*)/);
+      if(!nm)return null;
+      const n=+nm[1].replace(/,/g,'');
+      if(!isFinite(n)||n<1e9||n>=1e12)return null;
+      const KD=['','일','이','삼','사','오','육','칠','팔','구'];
+      const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};
+      const koNumR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};
+      if(koNumR(n)!==ansS||!okChoice(ch))return null;
+      return finishC([
+        pick('뒤에서부터 네 자리씩 끊어 읽어요. 억 · 만 · 일의 순서로 읽어요. 바르게 읽은 것을 골라 봐요.','다음 수를 바르게 읽은 것은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x04 각의 크기 비교(각도 수로) ----------
+    if(sk==='4x04'){
+      const m=txt.match(/가 각은 (\d+)°, 나 각은 (\d+)°예요\. (더 큰|더 작은) 각은 어느 것일까요\?/);if(!m)return null;
+      const d1=+m[1],d2=+m[2],big=m[3]==='더 큰';
+      const ans=big?(d1>d2?'가':'나'):(d1<d2?'가':'나');
+      if(ansS!==ans)return null;
+      const win=big?Math.max(d1,d2):Math.min(d1,d2);
+      return finishC([
+        num('두 각의 크기를 비교해요.','더 '+(big?'큰':'작은')+' 각은 □°',win),
+        pick('더 '+(big?'큰':'작은')+' 각은 어느 것일까요?','더 '+(big?'큰':'작은')+' 각은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x05 각도 어림하기(기준 각과 비교) ----------
+    if(sk==='4x05'){
+      const m=txt.match(/직각보다 (크고 평각보다 작은|작은) 각은 몇 도쯤 될까요\?/);if(!m)return null;
+      const deg=parseInt(ansS,10);
+      if(!isFinite(deg))return null;
+      if(m[1]==='크고 평각보다 작은'){
+        if(deg<=90||deg>=180)return null;
+        return finishC([
+          num('직각은 몇 도일까요?','직각은 □°',90),
+          num('평각은 몇 도일까요?','평각은 □°',180),
+          pick('90°보다 크고 180°보다 작은 각은?','90°보다 크고 180°보다 작은 각은 □',ansS,ch)
+        ]);
+      }
+      if(deg>=90)return null;
+      return finishC([
+        num('직각은 몇 도일까요?','직각은 □°',90),
+        pick('90°보다 작은 각은?','90°보다 작은 각은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x06 각도 어림하기(그림) ----------
+    if(sk==='4x06'){
+      const m=ansS.match(/^(\d+)°쯤$/);if(!m)return null;
+      const deg=+m[1];
+      if(deg<5||deg>180||deg===90)return null;
+      return finishC([
+        pick('이 각은 직각보다 클까요, 작을까요?','이 각은 직각보다 □',deg<90?'작아요':'커요',['작아요','커요']),
+        pick('몇 도쯤 될까요?','몇 도쯤 될까요? □',ansS,ch)
+      ],{pic:true});
+    }
+    // ---------- 4x07 사각형의 나머지 한 각(그림) ----------
+    if(sk==='4x07'){
+      const m=txt.match(/세 각은 (\d+)°, (\d+)°, (\d+)°예요/);if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],sum=a+b+c,x=360-sum;
+      if(x!==ansN)return null;
+      return finishA([
+        num('사각형 네 각의 합은 몇 도일까요?','네 각의 합은 □°',360),
+        num('알고 있는 세 각의 합은?',a+' + '+b+' + '+c+' = □',sum),
+        num('360°에서 세 각의 합을 빼요.','360 − '+sum+' = □',x)
+      ],x,{pic:true});
+    }
+    // ---------- 4x08 이야기로 (세 자리)×(몇십) ----------
+    if(sk==='4x08'){
+      const m=txt.match(/한 상자에 \S+ (\d+)개씩 들어 있어요\. (\d+)상자에는/);if(!m)return null;
+      const a=+m[1],b=+m[2],t=b/10,ans=a*b;
+      if(b%10!==0||ans!==ansN)return null;
+      const steps=[num('몇십은 10씩 묶은 수예요. '+a+' × '+t+'을 먼저 계산해요.',a+' × '+t+' = □',a*t)]
+        .concat(digSteps(ans,'0을 하나 붙이면 답이 돼요. 답의 자리 숫자를 하나씩 써 봐요.'));
+      return finishA(steps,ans);
+    }
+    // ---------- 4x09 이야기로 (몇십)으로 나누기 ----------
+    if(sk==='4x09'){
+      const m=txt.match(/(\d+)개를 (\d+)명에게 똑같이 나누어/);if(!m)return null;
+      const n=+m[1],b=+m[2],qq=n/b;
+      if(n%10!==0||b%10!==0||!Number.isInteger(qq)||qq!==ansN)return null;
+      return finishA([
+        num('몇십으로 나누려면 끝의 0을 하나씩 떼고 나누면 돼요.',(n/10)+' ÷ '+(b/10)+' = □',qq)
+      ],qq);
+    }
+    // ---------- 4x10 나눗셈 어림하기 ----------
+    if(sk==='4x10'){
+      const mq=txt.match(/(\d+) ÷ (\d+)의 몫을 어림하면/);if(!mq)return null;
+      const n=+mq[1],d=+mq[2];
+      const me=eTxt.match(/(\d+)쯤이에요\. (\d+) ÷ (\d+) = (\d+)/);if(!me)return null;
+      const mm=+me[1],m2=+me[2],d2=+me[3],qe=+me[4];
+      if(mm!==m2||d!==d2||m2%d!==0||m2/d!==qe||qe!==ansN)return null;
+      return finishA([
+        num('나누는 수 '+d+'로 나누어떨어지는 가까운 수를 찾아요.',n+'과 가까운 '+d+'의 배수는 □',m2),
+        num(m2+' ÷ '+d+'를 계산해요.',m2+' ÷ '+d+' = □',qe)
+      ],qe);
+    }
+    // ---------- 4x11 정삼각형의 한 변 구하기(둘레) ----------
+    if(sk==='4x11'){
+      let m=txt.match(/둘레가 (\d+) ?cm(?:이에|예)요\. 한 변/);
+      if(m){
+        const P=+m[1];
+        if(P%3!==0||P/3!==ansN)return null;
+        return finishA([num('정삼각형은 세 변의 길이가 모두 같아요.',P+' ÷ 3 = □',P/3)],P/3);
+      }
+      m=txt.match(/한 변이 (\d+) ?cm인 정삼각형의 둘레는/);
+      if(!m)return null;
+      const s=+m[1];
+      if(3*s!==ansN)return null;
+      return finishA([num('정삼각형은 세 변의 길이가 모두 같아요.',s+' × 3 = □',3*s)],3*s);
+    }
+    // ---------- 4x12 두 가지 기준으로 삼각형 분류하기(표) ----------
+    if(sk==='4x12'){
+      const m=txt.match(/세 변의 길이가 (.+?)고, (.+?)요\. 이 삼각형은/);if(!m)return null;
+      const sideMap={'모두 다르':'부등변삼각형','두 변만 같':'이등변삼각형','모두 같':'정삼각형'};
+      const angMap={'세 각이 모두 90°보다 작아':'예각삼각형','한 각이 90°예':'직각삼각형','한 각이 90°보다 커':'둔각삼각형'};
+      const side=sideMap[m[1]],ang=angMap[m[2]];
+      if(!side||!ang)return null;
+      if(ansS!==side+', '+ang)return null;
+      return finishC([
+        pick('변의 길이로 보면 어떤 삼각형일까요?','변의 길이로는 □',side,['부등변삼각형','이등변삼각형','정삼각형']),
+        pick('각의 크기로 보면 어떤 삼각형일까요?','각의 크기로는 □',ang,['예각삼각형','직각삼각형','둔각삼각형']),
+        pick('두 가지 기준으로 분류하면?','두 가지 기준으로는 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x13 막대그래프 읽기(눈금) ----------
+    if(sk==='4x13'){
+      const m=txt.match(/눈금 한 칸은 (\d+)명이에요\. \S+[을를] 좋아하는 학생의 막대가 눈금 (\d+)칸까지 올라가 있어요/);if(!m)return null;
+      const pc=+m[1],k=+m[2];
+      if(pc*k!==ansN)return null;
+      return finishA([num('눈금 한 칸이 '+pc+'명이니까 칸 수만큼 곱해요.',pc+' × '+k+' = □',pc*k)],pc*k);
+    }
+    // ---------- 4x14 자료를 조사하여 막대그래프로 나타내기 ----------
+    if(sk==='4x14'){
+      const m=txt.match(/사과 (\d+)명, 귤 (\d+)명, 딸기 (\d+)명, 포도 (\d+)명/);if(!m)return null;
+      const items=['사과','귤','딸기','포도'],cs=[+m[1],+m[2],+m[3],+m[4]];
+      const mx=Math.max(...cs),ans=items[cs.indexOf(mx)];
+      if(new Set(cs).size<4||ansS!==ans)return null;
+      return finishC([
+        num('가장 많은 학생이 좋아하는 과일은 몇 명일까요?','가장 많은 과일은 □명',mx),
+        pick('가장 긴 막대는 어느 과일일까요?','가장 긴 막대는 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x15 막대그래프 그리기(자료 값 구하기) ----------
+    if(sk==='4x15'){
+      const m=txt.match(/눈금 한 칸이 (\d+)명인 막대그래프를 그리려고 해요\. (\S+) 막대는 눈금 몇 칸까지/);if(!m)return null;
+      const pc=+m[1],target=m[2];
+      const cm=txt.match(new RegExp(target+' (\\d+)명'));if(!cm)return null;
+      const v=+cm[1],k=v/pc;
+      if(!Number.isInteger(k)||k!==ansN)return null;
+      return finishA([num(target+'은(는) '+v+'명이에요. '+pc+'명씩 몇 칸일까요?',v+' ÷ '+pc+' = □',k)],k);
+    }
+    // ---------- 4x16 막대그래프를 보고 생활 문제 해결하기 ----------
+    if(sk==='4x16'){
+      const m=txt.match(/월요일 (\d+)명, 화요일 (\d+)명, 수요일 (\d+)명, 목요일 (\d+)명/);if(!m)return null;
+      const vs=[+m[1],+m[2],+m[3],+m[4]],mx=Math.max(...vs),mn=Math.min(...vs);
+      if(mx-mn!==ansN)return null;
+      return finishA([
+        num('가장 많은 날은 몇 명일까요?','가장 많은 날은 □명',mx),
+        num('가장 적은 날은 몇 명일까요?','가장 적은 날은 □명',mn),
+        num('두 날의 차이를 구해요.',mx+' − '+mn+' = □',mx-mn)
+      ],mx-mn);
+    }
+    // ---------- 4x17 막대그래프 비교하기 ----------
+    if(sk==='4x17'){
+      const m=txt.match(/1반에서 \S+[을를] 좋아하는 학생은 (\d+)명, 2반에서는 (\d+)명/);if(!m)return null;
+      const a=+m[1],b=+m[2],more=b>a?'2반':'1반',diff=Math.abs(a-b);
+      if(a===b||diff!==ansN)return null;
+      return finishC([
+        pick('더 많은 반은 어느 반일까요?','더 많은 반은 □',more,['1반','2반']),
+        num('두 반의 차이를 구해요.',Math.max(a,b)+' − '+Math.min(a,b)+' = □',diff)
+      ]);
+    }
+    // ---------- 4x18 수의 배열 규칙을 식으로 나타내기 ----------
+    if(sk==='4x18'){
+      const m=txt.match(/수의 배열: (\d+), (\d+), (\d+), (\d+)(?:, (\d+))?, … □번째 수/);if(!m)return null;
+      const t=[+m[1],+m[2],+m[3],+m[4]],d=t[1]-t[0];
+      if(t[2]-t[1]!==d||t[3]-t[2]!==d)return null;
+      if(m[5]!==undefined&&+m[5]-t[3]!==d)return null;
+      if(ansS!=='□ × '+d)return null;
+      return finishC([
+        num('수가 얼마씩 커지고 있나요?',t[1]+' − '+t[0]+' = □',d),
+        pick('□번째 수는 어떤 식으로 나타낼 수 있을까요?','나타낸 식은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x19 식으로 나타낸 규칙으로 값 구하기 ----------
+    if(sk==='4x19'){
+      const m=txt.match(/규칙은 □ ([×+]) (\d+)(?:이에|예)요\. (\d+)번째 수/);if(!m)return null;
+      const op=m[1],a=+m[2],n=+m[3],ans=op==='×'?n*a:n+a;
+      if(ans!==ansN)return null;
+      return finishA([num('□에 '+n+'을 넣어요.',op==='×'?n+' × '+a+' = □':n+' + '+a+' = □',ans)],ans);
+    }
+    // ---------- 4x20 도형 배열 규칙을 식으로 나타내기 ----------
+    if(sk==='4x20'){
+      const m=txt.match(/1개 만들면 (\d+)개, 2개 만들면 (\d+)개(?:, 3개 만들면 (\d+)개)?/);if(!m)return null;
+      const c1=+m[1],c2=+m[2],c3=m[3]?+m[3]:null,d=c2-c1;
+      if(c3!==null&&c3-c2!==d)return null;
+      if(ansS!=='□ × '+d+' + 1')return null;
+      return finishC([
+        num('하나씩 늘 때마다 몇 개씩 더 필요할까요?',c2+' − '+c1+' = □',d),
+        pick('□개를 만들려면 성냥개비가 몇 개 필요할까요?','성냥개비는 □개',ansS,ch)
+      ]);
+    }
+    // ---------- 4x21 식으로 나타낸 도형 배열 규칙으로 개수 구하기 ----------
+    if(sk==='4x21'){
+      const m=txt.match(/규칙은 □ × (\d+) \+ 1개예요\. 정사각형 (\d+)개/);if(!m)return null;
+      const d=+m[1],n=+m[2];
+      if(n*d+1!==ansN)return null;
+      return finishA([
+        num('□에 '+n+'을 넣어요. 먼저 곱해요.',n+' × '+d+' = □',n*d),
+        num('1을 더해요.',(n*d)+' + 1 = □',n*d+1)
+      ],n*d+1);
+    }
+    // ---------- 4x22 덧셈식·뺄셈식 배열에서 규칙 찾기 ----------
+    if(sk==='4x22'){
+      let m=txt.match(/^((?:\d+ \+ )*\d+)[은는] 얼마일까요\?/);
+      if(m){
+        const terms=m[1].split(' + ').map(Number),k=terms.length;
+        if(k<3)return null;
+        for(let i=0;i<k;i++)if(terms[i]!==2*i+1)return null;
+        if(k*k!==ansN)return null;
+        return finishA([
+          num('홀수가 몇 개일까요?','홀수는 □개',k),
+          num('홀수 '+k+'개를 더하면 '+k+'의 제곱이 돼요.',k+' × '+k+' = □',k*k)
+        ],k*k);
+      }
+      m=txt.match(/(\d+) − (\d+) = (\d+), \1 − (\d+) = (\d+), \1 − (\d+) = (\d+), … 다음 \1 − (\d+)[은는] 얼마일까요\?/);
+      if(!m)return null;
+      const S=+m[1],d1=+m[2],r1=+m[3],d2=+m[4],r2=+m[5],d3=+m[6],r3=+m[7],d4=+m[8];
+      const d=d2-d1;
+      if(d3-d2!==d||r1!==S-d1||r2!==S-d2||r3!==S-d3)return null;
+      if(S-d4!==ansN)return null;
+      return finishA([
+        num('빼는 수가 얼마씩 커지고 있나요?',d2+' − '+d1+' = □',d),
+        num('다음 식을 계산해요.',S+' − '+d4+' = □',S-d4)
+      ],S-d4);
+    }
+    // ---------- 4x23 곱셈식·나눗셈식 배열에서 규칙 찾기 ----------
+    if(sk==='4x23'){
+      if(txt.indexOf('11111 × 11111')>=0){
+        if(ansS!=='123,454,321')return null;
+        return finishC([pick('1이 하나씩 늘면 1, 2, 3, 4, 5를 올라갔다 내려와요. 11111 × 11111은 얼마일까요?','11111 × 11111 = □',ansS,ch)]);
+      }
+      if(txt.indexOf('2222 × 2222')>=0){
+        if(ansS!=='4,937,284')return null;
+        return finishC([pick('2가 하나씩 늘면 자리 수가 늘어나요. 2222 × 2222는 얼마일까요?','2222 × 2222 = □',ansS,ch)]);
+      }
+      if(txt.indexOf('1111 × 1111')>=0){
+        if(ansS!=='1,234,321')return null;
+        return finishC([pick('1이 하나씩 늘면 1, 2, 3, 4를 올라갔다 내려와요. 1111 × 1111은 얼마일까요?','1111 × 1111 = □',ansS,ch)]);
+      }
+      const m=txt.match(/([\d,]+) ÷ 10 = ([\d,]+), \1 ÷ 100 = ([\d,]+), … \1 ÷ 1000은/);if(!m)return null;
+      const N=+m[1].replace(/,/g,''),r1=+m[2].replace(/,/g,''),r2=+m[3].replace(/,/g,'');
+      if(r1!==N/10||r2!==N/100||r2/10!==ansN)return null;
+      return finishA([
+        num('나누는 수가 10배가 되면 몫은 10분의 1이 돼요.',r1+' ÷ 10 = □',r2),
+        num('한 번 더 10으로 나눠요.',r2+' ÷ 10 = □',r2/10)
+      ],r2/10);
+    }
+    // ---------- 4x24 크기가 같은 두 양의 관계를 식으로 나타내기 ----------
+    if(sk==='4x24'){
+      const m=txt.match(/(\S+) 1\S+의 무게와 (\S+) (\d+)\S+의 무게가 같아요/);if(!m)return null;
+      const A=m[1],B=m[2],k=+m[3];
+      if(ansS!=='□ = △ × '+k)return null;
+      return finishC([
+        num(J(A,'은는')+' 1개와 '+J(B,'은는')+' 몇 개가 같을까요?',B+' □개',k),
+        pick('두 양의 관계를 식으로 나타내면?','두 양의 관계는 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4x25 식으로 나타낸 두 양의 관계로 값 구하기 ----------
+    if(sk==='4x25'){
+      const m=txt.match(/(\S+) 1개의 무게와 (\S+) (\d+)개의 무게가 같아요\. (\S+) 1개의 무게가 (\d+) ?g이면 (\S+) 1개의 무게는 몇 g일까요\?/);if(!m)return null;
+      const itemA=m[1],itemB=m[2],k=+m[3],itemX=m[4],w=+m[5],itemY=m[6];
+      if(itemX===itemB&&itemY===itemA){
+        if(w*k!==ansN)return null;
+        return finishA([num(J(itemB,'은는')+' '+k+'개와 같아요.',w+' × '+k+' = □',w*k)],w*k);
+      }
+      if(itemX===itemA&&itemY===itemB){
+        if(w/k!==ansN||w%k!==0)return null;
+        return finishA([num(J(itemA,'은는')+' 1개는 '+J(itemB,'은는')+' '+k+'개와 같아요.',w+' ÷ '+k+' = □',w/k)],w/k);
+      }
+      return null;
+    }
+    // ---------- 4y201 분수 부분끼리 뺄 수 있는 대분수의 뺄셈(순수) ----------
+    if(sk==='4y201'){
+      const m=txt.match(/(\d+) (\d+)\/(\d+) − (\d+) (\d+)\/(\d+) = \?/);if(!m)return null;
+      const w1=+m[1],a=+m[2],d=+m[3],w2=+m[4],b=+m[5],d2=+m[6];
+      if(d!==d2||a<=b)return null;
+      const pa=parseFracAns(ansS);if(!pa||pa.d!==d||pa.n!==a-b)return null;
+      const W=w1-w2;
+      if(pa.w!==W)return null;
+      const expected=W?W+' '+(a-b)+'/'+d:(a-b)+'/'+d;
+      return finishS([
+        num('자연수끼리 빼요.',w1+' − '+w2+' = □',W),
+        num('분수끼리 빼요. 분모는 그대로예요.',a+' − '+b+' = □',a-b)
+      ],expected);
+    }
+    // ---------- 4y202 이야기로 자연수와 분수의 뺄셈 ----------
+    if(sk==='4y202'){
+      const m=txt.match(/피자 (\d+)판이 있어요\. (\d+)\/(\d+)판을 먹었어요/);if(!m)return null;
+      const W=+m[1],n=+m[2],d=+m[3];
+      const expected=(W-1)+' '+(d-n)+'/'+d;
+      return finishS([
+        num('자연수에서 1판을 빌려오면 자연수는 몇 판이 남을까요?',W+' − 1 = □',W-1),
+        num('빌려온 1판은 '+d+'/'+d+(hasJong(String(d))?'이에요':'예요')+'. 분수 부분을 빼요.',d+' − '+n+' = □',d-n)
+      ],expected);
+    }
+    // ---------- 4y203 분수 부분끼리 뺄 수 없는 대분수의 뺄셈(순수) ----------
+    if(sk==='4y203'){
+      const m=txt.match(/(\d+) (\d+)\/(\d+) − (\d+) (\d+)\/(\d+) = \?/);if(!m)return null;
+      const w1=+m[1],a=+m[2],d=+m[3],w2=+m[4],b=+m[5],d2=+m[6];
+      if(d!==d2||a>=b||w1<=w2)return null;
+      const pa=parseFracAns(ansS);if(!pa||pa.d!==d)return null;
+      const W=w1-1-w2,fr=d+a-b;
+      if(pa.n!==fr||pa.w!==W)return null;
+      const expected=W?W+' '+fr+'/'+d:fr+'/'+d;
+      const steps=[
+        num('자연수에서 1을 빌려오면 1은 분수로 얼마일까요?','1 = □/'+d,d),
+        num('분수 부분: 빌려온 '+d+'에 '+a+'를 더하고 '+b+'를 빼요.',(d+a)+' − '+b+' = □',fr)
+      ];
+      if(W>0)steps.push(num('자연수 부분: '+w1+'에서 1을 빌려주고 '+w2+'를 빼요.',w1+' − 1 − '+w2+' = □',W));
+      return finishS(steps,expected);
+    }
+    // ---------- 4y204 수선 긋기(그림) ----------
+    if(sk==='4y204'){
+      if(!/^[가나다] 직선$/.test(ansS))return null;
+      return finishC([pick('수선은 주어진 직선과 직각으로 만나요. 직각으로 만나는 직선은 어느 것일까요?','수선은 □',ansS,ch)],{pic:true});
+    }
+    // ---------- 4y205 평행선 찾기(그림) ----------
+    if(sk==='4y205'){
+      if(!/^[가나다] 직선과 [가나다] 직선$/.test(ansS))return null;
+      return finishC([pick('평행한 직선은 아무리 늘여도 만나지 않아요. 서로 평행한 직선은 어느 것일까요?','평행한 직선은 □',ansS,ch)],{pic:true});
+    }
+    // ---------- 4y206 평행선 사이의 거리 재기 ----------
+    if(sk==='4y206'){
+      const m=txt.match(/수선의 길이는 눈금 (\d+)칸, 비스듬한 선의 길이는 눈금 (\d+)칸이에요\. 눈금 한 칸은 (\d+) ?cm/);if(!m)return null;
+      const k=+m[1],k2=+m[2],pc=+m[3];
+      if(k2<=k||pc*k!==ansN)return null;
+      return finishA([num('평행선 사이의 거리는 수선의 길이에요. 비스듬한 선은 무시해요.',pc+' × '+k+' = □',pc*k)],pc*k);
+    }
+    // ---------- 4y207 사다리꼴 알아보기 ----------
+    if(sk==='4y207'){
+      if(ansS!=='사다리꼴')return null;
+      return finishC([
+        pick('평행한 변이 몇 쌍일까요?','평행한 변은 □','한 쌍',['한 쌍','두 쌍']),
+        pick('평행한 변이 한 쌍만 있는 사각형은?','평행한 변이 한 쌍만 있는 사각형은 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4y208 사다리꼴의 변과 각 ----------
+    if(sk==='4y208'){
+      let m=txt.match(/평행한 두 변 중 길이가 (\d+) ?cm인 변과 (\d+) ?cm인 변이 있어요/);
+      if(m){
+        const a=+m[1],b=+m[2];
+        if(a-b!==ansN)return null;
+        return finishA([num('평행한 두 변의 길이의 차이를 구해요.',a+' − '+b+' = □',a-b)],a-b);
+      }
+      m=txt.match(/네 각 중 두 각이 (\d+)°와 (\d+)°예요\. 나머지 두 각의 합/);
+      if(!m)return null;
+      const a=+m[1],b=+m[2];
+      if(360-a-b!==ansN)return null;
+      return finishA([
+        num('알고 있는 두 각의 합은?',a+' + '+b+' = □',a+b),
+        num('사각형 네 각의 합은 360°예요.','360 − '+(a+b)+' = □',360-a-b)
+      ],360-a-b);
+    }
+    // ---------- 4y209 소수 두 자리 수 나타내기(그림) ----------
+    if(sk==='4y209'){
+      const m=txt.match(/0\.01짜리 모눈 (\d+)칸/);if(!m)return null;
+      const n=+m[1],expected=(n/100).toFixed(2);
+      if(ansS!==expected)return null;
+      return finishC([
+        num('0.01이 몇 개일까요?','0.01이 □개',n),
+        pick('색칠한 부분을 소수로 나타내면?','색칠한 부분은 □',ansS,ch)
+      ],{pic:true});
+    }
+    // ---------- 4y210 소수 세 자리 수 나타내기(그림) ----------
+    if(sk==='4y210'){
+      const m=txt.match(/0\.001이 (\d+)개[이]?면/);if(!m)return null;
+      const n=+m[1],expected=(n/1000).toFixed(3);
+      if(ansS!==expected)return null;
+      return finishC([
+        num('0.001이 몇 개일까요?','0.001이 □개',n),
+        pick('0.001이 '+n+'개면 얼마일까요?','0.001이 '+n+'개면 □',ansS,ch)
+      ]);
+    }
+    // ---------- 4y211 소수 한 자리 수의 덧셈(순수) ----------
+    if(sk==='4y211'||sk==='4y212'){
+      const m=sk==='4y211'
+        ? txt.match(/(\d+(?:\.\d)?) \+ (\d+(?:\.\d)?) = \?/)
+        : txt.match(/(\d+(?:\.\d)?) ?km를 걷고, \S+ (\d+(?:\.\d)?) ?km를 걸었어요/);
+      if(!m)return null;
+      const a10=Math.round(parseFloat(m[1])*10),b10=Math.round(parseFloat(m[2])*10),s10=a10+b10;
+      if(Math.abs(parseFloat(ansS)-s10/10)>1e-9)return null;
+      return finishC([
+        num('소수점을 떼고 생각해요.',a10+' + '+b10+' = □',s10),
+        pick('소수 첫째 자리로 다시 나타내면?',s10+' ÷ 10 = □',ansS,ch)
+      ]);
+    }
+    // ---------- 4y213 소수 한 자리 수의 뺄셈(순수) ----------
+    if(sk==='4y213'||sk==='4y214'){
+      const m=sk==='4y213'
+        ? txt.match(/(\d+(?:\.\d)?) − (\d+(?:\.\d)?) = \?/)
+        : txt.match(/리본 (\d+(?:\.\d)?) ?m가 있었어요\. (\d+(?:\.\d)?) ?m를 썼어요/);
+      if(!m)return null;
+      const a10=Math.round(parseFloat(m[1])*10),b10=Math.round(parseFloat(m[2])*10),d10=a10-b10;
+      if(Math.abs(parseFloat(ansS)-d10/10)>1e-9)return null;
+      return finishC([
+        num('소수점을 떼고 생각해요.',a10+' − '+b10+' = □',d10),
+        pick('소수 첫째 자리로 다시 나타내면?',d10+' ÷ 10 = □',ansS,ch)
+      ]);
+    }
+    // ---------- 4y225 소수 사이의 관계(0.1·0.01 개수) ----------
+    if(sk==='4y225'){
+      let m=txt.match(/0\.1이 몇 개 모이면 ([\d.]+)[이가] 될까요\?/);
+      if(m){const x=parseFloat(m[1]),v=Math.round(x*10);
+        if(Math.abs(x*10-v)>1e-9||v!==ansN)return null;
+        return finishA([num('0.1이 10개면 1이에요.','0.1이 □개 모이면 '+m[1],v)],v);}
+      m=txt.match(/0\.1이 (\d+)개면 얼마일까요\?/);
+      if(m){const n=+m[1],exp=String(Math.round(n/10*10)/10);
+        if(ansS!==exp)return null;
+        return finishC([pick('0.1이 10개면 1이에요.','0.1이 '+n+'개면 □',ansS,ch)]);}
+      m=txt.match(/(\d+)[은는] 0\.(01|1)이 몇 개일까요\?/);
+      if(!m)return null;
+      const k=+m[1],mult=m[2]==='01'?100:10,ans=k*mult;
+      if(ans!==ansN)return null;
+      const unit=m[2]==='01'?'0.01':'0.1';
+      return finishA([
+        num(unit+'이 '+mult+'개면 1이에요.','1은 '+unit+'이 □개',mult),
+        num(k+'는 '+unit+'이 몇 개일까요?',k+' × '+mult+' = □',ans)
+      ],ans);
+    }
+    // ---------- 4y215 다각형으로 모양 만들기 ----------
+    if(sk==='4y215'){
+      const m=txt.match(/(\S+) 2개를 붙/);if(!m)return null;
+      const map={'정삼각형':'마름모','직각삼각형':'직사각형','정사각형':'직사각형','이등변삼각형':'마름모'};
+      const exp=map[m[1]];
+      if(!exp||ansS!==exp)return null;
+      return finishC([pick(m[1]+' 2개를 붙이면 어떤 모양이 될까요?',m[1]+' 2개를 붙이면 □',ansS,ch)]);
+    }
+    // ---------- 4y216 모양 속 다각형 찾기 ----------
+    if(sk==='4y216'){
+      if(!/정사각형은 모두 몇 개일까요\?/.test(txt))return null;
+      const m=txt.match(/(\d+)개/);if(!m)return null;
+      const n=+m[1];
+      if(n+1!==ansN)return null;
+      return finishA([
+        num('작은 정사각형은 몇 개일까요?','작은 정사각형은 □개',n),
+        num('큰 정사각형까지 세면 모두 몇 개일까요?',n+' + 1 = □',n+1)
+      ],n+1);
+    }
+    // ---------- 4y217 다각형으로 모양 채우기 ----------
+    if(sk==='4y217'){
+      const m=txt.match(/가로에 (\d+)개, 세로에 (\d+)개가 들어가요/);if(!m)return null;
+      const w=+m[1],h=+m[2];
+      if(w*h!==ansN)return null;
+      return finishA([num('가로 '+w+'개, 세로 '+h+'개니까 곱해요.',w+' × '+h+' = □',w*h)],w*h);
+    }
+    // ---------- 4y218 채운 모양의 다각형 개수 ----------
+    if(sk==='4y218'){
+      const m=txt.match(/정사각형 (\d+)개로 채웠어요\. 가로에 (\d+)개가 들어가면 세로에는 몇 개/);if(!m)return null;
+      const tot=+m[1],w=+m[2],h=tot/w;
+      if(!Number.isInteger(h)||h!==ansN)return null;
+      return finishA([num('가로 '+w+'개씩 몇 줄일까요?',tot+' ÷ '+w+' = □',h)],h);
+    }
+    // ---------- 4y219 꺾은선그래프 읽기(눈금) ----------
+    if(sk==='4y219'){
+      const m=txt.match(/눈금 한 칸은 (\d+)℃예요\. (\S+)의 점이 눈금 (\d+)칸까지/);if(!m)return null;
+      const pc=+m[1],k=+m[3];
+      if(pc*k!==ansN)return null;
+      return finishA([num('눈금 한 칸이 '+pc+'℃니까 칸 수만큼 곱해요.',pc+' × '+k+' = □',pc*k)],pc*k);
+    }
+    // ---------- 4y220 꺾은선그래프 그리기(점 찍기) ----------
+    if(sk==='4y220'){
+      const m=txt.match(/(\S+)의 기온은 (\d+)℃예요\. 눈금 한 칸이 (\d+)℃인 꺾은선그래프에 \S+의 점을 찍으려면 눈금 몇 칸까지/);if(!m)return null;
+      const v=+m[2],pc=+m[3],k=v/pc;
+      if(!Number.isInteger(k)||k!==ansN)return null;
+      return finishA([num('기온 '+v+'℃를 '+pc+'℃씩 몇 칸일까요?',v+' ÷ '+pc+' = □',k)],k);
+    }
+    // ---------- 4y221 자료를 조사하여 꺾은선그래프로 나타내기 ----------
+    if(sk==='4y221'){
+      const m=txt.match(/1학년 때 (\d+) cm, 2학년 때 (\d+) cm, 3학년 때 (\d+) cm, 4학년 때 (\d+) cm(?:이에|예)요/);if(!m)return null;
+      const vs=[+m[1],+m[2],+m[3],+m[4]],d=vs[1]-vs[0];
+      if(vs[2]-vs[1]!==d||vs[3]-vs[2]!==d||d!==ansN)return null;
+      return finishA([
+        num('2학년 때 키에서 1학년 때 키를 빼요.',vs[1]+' − '+vs[0]+' = □',d),
+        num('3학년 때도 같은지 확인해요.',vs[2]+' − '+vs[1]+' = □',d)
+      ],d);
+    }
+    // ---------- 4y222 꺾은선그래프 그리기(표→그래프) ----------
+    if(sk==='4y222'){
+      const m=txt.match(/표: (\S+) (\d+)℃, (\S+) (\d+)℃, (\S+) (\d+)℃, (\S+) (\d+)℃예요\. 꺾은선그래프에 점을 찍으려고 해요\. (\S+)의 점은 눈금 한 칸이 (\d+)℃일 때 몇 칸까지/);if(!m)return null;
+      const pairs=[[m[1],+m[2]],[m[3],+m[4]],[m[5],+m[6]],[m[7],+m[8]]],mt=m[9],pc=+m[10];
+      const hit=pairs.find(p=>p[0]===mt);if(!hit)return null;
+      const k=hit[1]/pc;
+      if(!Number.isInteger(k)||k!==ansN)return null;
+      return finishA([num(mt+'의 기온은 '+hit[1]+'℃예요. '+pc+'℃씩 몇 칸일까요?',hit[1]+' ÷ '+pc+' = □',k)],k);
+    }
+    // ---------- 4y223 꺾은선그래프를 보고 생활 문제 해결하기 ----------
+    if(sk==='4y223'){
+      const m=txt.match(/기온이 (\d+)℃, (\d+)℃, (\d+)℃, (\d+)℃, (\d+)℃, (\d+)℃였어요\. 기온이 가장 많이 오른 때는/);if(!m)return null;
+      const vs=[+m[1],+m[2],+m[3],+m[4],+m[5],+m[6]];
+      const ds=vs.slice(1).map((v,i)=>v-vs[i]);
+      const mx=Math.max(...ds),mi=ds.indexOf(mx);
+      if(ds.filter(x=>x===mx).length!==1)return null;
+      const labs=['1월→2월','2월→3월','3월→4월','4월→5월','5월→6월'];
+      if(ansS!==labs[mi])return null;
+      return finishC([
+        pick('기온이 가장 많이 오른 때는 언제일까요?','가장 많이 오른 때는 □',ansS,ch),
+        num('그때 몇 ℃ 올랐을까요?',vs[mi+1]+' − '+vs[mi]+' = □',mx)
+      ]);
+    }
+    // ---------- 4y224 꺾은선그래프 비교하기 ----------
+    if(sk==='4y224'){
+      const m=txt.match(/3학년 (\d+) cm\. 지호의 키: 1학년 \d+ cm, 2학년 \d+ cm, 3학년 (\d+) cm\. 3학년 때 두 사람의 키 차이는/);if(!m)return null;
+      const a3=+m[1],b3=+m[2],diff=Math.abs(a3-b3);
+      if(diff!==ansN)return null;
+      return finishA([num('3학년 때 두 사람의 키를 비교해요.',Math.max(a3,b3)+' − '+Math.min(a3,b3)+' = □',diff)],diff);
+    }
+    return null;
+  }catch(e){return null;}
+}
+
 function stepSol(q){
   try{
     var r=stepSolG1D(q); if(r) return r;
@@ -17073,6 +18074,7 @@ function stepSol(q){
     var r=stepSolG2S2(q); if(r) return r;
     var r=stepSolG3D(q); if(r) return r;
     var r=stepSolG3S2(q); if(r) return r;
+    var r=stepSolG4D(q); if(r) return r;
     var r=stepSolG6A1(q); if(r) return r;
     var r=stepSolG6A2(q); if(r) return r;
     var r=stepSolG6B(q); if(r) return r;
@@ -18435,7 +19437,7 @@ else if(sk==='27p'){
   if(txt.includes('몇 칸이 되어야 할까요?')){
     const m=eTxt.match(/(\d+) ÷ (\d+) = (\d+)\(칸\)/);if(!m)return null;
     const v=+m[1],pc=+m[2],k=+m[3];
-    steps=[stp('눈금 한 칸이 '+J(pc,'이가')+'면, '+nf(v)+'명 안에 '+J(pc,'이가')+' 몇 번 들어갈까요?',v+' ÷ '+pc+' = □',k)];final=k;
+    steps=[stp('눈금 한 칸이 '+nf(pc)+'명이면, '+nf(v)+'명 안에 '+nf(pc)+'명이 몇 번 들어갈까요?',v+' ÷ '+pc+' = □',k)];final=k;
   }else{
     const m=eTxt.match(/(\d+) × (\d+) = (\d+)\(명\)/);if(!m)return null;
     const pc=+m[1],k=+m[2],ans=+m[3];
@@ -18463,7 +19465,7 @@ else if(sk==='27s'){
     else{const dm=eTxt.match(/더하는 수가 (\d+), (\d+), (\d+), (\d+)(?:으로|로) 1씩 커지는 규칙/);if(!dm)return null;
       const d0=+dm[1];const prev=vals[bi-1];if(prev===null||prev===undefined)return null;
       const inc=d0+bi-1,ans=prev+inc;
-      steps=[stp('더하는 수가 1씩 커져요. □ 앞에 있는 수에서 □까지 더하는 수는?',prev+' + □ = '+(prev+inc),inc),
+      steps=[stp('더하는 수가 1씩 커져요. 이번에 더하는 수는?','이번에 더하는 수는 □',inc),
              stp('앞의 수에 더하는 수를 더해요.',prev+' + '+inc+' = □',ans)];final=ans;}
   }
 }
