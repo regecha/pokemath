@@ -729,7 +729,7 @@ function townImgSpr(b){const d=townImgD(b.id);if(!d||!d.el)return null;const k='
 function townShopSpr(){const d=townImgD('shop');if(!d||!d.el)return null;if(SPR.shopImg)return SPR.shopImg;
  const R=d.rw/d.w,cw=STALL.w*T,cv=townImgCanvas(cw,d.h+4,R),g=cv.getContext('2d'),ix=(cw-d.w)>>1;
  {g.fillStyle='rgba(28,40,70,.15)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,26*R,3.5*R,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(28,40,70,.22)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,19*R,2.4*R,0,0,Math.PI*2);g.fill();}townImgPaint(cv,d,ix,0,R);cv.oy=d.h-T;cv.ox=0;cv.lights=d.L.map(l=>({x:ix+l[0],y:l[1]-cv.oy,r:l[2]}));return SPR.shopImg=cv;}
-function townBuildingSpr(b){if(b.slot!=null){const id=t2SlotPeer(b.slot)?'nbA':'plot';const im=townImgSpr({id,w:b.w,h:b.h,dc:b.dc});if(im)return im;}{const im=townImgSpr(b);if(im)return im;}if(b.kind==='arena'||b.kind==='hall'||b.kind==='obs')return townWorldSpr(b);const k='b'+b.id;if(SPR[k])return SPR[k];
+function townBuildingSpr(b){if(b.slot!=null){const id=t2SlotOwner(b.slot)?'nbA':'plot';const im=townImgSpr({id,w:b.w,h:b.h,dc:b.dc});if(im)return im;}{const im=townImgSpr(b);if(im)return im;}if(b.kind==='arena'||b.kind==='hall'||b.kind==='obs')return townWorldSpr(b);const k='b'+b.id;if(SPR[k])return SPR[k];
  const pw=b.w*T,ph=b.h*T,PL=6,PT=b.kind==='castle'?30:18,PR=10,PB=6,wd=SK.R.wood,st=SK.R.stone,win=[],lights=[];
  const cv=mk(pw+PL+PR,ph+PT+PB,(g,R0)=>{const R=(c,x,y,w,h)=>R0(c,x+PL,y+PT,w,h);
   {g.fillStyle='rgba(28,40,70,.13)';g.beginPath();g.ellipse(PL+pw/2,PT+ph+1.5,pw/2,3,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(28,40,70,.20)';g.beginPath();g.ellipse(PL+pw/2,PT+ph+1.5,pw/2*.72,2,0,0,Math.PI*2);g.fill();} // 바닥 그림자: 직사각형+오른쪽 세로 띠 → 타원 (폴백 경로)
@@ -1126,7 +1126,9 @@ function townSetScene(sc,x,y,dir){const p=TW.p;TW.scene=sc;if(TW.moveMode&&sc!==
 function townSceneUi(){const sc=TW.scene,q=s=>TW.w.querySelector(s),show=(s,v)=>{q(s).style.display=v?'':'none';};show('#townDex',sc!=='arcade');show('#townBag',sc!=='arcade');show('#townSkill',sc!=='arcade');townFirstUi();show('#townFurn',sc==='home');show('#townExit',sc==='arcade');show('#townCenter',sc!=='arcade');show('#townPlaza',sc!=='arcade');q('.townBox h3').textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'?'오락실':ZNAME[ZID];t2Ui();}
 function townFadeTo(fn){TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');tmo(()=>{fn();TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;},260);},280);}
 function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
-function townExitHome(){if(!TW||TW.busy)return;const hb=ZB.main.find(b=>b.id==='home'),hd=bDoor(hb);townFadeTo(()=>{if(ZID!=='main')townZoneSwitch('main',hd.x,hd.y+1,0);else townSetScene('town',hd.x,hd.y+1,0);});}
+// 내 집에 들어갈 때 나올 문(구역·위치)을 기억해요 — 친구 마을 집터에서 들어갔으면 그 집터 문으로 나와요
+function townEnterHomeFrom(b){try{const d=bDoor(b);TW.homeFrom={z:ZID,x:d.x,y:d.y+1};}catch(e){TW.homeFrom=null;}townEnterHome();}
+function townExitHome(){if(!TW||TW.busy)return;const f=TW.homeFrom;townFadeTo(()=>{if(f&&f.z&&f.z!=='main')townZoneSwitch(f.z,f.x,f.y,0);else if(f){if(ZID!=='main')townZoneSwitch('main',f.x,f.y,0);else townSetScene('town',f.x,f.y,0);}else{const hb=ZB.main.find(b=>b.id==='home'),hd=bDoor(hb);if(ZID!=='main')townZoneSwitch('main',hd.x,hd.y+1,0);else townSetScene('town',hd.x,hd.y+1,0);}});}
 function homeSpawn(){for(const c of [[2,2],[2,3],[3,3],[3,2],[4,4]])if(!homeSolid(c[0],c[1]))return c;return [4,5];}
 // 가구 놓기 / 치우기 (간단한 UI: 놓을 가구를 고르면 '바라보는 앞 칸'에 놓여요)
 function townFurnCleanName(n){return String(n||'').replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+/u,'').trim()||String(n||'');}
@@ -2949,14 +2951,33 @@ function townHeroImgPg(dir,walk,flip,pg,sid){sid=townSkinId(sid);const pk=(pg||'
  const out=im.naturalWidth>64?townSkinBig(im):im;
  lst[pk]=out;
  return out;}
-function t2SlotPeer(slot){return t2On()?(t2Peers()[slot]||null):null;}
+function t2SlotPeer(slot){return t2On()?(t2Peers()[slot]||null):null;} // 구 배정(들어온 순서) — 집 관점 배정은 아래 t2SlotOwner을 써요
+// ===== 집 관점: 주인 기준 (2026-12-07) =====
+// 큰 집('home')은 항상 방장 집, 이웃집('nbA')은 보는 사람마다 자기 집(방장에게만 진짜 이웃집),
+// 친구 집터(fp0~3)는 참가자 전원(자기 포함)을 이름순으로 늘어놓고 앞 4명에게 1자리씩 고정 배정해요.
+// 이름순이라 같은 참가자 집합이면 모든 화면에서 배정이 같아요 (들어온 순서는 화면마다 달라서 배정 키로 못 써요).
+// T2.uid는 세션마다 바뀌는 난수라 배정 키로 못 써요. 저장 구조는 안 바꿔요 (세션에서 그때그때 계산).
+function t2MyName(){try{return t2Name(S.meta.name);}catch(e){return '친구';}}
+function t2HostName(){if(!t2On())return '';return T2.host?t2MyName():(T2.foe?T2.foe.name:'방장');}
+function t2Roster(){
+ const me={self:true,name:t2MyName(),uid:(T2&&T2.uid)||'',fur:null,deco:null,gd:null,pets:null,peer:null};
+ try{const h=townMeta().home;me.fur=h.fur;me.deco=townDecoNow();}catch(e){}
+ const list=[me];
+ if(t2On())t2Peers().forEach(p=>list.push({self:false,name:p.name||'친구',uid:p.uid||'',fur:p.fur,deco:p.deco,gd:p.gd,pets:p.pets,peer:p}));
+ list.sort((a,b)=>{const c=String(a.name).localeCompare(String(b.name),'ko');return c||String(a.uid).localeCompare(String(b.uid));});
+ return list;
+}
+function t2SlotOwner(slot){if(!t2On())return null;const r=t2Roster();return (slot>=0&&slot<r.length)?r[slot]:null;}
+function t2SlotOfPeer(p){if(!p||!t2On())return -1;return t2Roster().findIndex(e=>!e.self&&e.peer===p);}
+function t2SlotOfSelf(){if(!t2On())return -1;return t2Roster().findIndex(e=>e.self);}
 function townFriendsRefresh(){if(TW&&TW.scene==='town'&&ZID==='friends')TW.objs=townObjs();}
-function townFHomeExitPos(){if(ZID==='friends'){const o=t2VT(),idx=o?t2Peers().indexOf(o):-1,b=(idx>=0&&BUILD.find(q=>q.slot===idx))||BUILD[0];if(b){const d=bDoor(b);return{x:d.x,y:d.y+1};}return{x:17,y:18};}const b=BUILD.find(q=>q.id==='nbA');if(b){const d=bDoor(b);return{x:d.x,y:d.y+1};}return{x:17,y:18};}
-function townBName(b){if(b.slot!=null){const f=t2SlotPeer(b.slot);return f?(f.name+'의 집'):((b.slot+1)+'번 집 터');}if(b.id==='nbA'&&t2On())return T2.host?'친구 집 (랜덤)':'내 집 (빠른 입장)';return b.n;}
+function townFHomeExitPos(){if(TW&&TW.fhomeFrom)return{x:TW.fhomeFrom.x,y:TW.fhomeFrom.y};if(ZID==='friends'){const o=t2VT(),idx=o?t2SlotOfPeer(o):-1,b=(idx>=0&&BUILD.find(q=>q.slot===idx))||BUILD[0];if(b){const d=bDoor(b);return{x:d.x,y:d.y+1};}return{x:17,y:18};}const b=BUILD.find(q=>q.id==='nbA');if(b){const d=bDoor(b);return{x:d.x,y:d.y+1};}return{x:17,y:18};}
+function townBName(b){if(b.slot!=null){const o=t2SlotOwner(b.slot);return o?(o.self?'내 집':(o.name+'의 집')):((b.slot+1)+'번 집 터');}if(b.id==='nbA'&&t2On())return T2.host?'이웃집':'내 집';if(b.id==='home'&&t2On()&&!T2.host)return t2HostName()+'의 집';return b.n;}
 // 친구가 지금 내 화면에 보이는지: 같은 마을이거나, 한 사람이 다른 사람 집 안에 있을 때
 function t2FoeVisible(){const f=T2&&T2.foe;if(!f||!TW||!T2.conn||!T2.conn.open||f.x==null)return false;if(TW.scene==='town'&&(f.z||'main')!==ZID)return false;const m=TW.scene,s=f.sc;
  return(m==='town'&&s==='town')||t2RoomVis(f);}
-function t2FoePets(){return(TW&&TW.scene==='town'&&ZID==='main'&&t2On()&&T2.foe.pets)?T2.foe.pets.concat(t2XYardAll()):[];}
+function t2FoePets(){if(!(TW&&TW.scene==='town'&&ZID==='main'&&t2On()&&T2.foe&&T2.foe.pets))return[];if(!T2.host)return[]; // 손님 화면의 이웃집은 내 집이라 남의 펫을 안 보여줘요 (방장 화면만 친구 마당)
+ return T2.foe.pets.concat(t2XYardAll());}
 function t2FoeUpdate(dt){if(!TW||!T2||!T2.foe)return;const f=T2.foe;
  if(f.x!=null){const tx=f.tx*T,ty=f.ty*T,dx=tx-f.px,dy=ty-f.py,d=Math.hypot(dx,dy);
   if(d>T*4){f.px=tx;f.py=ty;f.mv=false;}else if(d>.5){const sp=Math.min(d,T*dt/MOVE_MS*1.25);f.px+=dx/d*sp;f.py+=dy/d*sp;f.mv=true;}else{f.px=tx;f.py=ty;f.mv=false;}}
@@ -3035,7 +3056,7 @@ function t2Rx(d,me){if(T2!==me||!d||typeof d!=='object'||typeof d.t!=='string'||
  if(t==='town-go'&&!me.host){if(!me.guestReady||!/^\d{4}$/.test(String(d.code)))return;t2GuestGo(String(d.code));return;}
  if(t==='town-bye'){t2Lost();return;}}
 // 친구 집 들어가기 / 나오기
-function townEnterFHome(){townFadeTo(()=>townSetScene('fhome',HDOOR[0],HH-2,1));}
+function townEnterFHome(from){TW.fhomeFrom=from||null;townFadeTo(()=>townSetScene('fhome',HDOOR[0],HH-2,1));}
 function townExitFHome(){if(!TW||TW.busy)return;const ep=townFHomeExitPos();townFadeTo(()=>townSetScene('town',ep.x,ep.y,0));}
 // ---- 방장 → 모든 친구에게 / 특정 친구에게 보내기 + 선착순 모집·자동 접속 ----
 function t2BroadcastAll(o){if(!T2||!T2.host)return;
@@ -3259,7 +3280,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
   body+=`<div class="mbtns"><button class="btn ghost" data-a=cn>취소</button></div>`;}
  else{acts.sy=()=>{closeM();t2SayMenu();};acts.ex=async()=>{closeM();if(await confirmBox('친구와의 연결을 끊을까요?<br><span class=mut style="font-size:14px">마을에서는 혼자가 돼요.</span>','연결 끊기','그대로 있기'))t2Stop(true);};
   body=`<p style="text-align:center;line-height:1.7">👥 <b>${esc(T2.foe.name)}</b>와 함께 있어요!<br><span class=mut style="font-size:13.5px">${T2.host?'내가 방장이에요. 성에 들어가면 함께 끝없는 모험을 시작해요.':'방장이 성에 들어가면 함께 끝없는 모험을 시작해요.'}</span></p>
-  ${t2CrowdLine()}<p class=mut style="text-align:center;font-size:13px;line-height:1.6">이웃집 = ${esc(T2.foe.name)}의 집 · 그 앞 울타리 = 친구 마당<br>오락실은 기다리는 동안에도 할 수 있어요 🎮</p>
+  ${t2CrowdLine()}<p class=mut style="text-align:center;font-size:13px;line-height:1.6">${T2.host?'이웃집 = 친구 집 · 이름 골라 들어가요':('큰 집 = '+esc(T2.foe.name)+'의 집 · 이웃집 = 내 집')} · 그 앞 울타리 = 친구 마당<br>오락실은 기다리는 동안에도 할 수 있어요 🎮</p>
   <div class=townMenuGrid><button class="btn green" data-a=sy>💬 말하기</button><button class="btn ghost" data-a=ex>연결 끊기</button></div>`;}
  M(`<span id=t2Mark></span><h2>👥 친구와 함께</h2>${body}${(!T2||t2On())?'<div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>':''}`,acts);}
 
@@ -3406,7 +3427,7 @@ function townObjs(){const o=[];
   else if(v===11){const gs=townTallGrassSpr();o.push({img:gs,x:x*T+((T-gs.lw)>>1),y:(y+1)*T-gs.lh+1,base:(y+1)*T+1});}
   else if(v===12){const rp=townRuinSpr('pillar');o.push({img:rp,x:x*T+((T-rp.lw)>>1),y:(y+1)*T-rp.lh,base:(y+1)*T,ruin:1});}
   else if(v===13){const rb=townRuinSpr('brazier');o.push({img:rb,x:x*T+((T-rb.lw)>>1),y:(y+1)*T-rb.lh,base:(y+1)*T,lamp:1,ruin:1});}}
- BUILD.forEach(b=>{const im=townBuildingSpr(b),empty=(b.slot!=null&&!t2SlotPeer(b.slot));o.push({img:im,x:b.x*T-im.ox,y:b.y*T-im.oy,base:(empty?(b.y+1)*T:(b.y+b.h)*T-2),b});}); // 경기장은 나무보다 아래(뒤)에 그려요 — 나무·NPC·플레이어가 경기장 위로 보여요
+ BUILD.forEach(b=>{const im=townBuildingSpr(b),empty=(b.slot!=null&&!t2SlotOwner(b.slot));o.push({img:im,x:b.x*T-im.ox,y:b.y*T-im.oy,base:(empty?(b.y+1)*T:(b.y+b.h)*T-2),b});}); // 경기장은 나무보다 아래(뒤)에 그려요 — 나무·NPC·플레이어가 경기장 위로 보여요
  townExtraObjs(o);
  (ZPOND[ZID]||[]).forEach(p=>o.push({img:townPondSpr(p),x:p.x*T,y:p.y*T,base:-999+p.y})); // 연못 그림: 광장 바닥처럼 맨 아래 층에 깔아요
  EXITS_DEF.forEach(e=>{const as=townArchSpr(e);o.push({img:as,x:e.x[0]*T+16-(as.lw>>1),y:e.y*T+16-as.lh,base:(e.y+1)*T+(e.id==='wild'?-8:8),e});}); // 길 가운데(2칸)에 맞춰 놓고 아래쪽 기준으로 세워요
@@ -4540,9 +4561,9 @@ function townDoor(b){const p=TW.p,d=bDoor(b);
  if(b.id==='castle'){if(t2On()){back();t2Castle();return;}townGo('castle');return;}
  if(b.id==='hackarena'){if(t2On()){back();t2ArenaGo();return;}back();townGo('hackarena');return;}
  if(b.id==='dungeon'){if(t2On()){back();t2Dungeon();return;}back();townGo('boss');return;}
- if(b.slot!=null){const f=t2SlotPeer(b.slot);if(f&&f.fur){townSnd('door');back();T2.vt=f;townEnterFHome();return;}townSnd('door');townSay(f?[f.name+'의 집이에요. 아직 방 정보를 불러오는 중이에요.']:[(b.slot+1)+'번 집 터예요.','친구가 마을에 놀러 오면 여기에 집이 생겨요! 🏡'],back);return;}
- if(b.id==='nbA'&&t2On()){townSnd('door');back();if(!T2.host){townEnterHome();return;}const L=t2Peers().filter(e=>e&&e.fur);if(L.length){T2.vt=L[(Math.random()*L.length)|0];townEnterFHome();return;}townSay(['이웃집이에요. 아직 친구 집 정보를 불러오는 중이에요.'],back);return;}
- if(b.id==='home'){townSnd('door');back();townEnterHome();return;}
+ if(b.slot!=null){const o=t2SlotOwner(b.slot);if(o&&o.self){townSnd('door');back();townEnterHomeFrom(b);return;}if(o&&o.peer&&o.peer.fur){townSnd('door');back();T2.vt=o.peer;townEnterFHome();return;}townSnd('door');townSay(o?[o.name+'의 집이에요. 아직 방 정보를 불러오는 중이에요.']:[(b.slot+1)+'번 집 터예요.','친구가 마을에 놀러 오면 여기에 집이 생겨요! 🏡'],back);return;}
+ if(b.id==='nbA'&&t2On()){townSnd('door');back();if(!T2.host){townEnterHomeFrom(b);return;}const L=t2Peers().filter(e=>e&&e.fur);if(!L.length){townSay(['이웃집이에요. 아직 친구 집 정보를 불러오는 중이에요.'],back);return;}t2VisitPick();return;}
+ if(b.id==='home'){townSnd('door');back();if(t2On()&&!T2.host){T2.vt=T2.foe;const d=bDoor(b);townEnterFHome({z:'main',x:d.x,y:d.y+1});return;}townEnterHomeFrom(b);return;}
  if(b.id==='arcade'){townSnd('door');back();townEnterArcade();return;}
  townSnd('door');townSay(SAY[b.id]||[b.n+'이에요.'],back);}
 function townTeleportOld(id){const d=id==='plaza'?{x:13,y:14}:id==='shop'?{x:13,y:21}:bDoor(BUILD.find(b=>b.id===id));TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');
@@ -4814,5 +4835,5 @@ renderTitle=function(){
 };
 
 // 점검용 (콘솔에서 window.townState() 로 지금 상태를 볼 수 있어요)
-window.townMapAscii=()=>{let o='';for(let y=0;y<H;y++){for(let x=0;x<W;x++){const v=MAP.tile[y*W+x];o+=(MAP.door&&0)?'D':'.#T*fBSLXW~@p?'[v]||'?';}o+='\n';}return o;};window.townSprites=()=>{const o={};BUILD.forEach(b=>o['b_'+b.id]=townBuildingSpr(b).toDataURL());EXITS_DEF.forEach(e=>o['x_'+e.id]=townArchSpr(e).toDataURL());for(let i=0;i<6;i++)o['t'+i]=townTreeSpr(i).toDataURL();o.bush=townBushSpr().toDataURL();['h11a','h01','h10','v11','v01','v10','p','cUR','cUL'].forEach(t=>o['fz_'+t]=townFenceSpr(t).toDataURL());o.lamp=townLampSpr().toDataURL();o.bench=townBenchSpr().toDataURL();o.ped=townPedestalSpr().toDataURL();o.sign=townSignSpr().toDataURL();Object.keys(FURN).forEach(k=>o['f_'+k]=townFurnSpr(k).toDataURL());return o;};window.townState=()=>TW;window.townGameState=()=>TW&&TW.game;window.t2State=()=>T2;window.t2Panel=t2Panel;window.t2InviteStart=(...a)=>t2InviteStart(...a);window.t2Say=(k)=>t2Say(k);window.townEnterArcade=()=>townEnterArcade();window.townGameExit=()=>townGameExit();window.t2Stop=(b)=>t2Stop(b);window.t2Castle=()=>t2Castle();window.t2WaitClick=()=>t2WaitClick();window.townEnterFHome=()=>TW&&townEnterFHome();window.t2Start=(...a)=>t2Start(...a);window.townGameAction=()=>TW&&townGameAction();window.townSetScene=(...a)=>TW&&townSetScene(...a);window.townOpen=townOpen;window.townClose=townClose;window.townSetMode=townSetMode;
+window.townMapAscii=()=>{let o='';for(let y=0;y<H;y++){for(let x=0;x<W;x++){const v=MAP.tile[y*W+x];o+=(MAP.door&&0)?'D':'.#T*fBSLXW~@p?'[v]||'?';}o+='\n';}return o;};window.townSprites=()=>{const o={};BUILD.forEach(b=>o['b_'+b.id]=townBuildingSpr(b).toDataURL());EXITS_DEF.forEach(e=>o['x_'+e.id]=townArchSpr(e).toDataURL());for(let i=0;i<6;i++)o['t'+i]=townTreeSpr(i).toDataURL();o.bush=townBushSpr().toDataURL();['h11a','h01','h10','v11','v01','v10','p','cUR','cUL'].forEach(t=>o['fz_'+t]=townFenceSpr(t).toDataURL());o.lamp=townLampSpr().toDataURL();o.bench=townBenchSpr().toDataURL();o.ped=townPedestalSpr().toDataURL();o.sign=townSignSpr().toDataURL();Object.keys(FURN).forEach(k=>o['f_'+k]=townFurnSpr(k).toDataURL());return o;};window.townState=()=>TW;window.townGameState=()=>TW&&TW.game;window.t2State=()=>T2;window.t2Panel=t2Panel;window.t2InviteStart=(...a)=>t2InviteStart(...a);window.t2Say=(k)=>t2Say(k);window.townEnterArcade=()=>townEnterArcade();window.townGameExit=()=>townGameExit();window.t2Stop=(b)=>t2Stop(b);window.t2Castle=()=>t2Castle();window.t2WaitClick=()=>t2WaitClick();window.townEnterFHome=()=>TW&&townEnterFHome();window.t2Start=(...a)=>t2Start(...a);window.townGameAction=()=>TW&&townGameAction();window.townSetScene=(...a)=>TW&&townSetScene(...a);window.townOpen=townOpen;window.townClose=townClose;window.townSetMode=townSetMode;window.townBName=townBName;window.t2Roster=t2Roster;window.t2SlotOwner=t2SlotOwner;window.t2SlotOfPeer=t2SlotOfPeer;window.townDoor=townDoor;window.townExitHome=townExitHome;window.townExitFHome=townExitFHome;window.townZoneSwitch=townZoneSwitch;window.townHomeSkinNow=townHomeSkinNow;window.townCurFur=townCurFur;window.t2VT=t2VT;window.t2Peers=t2Peers;window.t2FoePets=t2FoePets;window.townBuildings=()=>BUILD.slice();window.townZoneId=()=>ZID; // 집 관점 점검용 (콘솔에서도 확인해요)
 })();
