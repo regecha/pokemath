@@ -14,7 +14,7 @@ const t2clamp=(n,a,b)=>Math.max(a,Math.min(b,Number(n)||0));
 const t2Active=()=>!!(typeof B!=='undefined'&&B&&B.t2);
 
 /* ------------------------------ 화면: 모드 선택 ------------------------------ */
-function renderPvp(){S.screen='pvp';pvpClose();t2Close();const m=S.meta;
+function renderPvp(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>${I('teacher')} 친구 대전</h2>
   <p style="line-height:1.6">대전 방식을 골라요. 두 방식 모두 인터넷으로 연결되고, 한 판에 <b>코인 ${PVP_COST}개</b>가 들어요. (이기면 ${PVP_WIN}개, 져도 ${PVP_LOSE}개를 돌려받아요)</p>
   <div class=t2modes>
@@ -30,7 +30,7 @@ function renderPvp(){S.screen='pvp';pvpClose();t2Close();const m=S.meta;
 const _renderPvp1=renderPvp1;
 renderPvp1=function(){_renderPvp1.apply(this,arguments);try{const p=document.querySelector('#view .panel');if(p&&!p.querySelector('#pvModes')){const h=p.querySelector('h2');const b=document.createElement('button');b.id='pvModes';b.className='btn ghost sm';b.style.cssText='float:right';b.textContent='← 모드 선택';b.onclick=()=>{sfx('tap');renderPvp();};if(h)h.insertAdjacentElement('afterbegin',b);}}catch(e){}};
 
-function renderPvp2(){S.screen='pvp';pvpClose();t2Close();const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
+function renderPvp2(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${I('teacher')} 2:2 팀 대전</h2><span class=hudSp></span><button class="btn ghost sm" id=t2Back>← 모드 선택</button></div>
   <p style="line-height:1.65;margin-top:8px">4명이 모여 <b>두 팀(2명씩)</b>으로 싸워요. 팀마다 <b>8칸 필드를 함께</b> 쓰고, 한 팀의 두 사람이 <b>동시에</b> 행동해요. 두 사람이 모두 <b>차례 끝</b>을 누르면 다음 팀의 두 사람이 동시에 시작해요. 상대 트레이너를 공격할 때는 <b>둘 중 한 명</b>을 골라요. 한 명의 체력이 0이 되어도 남은 한 명이 쓰러진 친구의 포켓몬까지 모두 조종하며 전투를 이어가요. <b>팀원 둘 다</b> 체력이 0이 되면 그 팀이 져요.</p>
   <div class=explain style="font-size:14px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b> · 이기면 ${PVP_WIN}개, 져도 ${PVP_LOSE}개를 돌려받아요. (지금 <b>${m.coins}개</b>)</div>
@@ -550,7 +550,7 @@ function t2OnResult(d){if(T2.resDone)return;T2.resDone=true;t2Done();const me=S.
   <p>내가 맞힌 문제 ${qc}개</p>
   <div class=row style="justify-content:center;gap:8px"><span class=pill>${I('coin')} +${win?PVP_WIN:PVP_LOSE}</span><span class=pill>${I('candy')} +${qc}</span></div>
   <div class=mbtns><button class="btn gold" data-a=x>확인</button></div></div>`,{x:()=>t2AfterResult(),_close:()=>{}});}
-function t2AfterResult(){const md=t2Md();closeM();B=null;try{$('#battle').classList.remove('on');$('#battle').innerHTML='';}catch(e){}t2Close();if(S.lvUp)try{levelUpFx();}catch(e){}t2Home(md);}
+function t2AfterResult(){const md=t2Md();closeM();B=null;try{$('#battle').classList.remove('on');$('#battle').innerHTML='';}catch(e){}t2Close();if(S.lvUp)try{levelUpFx();}catch(e){}(window.townReturnGo||function(f){f&&f();})(function(){t2Home(md);});}
 
 /* ------------------------------ 화면 조각 (renderBattle에서 불러요) ------------------------------ */
 const t2hc=P=>(P.hand&&P.hand.length)||P.hc||0,t2dc=P=>(P.deck&&P.deck.length)||P.dc||0;
@@ -685,7 +685,7 @@ const _renderBossCoop=renderBossCoop;
 renderBossCoop=function(keep){_renderBossCoop.apply(this,arguments);try{const p=document.querySelector('#view .panel');if(p&&!p.querySelector('#bmBack')){const h=p.querySelector('h2');const b=document.createElement('button');b.id='bmBack';b.className='btn ghost sm';b.style.cssText='float:right';b.textContent='← 모드 선택';b.onclick=()=>{sfx('tap');renderBossMode();};if(h)h.insertAdjacentElement('afterbegin',b);}}catch(e){}};
 
 // 협동 보스전 모드 선택 (2인 / 3인 / 4인 / 5인)
-function renderBossMode(){S.screen='bosscoop';bossClose();t2Close();const m=S.meta;
+function renderBossMode(){S.screen='bosscoop';bossClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>⚔️ 협동 보스전</h2>
   <p style="line-height:1.6">보스전 방식을 골라요. 모두 인터넷으로 연결돼요.</p>
   <div class=t2modes style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -702,7 +702,7 @@ function renderBossMode(){S.screen='bosscoop';bossClose();t2Close();const m=S.me
  $('#bmM3').onclick=()=>{sfx('tap');renderBoss4(3);};
  $('#bmM4').onclick=()=>{sfx('tap');renderBoss4();};
  $('#bmM5').onclick=()=>{sfx('tap');renderBoss4(5);};}
-function renderBoss4(n){n=n===2?2:n===3?3:n===5?5:4;S.screen='bosscoop';bossClose();t2Close();const m=S.meta;ensureDeck();
+function renderBoss4(n){n=n===2?2:n===3?3:n===5?5:4;S.screen='bosscoop';bossClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${n===2?'⚡ 2인 동시 보스전':n===3?'👥 3인 협동 보스전':n===5?'👥 5인 협동 보스전':'👥 4인 협동 보스전'}</h2><span class=hudSp></span><button class="btn ghost sm" id=b4Back>← 모드 선택</button></div>
   <p style="line-height:1.65;margin-top:8px">방장이 방을 열고 친구 <b>${n-1}명</b>이 같은 번호로 들어오면 시작해요. <b>방장은 🎟️ 보스전 티켓 1장</b>이 필요하고, <b>친구는 참가비 코인 ${BOSS_FEE}개</b>를 방장에게 내요. (내 티켓 <b>${bossTickets()}장</b>) 보스는 ${n===2?'<b>4성 20% · 5성 80%</b>로 나타나고, 10% 확률로 <b>2마리</b>가 함께 나와요.':n===5?'<b>항상 전설 포켓몬 3마리</b>예요.':'<b>항상 전설 포켓몬 2마리</b>예요.'}</p>
   ${bossTickets()===0?`<p style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff3d6;border:2px solid #f0a35e;font-size:14px;line-height:1.6">🎟️ <b>티켓이 없어요!</b> 오늘의 훈련·야생 포획·미션 문제를 맞히면 <b>5% 확률</b>로 보스전 티켓이 나와요.</p>`:''}

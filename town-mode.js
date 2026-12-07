@@ -2989,10 +2989,10 @@ async function t2Start(host,code){
  me.peer=peer;
  peer.on('error',e=>{if(T2!==me)return;const ty=String(e&&e.type||'');
   const msg=ty==='unavailable-id'?'이미 사용 중인 코드예요. 새 방을 만들어 주세요':ty==='peer-unavailable'?'해당 방을 찾을 수 없어요':ty==='network'||ty==='server-error'||ty==='socket-error'?'연결 서버에 닿지 못했어요 (학교 와이파이는 안 될 수 있어요)':'연결에 문제가 생겼어요';
-  try{toast(msg);}catch(x){}if(!me.conn||!me.conn.open)t2Stop(false);else t2Ui();});
+  try{if(!window.__TOWN_RETURN_QUIET)toast(msg);}catch(x){}if(!me.conn||!me.conn.open)t2Stop(false);else t2Ui();});
  if(host)peer.on('connection',c=>{if(T2!==me)return;if(me.conn&&me.xc.length<X_MAX){t2XcBind(c);return;}if(me.conn){const rej=()=>{try{c.send({t:'town-full'});}catch(x){}setTimeout(()=>{try{c.close();}catch(x){}},400);};if(c.open)rej();else c.on('open',rej);return;}t2Bind(c);});
  peer.on('open',()=>{if(T2!==me)return;if(!host){const c=peer.connect(id,{reliable:true});t2Bind(c);}t2Ui();t2Panel();});
- if(!host)me.to=setTimeout(()=>{if(T2===me&&!me.foe){try{toast('친구를 찾지 못했어요. 코드를 다시 확인해 주세요');}catch(x){}t2Stop(false);}},20000);}
+ if(!host)me.to=setTimeout(()=>{if(T2===me&&!me.foe){try{if(!window.__TOWN_RETURN_QUIET)toast('친구를 찾지 못했어요. 코드를 다시 확인해 주세요');}catch(x){}t2Stop(false);}},20000);}
 function t2Bind(c){const me=T2;me.conn=c;
  c.on('open',()=>{if(T2!==me||me.conn!==c)return;t2Send(t2HiMsg());});
  c.on('data',d=>{try{t2Rx(d,me);}catch(e){console.warn('마을 친구 메시지 오류',e);}});
@@ -3008,7 +3008,7 @@ function t2Lost(){if(T2&&T2.host&&T2.xc&&T2.xc.length&&t2Promote())return;const 
 function t2Rx(d,me){if(T2!==me||!d||typeof d!=='object'||typeof d.t!=='string'||d.t.indexOf('town-')!==0)return;
  const t=d.t,ni=v=>Number.isInteger(v);
  if(me.host)t2HostTap(d,me);
- if(t==='town-full'&&!me.foe){try{toast('마을이 가득 찼어요 (최대 5명)');}catch(e){}t2Stop(false);return;}
+ if(t==='town-full'&&!me.foe){try{if(!window.__TOWN_RETURN_QUIET)toast('마을이 가득 찼어요 (최대 5명)');}catch(e){}t2Stop(false);return;}
  if(t==='town-hi'){if(d.v!==1){try{toast('친구와 게임 버전이 달라요. 둘 다 최신 파일로 열어 주세요');}catch(e){}t2Stop(true);return;}
   const inf=t2Clean(d.info),f=me.foe={name:t2Name(d.name),pg:d.pg==='f'?'f':'m',sk:townSkinId(d.sk),fur:inf.fur,deco:inf.deco,gd:inf.gd,uid:townUid(d.uid),hv:'',pets:[],x:null,y:null,tx:0,ty:0,px:0,py:0,d:0,mv:false,sc:'',bub:null};
   f.pets=inf.pets.slice(0,1).map(id=>{const x=(FY.x+Math.random()*(FY.w-1))*T,y=(FY.y+Math.random()*(FY.h-1))*T;return{id,x,y,tx:x,ty:y,wait:Math.random()*2000,ph:Math.random()*6,mv:false};});
@@ -3047,6 +3047,39 @@ function t2SendPid(pid,o){if(!T2||!T2.host)return;
 function t2InvNeedPeer(fn,okFn,ms){let n=0;const iv=setInterval(()=>{n++;if(okFn()){clearInterval(iv);fn();return;}if(n>(ms||150))clearInterval(iv);},100);}
 function t2InviteClear(msg){if(!T2)return;T2.inv=null;T2.guestInv=null;t2Ui();if(msg)try{toast(msg);}catch(e){}}
 function t2InviteCancel(msg){if(!T2||!T2.inv)return;const id=T2.inv.id;T2.inv=null;t2BroadcastAll({t:'town-inv-cancel',id});t2Ui();if(msg)try{toast(msg);}catch(e){}}
+// ===== 게임이 끝나면 함께 있던 마을로 돌아가기 (귀환) =====
+// 마을에서 게임을 시작할 때만 저장해요 (방 코드 + 방장 여부). 메뉴에서 바로 시작한 게임은 해당 없어요.
+// 저장 시점은 출발 함수의 맨 끝 — 메뉴 화면이 지우는 것보다 뒤에 와야 해요.
+// 지우는 곳: 마을을 나가는 townLeave, 각 게임 메뉴 화면(renderBossCoop/renderBoss4/renderPvp(1|2)/rl2Menu/HB.open), 솔로 시작(startTraining/scLaunch).
+// 게임이 끝나면 각 종료 핸들러가 townReturnGo(폴백)를 불러요. 정보가 없으면 폴백(기존 화면)이 그대로 돌아가요.
+// 세션 한정: 새로고침·재접속하면 정보가 사라져요 (저장하지 않아요). 호스트가 먼저 나가면 게스트는 60초 재시도 뒤 자기 마을에 남아요.
+let __trT=null,__trFirst=null; // 귀환 재시도 타이머 (게스트용)
+function townReturnSave(){try{if(T2&&/^\d{4}$/.test(String(T2.code)))window.__TOWN_RETURN={code:String(T2.code),host:!!T2.host};}catch(e){}}
+function townReturnClear(){try{window.__TOWN_RETURN=null;window.__TOWN_RETURN_QUIET=0;if(__trT){clearInterval(__trT);__trT=null;}if(__trFirst){clearTimeout(__trFirst);__trFirst=null;}}catch(e){}}
+function townReturnWatch(code){let n=0;const iv=setInterval(()=>{try{n++;if(!TW||n>40){clearInterval(iv);return;}if(t2On()&&T2&&String(T2.code)===String(code)&&document.getElementById('t2Mark')){try{closeM();}catch(e){}clearInterval(iv);}}catch(e){clearInterval(iv);}},500);}
+function townReturnGo(fb){
+ const r=window.__TOWN_RETURN;window.__TOWN_RETURN=null;
+ if(!r||!/^\d{4}$/.test(String(r.code))){if(fb)fb();return false;}
+ try{
+  if(TW&&S.screen!=='town'){try{townClose();}catch(e){}} // 마을이 뒤에 살아 있는데 화면이 게임이면, 닫고 새로 열어요
+  if(!TW&&!townOpen()){if(fb)fb();return false;}
+ }catch(e){if(fb)fb();return false;}
+ try{toast('함께 있던 마을로 돌아가요 🏠');}catch(e){}
+ if(r.host){try{t2Start(true,r.code);}catch(e){}townReturnWatch(r.code);return true;}
+ // 친구는 방장이 방을 다시 열 때까지 기다렸다가 들어가요 (확인 버튼 누르는 시간이 달라서 최대 60초 재시도)
+ window.__TOWN_RETURN_QUIET=1;
+ const t0=Date.now();
+ __trFirst=setTimeout(()=>{__trFirst=null;try{if(TW&&!T2&&!t2On())t2Start(false,r.code);}catch(e){}},2500);
+ __trT=setInterval(()=>{try{
+  if(!TW){clearInterval(__trT);__trT=null;window.__TOWN_RETURN_QUIET=0;return;}
+  if(T2&&String(T2.code)!==String(r.code)){clearInterval(__trT);__trT=null;window.__TOWN_RETURN_QUIET=0;return;} // 다른 방에 직접 들어갔으면 그만둬요
+  if(t2On()){clearInterval(__trT);__trT=null;window.__TOWN_RETURN_QUIET=0;townReturnWatch(r.code);return;}
+  if(Date.now()-t0>60000){clearInterval(__trT);__trT=null;window.__TOWN_RETURN_QUIET=0;try{toast('방장 마을(코드 '+r.code+')에 들어가지 못했어요. 내 마을에 있어요. 👥 친구 버튼에서 코드로 들어갈 수 있어요');}catch(e){}return;}
+  if(!T2)t2Start(false,r.code);
+ }catch(e){}},3000);
+ return true;
+}
+window.townReturnGo=townReturnGo;window.townReturnClear=townReturnClear;
 function t2InviteStart(kind,need,title){
  if(!T2||!t2On()||!T2.host)return;
  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소하거나 바로 출발해요');return;}
@@ -3124,6 +3157,7 @@ function t2InviteLaunch(){
  else if(k==='pvp1'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderPvp1();pvpStart(true,code);t2InvNeedPeer(()=>sendGo(code),()=>typeof PV!=='undefined'&&PV.peer&&PV.peer.open);});}
  else if(k==='pvp2'){townLeave(()=>{ac&&ac();renderPvp2();t2Host('pvp',4);t2InvNeedPeer(()=>sendGo(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&/^\d{4}$/.test(String(window.T2.code)));});}
  else if(k==='hb'){townLeave(()=>{ac&&ac();window.HB&&window.HB.open();setTimeout(()=>{const b=document.querySelector('#hb [data-x=host]');if(b)b.click();t2InvNeedPeer(()=>{const el=document.querySelector('#hb .dkv b.big');sendGo(el.textContent.trim());},()=>{const el=document.querySelector('#hb .dkv b.big');return el&&/^\d{4}$/.test(el.textContent.trim());});},180);},'hackarena');}
+ townReturnSave(); // 출발 맨 끝: 메뉴 화면이 지운 뒤에 귀환 정보(함께 있던 마을 방 코드)를 저장해요
 }
 function t2GuestGoKind(k,code){
  const me=T2;if(!me||me.host||!TW)return;me.keep=true;
@@ -3135,6 +3169,7 @@ function t2GuestGoKind(k,code){
  else if(k==='pvp1'){townLeave(()=>{ac&&ac();renderPvp1();pvpStart(false,code);fin();});}
  else if(k==='pvp2'){townLeave(()=>{ac&&ac();renderPvp2();t2Join(code,'pvp',4);fin();});}
  else if(k==='hb'){townLeave(()=>{ac&&ac();window.HB&&window.HB.open();setTimeout(()=>{const i=document.querySelector('#hbCd'),b=document.querySelector('#hb [data-x=join]');if(i&&b){i.value=code;b.click();}fin();},220);},'hackarena');}
+ townReturnSave();
 }
 function t2Dungeon(){
  if(!t2On())return;
@@ -3189,13 +3224,13 @@ function t2Go(){const me=T2;if(!me||!me.host||me.going||!me.hostReady||!me.guest
  const tryStart=()=>{if(T2!==me||!TW)return;
   if(TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(tryStart,500);return;} // 게임 중이면 끝날 때까지 기다려요
   const code=me.code;me.keep=true;try{toast('모두 준비됐어요! 끝없는 모험으로 가요 🏰');}catch(e){}townSnd('door');
-  townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(true,code);t2HostHand(me,code);},'castle');};
+  townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(true,code);t2HostHand(me,code);},'castle');townReturnSave();};
  tryStart();}
 function t2HostHand(me,code){let n=0;const fire=()=>{if(fire.done)return;fire.done=true;try{me.conn&&me.conn.open&&me.conn.send({t:'town-go',code});}catch(e){}setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},700);};
  const iv=setInterval(()=>{n++;const p=BC.peer;if(p){if(p.open){clearInterval(iv);fire();return;}if(!p.__t2){p.__t2=1;p.on('open',()=>{clearInterval(iv);fire();});}}
   if(n>150){clearInterval(iv);if(T2===me)T2=null;try{me.conn&&me.conn.close();me.peer&&me.peer.destroy();}catch(e){}}},100);}
 function t2GuestGo(code){const me=T2;if(!me||me.host||!TW)return;me.keep=true;try{toast('모험 방으로 가요 🏰');}catch(e){}townSnd('door');
- townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(false,code);setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);},'castle');}
+ townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(false,code);setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);},'castle');townReturnSave();}
 // 위쪽 버튼 모양 맞추기
 function t2Ui(){if(!TW)return;const q=s=>TW.w.querySelector(s),on=t2On();
  const fr=q('#townFriend'),sy=q('#townSayB'),wt=q('#townWait');if(!fr)return;
@@ -4514,6 +4549,7 @@ function townTeleportOld(id){const d=id==='plaza'?{x:13,y:14}:id==='shop'?{x:13,
  tmo(()=>{townSetScene('town',d.x,d.y+1,0);TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;townNearIntro();},260);},280);}
 // 기존 모드 열기: 문 앞 위치를 저장하고, 마을을 완전히 정리한 뒤 기존 함수를 '호출만' 해요
 function townLeave(fn,posKind){
+ try{townReturnClear();}catch(e){} // 마을을 나가면 귀환 정보는 지워요 (게임 출발 때 다시 저장해요)
  try{const tm=townMeta(),p=TW.p;let pos={x:p.x,y:p.y,d:p.dir};
   if(posKind==='boss'){const db=BUILD.find(b=>b.id==='dungeon');if(db){const d=bDoor(db);pos={x:d.x,y:d.y+1,d:0};}}
   else if(posKind==='hackarena'){const hb=BUILD.find(b=>b.id==='hackarena');if(hb){const d=bDoor(hb);pos={x:d.x,y:d.y+1,d:0};}}
@@ -4778,5 +4814,5 @@ renderTitle=function(){
 };
 
 // 점검용 (콘솔에서 window.townState() 로 지금 상태를 볼 수 있어요)
-window.townMapAscii=()=>{let o='';for(let y=0;y<H;y++){for(let x=0;x<W;x++){const v=MAP.tile[y*W+x];o+=(MAP.door&&0)?'D':'.#T*fBSLXW~@p?'[v]||'?';}o+='\n';}return o;};window.townSprites=()=>{const o={};BUILD.forEach(b=>o['b_'+b.id]=townBuildingSpr(b).toDataURL());EXITS_DEF.forEach(e=>o['x_'+e.id]=townArchSpr(e).toDataURL());for(let i=0;i<6;i++)o['t'+i]=townTreeSpr(i).toDataURL();o.bush=townBushSpr().toDataURL();['h11a','h01','h10','v11','v01','v10','p','cUR','cUL'].forEach(t=>o['fz_'+t]=townFenceSpr(t).toDataURL());o.lamp=townLampSpr().toDataURL();o.bench=townBenchSpr().toDataURL();o.ped=townPedestalSpr().toDataURL();o.sign=townSignSpr().toDataURL();Object.keys(FURN).forEach(k=>o['f_'+k]=townFurnSpr(k).toDataURL());return o;};window.townState=()=>TW;window.townGameState=()=>TW&&TW.game;window.t2State=()=>T2;window.t2Panel=t2Panel;window.t2Say=(k)=>t2Say(k);window.townEnterArcade=()=>townEnterArcade();window.townGameExit=()=>townGameExit();window.t2Stop=(b)=>t2Stop(b);window.t2Castle=()=>t2Castle();window.t2WaitClick=()=>t2WaitClick();window.townEnterFHome=()=>TW&&townEnterFHome();window.t2Start=(...a)=>t2Start(...a);window.townGameAction=()=>TW&&townGameAction();window.townSetScene=(...a)=>TW&&townSetScene(...a);window.townOpen=townOpen;window.townClose=townClose;window.townSetMode=townSetMode;
+window.townMapAscii=()=>{let o='';for(let y=0;y<H;y++){for(let x=0;x<W;x++){const v=MAP.tile[y*W+x];o+=(MAP.door&&0)?'D':'.#T*fBSLXW~@p?'[v]||'?';}o+='\n';}return o;};window.townSprites=()=>{const o={};BUILD.forEach(b=>o['b_'+b.id]=townBuildingSpr(b).toDataURL());EXITS_DEF.forEach(e=>o['x_'+e.id]=townArchSpr(e).toDataURL());for(let i=0;i<6;i++)o['t'+i]=townTreeSpr(i).toDataURL();o.bush=townBushSpr().toDataURL();['h11a','h01','h10','v11','v01','v10','p','cUR','cUL'].forEach(t=>o['fz_'+t]=townFenceSpr(t).toDataURL());o.lamp=townLampSpr().toDataURL();o.bench=townBenchSpr().toDataURL();o.ped=townPedestalSpr().toDataURL();o.sign=townSignSpr().toDataURL();Object.keys(FURN).forEach(k=>o['f_'+k]=townFurnSpr(k).toDataURL());return o;};window.townState=()=>TW;window.townGameState=()=>TW&&TW.game;window.t2State=()=>T2;window.t2Panel=t2Panel;window.t2InviteStart=(...a)=>t2InviteStart(...a);window.t2Say=(k)=>t2Say(k);window.townEnterArcade=()=>townEnterArcade();window.townGameExit=()=>townGameExit();window.t2Stop=(b)=>t2Stop(b);window.t2Castle=()=>t2Castle();window.t2WaitClick=()=>t2WaitClick();window.townEnterFHome=()=>TW&&townEnterFHome();window.t2Start=(...a)=>t2Start(...a);window.townGameAction=()=>TW&&townGameAction();window.townSetScene=(...a)=>TW&&townSetScene(...a);window.townOpen=townOpen;window.townClose=townClose;window.townSetMode=townSetMode;
 })();
