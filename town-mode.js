@@ -1435,7 +1435,7 @@ function townHallRoomDraw(ts){
  if(t.bub)t.bub=null;
  const gl=g.createLinearGradient(0,0,0,vh);gl.addColorStop(0,'rgba(80,40,140,.10)');gl.addColorStop(1,'rgba(20,10,60,.22)');g.fillStyle=gl;g.fillRect(0,0,vw,vh);
  try{t2DrawBubbles(g,cx,cy,vw,vh,ts);}catch(e){}}
-function townHallHint(seat,opp){const p=TW.p;if(seat)return opp?'A: '+opp.name+'와 대결!':'A: 오락기 (옆자리에 친구가 앉으면 대결)';
+function townHallHint(seat,opp){const p=TW.p;if(seat){if(opp)return 'A: '+opp.name+'와 대결!';return 'A: 오락기 (옆자리에 친구가 앉으면 대결)';}
  const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];const s=HSOLO.find(o=>o.x===fx&&o.y===fy);if(s)return 'A: '+GMI[s.k].n;{const d=HDECO.find(d=>fx>=d.x&&fx<d.x+d.tw&&fy<=d.y&&fy>=d.y-d.up);if(d)return d.k?'A: '+GMI[d.k].n:'A: 살펴보기';}if(p.x===HLDOOR[0]&&p.y===HLDOOR[1])return 'A: 나가기';return '';}
 function townHallStep(){const p=TW.p;if(p.x===HLDOOR[0]&&p.y===HLDOOR[1]){townSnd('door');townHallExit();return;}
  const s=townHallSeat(p.x,p.y);if(s){p.dir=s.face;townSnd('chime');}}
@@ -1452,8 +1452,8 @@ function townArcPickQ(){
  const m=S.meta;
  try{
   let L=typeof wbDueList==='function'?wbDueList(m):[];
-  if(!L.length&&typeof wbList==='function')L=wbList(m).filter(e=>!e.d).sort((a,b)=>(b.n||1)-(a.n||1));
-  if(!L.length&&typeof wbList==='function')L=wbList(m);
+  if(!L.length&&typeof wbList==='function'&&typeof wbIsDue==='function')L=wbList(m).filter(e=>!e.d&&wbIsDue(e)).sort((a,b)=>(b.n||1)-(a.n||1));
+  if(!L.length&&typeof wbList==='function'&&typeof wbIsDue==='function')L=wbList(m).filter(e=>wbIsDue(e));
   if(L.length&&typeof wbMakeQ==='function'){
    const e=L[Math.floor(Math.random()*Math.min(L.length,8))];
    const q=wbMakeQ(e,true);
@@ -1512,24 +1512,180 @@ function townHallBack(){const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-1,dir:1};townSet
 function townHallMenu(seat){const opp=townHallOpp(seat);TW.held.length=0;const A=townMeta().arcade;if(!TW.hmode)TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();TW.hmode=TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&TW.hmode==='vs';
- const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();townArcGate(()=>{if(vs){if(k==='beat'){M('<h2>🎵 리듬 댄스 대결</h2><p style="text-align:center">친구와 함께 할 난이도를 골라요!</p><div class="mbtns"><button class="btn" data-a=bn>노말 모드</button><button class="btn gold" data-a=bh>★ 하드 모드</button><button class="btn ghost" data-a=x>취소</button></div>',{_close:()=>closeM(),x:()=>closeM(),bn:()=>{closeM();townVsAsk(opp,'beat',0);},bh:()=>{closeM();townVsAsk(opp,'beat',1);}});}else townVsAsk(opp,k,0);}else townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
+ const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
   return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${GMI[k].ic}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
  M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 맞은편에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">맞은편 자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 연습!</p>'}<div class="townMenuGrid tsGrid">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
 function t2Dm(peer,m){if(!peer||!t2On())return;try{if(T2.host){const c=t2PeerConn(peer);c&&c.open&&c.send({t:'town-dm',m});}else T2.conn.send({t:'town-dm',to:peer.uid,m});}catch(e){}}
 function t2DmIn(d,me,viaEnt){const sender=viaEnt||(me.host?me.foe:(d.fr?t2PeerByUid(d.fr):me.foe))||me.foe;if(!sender||!d.m||typeof d.m!=='object')return;
- if(me.host&&typeof d.to==='string'&&d.to&&d.to!==me.uid){const tg=t2PeerByUid(d.to),c=tg&&t2PeerConn(tg);if(c&&c.open&&sender.uid){const m=d.m;try{c.send({t:'town-dm',fr:sender.uid,m:{t:m.t,k:m.k,seed:m.seed,h:m.h?1:0,s:m.s,st:m.st,a:Array.isArray(m.a)&&m.a.length===8?m.a.slice(0,8):undefined}});}catch(e){}}return;}
+ if(me.host&&typeof d.to==='string'&&d.to&&d.to!==me.uid){const tg=t2PeerByUid(d.to),c=tg&&t2PeerConn(tg);if(c&&c.open&&sender.uid){const m=d.m;try{c.send({t:'town-dm',fr:sender.uid,m:{t:m.t,k:m.k,seed:m.seed,h:m.h?1:0,s:m.s,st:m.st,why:m.why,a:Array.isArray(m.a)&&m.a.length===8?m.a.slice(0,8):undefined}});}catch(e){}}return;}
  townDmRx(sender,d.m);}
 function townVsAsk(peer,kind,hard){if(!t2On()||!GMI[kind])return;const seed=(Math.random()*2147483000)|0,h=kind==='beat'&&hard?1:0;TW.vsAsk={peer,kind,seed,h,at:performance.now()};
  t2Dm(peer,{t:'ask',k:kind,seed,h});try{toast('⚔️ '+josa(peer.name,'에게')+' 대결을 신청했어요! 기다려 봐요');}catch(e){}
  const me=TW.vsAsk;setTimeout(()=>{if(TW&&TW.vsAsk===me){TW.vsAsk=null;try{toast('대답이 없어요. 다시 신청해 보세요');}catch(e){}}},20000);}
 function townVsBegin(peer,kind,seed,hard){TW.vsAsk=null;TW.vs={peer,seed,kind,hard:!!hard,s:0,st:'ready',ls:'',lt:0,lsc:-1,gone:false,done:false};townHallGo(kind,TW.vs);}
+// ---- 대결용 오락기: 각자 자기 문제를 풀고 대결 (맞은편에 함께 앉은 친구에게만 신청) ----
+// 대결 상대 = townHallOpp(seat)로 확인한 맞은편 착석 친구 한 명. 오락실 안에만 있고
+// 맞은편 자리에 앉지 않은 친구에게는 신청이 가지 않아요 (2026-12-07 사용자 결정).
+// 문제는 공유하지 않아요: A는 A의 게이트 문제, B는 B의 게이트 문제(기한 된 복습 우선)를 각자 풀어요.
+function townVsGateValidQ(q){try{if(!q||typeof q!=='object'||q.q==null)return false;if(!Array.isArray(q.ch)||q.ch.length<2)return false;if(q.a==null||!q.ch.includes(q.a))return false;if(typeof q.sk!=='string'||!q.sk||typeof SKM==='undefined'||!SKM[q.sk])return false;return true;}catch(e){return false;}}
+function townVsGatePick(kind,peer){ // beat는 초대에 난이도(h)가 필요해서 먼저 고르고 시작해요
+ if(kind!=='beat'){townVsGateStart(peer,kind,0);return;}
+ M('<h2>🎵 리듬 댄스 대결</h2><p style="text-align:center">친구와 함께 할 난이도를 골라요!</p><div class="mbtns"><button class="btn" data-a=bn>노말 모드</button><button class="btn gold" data-a=bh>★ 하드 모드</button><button class="btn ghost" data-a=x>취소</button></div>',{_close:()=>closeM(),x:()=>closeM(),bn:()=>{closeM();townVsGateStart(peer,'beat',0);},bh:()=>{closeM();townVsGateStart(peer,'beat',1);}});
+}
+function townVsGateStart(peer,kind,hard){ // A: 내 문제 뽑고 gAsk 전송 + 내 게이트 시작 (문제는 안 보내요)
+ if(!t2On()||!GMI[kind]||!peer||TW._vsGate)return;
+ const picked=townArcPickQ();
+ let q=null,e=null,fromWb=false;
+ if(picked&&picked.q&&townVsGateValidQ(picked.q)){q=picked.q;e=picked.e||null;fromWb=!!picked.fromWb;}
+ const seed=(Math.random()*2147483000)|0,h=kind==='beat'&&hard?1:0;
+ const g=TW._vsGate={peer,kind,seed,h,q,e,fromWb,meOk:false,peerOk:false,peerIn:false,lone:false,phase:'ask',cancelled:false,to:0,iv:0};
+ t2Dm(peer,{t:'gAsk',k:kind,seed,h});
+ try{toast('⚔️ '+josa(peer.name,'에게')+' 대결을 신청했어요! 둘 다 문제를 풀면 대결이 시작돼요');}catch(e){}
+ g.to=setTimeout(()=>{if(TW&&TW._vsGate===g&&!g.peerIn)townVsGatePeerGone(g,'timeout');},VS_GATE_WAIT);
+ g.iv=setInterval(()=>{if(!TW||TW._vsGate!==g){clearInterval(g.iv);return;}if(!t2On()||t2Peers().indexOf(g.peer)<0)townVsGatePeerGone(g,'gone');},1000);
+ townVsGateSolve(g,true);
+}
+function townVsGateSolve(g,isHost){ // A/B 공통: 각자 자기 문제를 맞힐 때까지 반복 (재시도 횟수 제한 없음). 낼 문제가 없으면 게이트 생략.
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ if(!g.q){
+  if(!isHost){const picked=townArcPickQ();if(picked&&picked.q&&townVsGateValidQ(picked.q)){g.q=picked.q;g.e=picked.e||null;g.fromWb=!!picked.fromWb;}}
+  if(!g.q){townVsGateOnPass(g);return;}
+ }
+ TW._arcGateOn=true;TW._arcPause=true;TW.held.length=0;
+ const askOne=async()=>{
+  if(!TW||TW._vsGate!==g||g.cancelled)return;
+  const sub=g.fromWb?`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">오답 노트의 <b>${esc(typeof wbNm==='function'?wbNm(g.e):'복습')}</b> 문제를 1개 맞히면 대결이 시작돼요! 친구도 문제를 풀고 있어요.</p>`:`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">문제를 1개 맞히면 대결이 시작돼요! 친구도 문제를 풀고 있어요.</p>`;
+  M(`<h2>⚔️ 1문제 풀고 대결하기</h2>${sub}<div id=arcGateMsg style="text-align:center;font-size:13px;color:#e05666;min-height:18px;margin-bottom:4px"></div><div id=arcGateQ></div><div class="mbtns" style="margin-top:8px"><button class="btn ghost" data-a=x>그만두기</button></div>`,{
+   _close:()=>townVsGateQuit(g),
+   x:()=>townVsGateQuit(g)
+  });
+  const host=document.getElementById('arcGateQ');
+  if(!host){townVsGateQuit(g);return;}
+  const r=await askQ(host,g.q,{noRetry:true,fast:true});
+  if(!TW||TW._vsGate!==g||g.cancelled)return;
+  if(g.fromWb&&typeof recordAnswer==='function'){ // 각자 자기 오답 문제는 기존 게이트와 동일하게 기록해요.
+   try{recordAnswer(g.q,!!r.ok,r.ms,{retry:true,wb:true,choice:r.choice,guess:r.guess});}catch(x){}
+  }
+  if(r.ok){townVsGateOnPass(g);return;}
+  const msg=document.getElementById('arcGateMsg');
+  if(msg)msg.textContent='아쉬워요! 한 문제만 더 풀어 볼까요?';
+  setTimeout(()=>{if(TW&&TW._vsGate===g&&!g.cancelled)askOne();},650);
+ };
+ askOne();
+}
+function townVsGateOnPass(g){
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ g.meOk=true;g.phase='wait';
+ t2Dm(g.peer,{t:'gOk'});
+ if(g.peerOk){townVsGateBegin(g);return;}
+ if(g.lone){townVsGateSoloChoice(g);return;}
+ if(!g.peerIn){clearTimeout(g.to);g.to=setTimeout(()=>{if(TW&&TW._vsGate===g&&!g.peerIn)townVsGatePeerGone(g,'timeout');},VS_GATE_WAIT);}
+ TW._arcGateOn=false;TW._arcPause=false;
+ M(`<h2>🎉 정답!</h2><p style="text-align:center;font-size:16px;line-height:1.7">${esc(g.peer.name)}가 문제를 푸는 걸<br>기다리고 있어요…</p><div class="mbtns"><button class="btn ghost" data-a=x>그만두기</button></div>`,{
+  _close:()=>townVsGateQuit(g),
+  x:()=>townVsGateQuit(g)
+ });
+}
+function townVsGateBegin(g){
+ if(!TW||TW._vsGate!==g)return;
+ const peer=g.peer,kind=g.kind,seed=g.seed,h=g.h;
+ townVsGateCleanup(g);
+ townVsBegin(peer,kind,seed,h);
+}
+function townVsGateQuit(g){ // 그만두기: 상대에게도 알려서 상대 게이트를 닫아요
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ g.cancelled=true;
+ t2Dm(g.peer,{t:'gCancel'});
+ townVsGateCleanup(g);
+ closeM();
+ try{toast('대결 신청을 취소했어요');}catch(e){}
+}
+function townVsGateCleanup(g){
+ clearTimeout(g.to);clearInterval(g.iv);
+ if(TW&&TW._vsGate===g)TW._vsGate=null;
+ if(TW){TW._arcGateOn=false;TW._arcPause=false;}
+}
+function townVsGateSoloChoice(g){ // A 전용: 대결이 안 됐을 때 혼자 시작할지 물어요
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ g.phase='lone';
+ TW._arcGateOn=false;TW._arcPause=false;
+ M(`<h2>🎮 오락기</h2><p style="text-align:center;font-size:16px;line-height:1.7">친구와 대결하지 못했어요.<br>혼자 시작할까요?</p><div class="mbtns"><button class="btn gold" data-a=solo>혼자 시작하기</button><button class="btn ghost" data-a=x>그만두기</button></div>`,{
+  _close:()=>{townVsGateCleanup(g);closeM();},
+  x:()=>{townVsGateCleanup(g);closeM();},
+  solo:()=>{const kind=g.kind;townVsGateCleanup(g);closeM();townHallGo(kind,null);}
+ });
+}
+function townVsGatePeerGone(g,why){ // A 전용: 거절/타임아웃/연결 끊김 — 풀이 중이면 맞힌 뒤에, 대기 중이면 바로 선택지를 보여줘요
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ clearTimeout(g.to);clearInterval(g.iv);
+ g.lone=true;g.phase='lone';
+ const msg=why==='timeout'?'친구가 응답하지 않았어요':why==='gone'?'친구가 마을을 떠났어요':why==='busy'?'친구가 지금 대결할 수 없어요':why==='moved'?'친구가 오락실을 나갔어요':why==='badq'?'대결 신청이 잘못 왔어요':'친구가 다음에 하고 싶대요';
+ try{toast(msg);}catch(e){}
+ if(g.meOk)townVsGateSoloChoice(g);
+}
+function townVsGatePeerGoneB(g){ // B 전용: A가 연결을 끊으면 게이트를 닫아요
+ if(!TW||TW._vsGate!==g||g.cancelled)return;
+ g.cancelled=true;
+ townVsGateCleanup(g);
+ closeM();
+ try{toast('친구가 마을을 떠났어요. 대결이 취소됐어요');}catch(e){}
+}
+function townVsGateRxAsk(sender,m){ // B: gAsk 수신 — 다른 것 중이어도 2층 팝업을 바로 띄워요
+ if(!TW||!sender)return;
+ const bad=why=>{t2Dm(sender,{t:'gNo',why});};
+ if(!GMI[m.k]||!Number.isInteger(m.seed)||m.seed<0||m.seed>2147483647){bad('badq');return;}
+ if(TW.vs||TW.vsAsk||TW._vsGate||TW._arcGateOn){bad('busy');return;}
+ if(TW.scene!=='hall'&&TW.scene!=='arcade'){bad('moved');return;}
+ try{if(typeof S!=='undefined'&&S.screen==='battle'){bad('busy');return;}}catch(e){}
+ const wasArcade=TW.scene==='arcade';
+ if(wasArcade)TW._arcPause=true; // 솔로 게임 중이면 결정하는 동안 멈춰 둬요
+ const h=m.k==='beat'&&m.h?1:0,md=m.k==='beat'?(h?' (★ 하드)':' (노말)'):'';
+ let done=false,to=0;
+ const finish=ok=>{
+  if(done)return;done=true;clearTimeout(to);
+  if(wasArcade&&!ok)TW._arcPause=false; // 거절하면 게임 재개
+  if(!ok){bad('no');return;}
+  t2Dm(sender,{t:'gYes'});
+  const g=TW._vsGate={peer:sender,kind:m.k,seed:m.seed,h,q:null,e:null,fromWb:false,meOk:false,peerOk:false,peerIn:true,lone:false,phase:'solve',cancelled:false,to:0,iv:0};
+  g.iv=setInterval(()=>{if(!TW||TW._vsGate!==g){clearInterval(g.iv);return;}if(!t2On()||t2Peers().indexOf(g.peer)<0)townVsGatePeerGoneB(g);},1000);
+  let n=0;const iv2=setInterval(()=>{ // 솔로 게임 중이면 오락실로 나간 뒤 게이트 표시
+   if(!TW||TW._vsGate!==g){clearInterval(iv2);return;}
+   if(TW.scene==='arcade'){
+    if(TW.busy){if(++n>40){clearInterval(iv2);townVsGateSolve(g,false);}return;}
+    townGameExit(true);n++;return;
+   }
+   clearInterval(iv2);townVsGateSolve(g,false);
+  },120);
+ };
+ M(`<p style="text-align:center;font-size:17px;line-height:1.6">⚔️ ${esc(josa(sender.name,'이가'))} <b>${esc(GMI[m.k].n)}${md}</b> 대결을 신청했어요!<br><span class=mut style="font-size:14px">지금 바로 같이 문제를 풀고 대결해요!</span></p><div class=mbtns><button class="btn red" data-a=y>좋아요!</button><button class="btn ghost" data-a=n>다음에</button></div>`,{
+  y:()=>{closeM(1);finish(true);},
+  n:()=>{closeM(1);finish(false);},
+  _close:()=>{closeM(1);finish(false);}
+ },{layer2:1});
+ to=setTimeout(()=>{if(!done){closeM(1);finish(false);}},VS_GATE_WAIT);
+}
+function townVsGateRx(sender,m){ // gYes/gNo/gOk/gCancel 수신 (A/B 공용)
+ const g=TW&&TW._vsGate;
+ if(!g||g.peer!==sender)return;
+ if(m.t==='gYes'){if(g.phase==='ask'||g.phase==='wait'){g.peerIn=true;g.phase='solve';clearTimeout(g.to);}return;}
+ if(m.t==='gNo'){if(g.phase==='ask'||g.phase==='wait')townVsGatePeerGone(g,m.why==='busy'?'busy':m.why==='moved'?'moved':m.why==='badq'?'badq':'no');return;}
+ if(m.t==='gOk'){g.peerOk=true;if(g.meOk)townVsGateBegin(g);return;}
+ if(m.t==='gCancel'){
+  if(g.cancelled)return;g.cancelled=true;
+  townVsGateCleanup(g);closeM();
+  try{toast(josa(sender.name,'이가')+' 대결을 취소했어요');}catch(e){}
+  return;
+ }
+}
 function townDmRx(sender,m){if(!TW||!m||typeof m.t!=='string')return;const ni=Number.isInteger;
  if(m.t==='ask'){if(!GMI[m.k]||!ni(m.seed)||m.seed<0||m.seed>2147483647)return;
   if(TW.vs||TW.vsAsk||TW.scene!=='hall'||TW.busy||modalOpen()){t2Dm(sender,{t:'no'});return;}
   const h=m.k==='beat'&&m.h?1:0,md=m.k==='beat'?(h?' (★ 하드)':' (노말)'):'';
   confirmBox('⚔️ '+esc(josa(sender.name,'이가'))+' <b>'+esc(GMI[m.k].n)+md+'</b> 대결을 신청했어요!<br><span class=mut style="font-size:14px">같이 할래요?</span>','좋아요!','다음에').then(ok=>{
    if(!ok||!TW||TW.scene!=='hall'||t2Peers().indexOf(sender)<0){t2Dm(sender,{t:'no'});return;}t2Dm(sender,{t:'yes',k:m.k,seed:m.seed,h});townVsBegin(sender,m.k,m.seed,h);});return;}
+ if(m.t==='gAsk'){townVsGateRxAsk(sender,m);return;}
+ if(m.t==='gYes'||m.t==='gNo'||m.t==='gOk'||m.t==='gCancel'){townVsGateRx(sender,m);return;}
  if(m.t==='yes'){const a=TW.vsAsk;if(!a||a.peer!==sender||a.kind!==m.k||a.seed!==m.seed){t2Dm(sender,{t:'no'});return;}townVsBegin(sender,a.kind,a.seed,a.h);return;}
  if(m.t==='no'){if(TW.vsAsk&&TW.vsAsk.peer===sender){TW.vsAsk=null;try{toast(josa(sender.name,'이가')+' 다음에 하고 싶대요');}catch(e){}}else if(TW.vs&&TW.vs.peer===sender&&TW.vs.st==='ready')TW.vs.gone=true;return;}
  if(m.t==='pg'){if(TW.vs&&TW.vs.peer===sender&&Number.isInteger(m.s))t2Dm(sender,{t:'po',s:m.s});return;}
@@ -1537,6 +1693,7 @@ function townDmRx(sender,m){if(!TW||!m||typeof m.t!=='string')return;const ni=Nu
  if(m.t==='gh'){if(TW.vs&&TW.vs.peer===sender)townVsGhostRecv(TW.vs,m);return;}
  if(m.t==='sc'){if(TW.vs&&TW.vs.peer===sender&&ni(m.s)&&m.s>=0&&m.s<100000&&['ready','count','run','over'].includes(m.st)){TW.vs.s=m.s;TW.vs.st=m.st;TW.vs.rt=performance.now();}}}
 const VS_CAP=5,VS_WIN=3,VS_PART=1;
+const VS_GATE_WAIT=30000; // 게이트 대결 신청 응답 대기 (ms)
 function townVsReward(v,score){v.rw=null;try{const A=townMeta().arcade,c=townMeta().coin,td=today();
  if(v.st!=='over'||v.gone)return; // 상대가 끝까지 해야 보상
  const res=score>v.s?'w':(score<v.s?'l':'d');if(res==='w')A.w=Math.min(9999,(A.w|0)+1);else if(res==='l')A.l=Math.min(9999,(A.l|0)+1);
