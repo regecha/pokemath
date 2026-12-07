@@ -4179,7 +4179,7 @@ function codeValid(){try{const o=String(S.meta.code||'').toUpperCase().replace(/
 
 // ===== 상태 =====
 const SAVE_KEY=GAME.id+'-v1';
-const SAVE_VER=7; // 저장 형식이 바뀌면 올리고 upgradeMeta에 변환을 한 단계 추가해요(옛 저장도 이어서 하기)
+const SAVE_VER=8; // 저장 형식이 바뀌면 올리고 upgradeMeta에 변환을 한 단계 추가해요(옛 저장도 이어서 하기)
 function defaultMeta(){return{ver:SAVE_VER,name:'',pg:'m',code:'',gs:'',cls:'',focus:null,uMax:null,misc:{},starter:0,created:0,
  xp:0,lp:0,lpRetrofit:false,lpBonus5Done:false,trainerSkills:{heal:0,counter:0,attack:0,cheer:0,mana:0,study:0,vit:0,hand:0},coins:0,candy:0,packs:0,dust:0,pity:{p4:0,p5:0},col:{},seen:{},dexSeen:{},deck:[],
  sk:{},days:{},hist:[],train:{last:'',best:0,count:0,lastRes:null,daily:''},
@@ -4216,6 +4216,18 @@ function upgradeMeta(m){
    if(m.gs==='4-1'&&m.uMax===4)m.uMax=99;
    else if(m.gs==='4-2'){if(m.uMax===2)m.uMax=4;else if(m.uMax===4)m.uMax=6;else if(m.uMax===6)m.uMax=99;}
    m.ver=7;
+  }
+  // v7 → v8: 6학년 2학기 2·3단원 순서를 아이스크림 순서로 바꿨어요 (2026-12-07). 단원 키('학기|단원')를 새 번호로 옮겨요.
+  // 2방향 맞교환이라 원본 키 기준으로 한 번에 옮깁니다 (순차 치환 금지).
+  if((m.ver||1)<8){
+   const G6={'6-2|2':'6-2|3','6-2|3':'6-2|2'};
+   const remapKeys=o=>{if(!o||typeof o!=='object')return o;const n={};for(const k in o)n[G6[k]||k]=o[k];return n;};
+   const remapArr=a=>Array.isArray(a)?a.map(k=>G6[k]||k):a;
+   m.badges=remapKeys(m.badges);m.focus=remapArr(m.focus);m.focusRe=remapKeys(m.focusRe);m.mathUnits=remapArr(m.mathUnits);m.mathChasi=remapArr(m.mathChasi);
+   // uMax는 숫자만 저장돼 단원 이름을 몰라요. 새 순서에 대응값이 없는 경계는 전체(99)로 풀어요.
+   // gs==='6-2' && uMax===2 (옛 1~2단원) → 새 2단원이 소수의 나눗셈이라 같은 숫자로 표현이 안 돼요. uMax===3 이상은 옛 1~3단원 = 새 1~3단원 집합이 같아 그대로 둬요.
+   if(m.gs==='6-2'&&m.uMax===2)m.uMax=99;
+   m.ver=8;
   }
  m.ver=SAVE_VER;return m;}
 const S={meta:defaultMeta(),screen:'title',busy:false};
@@ -4851,7 +4863,7 @@ const TYPE_CHART=[[1,1,1,1,1,1,1,1,1,1,1,1,0.5,0,1,1,0.5,1],[1,0.5,0.5,2,1,2,1,1
 
 /* 공든 좌삼(30_es_math/seoksan) 5~6학년 문항 템플릿·개념·오개념 — gen_data.py가 만듭니다. 직접 고치지 마세요. */
 const ES_TPL=[{"id":"T-0601-06-03-a","concept":"6수01-06-03","form":"entry","params":{"a":{"range":[1,9]},"b":{"range":[2,12]},"k":{"range":[2,6]}},"where":"a < b and gcd(a,b) == 1","render":{"stem":"{a*k}/{b*k} 을(를) 약분하여 나타내세요.","answerLabel":"가장 간단한 분수로"},"answer":"frac(a, b)","distract":[{"value":"frac(a*k, b*k)","misconception":"M-EQV-03"},{"value":"frac(a, b*k)","misconception":"M-EQV-01"},{"value":"frac(a*k, b)","misconception":"M-EQV-01"}]},{"id":"T-0601-06-05-a","concept":"6수01-06-05","form":"entry","params":{"a":{"range":[1,5]},"b":{"range":[2,9]},"c":{"range":[1,5]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and gcd(b,d) < b","render":{"stem":"{a}/{b} 와(과) {c}/{d} 를 통분하세요.","answerLabel":"두 분수를 모두, 공통분모는 가장 작은 수로"},"answer":"[frac(idiv(a*lcm(b,d),b), lcm(b,d)), frac(idiv(c*lcm(b,d),d), lcm(b,d))]","distract":[{"value":"[frac(a, lcm(b,d)), frac(c, lcm(b,d))]","misconception":"M-EQV-04"},{"value":"[frac(a*d, b*d), frac(c*b, d*b)]","misconception":"M-MUL-02","onlyIf":"lcm(b,d) != b*d"}]},{"id":"T-0601-07-01-a","concept":"6수01-07-01","form":"choice","params":{"a":{"range":[1,7]},"b":{"range":[2,9]},"c":{"range":[1,7]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a*d != c*b and (a*d > c*b) != (b > d) and (a*d > c*b) != (a > c)","render":{"stem":"{a}/{b} 와(과) {c}/{d} 중 더 큰 수는 무엇인가요?"},"answer":"pick(a*d > c*b, frac(a,b), frac(c,d))","distract":[{"value":"pick(b > d, frac(a,b), frac(c,d))","misconception":"M-CMP-01"},{"value":"pick(a > c, frac(a,b), frac(c,d))","misconception":"M-CMP-01"}]},{"id":"T-0601-08-01-a","concept":"6수01-08-01","form":"entry","params":{"a":{"range":[1,5]},"b":{"range":[2,9]},"c":{"range":[1,5]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a/b + c/d < 1","render":{"stem":"{a}/{b} + {c}/{d} = ?"},"answer":"reduce(a*d + c*b, b*d)","distract":[{"value":"frac(a+c, b+d)","misconception":"M-FADD-01"},{"value":"frac(a*d + c*b, b*d)","misconception":"M-EQV-03","onlyIf":"gcd(a*d + c*b, b*d) > 1"},{"value":"frac(a+c, lcm(b,d))","misconception":"M-EQV-04"}]},{"id":"T-0601-08-02-a","concept":"6수01-08-02","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and 1 < a/b + c/d and a/b + c/d < 2","render":{"stem":"{a}/{b} + {c}/{d} = ?","answerLabel":"대분수로"},"answer":"toMixed(a*d + c*b, b*d)","distract":[{"value":"reduce(a*d + c*b, b*d)","misconception":"M-FADD-02"},{"value":"frac(a+c, b+d)","misconception":"M-FADD-01"}]},{"id":"T-0601-08-07-a","concept":"6수01-08-07","form":"entry","params":{"A":{"range":[2,5]},"a":{"range":[1,6]},"b":{"range":[2,9]},"B":{"range":[1,3]},"c":{"range":[1,6]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and A > B and a/b < c/d","render":{"stem":"{A} {a}/{b} − {B} {c}/{d} = ?","answerLabel":"대분수로"},"answer":"subMixed(A,a,b, B,c,d)","distract":[{"value":"mixed(A-B, abs(a*d - c*b), b*d)","misconception":"M-FSUB-01"},{"value":"mixed(A-B-1, a*d - c*b, b*d)","misconception":"M-FSUB-02"}]},{"id":"T-0601-09-01-a","concept":"6수01-09-01","form":"manip","params":{"b":{"range":[2,5]},"d":{"range":[2,4]}},"where":"b != d","render":{"stem":"띠 전체의 1/{b} 만큼을 색칠하고, 그 부분의 1/{d} 만큼을 다시 색칠하세요.","widget":"bar","hint":"먼저 전체를 {b}칸으로 나누고, 색칠한 한 칸을 다시 {d}칸으로 나눠요. 전체는 {b}×{d}={b*d}칸이 되고 그중 1칸을 색칠한 거예요 → <b>1/{b*d}</b>"},"answer":"frac(1, b*d)","distract":[{"value":"frac(1, b+d)","misconception":"M-FMUL-01"},{"value":"frac(2, b*d)","misconception":"M-FMUL-03"}]},{"id":"T-0601-09-05-a","concept":"6수01-09-05","form":"entry","params":{"b":{"range":[2,9]},"d":{"range":[2,9]}},"where":"b != d","render":{"stem":"1/{b} × 1/{d} = ?"},"answer":"frac(1, b*d)","distract":[{"value":"frac(2, b+d)","misconception":"M-FMUL-01"},{"value":"frac(1, b+d)","misconception":"M-FMUL-01"}]},{"id":"T-0601-09-06-a","concept":"6수01-09-06","form":"choice","params":{"a":{"range":[1,7]},"b":{"range":[2,9]},"c":{"range":[1,7]},"d":{"range":[2,9]}},"where":"a < b and c < d and gcd(a*c, b*d) == 1 and (a > 1 or c > 1) and (a+c != a*d or b+d != b*c)","render":{"stem":"{a}/{b} × {c}/{d} = ?"},"answer":"frac(a*c, b*d)","distract":[{"value":"frac(a+c, b+d)","misconception":"M-FMUL-01"},{"value":"frac(a*d, b*c)","misconception":"M-FDIV-03"},{"value":"frac(a*c + b*d, b*d)","misconception":"M-FMUL-01"}]},{"id":"T-0601-09-06-b","concept":"6수01-09-06","form":"choice","params":{"a":{"range":[1,6]},"b":{"range":[2,8]},"n":{"range":[2,9]}},"where":"a < b","render":{"stem":"{n} × {a}/{b} 의 값은 {n}보다 클까요, 작을까요?","choices":["{n}보다 크다","{n}보다 작다","{n}과 같다"]},"answer":"'{n}보다 작다'","distract":[{"value":"'{n}보다 크다'","misconception":"M-FMUL-03"}]},{"id":"T-0601-09-07-a","concept":"6수01-09-07","form":"entry","params":{"A":{"range":[1,3]},"a":{"range":[1,4]},"b":{"range":[2,6]},"B":{"range":[1,3]},"c":{"range":[1,4]},"d":{"range":[2,6]}},"where":"a < b and c < d","render":{"stem":"{A} {a}/{b} × {B} {c}/{d} = ?","answerLabel":"대분수로"},"answer":"mulMixed(A,a,b, B,c,d)","distract":[{"value":"mixed(A*B, a*c, b*d)","misconception":"M-FMUL-02"},{"value":"mulMixedNoReduce(A,a,b, B,c,d)","misconception":"M-EQV-03"},{"value":"mulBadImproper(A,a,b, B,c,d)","misconception":"M-FMUL-05"}]},{"id":"T-0601-09-08-a","concept":"6수01-09-08","form":"entry","params":{"a":{"range":[1,6]},"b":{"range":[2,9]},"c":{"range":[1,6]},"d":{"range":[2,9]}},"where":"a < b and c < d and gcd(a*c, b*d) > 1","render":{"stem":"{a}/{b} × {c}/{d} = ?","answerLabel":"기약분수로"},"answer":"reduce(a*c, b*d)","distract":[{"value":"frac(a*c, b*d)","misconception":"M-EQV-03"},{"value":"badCrossReduce(a,b,c,d)","misconception":"M-FMUL-04","onlyIf":"gcd(a,c) > 1"}]},{"id":"T-0601-11-04-a","concept":"6수01-11-04","form":"manip","params":{"a":{"range":[1,5]},"b":{"range":[2,6]},"d":{"range":[2,6]}},"where":"a < b","render":{"stem":"{a}/{b} 안에 1/{d} 이(가) 몇 번 들어가나요? 띠를 나누어 확인하세요.","widget":"bar"},"answer":"reduce(a*d, b)","distract":[{"value":"frac(a, b*d)","misconception":"M-FDIV-03"},{"value":"frac(a*b, d)","misconception":"M-FDIV-04"}]},{"id":"T-0601-11-06-a","concept":"6수01-11-06","form":"entry","params":{"a":{"range":[1,7]},"b":{"range":[2,9]},"c":{"range":[1,7]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a*d != b*c","render":{"stem":"{a}/{b} ÷ {c}/{d} = ?"},"answer":"reduce(a*d, b*c)","distract":[{"value":"reduce(a*c, b*d)","misconception":"M-FDIV-03"},{"value":"reduce(b*c, a*d)","misconception":"M-FDIV-04"}]},{"id":"T-0601-13-03-a","concept":"6수01-13-03","form":"entry","params":{"m":{"range":[11,89]},"n":{"range":[11,89]}},"render":{"stem":"{m/10} × {n/10} = ?"},"answer":"dec(m*n, 2)","distract":[{"value":"dec(m*n, 1)","misconception":"M-DMUL-01"},{"value":"dec(m*n, 0)","misconception":"M-DMUL-02"},{"value":"dec(m*n, 3)","misconception":"M-DMUL-01"}]},{"id":"T-0601-15-05-a","concept":"6수01-15-05","form":"entry","params":{"q":{"range":[2,19]},"n":{"range":[11,49]}},"where":"q % 10 != 0 and n % 10 != 0","render":{"stem":"{dec(q*n,2)} ÷ {dec(n,1)} = ?"},"answer":"dec(q, 1)","distract":[{"value":"dec(q*10, 1)","misconception":"M-DDIV-03"},{"value":"dec(q, 2)","misconception":"M-DDIV-01"}]},{"id":"T-0601-01-01-a","concept":"6수01-01-01","form":"entry","params":{"a":{"range":[30,90]},"b":{"range":[5,29]},"c":{"range":[3,19]}},"where":"a > b + c","render":{"stem":"{a} − {b} + {c} = ?"},"answer":"a - b + c","distract":[{"value":"a - (b + c)","misconception":"M-MIX-01"}]},{"id":"T-0601-01-02-a","concept":"6수01-01-02","form":"entry","params":{"q":{"range":[2,9]},"b":{"range":[2,9]},"c":{"range":[2,6]}},"render":{"stem":"{q*b*c} ÷ {b} × {c} = ?"},"answer":"q * c * c","distract":[{"value":"q","misconception":"M-MIX-01"}]},{"id":"T-0601-01-03-a","concept":"6수01-01-03","form":"entry","params":{"a":{"range":[3,30]},"b":{"range":[2,9]},"c":{"range":[2,9]}},"render":{"stem":"{a} + {b} × {c} = ?"},"answer":"a + b * c","distract":[{"value":"(a + b) * c","misconception":"M-MIX-02"}]},{"id":"T-0601-01-04-a","concept":"6수01-01-04","form":"entry","params":{"a":{"range":[20,90]},"q":{"range":[2,9]},"c":{"range":[2,9]}},"where":"a > q * c and (a - q * c) % c == 0","render":{"stem":"{a} − {q*c} ÷ {c} = ?"},"answer":"a - q","distract":[{"value":"idiv(a - q * c, c)","misconception":"M-MIX-02"}]},{"id":"T-0601-01-05-a","concept":"6수01-01-05","form":"entry","params":{"a":{"range":[2,9]},"b":{"range":[2,20]},"c":{"range":[2,20]}},"render":{"stem":"{a} × ({b} + {c}) = ?"},"answer":"a * (b + c)","distract":[{"value":"a * b + c","misconception":"M-MIX-03"}]},{"id":"T-0601-01-06-a","concept":"6수01-01-06","form":"choice","params":{"a":{"range":[2,20]},"b":{"range":[2,9]},"c":{"range":[8,20]},"d":{"range":[2,7]}},"where":"c - d >= 2 and (a + b) * (c - d) != a + b * c - d and (a + b) * (c - d) != (a + b) * c - d","render":{"stem":"{a} + {b} × ({c} − {d}) = ?"},"answer":"a + b * (c - d)","distract":[{"value":"(a + b) * (c - d)","misconception":"M-MIX-02"},{"value":"a + b * c - d","misconception":"M-MIX-03"},{"value":"(a + b) * c - d","misconception":"M-MIX-01"}]},{"id":"T-0601-02-01-a","concept":"6수01-02-01","form":"entry","params":{"a":{"range":[3,30]},"k":{"range":[3,12]}},"render":{"stem":"{a} 이상 {a+k} 이하인 자연수는 모두 몇 개인가요?"},"answer":"k + 1","distract":[{"value":"k - 1","misconception":"M-RNG-01"},{"value":"k","misconception":"M-RNG-01"}]},{"id":"T-0601-02-02-a","concept":"6수01-02-02","form":"entry","params":{"a":{"range":[3,30]},"k":{"range":[3,12]}},"render":{"stem":"{a} 초과 {a+k} 미만인 자연수는 모두 몇 개인가요?"},"answer":"k - 1","distract":[{"value":"k + 1","misconception":"M-RNG-01"},{"value":"k","misconception":"M-RNG-01"}]},{"id":"T-0601-02-03-a","concept":"6수01-02-03","form":"choice","params":{"a":{"range":[10,40]},"k":{"range":[3,15]},"o":{"range":[1,2]},"p":{"range":[1,2]}},"render":{"stem":"수직선에 {a}은(는) {pick(o==1,'●(색칠한 점)','○(빈 점)')}, {a+k}은(는) {pick(p==1,'●(색칠한 점)','○(빈 점)')}으로 나타내고 그 사이를 이었습니다. 나타낸 수의 범위는?"},"answer":"'{a} ' + pick(o==1,'이상','초과') + ' {a+k} ' + pick(p==1,'이하','미만')","distract":[{"value":"'{a} ' + pick(o==1,'초과','이상') + ' {a+k} ' + pick(p==1,'이하','미만')","misconception":"M-RNG-01"},{"value":"'{a} ' + pick(o==1,'이상','초과') + ' {a+k} ' + pick(p==1,'미만','이하')","misconception":"M-RNG-01"},{"value":"'{a} ' + pick(o==1,'초과','이상') + ' {a+k} ' + pick(p==1,'미만','이하')","misconception":"M-RNG-01"}]},{"id":"T-0601-02-04-a","concept":"6수01-02-04","form":"choice","params":{"h":{"range":[110,150]}},"render":{"stem":"키가 {h} cm 이상인 사람만 탈 수 있는 놀이 기구가 있습니다. 탈 수 있는 키의 범위는?"},"answer":"'{h} cm 이상'","distract":[{"value":"'{h} cm 이하'","misconception":"M-RNG-02"},{"value":"'{h} cm 초과'","misconception":"M-RNG-01"}]},{"id":"T-0601-02-04-b","concept":"6수01-02-04","form":"choice","params":{"n":{"range":[6,25]}},"render":{"stem":"정원이 {n}명인 승강기가 있습니다. 한 번에 탈 수 있는 사람 수의 범위는?"},"answer":"'{n}명 이하'","distract":[{"value":"'{n}명 이상'","misconception":"M-RNG-02"},{"value":"'{n}명 미만'","misconception":"M-RNG-01"}]},{"id":"T-0601-02-05-a","concept":"6수01-02-05","form":"entry","params":{"a":{"range":[10,60]},"k":{"range":[4,20]}},"render":{"stem":"{a} 이상 {a+k} 미만인 자연수 중에서 가장 작은 수와 가장 큰 수의 합은?"},"answer":"a + (a + k - 1)","distract":[{"value":"a + (a + k)","misconception":"M-RNG-01"},{"value":"(a + 1) + (a + k - 1)","misconception":"M-RNG-01"}]},{"id":"T-0601-03-01-a","concept":"6수01-03-01","form":"entry","params":{"n":{"range":[1001,9999]}},"where":"n % 100 > 0 and n % 100 < 90 and n % 10 != 0","render":{"stem":"{n}을(를) 올림하여 백의 자리까지 나타내세요."},"answer":"rup(n, 100)","distract":[{"value":"rdown(n, 100)","misconception":"M-RND-01"},{"value":"rup(n, 10)","misconception":"M-RND-02"}]},{"id":"T-0601-03-02-a","concept":"6수01-03-02","form":"entry","params":{"n":{"range":[1001,9999]}},"where":"n % 100 >= 10 and n % 10 != 0","render":{"stem":"{n}을(를) 버림하여 백의 자리까지 나타내세요."},"answer":"rdown(n, 100)","distract":[{"value":"rup(n, 100)","misconception":"M-RND-01"},{"value":"rdown(n, 10)","misconception":"M-RND-02"}]},{"id":"T-0601-03-03-a","concept":"6수01-03-03","form":"entry","params":{"n":{"range":[1001,9999]}},"where":"n % 100 >= 10 and n % 100 < 90 and n % 10 != 0","render":{"stem":"{n}을(를) 반올림하여 백의 자리까지 나타내세요."},"answer":"rhalf(n, 100)","distract":[{"value":"rhalf(n, 10)","misconception":"M-RND-02"},{"value":"pick(n % 100 >= 50, rdown(n, 100), rup(n, 100))","misconception":"M-RND-01"}]},{"id":"T-0601-03-04-a","concept":"6수01-03-04","form":"entry","params":{"n":{"range":[21,95]},"c":{"range":[4,9]}},"where":"n % c != 0","render":{"stem":"학생 {n}명이 한 번에 {c}명씩 탈 수 있는 보트를 모두 타려고 합니다. 보트는 적어도 몇 번 다녀야 하나요?"},"answer":"idiv(rup(n, c), c)","distract":[{"value":"idiv(n, c)","misconception":"M-RND-03"}]},{"id":"T-0601-03-04-b","concept":"6수01-03-04","form":"entry","params":{"n":{"range":[21,95]},"c":{"range":[4,9]}},"where":"n % c != 0","render":{"stem":"사탕 {n}개를 한 봉지에 {c}개씩 담아 팔려고 합니다. 팔 수 있는 봉지는 최대 몇 봉지인가요?"},"answer":"idiv(n, c)","distract":[{"value":"idiv(rup(n, c), c)","misconception":"M-RND-03"}]},{"id":"T-0601-03-05-a","concept":"6수01-03-05","form":"entry","params":{"n":{"range":[10001,99999]}},"where":"n % 1000 >= 100 and n % 1000 < 900 and n % 100 != 0","render":{"stem":"{n}을(를) 반올림하여 천의 자리까지 나타내세요."},"answer":"rhalf(n, 1000)","distract":[{"value":"rhalf(n, 100)","misconception":"M-RND-02"},{"value":"pick(n % 1000 >= 500, rdown(n, 1000), rup(n, 1000))","misconception":"M-RND-01"}]},{"id":"T-0601-04-01-a","concept":"6수01-04-01","form":"entry","params":{"n":{"range":[12,60]}},"where":"numDiv(n) >= 4","render":{"stem":"{n}의 약수는 모두 몇 개인가요?"},"answer":"numDiv(n)","distract":[{"value":"numDiv(n) - 1","misconception":"M-DIV-01"},{"value":"numDiv(n) - 2","misconception":"M-DIV-01"}]},{"id":"T-0601-04-02-a","concept":"6수01-04-02","form":"choice","params":{"g":{"range":[2,9]},"x":{"range":[2,7]},"y":{"range":[2,7]}},"where":"x < y and gcd(x, y) == 1","render":{"stem":"다음 중 {g*x}와(과) {g*y}의 공약수인 것은?"},"answer":"g","distract":[{"value":"g * x * y","misconception":"M-DIV-02"},{"value":"g * x * g * y","misconception":"M-DIV-02"}]},{"id":"T-0601-04-03-a","concept":"6수01-04-03","form":"entry","params":{"g":{"range":[2,12]},"x":{"range":[1,7]},"y":{"range":[2,9]}},"where":"x < y and gcd(x, y) == 1 and g * y <= 90","render":{"stem":"{g*x}와(과) {g*y}의 최대공약수를 구하세요."},"answer":"g","distract":[{"value":"g * x * y","misconception":"M-DIV-02"}]},{"id":"T-0601-04-04-a","concept":"6수01-04-04","form":"entry","params":{"g":{"range":[6,48]}},"where":"numDiv(g) >= 4","render":{"stem":"어떤 두 수의 최대공약수가 {g}입니다. 두 수의 공약수는 모두 몇 개인가요?"},"answer":"numDiv(g)","distract":[{"value":"1","misconception":"M-DIV-03"}]},{"id":"T-0601-04-05-a","concept":"6수01-04-05","form":"entry","params":{"g":{"range":[4,18]},"x":{"range":[1,5]},"y":{"range":[2,7]}},"where":"x < y and gcd(x, y) == 1 and numDiv(g) >= 3","render":{"stem":"{g*x}와(과) {g*y}의 공약수를 모두 더하면 얼마인가요?"},"answer":"sumDiv(g)","distract":[{"value":"g","misconception":"M-DIV-03"},{"value":"sumDiv(g) - 1","misconception":"M-DIV-01"}]},{"id":"T-0601-05-01-a","concept":"6수01-05-01","form":"entry","params":{"n":{"range":[3,15]},"k":{"range":[3,9]}},"render":{"stem":"{n}의 배수를 가장 작은 수부터 차례로 쓸 때, {k}번째 수는?"},"answer":"n * k","distract":[{"value":"n * (k - 1)","misconception":"M-MUL-01"}]},{"id":"T-0601-05-02-a","concept":"6수01-05-02","form":"entry","params":{"a":{"range":[4,15]},"b":{"range":[4,15]}},"where":"a < b and lcm(a, b) != a * b and lcm(a, b) < 50 and idiv(99, lcm(a, b)) != idiv(99, a * b)","render":{"stem":"{a}와(과) {b}의 공배수 중에서 100보다 작은 수는 모두 몇 개인가요?"},"answer":"idiv(99, lcm(a, b))","distract":[{"value":"idiv(99, a * b)","misconception":"M-MUL-02"}]},{"id":"T-0601-05-03-a","concept":"6수01-05-03","form":"entry","params":{"a":{"range":[4,18]},"b":{"range":[4,18]}},"where":"a < b and b % a != 0 and lcm(a, b) != a * b","render":{"stem":"{a}와(과) {b}의 최소공배수를 구하세요."},"answer":"lcm(a, b)","distract":[{"value":"a * b","misconception":"M-MUL-02"},{"value":"gcd(a, b)","misconception":"M-DIV-02"}]},{"id":"T-0601-05-04-a","concept":"6수01-05-04","form":"entry","params":{"l":{"range":[6,30]},"k":{"range":[2,6]}},"render":{"stem":"어떤 두 수의 최소공배수가 {l}입니다. 두 수의 공배수를 작은 수부터 쓸 때 {k}번째 수는?"},"answer":"l * k","distract":[{"value":"l + k - 1","misconception":"M-MUL-03"}]},{"id":"T-0601-05-05-a","concept":"6수01-05-05","form":"entry","params":{"a":{"range":[4,15]},"b":{"range":[4,15]}},"where":"a < b and lcm(a, b) != a * b and lcm(a, b) < 100 and (idiv(99, lcm(a, b)) + 1) * lcm(a, b) != (idiv(99, a * b) + 1) * a * b","render":{"stem":"{a}와(과) {b}의 공배수 중에서 가장 작은 세 자리 수는?"},"answer":"(idiv(99, lcm(a, b)) + 1) * lcm(a, b)","distract":[{"value":"(idiv(99, a * b) + 1) * a * b","misconception":"M-MUL-02"},{"value":"lcm(a, b)","misconception":"M-MUL-03","onlyIf":"lcm(a, b) < 100"}]},{"id":"T-0601-06-01-a","concept":"6수01-06-01","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"k":{"range":[2,7]}},"where":"a < b","render":{"stem":"{a}/{b} = □/{b*k} 일 때, □ 안에 알맞은 수는?"},"answer":"a * k","distract":[{"value":"a","misconception":"M-EQV-01"},{"value":"a + b * k - b","misconception":"M-EQV-01","onlyIf":"a + b * k - b != a * k"}]},{"id":"T-0601-06-02-a","concept":"6수01-06-02","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"k":{"range":[2,6]}},"where":"a < b","render":{"stem":"{a*k}/{b*k} = □/{b} 일 때, □ 안에 알맞은 수는?"},"answer":"a","distract":[{"value":"a * k","misconception":"M-EQV-01"}]},{"id":"T-0601-06-04-a","concept":"6수01-06-04","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"p":{"range":[2,3]},"q":{"range":[2,3]}},"where":"a < b and gcd(a, b) == 1","render":{"stem":"{a*p*q}/{b*p*q} 을(를) 기약분수로 나타내세요."},"answer":"frac(a, b)","distract":[{"value":"frac(a * q, b * q)","misconception":"M-EQV-03"},{"value":"frac(a * p * q, b)","misconception":"M-EQV-01"}]},{"id":"T-0601-06-06-a","concept":"6수01-06-06","form":"entry","params":{"a":{"range":[1,5]},"b":{"range":[2,9]},"k":{"range":[2,4]},"c":{"range":[1,8]},"d":{"range":[2,12]}},"where":"a < b and gcd(a, b) == 1 and c < d and gcd(c, d) == 1 and b != d and lcm(b, d) != b * d and lcm(b * k, d) != lcm(b, d)","render":{"stem":"{a*k}/{b*k} 을(를) 먼저 기약분수로 고친 뒤 {c}/{d} 와(과) 통분하려고 합니다. 가장 작은 공통분모는?"},"answer":"lcm(b, d)","distract":[{"value":"b * d","misconception":"M-MUL-02"},{"value":"lcm(b * k, d)","misconception":"M-EQV-03","onlyIf":"lcm(b * k, d) != b * d"}]},{"id":"T-0601-07-02-a","concept":"6수01-07-02","form":"choice","params":{"A":{"range":[1,5]},"a":{"range":[1,8]},"b":{"range":[2,9]},"B":{"range":[1,5]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and gcd(a, b) == 1 and gcd(c, d) == 1 and A != B and (A > B) != (a * d > c * b) and a * d != c * b","render":{"stem":"{A} {a}/{b} 와(과) {B} {c}/{d} 중 더 큰 수는?"},"answer":"pick(A > B, mixed(A, a, b), mixed(B, c, d))","distract":[{"value":"pick(A > B, mixed(B, c, d), mixed(A, a, b))","misconception":"M-CMP-02"}]},{"id":"T-0601-07-03-a","concept":"6수01-07-03","form":"choice","params":{"n":{"range":[1,5]},"b":{"range":[2,12]},"d":{"range":[2,12]},"f":{"range":[2,12]}},"where":"n < b and b < d and d < f","render":{"stem":"{n}/{d}, {n}/{f}, {n}/{b} 중 가장 큰 수는?"},"answer":"frac(n, b)","distract":[{"value":"frac(n, f)","misconception":"M-CMP-01"}]},{"id":"T-0601-07-04-a","concept":"6수01-07-04","form":"choice","params":{"a":{"range":[1,7]},"b":{"range":[2,9]},"c":{"range":[1,7]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d != c * b and gcd(a, b) == 1 and gcd(c, d) == 1 and (b > d) != (a * d < c * b)","render":{"stem":"{a}/{b} 와(과) {c}/{d} 중 더 작은 수는?"},"answer":"pick(a * d < c * b, frac(a, b), frac(c, d))","distract":[{"value":"pick(b > d, frac(a, b), frac(c, d))","misconception":"M-CMP-01"}]},{"id":"T-0601-08-03-a","concept":"6수01-08-03","form":"entry","params":{"A":{"range":[1,4]},"a":{"range":[1,5]},"b":{"range":[2,9]},"B":{"range":[1,4]},"c":{"range":[1,5]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d + c * b < b * d","render":{"stem":"{A} {a}/{b} + {B} {c}/{d} = ?","answerLabel":"대분수로"},"answer":"mixed(A + B, a * d + c * b, b * d)","distract":[{"value":"mixed(A + B, a + c, b + d)","misconception":"M-FADD-01"},{"value":"'{A+B} {a*d+c*b}/{b*d}'","misconception":"M-EQV-03","onlyIf":"gcd(a * d + c * b, b * d) > 1"}]},{"id":"T-0601-08-04-a","concept":"6수01-08-04","form":"entry","params":{"A":{"range":[1,4]},"a":{"range":[1,8]},"b":{"range":[2,9]},"B":{"range":[1,4]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d + c * b > b * d","render":{"stem":"{A} {a}/{b} + {B} {c}/{d} = ?","answerLabel":"대분수로"},"answer":"mixed(A + B, a * d + c * b, b * d)","distract":[{"value":"'{A+B} {idiv(a*d+c*b, gcd(a*d+c*b, b*d))}/{idiv(b*d, gcd(a*d+c*b, b*d))}'","misconception":"M-FADD-03"},{"value":"mixed(A + B, a + c, b + d)","misconception":"M-FADD-01"}]},{"id":"T-0601-08-05-a","concept":"6수01-08-05","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d > c * b","render":{"stem":"{a}/{b} − {c}/{d} = ?","answerLabel":"기약분수로"},"answer":"reduce(a * d - c * b, b * d)","distract":[{"value":"frac(a - c, b - d)","misconception":"M-FADD-01","onlyIf":"a > c and b > d"},{"value":"frac(a * d - c * b, b * d)","misconception":"M-EQV-03","onlyIf":"gcd(a * d - c * b, b * d) > 1"}]},{"id":"T-0601-08-06-a","concept":"6수01-08-06","form":"entry","params":{"A":{"range":[2,6]},"a":{"range":[1,8]},"b":{"range":[2,9]},"B":{"range":[1,4]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and A > B and a * d > c * b","render":{"stem":"{A} {a}/{b} − {B} {c}/{d} = ?","answerLabel":"대분수로"},"answer":"mixed(A - B, a * d - c * b, b * d)","distract":[{"value":"mixed(A - B, a - c, b - d)","misconception":"M-FADD-01","onlyIf":"a > c and b > d and (a - c) * b * d != (a * d + c * b) * (b - d)"},{"value":"mixed(A - B, a * d + c * b, b * d)","misconception":"M-FSUB-01"}]},{"id":"T-0601-08-08-a","concept":"6수01-08-08","form":"choice","params":{"A":{"range":[1,5]},"a":{"range":[1,8]},"b":{"range":[2,9]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d + c * b > b * d","render":{"stem":"{A} {a}/{b} + {c}/{d} = ?"},"answer":"mixed(A, a * d + c * b, b * d)","distract":[{"value":"'{A} {idiv(a*d+c*b, gcd(a*d+c*b, b*d))}/{idiv(b*d, gcd(a*d+c*b, b*d))}'","misconception":"M-FADD-03"},{"value":"mixed(A, a + c, b + d)","misconception":"M-FADD-01"},{"value":"reduce(A * b * d + a * d + c * b, b * d)","misconception":"M-FADD-02"}]},{"id":"T-0601-09-02-a","concept":"6수01-09-02","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"n":{"range":[2,9]}},"where":"a < b and gcd(a, b) == 1 and n % b != 0","render":{"stem":"{a}/{b} × {n} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed(a * n, b)","distract":[{"value":"frac(a * n, b * n)","misconception":"M-FMUL-01"}]},{"id":"T-0601-09-03-a","concept":"6수01-09-03","form":"entry","params":{"A":{"range":[1,4]},"a":{"range":[1,6]},"b":{"range":[2,7]},"n":{"range":[2,6]}},"where":"a < b and gcd(a, b) == 1 and (a * n) % b != 0","render":{"stem":"{A} {a}/{b} × {n} = ?","answerLabel":"대분수로"},"answer":"toMixed((A * b + a) * n, b)","distract":[{"value":"mixed(A * n, a, b)","misconception":"M-FMUL-02"},{"value":"mixed(A, a * n, b)","misconception":"M-FMUL-02"}]},{"id":"T-0601-09-04-a","concept":"6수01-09-04","form":"entry","params":{"n":{"range":[2,12]},"a":{"range":[1,8]},"b":{"range":[2,9]}},"where":"a < b and gcd(a, b) == 1 and (n * a) % b != 0","render":{"stem":"{n} × {a}/{b} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed(n * a, b)","distract":[{"value":"frac(n * a, n * b)","misconception":"M-FMUL-01"},{"value":"toMixed(n * b, a)","misconception":"M-FMUL-03"}]},{"id":"T-0601-09-09-a","concept":"6수01-09-09","form":"choice","params":{"A":{"range":[1,3]},"a":{"range":[1,5]},"b":{"range":[2,6]},"c":{"range":[1,5]},"d":{"range":[2,6]}},"where":"a < b and c < d and gcd(a, b) == 1 and gcd(c, d) == 1","render":{"stem":"{A} {a}/{b} × {c}/{d} = ?"},"answer":"mulMixed(A, a, b, 0, c, d)","distract":[{"value":"mixed(A, a * c, b * d)","misconception":"M-FMUL-02"},{"value":"frac(A * a * c, b * d)","misconception":"M-FMUL-05"},{"value":"mixed(A, a + c, b + d)","misconception":"M-FMUL-01"}]},{"id":"T-0601-10-01-a","concept":"6수01-10-01","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]}},"where":"a < b","render":{"stem":"{a} ÷ {b} 의 몫을 분수로 나타내세요.","answerLabel":"기약분수로"},"answer":"reduce(a, b)","distract":[{"value":"toMixed(b, a)","misconception":"M-QF-01"}]},{"id":"T-0601-10-02-a","concept":"6수01-10-02","form":"entry","params":{"a":{"range":[3,20]},"b":{"range":[2,9]}},"where":"a > b and a % b != 0","render":{"stem":"{a} ÷ {b} 의 몫을 가분수로 나타내세요.","answerLabel":"기약분수(가분수)로"},"answer":"reduce(a, b)","distract":[{"value":"reduce(b, a)","misconception":"M-QF-01"}]},{"id":"T-0601-10-03-a","concept":"6수01-10-03","form":"entry","params":{"a":{"range":[3,30]},"b":{"range":[2,9]}},"where":"a > b and a % b != 0","render":{"stem":"{a} ÷ {b} 의 몫을 대분수로 나타내세요."},"answer":"toMixed(a, b)","distract":[{"value":"reduce(a, b)","misconception":"M-QF-02"},{"value":"reduce(b, a)","misconception":"M-QF-01"}]},{"id":"T-0601-10-04-a","concept":"6수01-10-04","form":"choice","params":{"a":{"range":[2,20]},"b":{"range":[2,9]}},"where":"a % b != 0 and a != b","render":{"stem":"음료 {a} L을 {b}명이 똑같이 나누어 마시면 한 명이 마시는 양은 몇 L인가요?"},"answer":"toMixed(a, b)","distract":[{"value":"toMixed(b, a)","misconception":"M-QF-01"},{"value":"reduce(a, b)","misconception":"M-QF-02","onlyIf":"a > b"}]},{"id":"T-0601-11-01-a","concept":"6수01-11-01","form":"choice","params":{"n":{"range":[2,6]},"b":{"range":[2,6]}},"where":"n % b != 0","render":{"stem":"{n} 안에 1/{b} 이(가) 몇 번 들어가나요?"},"answer":"n * b","distract":[{"value":"toMixed(n, b)","misconception":"M-FDIV-01"}]},{"id":"T-0601-11-02-a","concept":"6수01-11-02","form":"entry","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"n":{"range":[2,5]}},"where":"a < b and a % n != 0","render":{"stem":"{a}/{b} ÷ {n} = ?","answerLabel":"기약분수로"},"answer":"reduce(a, b * n)","distract":[{"value":"frac(a, idiv(b, n))","misconception":"M-FDIV-02","onlyIf":"b % n == 0"},{"value":"toMixed(a * n, b)","misconception":"M-FDIV-04","onlyIf":"b % n != 0"}]},{"id":"T-0601-11-03-a","concept":"6수01-11-03","form":"entry","params":{"A":{"range":[1,4]},"a":{"range":[1,6]},"b":{"range":[2,7]},"n":{"range":[2,5]}},"where":"a < b and gcd(a, b) == 1 and (A * b + a) % n != 0","render":{"stem":"{A} {a}/{b} ÷ {n} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed(A * b + a, b * n)","distract":[{"value":"mixed(A, a, b * n)","misconception":"M-FDIV-05"},{"value":"toMixed((A * b + a) * n, b)","misconception":"M-FDIV-04"}]},{"id":"T-0601-11-05-a","concept":"6수01-11-05","form":"entry","params":{"a":{"range":[1,8]},"c":{"range":[1,8]},"b":{"range":[3,9]}},"where":"a < b and c < b and a != c","render":{"stem":"{a}/{b} ÷ {c}/{b} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed(a, c)","distract":[{"value":"reduce(a * c, b * b)","misconception":"M-FDIV-03"},{"value":"toMixed(c, a)","misconception":"M-FDIV-04"}]},{"id":"T-0601-11-07-a","concept":"6수01-11-07","form":"entry","params":{"n":{"range":[2,9]},"a":{"range":[2,7]},"b":{"range":[3,9]}},"where":"a < b and gcd(a, b) == 1","render":{"stem":"{n} ÷ {a}/{b} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed(n * b, a)","distract":[{"value":"toMixed(n * a, b)","misconception":"M-FDIV-04"},{"value":"reduce(a, n * b)","misconception":"M-FDIV-04"}]},{"id":"T-0601-11-08-a","concept":"6수01-11-08","form":"entry","params":{"A":{"range":[1,3]},"a":{"range":[1,5]},"b":{"range":[2,6]},"c":{"range":[1,5]},"d":{"range":[2,6]}},"where":"a < b and c < d and gcd(a, b) == 1 and gcd(c, d) == 1","render":{"stem":"{A} {a}/{b} ÷ {c}/{d} = ?","answerLabel":"기약분수 또는 대분수로"},"answer":"toMixed((A * b + a) * d, b * c)","distract":[{"value":"mixed(A, a * d, b * c)","misconception":"M-FDIV-05"},{"value":"toMixed((A * b + a) * c, b * d)","misconception":"M-FDIV-03"}]},{"id":"T-0601-11-09-a","concept":"6수01-11-09","form":"choice","params":{"a":{"range":[1,7]},"b":{"range":[2,9]},"c":{"range":[1,7]},"d":{"range":[2,9]}},"where":"a < b and c < d and gcd(a, b) == 1 and gcd(c, d) == 1 and (a != c or b != d)","render":{"stem":"{a}/{b} ÷ {c}/{d} 를 곱셈식으로 바르게 바꾼 것은?"},"answer":"'{a}/{b} × {d}/{c}'","distract":[{"value":"'{b}/{a} × {c}/{d}'","misconception":"M-FDIV-04"},{"value":"'{a}/{b} × {c}/{d}'","misconception":"M-FDIV-03"}]},{"id":"T-0601-11-10-a","concept":"6수01-11-10","form":"choice","params":{"a":{"range":[1,8]},"b":{"range":[2,9]},"c":{"range":[1,8]},"d":{"range":[2,9]}},"where":"a < b and c < d and b != d and a * d > b * c","render":{"stem":"{a}/{b} ÷ {c}/{d} = ?"},"answer":"toMixed(a * d, b * c)","distract":[{"value":"toMixed(b * c, a * d)","misconception":"M-FDIV-04"},{"value":"reduce(a * c, b * d)","misconception":"M-FDIV-03"}]},{"id":"T-0601-12-01-a","concept":"6수01-12-01","form":"entry","params":{"n":{"range":[1,99]}},"where":"n % 10 != 0","render":{"stem":"{n}/100 을(를) 소수로 나타내세요."},"answer":"dec(n, 2)","distract":[{"value":"dec(n, 1)","misconception":"M-FDEC-01"}]},{"id":"T-0601-12-02-a","concept":"6수01-12-02","form":"entry","params":{"n":{"range":[1,99]}},"where":"n % 10 != 0","render":{"stem":"{dec(n,2)} 을(를) 분수로 나타내세요.","answerLabel":"기약분수로"},"answer":"reduce(n, 100)","distract":[{"value":"reduce(n, 10)","misconception":"M-FDEC-01"}]},{"id":"T-0601-12-03-a","concept":"6수01-12-03","form":"entry","params":{"a":{"range":[1,24]},"b":{"range":[2,25]}},"where":"a < b and gcd(a, b) == 1 and 100 % b == 0 and b != 10","render":{"stem":"{a}/{b} 을(를) 소수로 나타내세요."},"answer":"dec(a * idiv(100, b), 2)","distract":[{"value":"'0.{a}{b}'","misconception":"M-FDEC-02"},{"value":"dec(a, 1)","misconception":"M-FDEC-02","onlyIf":"a < 10"}]},{"id":"T-0601-12-04-a","concept":"6수01-12-04","form":"choice","params":{"a":{"range":[2,9]},"y":{"range":[11,89]}},"where":"y % 10 != 0 and a * 10 > y and y > a","render":{"stem":"{a}/10 와(과) {dec(y,2)} 중 더 큰 수는?"},"answer":"frac(a, 10)","distract":[{"value":"dec(y, 2)","misconception":"M-FDEC-03"}]},{"id":"T-0601-12-05-a","concept":"6수01-12-05","form":"choice","params":{"n":{"range":[2,98]}},"where":"n % 10 != 0 and gcd(n, 100) > 1","render":{"stem":"{dec(n,2)} 을(를) 기약분수로 나타낸 것은?"},"answer":"reduce(n, 100)","distract":[{"value":"frac(n, 100)","misconception":"M-EQV-03"},{"value":"reduce(n, 10)","misconception":"M-FDEC-01"}]},{"id":"T-0601-13-01-a","concept":"6수01-13-01","form":"entry","params":{"m":{"range":[11,99]},"n":{"range":[2,9]}},"where":"m % 10 != 0 and (m * n) % 10 != 0","render":{"stem":"{dec(m,1)} × {n} = ?"},"answer":"dec(m * n, 1)","distract":[{"value":"dec(m * n, 2)","misconception":"M-DMUL-01"},{"value":"dec(m * n, 0)","misconception":"M-DMUL-02"}]},{"id":"T-0601-13-02-a","concept":"6수01-13-02","form":"entry","params":{"n":{"range":[2,9]},"m":{"range":[11,99]}},"where":"m % 10 != 0 and (m * n) % 10 != 0","render":{"stem":"{n} × {dec(m,2)} = ?"},"answer":"dec(m * n, 2)","distract":[{"value":"dec(m * n, 0)","misconception":"M-DMUL-02"},{"value":"dec(m * n, 1)","misconception":"M-DMUL-01"}]},{"id":"T-0601-13-04-a","concept":"6수01-13-04","form":"entry","params":{"m":{"range":[101,999]},"n":{"range":[11,49]}},"where":"m % 10 != 0 and n % 10 != 0 and (m * n) % 10 != 0","render":{"stem":"{dec(m,2)} × {dec(n,1)} = ?"},"answer":"dec(m * n, 3)","distract":[{"value":"dec(m * n, 2)","misconception":"M-DMUL-01"},{"value":"dec(m * n, 4)","misconception":"M-DMUL-01"}]},{"id":"T-0601-13-05-a","concept":"6수01-13-05","form":"choice","params":{"m":{"range":[12,99]},"n":{"range":[12,99]}},"where":"m % 10 != 0 and n % 10 != 0 and (m * n) % 10 != 0","render":{"stem":"{m} × {n} = {m*n} 입니다. {dec(m,1)} × {dec(n,2)} 의 값은?"},"answer":"dec(m * n, 3)","distract":[{"value":"dec(m * n, 2)","misconception":"M-DMUL-01"},{"value":"dec(m * n * 1000, 0)","misconception":"M-DMUL-03"},{"value":"dec(m * n, 1)","misconception":"M-DMUL-01"}]},{"id":"T-0601-13-06-a","concept":"6수01-13-06","form":"choice","params":{"m":{"range":[11,99]},"n":{"range":[11,99]}},"where":"m % 10 != 0 and n % 10 != 0 and (m * n) % 10 != 0","render":{"stem":"{dec(m,2)} × {dec(n,2)} = ?"},"answer":"dec(m * n, 4)","distract":[{"value":"dec(m * n, 2)","misconception":"M-DMUL-01"},{"value":"dec(m * n, 0)","misconception":"M-DMUL-02"}]},{"id":"T-0601-14-01-a","concept":"6수01-14-01","form":"entry","params":{"a":{"range":[3,49]},"b":{"range":[2,5]}},"where":"a % b != 0 and (a * 10) % b == 0","render":{"stem":"{a} ÷ {b} 의 몫을 소수로 나타내세요."},"answer":"dec(idiv(a * 10, b), 1)","distract":[{"value":"dec(idiv(a * 10, b), 2)","misconception":"M-QD-01"},{"value":"dec(idiv(a * 10, b), 0)","misconception":"M-QD-01"}]},{"id":"T-0601-14-02-a","concept":"6수01-14-02","form":"entry","params":{"a":{"range":[1,49]},"b":{"range":[4,25]}},"where":"(a * 10) % b != 0 and (a * 100) % b == 0","render":{"stem":"{a} ÷ {b} 의 몫을 소수로 나타내세요."},"answer":"dec(idiv(a * 100, b), 2)","distract":[{"value":"dec(idiv(a * 100, b), 1)","misconception":"M-QD-01"},{"value":"dec(idiv(a * 10, b), 1)","misconception":"M-QD-01"}]},{"id":"T-0601-14-03-a","concept":"6수01-14-03","form":"entry","params":{"a":{"range":[10,99]},"b":{"range":[3,9]}},"where":"(a * 1000) % b != 0 and idiv(rhalf(idiv(a * 100, b), 10), 10) != idiv(rhalf(idiv(a * 1000, b), 10), 10) and b != 5","render":{"stem":"{a} ÷ {b} 의 몫을 반올림하여 소수 첫째 자리까지 나타내세요."},"answer":"dec(idiv(rhalf(idiv(a * 100, b), 10), 10), 1)","distract":[{"value":"dec(idiv(rhalf(idiv(a * 1000, b), 10), 10), 2)","misconception":"M-QD-02"}]},{"id":"T-0601-14-04-a","concept":"6수01-14-04","form":"choice","params":{"a":{"range":[5,99]},"b":{"range":[4,25]}},"where":"a > b and (a * 10) % b != 0 and (a * 100) % b == 0","render":{"stem":"{a} ÷ {b} 의 몫을 소수로 나타낸 것은?"},"answer":"dec(idiv(a * 100, b), 2)","distract":[{"value":"dec(idiv(a * 100, b), 1)","misconception":"M-QD-01"},{"value":"dec(idiv(a * 100, b), 3)","misconception":"M-QD-01"}]},{"id":"T-0601-15-01-a","concept":"6수01-15-01","form":"entry","params":{"q":{"range":[11,99]},"n":{"range":[2,9]}},"where":"q % 10 != 0","render":{"stem":"{dec(q*n,1)} ÷ {n} = ?"},"answer":"dec(q, 1)","distract":[{"value":"dec(q, 0)","misconception":"M-DDIV-01"}]},{"id":"T-0601-15-02-a","concept":"6수01-15-02","form":"entry","params":{"q":{"range":[11,99]},"n":{"range":[2,9]}},"where":"q % 10 != 0","render":{"stem":"{dec(q*n,2)} ÷ {n} = ?"},"answer":"dec(q, 2)","distract":[{"value":"dec(q, 1)","misconception":"M-DDIV-02"},{"value":"dec(q, 0)","misconception":"M-DDIV-01"}]},{"id":"T-0601-15-03-a","concept":"6수01-15-03","form":"entry","params":{"m":{"range":[11,99]},"n":{"range":[2,8]}},"where":"m % n != 0 and (m * 10) % n == 0","render":{"stem":"{dec(m,1)} ÷ {n} = ?"},"answer":"dec(idiv(m * 10, n), 2)","distract":[{"value":"dec(idiv(m, n), 1)","misconception":"M-DDIV-02"}]},{"id":"T-0601-15-04-a","concept":"6수01-15-04","form":"entry","params":{"q":{"range":[2,19]},"n":{"range":[11,49]}},"where":"n % 10 != 0","render":{"stem":"{dec(q*n,1)} ÷ {dec(n,1)} = ?"},"answer":"q","distract":[{"value":"dec(q, 1)","misconception":"M-DDIV-03"}]},{"id":"T-0601-15-06-a","concept":"6수01-15-06","form":"entry","params":{"n":{"range":[2,30]},"m":{"range":[2,9]}},"where":"(n * 10) % m == 0 and n % m != 0","render":{"stem":"{n} ÷ {dec(m,1)} = ?"},"answer":"idiv(n * 10, m)","distract":[{"value":"dec(idiv(n * 10, m), 1)","misconception":"M-DDIV-03"}]},{"id":"T-0601-15-07-a","concept":"6수01-15-07","form":"entry","params":{"m":{"range":[11,99]},"n":{"range":[3,9]}},"where":"n != 5 and (m * 100) % n != 0 and idiv(rhalf(idiv(m * 10, n), 10), 10) != idiv(rhalf(idiv(m * 100, n), 10), 10)","render":{"stem":"{dec(m,1)} ÷ {n} 의 몫을 반올림하여 소수 첫째 자리까지 나타내세요."},"answer":"dec(idiv(rhalf(idiv(m * 10, n), 10), 10), 1)","distract":[{"value":"dec(idiv(rhalf(idiv(m * 100, n), 10), 10), 2)","misconception":"M-QD-02"}]},{"id":"T-0601-15-08-a","concept":"6수01-15-08","form":"choice","params":{"m":{"range":[51,199]},"k":{"range":[2,9]}},"where":"m % 10 != 0 and m > k * 10","render":{"stem":"끈 {dec(m,1)} m를 {k} m씩 자르면 몇 도막이 되고, 남는 끈은 몇 m인가요?"},"answer":"'{idiv(m, k*10)}도막, {dec(m % (k*10), 1)} m'","distract":[{"value":"'{idiv(m, k*10)}도막, {m % (k*10)} m'","misconception":"M-DDIV-04"},{"value":"'{idiv(m, k*10)}도막, {dec(m % (k*10), 2)} m'","misconception":"M-DDIV-04"}]},{"id":"T-0601-15-09-a","concept":"6수01-15-09","form":"choice","params":{"q":{"range":[101,999]},"n":{"range":[2,9]}},"where":"q % 10 != 0","render":{"stem":"{dec(q*n,2)} ÷ {n} = ?"},"answer":"dec(q, 2)","distract":[{"value":"dec(q, 1)","misconception":"M-DDIV-01"},{"value":"dec(q, 0)","misconception":"M-DDIV-01"}]}];
-const ES_CON={"6수01-01-01":{"t":"덧셈과 뺄셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["4수01-03-01","4수01-03-02"]},"6수01-01-02":{"t":"곱셈과 나눗셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["4수01-04-02","4수01-07-01"]},"6수01-01-03":{"t":"덧셈·뺄셈·곱셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02"]},"6수01-01-04":{"t":"덧셈·뺄셈·나눗셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02"]},"6수01-01-05":{"t":"괄호가 있는 혼합 계산","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-03","6수01-01-04"]},"6수01-01-06":{"t":"[총괄] 자연수의 혼합 계산","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02","6수01-01-03","6수01-01-04","6수01-01-05"]},"6수01-02-01":{"t":"이상과 이하","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":[]},"6수01-02-02":{"t":"초과와 미만","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-01"]},"6수01-02-03":{"t":"수직선에 수의 범위 나타내기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-02"]},"6수01-02-04":{"t":"실생활에서 수의 범위 활용","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-03"]},"6수01-02-05":{"t":"[총괄] 수의 범위","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-01","6수01-02-02","6수01-02-03","6수01-02-04"]},"6수01-03-01":{"t":"올림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["4수01-08-01"]},"6수01-03-02":{"t":"버림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["4수01-08-01"]},"6수01-03-03":{"t":"반올림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-01","6수01-03-02"]},"6수01-03-04":{"t":"상황에 맞는 어림 방법 고르기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-03","6수01-02-04"]},"6수01-03-05":{"t":"[총괄] 어림하기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-01","6수01-03-02","6수01-03-03","6수01-03-04"]},"6수01-04-01":{"t":"약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["4수01-06-02","4수01-05-01"]},"6수01-04-02":{"t":"공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-01"]},"6수01-04-03":{"t":"최대공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-02"]},"6수01-04-04":{"t":"최대공약수를 이용해 공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-03"]},"6수01-04-05":{"t":"[총괄] 약수와 최대공약수","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-01","6수01-04-02","6수01-04-03","6수01-04-04"]},"6수01-05-01":{"t":"배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["2수01-11-01","4수01-04-02"]},"6수01-05-02":{"t":"공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-01"]},"6수01-05-03":{"t":"최소공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-02"]},"6수01-05-04":{"t":"최소공배수를 이용해 공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-03"]},"6수01-05-05":{"t":"[총괄] 배수와 최소공배수","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-01","6수01-05-02","6수01-05-03","6수01-05-04"]},"6수01-06-01":{"t":"크기가 같은 분수 만들기 — 곱하기","s":"5-1","u":4,"un":"약분과 통분","r":["4수01-09-02","4수01-10-01"]},"6수01-06-02":{"t":"크기가 같은 분수 만들기 — 나누기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01"]},"6수01-06-03":{"t":"약분하기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-02","6수01-04-02"]},"6수01-06-04":{"t":"기약분수로 나타내기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-03","6수01-04-03"]},"6수01-06-05":{"t":"두 분수 통분하기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01","6수01-05-03"]},"6수01-06-06":{"t":"[총괄] 약분과 통분","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01","6수01-06-02","6수01-06-03","6수01-06-04","6수01-06-05"]},"6수01-07-01":{"t":"분모가 다른 두 진분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-05","4수01-11-01"]},"6수01-07-02":{"t":"대분수가 포함된 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-01","4수01-10-03"]},"6수01-07-03":{"t":"세 분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-02"]},"6수01-07-04":{"t":"[총괄] 분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-01","6수01-07-02","6수01-07-03"]},"6수01-08-01":{"t":"합이 1보다 작고 분모가 다른 (진분수)+(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-06-05","4수01-15-01"]},"6수01-08-02":{"t":"합이 1보다 크고 분모가 다른 (진분수)+(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01","4수01-10-03"]},"6수01-08-03":{"t":"진분수 부분의 합이 1보다 작은 (대분수)+(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01"]},"6수01-08-04":{"t":"진분수 부분의 합이 1보다 큰 (대분수)+(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-02","6수01-08-03"]},"6수01-08-05":{"t":"분모가 다른 (진분수)−(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-06-05","4수01-15-02"]},"6수01-08-06":{"t":"받아내림이 없는 (대분수)−(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-05"]},"6수01-08-07":{"t":"받아내림이 있는 (대분수)−(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-06","4수01-10-03"]},"6수01-08-08":{"t":"[총괄] 분모가 다른 분수의 덧셈과 뺄셈","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01","6수01-08-02","6수01-08-03","6수01-08-04","6수01-08-05","6수01-08-06","6수01-08-07"]},"6수01-09-01":{"t":"분수 곱셈의 의미 — ‘~의 ~만큼’","s":"5-2","u":2,"un":"분수의 곱셈","r":["4수01-09-02","4수01-10-01"]},"6수01-09-02":{"t":"(진분수)×(자연수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["4수01-15-01","2수01-11-01"]},"6수01-09-03":{"t":"(대분수)×(자연수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-02","4수01-10-03"]},"6수01-09-04":{"t":"(자연수)×(진분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-02","6수01-09-01"]},"6수01-09-05":{"t":"(단위분수)×(단위분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-01","4수01-10-01"]},"6수01-09-06":{"t":"(진분수)×(진분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-05","6수01-09-01","6수01-06-03"]},"6수01-09-07":{"t":"(대분수)×(대분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-06","6수01-09-03","4수01-10-03"]},"6수01-09-08":{"t":"약분을 이용한 간단한 계산","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-06","6수01-06-04"]},"6수01-09-09":{"t":"[총괄] 분수의 곱셈","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-01","6수01-09-02","6수01-09-03","6수01-09-04","6수01-09-05","6수01-09-06","6수01-09-07","6수01-09-08"]},"6수01-10-01":{"t":"몫이 1보다 작은 (자연수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["4수01-09-02","4수01-05-01"]},"6수01-10-02":{"t":"몫이 1보다 큰 (자연수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","4수01-10-02"]},"6수01-10-03":{"t":"몫을 대분수로 나타내기","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-02","4수01-10-03"]},"6수01-10-04":{"t":"[총괄] 몫을 분수로 나타내기","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","6수01-10-02","6수01-10-03"]},"6수01-11-01":{"t":"분수 나눗셈의 의미 — 몇 번 들어가는가","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","4수01-05-01"]},"6수01-11-02":{"t":"(진분수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","6수01-09-02"]},"6수01-11-03":{"t":"(대분수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-11-02","4수01-10-03"]},"6수01-11-04":{"t":"(분수)÷(단위분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-01","4수01-10-01"]},"6수01-11-05":{"t":"분모가 같은 (분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-04"]},"6수01-11-06":{"t":"분모가 다른 (분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-05","6수01-06-05"]},"6수01-11-07":{"t":"(자연수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06"]},"6수01-11-08":{"t":"(대분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06","4수01-10-03"]},"6수01-11-09":{"t":"역수를 이용한 계산","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06","6수01-09-06"]},"6수01-11-10":{"t":"[총괄] 분수의 나눗셈","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-01","6수01-11-02","6수01-11-03","6수01-11-04","6수01-11-05","6수01-11-06","6수01-11-07","6수01-11-08","6수01-11-09"]},"6수01-12-01":{"t":"분모가 10·100인 분수를 소수로","s":"5-1","u":4,"un":"약분과 통분","r":["4수01-12-01","4수01-13-01"]},"6수01-12-02":{"t":"소수를 분수로","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01"]},"6수01-12-03":{"t":"분모가 10·100이 아닌 분수를 소수로","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01","6수01-06-01"]},"6수01-12-04":{"t":"분수와 소수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-03","4수01-14-01","6수01-07-01"]},"6수01-12-05":{"t":"[총괄] 분수와 소수의 관계","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01","6수01-12-02","6수01-12-03","6수01-12-04"]},"6수01-13-01":{"t":"(소수)×(자연수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["4수01-13-01","4수01-04-02"]},"6수01-13-02":{"t":"(자연수)×(소수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-01"]},"6수01-13-03":{"t":"(소수 한 자리)×(소수 한 자리)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-02","6수01-12-01"]},"6수01-13-04":{"t":"(소수 두 자리)×(소수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-03"]},"6수01-13-05":{"t":"곱의 소수점 위치 규칙","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-04","6수01-09-06"]},"6수01-13-06":{"t":"[총괄] 소수의 곱셈","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-01","6수01-13-02","6수01-13-03","6수01-13-04","6수01-13-05"]},"6수01-14-01":{"t":"나누어떨어지는 (자연수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["4수01-07-01","4수01-13-01"]},"6수01-14-02":{"t":"몫이 소수 두 자리 이상인 경우","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","4수01-13-02"]},"6수01-14-03":{"t":"몫을 반올림하여 나타내기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-02","6수01-03-03"]},"6수01-14-04":{"t":"[총괄] 몫을 소수로 나타내기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","6수01-14-02","6수01-14-03"]},"6수01-15-01":{"t":"나누어떨어지는 (소수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","4수01-13-01"]},"6수01-15-02":{"t":"몫이 1보다 작은 (소수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-15-01"]},"6수01-15-03":{"t":"소수점 아래 0을 내려 계산하기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-15-02"]},"6수01-15-04":{"t":"자릿수가 같은 (소수)÷(소수)","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-03","6수01-06-01"]},"6수01-15-05":{"t":"자릿수가 다른 (소수)÷(소수)","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-04"]},"6수01-15-06":{"t":"(자연수)÷(소수)","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-05"]},"6수01-15-07":{"t":"몫을 반올림하여 나타내기","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-05","6수01-03-03"]},"6수01-15-08":{"t":"나누어 주고 남는 양 구하기","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-05","4수01-06-02"]},"6수01-15-09":{"t":"[총괄] 소수의 나눗셈","s":"6-2","u":3,"un":"소수의 나눗셈","r":["6수01-15-01","6수01-15-02","6수01-15-03","6수01-15-04","6수01-15-05","6수01-15-06","6수01-15-07","6수01-15-08"]}};
+const ES_CON={"6수01-01-01":{"t":"덧셈과 뺄셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["4수01-03-01","4수01-03-02"]},"6수01-01-02":{"t":"곱셈과 나눗셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["4수01-04-02","4수01-07-01"]},"6수01-01-03":{"t":"덧셈·뺄셈·곱셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02"]},"6수01-01-04":{"t":"덧셈·뺄셈·나눗셈이 섞인 식","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02"]},"6수01-01-05":{"t":"괄호가 있는 혼합 계산","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-03","6수01-01-04"]},"6수01-01-06":{"t":"[총괄] 자연수의 혼합 계산","s":"5-1","u":1,"un":"자연수의 혼합 계산","r":["6수01-01-01","6수01-01-02","6수01-01-03","6수01-01-04","6수01-01-05"]},"6수01-02-01":{"t":"이상과 이하","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":[]},"6수01-02-02":{"t":"초과와 미만","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-01"]},"6수01-02-03":{"t":"수직선에 수의 범위 나타내기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-02"]},"6수01-02-04":{"t":"실생활에서 수의 범위 활용","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-03"]},"6수01-02-05":{"t":"[총괄] 수의 범위","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-02-01","6수01-02-02","6수01-02-03","6수01-02-04"]},"6수01-03-01":{"t":"올림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["4수01-08-01"]},"6수01-03-02":{"t":"버림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["4수01-08-01"]},"6수01-03-03":{"t":"반올림","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-01","6수01-03-02"]},"6수01-03-04":{"t":"상황에 맞는 어림 방법 고르기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-03","6수01-02-04"]},"6수01-03-05":{"t":"[총괄] 어림하기","s":"5-2","u":1,"un":"수의 범위와 올림, 버림, 반올림","r":["6수01-03-01","6수01-03-02","6수01-03-03","6수01-03-04"]},"6수01-04-01":{"t":"약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["4수01-06-02","4수01-05-01"]},"6수01-04-02":{"t":"공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-01"]},"6수01-04-03":{"t":"최대공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-02"]},"6수01-04-04":{"t":"최대공약수를 이용해 공약수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-03"]},"6수01-04-05":{"t":"[총괄] 약수와 최대공약수","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-04-01","6수01-04-02","6수01-04-03","6수01-04-04"]},"6수01-05-01":{"t":"배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["2수01-11-01","4수01-04-02"]},"6수01-05-02":{"t":"공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-01"]},"6수01-05-03":{"t":"최소공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-02"]},"6수01-05-04":{"t":"최소공배수를 이용해 공배수 구하기","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-03"]},"6수01-05-05":{"t":"[총괄] 배수와 최소공배수","s":"5-1","u":2,"un":"약수와 배수","r":["6수01-05-01","6수01-05-02","6수01-05-03","6수01-05-04"]},"6수01-06-01":{"t":"크기가 같은 분수 만들기 — 곱하기","s":"5-1","u":4,"un":"약분과 통분","r":["4수01-09-02","4수01-10-01"]},"6수01-06-02":{"t":"크기가 같은 분수 만들기 — 나누기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01"]},"6수01-06-03":{"t":"약분하기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-02","6수01-04-02"]},"6수01-06-04":{"t":"기약분수로 나타내기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-03","6수01-04-03"]},"6수01-06-05":{"t":"두 분수 통분하기","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01","6수01-05-03"]},"6수01-06-06":{"t":"[총괄] 약분과 통분","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-01","6수01-06-02","6수01-06-03","6수01-06-04","6수01-06-05"]},"6수01-07-01":{"t":"분모가 다른 두 진분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-06-05","4수01-11-01"]},"6수01-07-02":{"t":"대분수가 포함된 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-01","4수01-10-03"]},"6수01-07-03":{"t":"세 분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-02"]},"6수01-07-04":{"t":"[총괄] 분수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-07-01","6수01-07-02","6수01-07-03"]},"6수01-08-01":{"t":"합이 1보다 작고 분모가 다른 (진분수)+(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-06-05","4수01-15-01"]},"6수01-08-02":{"t":"합이 1보다 크고 분모가 다른 (진분수)+(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01","4수01-10-03"]},"6수01-08-03":{"t":"진분수 부분의 합이 1보다 작은 (대분수)+(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01"]},"6수01-08-04":{"t":"진분수 부분의 합이 1보다 큰 (대분수)+(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-02","6수01-08-03"]},"6수01-08-05":{"t":"분모가 다른 (진분수)−(진분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-06-05","4수01-15-02"]},"6수01-08-06":{"t":"받아내림이 없는 (대분수)−(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-05"]},"6수01-08-07":{"t":"받아내림이 있는 (대분수)−(대분수)","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-06","4수01-10-03"]},"6수01-08-08":{"t":"[총괄] 분모가 다른 분수의 덧셈과 뺄셈","s":"5-1","u":5,"un":"분수의 덧셈과 뺄셈","r":["6수01-08-01","6수01-08-02","6수01-08-03","6수01-08-04","6수01-08-05","6수01-08-06","6수01-08-07"]},"6수01-09-01":{"t":"분수 곱셈의 의미 — ‘~의 ~만큼’","s":"5-2","u":2,"un":"분수의 곱셈","r":["4수01-09-02","4수01-10-01"]},"6수01-09-02":{"t":"(진분수)×(자연수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["4수01-15-01","2수01-11-01"]},"6수01-09-03":{"t":"(대분수)×(자연수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-02","4수01-10-03"]},"6수01-09-04":{"t":"(자연수)×(진분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-02","6수01-09-01"]},"6수01-09-05":{"t":"(단위분수)×(단위분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-01","4수01-10-01"]},"6수01-09-06":{"t":"(진분수)×(진분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-05","6수01-09-01","6수01-06-03"]},"6수01-09-07":{"t":"(대분수)×(대분수)","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-06","6수01-09-03","4수01-10-03"]},"6수01-09-08":{"t":"약분을 이용한 간단한 계산","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-06","6수01-06-04"]},"6수01-09-09":{"t":"[총괄] 분수의 곱셈","s":"5-2","u":2,"un":"분수의 곱셈","r":["6수01-09-01","6수01-09-02","6수01-09-03","6수01-09-04","6수01-09-05","6수01-09-06","6수01-09-07","6수01-09-08"]},"6수01-10-01":{"t":"몫이 1보다 작은 (자연수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["4수01-09-02","4수01-05-01"]},"6수01-10-02":{"t":"몫이 1보다 큰 (자연수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","4수01-10-02"]},"6수01-10-03":{"t":"몫을 대분수로 나타내기","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-02","4수01-10-03"]},"6수01-10-04":{"t":"[총괄] 몫을 분수로 나타내기","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","6수01-10-02","6수01-10-03"]},"6수01-11-01":{"t":"분수 나눗셈의 의미 — 몇 번 들어가는가","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","4수01-05-01"]},"6수01-11-02":{"t":"(진분수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-10-01","6수01-09-02"]},"6수01-11-03":{"t":"(대분수)÷(자연수)","s":"6-1","u":1,"un":"분수의 나눗셈","r":["6수01-11-02","4수01-10-03"]},"6수01-11-04":{"t":"(분수)÷(단위분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-01","4수01-10-01"]},"6수01-11-05":{"t":"분모가 같은 (분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-04"]},"6수01-11-06":{"t":"분모가 다른 (분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-05","6수01-06-05"]},"6수01-11-07":{"t":"(자연수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06"]},"6수01-11-08":{"t":"(대분수)÷(분수)","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06","4수01-10-03"]},"6수01-11-09":{"t":"역수를 이용한 계산","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-06","6수01-09-06"]},"6수01-11-10":{"t":"[총괄] 분수의 나눗셈","s":"6-2","u":1,"un":"분수의 나눗셈","r":["6수01-11-01","6수01-11-02","6수01-11-03","6수01-11-04","6수01-11-05","6수01-11-06","6수01-11-07","6수01-11-08","6수01-11-09"]},"6수01-12-01":{"t":"분모가 10·100인 분수를 소수로","s":"5-1","u":4,"un":"약분과 통분","r":["4수01-12-01","4수01-13-01"]},"6수01-12-02":{"t":"소수를 분수로","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01"]},"6수01-12-03":{"t":"분모가 10·100이 아닌 분수를 소수로","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01","6수01-06-01"]},"6수01-12-04":{"t":"분수와 소수의 크기 비교","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-03","4수01-14-01","6수01-07-01"]},"6수01-12-05":{"t":"[총괄] 분수와 소수의 관계","s":"5-1","u":4,"un":"약분과 통분","r":["6수01-12-01","6수01-12-02","6수01-12-03","6수01-12-04"]},"6수01-13-01":{"t":"(소수)×(자연수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["4수01-13-01","4수01-04-02"]},"6수01-13-02":{"t":"(자연수)×(소수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-01"]},"6수01-13-03":{"t":"(소수 한 자리)×(소수 한 자리)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-02","6수01-12-01"]},"6수01-13-04":{"t":"(소수 두 자리)×(소수)","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-03"]},"6수01-13-05":{"t":"곱의 소수점 위치 규칙","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-04","6수01-09-06"]},"6수01-13-06":{"t":"[총괄] 소수의 곱셈","s":"5-2","u":4,"un":"소수의 곱셈","r":["6수01-13-01","6수01-13-02","6수01-13-03","6수01-13-04","6수01-13-05"]},"6수01-14-01":{"t":"나누어떨어지는 (자연수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["4수01-07-01","4수01-13-01"]},"6수01-14-02":{"t":"몫이 소수 두 자리 이상인 경우","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","4수01-13-02"]},"6수01-14-03":{"t":"몫을 반올림하여 나타내기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-02","6수01-03-03"]},"6수01-14-04":{"t":"[총괄] 몫을 소수로 나타내기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","6수01-14-02","6수01-14-03"]},"6수01-15-01":{"t":"나누어떨어지는 (소수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-14-01","4수01-13-01"]},"6수01-15-02":{"t":"몫이 1보다 작은 (소수)÷(자연수)","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-15-01"]},"6수01-15-03":{"t":"소수점 아래 0을 내려 계산하기","s":"6-1","u":3,"un":"소수의 나눗셈","r":["6수01-15-02"]},"6수01-15-04":{"t":"자릿수가 같은 (소수)÷(소수)","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-03","6수01-06-01"]},"6수01-15-05":{"t":"자릿수가 다른 (소수)÷(소수)","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-04"]},"6수01-15-06":{"t":"(자연수)÷(소수)","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-05"]},"6수01-15-07":{"t":"몫을 반올림하여 나타내기","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-05","6수01-03-03"]},"6수01-15-08":{"t":"나누어 주고 남는 양 구하기","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-05","4수01-06-02"]},"6수01-15-09":{"t":"[총괄] 소수의 나눗셈","s":"6-2","u":2,"un":"소수의 나눗셈","r":["6수01-15-01","6수01-15-02","6수01-15-03","6수01-15-04","6수01-15-05","6수01-15-06","6수01-15-07","6수01-15-08"]}};
 const ES_MIS={"M-MIX-01":{"l":"앞에서부터 순서대로 계산","n":"연산 순서를 무시하고 왼쪽부터 차례로 계산한다."},"M-MIX-02":{"l":"곱셈·나눗셈보다 덧셈·뺄셈을 먼저","n":"곱셈과 나눗셈이 우선임을 모른다."},"M-MIX-03":{"l":"괄호를 무시","n":"괄호 안을 먼저 계산해야 함을 놓친다."},"M-RNG-01":{"l":"경곗값 포함 여부 착각","n":"이상/초과, 이하/미만의 경곗값 포함을 뒤바꾼다."},"M-RNG-02":{"l":"실생활 맥락에서 범위 방향 오판","n":"‘최소 몇 명’ 같은 맥락에서 범위 방향을 반대로 잡는다."},"M-RND-01":{"l":"올림과 버림을 반대로","n":"올릴 자리와 버릴 자리를 뒤바꾼다."},"M-RND-02":{"l":"반올림 기준 자리를 잘못 잡음","n":"구하려는 자리 바로 아래가 아니라 다른 자리를 본다."},"M-RND-03":{"l":"맥락과 어긋나는 어림 선택","n":"버스 대수처럼 올림해야 할 상황에서 반올림한다."},"M-DIV-01":{"l":"약수에 자기 자신이나 1을 빠뜨림","n":"약수의 정의를 부분적으로만 안다."},"M-DIV-02":{"l":"공약수를 배수와 혼동","n":"공약수 자리에 공배수를 구한다."},"M-DIV-03":{"l":"최대공약수의 약수가 공약수임을 모름","n":"공약수를 일일이 세다 빠뜨린다."},"M-MUL-01":{"l":"배수에 0을 포함","n":"0을 배수로 센다."},"M-MUL-02":{"l":"최소공배수를 두 수의 곱으로 단정","n":"공약수가 있어도 그냥 곱한다."},"M-MUL-03":{"l":"최소공배수의 배수가 공배수임을 모름","n":"공배수를 일일이 세다 빠뜨린다."},"M-EQV-01":{"l":"분자·분모 중 한쪽에만 곱하거나 나눔","n":"크기가 같은 분수의 원리를 절차로만 외웠다."},"M-EQV-02":{"l":"공약수가 아닌 수로 약분","n":"나누어떨어지지 않는 수로 나눈다."},"M-EQV-03":{"l":"끝까지 약분하지 않음","n":"기약분수의 조건을 확인하지 않는다."},"M-EQV-04":{"l":"통분 후 분자를 그대로 둠","n":"분모만 맞추고 분자는 바꾸지 않는다."},"M-CMP-01":{"l":"분모가 클수록 큰 분수라고 판단","n":"자연수 크기 감각을 분모에 그대로 적용한다."},"M-CMP-02":{"l":"대분수의 자연수 부분을 무시","n":"분수 부분만 비교한다."},"M-FADD-01":{"l":"분모끼리 더하고 분자끼리 더함","n":"통분의 필요를 모른다."},"M-FADD-02":{"l":"가분수를 대분수로 바꾸지 않음","n":"합이 1을 넘는 경우를 처리하지 못한다."},"M-FADD-03":{"l":"자연수 부분에서 올림을 놓침","n":"진분수 부분의 합이 1을 넘을 때 자연수로 올리지 않는다."},"M-FSUB-01":{"l":"분자에서 큰 수에서 작은 수를 뺌","n":"위아래를 뒤집어 뺀다."},"M-FSUB-02":{"l":"받아내림 실패","n":"자연수에서 1을 빌려 오지 못한다."},"M-FMUL-01":{"l":"덧셈 규칙을 곱셈에 전이","n":"분모끼리 더하고 분자끼리 더한다. 곱셈의 의미 미형성."},"M-FMUL-02":{"l":"대분수를 두 수로 분리","n":"자연수부끼리, 분수부끼리 따로 곱한다."},"M-FMUL-03":{"l":"곱하면 항상 커진다","n":"자연수 곱셈 직관을 과잉 일반화한다."},"M-FMUL-04":{"l":"분자끼리 잘못 약분","n":"교차 약분을 잘못 적용한다."},"M-FMUL-05":{"l":"가분수 변환 오류","n":"대분수를 가분수로 바꾸는 절차를 틀린다."},"M-QF-01":{"l":"나누어지는 수와 나누는 수를 뒤바꿈","n":"몫을 분수로 쓸 때 분자·분모를 반대로 놓는다."},"M-QF-02":{"l":"가분수를 대분수로 바꾸지 못함","n":"몫이 1보다 클 때 표현을 정리하지 못한다."},"M-FDIV-01":{"l":"나눗셈을 등분할로만 이해","n":"‘몇 번 들어가는가’(포함제)를 떠올리지 못한다."},"M-FDIV-02":{"l":"분모를 자연수로 나눔","n":"(진분수)÷(자연수)에서 분모를 나눈다."},"M-FDIV-03":{"l":"역수를 취하지 않고 그대로 나눔","n":"분자끼리, 분모끼리 나눈다."},"M-FDIV-04":{"l":"역수를 앞의 수에 적용","n":"나누어지는 수를 뒤집는다."},"M-FDIV-05":{"l":"대분수를 가분수로 바꾸지 않고 나눔","n":"대분수 상태로 역수를 취한다."},"M-FDEC-01":{"l":"자릿값을 무시한 변환","n":"3/10을 0.3이 아닌 0.03 등으로 쓴다."},"M-FDEC-02":{"l":"분모를 10의 거듭제곱으로 만들지 못함","n":"분모가 10·100이 아니면 변환을 포기한다."},"M-FDEC-03":{"l":"소수 자릿수가 많을수록 크다고 판단","n":"0.5보다 0.25가 크다고 본다."},"M-DMUL-01":{"l":"소수점 위치를 잘못 찍음","n":"곱한 두 수의 소수 자릿수 합을 세지 않는다."},"M-DMUL-02":{"l":"소수점을 아예 빠뜨림","n":"자연수처럼 계산하고 소수점을 잊는다."},"M-DMUL-03":{"l":"소수점 이동 방향을 반대로","n":"곱셈에서 소수점을 오른쪽으로 옮긴다."},"M-QD-01":{"l":"몫의 소수점 위치 오류","n":"세로셈에서 소수점을 잘못 올린다."},"M-QD-02":{"l":"반올림할 자리를 잘못 잡음","n":"‘소수 첫째 자리까지’의 뜻을 오해한다."},"M-DDIV-01":{"l":"몫의 소수점을 빠뜨림","n":"나누어지는 수의 소수점을 몫에 올리지 않는다."},"M-DDIV-02":{"l":"몫의 일의 자리 0을 생략","n":"0.7을 .7 또는 7로 쓴다."},"M-DDIV-03":{"l":"한쪽만 10배 · 100배","n":"나누는 수만 정수로 만들고 나누어지는 수는 그대로 둔다."},"M-DDIV-04":{"l":"남는 양의 소수점 위치 오류","n":"나머지의 소수점을 원래 자리로 되돌리지 않는다."}};
 
 // ===== 수학 =====
@@ -4869,8 +4881,8 @@ const UNITS={ // 2022 개정 교과서 단원 (30_es_math/seoksan/data/units.yam
  '4-2':['분수의 덧셈과 뺄셈','삼각형','소수의 덧셈과 뺄셈','사각형','꺾은선그래프','다각형'],
  '5-1':['자연수의 혼합 계산','약수와 배수','대응 관계','약분과 통분','분수의 덧셈과 뺄셈','다각형의 둘레와 넓이'],
  '5-2':['수의 범위와 어림하기','분수의 곱셈','합동과 대칭','소수의 곱셈','직육면체','평균과 가능성'],
- '6-1':['분수의 나눗셈','각기둥과 각뿔','소수의 나눗셈','비와 비율','여러 가지 그래프','직육면체의 겉넓이와 부피'],
- '6-2':['분수의 나눗셈','공간과 입체','소수의 나눗셈','비례식과 비례배분','원의 둘레와 넓이','원기둥, 원뿔, 구']};
+ '6-1':['분수의 나눗셈','각기둥과 각뿔','소수의 나눗셈','비와 비율','여러 가지 그래프','직육면체의 부피와 겉넓이'],
+ '6-2':['분수의 나눗셈','소수의 나눗셈','공간과 입체','비례식과 비례배분','원의 둘레와 넓이','원기둥, 원뿔, 구']};
 const semName=s=>s?s.replace('-','학년 ')+'학기':'';
 
 // ---- 원리 모델 그림 (SVG) : 같은 전체는 늘 같은 크기로 그려요(오개념 방지) ----
@@ -5056,7 +5068,7 @@ function renderTxt(text,p){let out='',i=0;while(i<text.length){if(text[i]==='{')
 const asText=v=>Array.isArray(v)?v.map(String).join(', '):String(v);
 const TPL={};ES_TPL.forEach(t=>TPL[t.id]=t);
 /* 5·6학년 유형별 풀이 단계 설명: 틀렸을 때 '왜 이 답인지' 숫자를 넣어서 한 단계씩 보여 줘요 */
-const ES_HINTS={"06-03-a":"분모와 분자를 둘 다 <b>{k}</b>로 나누어요. {a*k}÷{k}={a}, {b*k}÷{k}={b} → <b>{a}/{b}</b>","06-05-a":"분모 {b}와 {d}의 최소공배수를 구해요. 최소공배수는 <b>{lcm(b,d)}</b>. 이 수를 공통분모로 해요. {a}/{b} = {idiv(a*lcm(b,d),b)}/{lcm(b,d)}, {c}/{d} = {idiv(c*lcm(b,d),d)}/{lcm(b,d)}","07-01-a":"분모를 {b*d}로 통분해 분자를 비교해요. {a}/{b} = {a*d}/{b*d}, {c}/{d} = {c*b}/{b*d} → 분자가 더 큰 쪽, <b>{pick(a*d > c*b, frac(a,b), frac(c,d))}</b>","08-01-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} + {c*b}/{b*d} = {a*d+c*b}/{b*d} → 기약분수로 나타내면 <b>{reduce(a*d+c*b,b*d)}</b>","08-02-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} + {c*b}/{b*d} = {a*d+c*b}/{b*d} → 분자가 더 커서 대분수로 바꾸면 <b>{toMixed(a*d+c*b,b*d)}</b>","08-07-a":"분수 부분을 통분하면 {a*d}/{b*d}와 {c*b}/{b*d}예요. {a}/{b}가 더 작아서 자연수 1을 빌려 와요. {A} {a}/{b} = {A-1} {a*d+b*d}/{b*d} → 빼면 <b>{subMixed(A,a,b,B,c,d)}</b>","09-01-a":"전체의 1/{b}의 1/{d}는 전체를 {b}×{d}={b*d}칸으로 나눈 것 중 1칸이에요 → <b>1/{b*d}</b>","09-05-a":"단위분수끼리 곱하면 분자는 1×1=1, 분모는 {b}×{d}={b*d} → <b>1/{b*d}</b>","09-06-a":"분자끼리 {a}×{c}={a*c}, 분모끼리 {b}×{d}={b*d} → <b>{a*c}/{b*d}</b>","09-06-b":"1보다 작은 분수 {a}/{b}를 곱하면 원래 수보다 작아져요 → <b>{n}보다 작다</b>","09-07-a":"먼저 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}, {B} {c}/{d} = {B*d+c}/{d}. 분자끼리, 분모끼리 곱한 뒤 약분하고 대분수로 → <b>{mulMixed(A,a,b,B,c,d)}</b>","09-08-a":"분자 {a}×{c}={a*c}, 분모 {b}×{d}={b*d}. {gcd(a*c,b*d)}로 약분하면 → <b>{reduce(a*c,b*d)}</b>","11-04-a":"1/{d}이 몇 번 들어가는지는 {d}를 곱하면 돼요. {a}/{b} × {d} = {a*d}/{b} → <b>{reduce(a*d,b)}</b>번","11-06-a":"나누는 분수를 뒤집어서 곱해요. {a}/{b} × {d}/{c} = {a*d}/{b*c} → <b>{reduce(a*d,b*c)}</b>","13-03-a":"소수점을 없애고 자연수처럼 곱해요. {m}×{n}={m*n}. 소수점 아래가 1+1=2자리라서 → <b>{dec(m*n,2)}</b>","15-05-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {dec(q*n,1)} ÷ {n} → <b>{dec(q,1)}</b>","01-01-a":"앞에서부터 차례로 계산해요. {a}−{b}={a-b}, {a-b}+{c}={a-b+c} → <b>{a-b+c}</b>","01-02-a":"앞에서부터 차례로 계산해요. {q*b*c}÷{b}={q*c}, {q*c}×{c}={q*c*c} → <b>{q*c*c}</b>","01-03-a":"곱셈을 먼저 계산해요. {b}×{c}={b*c}, {a}+{b*c}={a+b*c} → <b>{a+b*c}</b>","01-04-a":"나눗셈을 먼저 계산해요. {q*c}÷{c}={q}, {a}−{q}={a-q} → <b>{a-q}</b>","01-05-a":"괄호 안을 먼저 계산해요. {b}+{c}={b+c}, {a}×{b+c}={a*(b+c)} → <b>{a*(b+c)}</b>","01-06-a":"괄호 → 곱셈 → 덧셈 순서예요. {c}−{d}={c-d}, {b}×{c-d}={b*(c-d)}, {a}+{b*(c-d)}={a+b*(c-d)} → <b>{a+b*(c-d)}</b>","02-01-a":"이상·이하는 양 끝의 수도 포함해요. {a}부터 {a+k}까지 → ({a+k}−{a})+1 = <b>{k+1}</b>개","02-02-a":"초과·미만은 양 끝의 수를 빼요. {a+1}부터 {a+k-1}까지 → <b>{k-1}</b>개","02-03-a":"●(색칠한 점)은 그 수를 포함해서 이상·이하, ○(빈 점)은 포함하지 않아서 초과·미만이에요. 왼쪽 점은 작은 수, 오른쪽 점은 큰 수예요.","02-04-a":"{h} cm 이상은 {h} cm도 포함하고 그보다 큰 키예요 → <b>{h} cm 이상</b>","02-04-b":"정원이 {n}명이면 {n}명까지 탈 수 있어요 (그 수도 포함) → <b>{n}명 이하</b>","02-05-a":"{a} 이상 {a+k} 미만이면 가장 작은 수는 {a}, 가장 큰 수는 {a+k-1}이에요 → {a}+{a+k-1}=<b>{a+(a+k-1)}</b>","03-01-a":"올림은 백의 자리 아래에 0이 아닌 수가 있으면 백의 자리를 1 올리고 아래는 모두 0으로 만들어요 → <b>{rup(n,100)}</b>","03-02-a":"버림은 백의 자리 아래를 모두 0으로 만들어요 → <b>{rdown(n,100)}</b>","03-03-a":"반올림은 바로 아래 자리(십의 자리) 숫자를 봐요. 5 이상이면 올리고, 4 이하면 버려요 → <b>{rhalf(n,100)}</b>","03-04-a":"{n}÷{c}의 몫은 {idiv(n,c)}이고 나머지가 있어요. 남은 사람도 타야 하니까 올림해요 → <b>{idiv(rup(n,c),c)}</b>번","03-04-b":"{n}÷{c}의 몫은 {idiv(n,c)}이고 나머지 {n%c}개로는 한 봉지를 못 채워요. 버림해요 → <b>{idiv(n,c)}</b>봉지","03-05-a":"천의 자리까지 나타내려면 바로 아래인 백의 자리 숫자를 봐요. 5 이상이면 올리고 4 이하면 버려요 → <b>{rhalf(n,1000)}</b>","04-01-a":"{n}을 나누어떨어지게 하는 수를 1부터 차례로 찾아요 (1과 {n}도 약수예요) → <b>{numDiv(n)}</b>개","04-02-a":"두 수를 모두 나누어떨어지게 하는 수가 공약수예요. {g*x}={g}×{x}, {g*y}={g}×{y}이니까 <b>{g}</b>로 둘 다 나누어떨어져요.","04-03-a":"{g*x}={g}×{x}, {g*y}={g}×{y}이고 {x}와 {y}는 더 이상 같이 나눌 수 없어요 → 최대공약수는 <b>{g}</b>","04-04-a":"공약수는 최대공약수 {g}의 약수예요. {g}의 약수의 개수를 세어요 → <b>{numDiv(g)}</b>개","04-05-a":"공약수는 최대공약수 {g}의 약수예요. {g}의 약수를 모두 더하면 → <b>{sumDiv(g)}</b>","05-01-a":"{n}×1, {n}×2, {n}×3… 이에요. {k}번째 수는 {n}×{k} = <b>{n*k}</b>","05-02-a":"공배수는 최소공배수 {lcm(a,b)}의 배수예요. {lcm(a,b)}, {lcm(a,b)*2}, … 중 100보다 작은 것을 세어요 → <b>{idiv(99,lcm(a,b))}</b>개","05-03-a":"{a}의 배수와 {b}의 배수를 각각 쓰다 보면 처음 같아지는 수가 있어요 → 최소공배수 <b>{lcm(a,b)}</b>","05-04-a":"공배수는 최소공배수 {l}의 배수예요. {k}번째 수는 {l}×{k} = <b>{l*k}</b>","05-05-a":"공배수는 최소공배수 {lcm(a,b)}의 배수예요. 그중 처음으로 세 자리(100 이상)가 되는 수는 → <b>{(idiv(99,lcm(a,b))+1)*lcm(a,b)}</b>","06-01-a":"분모가 {b}에서 {b*k}로 {k}배가 되었으니 분자도 {k}배 해요. {a}×{k} = <b>{a*k}</b>","06-02-a":"분모가 {b*k}에서 {b}가 되었으니 {k}로 나눈 거예요. 분자도 {k}로 나누어요. {a*k}÷{k} = <b>{a}</b>","06-04-a":"분모와 분자를 둘의 공약수 {p*q}로 나누어요. {a*p*q}÷{p*q}={a}, {b*p*q}÷{p*q}={b} → <b>{a}/{b}</b>","06-06-a":"먼저 {a*k}/{b*k}를 {k}로 나누어 기약분수로 만들면 {a}/{b}예요. 분모 {b}와 {d}의 최소공배수가 가장 작은 공통분모예요 → <b>{lcm(b,d)}</b>","07-02-a":"대분수는 자연수 부분부터 비교해요. {A}와 {B}가 달라서 자연수 부분이 큰 쪽이 더 커요 → <b>{pick(A > B, mixed(A,a,b), mixed(B,c,d))}</b>","07-03-a":"분자가 같으면 분모가 작을수록 커요. 분모 {d}, {f}, {b} 중 가장 작은 {b}의 분수예요 → <b>{n}/{b}</b>","07-04-a":"분모를 {b*d}로 통분하면 {a*d}/{b*d}, {c*b}/{b*d}. 분자가 더 작은 쪽 → <b>{pick(a*d < c*b, frac(a,b), frac(c,d))}</b>","08-03-a":"자연수끼리 {A}+{B}={A+B}, 분수끼리는 통분해서 {a*d}/{b*d}+{c*b}/{b*d}={a*d+c*b}/{b*d} → <b>{mixed(A+B,a*d+c*b,b*d)}</b>","08-04-a":"자연수끼리 {A}+{B}={A+B}, 분수끼리는 {a*d+c*b}/{b*d}로 1보다 커요. 자연수 1을 올려서 → <b>{mixed(A+B,a*d+c*b,b*d)}</b>","08-05-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} − {c*b}/{b*d} = {a*d-c*b}/{b*d} → <b>{reduce(a*d-c*b,b*d)}</b>","08-06-a":"자연수끼리 {A}−{B}={A-B}, 분수끼리는 통분해서 {a*d}/{b*d}−{c*b}/{b*d}={a*d-c*b}/{b*d} → <b>{mixed(A-B,a*d-c*b,b*d)}</b>","08-08-a":"분수끼리 통분해서 더해요. {a*d}/{b*d}+{c*b}/{b*d}={a*d+c*b}/{b*d}가 1보다 크니 자연수로 올려요 → <b>{mixed(A,a*d+c*b,b*d)}</b>","09-02-a":"분자에 자연수를 곱해요. {a}×{n}={a*n} → {a*n}/{b} → 대분수로 <b>{toMixed(a*n,b)}</b>","09-03-a":"가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분자에 {n}을 곱하면 {(A*b+a)*n}/{b} → <b>{toMixed((A*b+a)*n,b)}</b>","09-04-a":"분자에 자연수를 곱해요. {n}×{a}={n*a} → {n*a}/{b} → 대분수로 <b>{toMixed(n*a,b)}</b>","09-09-a":"대분수를 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분자끼리 {(A*b+a)*c}, 분모끼리 {b*d} → <b>{mulMixed(A,a,b,0,c,d)}</b>","10-01-a":"(자연수)÷(자연수)의 몫은 나누어지는 수가 분자, 나누는 수가 분모예요. {a}÷{b} = {a}/{b} → <b>{reduce(a,b)}</b>","10-02-a":"{a}÷{b} = {a}/{b} 예요. 분자가 분모보다 큰 가분수가 돼요 → <b>{reduce(a,b)}</b>","10-03-a":"{a}÷{b} = {a}/{b}. 대분수로 바꾸면 몫 {idiv(a,b)}, 나머지 {a%b} → <b>{toMixed(a,b)}</b>","10-04-a":"{a}L을 {b}명이 나누면 {a}÷{b} = {a}/{b} L → <b>{toMixed(a,b)}</b>","11-01-a":"{n} 안에 1/{b}이 몇 번 들어가는지 구하는 식은 {n}÷1/{b}. 나누는 분수를 뒤집어 곱해요 → {n}×{b} = <b>{n*b}</b>번","11-02-a":"(분수)÷(자연수)는 분모에 자연수를 곱해요. {a}/{b}÷{n} = {a}/{b*n} → <b>{reduce(a,b*n)}</b>","11-03-a":"대분수를 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분모에 {n}을 곱하면 {A*b+a}/{b*n} → <b>{toMixed(A*b+a,b*n)}</b>","11-05-a":"분모가 같으면 분자끼리 나누어요. {a}÷{c} = {a}/{c} → <b>{toMixed(a,c)}</b>","11-07-a":"나누는 분수를 뒤집어서 곱해요. {n}×{b}/{a} = {n*b}/{a} → <b>{toMixed(n*b,a)}</b>","11-08-a":"대분수를 가분수로 바꾸고 나누는 분수를 뒤집어 곱해요. {A*b+a}/{b} × {d}/{c} → <b>{toMixed((A*b+a)*d,b*c)}</b>","11-09-a":"나누는 분수 {c}/{d}를 뒤집은 {d}/{c}를 곱해요 → <b>{a}/{b} × {d}/{c}</b>","11-10-a":"나누는 분수를 뒤집어서 곱해요. {a}/{b} × {d}/{c} = {a*d}/{b*c} → <b>{toMixed(a*d,b*c)}</b>","12-01-a":"분모가 100이면 소수 두 자리예요. {n}/100 = <b>{dec(n,2)}</b>","12-02-a":"{dec(n,2)} = {n}/100. 분모·분자를 {gcd(n,100)}로 나누어 약분하면 → <b>{reduce(n,100)}</b>","12-03-a":"분모를 100으로 만들어요. {b}×{idiv(100,b)}=100이니까 분자도 {a}×{idiv(100,b)}={a*idiv(100,b)} → {a*idiv(100,b)}/100 = <b>{dec(a*idiv(100,b),2)}</b>","12-04-a":"{a}/10 = {dec(a,1)}이에요. 소수 두 자리로 맞춰 {dec(a,1)}0과 {dec(y,2)}를 비교해요 → 더 큰 수는 <b>{a}/10</b>","12-05-a":"{dec(n,2)} = {n}/100. 분모와 분자를 {gcd(n,100)}로 나누면 → <b>{reduce(n,100)}</b>","13-01-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 1자리니까 → <b>{dec(m*n,1)}</b>","13-02-a":"소수점을 무시하고 곱해요. {n}×{m}={m*n}. 소수점 아래가 2자리니까 → <b>{dec(m*n,2)}</b>","13-04-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 2+1=3자리니까 → <b>{dec(m*n,3)}</b>","13-05-a":"{m}×{n}={m*n}이에요. 소수점 아래가 1+2=3자리니까 {m*n}에서 소수점을 세 칸 옮겨요 → <b>{dec(m*n,3)}</b>","13-06-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 2+2=4자리니까 → <b>{dec(m*n,4)}</b>","14-01-a":"{a}÷{b} = {a}/{b}. 분모를 10으로 맞추면 {idiv(a*10,b)}/10 → <b>{dec(idiv(a*10,b),1)}</b>","14-02-a":"{a}÷{b} = {a}/{b}. 분모를 100으로 맞추면 {idiv(a*100,b)}/100 → <b>{dec(idiv(a*100,b),2)}</b>","14-03-a":"몫을 소수 둘째 자리까지 구하면 {dec(idiv(a*100,b),2)}예요. 둘째 자리 숫자가 5 이상이면 올리고 4 이하면 버려요 → <b>{dec(idiv(rhalf(idiv(a*100,b),10),10),1)}</b>","14-04-a":"{a}÷{b} = {a}/{b}. 분모를 100으로 맞추면 {idiv(a*100,b)}/100 → <b>{dec(idiv(a*100,b),2)}</b>","15-01-a":"소수점을 빼고 자연수처럼 나눠요. {q*n} ÷ {n} = {q}. 나누어지는 수의 소수점 위치에 맞춰 소수점을 찍어요 → <b>{dec(q,1)}</b>","15-02-a":"자연수처럼 나누고 소수점 위치를 맞춰요. 몫이 1보다 작으면 일의 자리에 0을 써요. {dec(q*n,2)} ÷ {n} = <b>{dec(q,2)}</b>","15-03-a":"{dec(m,1)}÷{n}은 나누어떨어지지 않아서 소수점 아래에 0을 내려 계속 나눠요 → <b>{dec(idiv(m*10,n),2)}</b>","15-04-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {dec(q*n,1)}→{q*n}, {dec(n,1)}→{n}. {q*n}÷{n} = <b>{q}</b>","15-06-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {n}→{n*10}, {dec(m,1)}→{m}. {n*10}÷{m} = <b>{idiv(n*10,m)}</b>","15-07-a":"몫을 소수 둘째 자리까지 구하면 {dec(idiv(m*10,n),2)}예요. 둘째 자리 숫자가 5 이상이면 올리고 4 이하면 버려요 → <b>{dec(idiv(rhalf(idiv(m*10,n),10),10),1)}</b>","15-08-a":"{k}×{idiv(m,k*10)} = {k*idiv(m,k*10)}(m)이니까 {idiv(m,k*10)}도막을 자를 수 있어요. 남는 끈은 {dec(m,1)} − {k*idiv(m,k*10)} = {dec(m%(k*10),1)} m예요.","15-09-a":"소수점을 빼고 자연수처럼 나눠요. {q*n} ÷ {n} = {q}. 나누어지는 수의 소수점 위치에 맞춰 소수점을 찍어요 → <b>{dec(q,2)}</b>"};
+const ES_HINTS={"06-03-a":"분모와 분자를 둘 다 <b>{k}</b>로 나누어요. {a*k}÷{k}={a}, {b*k}÷{k}={b} → <b>{a}/{b}</b>","06-05-a":"분모 {b}와 {d}의 최소공배수를 구해요. 최소공배수는 <b>{lcm(b,d)}</b>. 이 수를 공통분모로 해요. {a}/{b} = {idiv(a*lcm(b,d),b)}/{lcm(b,d)}, {c}/{d} = {idiv(c*lcm(b,d),d)}/{lcm(b,d)}","07-01-a":"분모를 {b*d}로 통분해 분자를 비교해요. {a}/{b} = {a*d}/{b*d}, {c}/{d} = {c*b}/{b*d} → 분자가 더 큰 쪽, <b>{pick(a*d > c*b, frac(a,b), frac(c,d))}</b>","08-01-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} + {c*b}/{b*d} = {a*d+c*b}/{b*d} → 기약분수로 나타내면 <b>{reduce(a*d+c*b,b*d)}</b>","08-02-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} + {c*b}/{b*d} = {a*d+c*b}/{b*d} → 분자가 더 커서 대분수로 바꾸면 <b>{toMixed(a*d+c*b,b*d)}</b>","08-07-a":"분수 부분을 통분하면 {a*d}/{b*d}와 {c*b}/{b*d}예요. {a}/{b}가 더 작아서 자연수 1을 빌려 와요. {A} {a}/{b} = {A-1} {a*d+b*d}/{b*d} → 빼면 <b>{subMixed(A,a,b,B,c,d)}</b>","09-01-a":"전체의 1/{b}의 1/{d}는 전체를 {b}×{d}={b*d}칸으로 나눈 것 중 1칸이에요 → <b>1/{b*d}</b>","09-05-a":"단위분수끼리 곱하면 분자는 1×1=1, 분모는 {b}×{d}={b*d} → <b>1/{b*d}</b>","09-06-a":"분자끼리 {a}×{c}={a*c}, 분모끼리 {b}×{d}={b*d} → <b>{a*c}/{b*d}</b>","09-06-b":"1보다 작은 분수 {a}/{b}를 곱하면 원래 수보다 작아져요 → <b>{n}보다 작다</b>","09-07-a":"먼저 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}, {B} {c}/{d} = {B*d+c}/{d}. 분자끼리, 분모끼리 곱한 뒤 약분하고 대분수로 → <b>{mulMixed(A,a,b,B,c,d)}</b>","09-08-a":"분자 {a}×{c}={a*c}, 분모 {b}×{d}={b*d}. {gcd(a*c,b*d)}로 약분하면 → <b>{reduce(a*c,b*d)}</b>","11-04-a":"1/{d}이 몇 번 들어가는지는 {d}를 곱하면 돼요. {a}/{b} × {d} = {a*d}/{b} → <b>{reduce(a*d,b)}</b>번","11-06-a":"나누는 분수를 뒤집어서 곱해요. {a}/{b} × {d}/{c} = {a*d}/{b*c} → <b>{reduce(a*d,b*c)}</b>","13-03-a":"소수점을 없애고 자연수처럼 곱해요. {m}×{n}={m*n}. 소수점 아래가 1+1=2자리라서 → <b>{dec(m*n,2)}</b>","15-05-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {dec(q*n,1)} ÷ {n} → <b>{dec(q,1)}</b>","01-01-a":"앞에서부터 차례로 계산해요. {a}−{b}={a-b}, {a-b}+{c}={a-b+c} → <b>{a-b+c}</b>","01-02-a":"앞에서부터 차례로 계산해요. {q*b*c}÷{b}={q*c}, {q*c}×{c}={q*c*c} → <b>{q*c*c}</b>","01-03-a":"곱셈을 먼저 계산해요. {b}×{c}={b*c}, {a}+{b*c}={a+b*c} → <b>{a+b*c}</b>","01-04-a":"나눗셈을 먼저 계산해요. {q*c}÷{c}={q}, {a}−{q}={a-q} → <b>{a-q}</b>","01-05-a":"괄호 안을 먼저 계산해요. {b}+{c}={b+c}, {a}×{b+c}={a*(b+c)} → <b>{a*(b+c)}</b>","01-06-a":"괄호 → 곱셈 → 덧셈 순서예요. {c}−{d}={c-d}, {b}×{c-d}={b*(c-d)}, {a}+{b*(c-d)}={a+b*(c-d)} → <b>{a+b*(c-d)}</b>","02-01-a":"이상·이하는 양 끝의 수도 포함해요. {a}부터 {a+k}까지 → ({a+k}−{a})+1 = <b>{k+1}</b>개","02-02-a":"초과·미만은 양 끝의 수를 빼요. {a+1}부터 {a+k-1}까지 → <b>{k-1}</b>개","02-03-a":"●(색칠한 점)은 그 수를 포함해서 이상·이하, ○(빈 점)은 포함하지 않아서 초과·미만이에요. 왼쪽 점은 작은 수, 오른쪽 점은 큰 수예요.","02-04-a":"{h} cm 이상은 {h} cm도 포함하고 그보다 큰 키예요 → <b>{h} cm 이상</b>","02-04-b":"정원이 {n}명이면 {n}명까지 탈 수 있어요 (그 수도 포함) → <b>{n}명 이하</b>","02-05-a":"{a} 이상 {a+k} 미만이면 가장 작은 수는 {a}, 가장 큰 수는 {a+k-1}이에요 → {a}+{a+k-1}=<b>{a+(a+k-1)}</b>","03-01-a":"올림은 백의 자리 아래에 0이 아닌 수가 있으면 백의 자리를 1 올리고 아래는 모두 0으로 만들어요 → <b>{rup(n,100)}</b>","03-02-a":"버림은 백의 자리 아래를 모두 0으로 만들어요 → <b>{rdown(n,100)}</b>","03-03-a":"반올림은 바로 아래 자리(십의 자리) 숫자를 봐요. 5 이상이면 올리고, 4 이하면 버려요 → <b>{rhalf(n,100)}</b>","03-04-a":"{n}÷{c}의 몫은 {idiv(n,c)}이고 나머지가 있어요. 남은 사람도 타야 하니까 올림해요 → <b>{idiv(rup(n,c),c)}</b>번","03-04-b":"{n}÷{c}의 몫은 {idiv(n,c)}이고 나머지 {n%c}개로는 한 봉지를 못 채워요. 버림해요 → <b>{idiv(n,c)}</b>봉지","03-05-a":"천의 자리까지 나타내려면 바로 아래인 백의 자리 숫자를 봐요. 5 이상이면 올리고 4 이하면 버려요 → <b>{rhalf(n,1000)}</b>","04-01-a":"{n}을 나누어떨어지게 하는 수를 1부터 차례로 찾아요 (1과 {n}도 약수예요) → <b>{numDiv(n)}</b>개","04-02-a":"두 수를 모두 나누어떨어지게 하는 수가 공약수예요. {g*x}={g}×{x}, {g*y}={g}×{y}이니까 <b>{g}</b>로 둘 다 나누어떨어져요.","04-03-a":"{g*x}={g}×{x}, {g*y}={g}×{y}이고 {x}와 {y}는 더 이상 같이 나눌 수 없어요 → 최대공약수는 <b>{g}</b>","04-04-a":"공약수는 최대공약수 {g}의 약수예요. {g}의 약수의 개수를 세어요 → <b>{numDiv(g)}</b>개","04-05-a":"공약수는 최대공약수 {g}의 약수예요. {g}의 약수를 모두 더하면 → <b>{sumDiv(g)}</b>","05-01-a":"{n}×1, {n}×2, {n}×3… 이에요. {k}번째 수는 {n}×{k} = <b>{n*k}</b>","05-02-a":"공배수는 최소공배수 {lcm(a,b)}의 배수예요. {lcm(a,b)}, {lcm(a,b)*2}, … 중 100보다 작은 것을 세어요 → <b>{idiv(99,lcm(a,b))}</b>개","05-03-a":"{a}의 배수와 {b}의 배수를 각각 쓰다 보면 처음 같아지는 수가 있어요 → 최소공배수 <b>{lcm(a,b)}</b>","05-04-a":"공배수는 최소공배수 {l}의 배수예요. {k}번째 수는 {l}×{k} = <b>{l*k}</b>","05-05-a":"공배수는 최소공배수 {lcm(a,b)}의 배수예요. 그중 처음으로 세 자리(100 이상)가 되는 수는 → <b>{(idiv(99,lcm(a,b))+1)*lcm(a,b)}</b>","06-01-a":"분모가 {b}에서 {b*k}로 {k}배가 되었으니 분자도 {k}배 해요. {a}×{k} = <b>{a*k}</b>","06-02-a":"분모가 {b*k}에서 {b}가 되었으니 {k}로 나눈 거예요. 분자도 {k}로 나누어요. {a*k}÷{k} = <b>{a}</b>","06-04-a":"분모와 분자를 둘의 공약수 {p*q}로 나누어요. {a*p*q}÷{p*q}={a}, {b*p*q}÷{p*q}={b} → <b>{a}/{b}</b>","06-06-a":"먼저 {a*k}/{b*k}를 {k}로 나누어 기약분수로 만들면 {a}/{b}예요. 분모 {b}와 {d}의 최소공배수가 가장 작은 공통분모예요 → <b>{lcm(b,d)}</b>","07-02-a":"대분수는 자연수 부분부터 비교해요. {A}와 {B}가 달라서 자연수 부분이 큰 쪽이 더 커요 → <b>{pick(A > B, mixed(A,a,b), mixed(B,c,d))}</b>","07-03-a":"분자가 같으면 분모가 작을수록 커요. 분모 {d}, {f}, {b} 중 가장 작은 {b}의 분수예요 → <b>{n}/{b}</b>","07-04-a":"분모를 {b*d}로 통분하면 {a*d}/{b*d}, {c*b}/{b*d}. 분자가 더 작은 쪽 → <b>{pick(a*d < c*b, frac(a,b), frac(c,d))}</b>","08-03-a":"자연수끼리 {A}+{B}={A+B}, 분수끼리는 통분해서 {a*d}/{b*d}+{c*b}/{b*d}={a*d+c*b}/{b*d} → <b>{mixed(A+B,a*d+c*b,b*d)}</b>","08-04-a":"자연수끼리 {A}+{B}={A+B}, 분수끼리는 {a*d+c*b}/{b*d}로 1보다 커요. 자연수 1을 올려서 → <b>{mixed(A+B,a*d+c*b,b*d)}</b>","08-05-a":"분모를 {b*d}로 통분해요. {a*d}/{b*d} − {c*b}/{b*d} = {a*d-c*b}/{b*d} → <b>{reduce(a*d-c*b,b*d)}</b>","08-06-a":"자연수끼리 {A}−{B}={A-B}, 분수끼리는 통분해서 {a*d}/{b*d}−{c*b}/{b*d}={a*d-c*b}/{b*d} → <b>{mixed(A-B,a*d-c*b,b*d)}</b>","08-08-a":"분수끼리 통분해서 더해요. {a*d}/{b*d}+{c*b}/{b*d}={a*d+c*b}/{b*d}가 1보다 크니 자연수로 올려요 → <b>{mixed(A,a*d+c*b,b*d)}</b>","09-02-a":"분자에 자연수를 곱해요. {a}×{n}={a*n} → {a*n}/{b} → 대분수로 <b>{toMixed(a*n,b)}</b>","09-03-a":"가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분자에 {n}을 곱하면 {(A*b+a)*n}/{b} → <b>{toMixed((A*b+a)*n,b)}</b>","09-04-a":"분자에 자연수를 곱해요. {n}×{a}={n*a} → {n*a}/{b} → 대분수로 <b>{toMixed(n*a,b)}</b>","09-09-a":"대분수를 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분자끼리 {(A*b+a)*c}, 분모끼리 {b*d} → <b>{mulMixed(A,a,b,0,c,d)}</b>","10-01-a":"(자연수)÷(자연수)의 몫은 나누어지는 수가 분자, 나누는 수가 분모예요. {a}÷{b} = {a}/{b} → <b>{reduce(a,b)}</b>","10-02-a":"{a}÷{b} = {a}/{b} 예요. 분자가 분모보다 큰 가분수가 돼요 → <b>{reduce(a,b)}</b>","10-03-a":"{a}÷{b} = {a}/{b}. 대분수로 바꾸면 몫 {idiv(a,b)}, 나머지 {a%b} → <b>{toMixed(a,b)}</b>","10-04-a":"{a}L을 {b}명이 나누면 {a}÷{b} = {a}/{b} L → <b>{toMixed(a,b)}</b>","11-01-a":"{n} 안에 1/{b}이 몇 번 들어가는지 구하는 식은 {n}÷1/{b}. 나누는 분수를 뒤집어 곱해요 → {n}×{b} = <b>{n*b}</b>번","11-02-a":"(분수)÷(자연수)는 분모에 자연수를 곱해요. {a}/{b}÷{n} = {a}/{b*n} → <b>{reduce(a,b*n)}</b>","11-03-a":"대분수를 가분수로 바꿔요. {A} {a}/{b} = {A*b+a}/{b}. 분모에 {n}을 곱하면 {A*b+a}/{b*n} → <b>{toMixed(A*b+a,b*n)}</b>","11-05-a":"분모가 같으면 분자끼리 나누어요. {a}÷{c} = {a}/{c} → <b>{toMixed(a,c)}</b>","11-07-a":"나누는 분수를 뒤집어서 곱해요. {n}×{b}/{a} = {n*b}/{a} → <b>{toMixed(n*b,a)}</b>","11-08-a":"대분수를 가분수로 바꾸고 나누는 분수를 뒤집어 곱해요. {A*b+a}/{b} × {d}/{c} → <b>{toMixed((A*b+a)*d,b*c)}</b>","11-09-a":"나누는 분수 {c}/{d}를 뒤집은 {d}/{c}를 곱해요 → <b>{a}/{b} × {d}/{c}</b>","11-10-a":"나누는 분수를 뒤집어서 곱해요. {a}/{b} × {d}/{c} = {a*d}/{b*c} → <b>{toMixed(a*d,b*c)}</b>","12-01-a":"분모가 100이면 소수 두 자리예요. {n}/100 = <b>{dec(n,2)}</b>","12-02-a":"{dec(n,2)} = {n}/100. 분모·분자를 {gcd(n,100)}로 나누어 약분하면 → <b>{reduce(n,100)}</b>","12-03-a":"분모를 100으로 만들어요. {b}×{idiv(100,b)}=100이니까 분자도 {a}×{idiv(100,b)}={a*idiv(100,b)} → {a*idiv(100,b)}/100 = <b>{dec(a*idiv(100,b),2)}</b>","12-04-a":"{a}/10 = {dec(a,1)}이에요. 소수 두 자리로 맞춰 {dec(a,1)}0과 {dec(y,2)}를 비교해요 → 더 큰 수는 <b>{a}/10</b>","12-05-a":"{dec(n,2)} = {n}/100. 분모와 분자를 {gcd(n,100)}로 나누면 → <b>{reduce(n,100)}</b>","13-01-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 1자리니까 → <b>{dec(m*n,1)}</b>","13-02-a":"소수점을 무시하고 곱해요. {n}×{m}={m*n}. 소수점 아래가 2자리니까 → <b>{dec(m*n,2)}</b>","13-04-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 2+1=3자리니까 → <b>{dec(m*n,3)}</b>","13-05-a":"{m}×{n}={m*n}이에요. 소수점 아래가 1+2=3자리니까 {m*n}에서 소수점을 세 칸 옮겨요 → <b>{dec(m*n,3)}</b>","13-06-a":"소수점을 무시하고 곱해요. {m}×{n}={m*n}. 소수점 아래가 2+2=4자리니까 → <b>{dec(m*n,4)}</b>","14-01-a":"{a}÷{b} = {a}/{b}. 분모를 10으로 맞추면 {idiv(a*10,b)}/10 → <b>{dec(idiv(a*10,b),1)}</b>","14-02-a":"{a}÷{b} = {a}/{b}. 분모를 100으로 맞추면 {idiv(a*100,b)}/100 → <b>{dec(idiv(a*100,b),2)}</b>","14-03-a":"몫을 소수 둘째 자리까지 구하면 {dec(idiv(a*100,b),2)}입니다. 둘째 자리 숫자가 5 이상이면 올리고 4 이하면 버려요 → <b>{dec(idiv(rhalf(idiv(a*100,b),10),10),1)}</b>","14-04-a":"{a}÷{b} = {a}/{b}. 분모를 100으로 맞추면 {idiv(a*100,b)}/100 → <b>{dec(idiv(a*100,b),2)}</b>","15-01-a":"소수점을 빼고 자연수처럼 나눠요. {q*n} ÷ {n} = {q}. 나누어지는 수의 소수점 위치에 맞춰 소수점을 찍어요 → <b>{dec(q,1)}</b>","15-02-a":"자연수처럼 나누고 소수점 위치를 맞춰요. 몫이 1보다 작으면 일의 자리에 0을 써요. {dec(q*n,2)} ÷ {n} = <b>{dec(q,2)}</b>","15-03-a":"{dec(m,1)}÷{n}은 나누어떨어지지 않아서 소수점 아래에 0을 내려 계속 나눠요 → <b>{dec(idiv(m*10,n),2)}</b>","15-04-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {dec(q*n,1)}→{q*n}, {dec(n,1)}→{n}. {q*n}÷{n} = <b>{q}</b>","15-06-a":"나누는 수를 자연수로 만들려고 둘 다 10배 해요. {n}→{n*10}, {dec(m,1)}→{m}. {n*10}÷{m} = <b>{idiv(n*10,m)}</b>","15-07-a":"몫을 소수 둘째 자리까지 구하면 {dec(idiv(m*10,n),2)}입니다. 둘째 자리 숫자가 5 이상이면 올리고 4 이하면 버려요 → <b>{dec(idiv(rhalf(idiv(m*10,n),10),10),1)}</b>","15-08-a":"{k}×{idiv(m,k*10)} = {k*idiv(m,k*10)}(m)이니까 {idiv(m,k*10)}도막을 자를 수 있어요. 남는 끈은 {dec(m,1)} − {k*idiv(m,k*10)} = {dec(m%(k*10),1)} m예요.","15-09-a":"소수점을 빼고 자연수처럼 나눠요. {q*n} ÷ {n} = {q}. 나누어지는 수의 소수점 위치에 맞춰 소수점을 찍어요 → <b>{dec(q,2)}</b>"};
 ES_TPL.forEach(t=>{const k=String(t.id).replace(/^T-\d+-/,'');if(!t.render.hint&&ES_HINTS[k])t.render.hint=ES_HINTS[k];});
 function drawParams(tpl,rng,tries){tries=tries||4000;const spec=tpl.params||{},cond=tpl.where;for(let k=0;k<tries;k++){const p={};for(const key in spec)p[key]=rng.randint(spec[key].range[0],spec[key].range[1]);if(!cond)return p;try{if(ev(cond,p))return p;}catch(e){}}return null;}
 function buildItem(tplId,seed){const tpl=TPL[tplId];if(!tpl)return null;const rng=RNG(seed);const p=drawParams(tpl,rng);if(!p)return null;let ans=ev(tpl.answer,p);if(typeof ans==='string')ans=renderTxt(ans,p);
@@ -5510,7 +5522,7 @@ sk('11l','6-1',5,'띠그래프 해석',R=>{const{names,pcts}=catSet(R),t=R.i(0,2
 sk('11m','6-1',5,'원그래프 해석',R=>{const{names,pcts}=catSet(R),t=R.i(0,2);if(t===0){const h=R.i(0,3),ans=pcts[h];const c=choicesNum(ans,[100-ans,ans+5,ans-5,ans*2],R.r,v=>v+'%');return{q:`좋아하는 과목별 학생 수를 나타낸 원그래프예요. ?에 알맞은 수는 몇 %일까요?`,pic:pieSVG(names,pcts,h),...c,m:pieSVG(names,pcts,h),e:`원 전체는 100%예요. 100 − (나머지 합) = ${ans}(%)`};}if(t===1){const i=R.i(0,3),T=R.p([40,60,80,100,120,200,300,400]),n=T*pcts[i]/100;if(n!==Math.round(n))return null;const c=choicesNum(n,[pcts[i],T-n,n+10,n-10],R.r);return{q:`학생 ${T}명이 좋아하는 과목을 조사해 나타낸 원그래프예요. ${josa(names[i],'을를')} 좋아하는 학생은 몇 명일까요?`,pic:pieSVG(names,pcts),...c,m:pieSVG(names,pcts),e:`${T} × ${pcts[i]}/100 = ${n}(명)`};}const mn=Math.min(...pcts),ans=names[pcts.indexOf(mn)];if(pcts.filter(x=>x===mn).length>1)return null;return{q:`좋아하는 과목별 학생 수를 나타낸 원그래프예요. 가장 적은 학생이 좋아하는 과목은?`,pic:pieSVG(names,pcts),a:ans,ch:names,m:pieSVG(names,pcts),e:`원에서 가장 작은 조각을 찾아요 → ${ans}(${mn}%)`};});
 sk('11n','6-1',5,'알맞은 그래프 고르기',R=>{const Q=[['한 아이의 키가 해마다 얼마나 변했는지 한눈에 보려면?','꺾은선그래프',['꺾은선그래프','막대그래프','띠그래프','그림그래프'],'시간에 따른 변화는 꺾은선그래프가 알맞아요.'],['우리 반 학생들이 좋아하는 과일별 학생 수를 비교하려면?','막대그래프',['막대그래프','꺾은선그래프','띠그래프','수직선'],'항목별 수량을 비교할 때는 막대그래프가 알맞아요.'],['전체에서 각 항목이 차지하는 비율을 한눈에 보려면?','띠그래프',['띠그래프','꺾은선그래프','막대그래프','그림그래프'],'전체에 대한 각 부분의 비율은 띠그래프나 원그래프가 알맞아요.'],['하루 동안 기온이 어떻게 변했는지 알아보려면?','꺾은선그래프',['꺾은선그래프','막대그래프','띠그래프','원그래프'],'변화하는 모습을 볼 때는 꺾은선그래프가 알맞아요.'],['한 달 용돈을 어디에 얼마나 썼는지 전체에 대한 비율로 나타내려면?','원그래프',['원그래프','꺾은선그래프','막대그래프','그림그래프'],'전체에 대한 각 부분의 비율은 원그래프나 띠그래프가 알맞아요.'],['지난 일주일 동안 낮 기온이 어떻게 변했는지 알아보려면?','꺾은선그래프',['꺾은선그래프','막대그래프','띠그래프','원그래프'],'시간에 따른 변화는 꺾은선그래프가 알맞아요.'],['우리 반 학생의 혈액형별 학생 수를 비교하려면?','막대그래프',['막대그래프','꺾은선그래프','띠그래프','원그래프'],'항목별 수량을 비교할 때는 막대그래프가 알맞아요.'],['우리나라 전체 에너지 중 각 자원이 차지하는 비율을 나타내려면?','원그래프',['원그래프','꺾은선그래프','막대그래프','그림그래프'],'전체에 대한 각 부분의 비율은 원그래프나 띠그래프가 알맞아요.'],['식물의 키가 자라는 모습을 나타내려면?','꺾은선그래프',['꺾은선그래프','막대그래프','띠그래프','원그래프'],'시간에 따른 변화는 꺾은선그래프가 알맞아요.'],['한 학교의 학년별 학생 수를 비교하려면?','막대그래프',['막대그래프','꺾은선그래프','띠그래프','원그래프'],'항목별 수량을 비교할 때는 막대그래프가 알맞아요.']],x=R.p(Q);return{q:x[0],a:x[1],ch:x[2],e:x[3]};});
 
-// ---------- 6-1 · 직육면체의 겉넓이와 부피 ----------
+// ---------- 6-1 · 직육면체의 부피와 겉넓이 ----------
 sk('11o','6-1',6,'직육면체의 부피',R=>{const a=R.i(2,12),b=R.i(2,10),h=R.i(2,10),n=a*b*h;const c=choicesNum(n,[a*b+h,2*(a*b+b*h+h*a),a+b+h,n+a],R.r);return{q:`가로 ${a} cm, 세로 ${b} cm, 높이 ${h} cm인 직육면체의 부피는 몇 cm³일까요?`,...c,e:`부피 = 가로 × 세로 × 높이 = ${a} × ${b} × ${h} = ${n}(cm³)`};});
 sk('11p','6-1',6,'정육면체의 부피',R=>{const a=R.i(2,10),n=a*a*a;const c=choicesNum(n,[a*a,6*a*a,3*a,n+a],R.r);return{q:`한 모서리의 길이가 ${a} cm인 정육면체의 부피는 몇 cm³일까요?`,...c,e:`부피 = 한 모서리 × 한 모서리 × 한 모서리 = ${a} × ${a} × ${a} = ${n}(cm³)`};});
 sk('11q','6-1',6,'직육면체의 겉넓이',R=>{const a=R.i(2,10),b=R.i(2,10),h=R.i(2,10),n=2*(a*b+b*h+h*a);const c=choicesNum(n,[a*b*h,a*b+b*h+h*a,2*a*b,n+2*a],R.r);return{q:`가로 ${a} cm, 세로 ${b} cm, 높이 ${h} cm인 직육면체의 겉넓이는 몇 cm²일까요?`,...c,e:`겉넓이 = (세 면의 넓이의 합) × 2 = (${a}×${b} + ${b}×${h} + ${h}×${a}) × 2 = ${n}(cm²)`};});
@@ -5520,8 +5532,8 @@ sk('11t','6-1',6,'부피로 높이 구하기',R=>{const a=R.i(2,10),b=R.i(2,10),
 sk('11u','6-1',6,'쌓기나무로 부피 구하기',R=>{const a=R.i(2,6),b=R.i(2,6),h=R.i(2,5),n=a*b*h;const c=choicesNum(n,[a*b+h,a+b+h,a*b,n+a],R.r);return{q:`부피가 1 cm³인 쌓기나무를 가로 ${a}개, 세로 ${b}개, 높이 ${h}층으로 쌓아 직육면체를 만들었어요. 이 직육면체의 부피는 몇 cm³일까요?`,...c,e:`쌓기나무의 수 = ${a} × ${b} × ${h} = ${n}(개). 쌓기나무 1개의 부피가 1 cm³이니까 ${n} cm³`};});
 
 // ---------- 6-2 · 공간과 입체 ----------
-sk('12a','6-2',2,'쌓기나무의 개수(층별)',R=>{const a=R.i(5,12),b=R.i(3,a-1),c3=R.i(1,b-1),n=a+b+c3;const c=choicesNum(n,[a*3,a+b,n+1,n-1],R.r);return{q:`쌓기나무를 1층에 ${a}개, 2층에 ${b}개, 3층에 ${c3}개 쌓았어요. 쌓기나무는 모두 몇 개일까요?`,...c,e:`층마다 쌓은 개수를 모두 더해요. ${a} + ${b} + ${c3} = ${n}(개)`};});
-sk('12b','6-2',2,'위에서 본 모양으로 개수 구하기',R=>{const rows=R.i(2,2),cols=R.i(2,3);const g=[...Array(rows)].map(()=>[...Array(cols)].map(()=>R.i(1,4)));const n=g.flat().reduce((x,y)=>x+y,0);const c=choicesNum(n,[n+1,n-1,rows*cols,Math.max(...g.flat())*rows*cols],R.r);return{q:`쌓기나무로 쌓은 모양을 위에서 본 모양이에요. 각 칸의 수는 그 자리에 쌓은 쌓기나무의 수예요. 쌓기나무는 모두 몇 개일까요?<br>${tabR(g)}`,...c,e:`각 칸의 수를 모두 더해요. ${g.flat().join(' + ')} = ${n}(개)`};});
+sk('12a','6-2',3,'쌓기나무의 개수(층별)',R=>{const a=R.i(5,12),b=R.i(3,a-1),c3=R.i(1,b-1),n=a+b+c3;const c=choicesNum(n,[a*3,a+b,n+1,n-1],R.r);return{q:`쌓기나무를 1층에 ${a}개, 2층에 ${b}개, 3층에 ${c3}개 쌓았어요. 쌓기나무는 모두 몇 개일까요?`,...c,e:`층마다 쌓은 개수를 모두 더해요. ${a} + ${b} + ${c3} = ${n}(개)`};});
+sk('12b','6-2',3,'위에서 본 모양으로 개수 구하기',R=>{const rows=R.i(2,2),cols=R.i(2,3);const g=[...Array(rows)].map(()=>[...Array(cols)].map(()=>R.i(1,4)));const n=g.flat().reduce((x,y)=>x+y,0);const c=choicesNum(n,[n+1,n-1,rows*cols,Math.max(...g.flat())*rows*cols],R.r);return{q:`쌓기나무로 쌓은 모양을 위에서 본 모양이에요. 각 칸의 수는 그 자리에 쌓은 쌓기나무의 수예요. 쌓기나무는 모두 몇 개일까요?<br>${tabR(g)}`,...c,e:`각 칸의 수를 모두 더해요. ${g.flat().join(' + ')} = ${n}(개)`};});
 
 // ---------- 6-2 · 비례식과 비례배분 ----------
 sk('12c','6-2',4,'비례식에서 □ 구하기',R=>{const a=R.i(1,9),b=R.i(2,9),k=R.i(2,9),c3=a*k,d=b*k,pos=R.i(0,3),vals=[a,b,c3,d],ans=vals[pos];const t=vals.map((v,i)=>i===pos?'□':v);const c=choicesNum(ans,[ans+1,ans-1,ans+k,ans*2],R.r);return{q:`${t[0]} : ${t[1]} = ${t[2]} : ${t[3]}에서 □에 알맞은 수는?`,...c,e:`비례식에서 외항의 곱과 내항의 곱은 같아요. ${a} × ${d} = ${b} × ${c3} (= ${a*d}) → □ = ${ans}`};});
@@ -5875,7 +5887,7 @@ sk('15u','6-1',2,'밑면과 옆면 찾기(그림)',R=>{const n=R.i(3,6),kind=R.r
 // ---------- 6-1 비와 비율 ----------
 sk('15v','6-1',4,'그림으로 비와 비율 나타내기',R=>{let a=R.i(2,9),b=R.i(2,9);if(a===b||gcd(a,b)>1)return null;const t=R.i(0,1);let s='';const row=(n,y,col)=>{for(let i=0;i<n;i++)s+=`<rect x="${12+i*24}" y="${y}" width="20" height="20" rx="3" fill="${col}" stroke="${INK}" stroke-width="2"/>`;};row(a,12,'#ef5350');row(b,42,'#42a5f5');
  if(t===0){const ans=`${b} : ${a}`;return{q:'빨간색 사각형 수에 대한 파란색 사각형 수의 비를 나타낸 것은?',pic:SV(262,72,s,320),a:ans,ch:[ans,`${a} : ${b}`,`${a} : ${a+b}`,`${b} : ${a+b}`],e:`'빨간색에 대한 파란색'은 (파란색) : (빨간색)이에요. ${b} : ${a}`};}
- const ans=`${b}/${a}`;return{q:'빨간색 사각형 수에 대한 파란색 사각형 수의 비율을 분수로 나타내면?',pic:SV(262,72,s,320),a:ans,ch:[ans,`${a}/${b}`,`${b}/${a+b}`,`${a}/${a+b}`],e:`비율은 (비교하는 양) ÷ (기준량)이에요. 파란색 ${b}개, 기준(빨간색) ${a}개이니까 ${b}/${a}예요.`};});
+ const ans=`${b}/${a}`;return{q:'빨간색 사각형 수에 대한 파란색 사각형 수의 비율을 분수로 나타내면?',pic:SV(262,72,s,320),a:ans,ch:[ans,`${a}/${b}`,`${b}/${a+b}`,`${a}/${a+b}`],e:`비율은 (비교하는 양) ÷ (기준량)이에요. 파란색 ${b}개, 기준(빨간색) ${a}개이니까 ${b}/${a}${hasJong(String(b))?'이에요':'예요'}.`};});
 sk('15w','6-1',4,'모눈 그림의 색칠한 부분은 몇 %',R=>{const tot=R.p([10,20,25,50]),[cols,rows]={10:[5,2],20:[5,4],25:[5,5],50:[10,5]}[tot],k=R.i(1,tot-1);const u=tot===50?20:26,gx=(260-cols*u)/2;let s='';for(let i=0;i<tot;i++){const x=gx+(i%cols)*u,y=8+Math.floor(i/cols)*u;s+=`<rect x="${x}" y="${y}" width="${u}" height="${u}" fill="${i<k?'#ffb74d':'#fffdf5'}" stroke="${INK}" stroke-width="1.5"/>`;}
  const p=k*100/tot;const c=choicesNum(p,[k,100-p,p+10,k*10],R.r,v=>v+'%');return{q:'색칠한 부분은 전체의 몇 %일까요?',pic:SV(260,rows*u+16,s,300),...c,e:`전체 ${tot}칸 중 ${k}칸이에요. ${k}/${tot} = ${p}/100이니까 ${p}%예요.`};});
 // ---------- 6-1 그래프 ----------
@@ -5895,12 +5907,12 @@ sk('16a','6-1',6,'직육면체의 전개도와 겉넓이',R=>{const a=R.i(2,5),b
 const numGrid=(h,nx,ny,note)=>{const u=40,gx=(260-nx*u)/2;let s='';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){s+=`<rect x="${gx+x*u}" y="${10+y*u}" width="${u}" height="${u}" fill="#fff4d6" stroke="${INK}" stroke-width="2.5"/>`+tx(gx+x*u+u/2,10+y*u+u/2+7,h[y][x],{s:22});}
  if(note)s+=tx(130,10+ny*u+22,note,{s:13,c:'#7a6a4a'});return SV(260,ny*u+34,s,300);};
 const hgrid=(R,nx,ny)=>[...Array(ny)].map(()=>[...Array(nx)].map(()=>R.i(1,4)));
-sk('16b','6-2',2,'위에서 본 모양의 수로 쌓기나무 개수',R=>{const nx=R.i(2,3),ny=R.i(2,3),h=hgrid(R,nx,ny),sm=h.flat().reduce((a,b)=>a+b,0),c=choicesNum(sm,[sm+1,sm-1,nx*ny,Math.max(...h.flat())*nx*ny],R.r);return{q:'쌓기나무로 쌓은 모양을 위에서 보고, 각 칸에 쌓은 쌓기나무의 수를 써넣었어요. 쌓기나무는 모두 몇 개일까요?',pic:numGrid(h,nx,ny,'위에서 본 모양'),...c,e:`칸에 쓴 수를 모두 더해요. ${h.flat().join(' + ')} = ${sm}(개)`};});
-sk('16c','6-2',2,'앞에서 본 모양의 칸 수',R=>{const nx=R.i(3,4),ny=R.i(2,3),h=hgrid(R,nx,ny),mx=[...Array(nx)].map((_,x)=>Math.max(...h.map(r=>r[x]))),sm=mx.reduce((a,b)=>a+b,0);const c=choicesNum(sm,[h.flat().reduce((a,b)=>a+b,0),sm+1,sm-1,Math.max(...mx)*nx],R.r);
+sk('16b','6-2',3,'위에서 본 모양의 수로 쌓기나무 개수',R=>{const nx=R.i(2,3),ny=R.i(2,3),h=hgrid(R,nx,ny),sm=h.flat().reduce((a,b)=>a+b,0),c=choicesNum(sm,[sm+1,sm-1,nx*ny,Math.max(...h.flat())*nx*ny],R.r);return{q:'쌓기나무로 쌓은 모양을 위에서 보고, 각 칸에 쌓은 쌓기나무의 수를 써넣었어요. 쌓기나무는 모두 몇 개일까요?',pic:numGrid(h,nx,ny,'위에서 본 모양'),...c,e:`칸에 쓴 수를 모두 더해요. ${h.flat().join(' + ')} = ${sm}(개)`};});
+sk('16c','6-2',3,'앞에서 본 모양의 칸 수',R=>{const nx=R.i(3,4),ny=R.i(2,3),h=hgrid(R,nx,ny),mx=[...Array(nx)].map((_,x)=>Math.max(...h.map(r=>r[x]))),sm=mx.reduce((a,b)=>a+b,0);const c=choicesNum(sm,[h.flat().reduce((a,b)=>a+b,0),sm+1,sm-1,Math.max(...mx)*nx],R.r);
  return{q:'위에서 본 모양에 쌓기나무의 수를 써넣었어요. 앞에서 보면 정사각형이 모두 몇 칸 보일까요? (앞은 아래쪽이에요.)',pic:numGrid(h,nx,ny,'↓ 앞'),...c,e:`앞에서 보면 같은 줄(세로)에서는 가장 높은 것만 보여요. 줄마다 가장 높은 수는 ${mx.join(', ')}이니까 ${mx.join(' + ')} = ${sm}(칸)이에요.`};});
 const isoP=(a,b,c,u)=>[(a-b)*.866*u,(a+b)*.5*u-c*u];
 const isoCube=(x,y,z,u)=>{const P=(a,b,c)=>isoP(a,b,c,u);const top=[P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],rt=[P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],lf=[P(x,y+1,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x,y+1,z+1)];return poly(top,'#fff4d6',1.8)+poly(rt,'#ffd98a',1.8)+poly(lf,'#ffbe5c',1.8);};
-sk('16d','6-2',2,'쌓기나무 그림의 개수 세기',R=>{for(let t=0;t<200;t++){const nx=R.i(2,5),ny=R.i(2,4),cap=R.i(1,3);const h=[...Array(ny)].map(()=>Array(nx).fill(0));for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const up=y>0?h[y-1][x]:cap,left=x>0?h[y][x-1]:cap,mx=Math.min(up,left,cap);h[y][x]=R.i(Math.max(0,mx-1),mx);}
+sk('16d','6-2',3,'쌓기나무 그림의 개수 세기',R=>{for(let t=0;t<200;t++){const nx=R.i(2,5),ny=R.i(2,4),cap=R.i(1,3);const h=[...Array(ny)].map(()=>Array(nx).fill(0));for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const up=y>0?h[y-1][x]:cap,left=x>0?h[y][x-1]:cap,mx=Math.min(up,left,cap);h[y][x]=R.i(Math.max(0,mx-1),mx);}
   const get=(x,y,z)=>y>=0&&y<ny&&x>=0&&x<nx&&h[y][x]>z;let hidden=false,tot=0;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)for(let z=0;z<h[y][x];z++){tot++;if((get(x+1,y,z)&&get(x,y+1,z)&&get(x,y,z+1))||get(x+1,y+1,z+1))hidden=true;}
   const rowsU=h.filter(rw=>rw.some(v=>v>0)).length,colsU=[...Array(nx)].filter((_,x)=>h.some(rw=>rw[x]>0)).length;if(hidden||tot<5||tot>12||rowsU<2||colsU<2)continue;const u=Math.max(18,Math.min(26,Math.floor(210/(nx+ny))));let s='';const cubes=[];for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)for(let z=0;z<h[y][x];z++)cubes.push([x,y,z]);cubes.sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2]));cubes.forEach(([x,y,z])=>s+=isoCube(x,y,z,u));const pts=[];cubes.forEach(([x,y,z])=>{for(const dx of[0,1])for(const dy of[0,1])for(const dz of[0,1])pts.push(isoP(x+dx,y+dy,z+dz,u));});const mnx=Math.min(...pts.map(p=>p[0])),mxx=Math.max(...pts.map(p=>p[0])),mny=Math.min(...pts.map(p=>p[1])),mxy=Math.max(...pts.map(p=>p[1]));s=`<g transform="translate(${(130-(mnx+mxx)/2).toFixed(1)} ${(75-(mny+mxy)/2).toFixed(1)})">${s}</g>`;
   const c=choicesNum(tot,[tot+1,tot-1,tot+2,nx*ny*Math.max(...h.flat())],R.r);return{q:'쌓기나무로 쌓은 모양이에요. 보이지 않는 곳에는 쌓기나무가 없어요. 쌓기나무는 모두 몇 개일까요?',pic:SV(260,150,s,300),...c,e:`층별로 세어요. 쌓기나무는 모두 ${tot}개예요.`};}return null;});
@@ -7050,7 +7062,7 @@ sk('25l','6-1',2,'두 입체도형의 면·모서리·꼭짓점 수 비교',R=>{
 
 // ---------- 6-1 단원3: 소수의 나눗셈 ----------
 sk('25m','6-1',3,'나눗셈의 몫을 이용해 소수의 몫 구하기',R=>{const d=R.i(2,9),M=R.i(12,99),N=d*M,k=R.i(1,2);if(M%10===0||N%10===0)return null;
- return{q:`${N} ÷ ${d} = ${M}입니다. 이를 이용하여 ${D(N,k)} ÷ ${d}의 몫을 구하면?`,...mk(D(M,k),[D(M,k-1),D(M,k+1),D(M,k+2)]),e:`나누어지는 수가 ${10**k}분의 1배가 되면 몫도 ${10**k}분의 1배가 돼요. ${M}의 ${10**k}분의 1은 ${D(M,k)}예요.`};});
+ return{q:`${N} ÷ ${d} = ${M}입니다. 이를 이용하여 ${D(N,k)} ÷ ${d}의 몫을 구하면?`,...mk(D(M,k),[D(M,k-1),D(M,k+1),D(M,k+2)]),e:`나누어지는 수가 ${10**k}분의 1배가 되면 몫도 ${10**k}분의 1배가 돼요. ${M}의 ${10**k}분의 1은 ${D(M,k)}${hasJong(String(D(M,k)))?'이에요':'예요'}.`};});
 sk('25n','6-1',3,'몫이 1보다 큰지 작은지 어림하기',R=>{const a=R.i(11,89),n=R.i(2,9);if(a%10===0||a===10*n)return null;const big=a>10*n,ans=big?'1보다 커요':'1보다 작아요';
  return{q:`${D(a,1)} ÷ ${n}의 몫은 1보다 클까요, 작을까요?`,a:ans,ch:['1보다 커요','1보다 작아요','1과 같아요'],e:`나누어지는 수 ${D(a,1)}이(가) 나누는 수 ${n}보다 ${big?'크므로':'작으므로'} 몫은 1보다 ${big?'커요':'작아요'}.`};});
 sk('25o','6-1',3,'이야기로 (소수)÷(자연수)',R=>{const[it,u]=R.p(IT),n=R.i(2,9),q=R.i(105,990);if(q%10===0)return null;const N=n*q;
@@ -7062,7 +7074,7 @@ sk('25p','6-1',3,'소수의 나눗셈에서 □ 구하기',R=>{if(R.r()<.5){cons
 sk('25q','6-1',3,'틀린 소수의 나눗셈 찾기',R=>{const rows=[],used=new Set();let g=0;while(rows.length<4&&g++<80){const d=R.i(2,9),M=R.i(112,990);if(M%10===0)continue;const N=d*M,k=d+'/'+M;if(N%10===0||used.has(k))continue;used.add(k);rows.push({d,M,N});}
  if(rows.length<4)return null;const w=R.i(0,3);
  const line=(r,bad)=>`${D(r.N,2)} ÷ ${r.d} = ${bad?R.p([D(r.M,1),D(r.M,3)]):D(r.M,2)}`;const lines=rows.map((r,i)=>line(r,i===w));const r=rows[w];
- return{q:'계산이 틀린 식을 찾아보세요.',a:lines[w],ch:lines,e:`${D(r.N,2)} ÷ ${r.d}의 바른 값은 ${D(r.M,2)}예요. 몫의 소수점은 나누어지는 수의 소수점 위치에 맞춰 찍어요.`};});
+ return{q:'계산이 틀린 식을 찾아보세요.',a:lines[w],ch:lines,e:`${D(r.N,2)} ÷ ${r.d}의 바른 값은 ${D(r.M,2)}${hasJong(String(D(r.M,2)))?'이에요':'예요'}. 몫의 소수점은 나누어지는 수의 소수점 위치에 맞춰 찍어요.`};});
 sk('25r','6-1',3,'(자연수)÷(자연수)의 몫을 소수로',R=>{const[it,u]=R.p(IT),n=R.p([2,4,5,8]),a=R.i(3,39);if(a%n===0)return null;const x=a*1000/n,ans=D(x,3),bad=`${Math.floor(a/n)}.${a%n}`;
  return{q:`${it} ${a} ${u}를 ${n}명이 똑같이 나누어 가지면 한 명이 가지는 양은 몇 ${u}일까요? (소수로 나타내세요)`,...mk(ans,[bad,D(x,2),D(x,4)]),e:`나누어떨어질 때까지 0을 내려 계산해요. ${a} ÷ ${n} = ${ans}(${u}). 나머지를 소수점 아래에 그대로 쓰면 안 돼요.`};});
 sk('25s','6-1',3,'몫이 1보다 큰(작은) (소수)÷(자연수) 고르기',R=>{const big=R.r()<.5,used=new Set();
@@ -7072,7 +7084,7 @@ sk('25s','6-1',3,'몫이 1보다 큰(작은) (소수)÷(자연수) 고르기',R=
 
 // ---------- 6-1 단원4: 비와 비율 ----------
 sk('25t','6-1',4,'비율로 성공률 비교하기',R=>{const[A,B]=sh(R,NM2).slice(0,2),n1=R.i(4,12),n2=R.i(4,12),k1=R.i(2,n1-1),k2=R.i(2,n2-1);if(n1===n2||k1*n2===k2*n1)return null;const ans=k1*n2>k2*n1?A:B;
- return{q:`${josa(A,'은는')} ${n1}번 중 ${k1}번, ${josa(B,'은는')} ${n2}번 중 ${k2}번 성공했어요. 성공률이 더 높은 사람은?`,a:ans,ch:[A,B],e:`성공률은 ${k1}/${n1}과 ${k2}/${n2}예요. 통분하면 ${k1*n2}/${n1*n2}과 ${k2*n1}/${n1*n2}이므로 ${ans}의 성공률이 더 높아요.`};});
+ return{q:`${josa(A,'은는')} ${n1}번 중 ${k1}번, ${josa(B,'은는')} ${n2}번 중 ${k2}번 성공했어요. 성공률이 더 높은 사람은?`,a:ans,ch:[A,B],e:`성공률은 ${k1}/${n1}${hasJong(String(k1))?'과':'와'} ${k2}/${n2}${hasJong(String(k2))?'이에요':'예요'}. 통분하면 ${k1*n2}/${n1*n2}${hasJong(String(k1*n2))?'과':'와'} ${k2*n1}/${n1*n2}이므로 ${ans}의 성공률이 더 높아요.`};});
 sk('25u','6-1',4,'속력 비교하기',R=>{let v1,v2,t1,t2,d1,d2,ok=false;for(let g=0;g<80&&!ok;g++){v1=5*R.i(8,24);v2=5*R.i(8,24);t1=R.i(2,6);t2=R.i(2,6);d1=v1*t1;d2=v2*t2;ok=v1!==v2&&d1!==d2&&((d1>d2)!==(v1>v2));}
  if(!ok)return null;const ans=v1>v2?'가 자동차':'나 자동차';
  return{q:`가 자동차는 ${d1} km를 ${t1}시간 동안, 나 자동차는 ${d2} km를 ${t2}시간 동안 일정한 빠르기로 달렸어요. 더 빠른 자동차는?`,a:ans,ch:['가 자동차','나 자동차'],e:`속력 = 거리 ÷ 시간이에요. 가: ${d1} ÷ ${t1} = ${v1}, 나: ${d2} ÷ ${t2} = ${v2}(km/시). 멀리 갔다고 더 빠른 것은 아니에요.`};});
@@ -7087,9 +7099,9 @@ sk('25y','6-1',4,'분수·소수·백분율의 크기 비교',R=>{const vs=sh(R,
  const it=vs.map((v,i)=>({v,s:fm[i]==='f'?imp(v,100):fm[i]==='d'?D(v,2):v+'%'})),big=R.r()<.5,t=it.reduce((m,x)=>(big?x.v>m.v:x.v<m.v)?x:m);
  return{q:`다음 세 수 중 가장 ${big?'큰':'작은'} 수는?`,a:t.s,ch:it.map(x=>x.s),e:`모두 백분율로 바꾸어 비교해요. ${it.map(x=>`${x.s} = ${x.v}%`).join(', ')}이므로 ${t.s}이 가장 ${big?'커요':'작아요'}.`};});
 sk('25z','6-1',4,'비율과 백분율의 뜻 바르게 이해하기',R=>{const p=R.p([20,25,40,60,75]),T=R.p([40,80,120,200,400]),P=R.i(2,15)*1000,r=R.p([0.2,0.35,0.4,0.6,0.75]),x=T*p/100,y=P*p/100;if(!Number.isInteger(x)||!Number.isInteger(y))return null;
- const tr=[`합격률이 ${p}%인 시험에 ${T}명이 지원하면 ${x}명이 합격해요.`,`정가 ${nf(P)}원의 ${p}%를 할인하면 ${nf(y)}원이 깎여요.`,`비율이 ${r}이면 기준량이 100일 때 비교하는 양은 ${Math.round(r*100)}이에요.`],
-  fa=[`합격률이 ${p}%인 시험에 ${T}명이 지원하면 ${T-x}명이 합격해요.`,`정가 ${nf(P)}원의 ${p}%를 할인하면 ${nf(P-y)}원이 깎여요.`,`비율이 ${r}이면 기준량이 100일 때 비교하는 양은 ${Math.round(r*10)}이에요.`,`${p}%는 기준량을 10으로 볼 때 비교하는 양이 ${p}${p%10===5?'':'이'}라는 뜻이에요.`];
- const t=R.p(tr),f=sh(R,fa).slice(0,3),TE=[`${T} × ${p}/100 = ${x}(명)이 합격해요.`,`${nf(P)} × ${p}/100 = ${nf(y)}(원)이 깎여요. 할인된 가격은 ${nf(P-y)}원이에요.`,`${r} × 100 = ${Math.round(r*100)}이므로 기준량이 100일 때 비교하는 양은 ${Math.round(r*100)}이에요(${Math.round(r*100)}%).`];
+ const tr=[`합격률이 ${p}%인 시험에 ${T}명이 지원하면 ${x}명이 합격해요.`,`정가 ${nf(P)}원의 ${p}%를 할인하면 ${nf(y)}원이 깎여요.`,`비율이 ${r}이면 기준량이 100일 때 비교하는 양은 ${Math.round(r*100)}${hasJong(String(Math.round(r*100)))?'이에요':'예요'}.`],
+  fa=[`합격률이 ${p}%인 시험에 ${T}명이 지원하면 ${T-x}명이 합격해요.`,`정가 ${nf(P)}원의 ${p}%를 할인하면 ${nf(P-y)}원이 깎여요.`,`비율이 ${r}이면 기준량이 100일 때 비교하는 양은 ${Math.round(r*10)}${hasJong(String(Math.round(r*10)))?'이에요':'예요'}.`,`${p}%는 기준량을 10으로 볼 때 비교하는 양이 ${p}${p%10===5?'':'이'}라는 뜻이에요.`];
+ const t=R.p(tr),f=sh(R,fa).slice(0,3),TE=[`${T} × ${p}/100 = ${x}(명)이 합격해요.`,`${nf(P)} × ${p}/100 = ${nf(y)}(원)이 깎여요. 할인된 가격은 ${nf(P-y)}원이에요.`,`${r} × 100 = ${Math.round(r*100)}이므로 기준량이 100일 때 비교하는 양은 ${Math.round(r*100)}${hasJong(String(Math.round(r*100)))?'이에요':'예요'}(${Math.round(r*100)}%).`];
  return{q:'다음 중 바르게 설명한 것은?',a:t,ch:sh(R,[t,...f]),e:'백분율은 기준량을 100으로 볼 때의 비율이에요. (비교하는 양) = (기준량) × (비율)로 구해요. '+TE[tr.indexOf(t)]+' 나머지 설명은 계산이 맞지 않아요.'};});
 
 // ---------- 6-1 단원5: 여러 가지 그래프 ----------
@@ -7110,7 +7122,7 @@ sk('25ac','6-1',5,'그래프를 보고 알 수 있는 내용 고르기',R=>{cons
 sk('25ad','6-1',5,'띠그래프에서 항목의 길이 구하기',R=>{const names=R.p(CATS),p=pcts4(R),L=R.p([20,40,60,80,100]),i=R.i(0,3),ans=L*p[i]/100;if(!Number.isInteger(ans))return null;
  return{q:`전체 길이가 ${L} cm인 띠그래프에서 ${names[i]}이(가) ${p[i]}%이면 ${names[i]}이(가) 차지하는 부분의 길이는 몇 cm일까요?`,...choicesNum(ans,[p[i],L-ans,L*p[i]/10,ans+L/20],R.r),e:`전체 길이의 ${p[i]}%이므로 ${L} × ${p[i]}/100 = ${ans}(cm)예요.`};});
 
-// ---------- 6-1 단원6: 직육면체의 겉넓이와 부피 ----------
+// ---------- 6-1 단원6: 직육면체의 부피와 겉넓이 ----------
 sk('25ae','6-1',6,'겉넓이로 정육면체의 한 모서리 구하기',R=>{const a=R.i(2,10),S=6*a*a;
  return{q:`겉넓이가 ${S} cm²인 정육면체의 한 모서리의 길이는 몇 cm일까요?`,...choicesNum(a,[a*a,S/6,a+1,a-1],R.r),e:`정육면체는 면이 6개로 모두 합동이에요. 한 면의 넓이는 ${S} ÷ 6 = ${a*a}(cm²)이고, ${a} × ${a} = ${a*a}이므로 한 모서리는 ${a} cm예요.`};});
 sk('25af','6-1',6,'두 직육면체의 부피 비교',R=>{const A=[R.i(2,9),R.i(2,9),R.i(2,9)],B=[R.i(2,9),R.i(2,9),R.i(2,9)],va=A[0]*A[1]*A[2],vb=B[0]*B[1]*B[2];if(va===vb)return null;
@@ -7153,32 +7165,32 @@ sk('26h','6-2',1,'몫이 가장 큰(작은) 나눗셈 찾기(분수로 나누기
 
 // ---------- 6-2 단원2: 공간과 입체 ----------
 const vr=(R,mx,f,base)=>{const out=[...base];for(let t=0;t<30&&out.length<8;t++){const c=[...mx],p=R.i(0,c.length-1);c[p]=((c[p]+R.i(0,2))%4)+1;out.push(f(c));}return out;};
-sk('26i','6-2',2,'위에서 본 모양으로 앞에서 본 모양 알기',R=>{const rows=R.i(2,3),cols=R.i(3,4),g=[];for(let r=0;r<rows;r++){const row=[];for(let c=0;c<cols;c++)row.push(R.i(1,4));g.push(row);}
+sk('26i','6-2',3,'위에서 본 모양으로 앞에서 본 모양 알기',R=>{const rows=R.i(2,3),cols=R.i(3,4),g=[];for(let r=0;r<rows;r++){const row=[];for(let c=0;c<cols;c++)row.push(R.i(1,4));g.push(row);}
  const mx=[],sum=[];for(let c=0;c<cols;c++){mx.push(Math.max(...g.map(r=>r[c])));sum.push(g.reduce((s,r)=>s+r[c],0));}
  const f=a=>a.map(v=>v+'층').join(', '),ans=f(mx),rev=[...mx].reverse(),pos=R.i(0,cols-1),alt=mx.map((v,i)=>i===pos?(v%4)+1:v);
  const svg=tabR(g.map(r=>r.map(v=>`<b>${v}</b>`)));
  return{q:'위에서 본 모양에 각 자리에 쌓은 쌓기나무의 수를 쓴 거예요. 앞에서 보면 왼쪽부터 몇 층씩 보일까요?',pic:svg,m:svg,...mk(ans,vr(R,mx,f,[f(sum),f(rev),f(alt)])),e:`앞에서 보면 각 세로줄에서 가장 높게 쌓인 층이 보여요. 세로줄마다 가장 큰 수를 찾으면 ${ans}예요.`};});
-sk('26j','6-2',2,'겉면을 칠한 쌓기나무 정육면체 세어 보기',R=>{const n=R.i(3,5),k=R.i(0,3),L=['한 면도 칠해지지 않은','한 면만 칠해진','두 면만 칠해진','세 면이 칠해진'],V=[(n-2)**3,6*(n-2)**2,12*(n-2),8],ans=V[k];
+sk('26j','6-2',3,'겉면을 칠한 쌓기나무 정육면체 세어 보기',R=>{const n=R.i(3,5),k=R.i(0,3),L=['한 면도 칠해지지 않은','한 면만 칠해진','두 면만 칠해진','세 면이 칠해진'],V=[(n-2)**3,6*(n-2)**2,12*(n-2),8],ans=V[k];
  return{q:`쌓기나무를 한 모서리에 ${n}개씩 쌓아 정육면체를 만들고 겉면을 모두 빨간색으로 칠했어요. ${L[k]} 쌓기나무는 모두 몇 개일까요?`,...choicesNum(ans,V.filter((v,i)=>i!==k).concat([ans+n]),R.r,v=>v+'개'),e:`모서리 끝 8개는 세 면, 모서리 가운데 ${12*(n-2)}개는 두 면, 면의 가운데 ${6*(n-2)**2}개는 한 면이 칠해지고, 안쪽 ${(n-2)**3}개는 칠해지지 않아요. 그래서 ${L[k]} 쌓기나무는 ${ans}개예요.`};});
 
 // ---------- 6-2 단원3: 소수의 나눗셈 ----------
-sk('26k','6-2',3,'소수의 나눗셈을 자연수의 나눗셈으로 바꾸기',R=>{const k=R.i(1,2),a=R.i(11,98),b=R.i(2,9);if(a%10===0)return null;
- return{q:`${D(a,k)} ÷ ${D(b,k)}을 자연수의 나눗셈으로 바꾸려고 해요. ${D(a,k)} ÷ ${D(b,k)} = □ ÷ ${b}에서 □에 알맞은 수는?`,...mk(a,[a*10,a*100,D(a,1)]),e:`나누어지는 수와 나누는 수에 똑같이 ${10**k}을 곱해도 몫은 같아요. ${D(a,k)} × ${10**k} = ${a}, ${D(b,k)} × ${10**k} = ${b}이므로 ${a} ÷ ${b}예요.`};});
-sk('26l','6-2',3,'나누는 수에 따라 달라지는 몫의 크기',R=>{const N=R.i(2,20),d=R.r()<.5?R.i(2,9):R.i(11,49);if(d===10)return null;const less=d<10;
+sk('26k','6-2',2,'소수의 나눗셈을 자연수의 나눗셈으로 바꾸기',R=>{const k=R.i(1,2),a=R.i(11,98),b=R.i(2,9);if(a%10===0)return null;
+ return{q:`${D(a,k)} ÷ ${D(b,k)}을 자연수의 나눗셈으로 바꾸려고 해요. ${D(a,k)} ÷ ${D(b,k)} = □ ÷ ${b}에서 □에 알맞은 수는?`,...mk(a,[a*10,a*100,D(a,1)]),e:`나누어지는 수와 나누는 수에 똑같이 ${10**k}을 곱해도 몫은 같아요. ${D(a,k)} × ${10**k} = ${a}, ${D(b,k)} × ${10**k} = ${b}이므로 ${a} ÷ ${b}${hasJong(String(b))?'이에요':'예요'}.`};});
+sk('26l','6-2',2,'나누는 수에 따라 달라지는 몫의 크기',R=>{const N=R.i(2,20),d=R.r()<.5?R.i(2,9):R.i(11,49);if(d===10)return null;const less=d<10;
  return{q:`${N} ÷ ${D(d,1)}의 몫은 ${N}보다 클까요, 작을까요?`,a:less?'커요':'작아요',ch:['커요','작아요','같아요'],e:`1보다 작은 수로 나누면 몫이 나누어지는 수보다 커지고, 1보다 큰 수로 나누면 작아져요. ${D(d,1)}은(는) 1보다 ${less?'작으므로':'크므로'} 몫은 ${N}보다 ${less?'커요':'작아요'}.`};});
-sk('26m','6-2',3,'이야기로 (소수)÷(소수) 몇 도막',R=>{const[it,u]=R.p([['끈','m'],['리본','m'],['철사','m'],['물','L']]),p=R.i(2,9),k=R.i(3,12),T=p*k,w=u==='L'?'컵':'도막';
+sk('26m','6-2',2,'이야기로 (소수)÷(소수) 몇 도막',R=>{const[it,u]=R.p([['끈','m'],['리본','m'],['철사','m'],['물','L']]),p=R.i(2,9),k=R.i(3,12),T=p*k,w=u==='L'?'컵':'도막';
  return{q:`${it} ${D(T,1)} ${u}를 ${D(p,1)} ${u}씩 ${u==='L'?'나누어 담으면':'잘라 나누면'} 모두 몇 ${w}이 될까요?`,...choicesNum(k,[k*10,k+1,k-1,Math.round(T/10)],R.r,v=>v+w),e:`나누는 수와 나누어지는 수에 똑같이 10을 곱해 자연수로 만들어요. ${D(T,1)} ÷ ${D(p,1)} = ${T} ÷ ${p} = ${k}`};});
-sk('26n','6-2',3,'나누어 주고 남는 양 구하기',R=>{const p=R.i(11,29),T=R.i(40,99),k=Math.floor(T/p),rem=T-k*p;if(rem===0||k<2)return null;
+sk('26n','6-2',2,'나누어 주고 남는 양 구하기',R=>{const p=R.i(11,29),T=R.i(40,99),k=Math.floor(T/p),rem=T-k*p;if(rem===0||k<2)return null;
  if(R.r()<.5)return{q:`밀가루 ${D(T,1)} kg을 ${D(p,1)} kg씩 봉지에 담으려고 해요. 봉지를 가득 채우면 몇 개까지 만들 수 있을까요?`,...choicesNum(k,[k+1,k-1,Math.round(T/10),k*2],R.r,v=>v+'개'),e:`${D(T,1)} ÷ ${D(p,1)} = ${T} ÷ ${p}의 몫은 ${k}이고 나머지는 ${rem}이에요. 가득 채운 봉지는 ${k}개예요.`};
  return{q:`밀가루 ${D(T,1)} kg을 ${D(p,1)} kg씩 봉지에 담으면 남는 밀가루는 몇 kg일까요?`,...mk(D(rem,1)+' kg',[D(rem,2)+' kg',D(rem,0)+' kg',D(p-rem,1)+' kg']),e:`${T} ÷ ${p}의 몫은 ${k}, 나머지는 ${rem}이에요. 나머지의 소수점은 원래 나누어지는 수의 소수점 위치에 맞춰 찍어서 ${D(rem,1)} kg이에요.`};});
-sk('26o','6-2',3,'틀린 소수의 나눗셈 찾기(소수점 옮기기)',R=>{const rows=[],used=new Set();let g=0;while(rows.length<4&&g++<100){const B=R.i(2,9),Q=R.i(12,95);if(Q%10===0)continue;const A=B*Q,k=B+'/'+Q;if(used.has(k))continue;used.add(k);rows.push({B,Q,A});}
+sk('26o','6-2',2,'틀린 소수의 나눗셈 찾기(소수점 옮기기)',R=>{const rows=[],used=new Set();let g=0;while(rows.length<4&&g++<100){const B=R.i(2,9),Q=R.i(12,95);if(Q%10===0)continue;const A=B*Q,k=B+'/'+Q;if(used.has(k))continue;used.add(k);rows.push({B,Q,A});}
  if(rows.length<4)return null;const w=R.i(0,3);const line=(r,bad)=>`${D(r.A,2)} ÷ ${D(r.B,1)} = ${bad?R.p([D(r.Q,0),D(r.Q,2)]):D(r.Q,1)}`;const lines=rows.map((r,i)=>line(r,i===w)),r=rows[w];
  return{q:'계산이 틀린 식을 찾아보세요.',a:lines[w],ch:lines,e:`${D(r.A,2)} ÷ ${D(r.B,1)}은 두 수에 10을 곱해 ${D(r.A,1)} ÷ ${r.B}로 바꿀 수 있어요. 몫은 ${D(r.Q,1)}이에요. 소수점을 옮긴 뒤 몫의 소수점 위치를 꼭 확인해요.`};});
-sk('26p','6-2',3,'소수의 나눗셈에서 □ 구하기',R=>{const t=R.i(0,1),b=R.i(2,9);if(t===0){const q=R.i(2,12),A=b*q;return{q:`□ ÷ ${D(b,1)} = ${q}에서 □에 알맞은 수는?`,...choicesNum(A*10,[A*100,A,(A+b)*10,A*10+10],R.r,v=>D(v,2)),e:`나누어지는 수 = 몫 × 나누는 수예요. ${q} × ${D(b,1)} = ${D(A,1)}`};}
+sk('26p','6-2',2,'소수의 나눗셈에서 □ 구하기',R=>{const t=R.i(0,1),b=R.i(2,9);if(t===0){const q=R.i(2,12),A=b*q;return{q:`□ ÷ ${D(b,1)} = ${q}에서 □에 알맞은 수는?`,...choicesNum(A*10,[A*100,A,(A+b)*10,A*10+10],R.r,v=>D(v,2)),e:`나누어지는 수 = 몫 × 나누는 수예요. ${q} × ${D(b,1)} = ${D(A,1)}`};}
  const q=R.i(2,9),A=b*q;return{q:`${D(A,1)} ÷ □ = ${q}에서 □에 알맞은 수는?`,...choicesNum(b,[b*10,b+1,b-1,q],R.r,v=>D(v,1)),e:`나누는 수 = 나누어지는 수 ÷ 몫이에요. ${D(A,1)} ÷ ${q} = ${D(b,1)}`};});
-sk('26q','6-2',3,'몫을 어림하여 가장 알맞은 값 찾기',R=>{const r2=R.p([2,4,5]),r1=r2*R.i(3,12)*R.p([1,10]);if(r1>200)return null;const q=r1/r2,A=D(r1*10+R.i(-3,3),1),B=D(r2*10+R.i(-1,1),1);
+sk('26q','6-2',2,'몫을 어림하여 가장 알맞은 값 찾기',R=>{const r2=R.p([2,4,5]),r1=r2*R.i(3,12)*R.p([1,10]);if(r1>200)return null;const q=r1/r2,A=D(r1*10+R.i(-3,3),1),B=D(r2*10+R.i(-1,1),1);
  return{q:`${A} ÷ ${B}의 몫에 가장 가까운 수는?`,...mk(q,[q*10,q/10,q*100,q/100].map(v=>Number.isInteger(v)?v:D(Math.round(v*100),2))),e:`${A}은(는) 약 ${r1}, ${B}은(는) 약 ${r2}이므로 ${r1} ÷ ${r2} = ${q}에 가까워요.`};});
-sk('26r','6-2',3,'1 kg(1 L)의 값 구하기',R=>{const w=R.i(2,9),unit=R.i(2,20)*500,price=unit*w/10;if(!Number.isInteger(price))return null;const it=R.p(['소고기','사과','쌀','돼지고기']);
+sk('26r','6-2',2,'1 kg(1 L)의 값 구하기',R=>{const w=R.i(2,9),unit=R.i(2,20)*500,price=unit*w/10;if(!Number.isInteger(price))return null;const it=R.p(['소고기','사과','쌀','돼지고기']);
  return{q:`${it} ${D(w,1)} kg의 값이 ${nf(price)}원이에요. ${it} 1 kg의 값은 얼마일까요?`,...choicesNum(unit,[Math.round(price*w/10),price*10,price-w*100,unit+500],R.r,v=>nf(v)+'원'),e:`(전체 값) ÷ (무게) = ${nf(price)} ÷ ${D(w,1)} = ${nf(unit)}(원)`};});
 
 // ---------- 6-2 단원4: 비례식과 비례배분 ----------
@@ -7187,9 +7199,9 @@ sk('26s','6-2',4,'비례식의 외항과 내항 찾기',R=>{const a=R.i(2,9),b=R
 sk('26t','6-2',4,'비례식이 되는 식 찾기',R=>{const a=R.i(2,9),b=R.i(2,9),k=R.i(2,5);if(a===b)return null;const ok=`${a} : ${b} = ${a*k} : ${b*k}`,w=[`${a} : ${b} = ${a*k} : ${b*k+1}`,`${a} : ${b} = ${a+k} : ${b+k}`,`${a} : ${b} = ${b*k} : ${a*k}`];
  return{q:'다음 중 비례식인 것은?',a:ok,ch:sh(R,[ok,...w]),e:`비례식은 두 비의 비율이 같아야 해요. ${a} : ${b}의 앞뒤 항에 ${k}를 곱한 ${a*k} : ${b*k}도 비율이 같아서 비례식이에요. 외항의 곱과 내항의 곱도 같아요: ${a} × ${b*k} = ${b} × ${a*k}`};});
 sk('26u','6-2',4,'세 사람에게 비례배분하기',R=>{const[x,y,z]=sh(R,NM2).slice(0,3),a=R.i(1,5),b=R.i(1,5),c=R.i(1,5),k=R.i(2,9),s=a+b+c;if(new Set([a,b,c]).size<3||gcd(gcd(a,b),c)!==1)return null;const T=s*k,v=[a,b,c],i=R.i(0,2),nm=[x,y,z];
- return{q:`사탕 ${T}개를 ${nm[0]}, ${nm[1]}, ${josa(nm[2],'이가')} ${a} : ${b} : ${c}의 비로 나누어 가지려고 해요. ${josa(nm[i],'이가')} 가지는 사탕은 몇 개일까요?`,...choicesNum(v[i]*k,[Number.isInteger(T/3)?T/3:null,v[i],v[(i+1)%3]*k,v[(i+2)%3]*k],R.r,q=>q+'개'),e:`전체 비의 합은 ${a}+${b}+${c} = ${s}이므로 ${josa(nm[i],'은는')} 전체의 ${v[i]}/${s}예요. ${T} × ${v[i]}/${s} = ${v[i]*k}(개)`};});
+ return{q:`사탕 ${T}개를 ${nm[0]}, ${nm[1]}, ${josa(nm[2],'이가')} ${a} : ${b} : ${c}의 비로 나누어 가지려고 해요. ${josa(nm[i],'이가')} 가지는 사탕은 몇 개일까요?`,...choicesNum(v[i]*k,[Number.isInteger(T/3)?T/3:null,v[i],v[(i+1)%3]*k,v[(i+2)%3]*k],R.r,q=>q+'개'),e:`전체 비의 합은 ${a}+${b}+${c} = ${s}이므로 ${josa(nm[i],'은는')} 전체의 ${v[i]}/${s}${hasJong(String(v[i]))?'이에요':'예요'}. ${T} × ${v[i]}/${s} = ${v[i]*k}(개)`};});
 sk('26v','6-2',4,'둘레가 주어진 직사각형의 가로·세로 구하기',R=>{const a=R.i(1,6),b=R.i(1,6),k=R.i(2,6);if(a===b||gcd(a,b)!==1)return null;const P=2*k*(a+b),askW=R.r()<.5,ans=askW?a*k:b*k;
- return{q:`둘레가 ${P} cm인 직사각형의 가로와 세로의 비가 ${a} : ${b}예요. ${askW?'가로':'세로'}는 몇 cm일까요?`,...choicesNum(ans,[P/2,k*(a+b),askW?b*k:a*k,P/(a+b)],R.r),e:`(가로) + (세로) = ${P} ÷ 2 = ${P/2}(cm)이고, ${a} : ${b}로 나누면 ${askW?'가로':'세로'}는 ${P/2} × ${askW?a:b}/${a+b} = ${ans}(cm)예요.`};});
+ return{q:`둘레가 ${P} cm인 직사각형의 가로와 세로의 비가 ${a} : ${b}${hasJong(String(b))?'이에요':'예요'}. ${askW?'가로':'세로'}는 몇 cm일까요?`,...choicesNum(ans,[P/2,k*(a+b),askW?b*k:a*k,P/(a+b)],R.r),e:`(가로) + (세로) = ${P} ÷ 2 = ${P/2}(cm)이고, ${J(a+' : '+b,'이로')} 나누면 ${askW?'가로':'세로'}는 ${P/2} × ${askW?a:b}/${a+b} = ${ans}(cm)예요.`};});
 sk('26w','6-2',4,'차가 주어진 비례배분',R=>{const a=R.i(2,8),b=R.i(1,a-1),k=R.i(2,9);if(a===b||gcd(a,b)!==1)return null;const df=(a-b)*k,tot=(a+b)*k;
  return{q:`형과 동생이 구슬을 ${a} : ${b}의 비로 나누어 가졌더니 형이 동생보다 ${df}개 더 많았어요. 두 사람이 가진 구슬은 모두 몇 개일까요?`,...choicesNum(tot,[df*(a+b),a*k,b*k,tot+k],R.r,v=>v+'개'),e:`비의 차 ${a}−${b} = ${a-b}가 ${df}개이므로 비 1이 ${k}개예요. 전체는 비의 합 ${a+b}이므로 ${a+b} × ${k} = ${tot}(개)예요.`};});
 sk('26x','6-2',4,'축척을 이용해 실제 거리 구하기',R=>{const N=R.p([100,500,1000,5000,10000,50000]),m=R.i(2,12),act=m*N/100;
@@ -7230,6 +7242,308 @@ sk('26al','6-2',6,'옆면의 가로로 밑면의 반지름 구하기',R=>{const 
 sk('26am','6-2',6,'원기둥·원뿔·구의 틀린 설명 찾기',R=>{const T=['원기둥의 두 밑면은 서로 평행하고 합동이에요.','원뿔에서 꼭짓점과 밑면의 둘레 위의 한 점을 이은 선분을 모선이라고 해요.','구의 중심에서 구의 겉면의 한 점까지의 거리는 모두 같아요.','원기둥을 앞에서 보면 직사각형 모양이에요.','원뿔의 밑면은 원 모양이에요.'],
   F=['원기둥의 옆면은 평면이 아닌 두 개의 원이에요.','원뿔은 밑면이 2개예요.','구는 꼭짓점이 1개 있어요.','원기둥의 전개도에서 옆면은 원 모양이에요.','구는 어느 방향에서 보아도 모양이 서로 달라요.'],w=R.p(F),ts=sh(R,T).slice(0,3),FC=['원기둥의 옆면은 굽은 면이고, 원 모양인 것은 두 밑면이에요.','원뿔의 밑면은 1개예요.','구에는 꼭짓점이 없어요.','원기둥의 전개도에서 옆면은 직사각형이에요.','구는 어느 방향에서 보아도 원 모양이에요.'];
  return{q:'원기둥, 원뿔, 구에 대한 설명으로 틀린 것을 찾아보세요.',a:w,ch:sh(R,[w,...ts]),e:'틀린 설명은 "'+w+'"예요. 바르게 고치면: '+FC[F.indexOf(w)]};});
+// ==== 6학년 차시 선택 — 새 스킬 22개 (6x01~6x12, 6y201~6y210) ====
+// 설계안 work/chasi-g6-design.md · 부족 목록 work/chasi-g6-gaps.md
+// 삽입 위치: 6학년 문제 풀 확장 블록 끝(26am 뒤, 블록 닫는 } 바로 앞).
+// 지역 도우미는 6 접미사를 붙인다. 소수는 정수 연산(0.1·0.01 단위 개수)으로만 계산해 부동소수점 오차를 피한다.
+const sh6=(R,a)=>a.map(v=>[R.r(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const uniq6=a=>[...new Set(a.map(String))];
+const gcd6=(a,b)=>b?gcd6(b,a%b):a;
+const frm6=(n,d)=>{const g=gcd6(n,d);n/=g;d/=g;if(d===1)return String(n);const w=Math.floor(n/d),r=n%d;return w?`${w} ${r}/${d}`:`${n}/${d}`;};
+const D6=(x,k)=>{let s=String(Math.abs(x));if(k>0){s=s.padStart(k+1,'0');s=s.slice(0,s.length-k)+'.'+s.slice(s.length-k);s=s.replace(/0+$/,'').replace(/\.$/,'');}return (x<0?'-':'')+s;};
+const KN6=['','','','삼','사','오'];
+const ngon6=(cx,cy,r,n,rot)=>{let p=[];for(let i=0;i<n;i++){const a=(rot==null?-Math.PI/2:rot)+i*2*Math.PI/n;p.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1));}return p.join(' ');};
+// 각기둥 전개도: 직사각형 n개 한 줄 + 밑면 n각형 2개 (variant: ok/one/extra/square)
+const prismNet6=(n,variant,ox,oy)=>{
+  const rw=n===3?26:18, rh=18, x0=ox+8, y0=oy+44, cnt=variant==='extra'?n+1:n;
+  let s='';
+  for(let i=0;i<cnt;i++) s+=`<rect x="${x0+i*rw}" y="${y0}" width="${rw}" height="${rh}" fill="#fff4d6" stroke="#4a3b2a" stroke-width="2"/>`;
+  const base=(cx,cy)=>{
+    if(variant==='square') return `<rect x="${cx-9}" y="${cy-9}" width="18" height="18" fill="#bbdefb" stroke="#4a3b2a" stroke-width="2"/>`;
+    return `<polygon points="${ngon6(cx,cy,11,n)}" fill="#bbdefb" stroke="#4a3b2a" stroke-width="2"/>`;
+  };
+  s+=base(x0+rw/2, y0-14);
+  if(variant!=='one'){ const lastX=x0+(cnt-1)*rw+rw/2; s+=base(lastX, y0+rh+14); }
+  return s;
+};
+// 각뿔 전개도: 중심 n각형 + 옆면 삼각형 n개 (variant: ok/missing/double/wrongcenter)
+const pyrNet6=(n,variant,ox,oy)=>{
+  const cx=ox+75, cy=oy+62, r=17;
+  const cn=variant==='wrongcenter'?n+1:n;
+  let s=`<polygon points="${ngon6(cx,cy,r,cn)}" fill="#fff4d6" stroke="#4a3b2a" stroke-width="2"/>`;
+  const m=cn;
+  for(let i=0;i<m;i++){
+    const a0=-Math.PI/2+i*2*Math.PI/m, a1=-Math.PI/2+(i+1)*2*Math.PI/m;
+    const x1=cx+r*Math.cos(a0), y1=cy+r*Math.sin(a0), x2=cx+r*Math.cos(a1), y2=cy+r*Math.sin(a1);
+    const mx=(x1+x2)/2, my=(y1+y2)/2, dx=mx-cx, dy=my-cy, L=Math.hypot(dx,dy)||1;
+    const ax=mx+dx/L*20, ay=my+dy/L*20;
+    if(variant==='missing'&&i===0) continue;
+    if(variant==='double'&&i===0) continue;
+    if(variant==='wrongcenter'&&i===m-1) continue;
+    s+=`<polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="#bbdefb" stroke="#4a3b2a" stroke-width="2"/>`;
+    if(variant==='double'&&i===1){
+      const ax2=mx+dx/L*38, ay2=my+dy/L*38;
+      s+=`<polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${ax2.toFixed(1)},${ay2.toFixed(1)}" fill="#bbdefb" fill-opacity="0.45" stroke="#4a3b2a" stroke-width="2"/>`;
+    }
+  }
+  return s;
+};
+const gridSVG6=(w,h)=>{ // a×b 칸 격자 (1 cm³ 쌓기나무 한 층)
+  const u=26, W=w*u+4, H=h*u+4;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="mdl" style="max-width:220px">`;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++) s+=`<rect x="${2+i*u}" y="${2+j*u}" width="${u}" height="${u}" fill="#ffd166" fill-opacity="0.55" stroke="#4a3b2a" stroke-width="2"/>`;
+  return s+'</svg>';
+};
+const stackSVG6=heights=>{ // 기둥 높이 배열을 옆에서 본 모양으로 (쌓은 정사각형)
+  const u=24, W=heights.length*u+4, H=Math.max(...heights)*u+4;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="mdl" style="max-width:220px">`;
+  heights.forEach((h,i)=>{ for(let j=0;j<h;j++) s+=`<rect x="${2+i*u}" y="${H-2-(j+1)*u}" width="${u}" height="${u}" fill="#ffd166" fill-opacity="0.55" stroke="#4a3b2a" stroke-width="2"/>`; });
+  return s+'</svg>';
+};
+const numGridSVG6=g=>{ // 위에서 본 모양: 각 칸에 쌓은 개수
+  const u=30, W=g[0].length*u+4, H=g.length*u+4;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="mdl" style="max-width:220px">`;
+  g.forEach((row,j)=>row.forEach((v,i)=>{ s+=`<rect x="${2+i*u}" y="${2+j*u}" width="${u}" height="${u}" fill="#fff4d6" stroke="#4a3b2a" stroke-width="2"/>`; s+=`<text x="${2+i*u+u/2}" y="${2+j*u+u/2+5}" font-size="15" font-weight="800" text-anchor="middle" fill="#2b2340">${v}</text>`; }));
+  return s+'</svg>';
+};
+const sectorSVG6=p=>{ // 원그래프 부채꼴 (p%를 위에서부터 시계 방향으로)
+  const cx=70, cy=70, r=58, ang=p*3.6*Math.PI/180;
+  const x2=(cx+r*Math.sin(ang)).toFixed(1), y2=(cy-r*Math.cos(ang)).toFixed(1);
+  const large=p>50?1:0;
+  return `<svg viewBox="0 0 140 140" class="mdl" style="max-width:190px"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#4a3b2a" stroke-width="2.5"/><path d="M ${cx} ${cy} L ${cx} ${cy-r} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z" fill="#ffd166" stroke="#4a3b2a" stroke-width="2"/></svg>`;
+};
+const circleGrid6=()=>{ // 모눈 위의 원 (원의 넓이 어림 — 그림)
+  let s=`<svg viewBox="0 0 150 150" class="mdl" style="max-width:200px">`;
+  for(let i=0;i<=8;i++){ s+=`<line x1="${10+i*16}" y1="10" x2="${10+i*16}" y2="138" stroke="#d8cdb2" stroke-width="1"/>`; s+=`<line x1="10" y1="${10+i*16}" x2="138" y2="${10+i*16}" stroke="#d8cdb2" stroke-width="1"/>`; }
+  s+=`<circle cx="74" cy="74" r="55" fill="#bfe3ff" fill-opacity="0.45" stroke="#4a3b2a" stroke-width="2.5"/></svg>`;
+  return s;
+};
+
+// ---------- 6-1 ----------
+sk('6x01','6-1',2,'각기둥의 전개도 고르기(그림)',R=>{
+  const n=R.p([3,5]);
+  const variants=sh6(R,['ok','one','extra','square']);
+  const labs=['가','나','다','라'];
+  const ansLab=labs[variants.indexOf('ok')];
+  let pic=`<svg viewBox="0 0 330 250" class="mdl" style="max-width:330px">`;
+  variants.forEach((v,i)=>{
+    const ox=(i%2)*165, oy=Math.floor(i/2)*125;
+    pic+=`<text x="${ox+8}" y="${oy+16}" font-size="14" font-weight="800" fill="#2b2340">${labs[i]}</text>`;
+    pic+=prismNet6(n,v,ox,oy+8);
+  });
+  pic+=`</svg>`;
+  return{q:`${KN6[n]}각기둥의 전개도로 알맞은 것은?`,pic,a:ansLab,ch:['가','나','다','라'],e:`${KN6[n]}각기둥의 전개도는 직사각형 ${n}개와 ${KN6[n]}각형 2개로 이루어져 있어요. 옆면인 직사각형 ${n}개가 한 줄로 이어지고, 밑면인 ${KN6[n]}각형 2개가 붙어 있어야 해요.`};
+});
+sk('6x02','6-1',2,'각기둥의 전개도를 접어 알아보기(그림)',R=>{
+  const n=R.p([3,4,5]);
+  const pic=`<svg viewBox="0 0 110 100" class="mdl" style="max-width:220px">${prismNet6(n,'ok',0,0)}</svg>`;
+  const ans=KN6[n]+'각기둥';
+  return{q:`이 전개도를 접으면 어떤 각기둥이 될까요?`,pic,a:ans,ch:sh6(R,['삼각기둥','사각기둥','오각기둥']),e:`전개도에는 직사각형 ${n}개와 ${KN6[n]}각형 2개가 있어요. 접으면 ${ans}이 돼요.`};
+});
+sk('6x03','6-1',4,'두 수 비교하기(이야기)',R=>{
+  const pr=R.p([['사과','배','개'],['빨간 구슬','파란 구슬','개'],['남학생','여학생','명'],['연필','지우개','개']]);
+  const u=pr[2];
+  let a=R.i(6,30), b=R.i(6,30);
+  if(a===b) b++;
+  const ans=a>b?pr[0]:pr[1];
+  return{q:`${pr[0]} ${J(a+u,'와과')} ${pr[1]} ${J(b+u,'이가')} 있어요. ${J(pr[0],'와과')} ${pr[1]} 중 어느 것이 더 많을까요?`,a:ans,ch:sh6(R,[pr[0],pr[1],'똑같아요']),e:`${a}와 ${b}를 비교하면 ${Math.max(a,b)}이 더 커요. 그래서 ${J(ans,'이가')} 더 많아요.`};
+});
+sk('6x04','6-1',5,'띠그래프로 나타내기(길이 구하기)',R=>{
+  const L=R.p([20,40]), p=R.p([10,20,25,30,40,50,60,75,80,90]);
+  const ans=L*p/100;
+  const frac=frm6(p,100);
+  const w=200*ans/L;
+  const pic=`<svg viewBox="0 0 220 56" class="mdl" style="max-width:260px"><rect x="10" y="8" width="200" height="24" fill="#fff" stroke="#4a3b2a" stroke-width="2"/><rect x="10" y="8" width="${w}" height="24" fill="#ffd166" stroke="#4a3b2a" stroke-width="2"/><text x="110" y="48" font-size="12" font-weight="800" text-anchor="middle" fill="#2b2340">전체 ${L} cm</text></svg>`;
+  const c=choicesNum(ans,[ans+5,Math.max(1,ans-5),L-ans,ans+10],R.r);
+  return{q:`길이가 ${L} cm인 띠그래프에 ${p}%를 나타내려고 해요. 색칠할 부분의 길이는 몇 cm일까요?`,pic,...c,e:`${p}%는 전체의 ${frac}예요. ${L} × ${frac} = ${ans}(cm)이에요.`};
+});
+sk('6x05','6-1',5,'원그래프로 나타내기(비율로 각도 구하기)',R=>{
+  const p=R.p([10,20,25,30,40,50,60,75,80,90]);
+  const ang=p*36/10;
+  const frac=frm6(p,100);
+  const pic=sectorSVG6(p);
+  const c=choicesNum(ang,[ang+36,Math.max(9,ang-36),360-ang,ang+18],R.r);
+  return{q:`원그래프에 ${p}%를 나타내려고 해요. 부채꼴의 중심각은 몇 도일까요? (원 한 바퀴는 360도예요)`,pic,...c,e:`${p}%는 전체의 ${frac}예요. 360 × ${frac} = ${ang}(도)이에요.`};
+});
+sk('6x06','6-1',5,'자료를 조사하여 띠그래프로 나타내기(이야기)',R=>{
+  const it=R.p(['축구','농구','독서','그림 그리기']);
+  const pr=R.p([[20,[4,5,8,10,12,15,16]],[25,[5,10,15,20]],[40,[8,10,16,20,24,32]]]);
+  const N=pr[0], k=R.p(pr[1]);
+  const pct=k*100/N, len=20*pct/100;
+  const c=choicesNum(len,[len+2,Math.max(1,len-2),len+5,20-len],R.r);
+  return{q:`우리 반 ${N}명을 조사했더니 ${J(it,'을를')} 좋아하는 학생이 ${k}명이었어요. 길이 20 cm인 띠그래프에 이 부분을 나타내려면 몇 cm를 색칠해야 할까요?`,...c,e:`${k}명은 전체 ${N}명의 ${pct}%예요. 띠그래프 전체 길이 20 cm의 ${pct}%는 ${len} cm예요.`};
+});
+sk('6x07','6-1',5,'자료를 조사하여 원그래프로 나타내기(이야기)',R=>{
+  const it=R.p(['축구','농구','독서','그림 그리기']);
+  const pr=R.p([[20,[2,4,5,6,8,10,12,15,16,18]],[40,[4,8,10,12,16,20,24,30,32,36]]]);
+  const N=pr[0], k=R.p(pr[1]);
+  const pct=k*100/N, ang=pct*36/10;
+  const c=choicesNum(ang,[ang+36,Math.max(9,ang-36),360-ang,ang+18],R.r);
+  return{q:`우리 반 ${N}명을 조사했더니 ${J(it,'을를')} 좋아하는 학생이 ${k}명이었어요. 원그래프에 이 부분을 나타내려면 중심각을 몇 도로 해야 할까요? (원 한 바퀴는 360도예요)`,...c,e:`${k}명은 전체 ${N}명의 ${pct}%예요. 360도의 ${pct}%는 ${ang}도예요.`};
+});
+sk('6x08','6-1',6,'상자의 부피 비교하기',R=>{
+  const a=R.i(2,4), b=R.i(2,4), c=R.i(2,3), d=R.i(2,4), e=R.i(2,4), f=R.i(2,3);
+  const V1=a*b*c, V2=d*e*f;
+  if(V1===V2) return null;
+  const ans=V1>V2?'가 상자':'나 상자';
+  return{q:`가 상자는 가로 ${a} cm, 세로 ${b} cm, 높이 ${c} cm인 직육면체이고, 나 상자는 가로 ${d} cm, 세로 ${e} cm, 높이 ${f} cm인 직육면체예요. 한 변이 1 cm인 정육면체 쌓기나무로 두 상자를 빈틈없이 채우면 어느 상자에 쌓기나무가 더 많이 들어갈까요?`,a:ans,ch:sh6(R,['가 상자','나 상자','똑같아요']),e:`가 상자에는 ${a} × ${b} × ${c} = ${V1}개, 나 상자에는 ${d} × ${e} × ${f} = ${V2}개의 쌓기나무가 들어가요. 그래서 ${ans}의 부피가 더 커요.`};
+});
+sk('6x09','6-1',1,'(분수)÷(자연수)를 곱셈식으로 바꾸기(고르기)',R=>{
+  const a=R.i(1,5), b=R.i(a+1,9), n=R.i(3,9);
+  const ans=`${a}/${b} × 1/${n}`;
+  return{q:`${a}/${b} ÷ ${n}을(를) 곱셈식으로 바꾸면?`,a:ans,ch:sh6(R,[ans,`${a}/${b} × ${n}`,`${b}/${a} × 1/${n}`,`${a}/${b} ÷ 1/${n}`]),e:`(분수)÷(자연수)는 나누는 수의 역수를 곱하는 것과 같아요. ${a}/${b} ÷ ${n} = ${a}/${b} × 1/${n}이에요.`};
+});
+sk('6x10','6-1',1,'이야기로 (대분수)÷(자연수)',R=>{
+  const W=R.i(1,3), b=R.i(2,5), a=R.i(1,b-1), n=R.i(3,5);
+  const imp=W*b+a;
+  if(imp%(b*n)===0) return null;
+  if(gcd6(a,b)!==1) return null;
+  const ans=frm6(imp,b*n);
+  const ch=uniq6([ans,frm6(imp+1,b*n),frm6(imp,b*(n+1)),frm6(imp-1,b*n),frm6(imp+2,b*n)]).slice(0,4);
+  if(ch.length<4) return null;
+  return{q:`리본 ${W} ${a}/${b} m를 ${n}명이 똑같이 나누어 가지려고 해요. 한 명은 몇 m의 리본을 가질까요?`,a:ans,ch:sh6(R,ch),e:`${W} ${a}/${b} = ${imp}/${b}예요. ${imp}/${b} ÷ ${n} = ${imp}/${b} × 1/${n} = ${ans}(m)이에요.`};
+});
+sk('6x11','6-1',3,'이야기로 소수점 아래 0을 내려 계산하기',R=>{
+  const pr=R.p([['주스','L','컵'],['우유','L','컵'],['리본','m','도막'],['끈','m','도막']]);
+  let d=0, n=0, t=0;
+  while(t++<200){ d=R.i(6,45); n=R.i(3,9); if(d%10===0) continue; if(d%n===0) continue; if((10*d)%n!==0) continue; break; }
+  if(t>200||d%10===0||d%n===0||(10*d)%n!==0) return null;
+  const D=D6(d,1), q=d/(10*n);
+  const c=choicesNum(q,[q+0.05,q+0.1,Math.max(0.05,q-0.05)],R.r,v=>D6(Math.round(v*100),2));
+  return{q:`${pr[0]} ${D} ${pr[1]}를 ${n}개로 똑같이 나누었어요. 한 개는 몇 ${pr[1]}일까요?`,...c,e:`${D} ÷ ${n} = ${D6(Math.round(q*100),2)}(${pr[1]})예요. ${d} ÷ ${n}을(를) 계산하면 나머지가 ${d%n}이 남아서, 소수점 아래 0을 내려 ${d%n*10} ÷ ${n} = ${d%n*10/n}으로 계산해요.`};
+});
+sk('6x12','6-1',3,'어림셈으로 몫의 소수점 위치 확인하기(식 고르기)',R=>{
+  let n=0,k=0,d=0,t=0,roundD=0;
+  while(t++<200){
+    n=R.i(2,6); k=R.i(1,6); roundD=n*k;
+    const delta=R.p([-4,-3,-2,-1,1,2,3,4]);
+    d=roundD*10+delta;
+    if(d<10||d%10===0) continue;
+    if(d%n!==0) continue;
+    break;
+  }
+  if(t>200||d%10===0||d%n!==0) return null;
+  const D=D6(d,1), q=d/n;
+  const ans=D6(q,1);
+  const ch=uniq6([ans,D6(q*10,1),D6(q,2),D6(q+5,1)]);
+  if(ch.length<4) return null;
+  return{q:`어림셈을 이용해 ${D} ÷ ${n}의 몫을 구해 보세요. 몫으로 알맞은 것은?`,a:ans,ch:sh6(R,ch),e:`${D}를 어림하면 ${roundD}이고, ${roundD} ÷ ${n} = ${k}예요. 몫은 ${k}에 가까워야 하니까 ${ans}이 알맞아요.`};
+});
+
+// ---------- 6-2 ----------
+sk('6y201','6-2',2,'(소수 두 자리)÷(소수 두 자리) 순수',R=>{
+  const b=R.i(12,99);
+  if(b%10===0) return null;
+  const q=R.i(2,9), a100=b*q;
+  const c=choicesNum(q,[q+1,q-1,q+2,q*2],R.r);
+  return{q:`${D6(a100,2)} ÷ ${D6(b,2)} = ?`,...c,e:`소수점을 오른쪽으로 두 자리씩 옮기면 ${a100} ÷ ${b} = ${q}예요.`};
+});
+sk('6y202','6-2',3,'어느 방향에서 보았는지(그림)',R=>{
+  const g=[[R.i(1,3),R.i(1,3),R.i(1,3)],[R.i(1,3),R.i(1,3),R.i(1,3)]];
+  const colMax=[0,1,2].map(j=>Math.max(g[0][j],g[1][j]));
+  const rowMax=[0,1].map(i=>Math.max(...g[i]));
+  const v=R.p(['top','front','side']);
+  let pic, clue;
+  if(v==='top'){ pic=numGridSVG6(g); clue='각 자리에 쌓은 쌓기나무의 수를 칸에 써넣었어요'; }
+  else if(v==='front'){ pic=stackSVG6(colMax); clue='가로로 늘어선 기둥들의 높이가 보여요'; }
+  else { pic=stackSVG6(rowMax); clue='깊이 방향으로 늘어선 기둥들의 높이가 보여요'; }
+  const ans=v==='top'?'위에서':v==='front'?'앞에서':'옆에서';
+  return{q:`쌓기나무로 쌓은 모양을 그린 그림이에요. ${clue}. 이 그림은 어느 방향에서 본 것일까요?`,pic,a:ans,ch:sh6(R,['위에서','앞에서','옆에서']),e:`이 그림은 ${ans} 본 모양이에요. ${clue}.`};
+});
+sk('6y203','6-2',3,'어느 방향에서 보았는지(모양 맞추기)',R=>{
+  const g=[[R.i(1,3),R.i(1,3),R.i(1,3)],[R.i(1,3),R.i(1,3),R.i(1,3)]];
+  const m=[0,1,2].map(j=>Math.max(g[0][j],g[1][j]));
+  const ans=m.join(', ');
+  const rev=[m[2],m[1],m[0]].join(', ');
+  const d2=m[0]+', '+(m[1]>=3?m[1]-1:m[1]+1)+', '+m[2];
+  const d3=(m[0]>=3?m[0]-1:m[0]+1)+', '+m[1]+', '+m[2];
+  const d4=m[0]+', '+m[1]+', '+(m[2]>=3?m[2]-1:m[2]+1);
+  const ch=uniq6([ans,rev,d2,d3,d4]).slice(0,4);
+  if(ch.length<4) return null;
+  const r1=g[0].join(', '), r2=g[1].join(', ');
+  return{q:`쌓기나무를 위에서 본 모양이에요. 각 칸의 수는 그 자리에 쌓은 개수예요. 위에서 본 모양의 수는 첫째 줄 ${r1} / 둘째 줄 ${r2}예요. 앞에서 보면 왼쪽부터 기둥의 높이는 어떻게 될까요?`,pic:numGridSVG6(g),a:ans,ch:sh6(R,ch),e:`앞에서 보면 각 열에서 가장 높은 기둥이 보여요. 첫째 열은 ${m[0]}개, 둘째 열은 ${m[1]}개, 셋째 열은 ${m[2]}개로, 왼쪽부터 ${ans}예요.`};
+});
+sk('6y204','6-2',1,'이야기로 (대분수)÷(분수)',R=>{
+  let k=0,c=0,d=0,W=0,a=0,b=0,t=0;
+  while(t++<200){
+    k=R.i(2,8); c=R.i(1,5); d=R.i(c+1,9);
+    if(gcd6(c,d)!==1) continue;
+    const tn=k*c, td=d;
+    W=Math.floor(tn/td); a=tn%td;
+    if(W<1||a===0) continue;
+    const g=gcd6(a,td); a/=g; b=td/g;
+    if(b<2) continue;
+    break;
+  }
+  if(t>200||a===0||b<2) return null;
+  const imp=W*b+a;
+  const cc=choicesNum(k,[k+1,k-1,k+2],R.r);
+  return{q:`주스 ${W} ${a}/${b} L가 있어요. ${c}/${d} L씩 컵에 나누어 담으면 몇 컵이 될까요?`,...cc,e:`${W} ${a}/${b} = ${imp}/${b}예요. ${imp}/${b} ÷ ${c}/${d} = ${imp}/${b} × ${d}/${c} = ${k}(컵)이에요.`};
+});
+sk('6y205','6-2',4,'비의 성질을 이용해 비율이 같은 비 만들기(나누기)',R=>{
+  let a=0,b=0,t=0;
+  while(t++<50){ a=R.i(1,9); b=R.i(1,9); if(a!==b&&gcd6(a,b)===1) break; }
+  if(a===b||gcd6(a,b)!==1) return null;
+  const k=R.i(2,6), A=a*k, B=b*k;
+  const ans=`${a} : ${b}`;
+  const ch=uniq6([ans,`${A} : ${B}`,`${a} : ${B}`,`${A} : ${b}`]);
+  return{q:`${A} : ${J(B,'와과')} 비율이 같은 비는?`,a:ans,ch:sh6(R,ch),e:`비의 앞과 뒤를 같은 수로 나누어도 비율은 같아요. ${A}와 ${B}를 모두 ${k}로 나누면 ${ans}예요.`};
+});
+sk('6y206','6-2',4,'이야기로 간단한 자연수의 비',R=>{
+  const pr=R.p([['사과','배','개'],['빨간 구슬','파란 구슬','개'],['남학생','여학생','명'],['연필','지우개','개']]);
+  let a=0,b=0,t=0;
+  while(t++<50){ a=R.i(1,9); b=R.i(1,9); if(a!==b&&gcd6(a,b)===1) break; }
+  if(a===b||gcd6(a,b)!==1) return null;
+  const g=R.i(2,6), A=a*g, B=b*g;
+  const ans=`${a} : ${b}`;
+  const ch=uniq6([ans,`${b} : ${a}`,`${A} : ${b}`,`${a} : ${B}`]);
+  return{q:`${pr[0]} ${J(A+pr[2],'와과')} ${pr[1]} ${J(B+pr[2],'이가')} 있어요. ${pr[0]} 수와 ${pr[1]} 수의 비를 가장 간단한 자연수의 비로 나타내면?`,a:ans,ch:sh6(R,ch),e:`${A}와 ${B}의 최대공약수는 ${g}예요. 두 수를 모두 ${g}로 나누면 ${ans}예요.`};
+});
+sk('6y207','6-2',4,'비례식 알아보기(형태 고르기)',R=>{
+  let a=0,b=0,t=0;
+  while(t++<50){ a=R.i(2,9); b=R.i(2,9); if(a!==b&&gcd6(a,b)===1) break; }
+  if(a===b||gcd6(a,b)!==1) return null;
+  const k=R.i(2,5), c=a*k, d=b*k;
+  const ans=`${a} : ${b} = ${c} : ${d}`;
+  const ch=uniq6([ans,`${a} : ${b} = ${c} : ${d+1}`,`${a} : ${b} = ${a+k} : ${b+k}`,`${a} : ${b} = ${d} : ${c}`]);
+  if(ch.length<4) return null;
+  return{q:'다음 중 비례식으로 알맞은 것은?',a:ans,ch:sh6(R,ch),e:`비례식은 비율이 같은 두 비를 =로 이은 식이에요. ${a} : ${b}와 ${c} : ${d}는 비율이 같아서 ${ans}는 비례식이에요.`};
+});
+sk('6y208','6-2',5,'원주와 지름으로 원주율 구하기',R=>{
+  const d=R.p([5,10,20,25]);
+  const C=D6(314*d,2);
+  return{q:`원주가 ${C} cm, 지름이 ${d} cm인 원의 원주율은 얼마일까요?`,a:'3.14',ch:sh6(R,['3.14','3.41','31.4','0.314']),e:`원주율은 원주를 지름으로 나눈 값이에요. ${C} ÷ ${d} = 3.14예요.`};
+});
+sk('6y209','6-2',5,'원의 넓이 어림하기(정사각형·모눈)',R=>{
+  if(R.r()<.5){
+    const r=R.i(3,6), sq1=r*r, sq2=4*r*r, ans=Math.round(314*r*r/100);
+    const c=choicesNum(ans,[sq1,sq2,ans+10,ans-10],R.r);
+    return{q:`반지름이 ${r} cm인 원이 있어요. 한 변이 ${r} cm인 정사각형의 넓이는 ${sq1} cm²이고, 한 변이 ${2*r} cm인 정사각형의 넓이는 ${sq2} cm²예요. 원은 작은 정사각형보다 넓고 큰 정사각형보다 좁아요. 원의 넓이는 몇 cm²쯤 될까요?`,...c,e:`원 안에 한 변이 ${r} cm인 정사각형이 들어가고, 원은 한 변이 ${2*r} cm인 정사각형 안에 들어가요. 그래서 원의 넓이는 ${sq1} cm²보다 크고 ${sq2} cm²보다 작아요. 원주율 3.14로 어림하면 ${r} × ${r} × 3.14 ≈ ${ans} cm²예요.`};
+  }
+  const a=R.i(20,60), b=R.p([4,6,8,10,12,14,16,20]);
+  const ans=a+b/2;
+  const pic=circleGrid6();
+  const c=choicesNum(ans,[a+b,a,ans+5,ans-5],R.r);
+  return{q:`모눈종이에 원을 그렸어요. 한 칸은 한 변이 1 cm인 정사각형이에요. 모눈을 세어 보니 원 안에 온전히 들어가는 정사각형이 ${a}개, 반쯤 들어가는 것이 ${b}개였어요. 원의 넓이는 몇 cm²쯤 될까요?`,pic,...c,e:`반쯤 들어가는 정사각형 ${b}개는 반 개씩 세면 ${b/2}개예요. 온전히 들어가는 ${a}개와 합하면 ${ans}개이므로, 원의 넓이는 ${ans} cm²쯤 돼요.`};
+});
+sk('6y210','6-2',3,'이야기로 (소수 두 자리)÷(소수 두 자리)',R=>{
+  const pr=R.p([['리본','도막'],['끈','도막'],['철사','도막']]);
+  const b=R.i(12,99);
+  if(b%10===0) return null;
+  const q=R.i(2,9), a100=b*q;
+  const c=choicesNum(q,[q+1,q-1,q+2,q*2],R.r);
+  return{q:`${pr[0]} ${D6(a100,2)} m를 ${D6(b,2)} m씩 잘라요. 만들 수 있는 ${pr[1]}은(는) 몇 개일까요?`,...c,e:`소수점을 오른쪽으로 두 자리씩 옮기면 ${a100} ÷ ${b} = ${q}예요. ${pr[1]}은(는) ${q}개 만들 수 있어요.`};
+});
+sk('6y211','6-2',1,'이야기로 분모가 같은 (분수)÷(분수)(나누어떨어지지 않는 경우)',R=>{
+  const[it,u]=R.p([['물','L'],['주스','L'],['끈','m'],['리본','m']]);
+  const b=R.i(3,9);
+  const a=R.i(1,b-1), c=R.i(1,b-1);
+  if(a===c||a%c===0||gcd(a,b)!==1||gcd(c,b)!==1) return null;
+  const ans=frm(a,c)+'번';
+  const ch=sh6(R,[ans,frm(c,a)+'번',frm(a+1,c)+'번',frm(a,c+1)+'번']);
+  if(new Set(ch).size<4) return null;
+  return{q:`${it} ${a}/${b} ${u}를 ${c}/${b} ${u}씩 덜어 낼 때, 모두 몇 번 덜어 낼 수 있을까요?`,a:ans,ch,e:`${it} ${a}/${b} ${u}를 ${c}/${b} ${u}씩 덜어 내는 횟수는 ${a}/${b} ÷ ${c}/${b} = ${a} ÷ ${c} = ${frm(a,c)}(번)`};
+});
 }
 
 
@@ -14443,7 +14757,7 @@ function stepSolG6A2(q){
       const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) 의 몫을 반올림하여/);
       if(!m)return null;
       const Xstr=m[1],X=+m[1],n=+m[2],Q=X/n;
-      const em=eTxt.match(/몫을 소수 둘째 자리까지 구하면 ([\d.]+)예요/);
+      const em=eTxt.match(/몫을 소수 둘째 자리까지 구하면 ([\d.]+)(?:이에요|예요|입니다)/);
       if(!em)return null;
       const C2str=em[1];
       const C2num=Math.floor(Q*100+1e-9)/100;
@@ -14484,9 +14798,11 @@ function stepSolG6A2(q){
       if(decStr(q1,pA)!==ansS)return null;
       const D10=Math.round(D*Math.pow(10,pD));
       const extra0=D10x!==D10;
-      if(extra0&&D10x!==D10*10)return null;
+      const zeros=extra0?Math.round(Math.log10(D10x/D10)):0;
+      if(extra0&&(zeros<1||zeros>2||Math.pow(10,zeros)*D10!==D10x))return null;
       const t1=extra0
-        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.0과 같아요. 소수점을 빼고 자연수처럼 나눠요.':'소수점을 빼고 0을 하나 더 내려 자연수처럼 나눠요.')
+        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.'+(zeros===2?'00':'0')+'과 같아요. 소수점을 빼고 자연수처럼 나눠요.'
+          :(zeros===2?'소수점을 빼고 0을 두 개 더 내려 자연수처럼 나눠요.':'소수점을 빼고 0을 하나 더 내려 자연수처럼 나눠요.'))
         :'소수점을 빼고 자연수처럼 나눠요.';
       if(code==='15-02'){
         if(!/^0\./.test(ansS))return null;
@@ -14497,7 +14813,8 @@ function stepSolG6A2(q){
         ],decFinal(ansS));
       }
       const t2=extra0
-        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.0과 같아요. 소수점 아래 자리 수는 몇 자리일까요?':'0을 하나 더 내려 계산했어요. 몫의 소수점 아래 자리 수는 몇 자리일까요?')
+        ?(pD===0?'나누어지는 수 '+J(Dstr,'은는')+' '+Dstr+'.'+(zeros===2?'00':'0')+'과 같아요. 소수점 아래 자리 수는 몇 자리일까요?'
+          :(zeros===2?'0을 두 개 더 내려 계산했어요. 몫의 소수점 아래 자리 수는 몇 자리일까요?':'0을 하나 더 내려 계산했어요. 몫의 소수점 아래 자리 수는 몇 자리일까요?'))
         :'나누어지는 수 '+Dstr+'의 소수점 아래 자리 수는 몇 자리일까요?';
       return finish([
         num(t1,D10x+' ÷ '+n+' = □',q1),
@@ -14581,9 +14898,12 @@ function stepSolG6A2(q){
       const U=Qd*Bint;
       const Aint=Math.round(A*Math.pow(10,pA));
       if(Math.abs(A*Math.pow(10,pA)-Aint)>1e-6)return null;
+      const A10=Math.round(A*mult);
       let t2;
       if(U===Aint){t2='나누어지는 수도 '+mult+'배 했어요. 소수점을 빼고 나눠요.';}
       else if(U===Aint*10&&Aint%Bint!==0){t2='나누어지는 수도 '+mult+'배 하면 '+Aint+'예요. 나누어떨어지지 않으니 0을 내려 나눠요.';}
+      else if(U===A10){t2='나누어지는 수도 '+mult+'배 했어요. 소수점을 빼고 나눠요.';}
+      else if(U===A10*10&&A10%Bint!==0){t2='나누어지는 수도 '+mult+'배 하면 '+A10+'예요. 나누어떨어지지 않으니 0을 내려 나눠요.';}
       else return null;
       return finish([
         num('나누는 수를 자연수로 만들려고 '+mult+'배 해요.',Bstr+' × '+mult+' = □',Bint),
@@ -15052,7 +15372,7 @@ function stepSolG6C(q){
           pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)
         ],ansS);
       }
-      if((m=ansS.match(/^비율이 ([\d.]+)이면 기준량이 100일 때 비교하는 양은 (\d+)이에요\.$/))){
+      if((m=ansS.match(/^비율이 ([\d.]+)이면 기준량이 100일 때 비교하는 양은 (\d+)(?:이에요|예요)\.$/))){
         const r=m[1],M=+m[2];
         if(Math.round(parseFloat(r)*100)!==M)return null;
         return finish([
@@ -15306,7 +15626,7 @@ function stepSolG6AC(q){
       const m=txt.match(/^(.+?)(?:은|는) (\d+)번 중 (\d+)번, (.+?)(?:은|는) (\d+)번 중 (\d+)번 성공했어요\. 성공률이 더 높은 사람은\?$/);
       if(!m)return null;
       const A=m[1],n1=+m[2],k1=+m[3],B=m[4],n2=+m[5],k2=+m[6];
-      const em=eTxt.match(/^성공률은 \d+\/\d+(?:과|와) \d+\/\d+예요\. 통분하면 (\d+)\/(\d+)(?:과|와) (\d+)\/(\d+)이므로 (.+?)의 성공률이 더 높아요\./);
+      const em=eTxt.match(/^성공률은 \d+\/\d+(?:과|와) \d+\/\d+(?:이에요|예요)\. 통분하면 (\d+)\/(\d+)(?:과|와) (\d+)\/(\d+)이므로 (.+?)의 성공률이 더 높아요\./);
       if(!em)return null;
       const m1=+em[1],D=+em[2],m2=+em[3],D2=+em[4],ansName=em[5];
       if(D!==n1*n2||D2!==n1*n2)return null;
@@ -18641,6 +18961,352 @@ function stepSolG5D(q){
   }catch(e){ return null; }
 }
 
+// ---- 몬스터디 6학년 단계 풀이 — stepSolG6D (새 스킬 6x01~6x12, 6y201~6y211, 23개) ----
+// 연결: 이 함수 전체를 `function stepSol(q){` 바로 앞에 삽입하고,
+//   stepSol() 맨 앞 디스패치에 `var r=stepSolG6D(q); if(r) return r;` 1줄을 추가한다 (stepSolG5D 디스패치 바로 뒤).
+// 단계 형식 (G5D와 동일):
+//   숫자 단계: {text, eq, ans} — eq에 □ 하나, ans는 숫자 문자열(최대 4자리).
+//   선택 단계: {text, eq, ans, choice:[...]} — eq에 □ 하나, ans는 choice 중 하나와 정확히 일치.
+// 반환: {steps, final, pic?, model?, vert?} — 숫자 답은 final=ansN, 문자열 답은 final=ansS.
+// 의존: stripTags, J, hasJong, wbKind (index.html 최상위 스코프에 이미 있음).
+// 규칙:
+//   - 해당 없으면 null 반환 (다른 스킬·다른 변형 가로채기 금지).
+//   - 단계 문장의 조사는 전부 J()로 처리. 하드코딩 조사 금지. J(x,p)는 x+조사 통째 반환 — 이중 삽입 금지.
+//   - JOSAFIX 함정: q.q는 makeQ에서 JOSAFIX를 거친 표시 문장이다. 정규식·문구 비교는
+//     숫자 뒤 조사를 [을를]/[와과]/[은는] 클래스로 쓸 것. 하드코딩 조사로 매칭하지 말 것.
+//   - 단계 수 상한 8개. 숫자 단계 답은 4자리 이하.
+//   - 분수·소수·문자 답은 finishC로 문자열 final을 반환한다. 소수·분수 계산은 정수 단위 개수로 검증한다.
+function stepSolG6D(q){
+  try{
+    if(!q||wbKind(q)!=='math')return null;
+    const sk=q.sk;if(!sk||(sk.slice(0,2)!=='6x'&&sk.slice(0,2)!=='6y'))return null;
+    const txt=stripTags(String(q.q||''));
+    const eTxt=stripTags(String(q.e||''));
+    const ansS=String(q.a);
+    const ansN0=ansS.replace(/,/g,'').replace(/[^\d-]/g,'');
+    const ansN=ansN0===''?NaN:+ansN0;
+    const ch=(q.ch||[]).map(String);
+    const uniq=a=>[...new Set(a.map(String))];
+    const NM=s=>+String(s).replace(/,/g,'');
+    const num=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const pick=(text,eq,ans,choice)=>({text,eq,ans:String(ans),choice:choice.map(String)});
+    const okChoice=c=>{const u=uniq(c);return u.length>=2&&u.length<=4&&u.includes(ansS);};
+    const checkSteps=steps=>{
+      if(!steps||steps.length<1||steps.length>8)return false;
+      for(const s of steps){
+        if(!s||typeof s.text!=='string'||!s.text)return false;
+        if(!s.eq||(String(s.eq).split('□').length-1)!==1)return false;
+        if(s.choice){const u=uniq(s.choice);if(u.length<2||u.length>4||!u.includes(String(s.ans)))return false;}
+        else{if(!/^\d+$/.test(String(s.ans))||String(s.ans).length>4)return false;}
+      }
+      return true;
+    };
+    const finishA=(steps,final,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(final!==ansN)return null;
+      return Object.assign({steps,final},flags||{});
+    };
+    const finishC=(steps,flags)=>{
+      if(!checkSteps(steps))return null;
+      if(!okChoice(ch))return null;
+      return Object.assign({steps,final:ansS},flags||{});
+    };
+    const gcd6=(a,b)=>b?gcd6(b,a%b):a;
+    const frm6=(n,d)=>{const g=gcd6(n,d);n/=g;d/=g;if(d===1)return String(n);const w=Math.floor(n/d),r=n%d;return w?`${w} ${r}/${d}`:`${n}/${d}`;};
+    const dec6=(x,k)=>{let s=String(Math.abs(x));if(k>0){s=s.padStart(k+1,'0');s=s.slice(0,s.length-k)+'.'+s.slice(s.length-k);s=s.replace(/0+$/,'').replace(/\.$/,'');}return (x<0?'-':'')+s;};
+    const KN6d={삼:3,오:5,사:4};
+    const KN6r={3:'사',4:'오'};
+    const decDiv=(D1,D2)=>{const a100=Math.round(parseFloat(D1)*100),b=Math.round(parseFloat(D2)*100);if(!a100||!b||a100%b!==0)return null;return{a100,b,q:a100/b};};
+    const fracPool=['1/2','1/4','1/5','1/10','2/5','3/5','3/10','3/4','4/5','9/10'];
+
+    // ---------- 6x01 각기둥의 전개도 고르기 ----------
+    if(sk==='6x01'){
+      const m=txt.match(/([삼오])각기둥의 전개도/);if(!m)return null;
+      const n=KN6d[m[1]];
+      const full='직사각형 '+n+'개와 '+m[1]+'각형 2개';
+      return finishC([
+        pick('각기둥의 전개도에는 어떤 도형이 들어갈까요?','□',full,uniq([full,'직사각형 '+n+'개와 '+m[1]+'각형 1개','직사각형 '+(n+1)+'개와 '+m[1]+'각형 2개','직사각형 '+n+'개와 사각형 2개'])),
+        pick('전개도로 알맞은 것은?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x02 각기둥의 전개도를 접어 알아보기 ----------
+    if(sk==='6x02'){
+      if(!txt.includes('전개도를 접으면'))return null;
+      const m=ansS.match(/([삼사오])각기둥/);if(!m)return null;
+      const n=KN6d[m[1]];
+      return finishC([
+        pick('전개도에 직사각형이 몇 개일까요?','□',n+'개',uniq([n+'개',(n+1)+'개',Math.max(1,n-1)+'개'])),
+        pick('전개도에 밑면인 다각형은 몇 개일까요?','□','2개',['1개','2개','3개']),
+        pick('접으면 어떤 각기둥이 될까요?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x03 두 수 비교하기 ----------
+    if(sk==='6x03'){
+      const m=txt.match(/(.+?) (\d+)[개명][와과] (.+?) (\d+)[개명][이가] 있어요/);if(!m)return null;
+      const A=m[1],a=+m[2],B=m[3],b=+m[4];
+      const more=a>b?A:B;
+      if(ansS!==more)return null;
+      return finishC([
+        num('두 수의 차를 구해요.',Math.max(a,b)+' − '+Math.min(a,b)+' = □',Math.abs(a-b)),
+        pick('더 많은 것은?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x04 띠그래프로 나타내기 ----------
+    if(sk==='6x04'){
+      const m=txt.match(/길이가 (\d+) cm인 띠그래프에 (\d+)%/);if(!m)return null;
+      const L=+m[1],p=+m[2],frac=frm6(p,100),ans=L*p/100;
+      if(ans!==ansN)return null;
+      const pool=fracPool.filter(f=>f!==frac);
+      return finishA([
+        pick(p+'%는 전체의 몇 분의 몇일까요?','□',frac,uniq([frac,...pool.slice(0,3)])),
+        num('전체의 길이에 분수를 곱해요.',L+' × '+frac+' = □',ans)
+      ],ansN);
+    }
+    // ---------- 6x05 원그래프로 나타내기 ----------
+    if(sk==='6x05'){
+      const m=txt.match(/원그래프에 (\d+)%/);if(!m)return null;
+      const p=+m[1],frac=frm6(p,100),ang=p*36/10;
+      if(ang!==ansN)return null;
+      const pool=fracPool.filter(f=>f!==frac);
+      return finishA([
+        pick(p+'%는 전체의 몇 분의 몇일까요?','□',frac,uniq([frac,...pool.slice(0,3)])),
+        num('360도에 분수를 곱해요.','360 × '+frac+' = □',ang)
+      ],ansN);
+    }
+    // ---------- 6x06 띠그래프로 나타내기(이야기) ----------
+    if(sk==='6x06'){
+      const mN=txt.match(/(\d+)명을 조사했더니/), mK=txt.match(/학생이 (\d+)명이었어요/);
+      if(!mN||!mK)return null;
+      const N=+mN[1],k=+mK[1],pct=k*100/N;
+      if(!Number.isInteger(pct))return null;
+      const len=20*pct/100;
+      if(len!==ansN)return null;
+      return finishA([
+        num('좋아하는 학생은 전체의 몇 %일까요?',k+' ÷ '+N+' × 100 = □',pct),
+        num('띠그래프의 길이에 백분율을 곱해요.','20 × '+pct+' ÷ 100 = □',len)
+      ],ansN);
+    }
+    // ---------- 6x07 원그래프로 나타내기(이야기) ----------
+    if(sk==='6x07'){
+      const mN=txt.match(/(\d+)명을 조사했더니/), mK=txt.match(/학생이 (\d+)명이었어요/);
+      if(!mN||!mK)return null;
+      const N=+mN[1],k=+mK[1],pct=k*100/N;
+      if(!Number.isInteger(pct))return null;
+      const ang=pct*36/10;
+      if(ang!==ansN)return null;
+      return finishA([
+        num('좋아하는 학생은 전체의 몇 %일까요?',k+' ÷ '+N+' × 100 = □',pct),
+        num('원 한 바퀴는 360도예요.','360 × '+pct+' ÷ 100 = □',ang)
+      ],ansN);
+    }
+    // ---------- 6x08 상자의 부피 비교하기 ----------
+    if(sk==='6x08'){
+      const m=txt.match(/가 상자는 가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm인 직육면체이고, 나 상자는 가로 (\d+) cm, 세로 (\d+) cm, 높이 (\d+) cm인 직육면체/);if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],d=+m[4],e=+m[5],f=+m[6],V1=a*b*c,V2=d*e*f;
+      if(V1===V2)return null;
+      return finishC([
+        num('가 상자에 들어가는 쌓기나무는?',a+' × '+b+' × '+c+' = □',V1),
+        num('나 상자에 들어가는 쌓기나무는?',d+' × '+e+' × '+f+' = □',V2),
+        pick('쌓기나무가 더 많이 들어가는 상자는?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x09 (분수)÷(자연수)를 곱셈식으로 바꾸기 ----------
+    if(sk==='6x09'){
+      const m=txt.match(/(\d+)\/(\d+) ÷ (\d+)[을를] 곱셈식으로 바꾸면/);if(!m)return null;
+      const a=+m[1],b=+m[2],n=+m[3];
+      if(ansS!==a+'/'+b+' × 1/'+n)return null;
+      return finishC([
+        pick('나누는 수의 역수는?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
+        pick('곱셈식으로 바꾸면?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x10 이야기로 (대분수)÷(자연수) ----------
+    if(sk==='6x10'){
+      const m=txt.match(/리본 (\d+) (\d+)\/(\d+) m[를을] (\d+)명이 똑같이/);if(!m)return null;
+      const W=+m[1],a=+m[2],b=+m[3],n=+m[4],imp=W*b+a;
+      if(ansS!==frm6(imp,b*n))return null;
+      return finishC([
+        pick('대분수를 가분수로 바꾸면?','□',imp+'/'+b,uniq([imp+'/'+b,(imp+1)+'/'+b,imp+'/'+(b+1),W+'/'+b])),
+        pick('나누는 수 '+n+'의 역수는?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
+        pick('가분수에 역수를 곱하면?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6x11 이야기로 소수점 아래 0을 내려 계산하기 ----------
+    if(sk==='6x11'){
+      const m=txt.match(/([\d.]+) ([Lm])[를을] (\d+)개로 똑같이 나누었어요/);if(!m)return null;
+      const D=m[1],u=m[2],n=+m[3],d=Math.round(parseFloat(D)*10);
+      const r=d%n,q10=Math.floor(d/n),q01=(r*10)/n;
+      if(r===0||!Number.isInteger(q01))return null;
+      if(ansS!==dec6(q10*10+q01,2))return null;
+      return finishC([
+        num(J(D,'은는')+' 0.1이 몇 개일까요?',J(D,'은는')+' 0.1이 □개',d),
+        num('0.1의 개수를 나누어요. 몫은?',d+' ÷ '+n+'의 몫은 □',q10),
+        num('남은 0.1을 0.01로 바꾸어 내려요.',(r*10)+' ÷ '+n+' = □',q01),
+        pick('0.1이 '+q10+'개, 0.01이 '+q01+'개이면 수는?','□ '+u,ansS,ch)
+      ]);
+    }
+    // ---------- 6x12 어림셈으로 몫의 소수점 위치 확인하기 ----------
+    if(sk==='6x12'){
+      const m=txt.match(/([\d.]+) ÷ (\d+)의 몫/);if(!m)return null;
+      const D=m[1],n=+m[2],d=Math.round(parseFloat(D)*10);
+      const q=d/n;
+      if(!Number.isInteger(q))return null;
+      if(ansS!==dec6(q,1))return null;
+      const roundD=Math.round(d/10),k=roundD/n;
+      if(!Number.isInteger(k))return null;
+      return finishC([
+        num('나누어지는 수를 어림해요.',D+' ≈ □',roundD),
+        num('어림한 수로 나누어요.',roundD+' ÷ '+n+' = □',k),
+        pick('어림한 몫 '+k+'에 가장 가까운 것은?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y201 (소수 두 자리)÷(소수 두 자리) 순수 ----------
+    if(sk==='6y201'){
+      const m=txt.match(/([\d.]+) ÷ ([\d.]+) = \?/);if(!m)return null;
+      const dd=decDiv(m[1],m[2]);if(!dd)return null;
+      if(dd.q!==ansN)return null;
+      return finishA([
+        num('소수 두 자리 수를 정수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
+        num('나누어지는 수도 100을 곱해요.',m[1]+' × 100 = □',dd.a100),
+        num('자연수의 나눗셈으로 계산해요.',dd.a100+' ÷ '+dd.b+' = □',dd.q)
+      ],ansN);
+    }
+    // ---------- 6y210 이야기로 (소수 두 자리)÷(소수 두 자리) ----------
+    if(sk==='6y210'){
+      const m=txt.match(/([\d.]+) m[를을] ([\d.]+) m씩 잘라요/);if(!m)return null;
+      const dd=decDiv(m[1],m[2]);if(!dd)return null;
+      if(dd.q!==ansN)return null;
+      return finishA([
+        num('소수 두 자리 수를 정수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
+        num('나누어지는 수도 100을 곱해요.',m[1]+' × 100 = □',dd.a100),
+        num('자연수의 나눗셈으로 계산해요.',dd.a100+' ÷ '+dd.b+' = □',dd.q)
+      ],ansN);
+    }
+    // ---------- 6y211 이야기로 분모가 같은 (분수)÷(분수)(나누어떨어지지 않는 경우) ----------
+    if(sk==='6y211'){
+      const m=txt.match(/(\d+)\/(\d+) [Lm][를을] (\d+)\/(\d+) [Lm]씩 덜어/);if(!m)return null;
+      const a=+m[1],b=+m[2],c=+m[3],d=+m[4];
+      if(b!==d||a===c||a%c===0)return null;
+      if(ansS!==frm6(a,c)+'번')return null;
+      return finishC([
+        pick('분모가 같은 분수끼리 나눌 때는 무엇을 나누면 될까요?','□','분자끼리',['분자끼리','분모끼리','분자와 분모']),
+        pick(a+' ÷ '+c+'를 분수로 나타내면?','□',frm6(a,c),uniq([frm6(a,c),frm6(c,a),frm6(a+1,c),frm6(a,c+1)])),
+        pick('모두 몇 번 덜어 낼 수 있을까요?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y202 어느 방향에서 보았는지(그림) ----------
+    if(sk==='6y202'){
+      let clue,ans;
+      if(/각 자리에 쌓은/.test(txt)){clue='각 칸에 쌓은 수가 쓰여 있어요';ans='위에서';}
+      else if(/가로로 늘어선/.test(txt)){clue='가로로 늘어선 기둥의 높이가 보여요';ans='앞에서';}
+      else if(/깊이 방향으로/.test(txt)){clue='깊이 방향으로 늘어선 기둥의 높이가 보여요';ans='옆에서';}
+      else return null;
+      if(ansS!==ans)return null;
+      return finishC([
+        pick('그림의 특징은?','□',clue,['각 칸에 쌓은 수가 쓰여 있어요','가로로 늘어선 기둥의 높이가 보여요','깊이 방향으로 늘어선 기둥의 높이가 보여요']),
+        pick('그 특징은 어느 방향에서 본 것일까요?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y203 어느 방향에서 보았는지(모양 맞추기) ----------
+    if(sk==='6y203'){
+      const m=txt.match(/첫째 줄 ([\d, ]+?) \/ 둘째 줄 ([\d, ]+?)예요/);if(!m)return null;
+      const r1=m[1].split(',').map(Number),r2=m[2].split(',').map(Number);
+      if(r1.length!==3||r2.length!==3)return null;
+      const mx=[0,1,2].map(j=>Math.max(r1[j],r2[j]));
+      if(ansS!==mx.join(', '))return null;
+      return finishC([
+        num('첫째 열에서 가장 높은 기둥은?','첫째 열 □개',mx[0]),
+        num('둘째 열에서 가장 높은 기둥은?','둘째 열 □개',mx[1]),
+        num('셋째 열에서 가장 높은 기둥은?','셋째 열 □개',mx[2]),
+        pick('앞에서 본 모양의 높이를 순서대로 쓰면?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y204 이야기로 (대분수)÷(분수) ----------
+    if(sk==='6y204'){
+      const m=txt.match(/주스 (\d+) (\d+)\/(\d+) L가 있어요\. (\d+)\/(\d+) L씩/);if(!m)return null;
+      const W=+m[1],a=+m[2],b=+m[3],c=+m[4],d=+m[5],imp=W*b+a;
+      if((imp*d)%(b*c)!==0||imp*d/(b*c)!==ansN)return null;
+      return finishC([
+        pick('대분수를 가분수로 바꾸면?','□',imp+'/'+b,uniq([imp+'/'+b,(imp+1)+'/'+b,imp+'/'+(b+1),W+'/'+b])),
+        pick('나누는 수의 역수는?','□',d+'/'+c,uniq([d+'/'+c,c+'/'+d,(d+1)+'/'+c,d+'/'+(c+1)])),
+        pick('가분수에 역수를 곱하면?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y205 비의 성질을 이용해 비율이 같은 비 만들기(나누기) ----------
+    if(sk==='6y205'){
+      const m=txt.match(/(\d+) : (\d+)[와과] 비율이 같은 비는/);if(!m)return null;
+      const A=+m[1],B=+m[2],k=gcd6(A,B),a=A/k,b=B/k;
+      if(ansS!==a+' : '+b)return null;
+      return finishC([
+        num('앞과 뒤의 최대공약수를 구해요.',A+'와 '+B+'의 최대공약수는 □',k),
+        num('앞의 수를 나누어요.',A+' ÷ '+k+' = □',a),
+        num('뒤의 수를 나누어요.',B+' ÷ '+k+' = □',b),
+        pick('비율과 같은 비는?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y206 이야기로 간단한 자연수의 비 ----------
+    if(sk==='6y206'){
+      const ns=[...txt.matchAll(/(\d+)[개명]/g)].map(x=>+x[1]);
+      if(ns.length<2)return null;
+      const A=ns[0],B=ns[1],g=gcd6(A,B),a=A/g,b=B/g;
+      if(ansS!==a+' : '+b)return null;
+      return finishC([
+        num('두 수의 최대공약수를 구해요.',A+'와 '+B+'의 최대공약수는 □',g),
+        num('앞의 수를 나누어요.',A+' ÷ '+g+' = □',a),
+        num('뒤의 수를 나누어요.',B+' ÷ '+g+' = □',b),
+        pick('가장 간단한 자연수의 비는?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y207 비례식 알아보기(형태 고르기) ----------
+    if(sk==='6y207'){
+      const eqs=ch.map(c=>{const mm=c.match(/(\d+) : (\d+) = (\d+) : (\d+)/);return mm?mm.slice(1).map(Number):null;}).filter(Boolean);
+      if(eqs.length<4)return null;
+      const ok=eqs.find(e=>e[0]*e[3]===e[1]*e[2]);
+      if(!ok)return null;
+      if(ansS!==ok[0]+' : '+ok[1]+' = '+ok[2]+' : '+ok[3])return null;
+      return finishC([
+        pick('비례식은 어떤 모양일까요?','□','□ : □ = □ : □',['□ : □ = □ : □','□ : □ + □ = □','□ + □ = □ : □','□ : □ : □ = □']),
+        pick('앞의 비와 비율이 같은 비는?','□',ok[2]+' : '+ok[3],uniq([ok[2]+' : '+ok[3],(ok[2]+1)+' : '+ok[3],ok[2]+' : '+(ok[3]+1),ok[3]+' : '+ok[2]])),
+        pick('비례식으로 알맞은 것은?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y208 원주와 지름으로 원주율 구하기 ----------
+    if(sk==='6y208'){
+      const m=txt.match(/원주가 ([\d.]+) cm, 지름이 (\d+) cm인 원의 원주율/);if(!m)return null;
+      const C=m[1],d=+m[2],C100=Math.round(parseFloat(C)*100);
+      if(C100/d!==314)return null;
+      if(ansS!=='3.14')return null;
+      return finishC([
+        pick('원주율을 구하려면 어떻게 할까요?','□','원주 ÷ 지름',['원주 ÷ 지름','지름 ÷ 원주','원주 × 지름','원주 + 지름']),
+        num('원주에 100을 곱해요.',C+' × 100 = □',C100),
+        num('100을 곱한 원주를 지름으로 나누어요.',C100+' ÷ '+d+' = □',314),
+        pick('0.01이 314개이면 원주율은?','□',ansS,ch)
+      ]);
+    }
+    // ---------- 6y209 원의 넓이 어림하기 ----------
+    if(sk==='6y209'){
+      const m2=txt.match(/반지름이 (\d+) cm인 원이 있어요\. 한 변이/);
+      if(m2){
+        const r=+m2[1],sq1=r*r,sq2=4*r*r,ans=Math.round(314*r*r/100);
+        if(ans!==ansN)return null;
+        return finishA([
+          num('작은 정사각형의 넓이는?',r+' × '+r+' = □',sq1),
+          num('큰 정사각형의 넓이는?',(2*r)+' × '+(2*r)+' = □',sq2),
+          num('원주율 3.14로 어림해요.',r+' × '+r+' × 3.14 = □',ans)
+        ],ansN);
+      }
+      const m=txt.match(/온전히 들어가는 정사각형이 (\d+)개, 반쯤 들어가는 것이 (\d+)개였어요/);if(!m)return null;
+      const a=+m[1],b=+m[2],ans=a+b/2;
+      if(ans!==ansN)return null;
+      return finishA([
+        num('반쯤 들어가는 정사각형은 반 개로 세요.',b+' ÷ 2 = □',b/2),
+        num('온전한 것과 합해요.',a+' + '+(b/2)+' = □',ans)
+      ],ansN);
+    }
+  }catch(e){return null;}
+  return null;
+}
+
 function stepSol(q){
   try{
     var r=stepSolG1D(q); if(r) return r;
@@ -18651,6 +19317,7 @@ function stepSol(q){
     var r=stepSolG3S2(q); if(r) return r;
     var r=stepSolG4D(q); if(r) return r;
     var r=stepSolG5D(q); if(r) return r;
+    var r=stepSolG6D(q); if(r) return r;
     var r=stepSolG6A1(q); if(r) return r;
     var r=stepSolG6A2(q); if(r) return r;
     var r=stepSolG6B(q); if(r) return r;
@@ -18887,7 +19554,7 @@ const decFinalAny=ansStr=>{const m=String(ansStr).replace(/,/g,'').match(/^(\d+)
 // 약분된 분수 꼬리 단계 (23l·23m·15q 공용): n/d를 약분한 최종 형태까지
 const fracRedSteps=(n,d)=>{
   const g=gcd(n,d),n2=n/g,d2=d/g;const steps=[];
-  if(g>1)steps.push(stp('약분해요. 분자와 분모를 '+g+'로 나눠요.','약분하면 분자는 □',n2));
+  if(g>1)steps.push(stp('약분해요. 분자와 분모를 '+J(g,'이로')+' 나눠요.','약분하면 분자는 □',n2));
   if(n2<d2){steps.push(stp(g>1?'약분한 분모를 써 봐요.':'분모는 그대로예요.','분모는 □',d2));return {steps,final:concatNum(n2,d2)};}
   const W=Math.floor(n2/d2),r=n2%d2;
   if(r===0){steps.push(stp('분모로 나누어떨어지면 자연수가 돼요.','답은 □',W));return {steps,final:W};}
@@ -20860,7 +21527,7 @@ else if(sk==='11f'){
   const m=txt.match(/(\d+)\s*:\s*(\d+)의 비율/);
   if(!m)return null;
   const a=+m[1],b=+m[2],g=gcd(a,b),a2=a/g,b2=b/g;
-  steps=[stp(g>1?'약분해요. 분자와 분모를 '+g+'로 나눠요.':'이미 기약분수예요. 분자를 써 봐요.','분자는 □',a2),stp(g>1?'약분한 분모를 써 봐요.':'분모도 써 봐요.','분모는 □',b2)];final=concatNum(a2,b2);
+  steps=[stp(g>1?'약분해요. 분자와 분모를 '+J(g,'이로')+' 나눠요.':'이미 기약분수예요. 분자를 써 봐요.','분자는 □',a2),stp(g>1?'약분한 분모를 써 봐요.':'분모도 써 봐요.','분모는 □',b2)];final=concatNum(a2,b2);
 }
 else if(sk==='11g'){
   if(txt.includes('%를 소수')){
@@ -21024,8 +21691,8 @@ else if(sk==='15v'){
 else if(sk==='15w'){
   const m=eTxt.match(/전체 (\d+)칸 중 (\d+)칸/);
   if(!m)return null;
-  const tot=+m[1],k=+m[2],pct=k/tot*100;
-  if(!Number.isInteger(pct))return null;
+  const tot=+m[1],k=+m[2],pct=Math.round(k*100/tot);
+  if(Math.abs(k*100/tot-pct)>1e-9)return null;
   steps=[stp('색칠한 칸이 전체의 몇 %인지 구해요.',k+' ÷ '+tot+' × 100 = □',pct)];final=pct;pic=true;
 }
 else if(sk==='15x'||sk==='15y'){
@@ -21078,7 +21745,7 @@ else if(sk==='25c'){
   if(!m)return null;
   const a=+m[1],b=+m[2],n=+m[3];
   const dv=fracDivSteps(a,b,n,1);
-  steps=[stp(J(n,'이로')+' 나누기는 1/'+n+(hasJong(String(n))?'을':'를')+' 곱하는 것과 같아요.','1/□',n)].concat(dv.steps);final=dv.final;
+  steps=[stp(J(n,'이로')+' 나누기는 1/'+n+'을 곱하는 것과 같아요.','1/□',n)].concat(dv.steps);final=dv.final;
 }
 else if(sk==='25d'){
   const m=txt.match(/÷ (\d+)[을를]/);
@@ -21122,14 +21789,15 @@ else if(sk==='25o'){
 else if(sk==='25p'){
   const m=eTxt.match(/([\d.]+) [×÷] ([\d.]+) = ([\d.]+)/);
   if(!m)return null;
-  steps=decDigStepsAny(String(q.a),m[0]+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  const op=m[0].includes('×')?'×':'÷';
+  steps=decDigStepsAny(String(q.a),m[1]+' '+op+' '+m[2]+(op==='×'?'의 곱을 구해요.':'의 몫을 구해요.')+' 답의 자리 숫자를 하나씩 써 봐요.');
   if(!steps)return null;
   final=decFinalAny(String(q.a));
 }
 else if(sk==='25r'){
   const m=txt.match(/([\d,]+) (kg|L|m)[을를] (\d+)명이/);
   if(!m)return null;
-  steps=decDigStepsAny(String(q.a),'나누어떨어질 때까지 0을 내려 계산해요. '+m[1]+' ÷ '+m[3]+' = '+q.a+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  steps=decDigStepsAny(String(q.a),'나누어떨어질 때까지 0을 내려 계산해요. '+m[1]+' ÷ '+m[3]+'의 몫을 구해요. 답의 자리 숫자를 하나씩 써 봐요.');
   if(!steps)return null;
   final=decFinalAny(String(q.a));
 }
@@ -21301,7 +21969,7 @@ else if(sk==='12e'){
     const m=txt.match(/(\d+)\s*:\s*(\d+)[을를] 가장 간단한/);
     if(!m)return null;
     const ag=+m[1],bg=+m[2],g=gcd(ag,bg);
-    steps=[stp('두 수를 최대공약수 '+g+'로 나눠요.',ag+' ÷ '+g+' = □',ag/g),stp('뒤 수도 나눠요.',bg+' ÷ '+g+' = □',bg/g)];final=concatNum(ag/g,bg/g);
+    steps=[stp('두 수를 최대공약수 '+J(g,'이로')+' 나눠요.',ag+' ÷ '+g+' = □',ag/g),stp('뒤 수도 나눠요.',bg+' ÷ '+g+' = □',bg/g)];final=concatNum(ag/g,bg/g);
   }
 }
 else if(sk==='12f'){
@@ -21466,9 +22134,9 @@ else if(sk==='26d'){
   steps=dv.steps;final=dv.final;
 }
 else if(sk==='26f'){
-  const m=eTxt.match(/(\d+)\/(\d+) ÷ (\d+)\/(\d+) = /);
+  const m=eTxt.match(/(\d+)(?:\/(\d+))? ÷ (\d+)\/(\d+) = /);
   if(!m)return null;
-  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4]);
+  const dv=fracDivSteps(+m[1],m[2]?+m[2]:1,+m[3],+m[4]);
   steps=dv.steps;final=dv.final;
 }
 else if(sk==='26g'){
@@ -21542,7 +22210,8 @@ else if(sk==='26n'){
 else if(sk==='26p'){
   const m=eTxt.match(/([\d.]+) [×÷] ([\d.]+) = ([\d.]+)/);
   if(!m)return null;
-  steps=decDigStepsAny(String(q.a),m[0]+'. 답의 자리 숫자를 하나씩 써 봐요.');
+  const op=m[0].includes('×')?'×':'÷';
+  steps=decDigStepsAny(String(q.a),m[1]+' '+op+' '+m[2]+(op==='×'?'의 곱을 구해요.':'의 몫을 구해요.')+' 답의 자리 숫자를 하나씩 써 봐요.');
   if(!steps)return null;
   final=decFinalAny(String(q.a));
 }
