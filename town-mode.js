@@ -4922,6 +4922,7 @@ function townDraw(ts){
  const dyn=[{base:p.py+T,draw:()=>{const d=DN[p.dir],vert=p.dir===0||p.dir===1,walk=p.moving?(p.t>=.5?1:0):0,ex=(window.pskHasEx&&window.pskHasEx()),flip=walk&&(vert||ex)&&p.par?1:0,im=townHeroImg(d,walk,flip),kk=t.k||1,X=Math.round(p.px*kk)/kk-cx,jh=p.jh||0,Y=Math.round(p.py*kk)/kk-cy;
   const sc=Math.max(.55,1-jh*.03);g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5*sc,2.2*sc,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8*sc,1.4*sc,0,0,Math.PI*2);g.fill();
   if(im)townHeroPaint(g,im,X,Y-jh,p.dir===3);}}];
+ {const _fpid=townFollowId();if(_fpid)townFollowDrawOne(dyn,g,cx,cy,ts,low,TW.fp,_fpid);}
  if(!home&&t.pets){let _petLim=0;t.pets.concat(t2FoePets(),t.vis||[]).forEach(q=>{if(!q.npc){if(_petLim>=3){q._box=null;return;}_petLim++;}dyn.push({base:q.y+T,draw:()=>{if(q.npc){const _ni=q.npc-1,_wk=TOWN_NPC_WALK[_ni];let _nim,_bob=0;const _dl=q.dir!=null?{down:'f',up:'b',left:'l',right:'r'}[DN[q.dir|0]]:'f';if(_wk&&q.mv){const _ph=(((ts/140)|0)+((q.ph*7)|0))&3;_nim=(_ph&1)?townNpcSpr(_ni,_dl):townNpcWalkSpr(_ni,_dl,_ph>>1);if(!_nim||!(_nim.complete&&_nim.naturalWidth))_nim=townNpcSpr(_ni,_dl);}else{_nim=townNpcSpr(_ni,_dl);if(!_wk)_bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))):0;}if(!_nim)return;const _nh=townNpcH(_ni),_nw=Math.max(1,_nh*(_nim._w||16)/(_nim._h||64)),X=Math.round(q.x)-cx,Y=Math.round(q.y)-cy+19-_nh-_bob,sy=Math.round(q.y)-cy+18.5;g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,sy,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,sy,3.8,1.4,0,0,Math.PI*2);g.fill();g.imageSmoothingEnabled=true;try{g.imageSmoothingQuality='high';}catch(e){}g.drawImage(_nim,X+8-_nw/2,Y,_nw,_nh);g.imageSmoothingEnabled=false;if(townNearTile(Math.floor(q.x/T),Math.floor(q.y/T)))townPlate(g,NPCS[q.npc-1].n,X+8,Y-4,'#ffb86b');return;}const im=townPetImg(q.id);if(!im.complete||!im.naturalWidth)return;
   const bob=(!low&&q.mv)?Math.round(Math.abs(Math.sin(ts/130+q.ph))*2):0,X=Math.round(q.x)-cx-2,Y=Math.round(q.y)-cy-7-bob;
   const sx=X+10,sy=Y+bob+19.5,{dw,dh}=townPetSize(q.id,im),rx=Math.max(4,Math.min(12,dw*.42)),ry=Math.max(1.8,rx*.36);g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(sx,sy,rx,ry,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.26)';g.beginPath();g.ellipse(sx,sy,rx*.65,ry*.65,0,0,Math.PI*2);g.fill();townPetDomSync(q,im,sx-dw/2,sy-dh+1.5-bob,dw,dh);}});});}
@@ -4945,7 +4946,7 @@ function townDraw(ts){
   if(him)townHeroPaint(g,him,cx0-8,him.big?cy0-19:cy0-17,false);else{g.fillStyle='#ffd23f';g.fillRect(cx0-3,cy0-14,6,8);}
   townPlate(g,'👑 1위 '+((top1&&top1.name)||'랭킹'),cx0,cy0-25,'#ffd23f');
  }});}
- if(t2FoeVisible()){const f=T2.foe;dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],mvg=f.mv,walk=mvg&&(((ts/140)|0)%2)?1:0,flip=walk&&(f.d<2||(window.pskHasEx&&window.pskHasEx(f.sk)))&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
+ if(t2FoeVisible()){const f=T2.foe;if(f.fpid)townFollowDrawOne(dyn,g,cx,cy,ts,low,f.fpObj,f.fpid);dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],mvg=f.mv,walk=mvg&&(((ts/140)|0)%2)?1:0,flip=walk&&(f.d<2||(window.pskHasEx&&window.pskHasEx(f.sk)))&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
   g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();
   if(im)townHeroPaint(g,im,X,Y,f.d===3);
   townPlate(g,f.name,X+8,Y-3,'#7ad7ff');}});}
@@ -4957,7 +4958,7 @@ function townDraw(ts){
  for(;i<objs.length;i++){const o=objs[i];if(vis(o)){townObjDraw(g,o,cx,cy);fgList.push(o);}}
  townPetDomSweep(false);
  if(t.fgCv){const fg=t.fgCv.getContext('2d');fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,t.fgCv.width,t.fgCv.height);
-  const boxes=(home?[]:(t.pets||[]).concat(t.vis||[],t2FoePets())).map(q=>q._box).filter(Boolean);
+  const boxes=(home?[]:(t.pets||[]).concat(t.vis||[],t2FoePets())).concat(TW.fp?[TW.fp]:[]).map(q=>q._box).filter(Boolean);
   if(boxes.length){fg.setTransform(t.k||1,0,0,t.k||1,0,0);fg.imageSmoothingEnabled=false;let fgHit=0;
    fgList.forEach(o=>{const im=o.img,ow=im.lw||im.width,oh=im.lh||im.height,ox=o.x-cx,oy=o.y-cy;
     const hit=boxes.filter(b=>o.base>b[4]&&ox<b[0]+b[2]&&ox+ow>b[0]&&oy<b[1]+b[3]&&oy+oh>b[1]);if(hit.length){fgHit++;fg.save();fg.beginPath();hit.forEach(b=>fg.rect(b[0],b[1],b[2],b[3]));fg.clip();townObjDraw(fg,o,cx,cy);fg.restore();}});

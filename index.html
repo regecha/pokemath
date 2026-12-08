@@ -8235,7 +8235,7 @@ function unitAllStars(k){const m=S.meta;const l=SK.filter(s=>unitKey(s.s,s.u)===
 function focusReTick(q){try{const m=S.meta;if(!m.focusRe||!q||!q.sk||q.ko||q.iq||q.en)return;const sk=SKM[q.sk];if(!sk)return;const k=unitKey(sk.s,sk.u);
  if(m.focusRe[k]>0&&(m.focus||[]).includes(k)){m.focusRe[k]--;if(m.focusRe[k]<=0){delete m.focusRe[k];S.foundMsg=S.foundMsg||'📘 다시 집중 100문제를 다 풀었어요!';}}}catch(e){}}
 function skState(id){const m=S.meta;return m.sk[id]||(m.sk[id]={c:0,x:0,st:0,run:0,last:'',w:0,r:''});}
-function needW(s){const v=S.meta.sk[s.id];if(!v)return 3;let w=1+Math.max(0,3-v.st)*.8+v.w*2;if(v.last&&dayDiff(v.last,today())>=3)w+=1;return w;}
+function needW(s){const v=S.meta.sk[s.id];if(!v)return 5;let w=1+(v.st<2?(2-v.st)*2:Math.max(0,5-v.st)*.5)+v.w*2;if(v.last){const dd=dayDiff(v.last,today());if(dd>=14)w+=3;else if(dd>=7)w+=2;else if(dd>=3)w+=1;}return w;}
 function wpick(list){let t=0;for(const s of list)t+=needW(s);let r=rnd()*t;for(const s of list){r-=needW(s);if(r<=0)return s;}return list[list.length-1];}
 const RECENT=[];
 function reviewSkills(opts={}){const m=S.meta,gi=semIdx(m.gs);const al=allowedSkills();let r=al.filter(s=>{const i=semIdx(s.s);const v=m.sk[s.id];return i>=gi-2||(v&&v.w>0);});
@@ -8336,7 +8336,7 @@ function struggling(v){const r=recentOf(v).slice(-6);if(r.length<4)return false;
 function solid(id){const v=S.meta.sk[id];return !!v&&(v.st>=2||recentOf(v).slice(-3)==='111');}
 function foundPool(){const m=S.meta;const ids=[];for(const F in m.found||{})preOf(F).forEach(p=>{if(!solid(p))ids.push(p);});return [...new Set(ids)].map(id=>SKM[id]).filter(Boolean);}
 function foundUpdate(q,ok){const m=S.meta;m.found=m.found||{};const v=m.sk[q.sk];
- if(!ok&&struggling(v)&&!m.found[q.sk]){const pre=preOf(q.sk).filter(p=>!solid(p));if(pre.length){m.found[q.sk]={d:today(),n:0};const ks=Object.keys(m.found);if(ks.length>3)delete m.found[ks[0]];
+ if(!ok&&!(m.lad&&m.lad.a)&&struggling(v)&&!m.found[q.sk]){const pre=preOf(q.sk).filter(p=>!solid(p));if(pre.length){m.found[q.sk]={d:today(),n:0};const ks=Object.keys(m.found);if(ks.length>3)delete m.found[ks[0]];
    S.foundMsg=`「${SKM[q.sk].n}」이(가) 어려웠군요. 바탕이 되는 <b>${esc(semName(SKM[pre[0]].s))}</b> 내용부터 기초를 쌓아요!`;}}
  if(q.found&&m.found[q.found])m.found[q.found].n++;
  for(const F in m.found){const done=recentOf(m.sk[F]).slice(-3)==='111'||preOf(F).every(solid);if(done){delete m.found[F];m.stats.foundDone=(m.stats.foundDone||0)+1;m.coins+=50;S.foundMsg=`기초 완성! 「${esc(SKM[F].n)}」의 바탕을 단단히 쌓았어요. 코인 +50`;}}}
@@ -8348,8 +8348,9 @@ function skTimes(){ // 유형별 풀이 시간(중앙값). 기록이 3개 미만
  let f=1;if(ratios.length>=5){ratios.sort((x,y)=>x-y);f=Math.max(.3,Math.min(5,ratios[ratios.length>>1]));}
  SKM_ALL_TIMES=(id)=>tm[id]!=null?tm[id]:skPrior(SKM[id])*f;return SKM_ALL_TIMES;}
 let SKM_ALL_TIMES=null;
-function tierPool(pool,tier){const n=pool.length;if(n<3)return pool;const T=skTimes();
- const arr=pool.slice().sort((a,b)=>T(a.id)-T(b.id)||(a.id<b.id?-1:1));
+function tierPool(pool,tier){const n=pool.length;if(n<3)return pool;const T=skTimes(),m=S.meta,stLv=struggleLv();
+ const diffScore=s=>{const v=m.sk[s.id];let sc=T(s.id);if(stLv===0&&v){const tot=(v.c||0)+(v.x||0);if(tot>=3)sc+=(v.x/tot)*15;sc+=(v.w||0)*2;}return sc;};
+ const arr=pool.slice().sort((a,b)=>diffScore(a)-diffScore(b)||(a.id<b.id?-1:1));
  const nl=Math.max(1,Math.round(n*.4)),nm=Math.max(1,Math.round(n*.3));
  return tier==='L'?arr.slice(0,nl):tier==='M'?arr.slice(nl,nl+nm):arr.slice(nl+nm);}
 // 도움이 필요한 학생: 최근 20문제(다시 풀기 제외) 정답률이 낮으면 쉬운 문제를 더 많이 섞어요 (1단계 60% 미만, 2단계 40% 미만)
@@ -8834,15 +8835,21 @@ const TRV=[
 ];
 const TRV_NAMES={S:'상식 · 과학',N:'상식 · 동식물',B:'상식 · 우리 몸',E:'상식 · 지구와 우주',K:'상식 · 우리나라',W:'상식 · 세계',L:'상식 · 생활과 안전',G:'상식 · 말과 문화'};
 const TRV_SEEN=new Set();
+function iqTierLevel(){
+ const gi=Math.max(0,semIdx(S.meta.gs)),base=gi<=3?0:gi<=7?1:2;
+ const mt=S.meta&&S.meta.iqMast?(+S.meta.iqMast.tier||0):0;
+ return Math.min(2,Math.max(base,mt));
+}
 function trvQ(c){
- const gi=Math.max(0,semIdx(S.meta.gs)),lv=gi<=3?0:gi<=7?1:2;
- const all=[];TRV.forEach((x,i)=>{if(x[0]===c&&x[1]<=lv)all.push(i);});
+ const lv=iqTierLevel(),mg=(S.meta&&S.meta.iqMast&&S.meta.iqMast.g)||{};
+ const all=[];TRV.forEach((x,i)=>{if(x[0]===c&&x[1]<=lv&&!mg['trv:'+i])all.push(i);});
+ if(!all.length)TRV.forEach((x,i)=>{if(x[0]===c&&x[1]<=lv)all.push(i);});
  let cand=all.filter(i=>!TRV_SEEN.has(i));
  if(!cand.length){all.forEach(i=>TRV_SEEN.delete(i));cand=all.slice();}
  const w=[];cand.forEach(i=>{const k=TRV[i][1]===lv?3:1;for(let j=0;j<k;j++)w.push(i);});
  const idx=w[Math.floor(rnd()*w.length)];TRV_SEEN.add(idx);
  const it=TRV[idx];
- return{q:it[2],a:it[3],ch:it[4].split('|'),e:it[5]};
+ return{q:it[2],a:it[3],ch:it[4].split('|'),e:it[5],trvIdx:idx,trvCat:c};
 }
 Object.keys(TRV_NAMES).forEach(c=>IQ_GEN.push({n:TRV_NAMES[c],g:0,f:()=>trvQ(c)}));
 
@@ -9145,10 +9152,21 @@ function iqScore(m){const z=m&&m.iq;if(!z||!z.r||z.r.length<10)return null;const
 function iqPanelHTML(m){const z=m.iq||{n:0,c:0,r:[]},sc=iqScore(m);const n=z?z.n:0;
  return `<div class=panel><h3 style="margin:0 0 6px">🧠 나의 IQ 지수</h3>`+(sc?`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="font-size:46px;font-weight:900;color:#e08a00;line-height:1">${sc.iq}</div><div><b>${sc.lab}</b><br><span class=mut style="font-size:13px">최근 IQ 문제 ${Math.min(30,(z.r||[]).length)}개 · 정답률 <b>${sc.acc}%</b> · 맞힌 문제 풀이 시간 중간값 <b>${sc.med}초</b><br>지금까지 푼 IQ 문제 ${sc.n}개</span></div></div>`:`<p class=mut style="font-size:14px;margin:4px 0">IQ 문제를 <b>10개</b> 풀면 IQ 지수가 나와요! (지금 ${Math.min(10,(z.r||[]).length)}/10) 전투에서 가끔 나오는 🧠 문제를 풀어 보세요.</p>`)+`<p class=mut style="font-size:12px;margin:8px 0 0">※ 게임 속 퀴즈로 계산한 재미용 지수예요. 진짜 지능검사 결과가 아니에요.${S.meta.settings.iq===false?' (지금은 설정에서 IQ 문제가 꺼져 있어요)':''}</p></div>`;}
 let IQ_LAST=[]; // 최근에 나온 IQ 유형(연달아·자주 같은 유형이 나오지 않게)
+const TRV_CAT_BY_NAME=Object.fromEntries(Object.entries(TRV_NAMES).map(([k,v])=>[v,k]));
 function iqQ(){
- const gi=Math.max(0,semIdx(S.meta.gs));IQ_D=gi<=3?0:gi<=7?1:2;
- const ok=IQ_GEN.filter(t=>t.g<=gi||(t.g<=2&&gi<=2));
- const pool=ok.length?ok:IQ_GEN.filter(t=>t.g===0);
+ const gi0=Math.max(0,semIdx(S.meta.gs)),tier=iqTierLevel();
+ IQ_D=tier;
+ const effGi=Math.max(gi0,tier===1?4:tier>=2?8:0);
+ const mg=(S.meta&&S.meta.iqMast&&S.meta.iqMast.g)||{};
+ const ok=IQ_GEN.filter(t=>t.g<=effGi||(t.g<=2&&effGi<=2));
+ const basePool=ok.length?ok:IQ_GEN.filter(t=>t.g===0);
+ const isGenGrad=t=>{
+  const tc=TRV_CAT_BY_NAME[t.n];
+  if(tc)return !TRV.some((x,i)=>x[0]===tc&&x[1]<=tier&&!mg['trv:'+i]);
+  return !!mg['gen:'+(t.n||'iq')+':'+tier];
+ };
+ const ungrad=basePool.filter(t=>!isGenGrad(t));
+ const pool=ungrad.length?ungrad:basePool;
  for(let k=0;k<16;k++){
   // 방금 푼 유형은 빼고, 최근 5개 안에 나온 유형은 덜 뽑아요
   const w=pool.map(t=>{const i=IQ_LAST.lastIndexOf(t);return i<0?1:(IQ_LAST.length-1-i===0?0:.25);});
@@ -9163,6 +9181,7 @@ function iqQ(){
   IQ_LAST.push(t);if(IQ_LAST.length>5)IQ_LAST.shift();
   if(!r.keep)r.ch=iqShuf(r.ch);
   r.sk='iq';r.key=key;r.iq=1;r.tier='H';r.iqType=t.n||'';
+  r.iqKey=(r.trvIdx!==undefined)?('trv:'+r.trvIdx):('gen:'+(t.n||'iq')+':'+tier);
   if(!r.keep&&typeof balanceAns==='function')balanceAns(r);
   return r;}
  return null;}
@@ -9170,11 +9189,11 @@ SKM['iq']={id:'iq',s:'',u:0,n:'🧠 IQ 퀴즈',es:[]};
 
 function pickQ(opt={}){let pool=opt.pool,found=null;const fl=(!opt.pool&&!opt.lad)?focusLock():null;if(fl)pool=fl;let tier=opt.cyc?(opt.tier||nextCyc()):null;if(tier==='I'){const iq=fl?null:iqQ();if(iq)return iq;tier='H';} // 단원 집중 중에는 배틀 문제도 그 단원 개념만 (난이도 단계는 유지, IQ 문제는 건너뜀)
  if(!fl&&(!opt.pool||opt.lad)&&window.LADX){const lq=LADX.pick(tier);if(lq)return lq;}
- if(!pool){const fp=opt.chasi?[]:foundPool();if(fp.length&&rnd()<(struggleLv()>=1?.5:.35)){pool=fp;found=1;}else pool=rnd()<.7?focusSkills({chasi:opt.chasi}):reviewSkills({chasi:opt.chasi});} // 차시 모드: 기초 쌓기(foundPool) 끔 — 차시 세션에 차시 밖 문제 끼어듦 방지
+ if(!pool){const fp=opt.chasi?[]:foundPool();if(fp.length&&rnd()<(struggleLv()>=1?.35:.25)){pool=fp;found=1;}else pool=rnd()<.75?focusSkills({chasi:opt.chasi}):reviewSkills({chasi:opt.chasi});} // 차시 모드: 기초 쌓기(foundPool) 끔 — 차시 세션에 차시 밖 문제 끼어듦 방지
  if(!pool.length)return null;
  if(tier)pool=tierPool(pool,tier);
  for(let k=0;k<12;k++){const s=wpick(pool);const q=makeQ(s,rnd);if(!q)continue;if(RECENT.includes(q.key)&&k<10)continue;RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();balanceAns(q);q.tier=tier;
-  if(found){const m=S.meta;q.found=Object.keys(m.found).find(F=>preOf(F).includes(s.id))||null;}
+  if(found){const m=S.meta;q.found=Object.keys(m.found).find(F=>preOf(F).includes(s.id))||null;if(!q.ladTag)q.ladTag='🧱 기초 쌓기';}
   return q;}
  return null;}
 const ANS_HIST=[];
@@ -9244,8 +9263,9 @@ function enSolveTick(q,ok){
 }
 function recordAnswer(q,ok,ms,opt={}){const m=S.meta,v=(q.iq||q.ko)?{c:0,x:0,st:0,run:0,last:'',w:0,r:''}:skState(q.sk),d=dayRec();
  try{enSolveTick(q,ok);}catch(e){console.warn('enSolveTick',e);}
- if(q.iq&&!opt.retry&&!opt.guess){const z=m.iq=m.iq||{n:0,c:0,r:[]};z.n++;if(ok)z.c++;z.r.push([ok?1:0,Math.round(Math.min(ms,60000)/100)/10]);if(z.r.length>30)z.r.shift();} // IQ 문제 기록(정답·시간)
- if(q.ko&&!opt.retry){const z=m.ko=m.ko||{n:0,c:0,t:{},w:[]};z.n++;if(ok)z.c++;const t=z.t[q.type]=z.t[q.type]||{n:0,c:0};t.n++;if(ok)t.c++;z.w=z.w||[];const ix=z.w.indexOf(q.iid);if(ok){if(ix>=0)z.w.splice(ix,1);}else if(ix<0){z.w.push(q.iid);if(z.w.length>60)z.w.shift();}} // 국어 기록·틀린 문제 복습
+ if(!opt.retry){try{enMastTick(q,ok);}catch(e){}}
+ if(q.iq&&!opt.retry&&!opt.guess){const z=m.iq=m.iq||{n:0,c:0,r:[]};z.n++;if(ok)z.c++;z.r.push([ok?1:0,Math.round(Math.min(ms,60000)/100)/10]);if(z.r.length>30)z.r.shift();try{iqMastTick(q,ok);}catch(e){}} // IQ 문제 기록(정답·시간) + 3연속 졸업
+ if(q.ko&&!opt.retry){const z=m.ko=m.ko||{n:0,c:0,t:{},w:[]};z.n++;if(ok)z.c++;const t=z.t[q.type]=z.t[q.type]||{n:0,c:0};t.n++;if(ok)t.c++;z.w=z.w||[];const ix=z.w.indexOf(q.iid);if(ok){if(ix>=0)z.w.splice(ix,1);}else if(ix<0){z.w.push(q.iid);if(z.w.length>60)z.w.shift();}try{koMastTick(q,ok);}catch(e){}} // 국어 기록·틀린 문제 복습 + 3연속 졸업
  if(!opt.retry){m.stats.q++;d.n++;v.c+=ok?1:0;v.x+=ok?0:1;focusReTick(q);}
  if((q.ko||q.iq)&&!opt.retry){try{xsTick(q,ok);}catch(e){console.warn('xsTick',e);}} // 국어·IQ도 개념(유형)을 3번 연속 맞히면 별 = 돌(정원 에너지)
  if(!opt.retry&&!q.ko&&!q.iq){try{domTick(q.sk,ok);}catch(e){}} // 영역별 하루 기록(진단 탭의 지난주 대비 변화용)
@@ -36410,8 +36430,8 @@ const WB_KO_T={pick:'빈칸',dict:'소리와 표기',space:'띄어쓰기',vocab:
 function wbNm(e){const kd=wbKindOf(e),x=e.x||{};if(kd==='ko')return '국어 · '+(WB_KO_T[x.type]||'');if(kd==='en')return '영어 · '+(WB_EN_T[x.type]||'');if(kd==='iq')return 'IQ · '+(x.iqType||'퀴즈');return (SKM[e.sk]||{}).n||'';}
 function wbSafe(h){return String(h==null?'':h).replace(/<\s*script[\s\S]*?(<\/\s*script\s*>|$)/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'');}
 function wbAdd(q,ok,opt){
- if(!q||!q.key||!q.sk||!SKM[q.sk]||!Array.isArray(q.ch))return;
- opt=opt||{};const m=S.meta;const L=m.wb=Array.isArray(m.wb)?m.wb:[];const kd=wbKind(q),qk=wbKey(q);const e=L.find(x=>x&&x.k===qk);
+ if(!q||q.ladDesc||!q.key||!q.sk||!SKM[q.sk]||!Array.isArray(q.ch))return;
+ opt=opt||{};const m=S.meta;const L=m.wb=Array.isArray(m.wb)?m.wb:[];const kd=wbKind(q),qk=wbKey(q);const e=(q.wbId?L.find(x=>x&&x.k===q.wbId):null)||L.find(x=>x&&x.k===qk);
  if(ok){if(e&&!e.d&&wbNx(e)<=today()){e.ok=(e.ok||0)+1;e.lo=today();if(e.ok>=2){e.d=today();}else e.nx=wbPlus(today(),WB_IV[Math.min(e.ok,WB_IV.length-1)]);}return;}
  const c=opt.choice!=null?String(opt.choice):'';const mi=(q.mis&&c&&q.mis[c])||'';
  if(e){e.n=(e.n||1)+1;e.ok=0;e.d=0;e.t=today();e.nx=wbPlus(today(),WB_IV[0]);e.c=c;e.mi=mi;return;}
@@ -36767,15 +36787,15 @@ function renderTitle(){S.screen='title';const m=S.meta;$('#battle').classList.re
 function goStart(){const m=S.meta;$('#pack').classList.remove('on');$('#battle').classList.remove('on');B=null;
  if(!codeValid())return renderEntry();if(!m.name)return renderName();if(!m.starter)return renderStarter();renderHub();}
 // 위 학년 열기: 처음 코드의 학년은 두 학기 모두 열려 있고, 그 위 학기는 '지금 가장 높은 학기'의 개념 별(★1개 이상)이 60% 이상이면 한 학기씩 열려요 (선생님이 준 더 높은 코드를 넣으면 바로 열려요)
-const GRADE_UP_RATE=.6;
+const GRADE_UP_RATE=.70;
 function gradeTopIdx(m=S.meta){const fl=+m.gFloor||(m.gs?+m.gs[0]:1);const base=Math.max(semIdx(m.gs),(fl-1)*2+1);if(m.gTop==null||m.gTop<base)m.gTop=base;return m.gTop;}
-function gradeStarRate(sem,m=S.meta){const L=SK.filter(x=>x.s===sem),k=L.filter(x=>((m.sk&&m.sk[x.id])||{}).st>=1).length;return{n:L.length,k,r:L.length?k/L.length:1};}
+function gradeStarRate(sem,m=S.meta){const L=SK.filter(x=>x.s===sem),k=L.filter(x=>((m.sk&&m.sk[x.id])||{}).st>=2).length;return{n:L.length,k,r:L.length?k/L.length:1};}
 function gradeUnlockCheck(){try{const m=S.meta;if(!m||!m.gs)return;let t=gradeTopIdx(m),moved=false;while(t<SEMS.length-1&&gradeStarRate(SEMS[t],m).r>=GRADE_UP_RATE){t++;moved=true;}
  if(moved){m.gTop=t;autoSave();setTimeout(()=>{try{toast(`🎉 별을 많이 모아서 ${semName(SEMS[t])}가 열렸어요! 설정 → 🎓 학년 변경에서 올라갈 수 있어요`);}catch(e){}},500);}}catch(e){}}
 // 학년 변경: ① 학년 고르기 → ② 학기 고르기 → ③ 단원 고르기
 function gradeNext(m){const top=gradeTopIdx(m);if(top>=SEMS.length-1)return `<p class=mut style="font-size:13px">모든 학기가 열렸어요! 🎉</p>`;
  const g=gradeStarRate(SEMS[top],m),pct=Math.round(g.r*100),need=Math.round(GRADE_UP_RATE*100);
- return `<div class=explain style="text-align:left;font-size:13px;line-height:1.7;margin:8px 0"><b>⭐ ${esc(semName(SEMS[top+1]))} 열기</b><br>${esc(semName(SEMS[top]))}의 개념 중 <b>별을 1개 이상 얻은 개념 ${g.k}/${g.n}개 (${pct}%)</b><div style="height:10px;border-radius:6px;background:#e8e2d0;overflow:hidden;margin:4px 0"><div style="height:100%;width:${Math.min(100,Math.round(g.r/GRADE_UP_RATE*100))}%;background:linear-gradient(90deg,#ffd23f,#ff9f1c)"></div></div>${need}%가 되면 자동으로 열려요. 개념을 <b>3번 연속</b> 맞히면 별이 생겨요!</div>`;}
+ return `<div class=explain style="text-align:left;font-size:13px;line-height:1.7;margin:8px 0"><b>⭐ ${esc(semName(SEMS[top+1]))} 열기</b><br>${esc(semName(SEMS[top]))}의 개념 중 <b>별을 2개 이상 얻은 개념 ${g.k}/${g.n}개 (${pct}%)</b><div style="height:10px;border-radius:6px;background:#e8e2d0;overflow:hidden;margin:4px 0"><div style="height:100%;width:${Math.min(100,Math.round(g.r/GRADE_UP_RATE*100))}%;background:linear-gradient(90deg,#ffd23f,#ff9f1c)"></div></div>${need}%가 되면 자동으로 열려요. 개념을 <b>3번 연속</b> 맞히면 별이 생겨요!</div>`;}
 function floorIdx(m=S.meta){const fl=+m.gFloor||(m.gs?+m.gs[0]:1);return (fl-1)*2;}
 function showGradePick(l2){const m=S.meta;gradeUnlockCheck();const fl=+m.gFloor||(m.gs?+m.gs[0]:1),top=gradeTopIdx(m),cur=m.gs?+m.gs[0]:0;
  const acts={x:()=>closeM(l2),_close:()=>closeM(l2),tcode:()=>{closeM(l2);renderGate(true);}};let rows='';
@@ -38312,31 +38332,76 @@ function enE2(type,i,j,d,b,lv){
  if(type==='translation'||false)return null;
  return null;}
 function enSize(level,type){const idx=level-1;return type==='vocabulary'?EN_WORDS[idx].length:type==='grammar'?EN_GRAMMAR[idx].length:type==='translation'?EN_TRANS[idx].length:EN_READ[idx].length;}
+function enMastTick(q,ok){
+ if(!q||!q.ref)return;
+ const m=S.meta,ms=m.enMast=m.enMast||{r:{},g:{}};
+ const r=q.ref,bk=`${r.l}|${r.t}|${r.i}|${r.j}`;
+ if(ok){
+  if(!ms.g[bk]){
+   ms.r[bk]=(ms.r[bk]||0)+1;
+   if(ms.r[bk]>=3){
+    delete ms.r[bk];ms.g[bk]=1;
+    // 현재 레벨 문항의 90% 이상 졸업 시 자동 승급
+    const lv=Math.max(1,Math.min(EN_LEVELS.length,+m.enLevel||1));
+    let tot=0,done=0;
+    ['vocabulary','grammar','translation','reading'].forEach(t=>{
+     const sz=enSize(lv,t);
+     for(let i=0;i<sz;i++){
+      const jn=t==='reading'?EN_READ[lv-1][i].qs.length:1;
+      for(let j=0;j<jn;j++){tot++;if(ms.g[`${lv}|${t}|${i}|${j}`])done++;}
+     }
+    });
+    if(tot>0&&done/tot>=0.9){
+     const ord=enOrder(),idx=ord.indexOf(lv-1);
+     if(idx>=0&&idx<ord.length-1){
+      const nextLv=ord[idx+1]+1;
+      m.enLevel=nextLv;
+      try{toast(`🎓 ${EN_LEVELS[lv-1].n} 90% 졸업! <b>${EN_LEVELS[nextLv-1].n}</b>(으)로 승급했어요!`);}catch(e){}
+     }
+    }
+   }
+  }
+ }else{delete ms.r[bk];}
+}
 function makeEnglishQ(){
  const m=S.meta,level=Math.max(1,Math.min(EN_LEVELS.length,+m.enLevel||1)),studyMode=m.enStudyMode||'mixed';
  const typeSets={word:['vocabulary'],reading:['reading'],grammar:['grammar'],sentence:['translation'],mixed:['vocabulary','vocabulary','grammar','grammar','translation','reading']};
  const FX=S.enForce||null;const types=(FX&&FX.types)?FX.types:enTypesOf(m);
  m.enWrong=(m.enWrong||[]);
+ const enG=(m.enMast&&m.enMast.g)||{};
  let item=null,review=false;
- // 틀린 문제는 약 30% 확률로 다시 출제해 복습(두 번 연속 맞히면 졸업)
- // 저장된 복습 항목의 인덱스를 검증해 오래된/손상된 저장 데이터로 출제가 중단되지 않게 한다.
  const validRef=x=>x&&x.l===level&&types.includes(x.t)&&Number.isInteger(x.i)&&x.i>=0&&x.i<enSize(level,x.t)&&
    (x.t!=='reading'||(Number.isInteger(x.j)&&x.j>=0&&x.j<EN_READ[level-1][x.i].qs.length))&&
-   enDirs(level,x.t,x.i).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d));
+   enDirs(level,x.t,x.i).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d))&&!enG[`${x.l}|${x.t}|${x.i}|${x.j}`];
  if(m.enWrong.length&&rnd()<0.3){const cand=m.enWrong.filter(x=>validRef(x)&&!EN_RECENT.includes(x.k));if(cand.length){item=enRand(cand);review=true;}}
  if(!item){
-  // 최근 출제 목록을 피해서 선택한다. 제한된 재시도 횟수 때문에 우연히 중복 문제가 나오는 경우를 방지.
-  const makeCandidates=()=>{const out=[];for(const t of types){for(let i=0;i<enSize(level,t);i++){const js=t==='reading'?EN_READ[level-1][i].qs.map((_,j)=>j):[0];for(const j of js){const ds=enDirs(level,t,i);for(const d of ds){if(FX&&!enForceOK(FX,d))continue;const k=`${level}|${t}|${i}|${j}|${d}`;if(!EN_RECENT.includes(k))out.push({t,i,j,d,l:level,k});}}}}return out;};
-  let pool=makeCandidates();if(!pool.length){EN_RECENT=[];pool=makeCandidates();}
-  // mixed 모드의 원래 비율(단어 2, 문법 2, 해석 1, 독해 1)을 유지한다.
+  const makeCandidatesFor=(lv,onlyUngrad,skipRecent)=>{
+   const out=[];
+   for(const t of types){for(let i=0;i<enSize(lv,t);i++){const js=t==='reading'?EN_READ[lv-1][i].qs.map((_,j)=>j):[0];for(const j of js){
+    if(onlyUngrad&&enG[`${lv}|${t}|${i}|${j}`])continue;
+    const ds=enDirs(lv,t,i);for(const d of ds){if(FX&&!enForceOK(FX,d))continue;const k=`${lv}|${t}|${i}|${j}|${d}`;if(!skipRecent||!EN_RECENT.includes(k))out.push({t,i,j,d,l:lv,k});}
+   }}}
+   return out;
+  };
+  const ord=enOrder(),curPos=ord.indexOf(level-1),prevLvs=curPos>0?ord.slice(0,curPos).map(x=>x+1):[];
+  let curPool=makeCandidatesFor(level,true,true);
+  let prevPool=[];
+  if(prevLvs.length){prevLvs.forEach(pl=>{prevPool=prevPool.concat(makeCandidatesFor(pl,true,true));});}
+  // 이전 레벨의 남은 미졸업 10% 문항도 약 20% 비율로 계속 출제
+  let pool=(prevPool.length&&(rnd()<0.2||!curPool.length))?prevPool:curPool;
+  if(!pool.length){
+   pool=makeCandidatesFor(level,true,false);
+   if(!pool.length&&prevLvs.length)prevLvs.forEach(pl=>{pool=pool.concat(makeCandidatesFor(pl,true,false));});
+   if(!pool.length){EN_RECENT=[];pool=makeCandidatesFor(level,false,false);}
+  }
   const weighted=pool.filter(x=>types.includes(x.t));
   const preferred=enRand(types);let byType=weighted.filter(x=>x.t===preferred);if(!byType.length)byType=weighted;
   item=enRand(byType);
  }
  EN_RECENT.push(item.k);if(EN_RECENT.length>80)EN_RECENT.shift();m.enRecent=EN_RECENT.slice();
- const b=enBuild(level,item.t,item.i,item.j,item.d),type=item.t;
- const sk='en:'+level+':'+type;let meta=SKM[sk];if(!meta){meta={id:sk,s:S.meta.gs||'1-1',u:1,n:`${EN_LEVELS[level-1].n} · ${EN_TYPE_NAME[type]}`,es:[]};SKM[sk]=meta;}meta.s=S.meta.gs||'1-1';
- return{q:b.q,a:b.a,ch:b.ch,e:b.e,xs:b.say,sk,key:sk+'|'+item.k,en:1,type,ref:{t:item.t,i:item.i,j:item.j,d:item.d,l:level,k:item.k},rv:review?1:0};
+ const qLv=item.l||level,b=enBuild(qLv,item.t,item.i,item.j,item.d),type=item.t;
+ const sk='en:'+qLv+':'+type;let meta=SKM[sk];if(!meta){meta={id:sk,s:S.meta.gs||'1-1',u:1,n:`${EN_LEVELS[qLv-1].n} · ${EN_TYPE_NAME[type]}`,es:[]};SKM[sk]=meta;}meta.s=S.meta.gs||'1-1';
+ return{q:b.q,a:b.a,ch:b.ch,e:b.e,xs:b.say,sk,key:sk+'|'+item.k,en:1,type,ref:{t:item.t,i:item.i,j:item.j,d:item.d,l:qLv,k:item.k},rv:review?1:0};
 }
 // ===== 📖 국어 맞춤법 문제 (알맞은 표현 · 받아쓰기식 낱말 · 띄어쓰기 · 틀린 곳 고치기) =====
 // 각 항목의 첫 숫자는 처음 나오는 학년이에요. 학생 학년 이하의 문제가 나오고, 현재·직전 학년 문제를 더 자주 내요.
@@ -40010,13 +40075,64 @@ function koBuild(type,idx){const it=KO_BANK[type][idx];let q=null;
  q.sk='ko:'+type;q.ko=1;q.type=type;q.iid=type+idx;q.key='ko|'+q.iid+'|'+q.ch.join('/');
  return q;}
 const KO_TIER_W={L:[['pick',3],['dict',1],['vocab',1],['hanja',1]],M:[['dict',2],['space',2],['pick',1],['vocab',1],['idiom',1],['proverb',1]],H:[['fix',3],['space',2],['dict',1],['vocab',1],['proverb',1],['hanja',1],['idiom',1]]};
+function koMastTick(q,ok){
+ if(!q||!q.iid)return;
+ const m=S.meta,ms=m.koMast=m.koMast||{r:{},g:{}},id=q.iid;
+ if(ok){
+  if(!ms.g[id]){
+   ms.r[id]=(ms.r[id]||0)+1;
+   if(ms.r[id]>=3){
+    delete ms.r[id];ms.g[id]=1;
+    const g=koGrade();
+    let tot=0,done=0;
+    Object.keys(KO_BANK).forEach(t=>{
+     KO_BANK[t].forEach((it,i)=>{if(it[0]===g){tot++;if(ms.g[t+i])done++;}});
+    });
+    if(tot>0&&done/tot>=0.9&&g<6){
+     m.koLevel=g+1;
+     try{toast(`🎓 국어 ${g}학년 90% 졸업! <b>${g+1}학년</b>으로 승급했어요!`);}catch(e){}
+    }
+   }
+  }
+ }else{delete ms.r[id];}
+}
+function iqMastTick(q,ok){
+ if(!q||!q.iqKey)return;
+ const m=S.meta,ms=m.iqMast=m.iqMast||{r:{},g:{},tier:0},k=q.iqKey;
+ if(ok){
+  if(!ms.g[k]){
+   ms.r[k]=(ms.r[k]||0)+1;
+   if(ms.r[k]>=3){
+    delete ms.r[k];ms.g[k]=1;
+    const gi0=Math.max(0,semIdx(m.gs)),tier=iqTierLevel();
+    const effGi=Math.max(gi0,tier===1?4:tier>=2?8:0);
+    let tot=0,done=0;
+    TRV.forEach((x,i)=>{if(x[1]<=tier){tot++;if(ms.g['trv:'+i])done++;}});
+    IQ_GEN.forEach(t=>{
+     if(TRV_CAT_BY_NAME[t.n])return;
+     if(t.g<=effGi||(t.g<=2&&effGi<=2)){tot++;if(ms.g['gen:'+(t.n||'iq')+':'+tier])done++;}
+    });
+    if(tot>0&&done/tot>=0.9&&tier<2){
+     ms.tier=tier+1;
+     const nm=['기초','심화','최고급'];
+     try{toast(`🎓 IQ ${nm[tier]} 90% 졸업! <b>${nm[tier+1]}</b> 단계로 승급했어요!`);}catch(e){}
+    }
+   }
+  }
+ }else{delete ms.r[k];}
+}
 function makeKoreanQ(tier){const g=koGrade(),m=S.meta;m.ko=m.ko||{n:0,c:0,t:{},w:[]};
- const avail=t=>KO_BANK[t].map((it,i)=>({i,g:it[0]})).filter(x=>x.g<=g);
+ const koG=(m.koMast&&m.koMast.g)||{};
+ const availUngrad=t=>KO_BANK[t].map((it,i)=>({i,g:it[0]})).filter(x=>x.g<=g&&!koG[t+x.i]);
+ const availAll=t=>KO_BANK[t].map((it,i)=>({i,g:it[0]})).filter(x=>x.g<=g);
+ const hasAnyUngrad=Object.keys(KO_BANK).some(t=>availUngrad(t).length>0);
+ const avail=hasAnyUngrad?availUngrad:availAll;
  // 틀렸던 문제는 가끔 다시 내요
- if(m.ko.w&&m.ko.w.length&&rnd()<.25){const ids=koShuf(m.ko.w);for(const id of ids){const t=id.replace(/\d+$/,''),i=+id.slice(t.length);if((S.koForce?S.koForce.includes(t):(!koModesOf(m)||koModesOf(m).includes(t)))&&KO_BANK[t]&&KO_BANK[t][i]&&KO_BANK[t][i][0]<=g&&!KO_RECENT.includes(id)){const q=koBuild(t,i);if(q){q.rv=1;q.tier=tier||null;KO_RECENT.push(id);if(KO_RECENT.length>14)KO_RECENT.shift();return q;}}}}
+ if(m.ko.w&&m.ko.w.length&&rnd()<.25){const ids=koShuf(m.ko.w);for(const id of ids){const t=id.replace(/\d+$/,''),i=+id.slice(t.length);if((S.koForce?S.koForce.includes(t):(!koModesOf(m)||koModesOf(m).includes(t)))&&KO_BANK[t]&&KO_BANK[t][i]&&KO_BANK[t][i][0]<=g&&(!hasAnyUngrad||!koG[id])&&!KO_RECENT.includes(id)){const q=koBuild(t,i);if(q){q.rv=1;q.tier=tier||null;KO_RECENT.push(id);if(KO_RECENT.length>14)KO_RECENT.shift();return q;}}}}
  let wl=(KO_TIER_W[tier]||Object.keys(KO_TYPE).map(t=>[t,1])).filter(([t])=>avail(t).length);{const km=m.koMode;if(S.koForce){const l2=S.koForce.filter(t=>KO_BANK[t]&&avail(t).length).map(t=>[t,1]);if(l2.length)wl=l2;}else{const ks=koModesOf(m);if(ks){const l3=ks.filter(t=>KO_BANK[t]&&avail(t).length).map(t=>[t,1]);if(l3.length)wl=l3;}}}
+ if(!wl.length)wl=Object.keys(KO_TYPE).filter(t=>avail(t).length).map(t=>[t,1]);
  for(let k=0;k<20;k++){let tot=wl.reduce((a,b)=>a+b[1],0),x=rnd()*tot,t=wl[wl.length-1][0];for(const [tt,w] of wl){x-=w;if(x<=0){t=tt;break;}}
-  const pool=avail(t),wts=pool.map(p=>p.g>=g-1?3:1),sum=wts.reduce((a,b)=>a+b,0);let y=rnd()*sum,pick=pool[pool.length-1];for(let i=0;i<pool.length;i++){y-=wts[i];if(y<=0){pick=pool[i];break;}}
+  const pool=avail(t),wts=pool.map(p=>p.g===g?3:p.g===g-1?2:1),sum=wts.reduce((a,b)=>a+b,0);let y=rnd()*sum,pick=pool[pool.length-1];for(let i=0;i<pool.length;i++){y-=wts[i];if(y<=0){pick=pool[i];break;}}
   const id=t+pick.i;if(KO_RECENT.includes(id)&&k<15)continue;
   const q=koBuild(t,pick.i);if(!q||q.ch.length<2)continue;q.tier=tier||null;KO_RECENT.push(id);if(KO_RECENT.length>14)KO_RECENT.shift();return q;}
  return null;}
@@ -40031,16 +40147,21 @@ pickQ=function(opt={}){if(opt.cyc&&!opt.tier){const t=nextCyc();if(t==='I'){cons
 /* 전투 문제에 틀렸던 문제를 가끔 섞어요: 오답 노트에서 아직 해결 못 한 수학 문제를 평소 문제 사이에 끼워 다시 풀게 해요 (맞히면 오답 노트가 정리돼요) */
 let RV_GAP=0;
 function reviewPickQ(opt){try{
- if(!opt||!opt.cyc||opt.pool||opt.lad||opt.tier)return null;
+ if(!opt||!opt.cyc||opt.pool||opt.lad||opt.tier||opt.chasi)return null;
  if(S.meta.questionMode&&S.meta.questionMode!=='math')return null;
  if(typeof B!=='undefined'&&B&&(B.rl||B.pvp))return null; // 모험은 따로 복습 시련이 있고, 친구 대전은 공평하게 그대로 둬요
  if(/^scenarioRL/.test(S.screen||''))return null;
+ if(S.meta&&S.meta.lad&&S.meta.lad.a)return null; // 사다리 하강 중에는 오답 복습을 끼워 넣지 않아요
  RV_GAP++;if(RV_GAP<5)return null; // 최근에 복습 문제가 나왔다면 4문제는 건너뛰어요
  if(rnd()>.14)return null;
  const L=wbList().filter(e=>!e.d&&wbIsDue(e)&&wbKindOf(e)==='math'&&!RECENT.includes(e.k));if(!L.length)return null;
  const wts=L.map(e=>1+Math.min(3,(e.n||1)-1));let t=wts.reduce((a,b)=>a+b,0),x=rnd()*t,i=0;for(;i<L.length-1;i++){x-=wts[i];if(x<=0)break;}
- const q=wbMakeQ(L[i],false);if(!q||!q.ch||q.ch.length<2)return null;
- q.tier='L';q.rv=1;q.ladTag='📝 틀렸던 문제 다시!';RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();RV_GAP=0;return q;}catch(e){return null;}}
+ const ent=L[i];let q=null,isVar=false;
+ if((ent.ok||0)>=1&&SKM[ent.sk]){for(let k=0;k<4;k++){const vq=makeQ(SKM[ent.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==ent.k){q=vq;isVar=true;break;}}}
+ if(!q)q=wbMakeQ(ent,false);
+ if(!q||!q.ch||q.ch.length<2)return null;
+ if(isVar){balanceAns(q);q.wbId=ent.k;}
+ q.tier='L';q.rv=1;q.ladTag=isVar?'📝 변형 문제로 확인!':'📝 틀렸던 문제 다시!';RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();RV_GAP=0;return q;}catch(e){return null;}}
 const __pickQBeforeReview=pickQ;
 pickQ=function(opt={}){const q=reviewPickQ(opt);return q||__pickQBeforeReview.apply(this,arguments);};
 const __foundUpdateBeforeEnglish=foundUpdate;
@@ -44156,7 +44277,7 @@ html body.padBarBot #bq .sheet{max-height:calc(var(--vh) * .72 - var(--padBarH,0
 <script id="num-ladder-js">
 // ===== 수와 연산 위계 사다리: 연속 3문제 틀리면 한 단계 아래로, 아래 단계에서 연속 5문제 맞히면 한 단계 위로 =====
 (function(){
- const NEED_WRONG=3,NEED_RIGHT=5;
+ const NEED_WRONG=3,NEED_RIGHT=3;
  const es=n=>'es:6수01-'+n;
  // rungs: 아래(쉬움) → 위(어려움). 각 단계는 같은 수준의 개념 묶음이에요.
  const LAD={
