@@ -4168,11 +4168,11 @@ Object.assign(window.townCoinApi,{zone:()=>ZID,zoneGo:townZoneGo,worldMap:townWo
 // ===== 마을 모드: 출석 도장판 (이번 주 월~일) =====
 // 도장은 기존 학습 기록(S.meta.days)에서 계산해요: 하루에 문제 5개 이상 풀면 도장 1개. 마을에는 '받은 보상'만 저장해요(t.cal).
 const CAL_N=5,CAL_RW={3:10,5:20,7:40};
-function townCalState(){const m=S.meta,t=townMeta(),now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
+function townCalState(){const m=S.meta,t=townMeta(),now=typeof gameNow==='function'?gameNow():new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
  const wk=today(mon),days=[],td=today();let n=0;
  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const k=today(d),r=(m.days||{})[k],got=!!(r&&(r.n|0)>=CAL_N);if(got)n++;days.push({k,got,today:k===td,future:k>td});}
  if(t.cal.w!==wk){t.cal.w=wk;t.cal.got=[];} // 새 주가 되면 보상 기록을 비워요
- let st=0;{const d=new Date();let r=(m.days||{})[today(d)];if(!(r&&(r.n|0)>=CAL_N))d.setDate(d.getDate()-1);while(((m.days||{})[today(d)]||{}).n>=CAL_N&&st<400){st++;d.setDate(d.getDate()-1);}}
+ let st=0;{const d=typeof gameNow==='function'?gameNow():new Date();let r=(m.days||{})[today(d)];if(!(r&&(r.n|0)>=CAL_N))d.setDate(d.getDate()-1);while(((m.days||{})[today(d)]||{}).n>=CAL_N&&st<400){st++;d.setDate(d.getDate()-1);}}
  return{wk,days,n,streak:st,got:t.cal.got};}
 function townCalReady(){try{const c=townCalState();return Object.keys(CAL_RW).some(k=>c.n>=+k&&!c.got.includes(+k));}catch(e){return false;}}
 function townCalClaim(k){const rw=CAL_RW[k];if(!rw)return;const c=townCalState(),t=townMeta();if(c.n<k||c.got.includes(k))return;
@@ -4238,9 +4238,9 @@ Object.assign(window.townCoinApi,{coMenu:townCoMenu,coSum:townCoSum,coClaim:town
 // ===== 마을 모드: 선생님 화면 '🏘️ 마을 활동' (학생 저장 코드에서 읽기만 해요 · 아무것도 바꾸지 않아요) =====
 function townTeacherRow(m){const t=(m&&m.town&&typeof m.town==='object')?m.town:{},c=(t.coin&&typeof t.coin==='object')?t.coin:{},days=(m&&m.days)||{},td=today();
  const tot=Math.max(0,c.total|0);let lv=1;for(let i=0;i<LVS.length;i++)if(tot>=LVS[i])lv=i+1;
- const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);let wk=0;const wd=[];
+ const now=typeof gameNow==='function'?gameNow():new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);let wk=0;const wd=[];
  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const k=today(d),r=days[k],ok=!!(r&&(r.n|0)>=CAL_N);if(ok)wk++;wd.push(ok?'●':(k>td?'·':'○'));}
- let st=0;{const d=new Date();if(!((days[today(d)]||{}).n>=CAL_N))d.setDate(d.getDate()-1);while((days[today(d)]||{}).n>=CAL_N&&st<400){st++;d.setDate(d.getDate()-1);}}
+ let st=0;{const d=typeof gameNow==='function'?gameNow():new Date();if(!((days[today(d)]||{}).n>=CAL_N))d.setDate(d.getDate()-1);while((days[today(d)]||{}).n>=CAL_N&&st<400){st++;d.setDate(d.getDate()-1);}}
  const ln=(t.learn&&typeof t.learn.d==='string')?t.learn.d:'';
  return{name:String((m&&m.name)||'(이름 없음)'),town:t.mode==='town',lv,tot,wk,wd:wd.join(''),st,today:((days[td]||{}).n|0),learn:ln,learnToday:ln===td,ach:t.ach&&typeof t.ach==='object'?Object.keys(t.ach).length:0};}
 function townTeacherHTML(metas){if(!metas||!metas.length)return'';const R=metas.map(townTeacherRow),n=R.length,on=R.filter(r=>r.town).length,lt=R.filter(r=>r.learnToday).length,td=R.filter(r=>r.today>0).length;

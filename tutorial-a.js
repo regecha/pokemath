@@ -1505,28 +1505,27 @@ function rlSaveQuit(){
 // ===== 포켓몬 정원 · 알 부화기 =====
 // 에너지 (개념을 3번 연속 맞히면 1개). 알에게 100번 먹이면 그 속성의 전설 포켓몬이 태어나요.
 const GD_MAX=5,GD_NEED=100,GD_EGG_COST=1000,GD_BOND=100;
-function gd(m){if(!m.garden||typeof m.garden!=='object')m.garden={pets:[],egg:null,spent:0,born:0};const g=m.garden;if(!Array.isArray(g.pets))g.pets=[];g.spent=g.spent||0;g.born=g.born||0;return g;}
-function gdEnergy(m){return Math.max(0,stoneList(m).length-gd(m).spent);}
+function gd(m){if(!m.garden||typeof m.garden!=='object')m.garden={pets:[],egg:null,spent:0,born:0};const g=m.garden;if(!Array.isArray(g.pets))g.pets=[];g.spent=g.spent||0;g.born=g.born||0;if(!g.enMig){let base=0;try{base=typeof stoneList==='function'?stoneList(m).length:0;}catch(e){}g.enTotal=Math.max(g.enTotal||0,base);g.enMig=1;}g.enTotal=g.enTotal||0;g.enProg=g.enProg||0;if(!g.enDone||typeof g.enDone!=='object')g.enDone={};return g;}
+function gdEnergy(m){return Math.max(0,(gd(m).enTotal||0)-gd(m).spent);}
 
 // ---- 정원 에너지 알약을 누르면: 지금 수량 + 얻는 방법 + 쓰는 곳 설명 ----
 function showEnergyInfo(){
- const m=S.meta;let en=0;try{en=gdEnergy(m);}catch(e){}
- let sum='';try{sum=subjSummaryHTML(m);}catch(e){}
- const found=Math.min(30,(m.stats&&m.stats.foundDone)||0);
+ const m=S.meta,g=gd(m);let en=0,prog=0,tn=0;try{en=gdEnergy(m);prog=gdEnergyProg(m);tn=gdEnergyToday(m);}catch(e){}
+ const doneCnt=Object.keys(g.enDone||{}).length;
  M(`<h2>⚡ 정원 에너지</h2>
-  <p style="text-align:center;font-size:18px;margin:4px 0 10px">지금 <b>${en}개</b> 가지고 있어요</p>
+  <p style="text-align:center;font-size:18px;margin:4px 0 4px">지금 <b>${en}개</b> 가지고 있어요</p>
+  <p style="text-align:center;font-size:14px;margin:0 0 10px;color:#7a6230">${tn>=10?'<b>오늘 문제 에너지 10개를 모두 모았어요!</b> (내일 아침 8시 초기화)':`다음 에너지까지 <b>${prog} / 5</b> · 오늘 <b>${tn} / 10</b>개`} <span class=mut>(누적 ${doneCnt}문제)</span></p>
   <div class=explain style="font-size:14px;line-height:1.65">
    <b>⚡ 이렇게 얻어요</b><br>
-   · <b>수학·영어·국어·IQ</b> 문제에서 같은 개념(유형)을 <b>3번 연속</b> 맞히면 ⭐ 별 1개가 생기고, 별 1개 = 에너지 1개가 돼요. (유형마다 별은 최대 5개)<br>
-   · 틀리면 연속 기록이 0으로 돌아가요. 다시 3번 연속 맞혀 보세요!<br>
-   · 기초 쌓기(구멍 메우기)를 끝내면 에너지 1개를 더 받아요. (지금까지 ${found}개 · 최대 30개)
+   · <b>처음 푸는 문제(NEW) 5개 맞히기</b>: 문제에 <span class=newQTag style="margin-left:0">NEW</span> 표시가 붙은 문제를 <b>5개</b> 맞히면 <b>⚡ 에너지 1개</b>를 얻어요! (하루 최대 <b>10개</b>, 매일 <b>아침 8시</b> 초기화 · 연속일 필요 없고 틀리면 NEW 유지)<br>
+   · <b>오늘의 정원 미션</b>: 정원 미션 3가지를 모두 마치면 하루 1회 <b>⚡ 에너지 1개</b>를 받아요. (아침 8시 초기화)<br>
+   · <b>끝없는 모험 숨은 상자</b>: 필드 맵의 숨은 상자에서 일정 확률(20%)로 <b>⚡ 에너지 1개</b>가 나와요.
   </div>
   <div class=explain style="font-size:14px;line-height:1.65;margin-top:8px">
    <b>🥚 이렇게 써요</b><br>
    · 포켓몬 정원의 알에게 먹이면 돼요. 100번 먹이면 그 속성의 <b>전설 포켓몬</b>이 태어나요!<br>
    · 먹인 에너지는 사라져요. 남은 수량이 지금 쓸 수 있는 에너지예요.
   </div>
-  <h3 style="margin:12px 0 4px;font-size:15px">⚡ 과목별 에너지</h3>${sum}
   <div class=mbtns><button class="btn gold" data-a=x>알겠어요</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 (function(){
  const hit=e=>{const t=e.target&&e.target.closest?e.target.closest('.hud .pill[title^="정원 에너지"]'):null;if(!t)return;e.preventDefault();e.stopPropagation();try{sfx('tap');}catch(_){}showEnergyInfo();};
@@ -1668,12 +1667,12 @@ function gdIncHTML(egg){const e=!!egg,c=e?TYPE_COL[egg.t]:'#7b819c',lit=e?Math.f
  const px=gdPxInc(c,lit,e);return `<div class=gdInc style="--gl:${c}"><div class=gdIncIn>${px.back}${e?gdEggSVG(egg.t,egg.fed):gdEggSVG(0,0,true)}${pts}${px.front}</div></div>`;}
 function gdScale(){try{const f=document.getElementById('gdField');if(f)f.style.setProperty('--k',(f.clientWidth/400).toFixed(3));}catch(e){}}
 window.addEventListener('resize',gdScale);
-function gardenPanel(m){setTimeout(gdScale,0);setTimeout(gdScale,300);const g=gd(m),all=stoneList(m).length,seen=m.stoneSeen==null?all:Math.min(m.stoneSeen,all),en=gdEnergy(m),pets=gdPets(m),egg=g.egg;
+function gardenPanel(m){setTimeout(gdScale,0);setTimeout(gdScale,300);const g=gd(m),all=(g.enTotal||0),seen=m.stoneSeen==null?all:Math.min(m.stoneSeen,all),en=gdEnergy(m),prog=typeof gdEnergyProg==='function'?gdEnergyProg(m):0,tn=typeof gdEnergyToday==='function'?gdEnergyToday(m):0,pets=gdPets(m),egg=g.egg;
  const pos=pets.map(id=>{const P=gdFixedPos(m,id),C=gdCur(P),x=C.x,y=C.y,sz=gdSize(id);
   // 걷는 도중에 화면이 다시 그려져도 순간이동하지 않게: 지금 있을 자리에서 시작해서 이어서 걸어가요
   if(C.walk)setTimeout(()=>{try{const el=document.querySelector('#gdField .gdPet[data-id="'+id+'"]');if(el){el.style.transitionDuration=C.rem.toFixed(2)+'s';el.style.left=C.tx.toFixed(1)+'%';el.style.top=C.ty.toFixed(1)+'%';}}catch(e){}},40);
   return `<div class="gdPet${P.fly?' fly':''}${P.fl?' gdFlip':''}" data-gd="pet" data-id="${id}" style="--s:${sz};left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;z-index:${3+Math.round(y)}">${monImg(id,'anim')}</div>`;}).join('');
- const html=`<div class="panel gardenPanel" id=gardenPanel><div class=gdHead><b class=jua>나의 정원</b><span class=motto>포켓몬과 함께</span><span class=hudSp></span><span class=pill title="개념을 3번 연속 맞히면 에너지 1개">⚡ 에너지 ${en}</span><button class="btn ghost sm" data-gd=info>ⓘ</button></div>
+ const html=`<div class="panel gardenPanel" id=gardenPanel><div class=gdHead><b class=jua>나의 정원</b><span class=motto>포켓몬과 함께</span><span class=hudSp></span><span class=pill title="NEW 문제 5개마다 +1 · 하루 최대 10개 · 아침 8시 초기화">⚡ 에너지 ${en} (${tn>=10?'오늘 10/10 완료':`${prog}/5 · 오늘 ${tn}/10`})</span><button class="btn ghost sm" data-gd=info>ⓘ</button></div>
   <div data-bg="${g.bg||''}" class="gdField gdT-${gdSkyInfo().slot}${S.meta.settings&&(S.meta.settings.lowfx||S.meta.settings.homeLite)?' gdLow':''}" id=gdField><svg width=0 height=0 style="position:absolute" aria-hidden=true><filter id=gdNightF color-interpolation-filters=sRGB><feColorMatrix type=matrix values=".5 0 0 0 0  0 .58 0 0 0  0 0 .86 0 .03  0 0 0 1 0"/></filter><filter id=gdDuskF color-interpolation-filters=sRGB><feColorMatrix type=matrix values=".97 0 0 0 .02  0 .8 0 0 0  0 0 .66 0 0  0 0 0 1 0"/></filter></svg><div class=gdBg style="${gdBgStyle(g)}"></div><button class=gdZoomBtn data-gd=zoom title="정원 크게 보기"></button>${gdSkyHTML()}${gdDecHTML(g)}${pos}${!pets.length?`<div class=gdEmptyNote style="position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:12px;line-height:1.3;color:#3f5a3a;padding:0 10px;z-index:5;pointer-events:none">파트너로 <b>100문제</b> 이상 함께 푼 포켓몬을 정원에 풀어놓을 수 있어요 (최대 ${GD_MAX}마리)</div>`:''}
    ${gdBubHTML()}<div class=gdHatch>${gdIncHTML(egg)}<span class=gdLbl>${egg?`${TYPE_KO[egg.t]} 알 · ${egg.fed}/${GD_NEED}`:'알 부화기 (비어 있음)'}</span></div></div>
   ${egg?`<div class=gdBar><i style="width:${Math.min(100,egg.fed/GD_NEED*100)}%"></i><span>${egg.fed} / ${GD_NEED}</span></div>`:''}
@@ -1708,7 +1707,7 @@ NAV.scenario=()=>{try{ac();}catch(e){}scLaunch();};NAV.rogue=()=>rlLaunch();
 NAV.dexmega=()=>{if(!featOn('dex')){toast('아직 열리지 않았어요 (카드팩을 처음 열면)');return;}DEXF='mega';DEXRAR=0;renderDex();};
 function gdTipRow(t){return `<div style="font-size:14px;line-height:1.6;margin:3px 0">${t.ic} ${t.t}${t.go?` <button class=gdBubGo data-gdgo="${t.go}" aria-label="바로 가기" title="바로 가기" style="display:inline-flex;vertical-align:middle;margin-left:4px;pointer-events:auto">→</button>`:''}</div>`;}
 function gdInfo(){M(`<h2>⚡ 에너지와 알 부화기</h2><div style="line-height:1.8;font-size:15px">
-  <b>에너지</b>는 수학·영어·국어·IQ 문제의 개념(유형) 하나를 <b>3번 연속</b> 맞히면 1개씩 모여요. 쉽게 모이지 않아요!<br>
+  <b>에너지</b>는 <span class=newQTag style="margin-left:0">NEW</span> 표시가 붙은 처음 푸는 문제를 <b>5개</b> 맞히면 1개씩 모여요! (하루 최대 <b>10개</b>, 매일 <b>아침 8시</b> 초기화 · 정원 미션/숨은 상자에서도 획득)<br>
   <b>알</b>은 부화기가 비어 있을 때 🪙${GD_EGG_COST}코인으로 18가지 속성 중에서 골라요.<br>
   알에게 에너지를 <b>${GD_NEED}번</b> 주면 그 속성의 <b>전설 포켓몬</b>이 랜덤으로 태어나요!<br>
   <b>정원</b>에는 파트너로 <b>${GD_BOND}문제</b> 이상 함께 푼 포켓몬을 ${GD_MAX}마리까지 풀어놓을 수 있어요.<h3 style="margin:12px 0 4px">🔷 특수진화</h3>${GD_TIPS.filter(t=>t.mg).map(gdTipRow).join('')}<h3 style="margin:12px 0 4px">🌟 전설 포켓몬을 얻는 방법</h3>${GD_TIPS.filter(t=>!t.mg).map(gdTipRow).join('')}</div><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
@@ -1739,8 +1738,8 @@ function gdRefresh(){try{const old=document.getElementById('gardenPanel');if(!ol
  const same=oldPets.map(e=>e.dataset.id).join()===[...np.querySelectorAll('.gdPet')].map(e=>e.dataset.id).join();
  if(same){const nf=np.querySelector('#gdField'),hatch=nf.querySelector('.gdHatch');np.querySelectorAll('.gdPet').forEach(e=>e.remove());oldPets.forEach(e=>nf.insertBefore(e,hatch));}
  old.replaceWith(np);gdScale();
- const pl=document.querySelector('.hud .pill[title^="정원 에너지"]');if(pl)pl.textContent='⚡'+gdEnergy(S.meta);}catch(e){renderHub();}}
-function gdFeed(n){const m=S.meta,g=gd(m),e=g.egg;if(!e)return;const en=gdEnergy(m);if(en<=0){toast('에너지가 없어요. 개념을 3번 연속 맞히면 모여요!');return;}
+ const pl=document.querySelector('.hud .pill[title^="정원 에너지"]');if(pl&&typeof gdHudEnergyHTML==='function')pl.innerHTML=gdHudEnergyHTML(S.meta);}catch(e){renderHub();}}
+function gdFeed(n){const m=S.meta,g=gd(m),e=g.egg;if(!e)return;const en=gdEnergy(m);if(en<=0){toast('에너지가 없어요. NEW 문제를 5개 맞히면 모여요!');return;}
  const k=Math.min(n,en,GD_NEED-e.fed);if(k<=0)return;g.spent+=k;e.fed+=k;sfx(k>=5?'gdCharge10':'gdCharge');autoSave();
  if(e.fed>=GD_NEED){gdFeedFx(k,e.t);setTimeout(gdHatch,k>=5?1000:800);return;}
  gdRefresh();setTimeout(()=>{const el=document.querySelector('#gardenPanel .gdEgg');if(el){el.classList.add('wob');}gdFeedFx(k,e.t);},30);}
@@ -2649,7 +2648,7 @@ function gdBadge(){try{const b=document.getElementById('gdMisBtn');if(!b)return;
 function gdMis(k){try{if(!gdPets(S.meta).length)return;const st=gdMisState(),def=GD_MIS.find(x=>x.k===k);if(!def||st.m[k]>=def.n)return;st.m[k]++;const all=GD_MIS.every(x=>st.m[x.k]>=x.n);autoSave();if(all&&!st.m.got)toast('🎯 오늘의 정원 미션을 모두 마쳤어요! 미션 버튼에서 보상을 받아요');gdBadge();}catch(e){}}
 function gdMisModal(){const has=gdPets(S.meta).length>0,st=gdMisState();
  const rows=GD_MIS.map(x=>{const c=Math.min(x.n,st.m[x.k]),ok=c>=x.n;return `<div class="gdMisRow${ok?' done':''}"><span style="font-size:22px">${x.ic}</span><b style="flex:1">${x.t}</b><span>${ok?'✅':c+' / '+x.n}</span></div>`;}).join('');
- M(`<h2>🎯 오늘의 정원 미션</h2>${has?`${rows}<p class=mut style="font-size:13px;text-align:center;margin:6px 0">모두 마치면 <b>⚡ 에너지 1개 + 🪙 30</b>을 하루에 한 번 받아요. 내일 새로 시작해요!</p>
+ M(`<h2>🎯 오늘의 정원 미션</h2>${has?`${rows}<p class=mut style="font-size:13px;text-align:center;margin:6px 0">모두 마치면 <b>⚡ 에너지 1개 + 🪙 30</b>을 하루에 한 번 받아요. 매일 아침 8시에 새로 시작해요!</p>
   <div class=mbtns>${st.m.got?`<button class="btn ghost" disabled>오늘 보상은 받았어요 ✅</button>`:`<button class="btn gold big" data-a=get ${st.all?'':'disabled'}>🎁 보상 받기</button>`}<button class="btn ghost" data-a=x>닫기</button></div>`
   :`<p style="line-height:1.7;text-align:center">정원에 포켓몬을 풀어놓으면 미션이 열려요!<br><span class=mut style="font-size:13px">정원 꾸리기(파란 공 버튼)에서 파트너 포켓몬을 골라 보세요.</span></p><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`}`,
   {x:()=>closeM(),_close:()=>closeM(),get:()=>{const s2=gdMisState();if(!s2.all||s2.m.got)return;s2.m.got=1;s2.g.spent=(s2.g.spent||0)-1;S.meta.coins+=30;autoSave();sfx('coin');confetti(30);closeM();toast('🎁 ⚡ 에너지 +1, 🪙 +30 을 받았어요!');gdRefresh();}});}

@@ -149,7 +149,7 @@ function t2HostRx(m,d){if(!d||typeof d!=='object')return;m.lastRx=Date.now();if(
   T2.queue.push({team,idx,a:d.a||{},seq:d.seq});t2Pump();return;}
  if((d.t==='boss-heart'||d.t==='boss-dq'||d.t==='boss-dqr')&&T2.started){t2RelayAll(m.id,d);return;}
    if(d.t==='t2-fans'){const v=T2.fv;if(!v||v.id!==d.id||!v.need.has(m.id))return;if(!d.ok){t2FvEnd(false,`${m.name||'친구'}님이 거부했어요`);return;}v.got.add(m.id);if(v.got.size>=v.need.size)t2FvEnd(true);return;}
-   if(d.t==='boss-defa'){const w=T2.defWait;if(w&&w.id===d.id&&w.mid===m.id){T2.defWait=null;w.res(d.skip?null:{ok:!!d.ok,sv:!!d.sv&&!!d.ok,hint:!!d.hint});}return;}
+   if(d.t==='boss-defa'){const w=T2.defWait;if(w&&w.id===d.id&&w.mid===m.id){T2.defWait=null;w.res(d.skip?null:{ok:!!d.ok,sv:!!d.sv&&!!d.ok&&!d.revive,hint:!!d.hint,revive:!!d.revive&&!!d.ok});}return;}
  if(d.t==='t2-quit'&&T2.started){if(!t2Active()||B.over)return;if(B.t2.boss){t2FinishBoss('lose','quit',m.name);return;}let team=-1;B.t2.teams.forEach((tm,t)=>tm.forEach(p=>{if(p.mid===m.id)team=t;}));if(team>=0)t2Finish(team,'quit',m.name);return;}}
 function t2Seat(m,team,pos){if(!(team===0||team===1)||!(pos===0||pos===1)){if(team===-1){m.team=null;m.pos=null;t2PushLobby();}return;}
  if(m.team===team&&m.pos===pos){m.team=null;m.pos=null;t2PushLobby();return;}
@@ -375,8 +375,8 @@ async function t2Exec(d){if(!B||!B.t2||B.over)return;if((d.a||{}).type==='unend'
   else if(a.type==='attack'){const si=Number(a.si),u=ownU(si);if(!u||!(u.att>0)||u.frozen)return;
    const tg=a.tg||{};const t=targetsFor(si);
    if(tg.hero){if(!t.hero)return;}else{if(!Number.isInteger(Number(tg.u))||!t.units.includes(Number(tg.u)))return;}
-   B.busy=false;await T2G(playerAttack(si,tg.hero?{hero:1}:{u:Number(tg.u)},!!a.ok,!!a.ok&&!!a.crit,a.hint?1:0));}
-  else if(a.type==='power'){B.busy=false;await T2G(bossApplyPower(!!a.ok,!!a.ok&&!!a.crit));}
+   B.busy=false;await T2G(playerAttack(si,tg.hero?{hero:1}:{u:Number(tg.u)},!!a.ok,!!a.ok&&!!a.crit&&!a.revive,(a.revive||a.hint===2)?2:(a.hint?1:0)));}
+  else if(a.type==='power'){B.busy=false;await T2G(bossApplyPower(!!a.ok,!!a.ok&&!!a.crit&&!a.revive,!!a.revive));}
   else if(a.type==='mega'){const si=Number(a.si),u=ownU(si);if(!u||((P.qc||0)-(P.mgBase||0))<evoNeedFor(evoBase(u.id),P))return;B.busy=false;await T2G(megaDo(P,si));}
   else if(a.type==='capstart'){bossCapStart(a,idx);}
   else if(a.type==='fuse'){const si=Number(a.si),pj=Number(a.pj);if(!fuseRemoteOk(P,si,pj,idx))return;B.busy=false;await T2G(fuseDo(P,si,pj));}
@@ -407,9 +407,9 @@ async function t2BeginTeam(team){if(!B||!B.t2||B.over)return;const T=B.t2;T2.pro
 /* ------------------------------ 방어 문제 (트레이너가 직접 공격받을 때) ------------------------------ */
 async function t2Defend(def,a){const res={red:0,dh:0,ctr:0};const mem=T2.members.find(m=>m.id===def.mid);let r=null;
  try{msg(`${esc(def.name)}: 방어 문제를 푸는 중…`);}catch(e){}
- if(!mem||mem.host){const q=pickQ({cyc:1});if(q){const x=await battleQ(q,{who:def.av,what:`방어! ${esc(MON[a.id].name)}의 공격을 막아요`,defense:true,hint:'def'});r={ok:!!(x&&x.ok),sv:!!(x&&x.ok)&&q.tier==='H',hint:!!(x&&x.hint)};}}
+ if(!mem||mem.host){const q=pickQ({cyc:1});if(q){const x=await battleQ(q,{who:def.av,what:`방어! ${esc(MON[a.id].name)}의 공격을 막아요`,defense:true,hint:'def'});r={ok:!!(x&&x.ok),sv:!!(x&&x.ok)&&!x.revive&&q.tier==='H',hint:!!(x&&x.hint),revive:!!(x&&x.ok&&x.revive)};}}
  else r=await t2AskDefense(mem,def,a);
- if(r){res.dh=r.hint?1:0;if(r.ok){res.red=r.sv?2:1;qcUp(def);try{fx(heroEl(def),r.sv?'슈퍼세이브! -2':'방어 성공! -1',r.sv?'crit':'txt');heroBlockFx(heroEl(def));}catch(e){}if(def.ctr>0){res.ctr=def.ctr;def.ctr=0;}}else{try{fx(heroEl(def),'방어 실패','txt');}catch(e){}}}
+ if(r){res.dh=(r.hint&&!r.revive)?1:0;if(r.ok){res.red=(r.sv&&!r.revive)?2:1;if(!r.revive)qcUp(def);try{fx(heroEl(def),r.revive?'🛡️불굴의 도전! -1':r.sv?'슈퍼세이브! -2':'방어 성공! -1',r.sv&&!r.revive?'crit':'txt');heroBlockFx(heroEl(def));}catch(e){}if(def.ctr>0&&!r.revive){res.ctr=def.ctr;def.ctr=0;}}else{try{fx(heroEl(def),'방어 실패','txt');}catch(e){}}}
  return res;}
 function t2AskDefense(mem,def,a){return new Promise(async res=>{
  if(T2.ff){res(null);return;}
@@ -636,8 +636,8 @@ setInterval(()=>{try{if(!B||!B.t2||!BC.host||B.over)return;const now=Date.now();
 function t2HeroAttack(hi){if(!B||!B.t2||B.busy||B.sel<0||B.side!=='me'||t2Done1())return;closeInfo();const si=B.sel,me=B.me,u=me.board[si];if(!u)return;
  if(!targetsFor(si).hero){toast(gmxIdx(B.foe).length?'거다이맥스 포켓몬이 지키고 있어요! 먼저 쓰러뜨려야 해요':(blockNudge(),blockMsgH()));return;}
  if(B.coop.foeTeam[hi]&&B.coop.foeTeam[hi].hp<=0&&B.coop.foeTeam[1-hi]&&B.coop.foeTeam[1-hi].hp>0)hi=1-hi;const P=B.coop.foeTeam[hi];B.busy=true;const q=pickQ({cyc:1});
- (async()=>{let ok=true,crit=false,hint=0;try{if(q){const r=await battleQ(q,{who:u.id,what:`${esc(P.name)}에게 공격!`,hint:'atk'});ok=r.ok;crit=!!(ok&&q.tier==='H');hint=r.hint?1:0;}}catch(e){console.error(e);}
-  bossSubmit({type:'attack',si,tg:{hero:1,h:hi},ok,crit,hint});if(B)B.busy=false;})();}
+ (async()=>{let ok=true,crit=false,hint=0,revive=false;try{if(q){const r=await battleQ(q,{who:u.id,what:`${esc(P.name)}에게 공격!`,hint:'atk'});ok=r.ok;revive=!!r.revive;crit=!!(ok&&!revive&&q.tier==='H');hint=revive?2:(r.hint?1:0);}}catch(e){console.error(e);}
+  bossSubmit({type:'attack',si,tg:{hero:1,h:hi},ok,crit,hint,revive});if(B)B.busy=false;})();}
 window.t2HeroAttack=t2HeroAttack;
 
 if(typeof document!=='undefined'){const st=document.createElement('style');st.id='t2css';st.textContent=`
