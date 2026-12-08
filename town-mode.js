@@ -1523,8 +1523,8 @@ async function townArcGate(onPass){
    ?`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">오답 노트의 <b>${esc(typeof wbNm==='function'?wbNm(cur.e):'복습')}</b> 문제를 1개 맞히면 게임을 시작해요!</p>`
    :`<p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">문제를 1개 맞히면 게임을 시작해요!</p>`;
   M(`<h2>📝 ${cur.fromWb?'오답 1문제 풀고 게임하기':'1문제 풀고 게임하기'}</h2>${sub}<div id=arcGateMsg style="text-align:center;font-size:13px;color:#e05666;min-height:18px;margin-bottom:4px"></div><div id=arcGateQ></div><div class="mbtns" style="margin-top:8px"><button class="btn ghost" data-a=x>그만두기</button></div>`,{
-   _close:()=>{cancelled=true;done();closeM();},
-   x:()=>{cancelled=true;done();closeM();}
+   _close:()=>{cancelled=true;done();try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){}closeM();}, // 게이트 그만두기: 답을 안 눌러서 askQ가 안 끝나도 연습장을 닫아요
+   x:()=>{cancelled=true;done();try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){}closeM();}
   });
   const host=document.getElementById('arcGateQ');
   if(!host){done();closeM();onPass();return;}
@@ -1550,7 +1550,8 @@ async function townArcGate(onPass){
  askOne(picked);
 }
 function townHallGo(kind,vs){TW.hb={x:TW.p.x,y:TW.p.y,dir:TW.p.dir};townFadeTo(()=>{const b=TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
-function townHallBack(){const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-1,dir:1};townSetScene('hall',b.x,b.y,b.dir);TW.game=null;TW.gm=null;TW.vs=null;}
+function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 오락실 방으로 복귀: 미니게임 뒤 연습장은 꺼진 채로 둬요
+ const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-1,dir:1};townSetScene('hall',b.x,b.y,b.dir);TW.game=null;TW.gm=null;TW.vs=null;}
 function townHallMenu(seat){const opp=townHallOpp(seat);TW.held.length=0;const A=townMeta().arcade;if(!TW.hmode)TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();TW.hmode=TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&TW.hmode==='vs';
@@ -1645,6 +1646,7 @@ function townVsGateQuit(g){ // 그만두기: 상대에게도 알려서 상대 �
 }
 function townVsGateCleanup(g){
  clearTimeout(g.to);clearInterval(g.iv);
+ try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 대결 게이트 종료(취소·시작·상대 이탈): 연습장을 닫아요
  if(TW&&TW._vsGate===g)TW._vsGate=null;
  if(TW){TW._arcGateOn=false;TW._arcPause=false;}
 }
@@ -1941,7 +1943,8 @@ function townGmBegin(kind,vs){TW.vs=vs||null;TW.gm=null;TW.game=null;
  if(kind==='beat')g.hard=!!(vs&&vs.hard);
  if(kind==='race'||kind==='claw'||kind==='beat')gmNewInit(g);
  TW.gm=g;try{townFit();}catch(e){}}
-function townGmStartRun(g){g.st='run';g.rt=0;g.t=0;townMeta().arcade.plays++;if(g.kind==='jump'){g.t0=g.t;}gmTone(523,.08,'square',.05);gmTone(784,.14,'square',.05,.08);if(g.kind==='calc')townCalcNext(g);}
+function townGmStartRun(g){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 미니게임 시작: 게이트에서 켜 둔 연습장을 끄고 시작해요
+ g.st='run';g.rt=0;g.t=0;townMeta().arcade.plays++;if(g.kind==='jump'){g.t0=g.t;}gmTone(523,.08,'square',.05);gmTone(784,.14,'square',.05,.08);if(g.kind==='calc')townCalcNext(g);}
 function townGmAction(){const g=TW.gm;if(!g||TW.busy)return;
  if(g.st==='ready'){townGmStartRun(g);return;}
  if(g.st==='run'&&g.kind==='jump'){townJumpPress(g);return;}
