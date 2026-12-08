@@ -5212,14 +5212,52 @@ sk('1y209','1-2',3,'그림 속 모양 개수 세기',R=>{const SH=[['🔺','세�
   do{seq=[...Array(len)].map(()=>SH[R.i(0,2)][0]);cnt=seq.filter(x=>x===SH[ti][0]).length;}while((cnt<1||cnt>=len)&&g++<40);if(cnt<1||cnt>=len)return null;
   const c=choicesNum(cnt,[cnt+1,cnt-1,len-cnt],R.r);return{q:`<b style="font-size:1.5em;letter-spacing:4px">${seq.join(' ')}</b> 중 ${SH[ti][1]}는 모두 몇 개일까요?`,...c,e:`${SH[ti][0]}를 하나씩 짚어 세어 봐요. → ${cnt}개`};});
 // 1-2-03-04 (0→2): 여러 가지 모양을 만들어 볼까요
+const SV=(w,h,i,mw=300)=>`<svg viewBox="0 0 ${w} ${h}" class="mdl" style="max-width:${mw}px">${i}</svg>`;
+const INK='#4a3b2a',RED='#e8434f';
+const tx=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||13}" font-weight="${o.w||800}" fill="${o.c||'#2b2340'}" text-anchor="${o.a||'middle'}">${t}</text>`;
+const shapePic=(kind,miss)=>{
+ const d=(fill,isM)=>isM?`fill="#f8f9fa" stroke="#e03131" stroke-width="2.2" stroke-dasharray="4 3"`:`fill="${fill}" stroke="${INK}" stroke-width="2"`;
+ let s='';
+ if(kind==='집'){
+  const mR=miss==='세모',mW=miss==='네모';
+  s+=`<polygon points="100,14 48,58 152,58" ${d('#ff8a65',mR)}/>`;
+  s+=`<rect x="58" y="58" width="84" height="54" ${d('#fff176',mW)}/>`;
+  if(!mW)s+=`<rect x="88" y="80" width="24" height="32" fill="#8d6e63" stroke="${INK}" stroke-width="1.5"/>`;
+  if(mR)s+=tx(100,47,'?',{s:18,c:RED});
+  if(mW)s+=tx(100,92,'?',{s:20,c:RED});
+ }else if(kind==='자동차'){
+  const mB=miss==='네모',mWh=miss==='동그라미';
+  s+=`<rect x="44" y="34" width="112" height="44" rx="8" ${d('#4fc3f7',mB)}/>`;
+  s+=`<circle cx="72" cy="86" r="15" ${d('#546e7a',mWh)}/><circle cx="128" cy="86" r="15" ${d('#546e7a',mWh)}/>`;
+  if(mB)s+=tx(100,63,'?',{s:20,c:RED});
+  if(mWh)s+=tx(72,92,'?',{s:16,c:RED})+tx(128,92,'?',{s:16,c:RED});
+ }else if(kind==='물고기'){
+  const mB=miss==='동그라미',mT=miss==='세모';
+  s+=`<circle cx="82" cy="60" r="34" ${d('#4dd0e1',mB)}/>`;
+  s+=`<polygon points="114,60 156,34 156,86" ${d('#ffab40',mT)}/>`;
+  if(!mB)s+=`<circle cx="68" cy="52" r="4" fill="${INK}"/>`;
+  if(mB)s+=tx(82,67,'?',{s:22,c:RED});
+  if(mT)s+=tx(141,66,'?',{s:18,c:RED});
+ }else{
+  const mP=miss==='동그라미',mL=miss==='세모';
+  s+=`<line x1="100" y1="54" x2="100" y2="112" stroke="#2e7d32" stroke-width="3"/>`;
+  [[100,26],[122,40],[114,64],[86,64],[78,40]].forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="13" ${d('#f48fb1',mP)}/>`;});
+  s+=`<circle cx="100" cy="46" r="11" fill="#ffd54f" stroke="${INK}" stroke-width="1.8"/>`;
+  s+=`<polygon points="100,90 72,78 82,102" ${d('#81c784',mL)}/><polygon points="100,90 128,78 118,102" ${d('#81c784',mL)}/>`;
+  if(mP)s+=tx(100,31,'?',{s:14,c:RED});
+  if(mL)s+=tx(84,96,'?',{s:13,c:RED})+tx(116,96,'?',{s:13,c:RED});
+ }
+ return SV(200,120,s,240);
+};
 sk('1y210','1-2',3,'모양으로 만들기 — 필요한 모양',R=>{const OB=[['집','세모','네모','지붕은 세모, 벽은 네모'],['자동차','네모','동그라미','몸통은 네모, 바퀴는 동그라미'],['물고기','동그라미','세모','몸통은 동그라미, 꼬리는 세모'],['꽃','동그라미','세모','꽃잎은 동그라미, 잎은 세모']];
-  const o=R.p(OB),ans=`${o[1]}와 ${o[2]}`;
-  const others=[...new Set(['세모와 네모','네모와 동그라미','세모와 동그라미',o[1]+'만'])].filter(x=>x!==ans).sort(()=>R.r()-.5).slice(0,3);
+  const o=R.p(OB),ans=`${o[1]}와 ${o[2]}`,norm=s=>s.split('와 ').sort().join('|');
+  const pool=['세모와 네모','네모와 동그라미','동그라미와 세모',o[1]+'만',o[2]+'만'];
+  const others=[...new Set(pool)].filter(x=>norm(x)!==norm(ans)).sort(()=>R.r()-.5).slice(0,3);
   const ch2=[ans,...others].sort(()=>R.r()-.5);
-  return{q:`${o[0]}을 만들려고 해요. ${o[3]}예요. 필요한 모양은?`,a:ans,ch:ch2,e:`${o[3]}이니까 ${ans}가 필요해요.`};});
+  return{q:`${J(o[0],'을를')} 만들려고 해요. ${o[3]}예요. 필요한 모양은?`,pic:shapePic(o[0]),a:ans,ch:ch2,e:`${o[3]}이니까 ${ans}가 필요해요.`};});
 sk('1y211','1-2',3,'모양 조합 — 빠진 모양 찾기',R=>{const OB=[['집',['네모','벽',1],['세모','지붕',1]],['자동차',['네모','몸통',1],['동그라미','바퀴',2]],['물고기',['동그라미','몸통',1],['세모','꼬리',1]],['꽃',['동그라미','꽃잎',5],['세모','잎',2]]];
   const o=R.p(OB),h=R.i(0,1),hv=o[1+h],ms=o[1+(1-h)];
-  return{q:`${o[0]}을 만들었어요. ${hv[0]} ${hv[1]} ${hv[2]}개와 ${ms[0]} ${ms[1]} ${ms[2]}개가 필요해요. ${J(hv[0],'은는')} 있는데 ${ms[0]}가 없어요. 더 필요한 모양은?`,a:ms[0],ch:['세모','네모','동그라미'].sort(()=>R.r()-.5),e:`${ms[0]} ${ms[1]} ${ms[2]}개가 더 필요해요.`};});
+  return{q:`${J(o[0],'을를')} 만들려고 해요. ${hv[0]} ${hv[1]} ${hv[2]}개와 ${ms[0]} ${ms[1]} ${ms[2]}개가 필요해요. ${J(hv[0],'은는')} 있는데 ${ms[0]}가 없어요. 더 필요한 모양은?`,pic:shapePic(o[0],ms[0]),a:ms[0],ch:['세모','네모','동그라미'].sort(()=>R.r()-.5),e:`${ms[0]} ${ms[1]} ${ms[2]}개가 더 필요해요.`};});
 
 // ---------- 2학기 4단원: 덧셈과 뺄셈(2) ----------
 // 1-2-04-02 (1→2): 덧셈을 알아볼까요 (기존 2f: 받아올림 (몇)+(몇) 계산)
@@ -5698,8 +5736,8 @@ const pgSet=R=>{const sc=R.p([[100,10],[10,1]]),T=R.p(PGT);let vs;do{vs=[...Arra
 const pgDraw=S=>{const u=S.T[2];let s=`<circle cx="22" cy="14" r="10" fill="#ff9800" stroke="${INK}" stroke-width="2"/>${tx(38,19,S.big+u,{a:'start',s:12})}<circle cx="120" cy="14" r="5" fill="#ffcc80" stroke="${INK}" stroke-width="1.8"/>${tx(130,19,S.small+u,{a:'start',s:12})}`;
  S.vs.forEach((v,i)=>{const y=48+i*28,b=Math.floor(v/S.big),sm=Math.round((v-b*S.big)/S.small);s+=tx(8,y+5,S.names[i],{a:'start',s:13});for(let j=0;j<b;j++)s+=`<circle cx="${84+j*22}" cy="${y}" r="10" fill="#ff9800" stroke="${INK}" stroke-width="2"/>`;for(let j=0;j<sm;j++)s+=`<circle cx="${84+b*22+j*13}" cy="${y}" r="5" fill="#ffcc80" stroke="${INK}" stroke-width="1.8"/>`;});return SV(280,48+4*28,s,340);};
 sk('14d','3-2',6,'그림그래프 읽기',R=>{const S=pgSet(R),i=R.i(0,3),v=S.vs[i],u=S.T[2],nb=Math.floor(v/S.big),ns=Math.round((v-nb*S.big)/S.small),c=choicesNum(v,[v+S.small,v-S.small,v+S.big,nb*S.small+ns*S.big],R.r,x=>nf(x));
- return{q:`${S.T[0]}별 ${josa(S.T[1],'을를')} 나타낸 그림그래프예요. ${S.names[i]}의 ${josa(S.T[1],'은는')} 몇 ${u}일까요?`,pic:pgDraw(S),...c,e:`큰 그림 ${nb}개는 ${nb*S.big}${u}, 작은 그림 ${ns}개는 ${ns*S.small}${u}이에요. 모두 ${nf(v)}${u}예요.`};});
-sk('14e','3-2',6,'그림그래프 해석(가장 많은 · 가장 적은)',R=>{const S=pgSet(R),most=R.r()<.5,v=most?Math.max(...S.vs):Math.min(...S.vs),nm=S.names[S.vs.indexOf(v)];return{q:`${S.T[0]}별 ${S.T[1]}을 나타낸 그림그래프예요. ${josa(S.T[1],'이가')} 가장 ${most?'많은':'적은'} ${josa(S.T[0],'은는')} 어디일까요?`,pic:pgDraw(S),a:nm,ch:S.names,e:`그림의 수를 비교해 보면 ${J(nm,'이가')} 가장 ${most?'많아요':'적어요'}. (큰 그림부터 비교해요.)`};});
+ return{q:`${S.T[0]}별 ${josa(S.T[1],'을를')} 나타낸 그림그래프예요. ${S.names[i]}의 ${josa(S.T[1],'은는')} 몇 ${u}일까요?`,pic:pgDraw(S),...c,e:`큰 그림 ${nb}개는 ${nb*S.big}${u}, 작은 그림 ${ns}개는 ${ns*S.small}${u}${hasJong(u)?'이에요':'예요'}. 모두 ${nf(v)}${u}${hasJong(u)?'이에요':'예요'}.`};});
+sk('14e','3-2',6,'그림그래프 해석(가장 많은 · 가장 적은)',R=>{const S=pgSet(R),most=R.r()<.5,v=most?Math.max(...S.vs):Math.min(...S.vs),nm=S.names[S.vs.indexOf(v)];return{q:`${S.T[0]}별 ${josa(S.T[1],'을를')} 나타낸 그림그래프예요. ${josa(S.T[1],'이가')} 가장 ${most?'많은':'적은'} ${josa(S.T[0],'은는')} 어디일까요?`,pic:pgDraw(S),a:nm,ch:S.names,e:`그림의 수를 비교해 보면 ${J(nm,'이가')} 가장 ${most?'많아요':'적어요'}. (큰 그림부터 비교해요.)`};});
 sk('14f','3-2',6,'그림그래프 계산(합 · 차)',R=>{const S=pgSet(R),i=R.i(0,3);let j=R.i(0,3);if(i===j)j=(i+1)%4;const u=S.T[2],plus=R.r()<.5;
  if(plus){const sum=S.vs[i]+S.vs[j],c=choicesNum(sum,[sum+S.small,sum-S.small,sum+S.big,Math.max(S.vs[i],S.vs[j])],R.r,x=>nf(x));return{q:`${josa(S.names[i],'와과')} ${S.names[j]}의 ${josa(S.T[1],'을를')} 합하면 모두 몇 ${u}일까요?`,pic:pgDraw(S),...c,e:`${S.names[i]} ${nf(S.vs[i])}${u}, ${S.names[j]} ${nf(S.vs[j])}${u}이니까 합을 구하는 덧셈이에요. ${nf(S.vs[i])} + ${nf(S.vs[j])} = ${nf(sum)}(${u})예요.`};}
  const hi=S.vs[i]>S.vs[j]?i:j,lo=hi===i?j:i,d=S.vs[hi]-S.vs[lo],c=choicesNum(d,[d+S.small,d-S.small,d+S.big,S.vs[hi]+S.vs[lo]],R.r,x=>nf(x));return{q:`${josa(S.names[hi],'은는')} ${S.names[lo]}보다 ${josa(S.T[1],'이가')} 몇 ${u} 더 많을까요?`,pic:pgDraw(S),...c,e:`그림의 수를 읽어 큰 값에서 작은 값을 빼요(차). ${nf(S.vs[hi])} − ${nf(S.vs[lo])} = ${nf(d)}(${u})이에요.`};});
@@ -6096,6 +6134,9 @@ sk('1x28','1-1',5,'수 모형으로 두 수 크기 비교',R=>{let a=R.i(10,49),
 
 // ==== 2학년 문제 풀 확장 (자릿값 추론·오류 찾기·분류 기준·요일/시간·표 해석·규칙) ====
 {
+const SV=(w,h,i,mw=300)=>`<svg viewBox="0 0 ${w} ${h}" class="mdl" style="max-width:${mw}px">${i}</svg>`;
+const INK='#4a3b2a',RED='#e8434f';
+const tx=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||13}" font-weight="${o.w||800}" fill="${o.c||'#2b2340'}" text-anchor="${o.a||'middle'}">${t}</text>`;
 const sh=(R,a)=>a.map(v=>[R.r(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const uniq=a=>[...new Set(a.map(String))];
 const row=(a,fs=30)=>`<div style="font-size:${fs}px;letter-spacing:4px;text-align:center;line-height:1.3">${a.join(' ')}</div>`;
@@ -6221,7 +6262,7 @@ sk('2x20','2-1',3,'세 수 연달아 더하기',R=>{const a=R.i(11,50),b=R.i(11,
 sk('2x21','2-1',3,'뺄셈식으로 덧셈 확인하기',R=>{const a=R.i(11,60),b=R.i(11,90-a),s=a+b;const c=choicesNum(b,[a,s,b+1],R.r);return{q:`${s} − ${a} = ${b}입니다. ${a} + □ = ${s}에서 □는?`,...c,e:`뺄셈을 덧셈으로 바꾸면 ${a} + ${b} = ${s}예요. □는 ${b}.`};});
 
 // ---- 4단원 길이 재기 (2-1-04-02/04/07) ----
-sk('2x22','2-1',4,'직접 비교 그림 — 더 긴 것 고르기',R=>{const long=R.p(['가','나']),short=long==='가'?'나':'가';return{q:`두 막대를 한쪽 끝을 맞추어 놓고 보니, ${long} 막대가 ${short} 막대보다 더 길었어요. 더 긴 막대는 어느 것일까요?`,a:long+' 막대',ch:sh(R,['가 막대','나 막대']),e:`한쪽 끝을 맞추면 더 길게 나온 쪽이 긴 막대예요. ${long} 막대가 더 길어요.`};});
+sk('2x22','2-1',4,'직접 비교 그림 — 더 긴 것 고르기',R=>{const long=R.p(['가','나']),wA=long==='가'?170:115,wB=long==='나'?170:115,pic=SV(240,76,`<line x1="36" y1="10" x2="36" y2="66" stroke="${INK}" stroke-width="2" stroke-dasharray="3 3"/>`+tx(18,30,'가',{s:13})+`<rect x="36" y="16" width="${wA}" height="16" rx="4" fill="#4fc3f7" stroke="${INK}" stroke-width="2"/>`+tx(18,56,'나',{s:13})+`<rect x="36" y="42" width="${wB}" height="16" rx="4" fill="#ffb74d" stroke="${INK}" stroke-width="2"/>`,280);return{q:'두 막대를 왼쪽 끝에 맞추어 놓았어요. 더 긴 막대는 어느 것일까요?',pic,a:long+' 막대',ch:sh(R,['가 막대','나 막대']),e:`왼쪽 끝을 맞추면 오른쪽으로 더 길게 나온 쪽이 긴 막대예요. ${long} 막대가 더 길어요.`};});
 sk('2x23','2-1',4,'1 cm 길이 감각',R=>{return{q:'길이가 약 1 cm인 것은 어느 것일까요?',a:'손톱 너비',ch:sh(R,['손톱 너비','새끼손가락 길이','연필 길이','지우개 길이']),e:'손톱의 너비는 약 1 cm예요. 새끼손가락은 약 5 cm, 지우개는 약 4 cm, 연필은 약 18 cm예요.'};});
 sk('2x24','2-1',4,'cm 눈금 읽기 — 1 cm 단위로 길이 세기',R=>{const k=R.i(2,9);const c=choicesNum(k,[k+1,k-1,k+2],R.r);return{q:`1 cm씩 ${k}칸이면 길이는 몇 cm일까요?`,...c,e:`1 cm가 ${k}칸이면 ${k} cm예요.`};});
 sk('2x25','2-1',4,'어림한 길이 고르기',R=>{const k=R.i(2,6),n=2*k;const c=choicesNum(n,[n+2,n-2,n+1],R.r);return{q:`손가락 한 마디가 약 2 cm예요. 손가락 ${k}마디 길이와 비슷한 막대는 약 몇 cm일까요?`,...c,e:`한 마디가 약 2 cm이니까 ${k}마디는 약 ${n} cm예요. 2 × ${k} = ${n}.`};});
@@ -6299,7 +6340,7 @@ sk('2y218','2-2',4,'시각을 시계에 나타내기',R=>{const h=R.i(1,12),m=R.
 sk('2y219','2-2',4,'몇 시 몇 분 전으로 시각 읽기',R=>{const h=R.i(1,11),m=R.p([40,45,50,55]),back=60-m,H=h+1;const ok=`${H}시 ${back}분 전`;const ch=sh(R,[ok,`${H}시 ${m}분 전`,`${h}시 ${back}분 전`,`${H}시 ${back+5}분 전`]);return{q:`시계가 ${h}시 ${m}분을 가리켜요. '몇 시 몇 분 전'으로 읽으면 어느 것일까요?`,pic:MODEL.clock(h,m),a:ok,ch,m:MODEL.clock(h,m),e:`${h}시 ${m}분은 ${H}시까지 ${back}분이 남았어요. '${H}시 ${back}분 전'이라고 읽어요.`};});
 sk('2y220','2-2',4,'몇 시 몇 분 전을 시계 시각으로 나타내기',R=>{const h=R.i(1,11),back=R.p([5,10,15,20]),H=h+1,m=60-back;const ok=`${h}시 ${m}분`;const ch=sh(R,[ok,`${H}시 ${m}분`,`${h}시 ${back}분`,`${H}시 ${back}분`]);return{q:`'${H}시 ${back}분 전'이에요. 시계가 가리키는 시각은 몇 시 몇 분일까요?`,pic:MODEL.clock(h,m),a:ok,ch,m:MODEL.clock(h,m),e:`'${H}시 ${back}분 전'은 ${H}시보다 ${back}분 전이에요. ${h}시 ${m}분이에요.`};});
 sk('2y221','2-2',4,'1시간 전·후 시각 구하기',R=>{const dir=R.r()<.5?'후':'전';const h=dir==='후'?R.i(1,11):R.i(2,12),m=R.p([0,10,20,30,40,50]),H=dir==='후'?h+1:h-1,a=`${H}시 ${m}분`;const H2=dir==='후'?(h+2<=12?h+2:h-1):(h-2>=1?h-2:h+1);const ch=sh(R,[a,`${h}시 ${m}분`,`${H2}시 ${m}분`,`${h}시 ${m+5}분`]);return{q:`지금 ${h}시 ${m}분이에요. 1시간 ${dir}는 몇 시 몇 분일까요?`,a,ch,e:`1시간은 60분이에요. ${h}시 ${m}분에서 1시간 ${dir}는 ${H}시 ${m}분이에요.`};});
-sk('2y222','2-2',4,'달력 보고 요일 찾기',R=>{const d0=R.i(1,20),i=R.i(0,6),d1=d0+7,w0=DAYS[i]+'요일',oth=sh(R,DAYS.filter((_,j)=>j!==i)).slice(0,3).map(x=>x+'요일');return{q:`달력에서 ${d0}일은 ${w0}이에요. ${d1}일은 무슨 요일일까요?`,a:w0,ch:sh(R,[w0,...oth]),e:`${d1} − ${d0} = 7일이에요. 7일 뒤는 같은 요일이라 ${d1}일도 ${w0}예요.`};});
+sk('2y222','2-2',4,'달력 보고 요일 찾기',R=>{const d0=R.i(1,20),i=R.i(0,6),d1=d0+7,w0=DAYS[i]+'요일',oth=sh(R,DAYS.filter((_,j)=>j!==i)).slice(0,3).map(x=>x+'요일');return{q:`달력에서 ${d0}일은 ${w0}이에요. ${d1}일은 무슨 요일일까요?`,a:w0,ch:sh(R,[w0,...oth]),e:`${d1} − ${d0} = 7일이에요. 7일 뒤는 같은 요일이라 ${d1}일도 ${w0}이에요.`};});
 
 // ---- 5단원 표와 그래프 (2-2-05-02/03/04/06) ----
 sk('2y223','2-2',5,'자료를 분류하여 표로 나타낸 것 고르기',R=>{const a=R.i(2,5);let b=R.i(2,5);while(b===a)b=R.i(2,5);const ok=`사과 ${a}개, 바나나 ${b}개`;const ch=sh(R,[ok,`사과 ${b}개, 바나나 ${a}개`,`사과 ${a+1}개, 바나나 ${b}개`,`사과 ${a}개, 바나나 ${b+1}개`]);return{q:`사과가 ${a}개, 바나나가 ${b}개 있어요. 바르게 표로 나타낸 것은?`,a:ok,ch,e:`수를 세어 표와 비교해요. 사과는 ${a}개, 바나나는 ${b}개예요.`};});
@@ -6313,7 +6354,7 @@ sk('2y230','2-2',5,'그래프를 보고 표로 나타낸 것 고르기',R=>{cons
 
 // ---- 6단원 규칙 찾기 (2-2-06-02/03/04/05/07) ----
 sk('2y231','2-2',6,'무늬 규칙 찾기 — 다음에 올 모양 고르기',R=>{const E=sh(R,['🍎','🍌','🍇','🍓','⭐','🔵']),len=R.i(2,3),u=E.slice(0,len),seq=[...Array(5)].map((_,i)=>u[i%len]),nxt=u[5%len];const ch=sh(R,[...new Set([nxt,...u,...E.slice(len,len+2)])]).slice(0,4);return{q:`${seq.join(', ')}, 다음에 올 모양은?`,a:nxt,ch,e:`${u.join(' ')} 순서가 되풀이돼요. 다음에는 ${nxt}이 와요.`};});
-sk('2y232','2-2',6,'규칙에 따라 무늬 만들기',R=>{const E=sh(R,['🍎','🍌','🍇','🍓','⭐','🔵']),len=R.i(2,3),u=E.slice(0,len),ok=[...Array(4)].map((_,i)=>u[i%len]).join('');const wr=[[...ok].reverse().join(''),[...Array(4)].map((_,i)=>u[(i+1)%len]).join(''),u[0].repeat(4),[u[0],u[0],u[1],u[1]].join('')];const ch=sh(R,[...new Set([ok,...wr])].slice(0,4));return{q:'되풀이되는 순서에 맞는 4칸 무늬는 어느 것일까요?',a:ok,ch,e:`되풀이되는 순서는 ${u.join(' ')}예요. 4칸 무늬는 ${ok}예요.`};});
+sk('2y232','2-2',6,'규칙에 따라 무늬 만들기',R=>{const E=sh(R,['🍎','🍌','🍇','🍓','⭐','🔵']),len=R.i(2,3),u=E.slice(0,len),ok=[...Array(4)].map((_,i)=>u[i%len]).join('');const cands=[[...Array(4)].map((_,i)=>u[(i+1)%len]).join(''),u[0].repeat(4),[u[0],u[0],u[1],u[1]].join(''),[u[1],u[0],u[1],u[0]].join(''),[u[0],u[1],u[1],u[0]].join(''),[...u].reverse().concat(u[0]).slice(0,4).join('')];const wr=[...new Set(cands)].filter(x=>x!==ok).slice(0,3);const ch=sh(R,[ok,...wr]);return{q:`<b style="font-size:1.35em;letter-spacing:3px">${u.join(' ')}</b> 순서가 되풀이되도록 4칸 무늬를 만들면 어느 것일까요?`,a:ok,ch,e:`되풀이되는 순서는 ${u.join(' ')}예요. 4칸 무늬는 ${ok}예요.`};});
 sk('2y233','2-2',6,'쌓은 모양 개수 규칙 찾기 — 1, 3, 6, 10',R=>{const T=[1,3,6,10,15,21,28],k=R.i(0,2),seq=T.slice(k,k+4),a=T[k+4];const c=choicesNum(a,[a+1,a-1,a+2],R.r);return{q:`쌓기나무 개수가 ${seq.join('개, ')}개, □개로 늘어나요. □에 알맞은 수는?`,...c,e:`늘어나는 개수가 1개씩 커져요. ${seq[3]} + ${k+5} = ${a}.`};});
 sk('2y234','2-2',6,'쌓은 모양 개수 — 늘어나는 개수 규칙',R=>{return{q:'쌓기나무를 1개, 3개, 6개, 10개로 쌓았어요. 늘어나는 개수는 어떻게 변할까요?',a:'늘어나는 개수가 1개씩 커져요',ch:sh(R,['늘어나는 개수가 1개씩 커져요','늘어나는 개수가 똑같아요','늘어나는 개수가 1개씩 작아져요','늘어나는 개수가 2개씩 커져요']),e:'2개, 3개, 4개씩 늘어나요. 늘어나는 개수가 1개씩 커져요.'};});
 sk('2y235','2-2',6,'덧셈표 빈칸 채우기',R=>{const a=R.i(2,9),b=R.i(2,9),s=a+b;const c=choicesNum(s,[s+1,s-1,s+10],R.r);return{q:`덧셈표에서 ${a}와 ${b}가 만나는 칸의 수는?`,...c,e:`가로 ${a}줄과 세로 ${b}줄이 만나는 곳이에요. ${a} + ${b} = ${s}.`};});
@@ -6572,12 +6613,12 @@ sk('22y','3-2',5,'비커 눈금 읽기(그림)',R=>{const lv=R.i(2,19)*50,H=lv*.
 // ---------- 3-2 · 그림그래프 ----------
 const pgLegend=(sc,u)=>`<circle cx="22" cy="14" r="10" fill="#ff9800" stroke="${INK}" stroke-width="2"/>${tx(38,19,sc[0]+u,{a:'start',s:12})}<circle cx="120" cy="14" r="5" fill="#ffcc80" stroke="${INK}" stroke-width="1.8"/>${tx(130,19,sc[1]+u,{a:'start',s:12})}`;
 sk('22z','3-2',6,'수를 그림그래프의 그림으로 나타내기',R=>{const sc=R.p([[100,10],[10,1]]),T=R.p([['학생 수','명'],['사과 수확량','개'],['책 수','권'],['방문자 수','명']]),b=R.i(1,4),s=R.i(1,9),N=b*sc[0]+s*sc[1];
- const ans=`큰 그림 ${b}개, 작은 그림 ${s}개`;return{q:`어느 마을의 ${josa(T[0],'은는')} ${nf(N)}${T[1]}예요. 그림그래프에 큰 그림(${sc[0]}${T[1]})과 작은 그림(${sc[1]}${T[1]})으로 나타내면?`,pic:SV(280,30,pgLegend(sc,T[1]),340),a:ans,ch:uniq([ans,`큰 그림 ${s}개, 작은 그림 ${b}개`,`큰 그림 ${b}개, 작은 그림 ${s+1}개`,`큰 그림 ${b+1}개, 작은 그림 ${s}개`]),e:`${nf(N)} = ${nf(b*sc[0])} + ${nf(s*sc[1])}이에요. ${nf(sc[0])}${T[1]}짜리 큰 그림 ${b}개, ${sc[1]}${T[1]}짜리 작은 그림 ${s}개로 나타내요.`};});
+ const ans=`큰 그림 ${b}개, 작은 그림 ${s}개`;return{q:`어느 마을의 ${josa(T[0],'은는')} ${nf(N)}${T[1]}${hasJong(T[1])?'이에요':'예요'}. 그림그래프에 큰 그림(${sc[0]}${T[1]})과 작은 그림(${sc[1]}${T[1]})으로 나타내면?`,pic:SV(280,30,pgLegend(sc,T[1]),340),a:ans,ch:uniq([ans,`큰 그림 ${s}개, 작은 그림 ${b}개`,`큰 그림 ${b}개, 작은 그림 ${s+1}개`,`큰 그림 ${b+1}개, 작은 그림 ${s}개`]),e:`${nf(N)} = ${nf(b*sc[0])} + ${nf(s*sc[1])}이에요. ${nf(sc[0])}${T[1]}짜리 큰 그림 ${b}개, ${sc[1]}${T[1]}짜리 작은 그림 ${s}개로 나타내요.`};});
 sk('22aa','3-2',6,'그림그래프에서 빠진 값 구하기',R=>{const sc=R.p([[100,10],[10,1]]),T=R.p([['마을','학생 수','명'],['과수원','사과 수확량','상자'],['학교','도서 수','권']]);let vs,g=0;do{vs=[...Array(4)].map(()=>sc[0]*R.i(1,4)+sc[1]*R.i(1,9));g++;}while(new Set(vs).size<4&&g<40);if(new Set(vs).size<4)return null;
  const hide=R.i(0,3),tot=vs.reduce((a,b)=>a+b,0),ans=vs[hide],names=['가','나','다','라'].map(x=>`${x} ${T[0]}`),u=T[2];let s=pgLegend(sc,u);
  vs.forEach((v,i)=>{const y=48+i*28,b=Math.floor(v/sc[0]),sm=Math.round((v-b*sc[0])/sc[1]);s+=tx(8,y+5,names[i],{a:'start',s:13});if(i===hide){s+=tx(88,y+7,'?',{s:22,c:RED,a:'start'});return;}for(let j=0;j<b;j++)s+=`<circle cx="${84+j*22}" cy="${y}" r="10" fill="#ff9800" stroke="${INK}" stroke-width="2"/>`;for(let j=0;j<sm;j++)s+=`<circle cx="${84+b*22+j*13}" cy="${y}" r="5" fill="#ffcc80" stroke="${INK}" stroke-width="1.8"/>`;});
  const c=choicesNum(ans,[ans+sc[1],ans-sc[1],ans+sc[0],tot-ans],R.r,x=>nf(x));const rest=vs.filter((_,i)=>i!==hide);
- return{q:`네 ${T[0]}의 ${josa(T[1],'은는')} 모두 ${nf(tot)}${u}예요. ${names[hide]}의 ${T[1]}은(는) 몇 ${u}일까요?`,pic:SV(280,48+4*28,s,340),...c,e:`보이는 세 곳의 합은 ${rest.map(nf).join(' + ')} = ${nf(rest.reduce((a,b)=>a+b,0))}${u}이에요. 전체 ${nf(tot)}에서 빼면 ${nf(tot)} − ${nf(rest.reduce((a,b)=>a+b,0))} = ${nf(ans)}${u}.`};});
+ return{q:`네 ${T[0]}의 ${josa(T[1],'은는')} 모두 ${nf(tot)}${u}${hasJong(u)?'이에요':'예요'}. ${names[hide]}의 ${T[1]}은(는) 몇 ${u}일까요?`,pic:SV(280,48+4*28,s,340),...c,e:`보이는 세 곳의 합은 ${rest.map(nf).join(' + ')} = ${nf(rest.reduce((a,b)=>a+b,0))}${u}${hasJong(u)?'이에요':'예요'}. 전체 ${nf(tot)}에서 빼면 ${nf(tot)} − ${nf(rest.reduce((a,b)=>a+b,0))} = ${nf(ans)}${u}.`};});
 // ---- 몬스터디 3학년 차시 선택 — 1학기 부족 차시 보충용 새 스킬 (3x01~3x22) ----
 // 삽입 위치 1) 스킬: 3학년 블록 끝(sk('22aa') 뒤, 블록 닫는 } 앞)에 이 파일 전체를 붙인다.
 // 삽입 위치 2) 단계 풀이: stepsol-g3d.js의 stepSolG3D()를 `function stepSol(q){` 바로 앞에 붙이고,
@@ -6852,7 +6893,7 @@ sk('3y225','3-2',6,'자료를 조사하여 그림그래프로 나타내기(표�
  return{q:`우리 반 친구들이 좋아하는 동물을 조사했어요. ${items[0][0]}를 좋아하는 사람은 ${tot}명이에요. ${items[0][1]} 1개가 ${per}명을 나타내면, ${items[0][0]}는 ${items[0][1]}를 몇 개 그려야 할까요?`,pic,...c,e:`${tot} ÷ ${per} = ${ans}이에요. ${items[0][1]}를 ${ans}개 그려야 해요.`};});
 sk('3y226','3-2',6,'그림그래프 그리기(그림 개수 세기)',R=>{const pairs=[['사과','🍎'],['바나나','🍌'],['강아지','🐶'],['축구공','⚽']];const [item,em]=R.p(pairs);const k=R.i(2,5),per=R.p([2,5,10]),tot=k*per;
  const c=choicesNum(tot,[tot+per,tot-per,tot+2*per].filter(x=>x>0),R.r);
- return{q:`그림그래프를 그렸어요. ${J(item,'을를')} 나타내는 ${em}가 ${k}개 그려져 있어요. ${em} 1개가 ${per}명을 나타내면, ${J(item,'을를')} 좋아하는 사람은 모두 몇 명일까요?`,pic:G3row(Array(k).fill(em)),...c,e:`${em} 1개가 ${per}명이니까 ${em} ${k}개는 ${per} × ${k} = ${tot}명이에요.`};});
+ return{q:`그림그래프를 그렸어요. ${J(item,'을를')} 좋아하는 사람을 나타내는 ${em}가 ${k}개 그려져 있어요. ${em} 1개가 ${per}명을 나타내면, ${J(item,'을를')} 좋아하는 사람은 모두 몇 명일까요?`,pic:G3row(Array(k).fill(em)),...c,e:`${em} 1개가 ${per}명이니까 ${em} ${k}개는 ${per} × ${k} = ${tot}명이에요.`};});
 sk('3y227','3-2',1,'(몇십몇)×(몇십)',R=>{const a=R.i(12,49),k=R.i(2,9),b=k*10,p=a*b;
  const c=choicesNum(p,[p+10,p-10,p+b],R.r);
  return{q:`${a} × ${b} = ?`,...c,e:`${a} × ${k} = ${a*k}${hasJong(String(a*k))?'이니까':'니까'} 뒤에 0을 붙이면 ${p}${hasJong(String(p))?'이에요':'예요'}.`};});
@@ -7123,8 +7164,8 @@ sk('25aa','6-1',5,'띠그래프에서 두 항목의 합',R=>{const names=R.p(CAT
 sk('25ab','6-1',5,'원그래프에서 두 항목의 학생 수 차',R=>{const names=R.p(CATS),p=pcts4(R),T=R.p([40,60,80,100,120,160,200,240,300,400]),i=R.i(0,3);let j=R.i(0,3);if(j===i)j=(i+1)%4;const a=T*p[i]/100,b=T*p[j]/100;if(!Number.isInteger(a)||!Number.isInteger(b))return null;const hi=a>b?i:j,lo=a>b?j:i,ans=Math.abs(a-b),svg=pieS(names,p);
  return{q:`전체 ${T}명이 좋아하는 것을 조사하여 나타낸 원그래프예요. ${names[hi]}을(를) 좋아하는 학생은 ${names[lo]}을(를) 좋아하는 학생보다 몇 명 더 많을까요?`,pic:svg,m:svg,...choicesNum(ans,[a+b,Math.abs(p[i]-p[j]),Math.max(a,b),ans+T/20],R.r,v=>v+'명'),e:`${names[hi]}: ${T} × ${p[hi]}/100 = ${T*p[hi]/100}명, ${names[lo]}: ${T} × ${p[lo]}/100 = ${T*p[lo]/100}명이에요. 차는 ${ans}명이에요.`};});
 sk('25ac','6-1',5,'그래프를 보고 알 수 있는 내용 고르기',R=>{const names=R.p(CATS),p=pcts4(R),o=p.map((v,i)=>i).sort((x,y)=>p[y]-p[x]),top=o[0],X=o[1],Y=o[3],svg=R.r()<.5?bandS(names,p):pieS(names,p);
- const tr=[`가장 많은 것은 ${names[top]}이에요.`,`${names[X]}의 비율이 ${names[Y]}의 비율보다 높아요.`,`${names[top]}은(는) 전체의 ${p[top]}%예요.`],
-  fa=[`${names[Y]}의 비율이 ${names[top]}의 비율보다 높아요.`,`${names[top]}은(는) 전체의 ${p[top]+10}%예요.`,`${names[X]}과(와) ${names[Y]}의 비율의 합은 ${p[X]+p[Y]+10}%예요.`,`가장 적은 것은 ${names[X]}이에요.`];
+ const tr=[`가장 많은 것은 ${names[top]}${hasJong(names[top])?'이에요':'예요'}.`,`${names[X]}의 비율이 ${names[Y]}의 비율보다 높아요.`,`${names[top]}은(는) 전체의 ${p[top]}%예요.`],
+  fa=[`${names[Y]}의 비율이 ${names[top]}의 비율보다 높아요.`,`${names[top]}은(는) 전체의 ${p[top]+10}%예요.`,`${names[X]}과(와) ${names[Y]}의 비율의 합은 ${p[X]+p[Y]+10}%예요.`,`가장 적은 것은 ${names[X]}${hasJong(names[X])?'이에요':'예요'}.`];
  const t=R.p(tr),f=sh(R,fa).slice(0,3);
  return{q:'그래프를 보고 알 수 있는 내용으로 알맞은 것은?',pic:svg,m:svg,a:t,ch:sh(R,[t,...f]),e:`각 항목의 비율은 ${names.map((n,i)=>`${n} ${p[i]}%`).join(', ')}예요. 비율이 클수록 그래프에서 차지하는 부분이 커요.`};});
 sk('25ad','6-1',5,'띠그래프에서 항목의 길이 구하기',R=>{const names=R.p(CATS),p=pcts4(R),L=R.p([20,40,60,80,100]),i=R.i(0,3),ans=L*p[i]/100;if(!Number.isInteger(ans))return null;
@@ -7746,8 +7787,8 @@ sk('28q','4-2',5,'값이 변하지 않은 때 찾기',R=>{const D=lineData(R);le
 sk('28r','4-2',5,'꺾은선그래프에서 빠진 점 어림하기',R=>{const D=lineData(R),h=R.i(1,3),c1=D.cells[h-1],c2=D.cells[h+1];if((c1+c2)%2!==0)return null;const v=(c1+c2)/2*D.pc,u=D.kind[1];
  const c=choicesNum(v,[v+D.pc,v-D.pc,D.vals[h],D.vals[h-1]],R.r,x=>x+u);return{q:`${D.kind[0]}의 변화를 나타낸 꺾은선그래프예요. ${D.labs[h]}의 점이 지워졌어요. ${D.labs[h]}의 ${D.kind[0]} 값은 약 몇 ${u}였을까요?`,pic:linePic(D.labs,D.vals,D.pc,h),...c,e:`빠진 점은 앞뒤 점을 이은 선 위에 있어요. 앞 점은 ${D.vals[h-1]}${u}, 뒤 점은 ${D.vals[h+1]}${u}이니까 가운데 값은 (${D.vals[h-1]} + ${D.vals[h+1]}) ÷ 2 = ${v}${u}예요.`};});
 sk('28s','4-2',5,'꺾은선그래프를 보고 알맞은 설명 찾기',R=>{const D=lineData(R),{labs,vals,pc,kind}=D,u=kind[1],mx=Math.max(...vals),mn=Math.min(...vals);if(vals.filter(v=>v===mx).length>1||vals.filter(v=>v===mn).length>1)return null;const [i,j]=sh(R,[0,1,2,3,4]).slice(0,2),d=Math.abs(vals[i]-vals[j]);
- const T=[`${josa(kind[0],'이가')} 가장 높은 때는 ${labs[vals.indexOf(mx)]}이에요`,`${josa(kind[0],'이가')} 가장 낮은 때는 ${labs[vals.indexOf(mn)]}이에요`,`${labs[i]}${labs[i].endsWith('주')?'와':'과'} ${labs[j]}의 ${kind[0]} 차는 ${d}${u}예요`];
- const wrongIdx=n=>{let x;do{x=R.i(0,4);}while(x===n);return x;};const Fz=[`${josa(kind[0],'이가')} 가장 높은 때는 ${labs[wrongIdx(vals.indexOf(mx))]}이에요`,`${josa(kind[0],'이가')} 가장 낮은 때는 ${labs[wrongIdx(vals.indexOf(mn))]}이에요`,`${labs[i]}${labs[i].endsWith('주')?'와':'과'} ${labs[j]}의 ${kind[0]} 차는 ${d+pc*R.p([1,2])}${u}예요`];
+ const ej=s=>hasJong(s)?'이에요':'예요';const T=[`${josa(kind[0],'이가')} 가장 높은 때는 ${labs[vals.indexOf(mx)]}${ej(labs[vals.indexOf(mx)])}`,`${josa(kind[0],'이가')} 가장 낮은 때는 ${labs[vals.indexOf(mn)]}${ej(labs[vals.indexOf(mn)])}`,`${labs[i]}${labs[i].endsWith('주')?'와':'과'} ${labs[j]}의 ${kind[0]} 차는 ${d}${u}예요`];
+ const wrongIdx=n=>{let x;do{x=R.i(0,4);}while(x===n);return x;};const Fz=[`${josa(kind[0],'이가')} 가장 높은 때는 ${labs[wrongIdx(vals.indexOf(mx))]}${ej(labs[wrongIdx(vals.indexOf(mx))])}`,`${josa(kind[0],'이가')} 가장 낮은 때는 ${labs[wrongIdx(vals.indexOf(mn))]}${ej(labs[wrongIdx(vals.indexOf(mn))])}`,`${labs[i]}${labs[i].endsWith('주')?'와':'과'} ${labs[j]}의 ${kind[0]} 차는 ${d+pc*R.p([1,2])}${u}예요`];
  const k=R.i(0,2),oth=[0,1,2].filter(x=>x!==k);const ch=[T[k],...oth.map(x=>Fz[x])];while(ch.length<4)ch.push(`${labs[0]}부터 ${labs[4]}까지 계속 ${vals[4]>vals[0]?'낮아졌':'높아졌'}어요`);
  return{q:`${kind[0]}의 변화를 나타낸 꺾은선그래프예요. 그래프를 보고 알맞게 말한 것은?`,pic:linePic(labs,vals,pc),a:T[k],ch:sh(R,uniq(ch)),e:`점의 높이를 눈금(한 칸 ${pc}${u})으로 읽어요. ${labs.map((l,x)=>`${l} ${vals[x]}${u}`).join(', ')}.`};});
 
@@ -16203,7 +16244,7 @@ function stepSolG1S2(q){
     }
     // 1y211 — 모양 조합: 빠진 모양 찾기
     if(sk==='1y211'){
-      const m=txt.match(/^(.+?)[을를] 만들었어요\. (.+?)가 필요해요\. .+?[은는] 있는데 (세모|네모|동그라미)가 없어요\. 더 필요한 모양은\?$/);if(!m)return null;
+      const m=txt.match(/^(.+?)[을를] (?:만들었어요|만들려고 해요)\. (.+?)가 필요해요\. .+?[은는] 있는데 (세모|네모|동그라미)가 없어요\. 더 필요한 모양은\?$/);if(!m)return null;
       const need=m[2],ms=m[3];
       if(ms!==ansS||!okChoice(ch))return null;
       return finishC([pick(need+'가 필요해요. 없어진 모양을 골라 봐요.','더 필요한 모양은 □',ansS,ch)],{});
@@ -17065,7 +17106,7 @@ function stepSolG2S2(q){
                       pick('묶음 순서를 따라 다음 모양을 골라 봐요.','다음 모양은 □',ansS,ch)]);
     }
     if(sk==='2y232'){
-      if(txt!=='되풀이되는 순서에 맞는 4칸 무늬는 어느 것일까요?')return null;
+      if(!txt.match(/순서가 되풀이되도록 4칸 무늬를 만들면 어느 것일까요\?$/))return null;
       const s=[...ansS];
       if(s.length!==4)return null;
       let ok=false;
@@ -42741,13 +42782,26 @@ body.aimOn #tutArrow{display:none!important}
 #padPop .padPaper{position:relative;flex:1 1 auto;min-height:0;background-color:rgba(255,255,255,var(--pa,.30));;background-position:-1px -1px}
 #padPop canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
 html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px))!important}
+html body.padBarBot #bq{bottom:var(--padBarH,0px)!important;padding-bottom:8px!important}
+html body.padBarBot #bq .sheet{max-height:calc(var(--vh) * .72 - var(--padBarH,0px))}
 #padPop .padOp{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);position:absolute;left:8px;bottom:8px;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #c9a24a;border-radius:999px;background:#fff8e1;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;box-shadow:0 3px 10px rgba(60,40,0,.25)}
 #padPop .padOp[hidden]{display:none!important}
 #padPop.grid .padPaper{background-image:linear-gradient(rgba(150,140,100,calc(.18 + var(--pa,.30)*.3)) 1px,transparent 1px),linear-gradient(90deg,rgba(150,140,100,calc(.18 + var(--pa,.30)*.3)) 1px,transparent 1px);background-size:26px 26px}
 #padPop .padOp .gridB{padding:4px 9px;border:2px solid #c9a24a;border-radius:999px;background:#fff;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap}
 #padPop .padOp .gridB.on{background:#ffd43b;border-color:#e67700}
 #padPop .padTip{position:absolute;right:6px;bottom:60px;z-index:5;max-width:230px;padding:9px 12px;border:2px solid #e67700;border-radius:12px;background:#fff3c4;color:#5a3a00;font:700 13px/1.45 'Jua','Noto Sans KR',sans-serif;box-shadow:0 4px 14px rgba(60,40,0,.3);cursor:pointer;animation:padTipIn .35s ease-out}
-#padPop .padTip::before{content:'';position:absolute;right:14px;bottom:-9px;border:8px solid transparent;border-bottom:0;border-top:9px solid #e67700} #padPop:not(.bottom) .padBar{order:-1;border-top:none;border-bottom:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65))} #padPop:not(.bottom) .padTip{top:10px;bottom:auto} #padPop:not(.bottom) .padTip::before{top:-9px;bottom:auto;border-top:0;border-bottom:9px solid #e67700} #padPop:not(.bottom) .padOp{right:8px;top:8px;left:auto;bottom:auto}
+#padPop .padTip::before{content:'';position:absolute;right:14px;bottom:-9px;border:8px solid transparent;border-bottom:0;border-top:9px solid #e67700} #padPop:not(.bottom):not(.rightBar) .padBar{order:-1;border-top:none;border-bottom:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65))} #padPop:not(.bottom):not(.rightBar) .padTip{top:10px;bottom:auto} #padPop:not(.bottom):not(.rightBar) .padTip::before{top:-9px;bottom:auto;border-top:0;border-bottom:9px solid #e67700} #padPop:not(.bottom):not(.rightBar) .padOp{right:8px;top:8px;left:auto;bottom:auto}
+#padPop.rightBar{flex-direction:row}
+#padPop.rightBar .padPaper{min-width:0}
+#padPop.rightBar .padBar{order:0;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 5px;border-top:none;border-bottom:none;border-left:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65));overflow-y:auto;overflow-x:hidden;max-height:100%}
+#padPop.rightBar .padTtl{font-size:11px;margin:2px 0 4px;text-align:center;white-space:nowrap}
+#padPop.rightBar .padBar .sep{width:20px;height:2px;margin:2px 0}
+#padPop.rightBar .padBar .sp{flex:1 1 0;min-height:0;min-width:0}
+#padPop.rightBar .padBar button.zr{width:38px;min-width:38px;height:28px;padding:0 2px;font-size:11px}
+#padPop.rightBar .padBar button.hintB{width:38px;height:auto;min-height:34px;padding:4px 2px;flex-direction:column;gap:2px;font-size:10px}
+#padPop.rightBar .padOp{right:8px;bottom:8px;left:auto;top:auto}
+#padPop.rightBar .padTip{right:10px;bottom:10px;top:auto;left:auto}
+#padPop.rightBar .padTip::before{right:-9px;bottom:14px;top:auto;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:9px solid #e67700;border-right:0}
 #padPop .padTip b{color:#c2255c}
 #padPop .padBar button.tipPulse{border-color:#e67700;background:#ffd43b;animation:padTipPulse .8s ease-in-out infinite}
 @keyframes padTipPulse{0%,100%{box-shadow:0 0 0 0 rgba(230,119,0,.65)}50%{box-shadow:0 0 0 8px rgba(230,119,0,0)}}
@@ -42886,13 +42940,23 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
  }
  function layout(){
   if(!el||!P.on)return;
-  const H=vh(),T=vt();P._docked=false;el.style.width='';el.style.maxWidth='';el.classList.remove('dock');
+  const H=vh(),T=vt();P._docked=false;el.style.width='';el.style.maxWidth='';el.classList.remove('dock','rightBar');
   if(!isMob()&&P.big){
-   /* PC 확대: 화면 전체가 연습장. 닫기/축소 버튼이 있는 메뉴줄은 하단에 그대로 보여요 */
-   el.classList.add('bottom');el.style.top=T+'px';el.style.bottom='0px';el.style.height='';el.style.left='0px';el.style.right='0px';el.style.width='';el.style.maxWidth='none';
+   /* PC 확대: 화면 전체가 연습장. 전투화면에서는 문제 팝업이 가려지지 않게 메뉴줄을 오른쪽 세로로 둬요 */
+   if(P.mode==='top'){el.classList.remove('bottom');el.classList.add('rightBar');}
+   else{el.classList.add('bottom');}
+   el.style.top=T+'px';el.style.bottom='0px';el.style.height='';el.style.left='0px';el.style.right='0px';el.style.width='';el.style.maxWidth='none';
    document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   }else if(!isMob()&&dockPad(H,T)){
    /* PC 도킹: 문제 옆 빈 공간 (전투·훈련 공통) */
+  }else if(isMob()&&P.big){
+   /* 모바일 확대: 화면 전체가 연습장. 메뉴줄은 하단(bottom 클래스 유지) */
+   el.classList.add('bottom');el.style.top=T+'px';el.style.bottom='0px';el.style.height='';el.style.left='0px';el.style.right='0px';
+   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
+  }else if(isMob()&&P.mode==='top'){
+   const fb=topAnchor(),top=fb!=null?fb+4:T+8; /* 모바일 전투: 메뉴바는 하단에 두고 문제 팝업을 메뉴바 바로 위로 올려요 */
+   el.classList.add('bottom');el.style.top=top+'px';el.style.bottom='';el.style.height='';el.style.left='';el.style.right='';
+   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   }else if(P.mode==='top'){
    const sheet=sheetEl();
    const fb=topAnchor(),top=fb!=null?fb+4:T+8; /* 위쪽 끝 = 상대편 헤더 바로 아래 */
@@ -42902,10 +42966,6 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
    el.classList.remove('bottom');el.style.top=top+'px';el.style.bottom='auto';el.style.height=h+'px';el.style.left='';el.style.right='';
    document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
    if(sheet&&ro&&ro._sh!==sheet){if(ro._sh)ro.unobserve(ro._sh);ro._sh=sheet;ro.observe(sheet);}
-  }else if(isMob()&&P.big){
-   /* 모바일 확대: 화면 전체가 연습장. 메뉴줄은 하단(bottom 클래스 유지) */
-   el.classList.add('bottom');el.style.top=T+'px';el.style.bottom='0px';el.style.height='';el.style.left='0px';el.style.right='0px';
-   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   }else if(isMob()){
    const botEdge=H-8-sbPx(),MINH=120;
    let anchor=ansBottom(P.host);
@@ -42931,15 +42991,27 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
    el.classList.add('bottom');el.style.top='auto';el.style.bottom='';el.style.height=h+'px';el.style.left='';el.style.right='';
    document.documentElement.style.setProperty('--padH',(h+8)+'px');document.body.classList.add('padBot');
   }
+  syncPadBarH();
   fit();
+ }
+ function syncPadBarH(){
+  if(!el||!P.on||!isMob()||P.mode!=='top'){
+   document.body.classList.remove('padBarBot');document.documentElement.style.removeProperty('--padBarH');return;
+  }
+  const bar=el.querySelector('.padBar');
+  const bh=bar?bar.offsetHeight:48;
+  const base=P.big?0:(8+sbPx());
+  document.documentElement.style.setProperty('--padBarH',(base+bh+4)+'px');
+  document.body.classList.add('padBarBot');
  }
  function fit(){
   if(!el||!P.on)return;
+  syncPadBarH();
   const cw=paper.clientWidth,ch=paper.clientHeight;if(cw<2||ch<2)return;
   dpr=Math.min((window.devicePixelRatio||1)*zm(),window.__coolNow()?2:3);
   const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;redraw();}
-  if(P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
+  if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
  }
  let lf=0;
  function layoutFollow(){ // 전투 문제창 높이가 바뀌면 연습장 높이·위쪽 끝도 따라가요
@@ -43100,15 +43172,15 @@ html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px
   build();P._susp=false;P.on=true;el.classList.add('on');layout();sync();setTimeout(()=>{if(P.on)tipOnce();},350);
   clearInterval(iv);iv=setInterval(()=>{ // 문제 화면이 사라지면(그만두기 등) 연습장도 같이 닫아요
    if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard'))hide(true);
-   else if(P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
-   else if(isMob()&&!P.big)layout();
-   else if(P._docked)layout();},400); // PC 도킹: 팝업·카드가 열린 뒤 넓어져도(등장 애니메이션·폰트/그림 로딩) 간격 8px을 따라가요 — 게이트 #mbox는 popIn scale(.9→1) 때문에 열린 직후 504→560px로 넓어지는데, 연습장은 show()/resize 때만 레이아웃해서 우측 답안을 ~20px 덮었음
+   else if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
+   else if(isMob())layout();
+   else if(P._docked)layout();},400);
  }
  function hide(reset){
   P.on=false;clearInterval(iv);iv=0;
   if(el){const t=el.querySelector('.padTip');if(t)t.remove();const o=el.querySelector('[data-op]');if(o)o.classList.remove('tipPulse');}
   if(el)el.classList.remove('on');
-  document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
+  document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
   if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
   sync();
  }
