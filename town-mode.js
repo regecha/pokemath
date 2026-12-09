@@ -1989,6 +1989,16 @@ function townLbModal(kind,cached){
 }
 // ---- 🏆 몬스터디 전체 랭킹 동상 & 모달 (Firebase Firestore monstudy_rank) ----
 const RANK_SUBS=[['all','전체'],['math','수학'],['eng','영어'],['kor','국어'],['iq','아이큐']];
+const RANK_SCORE_VER=2;
+function townRankScore(d){
+ const sq=Array.isArray(d&&d.sq)?d.sq:[0,0,0,0,0],sc=Array.isArray(d&&d.sc)?d.sc:[0,0,0,0,0];
+ const lv=Math.max(1,(d&&d.lv)|0),dex=Math.max(0,(d&&d.dex)|0);
+ const pSolve=Math.min(1300,Math.round(Math.sqrt(Math.max(0,sq[0]|0))*13))+[1,2,3,4].reduce((a,i)=>a+Math.min(300,Math.round(Math.sqrt(Math.max(0,sq[i]|0))*6)),0);
+ const pAcc=((sq[0]|0)>100?Math.round(((sc[0]|0)/Math.max(1,sq[0]|0))*1500):0)+[1,2,3,4].reduce((a,i)=>a+((sq[i]|0)>50?Math.round(((sc[i]|0)/Math.max(1,sq[i]|0))*250):0),0);
+ const pLv=Math.min(2500,Math.round(Math.sqrt(lv)*250));
+ const pDex=Math.min(2500,Math.round(Math.sqrt(dex/1000)*2500));
+ return pSolve+pAcc+pLv+pDex;
+}
 function townRankMyData(){
  const m=S.meta||{},uid=townLbUid(),name=townLbName(),pg=m.pg==='f'?'f':'m',sk=townMySkin();
  const sumObj=(o,fn)=>{let q=0,c=0;if(o&&typeof o==='object')for(const k in o){const v=o[k];if(v&&(!fn||fn(v))){q+=(v.c|0)+(v.x|0);c+=(v.c|0);}}return{q,c};};
@@ -1997,12 +2007,8 @@ function townRankMyData(){
  const sq=[Math.max((m.stats&&m.stats.q)|0,qSum),sm.q,se.q,skO.q,si.q];
  const sc=[Math.max((m.stats&&m.stats.c)|0,cSum),sm.c,se.c,skO.c,si.c];
  const lv=(typeof lvOf==='function'?lvOf(Math.max(0,Number(m.xp)||0)).lv:Math.max(1,m.lv|0)),dex=m.col?Object.keys(m.col).length:0;
- const pSolve=Math.min(1300,Math.round(Math.sqrt(sq[0])*13))+[1,2,3,4].reduce((a,i)=>a+Math.min(300,Math.round(Math.sqrt(sq[i])*6)),0);
- const pAcc=(sq[0]>100?Math.round((sc[0]/sq[0])*1500):0)+[1,2,3,4].reduce((a,i)=>a+(sq[i]>50?Math.round((sc[i]/sq[i])*250):0),0);
- const pLv=Math.min(2500,Math.round(Math.sqrt(lv)*250));
- const pDex=Math.min(2500,Math.round(Math.sqrt(dex/1000)*2500));
- const score=pSolve+pAcc+pLv+pDex;
- return{uid,name,pg,sk,lv,dex,score,sq,sc,at:Date.now()};
+ const score=townRankScore({sq,sc,lv,dex});
+ return{uid,name,pg,sk,lv,dex,score,sq,sc,sv:RANK_SCORE_VER,at:Date.now()};
 }
 async function townRankSync(forceRead){
  let me=townRankMyData();
@@ -2019,9 +2025,9 @@ async function townRankSync(forceRead){
    }catch(we){}
   }
   if(forceRead||!TW.rankLoadedAt||Date.now()-TW.rankLoadedAt>60000){
-   const snap=await clTo(F.getDocs(F.query(F.collection(db,'monstudy_rank'),F.orderBy('score','desc'),F.limit(200))),8000);
+   const snap=await clTo(F.getDocs(F.query(F.collection(db,'monstudy_rank'),F.orderBy('score','desc'),F.limit(500))),8000);
    const byId=new Map();
-   snap.forEach(d=>{const v=d.data();if(v&&typeof v.score==='number'){const id=v.uid||d.id,row=Object.assign({uid:id},v),prev=byId.get(id);if(!prev||(row.score|0)>(prev.score|0))byId.set(id,row);}});
+   snap.forEach(d=>{const v=d.data();if(v&&(typeof v.score==='number'||Array.isArray(v.sq))){const id=v.uid||d.id,row=Object.assign({uid:id},v);if(Array.isArray(row.sq))row.score=townRankScore(row);const prev=byId.get(id);if(!prev||(row.at|0)>(prev.at|0)||((row.at|0)===(prev.at|0)&&(row.score|0)>(prev.score|0)))byId.set(id,row);}});
    if(CL.user&&CL.user.uid)byId.set(me.uid,me);
    else if(!byId.has(me.uid)&&![...byId.values()].some(r=>r.name===me.name))byId.set(me.uid,me);
    const rows=[...byId.values()];
@@ -4597,9 +4603,7 @@ const WCUR={pink:'#ff8aa0',blue:'#6aa8ff',green:'#6fbf7a',yellow:'#ffcf4a',purpl
 function townHomeFree(x,y,self){if(x<1||x>HW-2||y<2||y>HH-2)return false;if(homeSolid(x,y))return false;if(x===HDOOR[0]&&y>=HH-2)return false;
  const p=TW.p;if((p.x===x&&p.y===y)||(p.moving&&p.nx===x&&p.ny===y))return false;
  return !(TW.hp||[]).some(q=>q!==self&&((q.gx===x&&q.gy===y)||(q.t<1&&q.nx===x&&q.ny===y)));}
-function townHomePetsInit(){TW.hp=[];if(!(TW.scene==='home'||TW.scene==='fhome'))return;let ids=[];
- if(TW.scene==='fhome'){ids=t2PetIds(T2&&T2.foe&&t2VT()).slice(0,1);}
- else{try{const pid=partnerId();if(pid)ids=[pid];}catch(e){}if(!ids.length){try{ids=gdPets(S.meta).slice(0,1);}catch(e){}}}
+function townHomePetsInit(){TW.hp=[];if(TW.scene!=='fhome')return;let ids=t2PetIds(T2&&T2.foe&&t2VT()).slice(0,1);
  ids.slice(0,1).forEach(id=>{const c=[];for(let y=2;y<=HH-2;y++)for(let x=1;x<=HW-2;x++)if(townHomeFree(x,y,null))c.push([x,y]);if(!c.length)return;const s=c[(Math.random()*c.length)|0];
   TW.hp.push({id,gx:s[0],gy:s[1],nx:s[0],ny:s[1],x:s[0]*T,y:s[1]*T,t:1,wait:300+Math.random()*1500,ph:Math.random()*6,mv:false});});}
 function townHomePetsUpdate(dt){if(!TW.hp)return;TW.hp.forEach(q=>{
