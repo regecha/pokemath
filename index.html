@@ -47936,6 +47936,14 @@ html body .hubTop .htLine{font-size:10.5px}
   .rvCurBox{background:#fff;border:1.5px solid #d7e3f4;border-radius:10px;padding:10px;margin:8px 0}
   .rvLogRow{border-bottom:1px solid #e7e1d1;padding:7px 4px;font-size:13px;display:flex;flex-direction:column;gap:3px}
   .rvLogRow:last-child{border-bottom:none}
+  .chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all;transition:background .12s,border-color .12s}
+  .chasiChip small{font-size:11px;color:#8a7d63}
+  .chasiChip.on{background:#dff2dc;border-color:#3c9a5f;font-weight:700;color:#1f5132;box-shadow:inset 0 0 0 1px #3c9a5f}
+  .chasiChip.on small{color:#2f7a4a}
+  .chasiChip.soon{opacity:.62}
+  .chasiChip.all{font-weight:700;background:#fff8e1}
+  .chasiChip.all.on{background:#ffeaa7;border-color:#d49b1a;color:#5c4200}
+  .chasiChip:disabled{opacity:.55;cursor:not-allowed}
  `;
  try{const st=document.createElement('style');st.id='revModeCss';st.textContent=REV_STYLE;document.head.appendChild(st);}catch(e){}
 
@@ -47958,7 +47966,8 @@ html body .hubTop .htLine{font-size:10.5px}
   if(cfg.subs.includes('math')){
    const m=cfg.math||{};
    let s=(typeof semName==='function'?semName(m.sem):m.sem)||'수학';
-   if(m.chasi&&m.chasi.length)s+=` 차시 ${m.chasi.length}개`;
+   if(m.units&&m.units.length&&m.chasi&&m.chasi.length)s+=` ${m.units.length}개 단원 · 차시 ${m.chasi.length}개`;
+   else if(m.chasi&&m.chasi.length)s+=` 차시 ${m.chasi.length}개`;
    else if(m.units&&m.units.length)s+=` ${m.units.length}개 단원`;
    else s+=' 전체';
    parts.push('➗ '+s);
@@ -47985,18 +47994,32 @@ html body .hubTop .htLine{font-size:10.5px}
    const chSet=new Set(Array.isArray(mc.chasi)?mc.chasi:[]);
    const unSet=new Set(Array.isArray(mc.units)?mc.units:[]);
    let pool=SK.filter(s=>s.s===sem);
+   // 차시가 골라진 단원은 그 차시만, 차시 없는 단원은 단원 전체 (합집합).
+   // 차시 판정은 스킬 id 기준이라 등록 단원·학기가 다른 배정 스킬도 포함해요 (단원 키로 먼저 거르면 빠짐).
+   const chUnits=new Set(),effCh=new Set();
    if(chSet.size&&hasChasi){
-    pool=SK.filter(s=>{
-     const ks=typeof chasiMapKeys==='function'?chasiMapKeys(s.id):(CHASI_G1_MAP[s.id]||[]);
-     if(ks.some(k=>chSet.has(k)))return true;
-     for(const k of chSet){
-      const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):(typeof CHASI_G1_META!=='undefined'&&CHASI_G1_META[k]);
-      if(mt&&mt.kind==='review'&&typeof chasiReviewSkills==='function'&&chasiReviewSkills(k).includes(s.id))return true;
-     }
-     return false;
+    chSet.forEach(k=>{
+     const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):(typeof CHASI_G1_META!=='undefined'&&CHASI_G1_META[k]);
+     if(!mt){if(!unSet.size)effCh.add(k);return;}
+     const uk=unitKey(mt.sem,mt.u);
+     if(!unSet.size||unSet.has(uk)){effCh.add(k);chUnits.add(uk);}
     });
-   }else if(unSet.size){
-    pool=pool.filter(s=>unSet.has(unitKey(s.s,s.u)));
+   }
+   const chMatch=s=>{
+    const ks=typeof chasiMapKeys==='function'?chasiMapKeys(s.id):(CHASI_G1_MAP[s.id]||[]);
+    if(ks.some(k=>effCh.has(k)))return true;
+    for(const k of effCh){
+     const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):(typeof CHASI_G1_META!=='undefined'&&CHASI_G1_META[k]);
+     if(mt&&mt.kind==='review'&&typeof chasiReviewSkills==='function'&&chasiReviewSkills(k).includes(s.id))return true;
+    }
+    return false;
+   };
+   if(unSet.size||effCh.size){
+    pool=SK.filter(s=>{
+     const uk=unitKey(s.s,s.u);
+     if(unSet.has(uk)&&!chUnits.has(uk))return true;
+     return effCh.size?chMatch(s):false;
+    });
    }
    if(!pool.length)pool=SK.filter(s=>s.s===sem);
    if(!pool.length)pool=SK.slice(0,10);
@@ -48254,28 +48277,33 @@ html body .hubTop .htLine{font-size:10.5px}
   const koModes=[['pick','알맞은 표현'],['dict','받아쓰기'],['space','띄어쓰기'],['fix','틀린 곳 고치기'],['vocab','낱말 뜻'],['proverb','속담'],['idiom','관용 표현'],['hanja','한자어'],['read','글 읽기'],['deep','심화']];
 
   const renderCfgPanel=()=>{
+   const running=!!T.peer; // 시작·종료 뒤 다시 그릴 때 현재 상태로 판정 (초기값 고정 방지)
    const subChecks=[['math','➗ 수학'],['english','📘 영어'],['korean','📖 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} ${running?'disabled':''} style="margin-right:4px">${n}</label>`).join('');
    const subTabs=[['math','➗ 수학 설정'],['english','📘 영어 설정'],['korean','📖 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
 
    let body='';
    if(T.activeTab==='math'){
     const sem=cfg.math.sem||'3-1';
-    const map=typeof unitsWithSkills==='function'?unitsWithSkills():{};
+    const map={};SK.forEach(s=>{map[unitKey(s.s,s.u)]=1;}); // 선생님 화면은 선행 제한 없이 전 학기 단원을 보여줘요
     const ulist=((typeof UNITS!=='undefined'&&UNITS[sem])||[]).map((n,i)=>({n,u:i+1,k:unitKey(sem,i+1)})).filter(x=>map[x.k]);
     const semBtns=semList.map(s=>`<button type=button class="btn sm ${sem===s?'blue':'ghost'}" data-rvsem="${s}" ${running?'disabled':''}>${s}</button>`).join('');
     const uHTML=ulist.map(x=>{
      const on=cfg.math.units.includes(x.k);
      const ks=hasChasi?chasiUnitKeys(sem,x.u):[];
-     const chHTML=ks.length?`<div style="display:${on?'grid':'none'};grid-template-columns:1fr 1fr;gap:4px;padding:6px 8px;background:#f7f3ea;border:1px solid #e3d9c2;border-radius:0 0 8px 8px">${ks.map(ck=>{
+     const unitHasCh=ks.some(ck=>cfg.math.chasi.includes(ck));
+     const chHTML=ks.length?`<div class=rvChBox data-rvub="${x.k}" style="display:${on?'grid':'none'};grid-template-columns:1fr 1fr;gap:5px;padding:7px 8px;background:#f7f3ea;border:1px solid #e3d9c2;border-top:none;border-radius:0 0 8px 8px"><button type=button class="chasiChip all${!unitHasCh?' on':''}" data-rvall="${x.k}" ${running?'disabled':''}>전체 (단원 전체)</button>${ks.map(ck=>{
       const mt=typeof chasiMetaFor==='function'?chasiMetaFor(ck):CHASI_G1_META[ck];
       if(!mt)return '';
+      const n=typeof chasiCount==='function'?chasiCount(ck):0;
       const lab=mt.kind==='review'?'📘 단원 복습':mt.c+'차시 · '+esc(mt.title);
-      return `<button type=button class="chasiChip${cfg.math.chasi.includes(ck)?' on':''}" data-rvck="${ck}" ${running?'disabled':''}>${lab}</button>`;
+      const sub=n?(mt.kind==='review'?'단원 전체 · 유형 '+n+'개':'유형 '+n+'개'):'';
+      return `<button type=button class="chasiChip${cfg.math.chasi.includes(ck)?' on':''}" data-rvck="${ck}" data-rvcu="${x.k}" ${running?'disabled':''}>${lab}${sub?'<br><small>'+sub+'</small>':''}</button>`;
      }).join('')}</div>`:'';
      return `<div><label class="btn sm ${on?'green':'ghost'}" style="display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;cursor:pointer"><input type=checkbox data-rvu="${x.k}" ${on?'checked':''} ${running?'disabled':''}><span><b>${x.u}. ${esc(x.n)}</b></span></label>${chHTML}</div>`;
     }).join('');
+    const chCnt=cfg.math.chasi.length;
     body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">학년·학기</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${semBtns}</div></div>
-     <div style="margin-top:8px"><b class=mut style="font-size:12px">단원 · 차시 (비워두면 해당 학기 전체)</b><div style="display:grid;gap:6px;margin-top:4px">${uHTML}</div></div>`;
+     <div style="margin-top:8px"><b class=mut style="font-size:12px">단원 · 차시 (비워두면 해당 학기 전체)<span id=rvChCnt${chCnt?' style="color:#2f7a4a"':''}>${chCnt?` · 차시 ${chCnt}개 선택됨`:''}</span>${running?' <span style="color:#b7791f">(진행 중에는 범위를 바꿀 수 없어요)</span>':''}</b><div style="display:grid;gap:6px;margin-top:4px">${uHTML}</div></div>`;
    }else if(T.activeTab==='english'){
     const lvBtns=(typeof enOrder==='function'?enOrder():[]).map(i=>`<button type=button class="btn sm ${cfg.en.lv===i+1?'blue':'ghost'}" data-rvelv="${i+1}" ${running?'disabled':''}>${esc(EN_LEVELS[i].n)}</button>`).join('');
     const mBtns=enModes.map(([k,n])=>`<label class="btn sm ${cfg.en.modes.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvem="${k}" ${cfg.en.modes.includes(k)?'checked':''} ${running?'disabled':''} style="margin-right:4px">${n}</label>`).join('');
@@ -48308,10 +48336,30 @@ html body .hubTop .htLine{font-size:10.5px}
     else{cfg.math.units=cfg.math.units.filter(x=>x!==k);cfg.math.chasi=cfg.math.chasi.filter(ck=>{const mt=typeof chasiMetaFor==='function'?chasiMetaFor(ck):CHASI_G1_META[ck];return mt&&unitKey(mt.sem,mt.u)!==k;});}
     renderCfgPanel();
    });
+   const syncChUI=uk=>{
+    const box=cfgEl.querySelector(`.rvChBox[data-rvub="${uk}"]`);
+    if(box){
+     let any=false;
+     box.querySelectorAll('[data-rvck]').forEach(btn=>{
+      const on=cfg.math.chasi.includes(btn.dataset.rvck);
+      btn.classList.toggle('on',on);if(on)any=true;
+     });
+     const allBtn=box.querySelector('[data-rvall]');
+     if(allBtn)allBtn.classList.toggle('on',!any);
+    }
+    const cntEl=cfgEl.querySelector('#rvChCnt');
+    if(cntEl){const n=cfg.math.chasi.length;cntEl.textContent=n?` · 차시 ${n}개 선택됨`:'';cntEl.style.color=n?'#2f7a4a':'';}
+   };
+   cfgEl.querySelectorAll('[data-rvall]').forEach(b=>b.onclick=()=>{
+    const uk=b.dataset.rvall;
+    const box=cfgEl.querySelector(`.rvChBox[data-rvub="${uk}"]`);
+    if(box){const ks=[...box.querySelectorAll('[data-rvck]')].map(x=>x.dataset.rvck);cfg.math.chasi=cfg.math.chasi.filter(x=>!ks.includes(x));}
+    syncChUI(uk);
+   });
    cfgEl.querySelectorAll('[data-rvck]').forEach(b=>b.onclick=()=>{
-    const ck=b.dataset.rvck;
+    const ck=b.dataset.rvck,uk=b.dataset.rvcu;
     if(cfg.math.chasi.includes(ck))cfg.math.chasi=cfg.math.chasi.filter(x=>x!==ck);else cfg.math.chasi.push(ck);
-    renderCfgPanel();
+    syncChUI(uk);
    });
    cfgEl.querySelectorAll('[data-rvelv]').forEach(b=>b.onclick=()=>{cfg.en.lv=+b.dataset.rvelv;renderCfgPanel();});
    cfgEl.querySelectorAll('[data-rvem]').forEach(i=>i.onchange=()=>{
