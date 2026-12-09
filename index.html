@@ -9278,7 +9278,7 @@ function recordAnswer(q,ok,ms,opt={}){const m=S.meta,v=(q.iq||q.ko)?{c:0,x:0,st:
   m.stats.streak++;m.stats.bestCombo=Math.max(m.stats.bestCombo,m.stats.streak);}
  else{v.run=0;v.w=Math.min(3,v.w+1);m.stats.streak=0;if(q.mis&&q.mis[opt.choice]){m.misc=m.misc||{};const id=q.mis[opt.choice];m.misc[id]=(m.misc[id]||0)+1;}}
  if(ok&&!opt.retry&&!opt.guess){v.ts=v.ts||[];v.ts.push(Math.round(Math.min(ms,60000)/100)/10);if(v.ts.length>8)v.ts.shift();} // 풀이 시간 기록(가벼움/중간/무거움 분류용)
- v.last=today();v.r=(recentOf(v)+(ok?'1':'0')).slice(-10);
+ v.last=today();v.r=(recentOf(v)+(ok?'1':'0')).slice(-25);
  const prevOk=m.hist[m.hist.length-1];if(ok&&opt.retry)m.stats.retryOk=(m.stats.retryOk||0)+1;if(ok&&!opt.retry&&prevOk===0)m.stats.bounce=(m.stats.bounce||0)+1;if(ok&&!opt.retry&&ms<4000&&v.st>=3)m.stats.fast=(m.stats.fast||0)+1; // 숙달한 개념을 빠르게 맞혔을 때만
  {const h=new Date().getHours();m.tod=m.tod||{m:0,a:0,e:0};m.tod[h<12?'m':h<18?'a':'e']++;}
  if(!opt.retry){m.hist.push(ok?1:0);if(m.hist.length>200)m.hist.shift();m.thist=m.thist||[];m.thist.push(Math.round(Math.min(ms,60000)/100)/10);if(m.thist.length>200)m.thist.shift();
@@ -9287,6 +9287,25 @@ function recordAnswer(q,ok,ms,opt={}){const m=S.meta,v=(q.iq||q.ko)?{c:0,x:0,st:
  {const pid=partnerId();m.bond=m.bond||{};bondTick(pid);}
  foundUpdate(q,ok);
  if(opt.guess){m.stats.guessWrong=(m.stats.guessWrong||0)+1;}
+ if(!opt.retry){
+  const _h=opt.hint||S._lastHint;S._lastHint=0;
+  if(_h)m.stats.hint=(m.stats.hint||0)+1;
+  m.stats.msSum=(m.stats.msSum||0)+Math.min(ms|0,60000);
+  try{
+   const _md=(S.rev&&S.rev.active)?'rev':(S.screen==='train')?'train':(S.screen==='town')?'town':(S.screen==='scenarioBattle'||S.screen==='scenarioStory'||(B&&B.wildState&&B.wildState.scenarioMode))?'story':(B&&(B.rl2||B.rl))?'rl':'battle';
+   m.modeStat=m.modeStat||{};m.modeStat[_md]=m.modeStat[_md]||{n:0,c:0};m.modeStat[_md].n++;if(ok)m.modeStat[_md].c++;
+  }catch(_e){}
+  if(!ok&&q&&q.q){
+   try{
+    m.wrongLog=m.wrongLog||[];
+    const _sub=q.ko?'국어':q.en?'영어':q.iq?'IQ':'수학';
+    const _nm=q.ko?(q.typeName||q.type||'국어'):q.en?(q.modeName||q.mode||'영어'):(SKM[q.sk]?SKM[q.sk].n:(q.sk||''));
+    const _qt=String(q.q).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,55);
+    m.wrongLog.push({d:today(),sub:_sub,nm:String(_nm).slice(0,24),q:_qt,pick:opt.choice!=null?String(opt.choice).slice(0,22):'',ans:q.a!=null?String(q.a).slice(0,22):''});
+    if(m.wrongLog.length>50)m.wrongLog=m.wrongLog.slice(-50);
+   }catch(_e){}
+  }
+ }else{S._lastHint=0;}
  gainXP(ok?10:opt.guess?0:3); // 틀려도 노력 점수(단, 찍은 답은 빼요)
  const ks=Object.keys(m.days);if(ks.length>400)ks.sort().slice(0,ks.length-400).forEach(k=>delete m.days[k]);
  m.stats.bestStreak=Math.max(m.stats.bestStreak||0,streakDays());
@@ -22664,9 +22683,9 @@ function showStepSol(q,st){return new Promise(done=>{
   render();
 });}
 
-function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false;const res=v=>{try{window.PADX&&PADX.end(host);}catch(e){}if(v&&typeof v==='object')v.hint=hinted?1:0;res0(v);};
+function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false;const res=v=>{try{window.PADX&&PADX.end(host);}catch(e){}S._lastHint=hinted?1:0;if(v&&typeof v==='object')v.hint=hinted?1:0;res0(v);};
  if(S.carefulMsg&&!window.__sim)await carefulPopup();
- S.curQ=q;host.innerHTML=qHTML(q,opt.head||'');const t0=performance.now();let done=false;try{window.PADX&&PADX.start(host,q,opt.hint?{mode:opt.hint,onUse:()=>{hinted=true;}}:null);}catch(e){}
+ S.curQ=q;try{window.revSendCur&&revSendCur(q);}catch(e){}host.innerHTML=qHTML(q,opt.head||'');const t0=performance.now();let done=false;try{window.PADX&&PADX.start(host,q,opt.hint?{mode:opt.hint,onUse:()=>{hinted=true;}}:null);}catch(e){}
  // 모든 문제: 0.5초는 고를 수 없어요(연타 방지). 천천히 모드: 읽는 시간만큼 기다려요.
  const lock=S.careful?thinkMs(q):500;if(S.careful)S.careful--;
  const chs=host.querySelectorAll('.ch');chs.forEach(b=>{b.classList.add('wait');b.style.setProperty('--lk',lock+'ms');});
@@ -22753,17 +22772,18 @@ function trainModeKey(m){return (m||S.meta).questionMode||'math';}
 function trainDone(m){m=m||S.meta;const t=m.train||{},d=t.dailyBy;return d?d[trainModeKey(m)]===today():t.daily===today();}
 async function startTraining(opt={}){
  try{if(window.townReturnClear)townReturnClear();}catch(e){}
- const m=S.meta;if(!allowedSkills().length){toast('이 학기에는 아직 연습할 단원이 없어요');return;}
+ const revOn=!!(opt.rev||(S.rev&&S.rev.active));
+ const m=S.meta;if(!revOn&&!allowedSkills().length){toast('이 학기에는 아직 연습할 단원이 없어요');return;}
  S.screen='train';S.newStars=[];S.newBadges=[];S.lvUp=0;S.foundMsg='';
  S.ballGot={};const endless=!!opt.endless;const rescue=opt.rescue||null;S.rqQuiet=!!rescue;S.rescueCtx=(endless&&rescue&&rescue.pool&&rescue.pool.length)?rescue.pool:null;S.trainEndless=endless;S.trainSpray=!!(endless&&rescue&&window.RESQ&&RESQ.R().spray);const N=endless?Infinity:(opt.n||trainN());const ghost=(opt.pool||endless)?null:lastTrain();
  // 차시 모드: 훈련 경로에서만, 단원 집중(focusLock)보다 우선순위가 낮고, 처방(buildRx)은 건너뜀
- let chasiOn=!opt.pool&&!endless&&!rescue&&!focusLock()&&!!(mathSel()&&mathSel().CH&&mathSel().CH.size);
- const rx=(!opt.pool&&!endless&&!chasiOn)?buildRx():null;
+ let chasiOn=!revOn&&!opt.pool&&!endless&&!rescue&&!focusLock()&&!!(mathSel()&&mathSel().CH&&mathSel().CH.size);
+ const rx=(!revOn&&!opt.pool&&!endless&&!chasiOn)?buildRx():null;
  if(chasiOn&&!chasiPool().length){ // 0유형 차시 등 빈 풀: 단원 전체로 풀지, 설정으로 돌아갈지 훈련 시작 전에 물어요
   const goAll=await confirmBox('이 차시는 아직 문제가 없어요.<br>단원 전체 문제로 풀까요?','단원 전체로 풀기','설정으로 돌아가기');
   if(!goAll){chooseMathMode();return;}chasiOn=false;}
  const v=$('#view');
- let idx=0,correct=0,combo=0,maxCombo=0,candy=0,rt=0,gw=0;let wRars=endless?rollEndlessSet():[],wBase=0;const wNeed=()=>Math.max(0,...wRars);const retryQ=[];let revN=0,revOk=0,revSolved=0;const dueRev=(!chasiOn&&!opt.pool&&!endless&&!focusLock())?wbDueList(m):[];const revAt=new Set();{const R=Math.min(dueRev.length,Math.max(1,Math.ceil((isFinite(N)?N:0)*.3)));if(isFinite(N)&&N>=4)for(let k=0;k<R;k++)revAt.add(Math.floor((k+.5)*N/R));}const wbPool=(endless&&!rescue)?shuffle((()=>{const qm=m.questionMode||'math',ks=qm==='english'?['en']:qm==='mix'?['math','en']:qm==='korean'?['ko']:['math'];return wbList(m).filter(e=>!e.d&&wbIsDue(e)&&ks.includes(wbKindOf(e)));})()):[];
+ let idx=0,correct=0,combo=0,maxCombo=0,candy=0,rt=0,gw=0;let wRars=endless?rollEndlessSet():[],wBase=0;const wNeed=()=>Math.max(0,...wRars);const retryQ=[];let revN=0,revOk=0,revSolved=0;const dueRev=(!revOn&&!chasiOn&&!opt.pool&&!endless&&!focusLock())?wbDueList(m):[];const revAt=new Set();{const R=Math.min(dueRev.length,Math.max(1,Math.ceil((isFinite(N)?N:0)*.3)));if(isFinite(N)&&N>=4)for(let k=0;k<R;k++)revAt.add(Math.floor((k+.5)*N/R));}const wbPool=(!revOn&&endless&&!rescue)?shuffle((()=>{const qm=m.questionMode||'math',ks=qm==='english'?['en']:qm==='mix'?['math','en']:qm==='korean'?['ko']:['math'];return wbList(m).filter(e=>!e.d&&wbIsDue(e)&&ks.includes(wbKindOf(e)));})()):[];
  const startT=performance.now();let ghT=0;let stop=null;const stopP=new Promise(r=>stop=r);
  v.innerHTML=`<div class=qWrap><div class=qTop><button class="btn ghost sm" id=tQuit>${endless?'그만하기':'그만'}</button><button class="btn green sm" id=tSave>${I('disk')} 저장·쉬기</button><div class=prog title="맞힌 문제"><div class=me style="width:0%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div>${ghost?`<div class=gh style="left:${ghost.c/ghost.n*100}%"><img src="${spriteURL(partnerId(),'front')}" alt=""><div class=gl>어제의 나 ${ghost.c}개</div></div>`:''}</div><div class=comboTag id=tCombo>${endless?'정답 0':''}</div></div><div class=buddy><div class=bimg>${monImg(partnerId(),'anim')}</div><div class=bubble id=tBub>${esc(MON[partnerId()].name)}: ${endless?'끝까지 같이 가자!':rx?`${rx.mode==='hard'?`오늘은 ${josa(rx.names.join('·'),'을를')} 기초부터 천천히 다져 보자!`:rx.mode==='strong'?`오늘은 ${rx.names.join('·')}도 챙기고 새 도전도 해 보자!`:`오늘은 ${josa(rx.names.join('·'),'을를')} 다져 보자!`}`:'같이 해 보자!'}</div></div><div id=qHost></div></div>`;
  v.scrollTop=0;if(endless)setTimeout(()=>prog(),0);
@@ -22775,8 +22795,8 @@ async function startTraining(opt={}){
   {h:'오늘의 훈련',ic:'flame',t:`문제 ${trainN()}개를 풀어요.`+' 정답마다 <b>사탕</b>이 생기고, 사탕을 모으면 포켓몬이 <b>진화</b>해요! 공부가 쌓이면 <b>내 약한 개념</b>을 먼저 골라서 내 줘요.'},
   ...(ghost?[{el:'.prog',h:'어제의 나',ic:'calendar',t:'초록 막대는 <b>오늘 맞힌 문제</b>, 회색 포켓몬은 <b>어제의 나</b>가 맞힌 수예요. 빠르기보다 <b>신중하게, 정확하게!</b>'}]:[]),
   {h:'틀려도 괜찮아요',ic:'heart',t:'틀리면 원리 그림과 설명이 나오고, <b>조금 뒤에 같은 문제를 다시</b> 풀어요. 자꾸 틀리는 개념은 <b>아래 학년 개념부터 기초를 쌓아요</b>. 틀린 문제는 <b>나의 학습 기록 → 오답 노트</b>에 모여요. <b>다음 날, 3일 뒤에 자동으로 다시</b> 나와요. 그때 2번 맞히면 해결!'}]);}
- if(endless&&!rescue&&!m.seen.c_endless)await coachOnce('c_endless',[{h:'야생 포켓몬 포획',ic:'flame',t:'끝이 없는 연습이에요! 문제를 풀다 보면 <b>야생 포켓몬이 불쑥</b> 나타나요. 언제 나올지는 비밀! 아직 도감에 없는 포켓몬이 먼저 나와요. 그만하고 싶을 때 언제든 <b>그만하기</b>를 눌러요.'}]);
- if(endless&&rescue){await RESQ.intro(rescue);}else if(endless){await new Promise(res=>{const L=['오늘은 어떤 포켓몬이 모습을 드러낼까?<br>어쩌면 전설의 포켓몬이 나타날지도 몰라!','풀숲이 바스락거려요…<br>오늘 만날 야생 포켓몬은 누구일까요? 전설의 포켓몬이 숨어 있을지도 몰라요!','어떤 포켓몬이 나타날지는 아무도 몰라요.<br>문제를 풀다 보면 전설의 포켓몬을 만나게 될지도 몰라!'];
+ if(endless&&!rescue&&!revOn&&!m.seen.c_endless)await coachOnce('c_endless',[{h:'야생 포켓몬 포획',ic:'flame',t:'끝이 없는 연습이에요! 문제를 풀다 보면 <b>야생 포켓몬이 불쑥</b> 나타나요. 언제 나올지는 비밀! 아직 도감에 없는 포켓몬이 먼저 나와요. 그만하고 싶을 때 언제든 <b>그만하기</b>를 눌러요.'}]);
+ if(endless&&rescue){await RESQ.intro(rescue);}else if(endless&&!revOn){await new Promise(res=>{const L=['오늘은 어떤 포켓몬이 모습을 드러낼까?<br>어쩌면 전설의 포켓몬이 나타날지도 몰라!','풀숲이 바스락거려요…<br>오늘 만날 야생 포켓몬은 누구일까요? 전설의 포켓몬이 숨어 있을지도 몰라요!','어떤 포켓몬이 나타날지는 아무도 몰라요.<br>문제를 풀다 보면 전설의 포켓몬을 만나게 될지도 몰라!'];
   M(`<div style="text-align:center"><h2>야생 포켓몬 포획</h2><div style="display:flex;justify-content:center;height:90px">${monImg(partnerId(),'anim')}</div><p style="font-size:17px;line-height:1.7;margin:8px 0 4px"><b>${rpick(L)}</b></p><p class=mut style="font-size:13px">언제 나타날지는 비밀! 문제를 풀면서 기다려 봐요.</p>${wbOpenN(m,'math')?`<p style="font-size:14px;margin:6px 0;color:#a8445e"><b>📝 오답 노트 문제 ${wbOpenN(m,'math')}개가 먼저 나와요.</b><br>오답 문제를 풀다 보면 전설 포켓몬도 만날 수 있어요!</p>`:''}<div class=mbtns><button class="btn gold big" data-a=go>도전 시작!</button></div></div>`,{go:()=>{closeM();res();},_close:()=>{closeM();res();}});});}
  let quit=false;
  while(idx<N||retryQ.length){
@@ -35313,7 +35333,7 @@ async function bossHandleAction(d){if(!B||!B.coop||!BC.host||BC.processing||B.ov
  }catch(e){console.error('coop action',e)}finally{BC.processing=false;if(B&&B.coop){B.coop.processing=false;B.busy=false;bossRewire();renderBattle();bossBroadcast(true);}}}
 async function bossApplyPower(ok,crit=false,revive=false){const me=B.me;if((me.powerUses||0)<=0)return;B.qn++;B.busy=true;me.powerUses=Math.max(0,(me.powerUses||0)-1);if(ok){if(revive)B.combo=0;else{qcUp(me);B.combo++;}draw(me);const xb=studyBonusDraw(me);if(crit&&!revive){draw(me);fx(heroEl(me),'크리티컬! 카드 +1 더','crit');}fx($('.hand'),xb?'공부 강화! 카드 +2':'카드 +1','txt')}else B.combo=0;B.busy=false;renderBattle();}
 function bossClientResult(d){if(!d||!d.outcome||BC.resultHandled)return;BC.resultHandled=true;BC.pendingSnap=null;if(d.rl2)return rl2ClientResult(d);const rids=(Array.isArray(d.ids)&&d.ids.length?d.ids:(d.id!=null?[d.id]:[])).filter(x=>MON[x]);
- S.meta.stats=S.meta.stats||{};S.meta.stats.bossRuns=(S.meta.stats.bossRuns||0)+1;let g=null,gs=[];if(d.outcome==='win'&&rids.length){gs=rids.map(x=>gainBossShards(x));g=gs[0];S.meta.coins=(S.meta.coins||0)+100;S.meta.dust=(S.meta.dust||0)+10;S.meta.candy=(S.meta.candy||0)+10;}
+ S.meta.stats=S.meta.stats||{};S.meta.stats.bossRuns=(S.meta.stats.bossRuns||0)+1;if(d.outcome==='win')S.meta.stats.bossWins=(S.meta.stats.bossWins||0)+1;let g=null,gs=[];if(d.outcome==='win'&&rids.length){gs=rids.map(x=>gainBossShards(x));g=gs[0];S.meta.coins=(S.meta.coins||0)+100;S.meta.dust=(S.meta.dust||0)+10;S.meta.candy=(S.meta.candy||0)+10;}
  autoSave();LASTREC={d:(d.rec&&d.rec.mvp&&d.rec.best)?d.rec:null,t:Date.now()};
  const html=`<h2>${d.outcome==='win'?'🏆 보스 격파!':'전투 종료'}</h2><p>${esc(d.name||'보스 포켓몬')} · ${d.outcome==='win'?`보스 조각 ${rids.length*BOSS_SHARDS}개를 획득했어요!`:'이번 전투에서 승리하지 못했어요.'}</p>${recapHTML(true)}<button class=\"btn blue big\" id=bcCancel>확인</button>`;
  // 마지막 공격 연출이 끝난 뒤, 비어 있는 친구 화면에 로비를 다시 만들고 결과 상자를 띄워요
@@ -35381,7 +35401,7 @@ function bossRewardShow(res,g,rest,chained){rest=rest||[];
 async function bossRewardPack(rids,gs){
  try{await cardRewardFx(rids.map((id,i)=>({id,g:gs[i]})),{title:'🏆 보스 격파! 보스 조각 획득',logo:'BOSS SHARD',sub:'🎁 보너스 보상 · 코인 <b>+100</b> · 별가루 <b>+10</b> · 사탕 <b>+10</b>'});}catch(e){console.error('boss reward pack',e);}
  try{const c=$('#bcCancel');if(c)c.click();else{try{bossClose();}catch(e){}if(B&&B.coop){B=null;$('#battle').classList.remove('on');}renderBossCoop();}}catch(e){console.error(e);}}
-function bossFinish(outcome){if(!B||!B.coop||B.coop.result)return;if(B.rl2)return rl2Finish(outcome);try{recapData();}catch(e){}const ids=((B.wildState.ids&&B.wildState.ids.length)?B.wildState.ids:[B.wildId]).filter(x=>MON[x]),id=ids[0],name=ids.map(x=>MON[x].name).join(' · ')||'보스 포켓몬';let gs=[];if(outcome==='win'){gs=ids.map(x=>gainBossShards(x));S.meta.coins=(S.meta.coins||0)+100;S.meta.dust=(S.meta.dust||0)+10;S.meta.candy=(S.meta.candy||0)+10;autoSave();}const result={outcome,id,ids:ids.slice(),name,caughtIds:(B.wildState.caughtIds||[]).slice(),rec:recapData()};B.coop.result=result;B.over=true;bossSend({t:'boss-result',...result});S.screen='bosscoop';$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');bossBox(`<h2>${outcome==='win'?'🏆 보스 격파!':'전투 종료'}</h2><p>${esc(name)} · ${outcome==='win'?`보스 조각 ${ids.length*BOSS_SHARDS}개를 획득했어요!`:'이번 전투에서 승리하지 못했어요.'}</p>${recapHTML(true)}<button class="btn blue big" id=bcCancel>확인</button>`);if(outcome==='win'&&gs[0])bossRewardPack(ids,gs);}
+function bossFinish(outcome){if(!B||!B.coop||B.coop.result)return;if(B.rl2)return rl2Finish(outcome);try{recapData();}catch(e){}const ids=((B.wildState.ids&&B.wildState.ids.length)?B.wildState.ids:[B.wildId]).filter(x=>MON[x]),id=ids[0],name=ids.map(x=>MON[x].name).join(' · ')||'보스 포켓몬';S.meta.stats=S.meta.stats||{};S.meta.stats.bossRuns=(S.meta.stats.bossRuns||0)+1;if(outcome==='win')S.meta.stats.bossWins=(S.meta.stats.bossWins||0)+1;let gs=[];if(outcome==='win'){gs=ids.map(x=>gainBossShards(x));S.meta.coins=(S.meta.coins||0)+100;S.meta.dust=(S.meta.dust||0)+10;S.meta.candy=(S.meta.candy||0)+10;}autoSave();const result={outcome,id,ids:ids.slice(),name,caughtIds:(B.wildState.caughtIds||[]).slice(),rec:recapData()};B.coop.result=result;B.over=true;bossSend({t:'boss-result',...result});S.screen='bosscoop';$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');bossBox(`<h2>${outcome==='win'?'🏆 보스 격파!':'전투 종료'}</h2><p>${esc(name)} · ${outcome==='win'?`보스 조각 ${ids.length*BOSS_SHARDS}개를 획득했어요!`:'이번 전투에서 승리하지 못했어요.'}</p>${recapHTML(true)}<button class="btn blue big" id=bcCancel>확인</button>`);if(outcome==='win'&&gs[0])bossRewardPack(ids,gs);}
 
 // --- 협동 보스전: 스킬 이펙트 동기화 (방장이 연출 이벤트를 보내면 친구 화면에서 같이 재생) ---
 // 화면 요소를 '누구 것인지'로 설명해요(방장의 #heroMe = 0번 트레이너, 필드 칸 = 공유 필드)
@@ -35881,7 +35901,8 @@ ${R.found&&R.found.filter(Boolean).length?`<div class=adult>지금 기초 쌓는
 ${R.misc&&R.misc.length?`<h2>다음 시즌에 조심할 실수</h2><div>${R.misc.map(([l,n])=>`<span class=tag>${esc(l)} (${n}번)</span>`).join('')}</div>`:''}
 <h2>선생님·보호자 한마디</h2><div class=memo>여기에 적어 주세요</div>
 <div class=foot>모든 수치는 앱에 쌓인 학습 기록(공부한 날짜·문제별 정답·풀이 시간)에서 자동으로 계산했어요. 개념 별은 같은 개념을 3번 연속 맞힐 때마다 1개, 단원 배지는 단원의 모든 개념이 별 3개 이상일 때 받아요.<br>만든 날 ${new Date(R.made).toLocaleDateString('ko-KR')} · 몬스터디 · 초등학교. 포켓몬 관련 권리는 각 권리자에게 있어요(비영리 교육용).</div>
-</div></body></html>`;}
+</div>
+</body></html>`;}
 function downloadReport(R){const html=reportHTML(R);const blob=new Blob([html],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`포켓몬수학_시즌리포트_${(R.name||'트레이너').replace(/[\\/:*?"<>|\s]/g,'')}_${R.id}.html`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('시즌 리포트를 내려받았어요! 열어서 인쇄할 수도 있어요');}
 // ---- 시즌 화면 ----
 function renderSeason(){S.screen='season';const m=S.meta;ensureSeason();const se=m.season;const lv=seasonLv(se);const F=seasonFeatured(se.id);const r=seasonRange(se.id);const left=Math.max(0,dayDiff(today(),r[1]));
@@ -36618,7 +36639,7 @@ function showGift(){
 function gfStop(){try{_gf&&_gf.peer&&_gf.peer.destroy();}catch(e){}_gf=null;}
 function tcOpInit(){
  const tabs=document.querySelectorAll('#tcTabs button');
- const setTab=t=>{document.querySelectorAll('#view .tcMain').forEach(e=>{if(t==='main')e.removeAttribute('hidden');else e.setAttribute('hidden','');});const op=$('#tcOp');if(op){if(t==='op')op.removeAttribute('hidden');else op.setAttribute('hidden','');}const pg=$('#tcProg');if(pg){if(t==='prog')pg.removeAttribute('hidden');else pg.setAttribute('hidden','');}tabs.forEach(b=>b.classList.toggle('on',b.dataset.tt===t));};
+ const setTab=t=>{if(t==='main'){const a=document.querySelector('#tcSubTabs button.on');if(a)a.click();else document.querySelectorAll('#view .tcMain').forEach(e=>e.removeAttribute('hidden'));}else document.querySelectorAll('#view .tcMain').forEach(e=>e.setAttribute('hidden',''));const op=$('#tcOp');if(op){if(t==='op')op.removeAttribute('hidden');else op.setAttribute('hidden','');}const pg=$('#tcProg');if(pg){if(t==='prog')pg.removeAttribute('hidden');else pg.setAttribute('hidden','');}const rv=$('#tcRev');if(rv){if(t==='rev'){rv.removeAttribute('hidden');try{window.tcRevInit&&tcRevInit();}catch(e){}}else rv.setAttribute('hidden','');}tabs.forEach(b=>b.classList.toggle('on',b.dataset.tt===t));};
  tabs.forEach(b=>b.onclick=()=>{sfx('tap');setTab(b.dataset.tt);});
  const nEl=$('#gfN'),setN=v=>{nEl.value=Math.max(1,Math.min(99,Math.floor(+v)||1));};
  $('#gfMinus').onclick=()=>{sfx('tap');setN((+nEl.value||1)-1);};
@@ -36820,7 +36841,7 @@ function showGradePick(l2){const m=S.meta;gradeUnlockCheck();const fl=+m.gFloor|
 function showSemPick(g,l2){const m=S.meta,top=gradeTopIdx(m);const acts={x:()=>closeM(l2),_close:()=>closeM(l2),back:()=>{closeM(l2);showGradePick(l2);}};let rows='';
  for(const s2 of [1,2]){const id=`${g}-${s2}`,lock=semIdx(id)>top||semIdx(id)<floorIdx(m),on=id===m.gs;
   rows+=`<button class="btn ${on?'gold':'ghost'}" style="width:100%;margin:4px 0;${lock?'opacity:.35':''}" data-a="S${s2}" ${lock?'disabled':''}>${g}학년 ${s2}학기${lock?' 🔒':''}${on?' ✔':''}</button>`;
-  if(!lock)acts['S'+s2]=()=>{const prev=m.gs;if(id!==prev){m.gs=id;m.code=`${g}${s2}-${CODE_CLASS}`;m.cls=CODE_CLASS;m.uMax=null;m.focus=null;sfx('ok');autoSave();toast(`${semName(id)}로 바꿨어요`);}
+  if(!lock)acts['S'+s2]=()=>{const prev=m.gs;if(id!==prev){m.gsHist=(m.gsHist||[]).concat([{d:today(),from:prev,to:id}]).slice(-10);m.gs=id;m.code=`${g}${s2}-${CODE_CLASS}`;m.cls=CODE_CLASS;m.uMax=null;m.focus=null;sfx('ok');autoSave();toast(`${semName(id)}로 바꿨어요`);}
    closeM(l2);askUnit(()=>{if(S.screen==='hub')renderHub();},id===prev);};}
  M(`<h2>🎓 ② ${g}학년 학기 고르기</h2><div style="width:100%">${rows}</div><div class=mbtns><button class="btn ghost" data-a=back>← 학년 다시 고르기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
 function renderEntry(){return renderGate();} // 새로 시작할 땐 선생님께 받은 학년 코드가 있어야 들어올 수 있어요 (이미 코드가 저장된 사람은 codeValid()를 통과해 그대로 진행)
@@ -36852,7 +36873,7 @@ function renderGate(change){S.screen='gate';const m=S.meta;const old=m.code&&par
   m.gFloor=+c.gs[0];m.gBase=c.gs;   // 선생님 코드는 기본 학기를 새로 정해요(아래로도 가능)
   m.gTop=Math.max(gradeTopIdx(m),semIdx(c.gs)); // 선생님이 준 코드는 그 학기까지 바로 열어요
   const fresh=!m.code&&!m.name;if(fresh)m.gTop=Math.max(m.gTop||0,semIdx(c.gs),(+c.gs[0]-1)*2+1); // 처음 시작: 그 학년 두 학기를 오갈 수 있게
-  const prev=m.gs;m.code=c.code;m.gs=c.gs;m.cls=c.cls;if(prev!==c.gs){m.uMax=null;m.focus=null;}sfx('ok');autoSave();toast(`${semName(c.gs)} 코드 확인!`);
+  const prev=m.gs;m.code=c.code;m.gs=c.gs;m.cls=c.cls;if(prev!==c.gs){m.gsHist=(m.gsHist||[]).concat([{d:today(),from:prev,to:c.gs}]).slice(-10);m.uMax=null;m.focus=null;}sfx('ok');autoSave();toast(`${semName(c.gs)} 코드 확인!`);
   if(m.name&&m.starter&&prev!==c.gs)return askUnit(()=>renderHub());if(fresh)return askUnit(()=>goStart());goStart();};
  $('#gOk').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok();};$('#gBack').onclick=()=>{sfx('tap');m.name&&codeValid()?renderHub():renderTitle();};$('#gLoad').onclick=()=>{sfx('tap');showSaveBox();};}
 // 닉네임: 개인정보 보호를 위해 진짜 이름은 받지 않아요
@@ -37071,11 +37092,62 @@ function tcRptHTML(metas){
  return h+`</div></div>`;}
 function renderTeacher(){S.screen='teacher';const y=schoolYear();
  $('#view').innerHTML=`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${I('teacher')} 선생님 화면</h2><span class=hudSp></span><button class="btn ghost sm" id=tcBack>나가기</button></div>
-  <div class=tcTabs id=tcTabs><button class=on data-tt=main>📋 학급 관리</button><button data-tt=prog>🎮 진행상황</button><button data-tt=op>🛠 운영자 모드</button></div>
-  <p class=tcMain style="font-size:14px;line-height:1.6;margin-top:8px">학생은 처음 시작할 때 <b>선생님께 받은 학년 코드</b>를 넣어야 들어올 수 있어요(이미 하고 있던 학생은 그대로예요). 기본 학기를 바꿀 때도 <b>선생님 코드</b>가 필요해요. 별을 모으면 위 학기는 학생이 직접 열 수 있어요. 코드는 <b>학년+학기 숫자 두 자리 + -LJC</b> 모양이에요. 예: 1학년 1학기 <b>11-LJC</b>, 1학년 2학기 <b>12-LJC</b>.</p>
-  <div id=tcList class=tcMain style="margin-top:10px"></div></div>
+  <div class=tcTabs id=tcTabs><button class=on data-tt=main>📋 학급 관리</button><button data-tt=prog>🎮 진행상황</button><button data-tt=rev>📚 복습 모드</button><button data-tt=op>🛠 운영자 모드</button></div>
+  <div class="tcMain tcTabs" id=tcSubTabs style="margin-top:8px;padding-top:8px;border-top:1px dashed #e2d8bf">
+   <button type=button class=on data-st=in>🔑 코드 · 받기</button>
+   <button type=button data-st=stat>📊 학급 현황 <span id=tcStatCnt class=mut style="font-size:12px"></span></button>
+   <button type=button data-st=prt>🖨 상담 · 인쇄</button>
+  </div></div>
 
- <div class=panel id=tcProg hidden><h2>🎮 학생 콘텐츠 진행상황</h2><p class=mut style="font-size:14px;margin:4px 0 10px">「학급 관리」 탭에서 학생 기록을 불러오거나 실시간으로 받으면 이곳에 모든 콘텐츠 진행상황이 정리돼요.</p><div id=tcProgBox style="overflow-x:auto"></div></div>
+ <div class="panel tcMain tcSub tcSubIn">
+  <h3 style="margin:0 0 6px">🏷 학년 · 학기 시작 코드</h3>
+  <p class=mut style="font-size:13px;line-height:1.5;margin:0 0 8px">학생이 처음 시작하거나 기본 학기를 바꿀 때 넣는 코드예요(예: 1학년 1학기 <b>11-LJC</b>).</p>
+  <div id=tcList></div>
+ </div>
+
+ <div class="panel tcMain tcSub tcSubIn">
+  <div class=row style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+   <h3 style="margin:0">📥 학생 기록 불러오기</h3><span class=hudSp></span>
+   <button type=button class="btn sm blue" id=tcInModeLive>📡 실시간 4자리 받기</button>
+   <button type=button class="btn sm ghost" id=tcInModeCode>🔑 저장 코드 · 파일 넣기</button>
+  </div>
+  <div id=tcLiveBox>
+   <p class=mut style="font-size:13px;line-height:1.5;margin:0 0 8px"><b>방 열기</b>로 4자리 번호를 만들고 학생에게 알려 주세요(학생: <b>설정 → 📡 선생님께 기록 보내기</b>). 받은 기록은 이 기기에 저장돼요.</p>
+   <div class=row style="align-items:center;gap:10px;flex-wrap:wrap"><button class="btn blue" id=trOpen>방 열기</button><span id=trCode class=tcode style="font-size:34px"></span><span id=trSt class=mut style="font-size:13px"></span></div>
+   <div id=trList style="margin-top:8px;font-size:13px"></div>
+   <div class=row style="margin-top:6px"><button class="btn ghost sm" id=trClear>받은 기록 모두 지우기</button></div>
+  </div>
+  <div id=tcCodeBox class=tcCodeBox hidden>
+   <p class=mut style="font-size:13px;line-height:1.5;margin:0 0 8px">인터넷 통신이 어려울 때 학생의 <b>저장 코드(ljcms…)</b>를 한 줄에 하나씩 붙여 넣거나 <b>.md/.txt 파일</b> 여러 개를 불러오세요.</p>
+   <textarea class="inp code" id=tcIn style="height:110px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ljcmsz:...&#10;ljcmsz:..."></textarea>
+   <div class=row style="margin-top:8px"><button class="btn blue" id=tcGo>표 만들기</button><button class="btn ghost" id=tcFiles>${I('folder')} .md 파일 여러 개</button></div>
+   <input type=file id=tcF multiple accept=".md,.txt" class=hidden>
+  </div>
+ </div>
+
+ <div class="panel tcMain tcSub tcSubStat" id=tcStatEmpty hidden>
+  <p class=mut style="font-size:14px;margin:0">아직 불러온 학생 기록이 없어요. <b>「🔑 코드 · 받기」</b>에서 실시간으로 받거나 저장 코드를 넣어 주세요.</p>
+ </div>
+ <div class="panel tcMain tcSub tcSubStat" id=tcRepPanel hidden>
+  <div class=row style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+   <h2 style="margin:0">${I('chart')} 학생 핵심 요약</h2><span class=mut style="font-size:12.5px">(학생을 누르면 세부 기록이 열려요)</span>
+  </div>
+  <div id=tcRep style="overflow-x:auto"></div>
+ </div>
+ <div id=tcAttn class="tcMain tcSub tcSubStat" hidden></div>
+ <div id=tcCmp class="tcMain tcSub tcSubStat" hidden></div>
+ <div id=tcWb class="tcMain tcSub tcSubStat" hidden></div>
+ <div id=tcDom class="tcMain tcSub tcSubStat" hidden></div>
+
+ <div class="panel tcMain tcSub tcSubPrt" id=tcPrtEmpty hidden>
+  <p class=mut style="font-size:14px;margin:0">학생 기록을 불러오면 개별 상담 요약(A4)과 트레이너 카드를 인쇄할 수 있어요.</p>
+ </div>
+ <div id=tcRpt class="tcMain tcSub tcSubPrt" hidden></div>
+ <div class="panel tcMain tcSub tcSubPrt" id=tcCardPanel hidden><h2>${I('medal')} 학생 트레이너 카드 인쇄</h2><p class=mut style="font-size:13px">불러온 학생 기록 중 카드 등급(5 · 20 · 50 · 100 에너지)에 오른 학생의 카드(85.5×54mm, 300dpi)를 만들어요. <b>포켓몬 그림·이름은 들어가지 않아요.</b></p>
+  <div class=row><button class="btn blue" id=tcCards>카드 만들기</button><button class="btn ghost" id=tcCardsA4>모두 A4로 인쇄</button></div><div id=tcCardBox style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px"></div></div>
+
+ <div class=panel id=tcProg hidden><h2>🎮 학생 콘텐츠 진행상황</h2><p class=mut style="font-size:14px;margin:4px 0 10px">「학급 관리」 탭에서 학생 기록을 불러오면 이곳에 콘텐츠 진행상황이 정리돼요.</p><div id=tcProgBox style="overflow-x:auto"></div></div>
+ <div class=panel id=tcRev hidden></div>
  <div class=panel id=tcOp hidden><h2>🛠 운영자 모드</h2>
   <p class=mut style="font-size:14px;line-height:1.6;margin:4px 0 0">학생에게 선물을 보내는 도구가 모여 있어요. 이 탭은 선생님 비밀번호로 들어온 화면에서만 보여요.</p>
   <div class=gfBox><h3 style="margin:0 0 4px">🎁 학생에게 카드팩 보내기</h3>
@@ -37085,21 +37157,37 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    <div id=gfSt class=mut style="font-size:13px;margin-top:6px"></div>
    <div id=gfList style="margin-top:8px;font-size:13px"></div>
   </div></div>
- <div class="panel tcMain"><h2 style="margin-bottom:4px">📡 학생 기록 실시간 전송 받기<span class=mut style="font-size:13px;display:block;font-weight:600;margin-top:3px">(학생이 보내면 아래 표가 자동으로 바뀌어요)</span></h2>
-  <div class=explain style="font-size:14px;line-height:1.7;text-align:left">① <b>방 열기</b>를 누르면 방 번호 4자리가 나와요. ② 학생은 게임 <b>설정 → 📡 선생님께 기록 보내기</b>에서 그 번호를 넣고 <b>지금 보내기</b>(또는 자동 전송 켜기)를 해요. ③ 받은 기록은 이 기기에 저장돼서 화면을 닫았다 열어도 남아 있어요. 방을 열어 둔 동안에만 받을 수 있어요.</div>
-  <div class=row style="margin-top:8px;align-items:center;gap:10px"><button class="btn blue" id=trOpen>방 열기</button><span id=trCode class=tcode style="font-size:34px"></span><span id=trSt class=mut style="font-size:13px"></span></div>
-  <div id=trList style="margin-top:8px;font-size:13px"></div>
-  <div class=row style="margin-top:6px"><button class="btn ghost sm" id=trClear>받은 기록 모두 지우기</button></div></div>
- <div class="panel tcMain"><h2>${I('chart')} 학생 기록 모아 보기</h2><p class=mut style="font-size:14px;line-height:1.6;margin:4px 0 8px">위 <b>📡 학생 기록 실시간 전송 받기</b>로 받은 기록이 아래 표에 자동으로 모여요.</p><div class=tcCodeBar><button class="btn ghost" id=tcCodeBtn aria-expanded=false>🔑 학생 코드 보기</button><span class=tcCodeHint>⚠️ <b>인터넷 통신이 불가능한 경우</b>에 사용하세요. 학생이 보낸 저장 코드(ljcms…)를 직접 붙여 넣어 표를 만들 수 있어요.</span></div><div id=tcCodeBox class=tcCodeBox hidden><div class=explain style="font-size:14px;line-height:1.7;text-align:left"><b>사용 순서</b><br>① 학생이 게임에서 <b>설정 → 저장 · 불러오기 → 코드 만들고 복사</b>를 눌러 저장 코드(ljcms…)를 선생님께 보내요. 닉네임이 같이 보이게 해 주세요.<br>② 받은 코드를 <b>아래 칸에 한 줄에 하나씩</b> 붙여 넣고 <b>표 만들기</b>를 눌러요.<br>③ 학생별 표 아래에 <b>학급 영역 요약</b>(영역별 현황 · 학생×영역 표 · 처방 훈련 현황 · 공통 약한 개념 · 공통 오개념 · 먼저 살펴볼 학생)이 이어서 나와요.<br><span class=mut>※ 저장 코드는 코드를 만든 그 시점의 기록이에요. 변화를 보려면 학생들에게 주마다 새 코드를 받아 주세요.</span></div><p class=mut style="font-size:13px">학생들이 보낸 <b>저장 코드(ljcms…)</b>를 한 줄에 하나씩 붙여 넣거나 .md 파일을 여러 개 고르면 표로 보여 줘요. 이 표는 이 기기 화면에만 보이고 다른 곳으로 보내지 않아요(학생이 보낸 기록만 받아요). 학생은 실명 대신 <b>닉네임</b>을 써요 — 누가 누구인지는 선생님만 따로 적어 두세요.</p>
-  <textarea class="inp code" id=tcIn style="height:120px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ljcmsz:...&#10;ljcmsz:..."></textarea><div class=row style="margin-top:8px"><button class="btn blue" id=tcGo>표 만들기</button><button class="btn ghost" id=tcFiles>${I('folder')} .md 파일 여러 개</button></div>
-  <input type=file id=tcF multiple accept=".md,.txt" class=hidden></div><div id=tcRep style="overflow-x:auto;margin-top:10px"></div></div>
- <div id=tcAttn class=tcMain></div>
- <div id=tcCmp class=tcMain></div>
- <div id=tcRpt class=tcMain></div>
- <div id=tcWb class=tcMain></div>
- <div id=tcDom class=tcMain></div>
- <div class="panel tcMain"><h2>${I('medal')} 학생 트레이너 카드 인쇄</h2><p class=mut style="font-size:13px">위 칸에 학생 저장 코드를 넣고 「카드 만들기」를 누르면, 학생이 꾸민 배지와 기록으로 카드(85.5×54mm, 300dpi)를 만들어요. <b>포켓몬 그림·이름은 들어가지 않아요.</b> 카드 등급(첫 에너지 5 · 에너지 충전 20 · 에너지 폭발 50 · 에너지 마스터 100 에너지)에 오른 학생만 만들어져요.</p>
-  <div class=row><button class="btn blue" id=tcCards>카드 만들기</button><button class="btn ghost" id=tcCardsA4>모두 A4로 인쇄</button></div><div id=tcCardBox style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px"></div></div></div>`;
+ </div>`;
+
+ let tcSub='in';
+ const applySub=()=>{
+  const has=metas.length>0;
+  document.querySelectorAll('#tcSubTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===tcSub));
+  document.querySelectorAll('#view .tcSub').forEach(e=>e.setAttribute('hidden',''));
+  if(tcSub==='in'){
+   document.querySelectorAll('#view .tcSubIn').forEach(e=>e.removeAttribute('hidden'));
+  }else if(tcSub==='stat'){
+   if(!has){const em=$('#tcStatEmpty');if(em)em.removeAttribute('hidden');}
+   else{['#tcRepPanel','#tcAttn','#tcCmp','#tcWb','#tcDom'].forEach(sel=>{const el=$(sel);if(el)el.removeAttribute('hidden');});}
+  }else if(tcSub==='prt'){
+   if(!has){const em=$('#tcPrtEmpty');if(em)em.removeAttribute('hidden');}
+   else{['#tcRpt','#tcCardPanel'].forEach(sel=>{const el=$(sel);if(el)el.removeAttribute('hidden');});}
+  }
+  const cnt=$('#tcStatCnt');if(cnt)cnt.textContent=has?`(${metas.length}명)`:'';
+ };
+ document.querySelectorAll('#tcSubTabs button').forEach(b=>b.onclick=()=>{sfx('tap');tcSub=b.dataset.st;applySub();});
+ {
+  const bLive=$('#tcInModeLive'),bCode=$('#tcInModeCode'),lBox=$('#tcLiveBox'),cBox=$('#tcCodeBox');
+  const setInMode=m=>{
+   if(lBox){if(m==='live')lBox.removeAttribute('hidden');else lBox.setAttribute('hidden','');}
+   if(cBox){if(m==='code')cBox.removeAttribute('hidden');else cBox.setAttribute('hidden','');}
+   if(bLive){bLive.classList.toggle('blue',m==='live');bLive.classList.toggle('ghost',m!=='live');}
+   if(bCode){bCode.classList.toggle('blue',m==='code');bCode.classList.toggle('ghost',m!=='code');}
+  };
+  if(bLive)bLive.onclick=()=>{sfx('tap');setInMode('live');};
+  if(bCode)bCode.onclick=()=>{sfx('tap');setInMode('code');};
+ }
+
  const list=()=>{const box=$('#tcList');if(!box)return;let g=0,s=0;
   box.innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b class=jua style="min-width:42px">학년</b><div class=tcTabs id=tcPickG style="margin:0">${[1,2,3,4,5,6].map(n=>`<button type=button data-g="${n}">${n}학년</button>`).join('')}</div></div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px"><b class=jua style="min-width:42px">학기</b><div class=tcTabs id=tcPickS style="margin:0">${[1,2].map(n=>`<button type=button data-s="${n}">${n}학기</button>`).join('')}</div></div>
@@ -37115,38 +37203,189 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
  list();
  $('#tcBack').onclick=()=>{sfx('tap');renderTitle();};
  try{tcOpInit();}catch(e){console.warn('tcOp',e);}
- const rows=[],metas=[];const add=o=>{const m=upgradeMeta(mergeMeta(o.meta));metas.push(m);const _rw=recSanity(m);if(!(+m.xp<=1e9))m.xp=Math.min(Math.max(+m.xp||0,0),1e9);for(const a of ACH){const t=achTier(a,m);if(t>((m.ach[a.k]&&m.ach[a.k].t)||0))m.ach[a.k]={t,d:[]};}const sk=Object.entries(m.sk);const weak=sk.filter(([id,v])=>SKM[id]&&v.x>=2&&v.x>=v.c/2).map(([id])=>SKM[id].n).slice(0,3);
+ const rows=[],metas=[];
+ const showStuDetail=m=>{
+  if(!m)return;
+  const _rw=recSanity(m);
+  const sk=Object.entries(m.sk||{});
+  const weak=sk.filter(([id,v])=>SKM[id]&&v.x>=2&&v.x>=v.c/2).map(([id])=>SKM[id].n).slice(0,4);
+  const found=Object.keys(m.found||{}).map(F=>SKM[F]?SKM[F].n:'').filter(Boolean).concat(enFoundList(m));
+  const h=m.hist||[];
+  const f20=(m.first20||h.slice(0,20)).reduce((a,x)=>a+x,0),rN=h.length>=50?50:20,rC=h.slice(-rN).reduce((a,x)=>a+x,0);const trend=(h.length<40&&!m.first20)?'-':`초반 ${Math.round(f20/20*100)}% → <b>최근${rN} ${Math.round(rC/rN*100)}%</b> (${rC}/${rN})`;
+  const enStr=(m.enStats&&m.enStats.q)?`${m.enStats.q}문제 · ${Math.round(m.enStats.c/m.enStats.q*100)}%`:'-';
+  const achCnt=ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0);
+  const strTxt=strengths(m).slice(0,2).map(x=>STR[x.k].n).join(', ')||'-';
+  const stTags=playStyle(m).map(t=>'#'+t[0]).join(' ');
+  const acc=m.stats.q?Math.round(m.stats.c/m.stats.q*100):0;
+  const avgSec=m.stats.q&&m.stats.msSum?(m.stats.msSum/m.stats.q/1000).toFixed(1)+'초':'-';
+  const hintN=m.stats.hint|0,hintPct=m.stats.q?Math.round(hintN/m.stats.q*100):0;
+  const tod=m.tod||{m:0,a:0,e:0},todTxt=(tod.m+tod.a+tod.e)?`오전 ${tod.m} · 오후 ${tod.a} · 저녁 ${tod.e}`:'-';
+  const easyTxt=(m.settings&&m.settings.easy)?'쉬움 모드 ON':'일반 난이도';
+  const gsH=Array.isArray(m.gsHist)&&m.gsHist.length?m.gsHist.slice(-3).map(x=>`${x.from}→${x.to}(${x.d.slice(5)})`).join(', '):'변경 없음';
+  const koN=(m.ko&&m.ko.n)|0,koAcc=koN?Math.round((m.ko.c|0)/koN*100):0;
+  const koStr=koN?`${koN}문제 · ${koAcc}%`:'-';
+  const mdMap={rev:'복습모드',train:'오늘의훈련',battle:'배틀',story:'스토리',rl:'끝없는모험',town:'마을'};
+  const mdHtml=m.modeStat?Object.entries(m.modeStat).filter(([,v])=>v&&v.n>0).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>`<span class=pill style="font-size:11px;margin:2px">${mdMap[k]||k} ${v.n}문제(${Math.round(v.c/v.n*100)}%)</span>`).join(''):'<span class=mut>집계 중(이후 풀이부터 기록)</span>';
+  const skRecent=sk.filter(([id,v])=>SKM[id]&&v.r&&v.r.length>=5).map(([id,v])=>{
+   const totN=v.c+v.x,totP=totN?Math.round(v.c/totN*100):0,recP=Math.round((v.r.match(/1/g)||[]).length/v.r.length*100);
+   return {n:SKM[id].n,totP,recP,diff:recP-totP};
+  });
+  const improved=skRecent.filter(x=>x.diff>=15&&x.recP>=70).slice(0,3).map(x=>`${x.n}(${x.totP}%→${x.recP}%)`);
+  const slipped=skRecent.filter(x=>x.recP<60).sort((a,b)=>a.recP-b.recP).slice(0,3).map(x=>`${x.n}(최근 ${x.recP}%)`);
+  const wLog=Array.isArray(m.wrongLog)&&m.wrongLog.length?m.wrongLog.slice(-20).reverse().map(w=>`<div style="border-bottom:1px dashed #e6dec8;padding:4px 0;font-size:12px"><b>[${esc(w.sub)}] ${esc(w.nm)}</b> <span class=mut>${esc(w.d)}</span><br>${esc(w.q)}<br><span style="color:#c0392f">선택: ${esc(w.pick||'-')}</span> · <span style="color:#1b6e4a">정답: ${esc(w.ans||'-')}</span></div>`).join(''):'<span class=mut style="font-size:12px">아직 수집된 오답 원문이 없어요(이후 오답부터 기록)</span>';
+  M(`<h2>📋 ${esc(m.name||'(이름 없음)')} 세부 기록</h2>
+   ${_rw.length?`<div class=explain style="background:#fff0f0;border-color:#e8a0a0;color:#b3261e;font-size:13px;margin-bottom:8px">⚠ 기록 확인: ${_rw.map(esc).join(' · ')}</div>`:''}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;text-align:left">
+    <div class=rvCurBox style="margin:0"><b>학기 · 레벨</b><br>${esc(semName(m.gs))} · Lv.${lvOf(m.xp).lv} <span class=mut>(${easyTxt})</span></div>
+    <div class=rvCurBox style="margin:0"><b>전 과목 정답률</b><br>${m.stats.q}문제 · <b>${acc}%</b></div>
+    <div class=rvCurBox style="margin:0"><b>영어 · 국어</b><br>영 ${esc(enStr)} / 국 ${esc(koStr)}</div>
+    <div class=rvCurBox style="margin:0"><b>공부한 날 · 배지</b><br>${Object.keys(m.days).length}일 · 단원 ${Object.keys(m.badges).length} / 도전 ${achCnt}</div>
+    <div class=rvCurBox style="margin:0"><b>초반 → 최근 추이</b><br>${trend}</div>
+    <div class=rvCurBox style="margin:0"><b>풀이 시간 · 힌트 · 찍기</b><br>평균 ${avgSec} · 힌트 ${hintN}회(${hintPct}%) · 찍기 ${m.stats.guessWrong||0}회</div>
+   </div>
+   <div class=rvCurBox style="text-align:left;font-size:13px;margin-top:8px">
+    <div><b>기초 쌓는 중:</b> ${esc(found.join(', ')||'-')}</div>
+    <div style="margin-top:4px"><b>더 연습할 개념:</b> ${esc(weak.concat(enWeakList(m)).slice(0,5).join(', ')||'-')}</div>
+    ${improved.length?`<div style="margin-top:4px;color:#1b6e4a"><b>최근 극복한 단원:</b> ${esc(improved.join(', '))}</div>`:''}
+    ${slipped.length?`<div style="margin-top:4px;color:#b45309"><b>최근 흔들리는 단원:</b> ${esc(slipped.join(', '))}</div>`:''}
+    <div style="margin-top:4px"><b>강점 · 스타일:</b> ${esc(strTxt)} ${stTags?`<span class=mut>${esc(stTags)}</span>`:''}</div>
+    <div style="margin-top:4px"><b>학습 시간대 · 학기 변경:</b> ${esc(todTxt)} · ${esc(gsH)}</div>
+   </div>
+   <div class=rvCurBox style="text-align:left;font-size:13px;margin-top:6px"><b>모드별 학습 비중</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${mdHtml}</div></div>
+   <div class=rvCurBox style="text-align:left;font-size:13px;margin-top:6px;max-height:170px;overflow-y:auto"><b>최근 오답 원문 · 선택 답안</b><div style="margin-top:4px">${wLog}</div></div>
+   <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+ };
+ const add=o=>{const m=upgradeMeta(mergeMeta(o.meta));const idx=metas.length;metas.push(m);const _rw=recSanity(m);if(!(+m.xp<=1e9))m.xp=Math.min(Math.max(+m.xp||0,0),1e9);for(const a of ACH){const t=achTier(a,m);if(t>((m.ach[a.k]&&m.ach[a.k].t)||0))m.ach[a.k]={t,d:[]};}const sk=Object.entries(m.sk);const weak=sk.filter(([id,v])=>SKM[id]&&v.x>=2&&v.x>=v.c/2).map(([id])=>SKM[id].n).slice(0,3);
   const last7=Object.keys(m.days).filter(k=>dayDiff(k,today())<7).reduce((s,k)=>s+m.days[k].n,0);
-  rows.push(`<tr><td>${esc(m.name)}${_rw.length?`<div style="font-size:11px;line-height:1.35;color:#b3261e;font-weight:700;margin-top:2px">⚠ 기록 확인: ${_rw.map(esc).join(' · ')}</div>`:''}</td><td>${esc(semName(m.gs))}</td><td>${lvOf(m.xp).lv}</td><td>${m.stats.q}</td><td class="${(()=>{if(!m.stats.q)return '';const a=m.stats.c/m.stats.q;return a>=.85?'hG':a>=.65?'hY':'hR';})()}"><b>${m.stats.q?Math.round(m.stats.c/m.stats.q*100):0}%</b></td><td>${(m.enStats&&m.enStats.q)?m.enStats.q+'문제 · '+Math.round(m.enStats.c/m.enStats.q*100)+'%':'-'}</td><td>${last7}</td><td>${Object.keys(m.days).length}</td><td>${Object.keys(m.badges).length}</td><td>${(()=>{const h=m.hist||[];if(h.length<40&&!m.first20)return '-';const p=(m.first20||h.slice(0,20)).reduce((a,x)=>a+x,0),r=h.slice(-20).reduce((a,x)=>a+x,0);return `${p} → <b>${r}</b>`;})()}</td><td class=tx>${esc(Object.keys(m.found||{}).map(F=>SKM[F]?SKM[F].n:'').filter(Boolean).concat(enFoundList(m)).join(', ')||'-')}</td><td class=tx>${esc(weak.concat(enWeakList(m)).slice(0,4).join(', ')||'-')}</td><td>${m.stats.guessWrong||0}회${m.stats.guessAlert?` (천천히 안내 ${m.stats.guessAlert})`:''}</td><td>${ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0)}</td><td class=tx>${esc(strengths(m).slice(0,2).map(x=>STR[x.k].n).join(', ')||'-')}${playStyle(m).length?'<br><span class=mut>'+esc(playStyle(m).map(t=>'#'+t[0]).join(' '))+'</span>':''}</td></tr>`);};
- const tcStatus=(ok,bad,total)=>{const el=$('#tcRep');if(!el)return;const msg=!total?'<p class=mut>코드를 붙여 넣은 뒤 눌러 주세요.</p>':`<div class=explain style="font-size:14px;margin:0 0 8px;background:${bad.length?'#fff0f0':'#eaf8ee'};border-color:${bad.length?'#e8a0a0':'#8fd3a0'}"><b>${ok}명</b>의 기록을 읽었어요.${bad.length?` <b style="color:#b3261e">${bad.length}줄은 읽지 못했어요</b> (${bad.slice(0,6).join(', ')}번째 줄). 코드가 중간에 잘렸거나 다른 게임 코드는 아닌지 확인해 주세요.`:''}${ok?` 표 아래에 <b>학급 영역 요약</b>이 있어요 ↓`:''}</div>`;el.insertAdjacentHTML('afterbegin',msg);};
+  const acc=m.stats.q?Math.round(m.stats.c/m.stats.q*100):0;
+  const accCls=!m.stats.q?'':(acc>=85?'hG':acc>=65?'hY':'hR');
+  const needAttn=(last7===0)||(m.stats.q>=20&&acc<65)||((m.stats.guessWrong||0)>=3)||(wbOpenN(m)>=10);
+  const stBadge=_rw.length?`<span class=pill style="font-size:11px;border-color:#d33;color:#d33">⚠ 확인</span>`:needAttn?`<span class=pill style="font-size:11px;border-color:#e0a21a;color:#9a6700">👀 관심</span>`:`<span class=pill style="font-size:11px;border-color:#2f9e6e;color:#2f9e6e">양호</span>`;
+  rows.push(`<tr data-stu="${idx}" style="cursor:pointer" title="눌러서 세부 기록 보기"><td><b>${esc(m.name)}</b></td><td>${esc(semName(m.gs))}</td><td>${m.stats.q}</td><td class="${accCls}"><b>${acc}%</b></td><td>${last7}</td><td>${stBadge}</td></tr>`);};
+ const tcStatus=(ok,bad,total)=>{const el=$('#tcRep');if(!el)return;const msg=!total?'<p class=mut>코드를 붙여 넣은 뒤 눌러 주세요.</p>':`<div class=explain style="font-size:14px;margin:0 0 8px;background:${bad.length?'#fff0f0':'#eaf8ee'};border-color:${bad.length?'#e8a0a0':'#8fd3a0'}"><b>${ok}명</b>의 기록을 읽었어요.${bad.length?` <b style="color:#b3261e">${bad.length}줄은 읽지 못했어요</b> (${bad.slice(0,6).join(', ')}번째 줄).`:''}</div>`;el.insertAdjacentHTML('afterbegin',msg);};
  const classPanel=()=>{const box=$('#tcDom');if(!box)return;box.innerHTML=classSummaryHTML(metas);const b=$('#tcCsv');if(b)b.onclick=()=>{const blob=new Blob([classCsv(metas)],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`학급_영역요약_${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};};
+ function tcDexStat(m){
+  const own={1:0,2:0,3:0,4:0,5:0},tot={1:0,2:0,3:0,4:0,5:0};
+  let cards=0,species=0;
+  const col=m.col||{};
+  if(typeof MON_IDS!=='undefined'&&typeof MON!=='undefined'){
+   MON_IDS.forEach(id=>{const r=(MON[id]&&MON[id].rar)|0;if(r>=1&&r<=5){tot[r]++;if(col[id]){own[r]++;species++;cards+=Number(col[id])||1;}}});
+  }else{
+   Object.keys(col).forEach(id=>{species++;const r=(typeof MON!=='undefined'&&MON[id]&&MON[id].rar)|0;if(r>=1&&r<=5)own[r]++;cards+=Number(col[id])||1;});
+  }
+  const shiny=m.shiny?Object.keys(m.shiny).filter(k=>m.shiny[k]).length:0;
+  return {own,tot,species,cards,shiny};
+ }
+ function tcLeagueStat(m){
+  const g=m.gyms||{},h=m.hard||{};
+  const normWon=[0,1,2,3,4,5,6,7,8].filter(i=>!!g[i]).length;
+  const e4Won=[0,1,2,3,4].filter(i=>!!h[i]).length;
+  const legWon=[5,6,7,8,9,10,11,12,13].filter(i=>!!h[i]).length;
+  const hellWon=[14,15,16,17,18].filter(i=>!!h[i]).length;
+  const nextIdx=(arr,base)=>arr.find(i=>!(i<0?false:(base==='g'?g[i]:h[i])));
+  let badge='미도전',sub='';
+  if(m.hellMaster||hellWon>=5){badge='💀 마스터 정복!';sub=`마스터 5/5`;}
+  else if(hellWon>0||m.hardChamp||legWon>=9){const nx=nextIdx([14,15,16,17,18],'h');badge=`💀 마스터 ${hellWon}/5`;sub=nx!==undefined&&HARD[nx]?`도전: ${HARD[nx].ldr}`:'';}
+  else if(legWon>0||m.hardMaster||e4Won>=5){const nx=nextIdx([5,6,7,8,9,10,11,12,13],'h');badge=`🔥 전설 관장 ${legWon}/9`;sub=nx!==undefined&&HARD[nx]?`도전: ${HARD[nx].n.replace('전설 · ','')}`:'';}
+  else if(e4Won>0||g[8]){const nx=nextIdx([0,1,2,3,4],'h');badge=`🏰 사천왕 ${e4Won}/5`;sub=nx!==undefined&&HARD[nx]?`도전: ${HARD[nx].ldr}`:'';}
+  else if(normWon>0){const nx=nextIdx([0,1,2,3,4,5,6,7,8],'g');badge=`⚔️ 일반 ${normWon}/9`;sub=nx!==undefined&&GYMS[nx]?`다음: ${GYMS[nx].n}`:'';}
+  return {normWon,e4Won,legWon,hellWon,badge,sub};
+ }
+ function tcStoryStat(m){
+  const sc=m.scenario||{},done=sc.done||{},pos=sc.pos||{};
+  const mainN=typeof SC_MAIN_N!=='undefined'?SC_MAIN_N:8;
+  const yiS=typeof SC_YI_START!=='undefined'?SC_YI_START:10;
+  const yiN=typeof SC_YI_N!=='undefined'?SC_YI_N:7;
+  let mainDone=0;for(let u=0;u<mainN;u++)if(done[u])mainDone++;
+  const sideUnits=[];for(let u=mainN;u<yiS;u++)sideUnits.push(u);
+  const sideSoloDone=sideUnits.filter(u=>!!done[u]).length;
+  let yiDone=0;for(let u=yiS;u<yiS+yiN;u++)if(done[u])yiDone++;
+  const vows=Array.isArray(sc.vows)?sc.vows.length:0;
+  const scCol=sc.col?Object.keys(sc.col).filter(k=>sc.col[k]).length:0;
+  return {sc,done,pos,mainN,yiS,yiN,mainDone,sideUnits,sideSoloDone,yiDone,vows,scCol};
+ }
+ function tcShowProgDetail(m,kind){
+  if(!m)return;
+  const nm=esc(m.name||'이름 없음');
+  if(kind==='dex'){
+   const d=tcDexStat(m);
+   const rows=[1,2,3,4,5].map(r=>{const o=d.own[r],t=d.tot[r]||0,p=t?Math.round(o/t*100):0;return `<div class=rvCurBox style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${'★'.repeat(r)}${'☆'.repeat(5-r)} ${r}성</b><span><b>${o}</b> / ${t}마리 (${p}%)</span></div><div class=sc-progress style="margin-top:5px;height:8px"><i style="width:${p}%"></i></div></div>`;}).join('');
+   M(`<h2>📘 ${nm} 도감 상세</h2><p class=mut style="font-size:13px;margin:0 0 8px">총 <b>${d.species}종</b> 보유 (중복 포함 ${d.cards}장${d.shiny?` · 색다른 포켓몬 ${d.shiny}종`:''})</p>${rows}<div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+  }else if(kind==='league'){
+   const L=tcLeagueStat(m),g=m.gyms||{},h=m.hard||{},bt=m.battles||{w:0,l:0};
+   const pill=(label,won,cur)=>`<span class=pill style="font-size:12px;margin:2px;${won?'background:#e8f8ef;border-color:#2f9e6e;color:#1b6e4a':cur?'background:#fff3e0;border-color:#e67e22;color:#a04000':'opacity:.55'}">${won?'✔ ':cur?'▶ ':'🔒 '}${esc(label)}</span>`;
+   const normHTML=GYMS.map((x,i)=>pill(x.n,!!g[i],!g[i]&&(i===0||!!g[i-1]))).join('');
+   const e4HTML=HARD.slice(0,5).map((x,i)=>pill(x.ldr,!!h[i],!h[i]&&(i===0?!!g[8]:!!h[i-1]))).join('');
+   const legHTML=HARD.slice(5,14).map((x,k)=>{const i=5+k;return pill(x.n.replace('전설 · ',''),!!h[i],!h[i]&&(i===5?!!h[4]:!!h[i-1]));}).join('');
+   const hellHTML=HARD.slice(14,19).map((x,k)=>{const i=14+k;return pill((k+1)+'층 '+x.ldr,!!h[i],!h[i]&&(i===14?!!h[13]:!!h[i-1]));}).join('');
+   M(`<h2>🏆 ${nm} 배틀리그 상세</h2><p class=mut style="font-size:13px;margin:0 0 8px">현재 단계: <b>${esc(L.badge)}</b>${L.sub?` (${esc(L.sub)})`:''} · 전적 ${bt.w|0}승 ${bt.l|0}패</p>
+    <div class=rvCurBox style="text-align:left"><b>⚔️ 일반 리그 (${L.normWon}/9)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${normHTML}</div></div>
+    <div class=rvCurBox style="text-align:left"><b>🏰 사천왕 & 마스터 (${L.e4Won}/5)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${e4HTML}</div></div>
+    <div class=rvCurBox style="text-align:left"><b>🔥 전설 관장 리그 (${L.legWon}/9)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${legHTML}</div></div>
+    <div class=rvCurBox style="text-align:left"><b>💀 마스터 (${L.hellWon}/5)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${hellHTML}</div></div>
+    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+  }else if(kind==='story'){
+   const S2=tcStoryStat(m),units=typeof SC_UNITS!=='undefined'?SC_UNITS:[];
+   const stTag=u=>{if(S2.done[u])return '<span style="color:#1b6e4a;font-weight:700">✔ 완료</span>';if((S2.pos[u]|0)>0)return '<span style="color:#b45309;font-weight:700">▶ 진행 중</span>';return '<span class=mut>시작 전</span>';};
+   const mainRows=Array.from({length:S2.mainN},(_,u)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #eee;font-size:13px"><span>${units[u]?esc(units[u].icon+' '+units[u].name):('챕터 '+u)}</span>${stTag(u)}</div>`).join('');
+   const sideRows=S2.sideUnits.map(u=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #eee;font-size:13px"><span>${units[u]?esc(units[u].icon+' '+units[u].name):('외전 '+u)}</span>${stTag(u)}</div>`).join('');
+   const yiRows=Array.from({length:S2.yiN},(_,k)=>{const u=S2.yiS+k;return `<span class=pill style="font-size:12px;margin:2px;${S2.done[u]?'background:#e8f8ef;border-color:#2f9e6e;color:#1b6e4a':(S2.pos[u]|0)>0?'background:#fff3e0;border-color:#e67e22;color:#a04000':'opacity:.55'}">${k+1}화 ${S2.done[u]?'✔':(S2.pos[u]|0)>0?'▶':'-'}</span>`;}).join('');
+   M(`<h2>📖 ${nm} 스토리 모드 상세</h2>
+    <div class=rvCurBox style="text-align:left"><b>✦ 메인 스토리 (${S2.mainDone}/${S2.mainN})</b> · <span class=mut style="font-size:12px">맹세 ${S2.vows}/6 · 도감 ${S2.scCol}/33 · 이안 ${S2.sc.ianWin?'승리':'미승리'}</span><div style="margin-top:6px">${mainRows}</div></div>
+    <div class=rvCurBox style="text-align:left"><b>✧ 사이드 스토리 (외전 ${S2.sideSoloDone}/${S2.sideUnits.length} · 이순신 ${S2.yiDone}/${S2.yiN}화)</b><div style="margin-top:6px">${sideRows}</div><div style="margin-top:6px;font-size:13px"><b>🐢 불멸의 이순신</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${yiRows}</div></div></div>
+    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+  }else if(kind==='boss'){
+   const st=m.stats||{},runs=st.bossRuns|0,wins=st.bossWins|0,sh=m.shard||{};
+   const shList=Object.keys(sh).filter(id=>sh[id]>0&&MON[id]).map(id=>`<span class=pill style="font-size:12px;margin:2px">${esc(MON[id].name)} ${sh[id]}/${(typeof SHARD_NEED!=='undefined'&&SHARD_NEED[MON[id].rar])||5}</span>`).join('');
+   M(`<h2>👹 ${nm} 협동 보스전 상세</h2>
+    <div class=rvCurBox style="text-align:left;font-size:14px"><div>총 참여: <b>${runs}회</b> · 승리: <b>${wins}회</b></div><div style="margin-top:8px"><b>모으는 중인 보스 조각 (${Object.keys(sh).filter(id=>sh[id]>0).length}종)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${shList||'<span class=mut>없음</span>'}</div></div>${!runs&&shList?'<p class=mut style="font-size:12px;margin:8px 0 0">※ 이전 버전에서 방장으로 진행한 보스전은 횟수가 저장되지 않았을 수 있어요. 이번 버전부터 방장·참여자 모두 정확히 집계됩니다.</p>':''}</div>
+    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+  }
+ }
  function tcProgHTML(metas){
  if(!metas||!metas.length)return '<p class=mut style="font-size:14px">아직 불러온 학생 기록이 없어요. 「📋 학급 관리」 탭에서 학생 기록을 받거나 코드를 넣어 주세요.</p>';
- const rows=metas.map(m=>{
-  const lv=lvOf(Math.max(0,Number(m.xp)||0)).lv,dex=m.col?Object.keys(m.col).length:0;
-  const gymKeys=m.gyms?Object.keys(m.gyms).filter(k=>m.gyms[k]):[];
-  const gymCnt=gymKeys.length,achCnt=ACH.reduce((s,a)=>s+((m.ach&&m.ach[a.k]&&m.ach[a.k].t)||0),0);
-  let maxG=0;gymKeys.forEach(k=>{const n=+k;if(n>maxG)maxG=n;});
-  const hardCnt=m.hard?Object.keys(m.hard).filter(k=>m.hard[k]).length:0;
-  const gymTxt=maxG>0?(maxG>=GYMS.length?'8관장 올클리어!':(maxG+'관장 ('+GYMS[maxG-1].ldr+')')):'미도전';
-  const sc=m.scenario||{},scDone=Array.isArray(sc.cleared)?sc.cleared.length:0,scTot=(typeof SC_REGIONS!=='undefined'?SC_REGIONS.length:9);
-  const scIdx=Math.min(scTot-1,Math.max(0,(sc.chapter||sc.unlocked||0)|0));
-  const scLoc=(typeof SC_REGIONS!=='undefined'&&SC_REGIONS[scIdx])?SC_REGIONS[scIdx].name:'시작 전';
+ const rows=metas.map((m,idx)=>{
+  const lv=lvOf(Math.max(0,Number(m.xp)||0)).lv;
+  const dx=tcDexStat(m),lg=tcLeagueStat(m),st=tcStoryStat(m);
+  const gymCnt=m.gyms?Object.keys(m.gyms).filter(k=>m.gyms[k]).length:0,achCnt=ACH.reduce((s,a)=>s+((m.ach&&m.ach[a.k]&&m.ach[a.k].t)||0),0);
   const rl=m.rl||{},rlBest=rl.best|0,rlRuns=rl.runs|0,rlClears=rl.clears|0;
   const hb=(m.hb&&m.hb.rec)||{},hbGames=hb.games|0,hbWins=hb.wins|0,hbBest=hb.best|0;
   const end=m.endless||{},wildCaught=end.caught|0,wildRuns=end.runs|0;
-  const bossRuns=(m.stats&&m.stats.bossRuns)|0,shardCnt=m.shard?Object.keys(m.shard).length:0;
-  return `<tr><td><b>${esc(m.name||'이름 없음')}</b></td><td>Lv.${lv}</td><td>${dex}종</td><td>총 <b>${gymCnt+achCnt}</b>개<div class=mut style="font-size:11px">체육관 ${gymCnt} · 도전 ${achCnt}</div></td><td>${esc(gymTxt)}${hardCnt?`<div class=mut style="font-size:11px">하드 ${hardCnt}승</div>`:''}</td><td><b>${scDone}/${scTot}</b> 완료<div class=mut style="font-size:11px">현재: ${esc(scLoc)}</div></td><td>최고 <b>${rlBest}층</b><div class=mut style="font-size:11px">${rlRuns}회${rlClears?' · 클리어 '+rlClears+'회':''}</div></td><td><b>${hbGames}회</b> · 1등 ${hbWins}회<div class=mut style="font-size:11px">${hbBest?'최고 '+hbBest+'점':'기록 없음'}</div></td><td><b>${wildCaught}마리</b><div class=mut style="font-size:11px">${wildRuns}회</div></td><td><b>${bossRuns}회</b>${shardCnt?`<div class=mut style="font-size:11px">조각 ${shardCnt}종</div>`:''}</td></tr>`;
+  const bossRuns=(m.stats&&m.stats.bossRuns)|0,bossWins=(m.stats&&m.stats.bossWins)|0,shardCnt=m.shard?Object.keys(m.shard).filter(k=>m.shard[k]>0).length:0;
+  const clk='style="cursor:pointer" title="눌러서 자세히 보기"';
+  return `<tr><td><b>${esc(m.name||'이름 없음')}</b></td><td>Lv.${lv}</td>`+
+   `<td data-pi="${idx}" data-pk="dex" ${clk}><b style="text-decoration:underline dotted #7a94b8">${dx.species}종</b><div class=mut style="font-size:11px">5★ ${dx.own[5]} · 4★ ${dx.own[4]}</div></td>`+
+   `<td>총 <b>${gymCnt+achCnt}</b>개<div class=mut style="font-size:11px">체육관 ${gymCnt} · 도전 ${achCnt}</div></td>`+
+   `<td data-pi="${idx}" data-pk="league" ${clk}><b style="text-decoration:underline dotted #7a94b8">${esc(lg.badge)}</b>${lg.sub?`<div class=mut style="font-size:11px">${esc(lg.sub)}</div>`:''}</td>`+
+   `<td data-pi="${idx}" data-pk="story" ${clk}><b style="text-decoration:underline dotted #7a94b8">메인 ${st.mainDone}/${st.mainN}</b><div class=mut style="font-size:11px">외전 ${st.sideSoloDone}/${st.sideUnits.length} · 이순신 ${st.yiDone}/${st.yiN}화</div></td>`+
+   `<td>최고 <b>${rlBest}층</b><div class=mut style="font-size:11px">${rlRuns}회${rlClears?' · 클리어 '+rlClears+'회':''}</div></td>`+
+   `<td><b>${hbGames}회</b> · 1등 ${hbWins}회<div class=mut style="font-size:11px">${hbBest?'최고 '+hbBest+'점':'기록 없음'}</div></td>`+
+   `<td><b>${wildCaught}마리</b><div class=mut style="font-size:11px">${wildRuns}회</div></td>`+
+   `<td data-pi="${idx}" data-pk="boss" ${clk}><b style="text-decoration:underline dotted #7a94b8">${bossRuns}회</b>${bossWins||shardCnt?`<div class=mut style="font-size:11px">${bossWins?`승리 ${bossWins}회`:''}${bossWins&&shardCnt?' · ':''}${shardCnt?`조각 ${shardCnt}종`:''}</div>`:''}</td></tr>`;
  }).join('');
- return `<table class=rep><tr><th>닉네임</th><th>레벨</th><th>도감수</th><th>모은 배지</th><th>배틀리그</th><th>스토리 모드</th><th>끝없는 모험</th><th>아레나</th><th>야생 포획</th><th>보스전</th></tr>${rows}</table>`;
+ return `<p class=mut style="font-size:12px;margin:0 0 8px">💡 <b>도감수 · 배틀리그 · 스토리 모드 · 보스전</b> 칸을 누르면 세부 진행 내역을 볼 수 있어요.</p><table class=rep><tr><th>닉네임</th><th>레벨</th><th>도감수</th><th>모은 배지</th><th>배틀리그</th><th>스토리 모드</th><th>끝없는 모험</th><th>아레나</th><th>야생 포획</th><th>보스전</th></tr>${rows}</table>`;
 }
- const progPanel=()=>{const b=$('#tcProgBox');if(b)b.innerHTML=tcProgHTML(metas);};progPanel();
- const show=()=>{$('#tcRep').innerHTML=rows.length?`<table class=rep><tr><th>닉네임</th><th>학기</th><th>Lv</th><th>푼 문제(전 과목)</th><th>정답률(전 과목)</th><th>영어</th><th>최근 7일</th><th>공부한 날</th><th>단원 배지</th><th>처음 20 → 최근 20</th><th>기초 쌓는 중</th><th>더 연습할 개념</th><th>찍기 의심</th><th>도전 배지</th><th>강점 · 스타일</th></tr>${rows.join('')}</table>`:'<p class=mut>읽을 수 있는 기록이 없어요</p>';try{classPanel();}catch(e){console.warn('classPanel',e);}try{progPanel();}catch(e){console.warn('progPanel',e);}try{const cm=$('#tcCmp'),rp=$('#tcRpt');let cmp={};if(cm){cmp=rows.length?tcCompare(metas):{};cm.innerHTML=rows.length?tcCmpHTML(metas,cmp):'';const hb=$('#tcHistClear');if(hb)hb.onclick=()=>{if(!confirm('이 기기에 저장된 비교 기록을 모두 지울까요? (학생 기기의 기록은 그대로예요)'))return;try{localStorage.removeItem(TC_HK);}catch(e){}window.TC_CMP={};cm.innerHTML='<div class=panel><p class=mut style="margin:0">비교 기록을 지웠어요. 다음에 표를 만들면 새로 쌓여요.</p></div>';};}if(rp){rp.innerHTML=rows.length?tcRptHTML(metas):'';rp.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=b.dataset.rp!=null?+b.dataset.rp:b.dataset.rd!=null?+b.dataset.rd:-1;const m=metas[i];if(!m)return;const html=tcReportDoc(m,window.TC_CMP||{});if(b.dataset.rp!=null){tcPrintDoc(html);}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download=`학습요약_${m.name||'학생'}_${today()}.html`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}};}}catch(e){console.warn('tcCmp',e);}try{const a=$('#tcAttn');if(a)a.innerHTML=rows.length?tcAttnHTML(metas):'';}catch(e){console.warn('tcAttn',e);}try{const w=$('#tcWb');if(w)w.innerHTML=rows.length?tcWbHTML(metas):'';}catch(e){console.warn('tcWb',e);}};
- {const cb=$('#tcCodeBtn'),box=$('#tcCodeBox');if(cb&&box)cb.onclick=()=>{sfx('tap');const open=box.hasAttribute('hidden');if(open)box.removeAttribute('hidden');else box.setAttribute('hidden','');cb.setAttribute('aria-expanded',open?'true':'false');cb.textContent=open?'🔑 학생 코드 숨기기':'🔑 학생 코드 보기';};}
- $('#tcGo').onclick=async()=>{rows.length=0;metas.length=0;const bad=[];let ln=0;for(const line of $('#tcIn').value.split(/\n+/)){if(!line.trim())continue;ln++;try{add(await readAny(line));}catch(e){bad.push(ln);}}show();tcStatus(rows.length,bad,ln);};
+ const progPanel=()=>{const b=$('#tcProgBox');if(!b)return;b.innerHTML=tcProgHTML(metas);b.querySelectorAll('td[data-pk]').forEach(td=>td.onclick=()=>{sfx('tap');tcShowProgDetail(metas[+td.dataset.pi],td.dataset.pk);});};progPanel();
+ const show=()=>{
+  const rep=$('#tcRep');
+  if(rep){
+   rep.innerHTML=rows.length?`<table class=rep><tr><th>닉네임</th><th>학기</th><th>푼 문제</th><th>정답률</th><th>최근 7일</th><th>상태</th></tr>${rows.join('')}</table>`:'<p class=mut>읽을 수 있는 기록이 없어요</p>';
+   rep.querySelectorAll('tr[data-stu]').forEach(tr=>tr.onclick=()=>{sfx('tap');showStuDetail(metas[+tr.dataset.stu]);});
+  }
+  try{classPanel();}catch(e){console.warn('classPanel',e);}
+  try{progPanel();}catch(e){console.warn('progPanel',e);}
+  try{const cm=$('#tcCmp'),rp=$('#tcRpt');let cmp={};if(cm){cmp=rows.length?tcCompare(metas):{};cm.innerHTML=rows.length?tcCmpHTML(metas,cmp):'';const hb=$('#tcHistClear');if(hb)hb.onclick=()=>{if(!confirm('이 기기에 저장된 비교 기록을 모두 지울까요? (학생 기기의 기록은 그대로예요)'))return;try{localStorage.removeItem(TC_HK);}catch(e){}window.TC_CMP={};cm.innerHTML='<div class=panel><p class=mut style="margin:0">비교 기록을 지웠어요. 다음에 표를 만들면 새로 쌓여요.</p></div>';};}if(rp){rp.innerHTML=rows.length?tcRptHTML(metas):'';rp.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=b.dataset.rp!=null?+b.dataset.rp:b.dataset.rd!=null?+b.dataset.rd:-1;const m=metas[i];if(!m)return;const html=tcReportDoc(m,window.TC_CMP||{});if(b.dataset.rp!=null){tcPrintDoc(html);}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download=`학습요약_${m.name||'학생'}_${today()}.html`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}};}}catch(e){console.warn('tcCmp',e);}
+  try{const a=$('#tcAttn');if(a)a.innerHTML=rows.length?tcAttnHTML(metas):'';}catch(e){console.warn('tcAttn',e);}
+  try{const w=$('#tcWb');if(w)w.innerHTML=rows.length?tcWbHTML(metas):'';}catch(e){console.warn('tcWb',e);}
+  applySub();
+ };
+ applySub();
+ $('#tcGo').onclick=async()=>{rows.length=0;metas.length=0;const bad=[];let ln=0;for(const line of $('#tcIn').value.split(/\n+/)){if(!line.trim())continue;ln++;try{add(await readAny(line));}catch(e){bad.push(ln);}}show();tcStatus(rows.length,bad,ln);if(rows.length){tcSub='stat';applySub();}};
  $('#tcFiles').onclick=()=>$('#tcF').click();
  const cards=[];$('#tcCards').onclick=async()=>{cards.length=0;const box=$('#tcCardBox');box.innerHTML='';const keep=S.meta;
-  for(const line of $('#tcIn').value.split(/\n+/)){if(!line.trim())continue;let o;try{o=await readAny(line);}catch(e){continue;}const m=upgradeMeta(mergeMeta(o.meta));S.meta=m;const T=cardTier(m);if(!T){box.insertAdjacentHTML('beforeend',`<div class=skRow>${esc(m.name)} — 아직 카드 등급 전(에너지 ${stoneList(m).length}개)</div>`);continue;}const sp=cardSpec();await cardPreload(m,sp);const cv=renderCard(m,sp,T);S.meta=keep;cards.push(cv);
+  const srcList=metas.length?metas:[];
+  if(!srcList.length){for(const line of $('#tcIn').value.split(/\n+/)){if(!line.trim())continue;try{const o=await readAny(line);srcList.push(upgradeMeta(mergeMeta(o.meta)));}catch(e){}}}
+  for(const m of srcList){S.meta=m;const T=cardTier(m);if(!T){box.insertAdjacentHTML('beforeend',`<div class=skRow>${esc(m.name)} — 아직 카드 등급 전(에너지 ${stoneList(m).length}개)</div>`);continue;}const sp=cardSpec();await cardPreload(m,sp);const cv=renderCard(m,sp,T);S.meta=keep;cards.push(cv);
    const w=document.createElement('div');w.style.cssText='text-align:center';cv.style.cssText='width:300px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.2)';w.appendChild(cv);const b=document.createElement('div');b.innerHTML=`<div style="font-size:13px">${esc(m.name)} · ${T.n}</div><button class="btn sm blue">이 카드 인쇄</button> <button class="btn sm ghost">PNG</button>`;b.querySelectorAll('button')[0].onclick=()=>cardPrint(cv);b.querySelectorAll('button')[1].onclick=()=>cardDownload(cv,`트레이너카드_${m.name}_${T.n}`);w.appendChild(b);box.appendChild(w);}
   S.meta=keep;if(!cards.length&&!box.innerHTML)box.innerHTML='<p class=mut>읽을 수 있는 저장 코드가 없어요</p>';};
  $('#tcCardsA4').onclick=()=>{if(!cards.length){toast('먼저 「카드 만들기」를 눌러 주세요');return;}cardPrint(cards);};
@@ -37156,20 +37395,19 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
   let recs=load();let tPeer=null;
   const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;};
   const draw=()=>{const k=Object.keys(recs);$('#trList').innerHTML=k.length?`받은 기록 <b>${k.length}명</b>: `+k.map(n=>`<span class=pill>${esc(n)} <span class=mut>${fmt(recs[n].t)}</span></span>`).join(' '):'<span class=mut>아직 받은 기록이 없어요.</span>';};
-  const refresh=()=>{const k=Object.keys(recs);$('#tcIn').value=k.map(n=>recs[n].code).join('\n');if(k.length)$('#tcGo').click();draw();};
-  const bindConn=c=>{c.on('data',async d=>{if(!d||d.t!=='rec'||typeof d.code!=='string')return;try{const o=await readAny(d.code);const nm=String((o.meta&&o.meta.name)||'').trim()||'(이름 없음)';recs[nm]={code:d.code,t:Date.now()};save(recs);try{c.send({t:'ok',name:nm});}catch(e){}$('#trSt').textContent=`${nm} 기록을 받았어요 (${fmt(Date.now())})`;refresh();sfx('ok');}catch(e){try{c.send({t:'bad'});}catch(_){}}});};
+  const refresh=(autoJump)=>{const k=Object.keys(recs);$('#tcIn').value=k.map(n=>recs[n].code).join('\n');if(k.length){(async()=>{rows.length=0;metas.length=0;for(const n of k){try{add(await readAny(recs[n].code));}catch(e){}}show();if(autoJump&&rows.length){tcSub='stat';applySub();}})();}draw();};
+  const bindConn=c=>{c.on('data',async d=>{if(!d||d.t!=='rec'||typeof d.code!=='string')return;try{const o=await readAny(d.code);const nm=String((o.meta&&o.meta.name)||'').trim()||'(이름 없음)';recs[nm]={code:d.code,t:Date.now()};save(recs);try{c.send({t:'ok',name:nm});}catch(e){}$('#trSt').textContent=`${nm} 기록을 받았어요 (${fmt(Date.now())})`;refresh(false);sfx('ok');}catch(e){try{c.send({t:'bad'});}catch(_){}}});};
   $('#trOpen').onclick=async()=>{sfx('tap');if(tPeer){try{tPeer.destroy();}catch(e){}tPeer=null;}const room=S.tRoom||String(1000+Math.floor(Math.random()*9000));S.tRoom=room;$('#trSt').textContent='방을 여는 중…';
    try{await loadPeer();}catch(e){$('#trSt').textContent=e.message;return;}
    const p=new Peer(tsId(room),PO());tPeer=p;S.trPeer=p;
    p.on('open',()=>{$('#trCode').textContent=room;$('#trSt').textContent='방이 열려 있어요. 이 화면을 닫지 마세요.';$('#trOpen').textContent='방 다시 열기';});
    p.on('connection',bindConn);
    p.on('error',e=>{const t=String(e&&e.type||'');if(t==='unavailable-id'){S.tRoom=String(1000+Math.floor(Math.random()*9000));$('#trSt').textContent='이미 쓰는 번호예요. 방 열기를 다시 눌러 주세요.';}else $('#trSt').textContent='연결에 문제가 있어요('+t+'). 인터넷을 확인하고 방 열기를 다시 눌러 주세요.';});};
-  $('#trClear').onclick=()=>{if(!Object.keys(recs).length)return;if(!confirm('받은 기록을 모두 지울까요? (학생 기기의 기록은 그대로예요)'))return;recs={};save(recs);$('#tcIn').value='';$('#tcRep').innerHTML='';$('#tcDom').innerHTML='';draw();};
-  draw();if(Object.keys(recs).length)setTimeout(()=>{try{refresh();}catch(e){}},50);
+  $('#trClear').onclick=()=>{if(!Object.keys(recs).length)return;if(!confirm('받은 기록을 모두 지울까요? (학생 기기의 기록은 그대로예요)'))return;recs={};save(recs);$('#tcIn').value='';rows.length=0;metas.length=0;show();draw();};
+  draw();if(Object.keys(recs).length)setTimeout(()=>{try{refresh(false);}catch(e){}},50);
   // 선생님 화면을 나가면 방을 닫아요
-  const bk=$('#tcBack');if(bk){const o=bk.onclick;bk.onclick=()=>{try{S.trPeer&&S.trPeer.destroy();}catch(e){}S.trPeer=null;o&&o();};}}
- $('#tcF').onchange=async e=>{rows.length=0;metas.length=0;const bad=[];let ln=0;for(const f of e.target.files){ln++;try{add(await readAny(await f.text()));}catch(er){bad.push(ln);}}show();tcStatus(rows.length,bad,ln);e.target.value='';};}
-
+  const bk=$('#tcBack');if(bk){const o=bk.onclick;bk.onclick=()=>{if(window.REV&&REV.t&&REV.t.peer){if(!confirm('복습 모드가 진행 중이에요. 나가면 연결된 학생들의 복습 모드가 종료돼요. 나갈까요?'))return;try{revHostStop();}catch(e){}}try{S.trPeer&&S.trPeer.destroy();}catch(e){}S.trPeer=null;o&&o();};}}
+ $('#tcF').onchange=async e=>{rows.length=0;metas.length=0;const bad=[];let ln=0;for(const f of e.target.files){ln++;try{add(await readAny(await f.text()));}catch(er){bad.push(ln);}}show();tcStatus(rows.length,bad,ln);if(rows.length){tcSub='stat';applySub();}e.target.value='';};}
 // ===== 화면마다 배경 그림 =====
 const BGMAP={title:'title',gate:'title',name:'title',starter:'title',hub:'title',train:'sunny',result:'sunny',dex:'lab',deck:'lab',grow:'lab',ach:'lab',map:'lab',teacher:'lab',season:'stadium',league:'stadium',pvp:'stadium',battle:'battle'};
 
@@ -45268,6 +45506,7 @@ html body .trLogBox .pill{margin:2px 4px 2px 0}
   loadPeer().then(()=>{if(!alive())return;let tries=0;
    const openPeer=()=>{if(!alive())return;H.room=String(1000+Math.floor(Math.random()*9000));
     const p=new Peer(trId(H.room),PO());H.peer=p;
+    p.on('disconnected',()=>{try{if(T.peer===p&&!p.destroyed)p.reconnect();}catch(e){}});
     p.on('open',()=>{if(!alive())return;H.st='wait';draw();});
     p.on('connection',c=>{if(!alive())return;
      if(H.conn&&H.conn.open){c.on('open',()=>{try{c.send({t:'busy'});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},400);});return;}
@@ -47489,7 +47728,11 @@ html body #view[data-htab]:not([data-htab="home"]) .tileRow:has(#tTrain){display
    b.onclick=()=>{try{sfx('tap');}catch(e){}try{window.HB.open();}catch(e){console.warn(e);}};
    if(boss)boss.after(b);else tiles.appendChild(b);}
   tag(q('#hbHubTile'),'adv');
-  ['season','grow','ach','card'].forEach(k=>tag(q('[data-f='+k+']'),'me'));
+  if(tiles&&!tiles.querySelector('#rvHubTile')){const cardEl=q('[data-f=card]');const rb=document.createElement('button');rb.className='tile';rb.id='rvHubTile';rb.type='button';
+   rb.innerHTML='<span class=ti><span style="font-size:42px;line-height:1;display:block">📚</span></span><span class=tn>복습하기</span><span class=td>선생님 번호 4자리를 넣고 복습해요</span>';
+   rb.onclick=()=>{try{sfx('tap');}catch(e){}try{window.showReviewJoin&&showReviewJoin();}catch(e){console.warn(e);}};
+   if(cardEl)cardEl.after(rb);else tiles.appendChild(rb);}
+  ['season','grow','ach','card'].forEach(k=>tag(q('[data-f='+k+']'),'me'));tag(q('#rvHubTile'),'me');
   tag(q('.tsPanel'),'me');
   if(tiles)tag(tiles,'');
   if(tiles)delete tiles.dataset.ht;
@@ -47674,6 +47917,495 @@ html body .hubTop .htLine{font-size:10.5px}
  }catch(e){}}
  try{const v=document.getElementById('view');new MutationObserver(()=>setTimeout(dock,0)).observe(v,{childList:true});}catch(e){}
  try{setTimeout(dock,0);}catch(e){}
+})();
+</script>
+<script id="review-mode-mod">
+/* ===== 선생님 실시간 복습 모드 (수학 · 영어 · 국어 범위 지정 + 4자리 접속 + 실시간 모니터링 + 종료 전 잠금) ===== */
+(function(){
+ const REV_VER=1,revPeerId=r=>'monrev-'+REV_VER+'-'+r;
+ const REV_STYLE=`
+  #revLockBar{position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(90deg,#1d2d50,#2b4c7e);color:#fff;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.28);border-bottom:2px solid #ffd23f}
+  #revLockBar .rvBadge{background:#ffd23f;color:#2b1d00;font-weight:800;padding:2px 8px;border-radius:10px;font-size:12px}
+  #revLockBar .rvScope{flex:1;min-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.revLocked #view,body.revLocked #battle,body.revLocked .townWrap,body.revLocked .modal{top:calc(var(--vt,0px) + var(--revH,44px))!important;height:calc(var(--vh,100vh) - var(--revH,44px))!important}
+  .rvSubTabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .rvStuGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+  .rvStuCard{border:2px solid #dfd4b8;border-radius:12px;padding:10px;background:#fffdf6;cursor:pointer;text-align:left;transition:border-color .15s,transform .1s}
+  .rvStuCard.on{border-color:#2b6cb0;background:#eef6ff;box-shadow:0 2px 8px rgba(43,108,176,.18)}
+  .rvMonBox{margin-top:12px;border:2px solid #c9d9ee;border-radius:14px;padding:12px;background:#f8fbff}
+  .rvCurBox{background:#fff;border:1.5px solid #d7e3f4;border-radius:10px;padding:10px;margin:8px 0}
+  .rvLogRow{border-bottom:1px solid #e7e1d1;padding:7px 4px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+  .rvLogRow:last-child{border-bottom:none}
+ `;
+ try{const st=document.createElement('style');st.id='revModeCss';st.textContent=REV_STYLE;document.head.appendChild(st);}catch(e){}
+
+ const REV={
+  t:{
+   room:'',peer:null,conns:{},students:{},selUid:'',filterWrong:false,activeTab:'math',
+   cfg:{
+    subs:['math'],
+    math:{sem:'3-1',units:[],chasi:[]},
+    en:{lv:1,modes:['word','grammar','sentence','reading']},
+    ko:{lv:3,modes:['pick','dict','space','fix','vocab','proverb','idiom','hanja','read','deep']}
+   }
+  }
+ };
+ window.REV=REV;
+
+ function revCfgSummary(cfg){
+  if(!cfg||!Array.isArray(cfg.subs))return '복습';
+  const parts=[];
+  if(cfg.subs.includes('math')){
+   const m=cfg.math||{};
+   let s=(typeof semName==='function'?semName(m.sem):m.sem)||'수학';
+   if(m.chasi&&m.chasi.length)s+=` 차시 ${m.chasi.length}개`;
+   else if(m.units&&m.units.length)s+=` ${m.units.length}개 단원`;
+   else s+=' 전체';
+   parts.push('➗ '+s);
+  }
+  if(cfg.subs.includes('english')){
+   const e=cfg.en||{},lv=(typeof EN_LEVELS!=='undefined'&&EN_LEVELS[(e.lv||1)-1])?EN_LEVELS[(e.lv||1)-1].n:'영어';
+   parts.push('📘 '+lv);
+  }
+  if(cfg.subs.includes('korean')){
+   const k=cfg.ko||{};
+   parts.push(`📖 국어 ${k.lv||3}학년`);
+  }
+  return parts.join(' · ')||'복습';
+ }
+
+ // ---- 선생님 범위 기반 문제 출제 (선행 제한·일일 제한·사다리·기초쌓기·IQ 모두 우회) ----
+ function revPickQ(cfg){
+  if(!cfg||!Array.isArray(cfg.subs)||!cfg.subs.length)return null;
+  const sub=cfg.subs[Math.floor(rnd()*cfg.subs.length)];
+  const rec=(S.rev&&S.rev.recent)||(S.rev&&(S.rev.recent=[]))||[];
+  if(sub==='math'){
+   const mc=cfg.math||{},sem=mc.sem||(S.meta&&S.meta.gs)||'3-1';
+   const hasChasi=typeof chasiMapKeys==='function'||typeof CHASI_G1_MAP!=='undefined';
+   const chSet=new Set(Array.isArray(mc.chasi)?mc.chasi:[]);
+   const unSet=new Set(Array.isArray(mc.units)?mc.units:[]);
+   let pool=SK.filter(s=>s.s===sem);
+   if(chSet.size&&hasChasi){
+    pool=SK.filter(s=>{
+     const ks=typeof chasiMapKeys==='function'?chasiMapKeys(s.id):(CHASI_G1_MAP[s.id]||[]);
+     if(ks.some(k=>chSet.has(k)))return true;
+     for(const k of chSet){
+      const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):(typeof CHASI_G1_META!=='undefined'&&CHASI_G1_META[k]);
+      if(mt&&mt.kind==='review'&&typeof chasiReviewSkills==='function'&&chasiReviewSkills(k).includes(s.id))return true;
+     }
+     return false;
+    });
+   }else if(unSet.size){
+    pool=pool.filter(s=>unSet.has(unitKey(s.s,s.u)));
+   }
+   if(!pool.length)pool=SK.filter(s=>s.s===sem);
+   if(!pool.length)pool=SK.slice(0,10);
+   for(let k=0;k<16;k++){
+    const s=pool[Math.floor(rnd()*pool.length)];
+    const q=makeQ(s,rnd);if(!q)continue;
+    if(rec.includes(q.key)&&k<12)continue;
+    rec.push(q.key);if(rec.length>20)rec.shift();
+    balanceAns(q);q.tier=null;q.revMode=1;
+    return q;
+   }
+  }
+  if(sub==='english'&&typeof makeEnglishQ==='function'){
+   const ec=cfg.en||{},prevLv=S.meta.enLevel,prevForce=S.enForce,prevGrad=S.meta.enGrad;
+   const tMap={word:'vocabulary',grammar:'grammar',sentence:'translation',reading:'reading'};
+   const ts=(ec.modes||['word']).map(x=>tMap[x]||x).filter(Boolean);
+   S.meta.enLevel=ec.lv||1;
+   S.meta.enGrad={};
+   S.enForce={types:ts.length?ts:['vocabulary','grammar','translation','reading']};
+   try{const q=makeEnglishQ();if(q)q.revMode=1;return q;}finally{S.meta.enLevel=prevLv;S.enForce=prevForce;S.meta.enGrad=prevGrad;}
+  }
+  if(sub==='korean'&&typeof makeKoreanQ==='function'){
+   const kc=cfg.ko||{},prevLv=S.meta.koLevel,prevForce=S.koForce,prevGs=S.meta.gs,prevGrad=S.meta.koGrad;
+   S.meta.koLevel=kc.lv||3;
+   S.meta.koGrad={};
+   if(kc.lv&&parseInt(String(S.meta.gs||'3-1')[0],10)>kc.lv)S.meta.gs=kc.lv+'-1';
+   S.koForce=(kc.modes&&kc.modes.length)?kc.modes.slice():null;
+   try{const q=makeKoreanQ(null);if(q)q.revMode=1;return q;}finally{S.meta.koLevel=prevLv;S.koForce=prevForce;S.meta.gs=prevGs;S.meta.koGrad=prevGrad;}
+  }
+  return null;
+ }
+
+ // pickQ 전역 래핑: 복습 모드 활성 시 무조건 선생님 범위 출제
+ const __pickQBeforeRev=pickQ;
+ pickQ=function(opt={}){
+  if(S.rev&&S.rev.active&&S.rev.cfg){
+   const rq=revPickQ(S.rev.cfg);
+   if(rq)return rq;
+  }
+  return __pickQBeforeRev.apply(this,arguments);
+ };
+
+ // ---- 학생 측 전송 및 잠금 UI ----
+ function revSend(obj){
+  try{if(S.rev&&S.rev.conn&&S.rev.conn.open)S.rev.conn.send(obj);}catch(e){}
+ }
+ window.revSendCur=function(q){
+  if(!S.rev||!S.rev.active||!q)return;
+  const skName=(SKM[q.sk]&&SKM[q.sk].n)||q.iqType||q.type||'문제';
+  revSend({t:'cur',uid:S.rev.uid,q:stripTags(q.q||'').slice(0,220),ch:(q.ch||[]).map(c=>stripTags(String(c)).slice(0,80)),skName,screen:S.screen||'',ts:Date.now()});
+ };
+
+ const __raBeforeRev=recordAnswer;
+ recordAnswer=function(q,ok,ms,opt={}){
+  const r=__raBeforeRev.apply(this,arguments);
+  try{
+   if(S.rev&&S.rev.active&&q&&!opt.retry){
+    S.rev.solved=(S.rev.solved||0)+1;
+    if(ok)S.rev.ok=(S.rev.ok||0)+1;
+    const skName=(SKM[q.sk]&&SKM[q.sk].n)||q.iqType||q.type||'문제';
+    revSend({
+     t:'ans',uid:S.rev.uid,
+     q:stripTags(q.q||'').slice(0,220),
+     ch:(q.ch||[]).map(c=>stripTags(String(c)).slice(0,80)),
+     a:stripTags(String(q.a||'')).slice(0,80),
+     choice:opt.choice!=null?stripTags(String(opt.choice)).slice(0,80):'',
+     ok:!!ok,ms:Math.round(ms||0),skName,ts:Date.now()
+    });
+    revUpdateBanner();
+   }
+  }catch(e){}
+  return r;
+ };
+
+ function revUpdateBanner(){
+  let bar=document.getElementById('revLockBar');
+  if(!S.rev||!S.rev.active){if(bar)bar.remove();document.body.classList.remove('revLocked');document.documentElement.style.removeProperty('--revH');document.body.style.paddingTop='';return;}
+  if(!bar){
+   bar=document.createElement('div');bar.id='revLockBar';
+   document.body.appendChild(bar);
+  }
+  document.body.classList.add('revLocked');
+  const inSolve=(S.screen==='train'||S.screen==='battle');
+  bar.innerHTML=`<span class=rvBadge>🔒 복습 모드</span><span class=rvScope>${esc(revCfgSummary(S.rev.cfg))} · 어떤 모드를 해도 복습 문제가 나와요</span><span><b>${S.rev.solved||0}</b>문제 (정답 ${S.rev.ok||0})</span>${inSolve?'':`<button class="btn gold sm" id=rvGoBtn style="min-height:28px;padding:3px 10px;font-size:12px">▶ 바로 풀기</button>`}`;
+  try{document.documentElement.style.setProperty('--revH',(bar.offsetHeight||44)+'px');}catch(e){}
+  const gb=bar.querySelector('#rvGoBtn');
+  if(gb)gb.onclick=()=>{try{sfx('tap');}catch(e){}revStartSolve();};
+ }
+
+ function revStopStudent(msg){
+  if(!S.rev)return;
+  if(S.rev.reconn){clearTimeout(S.rev.reconn);S.rev.reconn=0;}
+  try{S.rev.conn&&S.rev.conn.close();}catch(e){}
+  try{S.rev.peer&&S.rev.peer.destroy();}catch(e){}
+  S.rev=null;
+  revUpdateBanner();
+  if(msg){try{toast(msg);sfx('ok');}catch(e){}}
+  if(S.screen==='hub'){try{renderHub();}catch(e){}}
+ }
+
+ function revStartSolve(){
+  if(!S.rev||!S.rev.active)return;
+  if(typeof startTraining==='function')startTraining({endless:true,rev:true});
+ }
+
+ // 훈련 화면에서도 복습 모드 중에는 그만두기 시 복습 모드 해제 안 됨을 안내
+ const __stBeforeRev=startTraining;
+ startTraining=async function(opt={}){
+  const r=__stBeforeRev.apply(this,arguments);
+  return r;
+ };
+
+ function revConnectStudent(room){
+  return new Promise(async res=>{
+   let peer=null,done=false,to=0;
+   const fin=(ok,why)=>{if(done)return;done=true;clearTimeout(to);if(!ok){try{peer&&peer.destroy();}catch(e){}}res({ok,why});};
+   try{
+    if(!/^\d{4}$/.test(String(room||''))){fin(false,'숫자 4자리를 넣어 주세요');return;}
+    await loadPeer();
+    const uid=(typeof gfMeta==='function'?gfMeta().uid:null)||('s'+Math.random().toString(36).slice(2,9));
+    peer=new Peer(PO());
+    to=setTimeout(()=>fin(false,'선생님 복습 방을 찾지 못했어요. 번호와 선생님 화면을 확인해 주세요'),15000);
+    peer.on('disconnected',()=>{try{if(S.rev&&S.rev.active&&!peer.destroyed)peer.reconnect();}catch(e){}});
+    peer.on('error',e=>{
+     const tp=String(e&&e.type||'');
+     if(!done){fin(false,tp==='peer-unavailable'?'그 번호의 복습 방이 없어요. 번호를 다시 확인해 주세요':'연결하지 못했어요');}
+     else if(tp==='peer-unavailable'&&S.rev&&S.rev.active){revStopStudent('📚 선생님 복습 방이 닫혀 복습 모드를 마쳤어요.');}
+    });
+    peer.on('open',()=>{
+     const c=peer.connect(revPeerId(room),{reliable:true});
+     const bind=conn=>{
+      conn.on('open',()=>{
+       try{conn.send({t:'join',uid,name:S.meta.name||'(이름 없음)',gs:S.meta.gs||'',lv:typeof lvOf==='function'?lvOf(S.meta.xp||0).lv:1,screen:S.screen||''});}catch(e){}
+      });
+      conn.on('data',d=>{
+       if(!d)return;
+       if(d.t==='cfg'){
+        if(!S.rev){
+         S.rev={active:true,room,uid,cfg:d.cfg,solved:0,ok:0,recent:[],peer,conn,reconn:0};
+         revUpdateBanner();
+         fin(true,'');
+        }else{
+         S.rev.cfg=d.cfg;S.rev.conn=conn;S.rev.peer=peer;
+         revUpdateBanner();
+        }
+       }else if(d.t==='end'){
+        revStopStudent('📚 선생님이 복습 모드를 종료했어요!');
+       }
+      });
+      conn.on('close',()=>{
+       if(!S.rev||!S.rev.active)return;
+       S.rev.reconn=setTimeout(()=>{
+        if(!S.rev||!S.rev.active||!S.rev.peer||S.rev.peer.destroyed)return;
+        try{const nc=S.rev.peer.connect(revPeerId(room),{reliable:true});bind(nc);}catch(e){}
+       },2500);
+      });
+     };
+     bind(c);
+    });
+   }catch(e){fin(false,'연결하지 못했어요 ('+((e&&e.message)||'오류')+')');}
+  });
+ }
+
+ window.showReviewJoin=function(){
+  if(S.rev&&S.rev.active){
+   M(`<h2>📚 복습 모드 진행 중</h2><p style="font-size:14px;line-height:1.6">🔒 선생님이 복습 모드를 종료할 때까지 나갈 수 없어요.<br><b>범위:</b> ${esc(revCfgSummary(S.rev.cfg))}<br><b>푼 문제:</b> ${S.rev.solved||0}개 (정답 ${S.rev.ok||0}개)</p><div class=mbtns><button class="btn gold" data-a=go>▶ 복습 문제 풀기</button><button class="btn ghost" data-a=x>닫기</button></div>`,{
+    go:()=>{closeM();revStartSolve();},x:()=>closeM(),_close:()=>closeM()
+   });
+   return;
+  }
+  M(`<h2>📚 선생님 복습하기</h2><p class=mut style="font-size:14px;line-height:1.6;text-align:left">선생님 화면에 뜬 <b>숫자 4자리</b>를 넣으면 복습 모드가 시작돼요.<br>선생님이 복습 모드를 종료하기 전까지는 나갈 수 없어요.</p>
+   <input class="inp codeIn" id=rvRoom inputmode=numeric maxlength=4 style="width:150px;font-size:26px;text-align:center" placeholder="0000">
+   <div id=rvJoinMsg class=mut style="font-size:13px;min-height:20px;margin-top:6px"></div>
+   <div class=mbtns><button class="btn blue" data-a=go>📚 입장하기</button><button class="btn ghost" data-a=x>닫기</button></div>`,
+   {go:async b=>{
+     const r=(($('#rvRoom')||{}).value||'').replace(/\D/g,''),msg=$('#rvJoinMsg');
+     if(r.length!==4){if(msg)msg.textContent='숫자 4자리를 넣어 주세요';return;}
+     if(b)b.disabled=true;if(msg)msg.textContent='선생님 방에 연결하는 중…';
+     const o=await revConnectStudent(r);
+     if(o.ok){closeM();try{sfx('ok');}catch(e){}toast('📚 복습 모드 시작! 이제 보스전·모험·스토리·훈련 어디서든 선생님 범위 문제만 나와요!');
+      M(`<h2>📚 복습 모드가 시작됐어요!</h2><p style="font-size:14px;line-height:1.6">이제 <b>보스전 · 끝없는 모험 · 스토리 모드 · 오늘의 훈련</b> 중 무엇을 하든 선생님이 정한 범위의 문제만 나와요.<br><b>범위:</b> ${esc(revCfgSummary(S.rev.cfg))}</p><div class=mbtns><button class="btn gold" data-a=go>▶ 바로 문제 풀기</button><button class="btn blue" data-a=hub>🎮 모드 고르기</button></div>`,{
+       go:()=>{closeM();revStartSolve();},
+       hub:()=>{closeM();if(typeof renderHub==='function')renderHub();},
+       _close:()=>{closeM();}
+      });}
+     else{if(b)b.disabled=false;if(msg)msg.textContent=o.why||'연결하지 못했어요';}
+    },
+    x:()=>closeM(),_close:()=>closeM()});
+  setTimeout(()=>{const i=$('#rvRoom');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter'){const b=$('#mbox [data-a=go]');b&&b.click();}};}},100);
+ };
+
+ // ---- 선생님 화면: 복습 모드 탭 ----
+ window.revHostStop=function(){
+  const T=REV.t;
+  Object.values(T.conns).forEach(c=>{try{c.open&&c.send({t:'end'});}catch(e){}});
+  const _p=T.peer;setTimeout(()=>{try{_p&&_p.destroy();}catch(e){}},200);
+  T.peer=null;T.room='';T.conns={};
+ };
+
+ function renderStuArea(){
+  const T=REV.t,listEl=$('#rvStuList'),detEl=$('#rvStuDetail');
+  if(!listEl||!detEl)return;
+  const stus=Object.values(T.students).sort((a,b)=>(b.online?1:0)-(a.online?1:0)||(b.lastAt||0)-(a.lastAt||0));
+  if(!stus.length){
+   listEl.innerHTML='<p class=mut style="font-size:13px">아직 접속한 학생이 없어요. 학생이 나 탭 → 📚 복습하기에서 4자리 번호를 입력하면 여기에 나타나요.</p>';
+   detEl.innerHTML='';return;
+  }
+  listEl.innerHTML=stus.map(st=>{
+   const acc=st.solved?Math.round(st.ok/st.solved*100):0;
+   const on=st.uid===T.selUid;
+   return `<button type=button class="rvStuCard${on?' on':''}" data-uid="${esc(st.uid)}">
+    <div style="display:flex;align-items:center;gap:6px"><span>${st.online?'🟢':'⚪'}</span><b style="font-size:15px">${esc(st.name)}</b><span class=mut style="font-size:12px;margin-left:auto">${esc(st.gs||'')} · Lv.${st.lv||1}</span></div>
+    <div style="font-size:13px;margin-top:4px">푼 문제 <b>${st.solved}</b>개 · 정답 <b>${st.ok}</b>개 (${acc}%)</div>
+    <div class=mut style="font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${st.curQ?('현재: '+esc(st.curQ.q)):(st.online?'대기 중':'연결 끊김')}</div>
+   </button>`;
+  }).join('');
+  listEl.querySelectorAll('.rvStuCard').forEach(b=>b.onclick=()=>{sfx('tap');T.selUid=b.dataset.uid;renderStuArea();});
+
+  const sel=T.students[T.selUid];
+  if(!sel){detEl.innerHTML='<p class=mut style="font-size:13px;margin-top:8px">학생을 누르면 실시간 화면과 푼 문제 기록을 볼 수 있어요.</p>';return;}
+  const acc=sel.solved?Math.round(sel.ok/sel.solved*100):0;
+  const cur=sel.curQ;
+  const curHTML=cur?`<div class=rvCurBox><div style="font-size:12px;color:#2b6cb0;font-weight:700;margin-bottom:4px">📺 지금 보고 있는 문제 · ${esc(cur.skName||'')}</div><div style="font-size:15px;font-weight:700;margin-bottom:6px">${esc(cur.q)}</div>${cur.ch&&cur.ch.length?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px">${cur.ch.map((c,i)=>`<div style="background:#f4f7fb;border:1px solid #dbe4f0;border-radius:6px;padding:4px 7px">${i+1}. ${esc(c)}</div>`).join('')}</div>`:''}</div>`:`<div class=rvCurBox><span class=mut style="font-size:13px">현재 화면: ${esc(sel.screen||'대기 중')}</span></div>`;
+  const logs=(sel.logs||[]).filter(l=>!T.filterWrong||!l.ok);
+  const logsHTML=logs.length?logs.slice().reverse().map((l,idx)=>`<div class=rvLogRow>
+   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+    <span class=pill style="font-size:11px;${l.ok?'border-color:#2f9e6e;color:#2f9e6e':'border-color:#d33;color:#d33'}">${l.ok?'✅ 맞음':'❌ 틀림'}</span>
+    <span class=mut style="font-size:12px">#${l.no} · ${esc(l.skName||'')} · ${(l.ms/1000).toFixed(1)}초</span>
+   </div>
+   <div><b>${esc(l.q)}</b></div>
+   <div style="font-size:12.5px">선택한 답: <b style="color:${l.ok?'#2f9e6e':'#d33'}">${esc(l.choice||'-')}</b> ${!l.ok?` · 정답: <b style="color:#2f9e6e">${esc(l.a)}</b>`:''}</div>
+  </div>`).join(''):'<p class=mut style="font-size:13px">해당 기록이 없어요.</p>';
+
+  detEl.innerHTML=`<div class=rvMonBox>
+   <div class=row style="align-items:center;gap:8px;flex-wrap:wrap">
+    <h3 style="margin:0">${sel.online?'🟢':'⚪'} ${esc(sel.name)} 모니터링</h3>
+    <span class=pill>총 ${sel.solved}문제 · 정답 ${sel.ok} (${acc}%)</span>
+    <span class=hudSp></span>
+    <button type=button class="btn sm ${T.filterWrong?'ghost':'blue'}" id=rvLogAll>전체 (${(sel.logs||[]).length})</button>
+    <button type=button class="btn sm ${T.filterWrong?'blue':'ghost'}" id=rvLogWrong>틀린 문제만 (${(sel.logs||[]).filter(x=>!x.ok).length})</button>
+   </div>
+   ${curHTML}
+   <div style="max-height:340px;overflow-y:auto;background:#fff;border:1px solid #dfd4b8;border-radius:10px;padding:6px 10px">${logsHTML}</div>
+  </div>`;
+  $('#rvLogAll').onclick=()=>{T.filterWrong=false;renderStuArea();};
+  $('#rvLogWrong').onclick=()=>{T.filterWrong=true;renderStuArea();};
+ }
+
+ window.tcRevInit=function(){
+  const box=$('#tcRev');if(!box)return;
+  const T=REV.t,cfg=T.cfg,running=!!T.peer;
+  const hasChasi=typeof chasiMetaFor==='function'||typeof CHASI_G1_META!=='undefined';
+  const semList=typeof SEMS!=='undefined'?SEMS:['1-1','1-2','2-1','2-2','3-1','3-2','4-1','4-2','5-1','5-2','6-1','6-2'];
+  const enModes=[['word','단어'],['grammar','문법'],['sentence','문장 해석'],['reading','독해']];
+  const koModes=[['pick','알맞은 표현'],['dict','받아쓰기'],['space','띄어쓰기'],['fix','틀린 곳 고치기'],['vocab','낱말 뜻'],['proverb','속담'],['idiom','관용 표현'],['hanja','한자어'],['read','글 읽기'],['deep','심화']];
+
+  const renderCfgPanel=()=>{
+   const subChecks=[['math','➗ 수학'],['english','📘 영어'],['korean','📖 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} ${running?'disabled':''} style="margin-right:4px">${n}</label>`).join('');
+   const subTabs=[['math','➗ 수학 설정'],['english','📘 영어 설정'],['korean','📖 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
+
+   let body='';
+   if(T.activeTab==='math'){
+    const sem=cfg.math.sem||'3-1';
+    const map=typeof unitsWithSkills==='function'?unitsWithSkills():{};
+    const ulist=((typeof UNITS!=='undefined'&&UNITS[sem])||[]).map((n,i)=>({n,u:i+1,k:unitKey(sem,i+1)})).filter(x=>map[x.k]);
+    const semBtns=semList.map(s=>`<button type=button class="btn sm ${sem===s?'blue':'ghost'}" data-rvsem="${s}" ${running?'disabled':''}>${s}</button>`).join('');
+    const uHTML=ulist.map(x=>{
+     const on=cfg.math.units.includes(x.k);
+     const ks=hasChasi?chasiUnitKeys(sem,x.u):[];
+     const chHTML=ks.length?`<div style="display:${on?'grid':'none'};grid-template-columns:1fr 1fr;gap:4px;padding:6px 8px;background:#f7f3ea;border:1px solid #e3d9c2;border-radius:0 0 8px 8px">${ks.map(ck=>{
+      const mt=typeof chasiMetaFor==='function'?chasiMetaFor(ck):CHASI_G1_META[ck];
+      if(!mt)return '';
+      const lab=mt.kind==='review'?'📘 단원 복습':mt.c+'차시 · '+esc(mt.title);
+      return `<button type=button class="chasiChip${cfg.math.chasi.includes(ck)?' on':''}" data-rvck="${ck}" ${running?'disabled':''}>${lab}</button>`;
+     }).join('')}</div>`:'';
+     return `<div><label class="btn sm ${on?'green':'ghost'}" style="display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;cursor:pointer"><input type=checkbox data-rvu="${x.k}" ${on?'checked':''} ${running?'disabled':''}><span><b>${x.u}. ${esc(x.n)}</b></span></label>${chHTML}</div>`;
+    }).join('');
+    body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">학년·학기</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${semBtns}</div></div>
+     <div style="margin-top:8px"><b class=mut style="font-size:12px">단원 · 차시 (비워두면 해당 학기 전체)</b><div style="display:grid;gap:6px;margin-top:4px">${uHTML}</div></div>`;
+   }else if(T.activeTab==='english'){
+    const lvBtns=(typeof enOrder==='function'?enOrder():[]).map(i=>`<button type=button class="btn sm ${cfg.en.lv===i+1?'blue':'ghost'}" data-rvelv="${i+1}" ${running?'disabled':''}>${esc(EN_LEVELS[i].n)}</button>`).join('');
+    const mBtns=enModes.map(([k,n])=>`<label class="btn sm ${cfg.en.modes.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvem="${k}" ${cfg.en.modes.includes(k)?'checked':''} ${running?'disabled':''} style="margin-right:4px">${n}</label>`).join('');
+    body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">영어 난이도</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${lvBtns}</div></div>
+     <div style="margin-top:8px"><b class=mut style="font-size:12px">영어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
+   }else{
+    const lvBtns=[1,2,3,4,5,6].map(g=>`<button type=button class="btn sm ${cfg.ko.lv===g?'blue':'ghost'}" data-rvklv="${g}" ${running?'disabled':''}>${g}학년</button>`).join('');
+    const mBtns=koModes.map(([k,n])=>`<label class="btn sm ${cfg.ko.modes.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvkm="${k}" ${cfg.ko.modes.includes(k)?'checked':''} ${running?'disabled':''} style="margin-right:4px">${n}</label>`).join('');
+    body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">국어 학년</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${lvBtns}</div></div>
+     <div style="margin-top:8px"><b class=mut style="font-size:12px">국어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
+   }
+
+   const cfgEl=$('#rvCfgArea');if(!cfgEl)return;
+   cfgEl.innerHTML=`<div class=gfBox style="margin-top:8px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">출제 과목:</b>${subChecks}</div>
+    <div class=rvSubTabs>${subTabs}</div>
+    ${body}
+   </div>`;
+
+   cfgEl.querySelectorAll('[data-rvsub]').forEach(i=>i.onchange=()=>{
+    if(i.checked){if(!cfg.subs.includes(i.dataset.rvsub))cfg.subs.push(i.dataset.rvsub);}
+    else{if(cfg.subs.length<=1){i.checked=true;toast('최소 1개 과목은 켜야 해요');return;}cfg.subs=cfg.subs.filter(x=>x!==i.dataset.rvsub);}
+    renderCfgPanel();
+   });
+   cfgEl.querySelectorAll('[data-rvtab]').forEach(b=>b.onclick=()=>{T.activeTab=b.dataset.rvtab;renderCfgPanel();});
+   cfgEl.querySelectorAll('[data-rvsem]').forEach(b=>b.onclick=()=>{cfg.math.sem=b.dataset.rvsem;cfg.math.units=[];cfg.math.chasi=[];renderCfgPanel();});
+   cfgEl.querySelectorAll('[data-rvu]').forEach(i=>i.onchange=()=>{
+    const k=i.dataset.rvu;
+    if(i.checked){if(!cfg.math.units.includes(k))cfg.math.units.push(k);}
+    else{cfg.math.units=cfg.math.units.filter(x=>x!==k);cfg.math.chasi=cfg.math.chasi.filter(ck=>{const mt=typeof chasiMetaFor==='function'?chasiMetaFor(ck):CHASI_G1_META[ck];return mt&&unitKey(mt.sem,mt.u)!==k;});}
+    renderCfgPanel();
+   });
+   cfgEl.querySelectorAll('[data-rvck]').forEach(b=>b.onclick=()=>{
+    const ck=b.dataset.rvck;
+    if(cfg.math.chasi.includes(ck))cfg.math.chasi=cfg.math.chasi.filter(x=>x!==ck);else cfg.math.chasi.push(ck);
+    renderCfgPanel();
+   });
+   cfgEl.querySelectorAll('[data-rvelv]').forEach(b=>b.onclick=()=>{cfg.en.lv=+b.dataset.rvelv;renderCfgPanel();});
+   cfgEl.querySelectorAll('[data-rvem]').forEach(i=>i.onchange=()=>{
+    const k=i.dataset.rvem;
+    if(i.checked){if(!cfg.en.modes.includes(k))cfg.en.modes.push(k);}
+    else{if(cfg.en.modes.length<=1){i.checked=true;toast('최소 1개 영역은 골라야 해요');return;}cfg.en.modes=cfg.en.modes.filter(x=>x!==k);}
+    renderCfgPanel();
+   });
+   cfgEl.querySelectorAll('[data-rvklv]').forEach(b=>b.onclick=()=>{cfg.ko.lv=+b.dataset.rvklv;renderCfgPanel();});
+   cfgEl.querySelectorAll('[data-rvkm]').forEach(i=>i.onchange=()=>{
+    const k=i.dataset.rvkm;
+    if(i.checked){if(!cfg.ko.modes.includes(k))cfg.ko.modes.push(k);}
+    else{if(cfg.ko.modes.length<=1){i.checked=true;toast('최소 1개 영역은 골라야 해요');return;}cfg.ko.modes=cfg.ko.modes.filter(x=>x!==k);}
+    renderCfgPanel();
+   });
+  };
+
+  box.innerHTML=`<h2>📚 복습 모드</h2>
+   <p class=mut style="font-size:14px;line-height:1.6;margin:4px 0">수학·영어·국어 범위를 정하고 <b>복습 시작하기</b>를 누르면 4자리 번호가 나와요. 학생이 접속하면 선생님이 종료할 때까지 해당 범위의 문제만 풀며 실시간으로 모니터링할 수 있어요.</p>
+   <div id=rvCfgArea></div>
+   <div class=row style="margin-top:12px;align-items:center;gap:10px;flex-wrap:wrap">
+    <button class="btn gold" id=rvStartBtn style="display:${running?'none':''}">▶ 복습 시작하기</button>
+    <button class="btn red" id=rvEndBtn style="display:${running?'':'none'}">⏹ 복습 모드 종료</button>
+    <span id=rvCode class=tcode style="font-size:36px">${running?esc(T.room):''}</span>
+    <span id=rvSt class=mut style="font-size:13px">${running?'복습 방이 열려 있어요. 학생들의 풀이를 실시간으로 보고 있어요.':''}</span>
+   </div>
+   <div id=rvStuList class=rvStuGrid></div>
+   <div id=rvStuDetail></div>`;
+
+  renderCfgPanel();
+  renderStuArea();
+
+  $('#rvStartBtn').onclick=async()=>{
+   sfx('tap');
+   revHostStop();
+   T.students={};T.selUid='';
+   $('#rvSt').textContent='복습 방을 여는 중…';
+   try{await loadPeer();}catch(e){$('#rvSt').textContent=e.message||'연결하지 못했어요';return;}
+   let tries=0;
+   const openPeer=()=>{
+    T.room=String(1000+Math.floor(Math.random()*9000));
+    const p=new Peer(revPeerId(T.room),PO());T.peer=p;
+    p.on('open',()=>{
+     if(T.peer!==p)return;
+     $('#rvCode').textContent=T.room;
+     $('#rvStartBtn').style.display='none';
+     $('#rvEndBtn').style.display='';
+     $('#rvSt').textContent='복습 방이 열렸어요! 학생들에게 번호 4자리를 알려 주세요.';
+     renderCfgPanel();renderStuArea();
+    });
+    p.on('connection',c=>{
+     let myUid='';
+     c.on('data',d=>{
+      if(!d||T.peer!==p)return;
+      const uid=String(d.uid||'').slice(0,40);if(!uid)return;
+      myUid=uid;T.conns[uid]=c;
+      const st=T.students[uid]||(T.students[uid]={uid,name:'(이름 없음)',gs:'',lv:1,online:true,solved:0,ok:0,logs:[],curQ:null,screen:'',lastAt:Date.now()});
+      st.online=true;st.lastAt=Date.now();
+      if(d.t==='join'){
+       st.name=String(d.name||'').trim().slice(0,20)||'(이름 없음)';
+       st.gs=d.gs||'';st.lv=d.lv||1;st.screen=d.screen||'';
+       try{c.send({t:'cfg',cfg:T.cfg});}catch(e){}
+       if(!T.selUid)T.selUid=uid;
+       sfx('ok');
+      }else if(d.t==='cur'){
+       st.curQ={q:d.q,ch:d.ch,skName:d.skName,ts:d.ts};st.screen=d.screen||st.screen;
+      }else if(d.t==='ans'){
+       st.solved++;if(d.ok)st.ok++;
+       st.logs.push({no:st.solved,q:d.q,ch:d.ch,a:d.a,choice:d.choice,ok:!!d.ok,ms:d.ms||0,skName:d.skName,ts:d.ts});
+      }
+      renderStuArea();
+     });
+     c.on('close',()=>{if(myUid&&T.students[myUid]){T.students[myUid].online=false;renderStuArea();}});
+    });
+    p.on('error',e=>{
+     if(T.peer!==p)return;
+     const tp=String(e&&e.type||'');
+     if(tp==='unavailable-id'&&tries++<6){try{p.destroy();}catch(_){}openPeer();return;}
+     $('#rvSt').textContent='연결 오류('+tp+'). 다시 시도해 주세요.';
+    });
+   };
+   openPeer();
+  };
+
+  $('#rvEndBtn').onclick=()=>{
+   sfx('tap');
+   revHostStop();
+   $('#rvCode').textContent='';
+   $('#rvStartBtn').style.display='';
+   $('#rvEndBtn').style.display='none';
+   $('#rvSt').textContent='복습 모드를 종료했어요. 연결된 학생들도 모두 풀려났어요.';
+   renderCfgPanel();
+  };
+ };
 })();
 </script>
 </body></html>
