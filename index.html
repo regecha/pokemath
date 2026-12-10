@@ -40571,21 +40571,49 @@ function enPromoCheck(q){
 }
 function enMastTick(q,ok){
  if(!q||!q.ref)return;
- const m=S.meta;if(m.enMast)delete m.enMast;
+ const m=S.meta,ms=m.enMast=m.enMast||{r:{},g:{}};
+ const r=q.ref,bk=`${r.l}|${r.t}|${r.i}|${r.j}`;
+ if(ok){
+  if(!ms.g[bk]){
+   ms.r[bk]=(ms.r[bk]||0)+1;
+   if(ms.r[bk]>=3){
+    delete ms.r[bk];ms.g[bk]=1;
+    // 현재 레벨 문항의 90% 이상 졸업 시 자동 승급
+    const lv=Math.max(1,Math.min(EN_LEVELS.length,+m.enLevel||1));
+    let tot=0,done=0;
+    ['vocabulary','grammar','translation','reading','dialogue','listen'].forEach(t=>{
+     const sz=enSize(lv,t);
+     for(let i=0;i<sz;i++){
+      const jn=t==='reading'?EN_READ[lv-1][i].qs.length:t==='dialogue'?EN_DIAL[lv-1][i].qs.length:1;
+      for(let j=0;j<jn;j++){tot++;if(ms.g[`${lv}|${t}|${i}|${j}`])done++;}
+     }
+    });
+    if(tot>0&&done/tot>=0.9){
+     const ord=enOrder(),idx=ord.indexOf(lv-1);
+     if(idx>=0&&idx<ord.length-1){
+      const nextLv=ord[idx+1]+1;
+      m.enLevel=nextLv;
+      try{toast(`🎓 ${EN_LEVELS[lv-1].n} 90% 졸업! <b>${EN_LEVELS[nextLv-1].n}</b>(으)로 승급했어요!`);}catch(e){}
+     }
+    }
+   }
+  }
+ }else{delete ms.r[bk];}
 }
 function makeEnglishQ(){
  const m=S.meta,level=Math.max(1,Math.min(EN_LEVELS.length,+m.enLevel||1)),studyMode=m.enStudyMode||'mixed';
  const typeSets={word:['vocabulary'],reading:['reading','dialogue'],grammar:['grammar'],sentence:['translation','listen'],mixed:['vocabulary','vocabulary','grammar','grammar','translation','reading','dialogue','listen']};
  const FX=S.enForce||null;const types=(FX&&FX.types)?FX.types:enTypesOf(m);
  m.enWrong=(m.enWrong||[]);
+ const enG=(m.enMast&&m.enMast.g)||{};
  // 이전 레벨 문항도 20% 비율로 복습 출제
  let item=null,review=false;
  const validRef=x=>{if(!x||!types.includes(x.t))return false;const tl=enLvFor(x.t,m);return x.l===tl&&Number.isInteger(x.i)&&x.i>=0&&x.i<enSize(tl,x.t)&&
    (x.t!=='reading'||(Number.isInteger(x.j)&&x.j>=0&&x.j<EN_READ[tl-1][x.i].qs.length))&&
-   enDirs(tl,x.t,x.i).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d));};
+   enDirs(tl,x.t,x.i).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d))&&!enG[`${x.l}|${x.t}|${x.i}|${x.j}`];};
  if(S._enFollowUp){
   const fu=S._enFollowUp;S._enFollowUp=null;
-  if(fu&&fu.l>=1&&fu.l<=EN_LEVELS.length&&types.includes(fu.t)&&fu.i>=0&&fu.i<enSize(fu.l,fu.t)){
+  if(fu&&fu.l>=1&&fu.l<=EN_LEVELS.length&&types.includes(fu.t)&&fu.i>=0&&fu.i<enSize(fu.l,fu.t)&&!enG[`${fu.l}|${fu.t}|${fu.i}|${fu.j}`]){
    const fb=enBuild(fu.l,fu.t,fu.i,fu.j,fu.d);
    if(fb&&fb.ch&&fb.ch.length>=2){
     const sk='en:'+fu.l+':'+fu.t;let meta=SKM[sk];if(!meta){meta={id:sk,s:S.meta.gs||'1-1',u:1,n:`${EN_LEVELS[fu.l-1].n} · ${EN_TYPE_NAME[fu.t]}`,es:[]};SKM[sk]=meta;}meta.s=S.meta.gs||'1-1';
@@ -40603,11 +40631,10 @@ function makeEnglishQ(){
  if(!item&&m.enSlow){const slowRules=Object.keys(m.enSlow).filter(k=>(m.enSlow[k]||0)>=2);if(slowRules.length&&rnd()<0.18){const sr=slowRules[Math.floor(rnd()*slowRules.length)],rc=[];for(const t of types){const lv=enLvFor(t,m);for(let i=0;i<enSize(lv,t);i++){const js=t==='reading'?EN_READ[lv-1][i].qs.map((_,j)=>j):t==='dialogue'?EN_DIAL[lv-1][i].qs.map((_,j)=>j):[0];for(const j of js){const ds=enDirs(lv,t,i);for(const d of ds){const k=`${lv}|${t}|${i}|${j}|${d}`;if(EN_RECENT.includes(k))continue;const b=enBuild0(lv,t,i,j,d);if(b&&enRuleOf({en:1,type:t,q:b.q,e:b.e,ref:{l:lv,t,i,j,d,k}})===sr)rc.push({t,i,j,d,l:lv,k});}}}}if(rc.length){item=enRand(rc);slowTag=true;}}}
  if(!item&&m.enWrong.length&&rnd()<0.3){const td=today();const cand=m.enWrong.filter(x=>validRef(x)&&(!x.nx||x.nx<=td)&&!EN_RECENT.includes(x.k));if(cand.length){const picked=enRand(cand);const ds=enDirs(picked.l,picked.t,picked.i);const altD=(ds.length>1)?ds.find(dd=>dd!==picked.d):null;item=altD?Object.assign({},picked,{d:altD,k:`${picked.l}|${picked.t}|${picked.i}|${picked.j}|${altD}`,_varDir:1}):picked;review=true;}}
  if(!item){
-  const eg=m.enGrad||{};
   const makeCandidatesForType=(t,lv,onlyUngrad,skipRecent)=>{
    const out=[];
    for(let i=0;i<enSize(lv,t);i++){const js=t==='reading'?EN_READ[lv-1][i].qs.map((_,j)=>j):[0];for(const j of js){
-    const ds=enDirs(lv,t,i);for(const d of ds){if(FX&&!enForceOK(FX,d))continue;const k=`${lv}|${t}|${i}|${j}|${d}`;if(onlyUngrad&&(eg[k]||0)>=3)continue;if(!skipRecent||!EN_RECENT.includes(k))out.push({t,i,j,d,l:lv,k});}
+    const ds=enDirs(lv,t,i);for(const d of ds){if(FX&&!enForceOK(FX,d))continue;const k=`${lv}|${t}|${i}|${j}|${d}`;if(onlyUngrad&&enG[`${lv}|${t}|${i}|${j}`])continue;if(!skipRecent||!EN_RECENT.includes(k))out.push({t,i,j,d,l:lv,k});}
    }}
    return out;
   };
@@ -42542,7 +42569,24 @@ function koBuild(type,idx){const it=KO_BANK[type][idx];let q=null;
 const KO_TIER_W={L:[['pick',3],['dict',1],['vocab',1],['hanja',1],['read',1],['deep',1]],M:[['dict',2],['space',2],['pick',1],['grammar',2],['vocab',1],['idiom',1],['proverb',1],['read',2],['deep',2]],H:[['fix',3],['space',2],['grammar',2],['dict',1],['vocab',1],['proverb',1],['hanja',1],['idiom',1],['read',2],['deep',2]]};
 function koMastTick(q,ok){
  if(!q||!q.iid)return;
- const m=S.meta;if(m.koMast)delete m.koMast;
+ const m=S.meta,ms=m.koMast=m.koMast||{r:{},g:{}},id=q.iid;
+ if(ok){
+  if(!ms.g[id]){
+   ms.r[id]=(ms.r[id]||0)+1;
+   if(ms.r[id]>=3){
+    delete ms.r[id];ms.g[id]=1;
+    const g=koGrade();
+    let tot=0,done=0;
+    Object.keys(KO_BANK).forEach(t=>{
+     KO_BANK[t].forEach((it,i)=>{if(it[0]===g){tot++;if(ms.g[t+i])done++;}});
+    });
+    if(tot>0&&done/tot>=0.9&&g<6){
+     m.koLevel=g+1;
+     try{toast(`🎓 국어 ${g}학년 90% 졸업! <b>${g+1}학년</b>으로 승급했어요!`);}catch(e){}
+    }
+   }
+  }
+ }else{delete ms.r[id];}
 }
 function koLvFor(type,m=S.meta){const base=koGrade();const tl=m&&m.koTypeLv&&+m.koTypeLv[type];return (tl>=base&&tl<=6)?tl:base;}
 function koPromoCheck(q){
@@ -42584,11 +42628,11 @@ function iqMastTick(q,ok){
  }else{delete ms.r[k];}
 }
 function makeKoreanQ(tier){const g=koGrade(),m=S.meta;m.ko=m.ko||{n:0,c:0,t:{},w:[]};
- if(S._koFollowUp){const fu=S._koFollowUp;S._koFollowUp=null;const allowed=S.koForce?S.koForce:(koModesOf(m)||KO_MODE_ALL);if(allowed.includes(fu.type)&&KO_BANK[fu.type]&&KO_BANK[fu.type][fu.idx]&&KO_BANK[fu.type][fu.idx][0]<=koLvFor(fu.type,m)){const fq=koBuild(fu.type,fu.idx);if(fq&&fq.ch.length>=2){fq.tier=tier||null;fq.koFollowUp=1;fq.followUpParent=fu.parentIid?{kind:'ko',iid:fu.parentIid}:null;fq.ladTag='🔁 같은 규칙 한 번 더!';koPushRecent(fq.iid);return fq;}}}
+ if(S._koFollowUp){const fu=S._koFollowUp;S._koFollowUp=null;const allowed=S.koForce?S.koForce:(koModesOf(m)||KO_MODE_ALL);if(allowed.includes(fu.type)&&!((m.koMast&&m.koMast.g)||{})[fu.type+fu.idx]&&KO_BANK[fu.type]&&KO_BANK[fu.type][fu.idx]&&KO_BANK[fu.type][fu.idx][0]<=koLvFor(fu.type,m)){const fq=koBuild(fu.type,fu.idx);if(fq&&fq.ch.length>=2){fq.tier=tier||null;fq.koFollowUp=1;fq.followUpParent=fu.parentIid?{kind:'ko',iid:fu.parentIid}:null;fq.ladTag='🔁 같은 규칙 한 번 더!';koPushRecent(fq.iid);return fq;}}}
  if(!KO_RECENT.length&&Array.isArray(m.koRecent))KO_RECENT=m.koRecent.filter(x=>typeof x==='string').slice(-40);
- const kg=m.koGrad||{};
+ const koG=(m.koMast&&m.koMast.g)||{};
  const availAll=t=>{const tg=koLvFor(t,m);return KO_BANK[t].map((it,i)=>({i,g:it[0]})).filter(x=>x.g<=tg);};
- const availUngrad=t=>availAll(t).filter(x=>(kg[t+x.i]||0)<3);
+ const availUngrad=t=>availAll(t).filter(x=>!koG[t+x.i]);
  const availCur=t=>{const tg=koLvFor(t,m);return availUngrad(t).filter(x=>x.g===tg);};
  const availPrev=t=>{const tg=koLvFor(t,m);return availUngrad(t).filter(x=>x.g<tg);};
  const avail=t=>{const tg=koLvFor(t,m);if(tg>1&&rnd()<0.20){const p=availPrev(t);if(p.length)return p;}const c=availCur(t);if(c.length)return c;const u=availUngrad(t);return u.length?u:availAll(t);};
@@ -42599,7 +42643,7 @@ function makeKoreanQ(tier){const g=koGrade(),m=S.meta;m.ko=m.ko||{n:0,c:0,t:{},w
   if(rc.length){const pk=rc[Math.floor(rnd()*rc.length)];pk.q.tier=tier||null;koPushRecent(pk.t+pk.i);return pk.q;}
  }
  {const slowRules=Object.keys(m.koSlow||{}).filter(k=>(m.koSlow[k]||0)>=2);if(slowRules.length&&rnd()<.18){const sr=slowRules[Math.floor(rnd()*slowRules.length)],rc=[];for(const t of KO_MODE_ALL){const arr=KO_BANK[t],tg=koLvFor(t,m);if(!arr)continue;for(let i=0;i<arr.length;i++){if(arr[i][0]>tg)continue;const id=t+i;if(KO_RECENT.includes(id))continue;const cq=koBuild(t,i);if(cq&&koRuleOf(cq)===sr)rc.push({t,i,q:cq});}}if(rc.length){const pk=rc[Math.floor(rnd()*rc.length)];pk.q.tier=tier||null;pk.q.ladTag='⏱️ 낯선 개념 복습!';koPushRecent(pk.t+pk.i);return pk.q;}}}
- if(m.ko.w&&m.ko.w.length&&rnd()<.25){const td=today(),wm=m.koWrongMeta||{},ids=koShuf(m.ko.w);for(const id of ids){if(wm[id]&&wm[id].nx&&wm[id].nx>td)continue;const t=id.replace(/\d+$/,''),i=+id.slice(t.length);if((S.koForce?S.koForce.includes(t):(!koModesOf(m)||koModesOf(m).includes(t)))&&KO_BANK[t]&&KO_BANK[t][i]&&KO_BANK[t][i][0]<=koLvFor(t,m)&&!KO_RECENT.includes(id)){const q=koBuild(t,i);if(q){q.rv=1;q.ladTag='📝 틀렸던 문제 다시!';q.tier=tier||null;koPushRecent(id);return q;}}}}
+ if(m.ko.w&&m.ko.w.length&&rnd()<.25){const td=today(),wm=m.koWrongMeta||{},ids=koShuf(m.ko.w);for(const id of ids){if(wm[id]&&wm[id].nx&&wm[id].nx>td)continue;if(koG[id])continue;/* 졸업 항목은 오답 복습에서 제외 */const t=id.replace(/\d+$/,''),i=+id.slice(t.length);if((S.koForce?S.koForce.includes(t):(!koModesOf(m)||koModesOf(m).includes(t)))&&KO_BANK[t]&&KO_BANK[t][i]&&KO_BANK[t][i][0]<=koLvFor(t,m)&&!KO_RECENT.includes(id)){const q=koBuild(t,i);if(q){q.rv=1;q.ladTag='📝 틀렸던 문제 다시!';q.tier=tier||null;koPushRecent(id);return q;}}}}
  if(m.koDeep)tier='H';let wl=(KO_TIER_W[tier]||Object.keys(KO_TYPE).map(t=>[t,1])).filter(([t])=>avail(t).length);{const km=m.koMode;if(S.koForce){const l2=S.koForce.filter(t=>KO_BANK[t]&&avail(t).length).map(t=>[t,1]);if(l2.length)wl=l2;}else{const ks=koModesOf(m);if(ks){const l3=ks.filter(t=>KO_BANK[t]&&avail(t).length).map(t=>[t,1]);if(l3.length)wl=l3;}}}
  if(!wl.length)wl=Object.keys(KO_TYPE).filter(t=>avail(t).length).map(t=>[t,1]);
  for(let k=0;k<20;k++){let tot=wl.reduce((a,b)=>a+b[1],0),x=rnd()*tot,t=wl[wl.length-1][0];for(const [tt,w] of wl){x-=w;if(x<=0){t=tt;break;}}
@@ -42653,6 +42697,7 @@ recordAnswer=function(q,ok,ms,opt={}){
  try{enSolveTick(q,ok);}catch(e){console.warn('enSolveTick',e);}
  const m=S.meta;m.enStats=m.enStats||{q:0,c:0,streak:0,bestCombo:0};const z=m.enStats;
  if(!opt.retry){z.q++;if(ok)z.c++;
+  try{enMastTick(q,ok);}catch(e){console.warn('enMastTick',e);} // 영어 래퍼는 원본을 호출하지 않아 enMast가 안 쌓이던 결함 수정: 여기서 직접 호출
   if(ok&&q.ref&&q.ref.k){m.enGrad=m.enGrad||{};if((m.enGrad[q.ref.k]||0)<3){m.enGrad[q.ref.k]=(m.enGrad[q.ref.k]||0)+1;if(m.enGrad[q.ref.k]===3){S.foundMsg=(S.foundMsg?S.foundMsg+' · ':'')+'🎓 이 문제 3번 맞혀 졸업!';enPromoCheck(q);}}}
   // 영어 문제도 오늘 푼/맞힌 문제 수(홈 화면 '오늘 n문제')와 연속 공부일에 반영한다.
   {const d=dayRec();d.n++;d.tt=(d.tt||0)+Math.min(ms,90000);if(ok){d.c++;d.ms+=Math.min(ms,60000);}}
