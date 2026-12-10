@@ -40996,7 +40996,7 @@ recordAnswer=function(q,ok,ms,opt={}){
 const __qHTMLBeforeEnglish=qHTML;
 qHTML=function(q,head=''){if(!q||!q.en)return __qHTMLBeforeEnglish(q,head);const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';return `${head}<div class=qCard><span class="qSk">영어 · ${esc(EN_LEVELS[(S.meta.enLevel||1)-1].n)} · ${((q.ref&&q.ref.l===7&&q.type==='grammar')?'알파벳·파닉스·문장':{vocabulary:'단어',grammar:'문법',translation:'문장 해석',reading:'독해'}[q.type])||'영어'}${q.rv?' · 복습':''}${nw}</span><div class=qText>${q.q}</div></div><div class="choices${two?' two':''}">${q.ch.map((c,i)=>`<button class=ch data-i="${i}">${esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;};
 // ---- 영어 발음(TTS): 브라우저 내장 음성 사용, 별도 파일 없음 ----
-const ENTTS={voice:null,bad:new Set(),seq:0,cur:null,ok(){return typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';},auto(){try{return S.meta.settings.enTts!==false;}catch(e){return true;}}};
+const ENTTS={voice:null,bad:new Set(),seq:0,cur:null,warmed:false,warming:false,ok(){return typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';},auto(){try{return S.meta.settings.enTts!==false;}catch(e){return true;}}};
 // 목소리 고르기: 기기에 내장된(local) 영어 음성을 먼저 써요. 인터넷 음성은 연결이 느리면 소리가 안 나거나 멈춰 보일 수 있어요.
 // 주의: voiceschanged 안에서 getVoices()를 다시 부르면 일부 기기에서 무한 반복으로 화면이 멈춰서, 여기서는 캐시만 지워요.
 function enPickVoice(){if(!ENTTS.ok())return null;if(ENTTS.voice)return ENTTS.voice;try{const vs=speechSynthesis.getVoices()||[];if(!vs.length)return null;
@@ -41011,7 +41011,7 @@ ENTTS.ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='Mac
 // 실기기 로그: 이 WebView에서 구글 TTS mp3는 매번 NotSupportedError/code=4로 로드 자체가 안 되고,
 // 내장 음성(SS)은 idle일 때 onstart→onend 약 820ms로 정상 재생된다. 그래서 WebView에서는 SS를 1순위로 쓴다.
 // 구글 오디오는 없애지 않고 SS 실패 시에만 폴백으로 쓴다.
-ENTTS.webview=ENTTS.ios&&!/Safari/.test(navigator.userAgent);
+ENTTS.webview=ENTTS.ios&&(!/Safari/.test(navigator.userAgent)||(function(){try{return navigator.standalone===true||(typeof pwaStandalone==='function'&&pwaStandalone());}catch(e){return false;}})());
 // 아이폰에 들어 있는 장난감 음성(소리가 이상하거나 안 나는 것)은 제외해요.
 const ENTTS_NOV=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Ralph|Kathy)\b/i;
 // Chrome은 음성 목록을 늦게 불러와요: 목록이 올 때까지 잠깐(최대 1.2초) 기다렸다가 읽어요.
@@ -41030,10 +41030,10 @@ try{(function(){const evs=['touchend','pointerup','click','keydown'];let trying=
  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))evs.forEach(e=>addEventListener(e,un,{capture:true,passive:true}));})();}catch(e){}
 function enSplit(t){const s=String(t).replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]*/g)||[String(t)],out=[];let cur='';s.forEach(x=>{x=x.trim();if(!x)return;if((cur+' '+x).length>170&&cur){out.push(cur);cur=x;}else cur=cur?cur+' '+x:x;});if(cur)out.push(cur);return out.map(x=>x.slice(0,190));}
 function enNetSpeak(text,id,onFail){
- const parts=enSplit(text);let i=0,playing=false,failed=false;const a=enAud();ENAUD.cur=text;
- const fail=(fatal)=>{if(failed||playing||id!==ENTTS.seq)return;failed=true;ENAUD.cur=null;if(fatal){ENAUD.net=false;ENAUD.fails=3;}else{ENAUD.fails++;if(ENAUD.fails>=3)ENAUD.net=false;}try{a.pause();}catch(e){}onFail();};
+ const parts=enSplit(text);let i=0,playing=false,failed=false,lastT=0,lastAt=0;const a=enAud();ENAUD.cur=text;
+ const fail=(fatal,force)=>{if(failed||(!force&&playing)||id!==ENTTS.seq)return;failed=true;ENAUD.cur=null;if(fatal){ENAUD.net=false;ENAUD.fails=3;}else{ENAUD.fails++;if(ENAUD.fails>=3)ENAUD.net=false;}try{a.pause();}catch(e){}onFail();};
  const next=()=>{if(id!==ENTTS.seq||i>=parts.length){if(i>=parts.length)ENAUD.cur=null;return;}const first=i===0;
-  a.onended=next;a.onplaying=()=>{playing=true;ENAUD.fails=0;ENAUD.unlocked=true;};a.onerror=()=>{let code=null;try{code=a.error&&a.error.code;ENAUD.err=code;}catch(e){}const fatal=code===4;if(first)fail(fatal);else next();};a.onstalled=()=>{if(!first||failed||playing||id!==ENTTS.seq)return;setTimeout(()=>{if(failed||playing||id!==ENTTS.seq)return;let rs=0;try{rs=a.readyState;}catch(e){}if(rs>=2)return;fail();},1500);};
+  a.onended=next;a.onplaying=()=>{playing=true;ENAUD.fails=0;ENAUD.unlocked=true;try{lastT=a.currentTime||0;lastAt=Date.now();}catch(e){}setTimeout(()=>{if(failed||id!==ENTTS.seq||!playing)return;let ct=0,paused=true;try{ct=a.currentTime||0;paused=a.paused;}catch(e){}if(!paused&&ct===lastT&&Date.now()-lastAt>=2000)fail(false,true);},3000);};a.ontimeupdate=()=>{try{lastT=a.currentTime||0;lastAt=Date.now();}catch(e){}};a.onerror=()=>{let code=null;try{code=a.error&&a.error.code;ENAUD.err=code;}catch(e){}const fatal=code===4;if(fatal){fail(fatal,true);return;}if(first)fail(fatal);else next();};a.onstalled=()=>{if(failed||id!==ENTTS.seq)return;setTimeout(()=>{if(failed||id!==ENTTS.seq)return;let rs=0,ct=0,paused=true;try{rs=a.readyState;ct=a.currentTime||0;paused=a.paused;}catch(e){}if(!playing&&rs>=2)return;if(!paused&&(ct!==lastT||Date.now()-lastAt<1500))return;fail(false,true);},1500);};
   a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed='+(text.length>40?'0.8':'0.6')+'&q='+encodeURIComponent(parts[i++]);a.volume=1;
   try{a.load();}catch(e){}
   try{const p=a.play();if(p&&p.catch)p.catch(err=>{const fatal=err&&err.name==='NotSupportedError';if(first)fail(fatal);});}catch(e){if(first)fail();}
@@ -41072,20 +41072,26 @@ function enSpeakSS(text,keepId){
     try{ENTTS.cur=text;ss.speak(u);}catch(e){next();}
     setTimeout(()=>{if(!started&&!ss.speaking)next();},2000);};
    attempt();};
+  // TTS3: warm-up '.' 발화 중이면 실제 speak()가 warm-up을 cancel하거나 그 뒤에 죽지 않게,
+  // warm-up 종료(최대 1초)까지 기다렸다가 아래 busy 판정을 한다.
+  const waitWarm=(cb)=>{const t0=Date.now();const w=()=>{if(id!==ENTTS.seq)return;if(!ENTTS.warming||Date.now()-t0>=1000){cb();return;}setTimeout(w,50);};w();};
+  waitWarm(()=>{
   // TTS2: busy면 cancel부터 하지 말고 자연 종료를 최대 800ms 기다린다. 끝나면 바로 go(),
   // 안 끝나면 cancel하고 고정 400ms 뒤 go(). idle이면(보통 🔊 탭 직후) 터치 제스처 안에서 지체 없이 go().
   let busy=false;try{busy=ss.speaking||ss.pending;}catch(e){}
   if(!busy){go();return;}
   waitNaturalEnd((ended)=>{if(id!==ENTTS.seq)return;if(ended){go();return;}try{ss.cancel();}catch(e){}afterCancel(go);});
+  });
  });
 }
-// TTS2: warm-up '.'은 iOS에서 없앴다. iOS는 사용자 제스처 안의 speak()에 warm-up이 필요 없고,
-// 실기기에서 warm-up '.'이 SS를 busy로 만들어 매 탭 cancel→즉시 speak→1ms 뒤 onend 죽음의 고리를 만들었다.
-// ('.'의 onstart가 안 뜨면 done이 안 돼 매 탭 warm-up이 다시 뜨고, 그때마다 실제 발화가 cancel 뒤에 죽었다.)
-// Chrome(비-iOS)에서만 첫 터치 때 음성 기능을 미리 깨워 둔다.
-try{(function(){if(ENTTS.ios)return;const evs=['touchend','pointerup','click','keydown'];let done=false,warming=false;
- function warm(){if(done||warming||!ENTTS.ok())return;try{const ss=speechSynthesis;if(ss.speaking||ss.pending)return;warming=true;const u=new SpeechSynthesisUtterance('.');u.volume=0;u.lang='en-US';ENTTS_KEEP.push(u);
-  u.onstart=()=>{done=true;warming=false;evs.forEach(e=>removeEventListener(e,warm,true));};u.onend=()=>{done=true;warming=false;evs.forEach(e=>removeEventListener(e,warm,true));};u.onerror=()=>{warming=false;};setTimeout(()=>{warming=false;},1500);ss.speak(u);}catch(e){warming=false;}}
+// TTS3: warm-up '.' 복원 — 단, 첫 제스처에서 1회만, SS가 idle일 때만, 볼륨 0.
+// TTS2에서 없앤 이유(매 탭 warm-up이 실제 발화를 cancel 뒤 죽임)는 warm-up 중 실제 speak()가
+// warm-up 종료를 기다리게 해서 막는다(enSpeakSS 안 waitWarm). warm-up 자체는 제스처 안에서
+// speak()를 1회 일으켜 iOS가 이후 제스처 밖 speak()(자동 재생)를 막지 않게 풀어 준다.
+// onstart가 아니라 onend에서 warmed를 세운다: onstart만 뜨고 onend가 안 뜨면 다음 제스처에 다시 시도한다.
+try{(function(){const evs=['touchend','pointerup','click','keydown'];
+ function warm(){if(ENTTS.warmed||ENTTS.warming||!ENTTS.ok())return;try{const ss=speechSynthesis;if(ss.speaking||ss.pending)return;ENTTS.warming=true;const u=new SpeechSynthesisUtterance('.');u.volume=0;u.lang='en-US';ENTTS_KEEP.push(u);
+  const fin=()=>{ENTTS.warmed=true;ENTTS.warming=false;evs.forEach(e=>removeEventListener(e,warm,true));};u.onend=fin;u.onerror=()=>{ENTTS.warming=false;};setTimeout(()=>{if(ENTTS.warming)ENTTS.warming=false;},1500);ss.speak(u);}catch(e){ENTTS.warming=false;}}
  evs.forEach(e=>addEventListener(e,warm,{capture:true,passive:true}));})();}catch(e){}
 // 문제에서 읽을 영어 문장 만들기
 function enSayText(q){const r=q&&q.ref;if(!r)return'';const i=r.l-1;try{
@@ -41102,7 +41108,7 @@ const __qHTMLBeforeTts=qHTML;
 qHTML=function(q,head=''){let h=__qHTMLBeforeTts(q,head);if(!q||!q.en||!q.say||!ENTTS.ok())return h;
  h=h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1<button type="button" class="enSay" aria-label="영어 발음 듣기">🔊 듣기</button>');
  // 문제가 보일 때 자동 재생: 영어 단어·문장을 보고 뜻을 고르는 문제만 (독해·빈칸은 정답 후에 읽어 줘요)
- const r=q.ref||{};if(ENTTS.auto()&&((r.t==='vocabulary'&&r.d==='ek')||(r.t==='translation'&&(!r.d||r.d==='ek'))))if(!q.__autoArmed){q.__autoArmed=1;setTimeout(()=>{if(S.curQ===q&&!enPlaying())enSpeak(q.say);},350);}
+ const r=q.ref||{};if(ENTTS.auto()&&((r.t==='vocabulary'&&r.d==='ek')||(r.t==='translation'&&(!r.d||r.d==='ek'))))if(!q.__autoArmed){q.__autoArmed=1;const autoTry=(ms)=>{setTimeout(()=>{if(S.curQ!==q)return;if(enPlaying()){if(ms===350)autoTry(900);return;}enSpeak(q.say);},ms);};autoTry(350);}
  return h;};
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
  const sb=t.closest('.enSay');if(sb){e.stopPropagation();e.preventDefault();if(S.curQ&&S.curQ.say)enSpeak(S.curQ.say);return;}
