@@ -50994,6 +50994,12 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
 .wuRes{text-align:center;padding:20px 16px}
 .wuResBig{font-family:'Jua',sans-serif;font-size:38px;color:#d97706;margin:6px 0}
 .wuBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+/* 결과 화면 전체 화면 종료 버튼(#wuResFs): 전체 화면일 때만 보임.
+   html.isfs는 fullscreenchange 리스너(47154행)가 동기화하므로 Esc로
+   빠져나오면 자동으로 숨고, 문제 화면에서 전체 화면으로 들어온 채
+   타이머가 끝나면 결과 화면에 버튼이 나타남 */
+#wuResFs{display:none}
+html.isfs #wuResFs{display:inline-flex}
 </style>
 <script>
 // ===== 홈 탭 60초 몸풀기 모드 (현재 모드에 맞춘 기초 워밍업) =====
@@ -51198,12 +51204,13 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
      <button class="btn green" id="wuStartTrain">오늘의 훈련 시작</button>
      <button class="btn" id="wuAgain">다시 몸풀기</button>
      <button class="btn ghost scHomeBtn" id="wuHome" style="padding:8px 14px!important">홈으로</button>
-     <button type="button" class="btn ghost sm fsBtn" id="wuResFs" style="display:none" aria-hidden="true"></button>
+     <button type="button" class="btn ghost sm fsBtn" id="wuResFs" title="전체 화면" aria-label="전체 화면">${typeof I==='function'?I('full','fsO')+I('fullx','fsX'):'⛶'}</button>
     </div>
    </div></div>`;
    $('#wuStartTrain').onclick=()=>{sfx('tap');startTraining();};
    $('#wuAgain').onclick=()=>{sfx('tap');startWarmup();};
    $('#wuHome').onclick=()=>{sfx('tap');renderHub();};
+   if($('#wuResFs'))$('#wuResFs').onclick=()=>{sfx('tap');if(typeof goFull==='function')goFull();};
   }
   render();
   wuKeyHandler=e=>{
