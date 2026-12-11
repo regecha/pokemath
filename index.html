@@ -3687,7 +3687,9 @@ setInterval(function(){try{if(AU.ctx&&AU.ctx.state==='running'&&!AU.musicMode&&!
  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let keep=null,done=false;
- function silentWav(){const n=800,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+ function silentWav(){const n=16000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+ AU.pauseKeep=()=>{try{if(keep&&!keep.paused)keep.pause();}catch(e){}};
+ AU.resumeKeep=()=>{try{if(keep&&keep.paused&&!AU.bgOff){const p=keep.play();if(p&&p.catch)p.catch(()=>{});}}catch(e){}};
  function unlock(){
   const c=ac();if(!c)return;
   try{const p=c.resume&&c.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}
@@ -42756,8 +42758,8 @@ function enTtsFail(){const now=Date.now();if(ENTTS.lastWarn&&now-ENTTS.lastWarn<
 const ENAUD={a:null,net:true,fails:0,unlocked:false,cur:null};
 const EN_SILENT='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 function enAud(){if(!ENAUD.a){const a=new Audio();a.preload='auto';a.setAttribute('playsinline','');a.setAttribute('webkit-playsinline','');ENAUD.a=a;}return ENAUD.a;}
-// 첫 터치 때 TTS 재생용 <audio> 자체를 풀어 둬요(iOS는 요소별로 풀어야 해서). 재생 중이면 건드리지 않아요.
-try{(function(){const evs=['touchend','pointerup','click','keydown'];let trying=false;function un(){if(ENAUD.unlocked||trying)return;try{const t=enAud();if(ENAUD.cur||!t.paused){ENAUD.unlocked=true;evs.forEach(e=>removeEventListener(e,un,true));return;}trying=true;t.src=EN_SILENT;t.volume=.01;const p=t.play();if(p&&p.then)p.then(()=>{ENAUD.unlocked=true;trying=false;evs.forEach(e=>removeEventListener(e,un,true));}).catch(()=>{trying=false;});else{ENAUD.unlocked=true;trying=false;}}catch(e){trying=false;}}
+function enUnlockAud(){if(!ENAUD.u){const a=new Audio();a.preload='auto';a.setAttribute('playsinline','');a.setAttribute('webkit-playsinline','');ENAUD.u=a;}return ENAUD.u;}
+try{(function(){const evs=['touchend','pointerup','click','keydown'];let trying=false;function un(){if(ENAUD.unlocked||trying)return;try{const t=ENAUD.a;if(t&&!t.paused){ENAUD.unlocked=true;evs.forEach(e=>removeEventListener(e,un,true));return;}trying=true;const a=enUnlockAud();a.src=EN_SILENT;a.volume=.01;const p=a.play();if(p&&p.then)p.then(()=>{ENAUD.unlocked=true;trying=false;evs.forEach(e=>removeEventListener(e,un,true));}).catch(()=>{trying=false;});else{ENAUD.unlocked=true;trying=false;}}catch(e){trying=false;}}
  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))evs.forEach(e=>addEventListener(e,un,{capture:true,passive:true}));})();}catch(e){}
 function enSplit(t){const s=String(t).replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]*/g)||[String(t)],out=[];let cur='';s.forEach(x=>{x=x.trim();if(!x)return;if((cur+' '+x).length>170&&cur){out.push(cur);cur=x;}else cur=cur?cur+' '+x:x;});if(cur)out.push(cur);return out.map(x=>x.slice(0,190));}
 function enNetSpeak(text,id,onFail){
@@ -42770,6 +42772,7 @@ function enNetSpeak(text,id,onFail){
   a.onerror=()=>{let code=null;try{code=a.error&&a.error.code;ENAUD.err=code;}catch(e){}const fatal=code===4;if(fatal&&!playing){fail(fatal,true);return;}if(first&&!playing)fail(fatal);else next();};
   a.onstalled=()=>{};
   a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed='+(text.length>40?'0.8':'0.6')+'&q='+encodeURIComponent(parts[i++]);a.volume=1;
+  try{a.load();}catch(e){}
   try{const p=a.play();if(p&&p.catch)p.catch(err=>{const fatal=err&&err.name==='NotSupportedError';if(first&&!playing)fail(fatal);else if(!first&&!chunkPlaying)next();});}catch(e){if(first&&!playing)fail();}
   // 2번째 이후 조각도 시작이 안 되면(데이터도 안 오고 재생도 안 되면) 다음 조각으로 넘겨요. 이미 재생이 시작된 뒤에는 절대 안 건드려요.
   if(!first){const my=i-1;const wchk=()=>{if(failed||chunkPlaying||id!==ENTTS.seq||i-1!==my)return;let rs=0;try{rs=a.readyState;}catch(e){}if(rs>=2&&!a.paused){setTimeout(wchk,4000);return;}next();};setTimeout(wchk,4000);}
@@ -42783,8 +42786,7 @@ function enSpeak(text){
  if(!text)return;
  try{const _a=ENAUD.a;if(ENAUD.cur===text&&_a&&(!_a.paused||_a.networkState===2))return;}catch(e){}
  try{if(ENTTS.cur===text&&typeof speechSynthesis!=='undefined'&&(speechSynthesis.speaking||speechSynthesis.pending))return;}catch(e){}
- if(ENTTS.webview){ENTTS._netTried=false;enSpeakSS(text);return;} // TTS2: WebView는 SS 1순위(구글 mp3 로드 불가). SS 실패 시 enSpeakSS 안에서 구글 오디오로 1회 폴백.
- if(ENTTS.ios&&ENAUD.net&&navigator.onLine!==false){const id=++ENTTS.seq;enNetSpeak(text,id,()=>enSpeakSS(text,id));return;}
+ if(ENTTS.ios){ENTTS._netTried=false;enSpeakSS(text);return;} // iOS 사파리·바로가기 포함 내장 TTS 1순위(실패 시 구글 오디오 폴백)
  enSpeakSS(text);}
 function enSpeakSS(text,keepId){
  if(!ENTTS.ok()||!text)return;const id=keepId||++ENTTS.seq,ss=speechSynthesis;
@@ -42802,9 +42804,9 @@ function enSpeakSS(text,keepId){
    const attempt=()=>{if(id!==ENTTS.seq)return;let started=false,fin=false;
     const v=tries[ti]();const u=new SpeechSynthesisUtterance(String(text));u.lang='en-US';if(v){u.voice=v;u.lang=v.lang||'en-US';}u.rate=text.length>40?.9:.8;u.pitch=1;u.volume=1;
     ENTTS_KEEP.push(u);if(ENTTS_KEEP.length>6)ENTTS_KEEP.shift();
-    const next=()=>{if(fin||started||id!==ENTTS.seq)return;fin=true;if(ENTTS.cur===text)ENTTS.cur=null;if(ti===0&&v){ENTTS.bad.add(v.name);ENTTS.voice=null;}ti++;if(ti<tries.length){try{ss.cancel();}catch(e){}afterCancel(attempt);}else if(ENTTS.webview&&ENAUD.net&&!ENTTS._netTried){ENTTS._netTried=true;enNetSpeak(text,id,()=>enTtsFail());}else enTtsFail();};
-    u.onstart=()=>{started=true;ENTTS.cur=text;};u.onend=()=>{if(ENTTS.cur===text)ENTTS.cur=null;};
-    u.onerror=ev=>{if(ev&&(ev.error==='canceled'||ev.error==='interrupted')){if(ENTTS.cur===text)ENTTS.cur=null;return;}ENTTS.err=ev&&ev.error;if(ev&&ev.error==='not-allowed')ENTTS.blocked=1;next();};
+    const next=()=>{if(fin||started||id!==ENTTS.seq)return;fin=true;if(ENTTS.cur===text)ENTTS.cur=null;if(ti===0&&v){ENTTS.bad.add(v.name);ENTTS.voice=null;}ti++;if(ti<tries.length){try{ss.cancel();}catch(e){}afterCancel(attempt);}else if(ENTTS.ios&&ENAUD.net&&!ENTTS._netTried){ENTTS._netTried=true;enNetSpeak(text,id,()=>enTtsFail());}else{try{if(AU.resumeKeep)AU.resumeKeep();}catch(e){}enTtsFail();}};
+    u.onstart=()=>{started=true;ENTTS.cur=text;try{if(AU.pauseKeep)AU.pauseKeep();}catch(e){}};u.onend=()=>{if(ENTTS.cur===text)ENTTS.cur=null;try{if(AU.resumeKeep)AU.resumeKeep();}catch(e){}};
+    u.onerror=ev=>{if(ev&&(ev.error==='canceled'||ev.error==='interrupted')){if(ENTTS.cur===text)ENTTS.cur=null;try{if(AU.resumeKeep)AU.resumeKeep();}catch(e){}return;}ENTTS.err=ev&&ev.error;if(ev&&ev.error==='not-allowed')ENTTS.blocked=1;next();};
     try{ENTTS.cur=text;ss.speak(u);}catch(e){next();}
     setTimeout(()=>{if(!started&&!ss.speaking)next();},2000);};
    attempt();};
@@ -50987,6 +50989,8 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
 .wuCh:active{transform:translateY(2px);box-shadow:none}
 .wuCh.ok{background:#dcfce7;border-color:#22c55e;color:#166534}
 .wuCh.no{background:#fee2e2;border-color:#ef4444;color:#991b1b}
+.wuExp{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:2px solid #fdba74;color:#7c2d12;font-size:14px;line-height:1.5;cursor:pointer}
+.wuExp .wuExpNext{margin-top:8px;display:flex;justify-content:flex-end}
 .wuRes{text-align:center;padding:20px 16px}
 .wuResBig{font-family:'Jua',sans-serif;font-size:38px;color:#d97706;margin:6px 0}
 .wuBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
@@ -51030,49 +51034,49 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
   const g=curGrade(),ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
   if(g===1){
    const tp=ri(0,2);
-   if(tp===0){const a=ri(1,9),b=ri(1,9),ans=a+b;return {tag:'수학 · 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+1,ans-1,ans+2])};}
-   if(tp===1){const a=ri(5,18),b=ri(1,Math.min(9,a-1)),ans=a-b;return {tag:'수학 · 뺄셈',q:`${a} - ${b} = ?`,...mkNumChoices(ans,[ans+1,ans-1,a+b])};}
-   const a=ri(1,9),ans=10-a;return {tag:'수학 · 10 만들기',q:`${a} + □ = 10`,...mkNumChoices(ans,[ans+1,ans-1,10+a])};
+   if(tp===0){const a=ri(1,9),b=ri(1,9),ans=a+b;return {tag:'수학 · 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+1,ans-1,ans+2]),e:`${a}에서 ${b}만큼 더 세면 ${ans}이에요.`};}
+   if(tp===1){const a=ri(5,18),b=ri(1,Math.min(9,a-1)),ans=a-b;return {tag:'수학 · 뺄셈',q:`${a} - ${b} = ?`,...mkNumChoices(ans,[ans+1,ans-1,a+b]),e:`${a}에서 ${b}만큼 빼면 ${ans}이에요.`};}
+   const a=ri(1,9),ans=10-a;return {tag:'수학 · 10 만들기',q:`${a} + □ = 10`,...mkNumChoices(ans,[ans+1,ans-1,10+a]),e:`10에서 ${a}을(를) 빼면 ${ans}이므로 ${a} + ${ans} = 10이에요.`};
   }
   if(g===2){
    const tp=ri(0,2);
-   if(tp===0){const a=ri(12,68),b=ri(11,29),ans=a+b;return {tag:'수학 · 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+1])};}
-   if(tp===1){const a=ri(30,95),b=ri(11,28),ans=a-b;return {tag:'수학 · 뺄셈',q:`${a} - ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+2])};}
-   const a=ri(2,9),b=ri(2,9),ans=a*b;return {tag:'수학 · 구구단',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+a,ans-a,a+b])};
+   if(tp===0){const a=ri(12,68),b=ri(11,29),ans=a+b;return {tag:'수학 · 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+1]),e:`일의 자리와 십의 자리를 나누어 더하면 ${a} + ${b} = ${ans}이에요.`};}
+   if(tp===1){const a=ri(30,95),b=ri(11,28),ans=a-b;return {tag:'수학 · 뺄셈',q:`${a} - ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+2]),e:`${a}에서 ${b}을(를) 빼면 ${ans}이에요.`};}
+   const a=ri(2,9),b=ri(2,9),ans=a*b;return {tag:'수학 · 구구단',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+a,ans-a,a+b]),e:`${a}단 구구단에서 ${a} × ${b} = ${ans}이에요.`};
   }
   if(g===3){
    const tp=ri(0,2);
-   if(tp===0){const a=ri(2,9),b=ri(2,9),ans=b;return {tag:'수학 · 나눗셈',q:`${a*b} ÷ ${a} = ?`,...mkNumChoices(ans,[ans+1,ans-1,a])};}
-   if(tp===1){const a=ri(11,39),b=ri(2,5),ans=a*b;return {tag:'수학 · 곱셈',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+b])};}
+   if(tp===0){const a=ri(2,9),b=ri(2,9),ans=b;return {tag:'수학 · 나눗셈',q:`${a*b} ÷ ${a} = ?`,...mkNumChoices(ans,[ans+1,ans-1,a]),e:`${a} × ${b} = ${a*b}이므로 ${a*b} ÷ ${a} = ${ans}이에요.`};}
+   if(tp===1){const a=ri(11,39),b=ri(2,5),ans=a*b;return {tag:'수학 · 곱셈',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+b]),e:`${Math.floor(a/10)*10}×${b}=${Math.floor(a/10)*10*b}, ${a%10}×${b}=${(a%10)*b}를 더하면 ${ans}이에요.`};}
    const u=ri(0,2);
-   if(u===0){const m=ri(2,7);return {tag:'수학 · 단위',q:`${m} m = □ cm`,...mkNumChoices(m*100,[m*10,m*1000,m*100+10])};}
-   if(u===1){const h=ri(2,5);return {tag:'수학 · 시간',q:`${h}시간 = □분`,...mkNumChoices(h*60,[h*100,h*30,h*60+10])};}
-   const cm=ri(3,9);return {tag:'수학 · 단위',q:`${cm} cm = □ mm`,...mkNumChoices(cm*10,[cm*100,cm+10,cm*10+5])};
+   if(u===0){const m=ri(2,7);return {tag:'수학 · 단위',q:`${m} m = □ cm`,...mkNumChoices(m*100,[m*10,m*1000,m*100+10]),e:`1 m = 100 cm이므로 ${m} m = ${m*100} cm예요.`};}
+   if(u===1){const h=ri(2,5);return {tag:'수학 · 시간',q:`${h}시간 = □분`,...mkNumChoices(h*60,[h*100,h*30,h*60+10]),e:`1시간 = 60분이므로 ${h}시간 = ${h*60}분이에요.`};}
+   const cm=ri(3,9);return {tag:'수학 · 단위',q:`${cm} cm = □ mm`,...mkNumChoices(cm*10,[cm*100,cm+10,cm*10+5]),e:`1 cm = 10 mm이므로 ${cm} cm = ${cm*10} mm예요.`};
   }
   if(g===4){
    const tp=ri(0,2);
-   if(tp===0){const a=ri(120,450),b=ri(110,380),ans=a+b;return {tag:'수학 · 큰 수 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+100,ans-100,ans+10])};}
-   if(tp===1){const a=ri(12,45),b=ri(2,5)*10,ans=a*b;return {tag:'수학 · 곱셈',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans/10,ans+100,ans-10])};}
+   if(tp===0){const a=ri(120,450),b=ri(110,380),ans=a+b;return {tag:'수학 · 큰 수 덧셈',q:`${a} + ${b} = ?`,...mkNumChoices(ans,[ans+100,ans-100,ans+10]),e:`백의 자리·십의 자리·일의 자리를 맞춰 더하면 ${ans}이에요.`};}
+   if(tp===1){const a=ri(12,45),b=ri(2,5)*10,ans=a*b;return {tag:'수학 · 곱셈',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans/10,ans+100,ans-10]),e:`${a} × ${b/10} = ${a*(b/10)}에 0을 하나 붙이면 ${ans}이에요.`};}
    const u=ri(0,2);
-   if(u===0){const km=ri(2,8);return {tag:'수학 · 단위',q:`${km} km = □ m`,...mkNumChoices(km*1000,[km*100,km*10,km*1000+100])};}
-   if(u===1){const l=ri(2,7);return {tag:'수학 · 들이',q:`${l} L = □ mL`,...mkNumChoices(l*1000,[l*100,l*10,l*500])};}
-   return {tag:'수학 · 각도',q:'직각은 몇 도(°)?',...mkNumChoices(90,[45,180,60],'°')};
+   if(u===0){const km=ri(2,8);return {tag:'수학 · 단위',q:`${km} km = □ m`,...mkNumChoices(km*1000,[km*100,km*10,km*1000+100]),e:`1 km = 1000 m이므로 ${km} km = ${km*1000} m예요.`};}
+   if(u===1){const l=ri(2,7);return {tag:'수학 · 들이',q:`${l} L = □ mL`,...mkNumChoices(l*1000,[l*100,l*10,l*500]),e:`1 L = 1000 mL이므로 ${l} L = ${l*1000} mL예요.`};}
+   return {tag:'수학 · 각도',q:'직각은 몇 도(°)?',...mkNumChoices(90,[45,180,60],'°'),e:'직각은 90°예요. (평각은 180°)'};
   }
   // 5~6학년
   const tp=ri(0,3);
   if(tp===0){
    const pairs=[[1,2,'50%'],[1,4,'25%'],[3,4,'75%'],[1,5,'20%'],[2,5,'40%'],[1,10,'10%']];
    const [n,d,ans]=pairs[ri(0,pairs.length-1)];
-   return {tag:'수학 · 비율',q:`분수 ${n}/${d} 을(를) 백분율로 나타내면?`,a:ans,ch:shuffleArr(['10%','20%','25%','40%','50%','75%'].filter(x=>x!==ans).slice(0,3).concat([ans]))};
+   return {tag:'수학 · 비율',q:`분수 ${n}/${d} 을(를) 백분율로 나타내면?`,a:ans,ch:shuffleArr(['10%','20%','25%','40%','50%','75%'].filter(x=>x!==ans).slice(0,3).concat([ans])),e:`${n}/${d} × 100 = ${ans}이에요.`};
   }
   if(tp===1){
    const pairs=[[1,2,'0.5'],[1,4,'0.25'],[3,4,'0.75'],[1,5,'0.2'],[3,5,'0.6'],[7,10,'0.7']];
    const [n,d,ans]=pairs[ri(0,pairs.length-1)];
-   return {tag:'수학 · 분수와 소수',q:`분수 ${n}/${d} 을(를) 소수로 나타내면?`,a:ans,ch:shuffleArr(['0.2','0.25','0.5','0.6','0.7','0.75'].filter(x=>x!==ans).slice(0,3).concat([ans]))};
+   return {tag:'수학 · 분수와 소수',q:`분수 ${n}/${d} 을(를) 소수로 나타내면?`,a:ans,ch:shuffleArr(['0.2','0.25','0.5','0.6','0.7','0.75'].filter(x=>x!==ans).slice(0,3).concat([ans])),e:`${n} ÷ ${d} = ${ans}이에요.`};
   }
-  if(tp===2){const kg=ri(2,9);return {tag:'수학 · 단위',q:`${kg} kg = □ g`,...mkNumChoices(kg*1000,[kg*100,kg*10,kg*500])};}
+  if(tp===2){const kg=ri(2,9);return {tag:'수학 · 단위',q:`${kg} kg = □ g`,...mkNumChoices(kg*1000,[kg*100,kg*10,kg*500]),e:`1 kg = 1000 g이므로 ${kg} kg = ${kg*1000} g이에요.`};}
   const a=ri(12,35),b=ri(11,19),ans=a*b;
-  return {tag:'수학 · 암산',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+a])};
+  return {tag:'수학 · 암산',q:`${a} × ${b} = ?`,...mkNumChoices(ans,[ans+10,ans-10,ans+a]),e:`${a}×10=${a*10}과 ${a}×${b-10}=${a*(b-10)}을 더하면 ${ans}이에요.`};
  }
  function makeSubjectWarmupQ(sub){
   if(sub==='english'&&typeof makeEnglishQ==='function'){
@@ -51081,7 +51085,7 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
     const q=makeEnglishQ();
     if(q&&Array.isArray(q.ch)&&q.ch.length>=2){best=q;if(!q.passage&&String(q.q||'').length<=140)break;}
    }
-   if(best)return {tag:'영어 · 워밍업',q:best.q,pic:best.pic||'',a:String(best.a),ch:best.ch.slice(0,4)};
+   if(best)return {tag:'영어 · 워밍업',q:best.q,pic:best.pic||'',a:String(best.a),ch:best.ch.slice(0,4),e:best.e||''};
   }
   if(sub==='korean'&&typeof makeKoreanQ==='function'){
    let best=null;
@@ -51089,7 +51093,7 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
     const q=makeKoreanQ();
     if(q&&Array.isArray(q.ch)&&q.ch.length>=2){best=q;if(!q.passage&&String(q.q||'').length<=140)break;}
    }
-   if(best)return {tag:'국어 · 워밍업',q:best.q,pic:best.pic||'',a:String(best.a),ch:best.ch.slice(0,4)};
+   if(best)return {tag:'국어 · 워밍업',q:best.q,pic:best.pic||'',a:String(best.a),ch:best.ch.slice(0,4),e:best.e||''};
   }
   return makeMathWarmupQ();
  }
@@ -51105,7 +51109,7 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
   clearWu();
   const qm=curMode(),info=modeInfo(qm);
   S.screen='warmup';
-  const st={qm,sub:info.sub,sec:60,solved:0,ok:0,locked:false,cur:nextWarmupQ(qm)};
+  const st={qm,sub:info.sub,sec:60,solved:0,ok:0,locked:false,paused:false,waitingNext:false,cur:nextWarmupQ(qm)};
   function render(){
    if(S.screen!=='warmup'){clearWu();return;}
    const v=$('#view');if(!v)return;
@@ -51133,22 +51137,37 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
     btn.onclick=()=>pickAns(Number(btn.dataset.i),btn);
    });
   }
+  function goNextQ(){
+   if(S.screen!=='warmup')return;
+   st.paused=false;st.waitingNext=false;st.locked=false;
+   st.cur=nextWarmupQ(st.qm);
+   render();
+  }
   function pickAns(idx,btnEl){
    if(st.locked||S.screen!=='warmup')return;
    st.locked=true;
    const q=st.cur,chosen=String(q.ch[idx]),isOk=(chosen===String(q.a));
    st.solved++;if(isOk){st.ok++;sfx('ok');}else{sfx('wrong');}
    if(btnEl)btnEl.classList.add(isOk?'ok':'no');
-   if(!isOk){
-    const all=$('#view')?$('#view').querySelectorAll('.wuCh'):[];
-    all.forEach((b,i)=>{if(String(q.ch[i])===String(q.a))b.classList.add('ok');});
+   if(isOk){
+    setTimeout(goNextQ,260);
+    return;
    }
-   setTimeout(()=>{
-    if(S.screen!=='warmup')return;
-    st.locked=false;
-    st.cur=nextWarmupQ(st.qm);
-    render();
-   },260);
+   st.paused=true;st.waitingNext=true;
+   const all=$('#view')?$('#view').querySelectorAll('.wuCh'):[];
+   all.forEach((b,i)=>{if(String(q.ch[i])===String(q.a))b.classList.add('ok');});
+   const card=$('#view')&&$('#view').querySelector('.wuCard');
+   if(card){
+    const exp=document.createElement('div');
+    exp.className='wuExp';
+    const ansHtml=typeof fmtMath==='function'?fmtMath(String(q.a)):esc(String(q.a));
+    const whyHtml=q.e?(typeof fmtMath==='function'?fmtMath(String(q.e)):esc(String(q.e))):'';
+    exp.innerHTML=`<div>❌ 정답은 <b>${ansHtml}</b>이에요.</div>${whyHtml?`<div style="margin-top:4px">${whyHtml}</div>`:''}<div class="wuExpNext"><button type="button" class="btn sm" id="wuNextBtn">터치해서 다음 문제 ›</button></div>`;
+    card.appendChild(exp);
+    const adv=e=>{if(e)e.stopPropagation();sfx('tap');goNextQ();};
+    exp.onclick=adv;
+    const nb=$('#wuNextBtn');if(nb)nb.onclick=adv;
+   }
   }
   function finish(){
    clearWu();
@@ -51189,6 +51208,7 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
   render();
   wuKeyHandler=e=>{
    if(S.screen!=='warmup')return;
+   if(st.waitingNext){if(e.key==='Enter'||e.key===' '){e.preventDefault();sfx('tap');goNextQ();}return;}
    const n=Number(e.key);
    if(n>=1&&n<=4){
     const btn=$('#view')&&$('#view').querySelector(`.wuCh[data-i="${n-1}"]`);
@@ -51198,6 +51218,7 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
   window.addEventListener('keydown',wuKeyHandler);
   wuTimerId=setInterval(()=>{
    if(S.screen!=='warmup'){clearWu();return;}
+   if(st.paused)return;
    st.sec--;
    const el=$('#wuSec');
    if(el){el.textContent=st.sec+'초';if(st.sec<=10)el.classList.add('warn');}

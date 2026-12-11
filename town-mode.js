@@ -3267,7 +3267,7 @@ function t2SendPid(pid,o){if(!T2||!T2.host)return;
  const x=(T2.xc||[]).find(q=>q.id===pid);if(x&&x.c.open){try{x.c.send(o);}catch(e){}}}
 function t2InvNeedPeer(fn,okFn,ms){let n=0;const iv=setInterval(()=>{n++;if(okFn()){clearInterval(iv);fn();return;}if(n>(ms||150))clearInterval(iv);},100);}
 function t2InviteClear(msg){if(!T2)return;T2.inv=null;T2.guestInv=null;t2Ui();if(msg)try{toast(msg);}catch(e){}}
-function t2InviteCancel(msg){if(!T2||!T2.inv)return;const id=T2.inv.id;T2.inv=null;t2BroadcastAll({t:'town-inv-cancel',id});t2Ui();if(msg)try{toast(msg);}catch(e){}}
+function t2InviteCancel(msg){if(!T2||!T2.inv)return;const id=T2.inv.id,ow=T2.inv.ownerPid;T2.inv=null;t2BroadcastAll({t:'town-inv-cancel',id});if(ow)t2SendPid(ow,{t:'town-inv-cancel',id});t2Ui();if(msg)try{toast(msg);}catch(e){}}
 // ===== 게임이 끝나면 함께 있던 마을로 돌아가기 (귀환) =====
 // 마을에서 게임을 시작할 때만 저장해요 (방 코드 + 방장 여부). 메뉴에서 바로 시작한 게임은 해당 없어요.
 // 저장 시점은 출발 함수의 맨 끝 — 메뉴 화면이 지우는 것보다 뒤에 와야 해요.
@@ -3302,7 +3302,16 @@ function townReturnGo(fb){
 }
 window.townReturnGo=townReturnGo;window.townReturnClear=townReturnClear;
 function t2InviteStart(kind,need,title){
- if(!T2||!t2On()||!T2.host)return;
+ if(!T2||!t2On())return;
+ if(!T2.host){
+  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소해요');return;}
+  const id=String(Date.now()).slice(-6);
+  T2.inv={id,kind,need,title,picks:[],declined:[],done:false,byGuest:true};
+  try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req',id,kind,need,title,host:S.meta.name||'친구'});}catch(e){}
+  townSnd('chime');t2Ui();
+  toast('📨 친구들에게 '+title+' 초대를 보냈어요! (선착순 '+need+'명)');
+  return;
+ }
  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소하거나 바로 출발해요');return;}
  const id=String(Date.now()).slice(-6);
  T2.inv={id,kind,need,title,picks:[],declined:[],done:false};
@@ -3320,8 +3329,66 @@ function t2ArenaWaitModal(){
   <p style="text-align:center;font-size:13.5px">참가 친구 <b>${names.length}명</b>${names.length?': '+names.map(esc).join(', '):' (기다리는 중…)'}</p>
   <div class="mbtns"><button class="btn green big" data-a=go ${names.length?'':'disabled'}>⚡ 지금 출발하기</button><button class="btn ghost" data-a=cn>모집 취소</button></div>`,acts);
 }
+function t2InvAnswer(me,rPid,ok){
+ const inv=me.inv;if(!inv||inv.done)return;
+ if(ok){
+  if(inv.picks.length>=inv.need){if(rPid!=='HOST')t2SendPid(rPid,{t:'town-inv-full',id:inv.id});return;}
+  if(!inv.picks.includes(rPid))inv.picks.push(rPid);
+  t2Ui();
+  if(inv.ownerPid)t2SendPid(inv.ownerPid,{t:'town-inv-prog',id:inv.id,picks:inv.picks.length});
+  if(inv.kind==='hb'&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
+  if(inv.picks.length>=inv.need){
+   if(inv.ownerPid){inv.done=true;t2SendPid(inv.ownerPid,{t:'town-inv-ready',id:inv.id,kind:inv.kind,picks:inv.picks});}
+   else t2InviteLaunch();
+   return;
+  }
+  if(inv.kind==='hb'&&inv.picks.length+inv.declined.length>=t2Peers().length&&inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
+ }else{
+  if(!inv.declined.includes(rPid))inv.declined.push(rPid);
+  if(inv.kind==='hb'){
+   if(inv.picks.length+inv.declined.length>=t2Peers().length){
+    if(inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
+    else{try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteCancel('같이 갈 친구가 없어 모집을 마쳤어요');}
+   }
+  }else{
+   const candTotal=inv.ownerPid?t2Peers().length:t2Peers().length; // 방장 포함 다른 친구 수 (총 인원-1과 동일)
+   const rem=candTotal-inv.declined.length;
+   if(inv.picks.length+rem<inv.need)t2InviteCancel('함께할 인원이 부족해서 '+inv.title+' 모집이 취소되었어요');
+  }
+ }
+}
 function t2InviteRx(d,me,pid){
  const t=d.t;
+ if(t==='town-inv-req'&&me.host){
+  if(typeof d.id!=='string'||typeof d.kind!=='string')return;
+  if(me.inv||me.hostReady){t2SendPid(pid,{t:'town-inv-busy',id:d.id});return;}
+  me.inv={id:d.id,kind:d.kind,need:d.need,title:d.title,ownerPid:pid,picks:[],declined:[],done:false};
+  const pkt={t:'town-inv',id:d.id,kind:d.kind,need:d.need,title:d.title,host:d.host||'친구'};
+  try{if(pid!==me.pid&&me.conn&&me.conn.open)me.conn.send(pkt);}catch(e){}
+  try{(me.xc||[]).forEach(x=>{if(x.id!==pid&&x.hi&&x.c.open)x.c.send(pkt);});}catch(e){}
+  t2Ui();
+  if(!me.asking){
+   me.asking=true;
+   const msg=esc(josa(String(d.host||'친구'),'이가'))+' <b>'+esc(String(d.title||'보스전'))+'</b>에 초대했어요!<br><span class=mut style="font-size:14px">선착순 '+d.need+'명까지 함께 가요. 같이 갈까요?</span>';
+   confirmBox(msg,'같이 갈래요!','다음에 할래요').then(ok=>{
+    me.asking=false;if(T2!==me||!me.inv||me.inv.id!==d.id)return;
+    t2InvAnswer(me,'HOST',!!ok);
+   });
+  }
+  return;
+ }
+ if(t==='town-inv-req-cancel'&&me.host){
+  if(me.inv&&me.inv.ownerPid===pid&&me.inv.id===d.id)t2InviteCancel(me.inv.title+' 모집이 취소되었어요');
+  return;
+ }
+ if(t==='town-inv-launch'&&me.host){
+  const inv=me.inv;if(!inv||inv.ownerPid!==pid||inv.id!==d.id||!/^\d{4}$/.test(String(d.code)))return;
+  const code=String(d.code),picks=inv.picks.slice(),kind=inv.kind;
+  me.inv=null;t2Ui();
+  picks.forEach(p=>{if(p!=='HOST')t2SendPid(p,{t:'town-inv-go',id:inv.id,kind,code});});
+  if(picks.includes('HOST'))t2GuestGoKind(kind,code,true);
+  return;
+ }
  if(t==='town-inv'&&!me.host){
   if(me.asking||typeof d.id!=='string'||typeof d.kind!=='string')return;
   me.asking=true;me.guestInv=null;
@@ -3330,33 +3397,43 @@ function t2InviteRx(d,me,pid){
    me.asking=false;if(T2!==me)return;
    if(ok)me.guestInv={id:d.id,kind:d.kind,title:d.title};
    try{me.conn&&me.conn.open&&me.conn.send({t:'town-inv-r',id:d.id,ok:!!ok});}catch(e){}
-   t2Ui();if(ok)try{toast('참가 신청 완료! 방장이 출발하기를 기다려요 ⏳');}catch(e){}
+   t2Ui();if(ok)try{toast('참가 신청 완료! 곧 출발해요 ⏳');}catch(e){}
   });return;
  }
  if(t==='town-inv-r'&&me.host){
   const inv=me.inv;if(!inv||inv.done||d.id!==inv.id)return;
-  if(d.ok){
-   if(inv.picks.length>=inv.need){t2SendPid(pid,{t:'town-inv-full',id:inv.id});return;}
-   if(!inv.picks.includes(pid))inv.picks.push(pid);
-   t2Ui();
-   if(inv.kind==='hb'&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
-   if(inv.picks.length>=inv.need){t2InviteLaunch();return;}
-   if(inv.kind==='hb'&&inv.picks.length+inv.declined.length>=t2Peers().length&&inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
-  }else{
-   if(!inv.declined.includes(pid))inv.declined.push(pid);
-   if(inv.kind==='hb'){
-    if(inv.picks.length+inv.declined.length>=t2Peers().length){
-     if(inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
-     else{try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteCancel('같이 갈 친구가 없어 모집을 마쳤어요');}
-    }
-   }else{
-    const rem=t2Peers().length-inv.declined.length;
-    if(inv.picks.length+rem<inv.need)t2InviteCancel('함께할 인원이 부족해서 '+inv.title+' 모집이 취소되었어요');
-   }
-  }return;
+  t2InvAnswer(me,pid,!!d.ok);return;
+ }
+ if(t==='town-inv-busy'&&!me.host){
+  if(me.inv&&me.inv.id===d.id){me.inv=null;t2Ui();try{toast('지금 다른 친구가 모집 중이에요. 잠시 후 다시 시도해 주세요');}catch(e){}}
+  return;
+ }
+ if(t==='town-inv-prog'&&!me.host){
+  if(me.inv&&me.inv.id===d.id){me.inv.picks=new Array(d.picks||0).fill(1);t2Ui();}
+  return;
+ }
+ if(t==='town-inv-ready'&&!me.host){
+  if(!me.inv||me.inv.id!==d.id)return;
+  const inv=me.inv;me.inv=null;me.keep=true;
+  if(TW&&TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(()=>t2InviteRx(d,me,pid),500);return;}
+  const townConn=me.conn,townPeer=me.peer;
+  const sendBack=code=>{
+   try{townConn&&townConn.open&&townConn.send({t:'town-inv-launch',id:inv.id,kind:inv.kind,code});}catch(e){}
+   setTimeout(()=>{try{townConn&&townConn.close();}catch(e){}try{townPeer&&townPeer.destroy();}catch(e){}},900);
+  };
+  try{toast('모두 모였어요! '+inv.title+'으로 출발해요! 🚀');}catch(e){}townSnd('door');
+  const k=inv.kind;
+  if(k==='boss2t'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderBossCoop();bossConnect(true,code);t2InvNeedPeer(()=>sendBack(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open);},'boss');}
+  else if(/^boss[2345]$/.test(k)){const bn=+k.slice(4);townLeave(()=>{ac&&ac();renderBoss4(bn);t2Host('boss',bn);t2InvNeedPeer(()=>sendBack(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&/^\d{4}$/.test(String(window.T2.code)));},'boss');}
+  townReturnSave();
+  return;
  }
  if(t==='town-inv-full'&&!me.host){if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast('아쉽게도 선착순 인원이 다 찼어요!');}catch(e){}}return;}
- if(t==='town-inv-cancel'&&!me.host){if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast('방장이 모집을 취소했어요');}catch(e){}}return;}
+ if(t==='town-inv-cancel'&&!me.host){
+  if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast('모집이 취소되었어요');}catch(e){}}
+  if(me.inv&&me.inv.id===d.id){me.inv=null;t2Ui();try{toast('함께할 인원이 부족해 모집이 취소되었어요');}catch(e){}}
+  return;
+ }
  if(t==='town-inv-go'&&!me.host){
   if(!me.guestInv||me.guestInv.id!==d.id||!/^\d{4}$/.test(String(d.code)))return;
   me.guestInv=null;t2GuestGoKind(d.kind,String(d.code));return;
@@ -3380,10 +3457,10 @@ function t2InviteLaunch(){
  else if(k==='hb'){townLeave(()=>{ac&&ac();window.HB&&window.HB.open();setTimeout(()=>{const b=document.querySelector('#hb [data-x=host]');if(b)b.click();t2InvNeedPeer(()=>{const el=document.querySelector('#hb .dkv b.big');sendGo(el.textContent.trim());},()=>{const el=document.querySelector('#hb .dkv b.big');return el&&/^\d{4}$/.test(el.textContent.trim());});},180);},'hackarena');}
  townReturnSave(); // 출발 맨 끝: 메뉴 화면이 지운 뒤에 귀환 정보(함께 있던 마을 방 코드)를 저장해요
 }
-function t2GuestGoKind(k,code){
- const me=T2;if(!me||me.host||!TW)return;me.keep=true;
+function t2GuestGoKind(k,code,asGuest){
+ const me=T2;if(!me||(me.host&&!asGuest)||!TW)return;me.keep=true;
  try{toast('모두 모였어요! 방으로 이동해요 🚀');}catch(e){}townSnd('door');
- const fin=()=>{setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);};
+ const fin=()=>{setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{(me.xc||[]).forEach(x=>x.c&&x.c.close());}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);};
  if(k==='rl2'){townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(false,code);fin();},'castle');}
  else if(k==='boss2t'){townLeave(()=>{ac&&ac();renderBossCoop();bossConnect(false,code);fin();},'boss');}
  else if(/^boss[2345]$/.test(k)){const bn=+k.slice(4);townLeave(()=>{ac&&ac();renderBoss4(bn);t2Join(code,'boss',bn);fin();},'boss');}
@@ -3394,7 +3471,8 @@ function t2GuestGoKind(k,code){
 }
 function t2Dungeon(){
  if(!t2On())return;
- if(!T2.host){townSay(['보스전 친구 모집은 방장이 던전에 들어가야 할 수 있어요!','방장이 들어가면 같이 갈지 알림이 떠요.']);return;}
+ const _tk=typeof bossTickets==='function'?bossTickets():0;
+ if(!T2.host&&_tk<1){townSay(['보스전 티켓(🎟️)이 있어야 방장 대신 보스전을 열 수 있어요!','방장이 던전에 들어가면 같이 갈지 알림이 떠요.']);return;}
  if(T2.inv){t2WaitClick();return;}
  TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM(),solo:()=>{closeM();townGo('boss');}};
  const opts=[['boss2t',1,'⚔️ 2인 턴제 보스전','선착순 1명과 번갈아 싸워요'],['boss2',1,'⚡ 2인 동시 보스전','선착순 1명과 동시에 싸워요 (🎟️ 1장)'],['boss3',2,'👥 3인 협동 보스전','선착순 2명과 함께 싸워요 (🎟️ 1장)'],['boss4',3,'👥 4인 협동 보스전','선착순 3명과 함께 싸워요 (🎟️ 1장)'],['boss5',4,'👥 5인 협동 보스전','선착순 4명 모두와 싸워요 (🎟️ 1장)']];
@@ -3437,6 +3515,7 @@ function t2Castle(){if(!t2On())return;
  confirmBox('마을 친구들에게 <b>2인 끝없는 모험</b>에 같이 갈지 물어볼까요?<br><span class=mut style="font-size:14px">'+(t2Peers().length>1?'친구가 여럿일 때는 선착순 1명과 함께 출발해요!':'준비가 끝나면 자동으로 모험 방으로 이동해요.')+'</span>','모집하기','아직이요').then(ok=>{
   if(!ok||!T2||!t2On())return;t2InviteStart('rl2',1,'2인 끝없는 모험');});}
 function t2WaitClick(){if(!T2)return;
+ if(!T2.host&&T2.inv){const id=T2.inv.id,tt=T2.inv.title;T2.inv=null;try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req-cancel',id});}catch(e){}t2Ui();try{toast(tt+' 모집을 취소했어요');}catch(e){}return;}
  if(T2.host&&T2.inv){if(T2.inv.kind==='hb'){t2ArenaWaitModal();return;}t2InviteCancel(T2.inv.title+' 모집을 취소했어요');return;}
  if(T2.host&&T2.hostReady){T2.hostReady=false;T2.guestReady=false;t2Send({t:'town-cancel'});t2Ui();try{toast('모험 준비를 취소했어요');}catch(e){}}
  else if(!T2.host&&T2.guestReady){T2.guestReady=false;t2Send({t:'town-ready',ok:false});t2Ui();try{toast('준비를 취소했어요');}catch(e){}}}
@@ -3456,7 +3535,7 @@ function t2GuestGo(code){const me=T2;if(!me||me.host||!TW)return;me.keep=true;tr
 function t2Ui(){if(!TW)return;const q=s=>TW.w.querySelector(s),on=t2On();
  const fr=q('#townFriend'),sy=q('#townSayB'),wt=q('#townWait');if(!fr)return;
  fr.querySelector('.tl').textContent=on?T2.foe.name+(t2XList().length?' 외 '+t2XList().length:''):(T2?'연결 중…':'친구');fr.classList.toggle('on',!!on);sy.style.display=on?'':'none';
- let w='';if(T2&&on){if(T2.host&&T2.inv)w=T2.inv.kind==='hb'?'⏳ 아레나 모집 ('+T2.inv.picks.length+'명)':'⏳ '+T2.inv.title+' ('+T2.inv.picks.length+'/'+T2.inv.need+')';else if(!T2.host&&T2.guestInv)w='⏳ '+T2.guestInv.title+' 대기';else if(T2.host&&T2.hostReady)w='⏳ 친구 준비 중 (취소)';else if(!T2.host&&T2.guestReady)w='⏳ 방장을 기다려요 (취소)';}
+ let w='';if(T2&&on){if(T2.inv)w=T2.inv.kind==='hb'?'⏳ 아레나 모집 ('+T2.inv.picks.length+'명)':'⏳ '+T2.inv.title+' ('+T2.inv.picks.length+'/'+T2.inv.need+')';else if(!T2.host&&T2.guestInv)w='⏳ '+T2.guestInv.title+' 대기';else if(T2.host&&T2.hostReady)w='⏳ 친구 준비 중 (취소)';else if(!T2.host&&T2.guestReady)w='⏳ 방장을 기다려요 (취소)';}
  wt.style.display=w?'':'none';wt.querySelector('.tl').textContent=w?(w.indexOf('방장')>=0?'방장 대기':'친구 대기'):'';wt.title=w;
  try{if(document.getElementById('t2Mark')&&document.querySelector('.modal.on'))t2Panel(false);}catch(e){}}
 // 마을 안내(도움말): 처음 하는 친구도 할 수 있는 일을 한눈에 보여줘요
