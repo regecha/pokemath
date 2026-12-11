@@ -50962,13 +50962,19 @@ html body .tiles #tWarmup .tn{font-size:14px!important;line-height:1.2!important
 html body .tiles #tWarmup .wuSub{font-size:12px;color:var(--mut,#6b7280);overflow:hidden;text-overflow:ellipsis}
 html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;white-space:nowrap;flex-shrink:0}
 .wuWrap{max-width:560px;margin:0 auto;padding:8px 0}
-.wuTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.wuTR{display:flex;align-items:center;gap:8px}
-/* 몸풀기 문제 화면: tutorial-a.js의 떠다니는 전체 화면 버튼(.scFsFloat)은
-   .btn:not(.pxb){position:relative}에 밀려 fixed가 안 돼 #view 흐름 속에
-   왼쪽 가장자리 중간 높이로 떠 있음 → 문제 화면에선 숨기고, 상단 바 안에
-   전용 버튼(#wuFs)을 둠. 결과 화면(.wuRes, .wuTop 없음)에는 다시 뜸 */
-#view:has(.wuTop)>.scFsFloat{display:none!important}
+.wuTop{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.wuTop .scHomeBtn{padding:6px 10px!important;font-size:13px}
+.wuTop .wuRight{display:flex;align-items:center;gap:6px;margin-left:auto}
+.wuTop .fsBtn{height:32px!important}
+/* 몸풀기 화면: tutorial-a.js의 떠다니는 전체 화면 버튼(.scFsFloat)과
+   홈 버튼(.scHomeBtn)은 .btn:not(.pxb){position:relative}(명시도 (0,2,0))에
+   밀려 의도된 fixed(.scFsFloat/.scHomeFloat, (0,1,0))가 안 먹혀 #view 흐름
+   속에 왼쪽 가장자리 중간 높이로 떠 있음 → 몸풀기 화면(.wuWrap이 있는
+   문제·결과 화면 둘 다)에선 둘 다 숨김. 문제 화면의 전체 화면은 상단 바
+   안 전용 버튼(#wuFs)이, 홈으로 가기는 그만두기(#wuQuit)가 맡고, 결과
+   화면엔 홈으로(#wuHome) 버튼이 있어 중복이라 숨겨도 경로가 남음.
+   .wuWrap은 몸풀기 템플릿(51107·51164행)에만 있어 다른 화면에는 영향 없음 */
+#view:has(.wuWrap)>.scFsFloat,#view:has(.wuWrap)>.scHomeBtn{display:none!important}
 .wuTimer{font-family:'Jua',sans-serif;font-size:22px;padding:4px 12px;border-radius:10px;background:#fef3c7;color:#b45309;border:2px solid #f59e0b;min-width:68px;text-align:center}
 .wuTimer.warn{background:#fee2e2;color:#b91c1c;border-color:#ef4444;animation:popIn .35s infinite alternate}
 .wuScore{font-family:'Jua',sans-serif;font-size:16px;color:#065f46;background:#d1fae5;padding:5px 11px;border-radius:10px;border:2px solid #34d399}
@@ -51106,11 +51112,11 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
    const q=st.cur;
    v.innerHTML=`<div class="wuWrap">
     <div class="wuTop">
-     <button class="btn ghost sm" id="wuQuit">← 그만두기</button>
+     <button class="btn ghost sm scHomeBtn" id="wuQuit">← 그만두기</button>
      <div class="wuScore">맞힌 문제 ${st.ok}개</div>
-     <div class="wuTR">
+     <div class="wuRight">
       <div class="wuTimer${st.sec<=10?' warn':''}" id="wuSec">${st.sec}초</div>
-      <button class="btn ghost sm fsBtn gfFsBtn" id="wuFs" type="button" title="전체 화면" aria-label="전체 화면">${I('full','fsO')+I('fullx','fsX')}</button>
+      <button type="button" class="btn ghost sm fsBtn" id="wuFs" title="전체 화면" aria-label="전체 화면">${typeof I==='function'?I('full','fsO')+I('fullx','fsX'):'⛶'}</button>
      </div>
     </div>
     <div class="wuCard">
@@ -51121,6 +51127,8 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
     </div>
    </div>`;
    $('#wuQuit').onclick=()=>{sfx('tap');clearWu();renderHub();};
+   if($('#wuFs'))$('#wuFs').onclick=()=>{sfx('tap');if(typeof goFull==='function')goFull();};
+   v.querySelectorAll(':scope>.scHomeFloat,:scope>.scFsFloat').forEach(el=>el.remove());
    v.querySelectorAll('.wuCh').forEach(btn=>{
     btn.onclick=()=>pickAns(Number(btn.dataset.i),btn);
    });
@@ -51170,7 +51178,8 @@ html body .tiles #tWarmup .wuR{font-size:12px;font-weight:700;color:#b45309;whit
     <div class="wuBtns">
      <button class="btn green" id="wuStartTrain">오늘의 훈련 시작</button>
      <button class="btn" id="wuAgain">다시 몸풀기</button>
-     <button class="btn ghost" id="wuHome">홈으로</button>
+     <button class="btn ghost scHomeBtn" id="wuHome" style="padding:8px 14px!important">홈으로</button>
+     <button type="button" class="btn ghost sm fsBtn" id="wuResFs" style="display:none" aria-hidden="true"></button>
     </div>
    </div></div>`;
    $('#wuStartTrain').onclick=()=>{sfx('tap');startTraining();};
