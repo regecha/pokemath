@@ -300,7 +300,7 @@
 
  function revUpdateBanner(){
   let bar=document.getElementById('revLockBar');
-  if(!S.rev||!S.rev.active){if(bar)bar.remove();document.body.classList.remove('revLocked');document.documentElement.style.removeProperty('--revH');document.body.style.paddingTop='';return;}
+  if(!S.rev||!S.rev.active){if(bar)bar.remove();document.body.classList.remove('revLocked');document.documentElement.style.removeProperty('--revH');document.body.style.paddingTop='';try{if(typeof window.townRevSync==='function')window.townRevSync();}catch(e){}return;}
   if(!bar){
    bar=document.createElement('div');bar.id='revLockBar';
    document.body.appendChild(bar);
@@ -312,6 +312,7 @@
   try{document.documentElement.style.setProperty('--revH',(bar.offsetHeight||44)+'px');}catch(e){}
   const gb=bar.querySelector('#rvGoBtn');
   if(gb)gb.onclick=()=>{try{sfx('tap');}catch(e){}revStartSolve();};
+  try{if(typeof window.townRevSync==='function')window.townRevSync();}catch(e){}
  }
 
  function revNormAns(v){return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().toLowerCase();}
@@ -383,7 +384,11 @@
 
  function revStartSolve(){
   if(!S.rev||!S.rev.active)return;
-  if(typeof startTraining==='function')startTraining({endless:true,rev:true});
+  if(typeof startTraining==='function'){
+   if(S.screen==='town'&&typeof window.townLeave==='function'){
+    window.townLeave(()=>startTraining({endless:true,rev:true}));
+   }else startTraining({endless:true,rev:true});
+  }
  }
 
  // 훈련 화면에서도 복습 모드 중에는 그만두기 시 복습 모드 해제 안 됨을 안내
@@ -525,9 +530,11 @@
      if(b)b.disabled=true;if(msg)msg.textContent='선생님 방에 연결하는 중…';
      const o=await revConnectStudent(r);
      if(o.ok){closeM();try{sfx('ok');}catch(e){}toast('📚 복습 모드 시작! 이제 보스전·모험·스토리·훈련 어디서든 선생님 범위 문제만 나와요!');
-      M(`<h2>📚 복습 모드가 시작됐어요!</h2><p style="font-size:14px;line-height:1.6">이제 <b>보스전 · 끝없는 모험 · 스토리 모드 · 오늘의 훈련</b> 중 무엇을 하든 선생님이 정한 범위의 문제만 나와요.<br><b>범위:</b> ${esc(revCfgSummary(S.rev.cfg))}</p><div class=mbtns><button class="btn gold" data-a=go>▶ 바로 문제 풀기</button><button class="btn blue" data-a=hub>🎮 모드 고르기</button></div>`,{
+      const inTown=(S.screen==='town');
+      M(`<h2>📚 복습 모드가 시작됐어요!</h2><p style="font-size:14px;line-height:1.6">이제 <b>보스전 · 끝없는 모험 · 스토리 모드 · 오늘의 훈련</b> 중 무엇을 하든 선생님이 정한 범위의 문제만 나와요.<br><b>범위:</b> ${esc(revCfgSummary(S.rev.cfg))}</p><div class=mbtns><button class="btn gold" data-a=go>▶ 바로 문제 풀기</button>${inTown?'<button class="btn blue" data-a=stay>🏘️ 마을에서 고르기</button><button class="btn ghost" data-a=hub>🔁 로비로</button>':'<button class="btn blue" data-a=hub>🎮 모드 고르기</button>'}</div>`,{
        go:()=>{closeM();revStartSolve();},
-       hub:()=>{closeM();if(typeof renderHub==='function')renderHub();},
+       stay:()=>{closeM();},
+       hub:()=>{closeM();if(inTown&&typeof window.townSetMode==='function')window.townSetMode('hub');else if(typeof renderHub==='function')renderHub();},
        _close:()=>{closeM();}
       });}
      else{if(b)b.disabled=false;if(msg)msg.textContent=o.why||'연결하지 못했어요';}
