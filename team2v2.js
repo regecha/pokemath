@@ -101,7 +101,7 @@ function t2RelayPvp(srcMid,d){try{const T=B&&B.t2;if(!T||T.boss)return;const ps=
  if(d.t!=='boss-heart'&&kind==='def'){const out=Object.assign({},d,{tm:ps.t});
   T.teams.forEach((tm,t)=>tm.forEach((p,j)=>{if(t===ps.t&&j===ps.i)return;give(p,out);}));return;}
  T.teams[ps.t].forEach((p,j)=>{if(j===ps.i)return;const dead=p.hp<=0;if(d.t==='boss-heart'?dead:!dead)return;give(p,d);});}catch(e){}}
-function t2Raw(o){if(!o||!o.t)return;if(T2.mode==='boss'&&o.t==='boss-heart'&&o.f==null)o=Object.assign({},o,{f:t2HostMid()});if(o.t==='t2-result'||o.t==='t2-abort')T2.lastEnd=o;if(o.t==='boss-dq'||o.t==='boss-dqr'||o.t==='boss-heart'){t2RelayAll(t2HostMid(),o);return;}if(!(o.t==='boss-fx'||o.t==='boss-banner'||o.t==='boss-megafx'||/^t2-/.test(o.t)||(T2.mode==='boss'&&(o.t==='boss-heart'||((o.t==='boss-dq'||o.t==='boss-dqr')&&(o.t==='boss-dqr'||o.k==='def'))))))return;
+function t2Raw(o){if(!o||!o.t)return;if(T2.mode==='boss'&&o.t==='boss-heart'&&o.f==null)o=Object.assign({},o,{f:t2HostMid()});if(o.t==='t2-result'||o.t==='t2-abort')T2.lastEnd=o;if(o.t==='boss-dq'||o.t==='boss-dqr'||o.t==='boss-dqs'||o.t==='boss-heart'){t2RelayAll(t2HostMid(),o);return;}if(!(o.t==='boss-fx'||o.t==='boss-banner'||o.t==='boss-megafx'||/^t2-/.test(o.t)||(T2.mode==='boss'&&(o.t==='boss-heart'||((o.t==='boss-dq'||o.t==='boss-dqr')&&(o.t==='boss-dqr'||o.k==='def'))))))return;
  T2.members.forEach(m=>{if(!m.host&&m.conn&&m.conn.open){try{m.conn.send(o);}catch(e){}}});}
 function t2SendTo(m,o){try{if(m&&m.conn&&m.conn.open)m.conn.send(o);}catch(e){}}
 const t2Pub=m=>({id:m.id,name:m.name,tt:ttFor(m.name),av:m.av,team:m.team,pos:m.pos,host:!!m.host});
@@ -147,7 +147,7 @@ function t2HostRx(m,d){if(!d||typeof d!=='object')return;m.lastRx=Date.now();if(
  if(d.t==='t2-pick'&&!T2.started){t2Seat(m,Number(d.team),Number(d.pos));return;}
  if(d.t==='t2-act'&&T2.started){if(!t2Active()||B.over)return;const T=B.t2;let team=-1,idx=-1;T.teams.forEach((tm,t)=>tm.forEach((p,i)=>{if(p.mid===m.id){team=t;idx=i;}}));if(team<0)return;
   T2.queue.push({team,idx,a:d.a||{},seq:d.seq});t2Pump();return;}
- if((d.t==='boss-heart'||d.t==='boss-dq'||d.t==='boss-dqr')&&T2.started){t2RelayAll(m.id,d);return;}
+ if((d.t==='boss-heart'||d.t==='boss-dq'||d.t==='boss-dqr'||d.t==='boss-dqs')&&T2.started){t2RelayAll(m.id,d);return;}
    if(d.t==='t2-fans'){const v=T2.fv;if(!v||v.id!==d.id||!v.need.has(m.id))return;if(!d.ok){t2FvEnd(false,`${m.name||'친구'}님이 거부했어요`);return;}v.got.add(m.id);if(v.got.size>=v.need.size)t2FvEnd(true);return;}
    if(d.t==='boss-defa'){const w=T2.defWait;if(w&&w.id===d.id&&w.mid===m.id){T2.defWait=null;w.res(d.skip?null:{ok:!!d.ok,sv:!!d.sv&&!!d.ok&&!d.revive,hint:!!d.hint,revive:!!d.revive&&!!d.ok});}return;}
  if(d.t==='t2-quit'&&T2.started){if(!t2Active()||B.over)return;if(B.t2.boss){t2FinishBoss('lose','quit',m.name);return;}let team=-1;B.t2.teams.forEach((tm,t)=>tm.forEach(p=>{if(p.mid===m.id)team=t;}));if(team>=0)t2Finish(team,'quit',m.name);return;}}
@@ -194,10 +194,10 @@ function t2GuestRx(d){if(!d||typeof d!=='object')return;T2.lastRx=Date.now();if(
  else if(d.t==='t2-intro'){t2IntroRecv(d);}
   else if(d.t==='t2-snap'){if(d.init)T2.started=true;bossApplySnapshot(d.state,!!d.init);}
  else if(d.t==='boss-fx'){bossFxPlay(d);}
- else if(d.t==='boss-banner'){banner(d.b1,d.b2,d.ms);}
+ else if(d.t==='boss-banner'){if(String(d.b1||'').includes('진화 가능'))return;banner(d.b1,d.b2,d.ms);}
  else if(d.t==='boss-megafx'){try{megaCine(+d.b,+d.m,String(d.n||''),null,d.ti||undefined);}catch(e){}}   else if(d.t==='t2-capstart'){try{bossCaptureGauge(d);}catch(e){}}   else if(d.t==='t2-capresult'){try{bossCapThrowAnim(d);}catch(e){}}
  else if(d.t==='boss-defq'){bossAnswerDefense(d);}
- else if(d.t==='boss-dq'||d.t==='boss-dqr'){t2Spec(d);}
+ else if(d.t==='boss-dq'||d.t==='boss-dqr'||d.t==='boss-dqs'){t2Spec(d);}
  else if(d.t==='boss-heart'){try{bossHeartShow(+d.i,0,d.f);}catch(e){}}
  else if(d.t==='t2-turn'){if(t2Active()){t2TurnBanner(d.team);}}
  else if(d.t==='t2-result'){if(d.boss)t2OnBossResult(d);else t2OnResult(d);}
@@ -327,7 +327,7 @@ bossApplySnapshotNow=function(x,initial){if(!(x&&x.t2))return _applyNow.apply(th
   BC.localIndex=idx;T.eng=vt;
   x.coop={players:T.teams[vt],foeTeam:T.teams[1-vt],active:idx,localIndex:idx,seq:0,processing:false,result:null,t2:true};
   x.me=T.teams[vt][idx];x.foe=T.teams[1-vt][0];x.trainerSkillUsed=x.me.tsUsed=(x.me.tsUsed||{});x.busy=!!x.busy;
-  if(prev){x.sel=prev.sel;x.pick=prev.pick;x.itemTargetMode=prev.itemTargetMode;x.moonTargetMode=prev.moonTargetMode;x.trainerSkillTarget=prev.trainerSkillTarget;
+  if(prev){if(window.__evoCopy)window.__evoCopy(prev,x);x.sel=prev.sel;x.pick=prev.pick;x.itemTargetMode=prev.itemTargetMode;x.moonTargetMode=prev.moonTargetMode;x.trainerSkillTarget=prev.trainerSkillTarget;
    const u=x.me.board[x.sel];if(x.sel>=0&&!(u&&u.att>0&&!u.frozen&&Number(u.coopOwner??0)===idx&&x.side==='me'&&!T.done[vt][idx]))x.sel=-1;
    if(x.pick>=x.me.hand.length)x.pick=-1;}
   else{x.sel=-1;x.pick=-1;}
@@ -808,28 +808,57 @@ function t2RelayAll(srcMid,d){try{const T=B&&B.t2;if(!T)return;const ps=t2Pos(sr
 const SPEC={items:{},tm:{},cur:null,sig:'',n:0,shown:0};
 function t2SpecResting(){try{const T=B.t2;if(T.turn!==T.vt)return true;return !!(T.done&&T.done[T.vt]&&T.done[T.vt][BC.localIndex]);}catch(e){return false;}}
 function t2SpecList(){const its=Object.values(SPEC.items).filter(x=>x&&x.q);const defs=its.filter(x=>x.k==='def');if(defs.length)return defs;return t2SpecResting()?its:[];}
+function t2SpecSig(it,L){return[it.s,it.n,it.k,it.res?it.res.i+':'+it.res.ok:'',it.step?it.step.phase+':'+it.step.v+':'+(it.step.opened?1:0):'',L.length,L.indexOf(it)].join('|');}
 function t2Spec(d){try{const s=d.s;if(s==null)return;
- if(d.t==='boss-dq'){clearTimeout(SPEC.tm[s]);SPEC.items[s]={s,n:++SPEC.n,k:d.k||'atk',q:d.q,name:d.name,tm:d.tm,res:null,heart:-1};SPEC.tm[s]=setTimeout(()=>t2SpecDrop(s),90000);}
- else{const it=SPEC.items[s];if(!it)return;it.res={i:d.i,ok:!!d.ok};clearTimeout(SPEC.tm[s]);SPEC.tm[s]=setTimeout(()=>t2SpecDrop(s),1800);}
+ if(d.t==='boss-dq'){clearTimeout(SPEC.tm[s]);SPEC.items[s]={s,n:++SPEC.n,k:d.k||'atk',q:d.q,name:d.name,tm:d.tm,res:null,heart:-1,step:null};SPEC.tm[s]=setTimeout(()=>t2SpecDrop(s),90000);}
+ else if(d.t==='boss-dqs'){const ph=String(d.phase||'');let it=SPEC.items[s];
+  if(!it&&ph==='open'){const mm=(T2.members||[]).find(x=>x.id===s);it=SPEC.items[s]={s,n:++SPEC.n,k:d.k||d.rev||'atk',q:{q:d.qText||'',sk:d.sk||'',pic:d.pic==='__QPIC__'?'':(d.pic||''),ch:[]},name:d.name||(mm&&mm.name)||'친구',tm:d.tm,res:null,heart:-1,step:null};}
+  if(!it)return;
+  const prev=it.step,next=typeof pvSpecMergeStep==='function'?pvSpecMergeStep(prev,d):null;
+  if(ph!=='close'&&!next)return;
+  it.step=next;clearTimeout(SPEC.tm[s]);
+  const ttl=typeof pvSpecStepTTL==='function'?pvSpecStepTTL(ph,!!it.res):(ph==='skip'||ph==='end'?1500:120000);
+  SPEC.tm[s]=setTimeout(()=>t2SpecDrop(s),ttl);
+  if(ph==='close'&&(!it.q||!Array.isArray(it.q.ch)||!it.q.ch.length)){t2SpecDrop(s);return;}
+  if((ph==='upd'||ph==='skip'||ph==='end')&&next&&next.opened&&SPEC.cur===s&&typeof pvSpecPatchStep==='function'){
+   const el=$('#pvSpec');if(el&&pvSpecPatchStep(el,next)){SPEC.sig=t2SpecSig(it,t2SpecList());if(typeof pvSpecStepSfx==='function')pvSpecStepSfx(prev,next,ph);return;}}
+  if(next&&!next.opened&&SPEC.cur===s&&typeof pvSpecApplyBadge==='function'){
+   const el=$('#pvSpec');if(el&&!el.querySelector('.pvsStep')){pvSpecApplyBadge(el,next);SPEC.sig=t2SpecSig(it,t2SpecList());return;}}
+  SPEC.sig='';t2SpecRefresh();
+  if(SPEC.cur===s&&$('#pvSpec')&&typeof pvSpecStepSfx==='function')pvSpecStepSfx(prev,next,ph);
+  return;}
+ else{const it=SPEC.items[s];if(!it)return;it.res={i:d.i,ok:!!d.ok};it.step=null;clearTimeout(SPEC.tm[s]);SPEC.tm[s]=setTimeout(()=>t2SpecDrop(s),1800);}
  SPEC.sig='';t2SpecRefresh();
- if(d.t!=='boss-dq'){const it=SPEC.items[s];if(it&&it.res&&SPEC.cur===s&&$('#pvSpec')){try{it.res.ok?sfx('ok',1):sfx('wrong');}catch(e){}}}}catch(e){console.warn('t2Spec',e);}}
+ if(d.t==='boss-dqr'){const it=SPEC.items[s];if(it&&it.res&&SPEC.cur===s&&$('#pvSpec')){try{it.res.ok?sfx('ok',1):sfx('wrong');}catch(e){}}}}catch(e){console.warn('t2Spec',e);}}
 function t2SpecDrop(s){delete SPEC.items[s];clearTimeout(SPEC.tm[s]);SPEC.sig='';t2SpecRefresh();}
 function t2SpecRefresh(){try{
  if(!B||!B.t2||B.over){if(SPEC.shown){pvSpecHide();SPEC.shown=0;}if(Object.keys(SPEC.items).length){Object.values(SPEC.tm).forEach(clearTimeout);SPEC.items={};SPEC.tm={};}SPEC.cur=null;SPEC.sig='';return;}
  const L=t2SpecList();
  if(!L.length){if(SPEC.shown){pvSpecHide();SPEC.shown=0;}SPEC.cur=null;SPEC.sig='';return;}
  const it=L.find(x=>x.s===SPEC.cur)||L[0];SPEC.cur=it.s;
- const sig=[it.s,it.n,it.k,it.res?it.res.i+':'+it.res.ok:'',L.length,L.indexOf(it)].join('|');
+ const sig=t2SpecSig(it,L);
  if(sig===SPEC.sig&&$('#pvSpec'))return;SPEC.sig=sig;t2SpecDraw(it,L);}catch(e){console.warn('t2SpecRefresh',e);}}
-function t2SpecDraw(it,L){const q=it.q;if(!q||!Array.isArray(q.ch))return;pvSpecHide();SPEC.shown=1;
- const k=it.k,mate=it.tm===B.t2.vt,nm=esc(it.name||'친구'),kt=k==='atk'?'공격':k==='pow'?'공부 기술':'방어',sk=SKM[q.sk]?esc(SKM[q.sk].n):'',idx=L.indexOf(it);
- const el=document.createElement('div');el.id='pvSpec';el.className='k-'+k;
+function t2SpecBindNav(el){el.querySelectorAll('.pvsNav button').forEach(b=>b.onclick=()=>{const l=t2SpecList();if(l.length<2)return;const j=l.findIndex(x=>x.s===SPEC.cur);SPEC.cur=l[(j+Number(b.dataset.d)+l.length)%l.length].s;SPEC.sig='';try{sfx('tap');}catch(e){}t2SpecRefresh();});}
+function t2SpecDraw(it,L){const q=it.q;if(!q)return;const prevEl=$('#pvSpec'),prevTop=prevEl&&prevEl.dataset.sid===String(it.s)?prevEl.scrollTop:0;pvSpecHide();SPEC.shown=1;
+ const k=it.k,mate=it.tm===B.t2.vt,nm=esc(it.name||'친구'),kt=k==='atk'?'공격':k==='pow'?'공부 기술':'방어',idx=L.indexOf(it);
+ if(it.step&&it.step.opened&&typeof pvSpecStepFill==='function'){
+  const el=document.createElement('div');el.id='pvSpec';el.dataset.sid=String(it.s);
+  const subHtml=mate?'':'<div class=pvsHelp style="background:#eef2fb;color:#334155">👀 상대 팀의 빈칸 풀이를 구경하는 중이에요</div>';
+  pvSpecStepFill(el,{k,nm:it.name||'친구',step:it.step,baseQ:q,idx,totalView:L.length,subHtml});
+  t2SpecBindNav(el);document.body.appendChild(el);
+  if(it.step.phase!=='open')el.scrollTop=prevTop;
+  if(typeof pvSpecScrollCur==='function')pvSpecScrollCur(el);
+  return;}
+ if(!Array.isArray(q.ch))return;
+ const sk=SKM[q.sk]?esc(SKM[q.sk].n):'';
+ const el=document.createElement('div');el.id='pvSpec';el.dataset.sid=String(it.s);el.className='k-'+k;
  const help=it.res?'':mate?'<div class=pvsHelp>👆 답이라고 생각하는 보기를 눌러 ❤️ 로 푸는 친구를 응원해요 (친구 화면에는 문제 시작 30초 뒤에 떠요)</div>':`<div class=pvsHelp style="background:#eef2fb;color:#334155">👀 상대 팀의 ${kt} 문제를 구경하는 중이에요</div>`;
  el.innerHTML=`<div class=pvsHead>${k==='atk'?'⚔️':k==='pow'?'📚':'🛡️'} <b>${nm}</b>님이 ${kt} 문제를 푸는 중… <span class=pvsSt>생각하는 중 🤔</span></div>${L.length>1?`<div class=pvsNav><button data-d="-1">◀</button><span>${idx+1} / ${L.length}</span><button data-d="1">▶</button></div>`:''}${help}<div class=pvsQ>${sk?`<div class=pvsSk>${sk}</div>`:''}<div class=pvsText>${fmtMath(q.q||'')}</div>${q.pic?`<div class=pvsPic>${q.pic}</div>`:''}<div class=pvsCh>${q.ch.map((c,i)=>`<span class=pvsC data-i="${i}">${fmtMath(esc(c))}</span>`).join('')}</div></div>`;
- el.querySelectorAll('.pvsNav button').forEach(b=>b.onclick=()=>{const l=t2SpecList();if(l.length<2)return;const j=l.findIndex(x=>x.s===SPEC.cur);SPEC.cur=l[(j+Number(b.dataset.d)+l.length)%l.length].s;SPEC.sig='';try{sfx('tap');}catch(e){}t2SpecRefresh();});
+ t2SpecBindNav(el);
  if(it.res){const c=el.querySelector(`.pvsC[data-i="${it.res.i}"]`);if(c)c.classList.add(it.res.ok?'ok':'no');const st=el.querySelector('.pvsSt');if(st){st.textContent=it.res.ok?(k==='def'?'정답! ⭕ 방어 성공':k==='pow'?'정답! ⭕ 카드 +1':'정답! ⭕'):'오답… ❌';st.classList.add(it.res.ok?'ok':'no');}}
  else if(mate){el.classList.add('canHelp');if(it.heart>=0){const h=el.querySelector(`.pvsC[data-i="${it.heart}"]`);if(h)h.classList.add('heart');}
   el.querySelectorAll('.pvsC').forEach(c=>c.onclick=()=>{if(it.res)return;el.querySelectorAll('.pvsC.heart').forEach(x=>x.classList.remove('heart'));c.classList.add('heart');it.heart=+c.dataset.i;try{sfx('tap');}catch(e){}try{bossSend({t:'boss-heart',i:+c.dataset.i,to:it.s});}catch(e){}});}
+ if(it.step&&!it.step.opened&&typeof pvSpecApplyBadge==='function')pvSpecApplyBadge(el,it.step);
  document.body.appendChild(el);}
 {const _rbSpec=renderBattle;renderBattle=function(){const r=_rbSpec.apply(this,arguments);try{t2SpecRefresh();}catch(e){}return r;};}
 // 구경하는 친구들에게는 결과를 하트로 보여 줘요
