@@ -18,20 +18,21 @@ const DN=['down','up','left','right'];
 const KM={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 
 let TW=null;          // 지금 열려 있는 마을 상태 (닫으면 null)
-let TFRESH=0;         // '이어하기'(goStart)로 들어온 순간만 1 → 내 집 침대에서 시작해요
+let TFRESH=0;         // 마을로 새로 들어가는 순간만 1 → 내 집에서 시작해요
+let townActive=false; // 이번 접속에서 '마을로 가기'로 들어와 있는 동안만 true (저장하지 않아요)
+let townResume=null;  // 같은 접속 중 전투·메뉴를 열었다 돌아올 때만 쓰는 임시 위치 {zone,pos}
 let townBroken=false; // 마을에서 오류가 나면 true → 이번 접속에서는 기존 로비만 써요
 
 // ===== 마을 모드: 저장 필드 (S.meta.town) =====
 // mode: 'town'|'hub' · seen: 장소 안내를 본 곳 · intro: 첫 안내 단계(0=아직) · pos: 마지막 위치 · tAll: 선생님 '모든 건물 열기'
 function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={};const t=m.town;
- if(t.mode!=='town'&&t.mode!=='hub')t.mode=TOWN_DEFAULT_MODE;
- if(t.modeVer!==1){t.mode='hub';t.modeVer=1;} // 2026-12-05: 기본 시작 화면을 기존 로비로 변경 — 기존 저장도 한 번만 로비로 전환 (이후 학생이 직접 바꾼 선택은 유지돼요)
+ t.mode='hub';t.modeVer=2; // 항상 기존 로비에서 시작 — 예전 저장·클라우드의 mode:'town'도 정리해요
  if(!t.seen||typeof t.seen!=='object')t.seen={};
  if(!t.nt||typeof t.nt!=='object'||Array.isArray(t.nt))t.nt={};Object.keys(t.nt).forEach(k=>{if(!NL[k])delete t.nt[k];else t.nt[k]=Math.max(0,Math.min(99,t.nt[k]|0));});
- if(!['main','east','west','friends','wild','dungeon'].includes(t.zone))t.zone='main'; // 마지막으로 있던 구역
+ t.zone='main'; // 마지막 구역은 저장 복원하지 않아요 ('마을로 가기'는 항상 내 집에서 시작해요)
  if(!['day','dusk','night'].includes(t.tod))t.tod=''; // 시간대 (선생님 확인용): ''=지금 시간 · day · dusk · night
  if(typeof t.intro!=='number')t.intro=0;
- if(!t.pos||typeof t.pos.x!=='number'||typeof t.pos.y!=='number')t.pos=null;
+ t.pos=null;
  if(typeof t.tAll!=='number')t.tAll=0;
  if(typeof t.fx!=='number')t.fx=1;else t.fx=t.fx?1:0;
  // home.fur: 가구 목록 [종류, 칸x, 칸y, 뒤집기(0/1)] — 숫자 몇 개만 저장해요 (침대는 늘 있어요)
@@ -372,7 +373,7 @@ function townFenceType(x,y){const f=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&MAP.tile[b*W+a]
  if(U||D)return 'v'+(U?1:0)+(D?1:0);
  return 'p';}
 function townFenceSpr(t){const k='fz'+t;if(SPR[k])return SPR[k];
- const R=148/16,cw=16,ch=18,BOT=157,H1=[29.5,176.5,326,473.5],ty=t[0],pk0=(SK.k&&TOWN_PROP.fenceH[SK.k])?SK.k:'normal',Z=FZP[pk0];
+ const R=148/16,cw=16,ch=18,BOT=157,H1=[29.5,176.5,326,473.5],ty=t[0],pk0=(SK.k&&TOWN_PROP.fenceH[SK.k])?SK.k:'normal',Z=FZP[pk0]||FZP.normal;
  const sh=(g,x0,x1)=>{g.fillStyle='rgba(28,40,70,.22)';g.beginPath();g.roundRect?g.roundRect(x0*R,15.9*R,(x1-x0)*R,2*R,R):g.rect(x0*R,15.9*R,(x1-x0)*R,2*R);g.fill();};
  let kind='fenceH',shadow,draw;
  if(ty==='h'){const l=t[1]==='1',r=t[2]==='1',ih=TOWN_PROP.fenceH[pk0].rh,dy=BOT-ih;
@@ -726,10 +727,10 @@ function townImgSpr(b){const d=townImgD(b.id);if(!d||!d.el)return null;const k='
  const R=d.rw/d.w,pw=b.w*T,ph=b.h*T,sx=b.dc*T+8-(d.w>>1),ox=Math.max(0,-sx),ix=sx+ox,oy=Math.max(0,d.h-ph),iy=oy+ph-d.h;
  const cv=townImgCanvas(Math.max(ix+d.w,ox+pw)+4,oy+ph+6,R),g=cv.getContext('2d');
  {const shw=(d.shw||TOWN_SHW[b.id]||d.w),shx=(ix+d.w/2)*R,shy=(iy+d.h-2.5)*R;g.fillStyle='rgba(28,40,70,.15)';g.beginPath();g.ellipse(shx,shy,shw/2*R,4.2*R,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(28,40,70,.22)';g.beginPath();g.ellipse(shx,shy,shw/2*.72*R,2.6*R,0,0,Math.PI*2);g.fill();} // 건물 그림자: 직사각형 띠 → 타원 (건물 하단 폭에 맞춤)
- townImgPaint(cv,d,ix,iy,R);cv.ox=ox;cv.oy=oy;cv.up=Math.max(0,oy-20);cv.win=[];cv.lights=d.L.map(l=>({x:ix+l[0]-ox,y:iy+l[1]-oy,r:l[2]}));return SPR[k]=cv;}
+ const _ls=Array.isArray(d.L)?d.L:(TOWN_IMG[b.id]&&Array.isArray(TOWN_IMG[b.id].L)?TOWN_IMG[b.id].L:[]);townImgPaint(cv,d,ix,iy,R);cv.ox=ox;cv.oy=oy;cv.up=Math.max(0,oy-20);cv.win=[];cv.lights=_ls.map(l=>({x:ix+l[0]-ox,y:iy+l[1]-oy,r:l[2]}));return SPR[k]=cv;}
 function townShopSpr(){const d=townImgD('shop');if(!d||!d.el)return null;if(SPR.shopImg)return SPR.shopImg;
  const R=d.rw/d.w,cw=STALL.w*T,cv=townImgCanvas(cw,d.h+4,R),g=cv.getContext('2d'),ix=(cw-d.w)>>1;
- {g.fillStyle='rgba(28,40,70,.15)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,26*R,3.5*R,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(28,40,70,.22)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,19*R,2.4*R,0,0,Math.PI*2);g.fill();}townImgPaint(cv,d,ix,0,R);cv.oy=d.h-T;cv.ox=0;cv.lights=d.L.map(l=>({x:ix+l[0],y:l[1]-cv.oy,r:l[2]}));return SPR.shopImg=cv;}
+ {g.fillStyle='rgba(28,40,70,.15)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,26*R,3.5*R,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(28,40,70,.22)';g.beginPath();g.ellipse(cw/2*R,(d.h-2)*R,19*R,2.4*R,0,0,Math.PI*2);g.fill();}const _ls=Array.isArray(d.L)?d.L:(TOWN_IMG.shop&&Array.isArray(TOWN_IMG.shop.L)?TOWN_IMG.shop.L:[]);townImgPaint(cv,d,ix,0,R);cv.oy=d.h-T;cv.ox=0;cv.lights=_ls.map(l=>({x:ix+l[0],y:l[1]-cv.oy,r:l[2]}));return SPR.shopImg=cv;}
 function townBuildingSpr(b){if(b.slot!=null){const id=t2SlotOwner(b.slot)?'nbA':'plot';const im=townImgSpr({id,w:b.w,h:b.h,dc:b.dc});if(im)return im;}{const im=townImgSpr(b);if(im)return im;}if(b.kind==='arena'||b.kind==='hall'||b.kind==='obs')return townWorldSpr(b);const k='b'+b.id;if(SPR[k])return SPR[k];
  const pw=b.w*T,ph=b.h*T,PL=6,PT=b.kind==='castle'?30:18,PR=10,PB=6,wd=SK.R.wood,st=SK.R.stone,win=[],lights=[];
  const cv=mk(pw+PL+PR,ph+PT+PB,(g,R0)=>{const R=(c,x,y,w,h)=>R0(c,x+PL,y+PT,w,h);
@@ -1249,7 +1250,7 @@ function townHomeObjs(){const sk=townHomeSkinNow();const out=townCurFur().filter
 function townSetScene(sc,x,y,dir){const p=TW.p;TW.scene=sc;if(TW.fp){TW.fp.x=null;TW.fp.trail=[];}if(TW.moveMode&&sc!=='home')townMoveModeSet(false);p.x=x;p.y=y;p.px=x*T;p.py=y*T;p.dir=dir;p.moving=false;p.t=0;TW.bub=null;TW.held.length=0;try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}townSceneUi();townFit();townHomePetsInit();}
 function townPackBadge(){try{const el=TW&&TW.w&&TW.w.querySelector('#townPackCnt');if(!el)return;const n=(S.meta&&S.meta.packs|0)||0;if(n>0){el.textContent=n>99?'99+':String(n);el.style.display='';}else el.style.display='none';}catch(e){}}
 function townSceneUi(){townPackBadge();const sc=TW.scene,q=s=>TW.w.querySelector(s),show=(s,v)=>{q(s).style.display=v?'':'none';};show('#townDex',sc!=='arcade');show('#townBag',sc!=='arcade');show('#townSkill',sc!=='arcade');townFirstUi();show('#townFurn',sc==='home');show('#townExit',sc==='arcade');show('#townCenter',sc!=='arcade');show('#townPlaza',sc!=='arcade');q('.townBox h3').textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'?'오락실':ZNAME[ZID];t2Ui();}
-function townFadeTo(fn){TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');tmo(()=>{fn();TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;},260);},280);}
+function townFadeTo(fn,after){if(!TW||TW.busy)return;const cur=TW;cur.busy=true;cur.held.length=0;cur.fade.classList.add('on');tmo(()=>{let ok=false;try{ok=fn()!==false;}catch(e){console.warn('마을 화면 전환 오류',e);}finally{if(TW===cur&&cur.fade)cur.fade.classList.remove('on');tmo(()=>{if(TW!==cur)return;cur.busy=false;if(after)try{after(ok);}catch(e){}},260);}},280);}
 function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
 // 내 집에 들어갈 때 나올 문(구역·위치)을 기억해요 — 친구 마을 집터에서 들어갔으면 그 집터 문으로 나와요
 function townEnterHomeFrom(b){try{const d=bDoor(b);TW.homeFrom={z:ZID,x:d.x,y:d.y+1};}catch(e){TW.homeFrom=null;}townEnterHome();}
@@ -1615,7 +1616,7 @@ function townHallHint(seat,opp){const p=TW.p;if(seat){if(opp)return 'A: '+opp.na
  const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];const s=HSOLO.find(o=>o.x===fx&&o.y===fy);if(s)return 'A: '+GMI[s.k].n;{const d=HDECO.find(d=>fx>=d.x&&fx<d.x+d.tw&&fy<=d.y&&fy>=d.y-d.up);if(d)return d.k?'A: '+GMI[d.k].n:'A: 살펴보기';}if(p.x===HLDOOR[0]&&p.y===HLDOOR[1])return 'A: 나가기';return '';}
 function townHallStep(){const p=TW.p;if(p.x===HLDOOR[0]&&p.y===HLDOOR[1]){townSnd('door');townHallExit();return;}
  const s=townHallSeat(p.x,p.y);if(s){p.dir=s.face;townSnd('chime');}}
-function townHallExit(){townFadeTo(()=>{const d=bDoor(BUILD.find(b=>b.id==='arcade'));townSetScene('town',d.x,d.y+1,0);});}
+function townHallExit(){townFadeTo(()=>{const ab=BUILD.find(b=>b.id==='arcade')||ZB.main.find(b=>b.id==='arcade'),d=bDoor(ab);if(ZID!=='main')townZoneSwitch('main',d.x,d.y+1,0);else townSetScene('town',d.x,d.y+1,0);});}
 function townHallAction(){if(!TW||TW.busy)return true;if(TW.D.on){townAdvance();return true;}const p=TW.p;if(p.moving)return true;
  if(p.x===HLDOOR[0]&&p.y===HLDOOR[1]){townSnd('door');townHallExit();return true;}
  const seat=townHallSeat(p.x,p.y);if(seat){townHallMenu(seat);return true;}
@@ -2032,13 +2033,15 @@ async function townRankSync(forceRead){
    else if(!byId.has(me.uid)&&![...byId.values()].some(r=>r.name===me.name))byId.set(me.uid,me);
    const rows=[...byId.values()];
    rows.sort((a,b)=>(b.score|0)-(a.score|0));
+   if(!TW)return null;
    TW.rankLoadedAt=Date.now();
    TW.rankCache={status:'ok',rows,top1:rows[0]||me,uid:me.uid};
   }
-  return TW.rankCache;
+  return TW?TW.rankCache:null;
  }catch(e){
-  TW.rankCache={status:'err',rows:[me],top1:me,uid:me.uid};
-  return TW.rankCache;
+  const rc={status:'err',rows:[me],top1:me,uid:me.uid};
+  if(TW)TW.rankCache=rc;
+  return rc;
  }
 }
 function townRankModal(tab='score',sub='all'){
@@ -3217,9 +3220,9 @@ async function t2Start(host,code){
 function t2Bind(c){const me=T2;me.conn=c;
  c.on('open',()=>{if(T2!==me||me.conn!==c)return;t2Send(t2HiMsg());});
  c.on('data',d=>{try{t2Rx(d,me);}catch(e){console.warn('마을 친구 메시지 오류',e);}});
- c.on('close',()=>{if(T2===me&&me.conn===c)t2Lost();});
+ c.on('close',()=>{if(T2===me&&me.conn===c&&!me.keep)t2Lost();});
  c.on('error',()=>{});}
-function t2Stop(bye){const me=T2;if(!me)return;T2=null;clearTimeout(me.to);t2XStop(me);
+function t2Stop(bye){const me=T2;if(!me)return;T2=null;clearTimeout(me.to);if(me.inv)clearTimeout(me.inv.launchTimer);t2XStop(me);
  const fin=()=>{try{me.conn&&me.conn.close();}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}};
  if(bye&&me.conn&&me.conn.open){try{me.conn.send({t:'town-bye'});}catch(e){}setTimeout(fin,250);}else fin();
  try{if(TW){if(TW.scene==='fhome'){const ep=townFHomeExitPos();townSetScene('town',ep.x,ep.y,0);}townVisitApply();townFriendsRefresh();t2Ui();}}catch(e){}
@@ -3254,7 +3257,7 @@ function t2Rx(d,me){if(T2!==me||!d||typeof d!=='object'||typeof d.t!=='string'||
   if(d.ok===true){me.guestReady=true;t2Ui();t2Go();}else{me.hostReady=false;me.guestReady=false;try{toast(josa(f.name,'이가')+' 아직 준비가 안 됐어요');}catch(e){}t2Ui();}return;}
  if(t==='town-cancel'&&!me.host){me.guestReady=false;me.asking=false;try{toast('방장이 모험을 미뤘어요');}catch(e){}t2Ui();return;}
  if(t==='town-go'&&!me.host){if(!me.guestReady||!/^\d{4}$/.test(String(d.code)))return;t2GuestGo(String(d.code));return;}
- if(t==='town-bye'){t2Lost();return;}}
+ if(t==='town-bye'){if(!me.keep)t2Lost();return;}}
 // 친구 집 들어가기 / 나오기
 function townEnterFHome(from){TW.fhomeFrom=from||null;townFadeTo(()=>townSetScene('fhome',HDOOR[0],HH-2,1));}
 function townExitFHome(){if(!TW||TW.busy)return;const ep=townFHomeExitPos();townFadeTo(()=>townSetScene('town',ep.x,ep.y,0));}
@@ -3265,9 +3268,78 @@ function t2BroadcastAll(o){if(!T2||!T2.host)return;
 function t2SendPid(pid,o){if(!T2||!T2.host)return;
  if(pid===T2.pid){try{T2.conn&&T2.conn.open&&T2.conn.send(o);}catch(e){}return;}
  const x=(T2.xc||[]).find(q=>q.id===pid);if(x&&x.c.open){try{x.c.send(o);}catch(e){}}}
-function t2InvNeedPeer(fn,okFn,ms){let n=0;const iv=setInterval(()=>{n++;if(okFn()){clearInterval(iv);fn();return;}if(n>(ms||150))clearInterval(iv);},100);}
-function t2InviteClear(msg){if(!T2)return;T2.inv=null;T2.guestInv=null;t2Ui();if(msg)try{toast(msg);}catch(e){}}
-function t2InviteCancel(msg){if(!T2||!T2.inv)return;const id=T2.inv.id,ow=T2.inv.ownerPid;T2.inv=null;t2BroadcastAll({t:'town-inv-cancel',id});if(ow)t2SendPid(ow,{t:'town-inv-cancel',id});t2Ui();if(msg)try{toast(msg);}catch(e){}}
+const T2_INV_NEED={boss2t:1,boss2:1,boss3:2,boss4:3,boss5:4,pvp1:1,pvp2:3,hb:99,rl2:1};
+const T2_INV_TITLE={boss2t:'⚔️ 2인 턴제 보스전',boss2:'⚡ 2인 동시 보스전',boss3:'👥 3인 협동 보스전',boss4:'👥 4인 협동 보스전',boss5:'👥 5인 협동 보스전',pvp1:'1:1 친구 대전',pvp2:'2:2 팀 대전',hb:'몬스터디 아레나',rl2:'2인 끝없는 모험'};
+function t2AskingNow(me){const md=document.getElementById('modal2');if(me.asking&&(!md||!md.classList.contains('on')))me.asking=false;return !!me.asking;}
+function t2InvCloseModal(me,id){const m=document.querySelector('#modal2 [data-tinv]');if(m&&(!id||m.getAttribute('data-tinv')===String(id))){try{closeM(1);}catch(e){}if(me)me.asking=false;return true;}return false;}
+function t2InvFee(kind){const k=String(kind);if(/^boss[2345]$/.test(k))return typeof BOSS_FEE==='number'?BOSS_FEE:50;if(k==='pvp1'||k==='pvp2')return typeof PVP_COST==='number'?PVP_COST:60;return 0;}
+function t2InvPeerName(me,pid){if(!me)return '친구';if(pid===me.pid)return(me.foe&&me.foe.name)||'친구';return(me.xs&&me.xs[pid]&&me.xs[pid].name)||'친구';}
+function t2InvPickNames(me,picks){return(picks||[]).map(pid=>pid==='HOST'?t2MyName():t2InvPeerName(me,pid));}
+function t2InvCandPids(me,excludePid){const c=[];if(excludePid)c.push('HOST');if(me.foe&&me.conn&&me.conn.open&&me.pid!==excludePid)c.push(me.pid);(me.xc||[]).forEach(x=>{if(x.hi&&x.c.open&&x.id!==excludePid)c.push(x.id);});return c;}
+function t2InvPrompt(me,d,fromName,onDone){
+ const fee=t2InvFee(d.kind),coins=(S&&S.meta&&Number(S.meta.coins))||0,short=fee>0&&coins<fee;
+ const sub=d.need>=99?'같이 아레나에 갈까요?':('선착순 '+d.need+'명까지 함께 가요.'+(fee>0?(' 참가비 코인 '+fee+'개 (내 코인 '+coins+'개'+(short?' · 부족':'')+')'):'')+' 같이 갈까요?');
+ const msg='<span data-tinv="'+esc(d.id)+'"></span>'+esc(josa(String(fromName||'친구'),'이가'))+' <b>'+esc(String(d.title||'함께하기'))+'</b>에 초대했어요!<br><span class=mut style="font-size:14px">'+sub+'</span>';
+ me.asking=true;
+ confirmBox(msg,'같이 갈래요!','다음에 할래요').then(ok=>{
+  me.asking=false;if(T2!==me)return;
+  if(ok&&fee>0){const cur=(S&&S.meta&&Number(S.meta.coins))||0;if(cur<fee){const lbl=/^pvp/.test(String(d.kind))?'친구 대전':'보스전';try{toast(lbl+' 참가비는 코인 '+fee+'개예요. '+(fee-cur)+'개 모자라요!');}catch(e){}ok=false;}}
+  if(ok&&/^(boss|pvp)/.test(String(d.kind))&&typeof ensureDeck==='function'&&!ensureDeck()){try{toast('덱이 '+(typeof deckN==='function'?deckN()+'장':'완성되어')+' 있어야 해요');}catch(e){}ok=false;}
+  onDone(!!ok);
+ });
+}
+function t2InvNotifyFull(me,inv){
+ const ex=new Set(inv.picks);if(inv.ownerPid)ex.add(inv.ownerPid);
+ if(me.foe&&me.conn&&me.conn.open&&!ex.has(me.pid)){try{me.conn.send({t:'town-inv-full',id:inv.id,kind:inv.kind});}catch(e){}}
+ (me.xc||[]).forEach(x=>{if(x.hi&&x.c.open&&!ex.has(x.id)){try{x.c.send({t:'town-inv-full',id:inv.id,kind:inv.kind});}catch(e){}}});
+ if(inv.ownerPid&&!inv.picks.includes('HOST')&&t2InvCloseModal(me,inv.id)){try{toast(inv.kind==='hb'?(josa(inv.title,'이가')+' 이미 출발했어요!'):('선착순 인원이 모여 '+josa(inv.title,'이가')+' 출발해요!'));}catch(e){}}
+}
+function t2InvReadyOwner(me,inv){
+ if(!me||!me.host||!inv||inv.done||!inv.ownerPid)return;
+ t2InvNotifyFull(me,inv);
+ inv.done=true;
+ clearTimeout(inv.launchTimer);
+ inv.launchTimer=setTimeout(()=>{if(T2===me&&me.inv===inv)t2InviteCancel('방 연결 시간이 지나 '+inv.title+' 모집이 취소되었어요');},20000);
+ t2SendPid(inv.ownerPid,{t:'town-inv-ready',id:inv.id,kind:inv.kind,picks:inv.picks});
+ if(inv.picks.includes('HOST'))try{toast('모두 모였어요! 방을 여는 중이에요 🚀');}catch(e){}
+}
+function t2InvTrigger(me,inv){
+ if(inv.ownerPid)t2InvReadyOwner(me,inv);
+ else t2InviteLaunch();
+}
+function t2OpenKindAsHost(k,meCode,isHost,onReady,onFail){
+ if(k==='rl2'){let code=isHost?String(meCode):String(rint(1000,9999));if(!isHost&&code===String(meCode))code=String(1000+((Number(code)-1000+1)%9000));townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(true,code);t2InvNeedPeer(()=>onReady(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open,150,onFail);},'castle');return true;}
+ if(k==='boss2t'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderBossCoop();bossConnect(true,code);t2InvNeedPeer(()=>onReady(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open,150,onFail);},'boss');return true;}
+ if(/^boss[2345]$/.test(k)){const bn=+k.slice(4);townLeave(()=>{ac&&ac();renderBoss4(bn);t2Host('boss',bn);t2InvNeedPeer(()=>onReady(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&window.T2.members&&window.T2.members.length>0&&/^\d{4}$/.test(String(window.T2.code)),150,onFail);},'boss');return true;}
+ if(k==='pvp1'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderPvp1();pvpStart(true,code);t2InvNeedPeer(()=>onReady(code),()=>typeof PV!=='undefined'&&PV.peer&&PV.peer.open,150,onFail);});return true;}
+ if(k==='pvp2'){townLeave(()=>{ac&&ac();renderPvp2();t2Host('pvp',4);t2InvNeedPeer(()=>onReady(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&window.T2.members&&window.T2.members.length>0&&/^\d{4}$/.test(String(window.T2.code)),150,onFail);});return true;}
+ if(k==='hb'){townLeave(()=>{ac&&ac();if(!window.HB){onFail();return;}window.HB.open();setTimeout(()=>{const b=document.querySelector('#hb [data-x=host]');if(b)b.click();t2InvNeedPeer(()=>{const el=document.querySelector('#hb .dkv b.big');onReady(el.textContent.trim());},()=>{const el=document.querySelector('#hb .dkv b.big');return el&&/^\d{4}$/.test(el.textContent.trim());},150,onFail);},180);},'hackarena');return true;}
+ return false;
+}
+function t2InvPeerLeft(me,leftPid){
+ const inv=me&&me.inv;if(!inv||!me.host)return;
+ if(inv.ownerPid&&inv.ownerPid===leftPid){t2InviteCancel(josa(inv.hostName||'친구','이가')+' 마을을 떠나 '+inv.title+' 모집이 취소되었어요');return;}
+ const ci=inv.cands?inv.cands.indexOf(leftPid):-1;if(ci>=0)inv.cands.splice(ci,1);
+ const pi=inv.picks.indexOf(leftPid);
+ const di=inv.declined.indexOf(leftPid);
+ if(inv.done){if(pi>=0)t2InviteCancel('참가 친구가 마을을 떠나 '+inv.title+' 모집이 취소되었어요');return;}
+ if(pi>=0){inv.picks.splice(pi,1);if(inv.ownerPid)t2SendPid(inv.ownerPid,{t:'town-inv-prog',id:inv.id,picks:inv.picks.length,names:t2InvPickNames(me,inv.picks)});}
+ if(di>=0)inv.declined.splice(di,1);
+ const candTotal=inv.cands?inv.cands.length:t2Peers().length;
+ if(inv.kind==='hb'){
+  if(!inv.ownerPid&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
+  if(inv.picks.length+inv.declined.length>=candTotal){
+   if(!inv.ownerPid)try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}
+   if(inv.picks.length>0)t2InvTrigger(me,inv);
+   else t2InviteCancel('같이 갈 친구가 없어 모집을 마쳤어요');
+  }else t2Ui();
+ }else if(candTotal-inv.declined.length<inv.need){
+  t2InviteCancel('함께할 인원이 부족해서 '+inv.title+' 모집이 취소되었어요');
+ }else t2Ui();
+}
+function t2InvNeedPeer(fn,okFn,ms,failFn){let n=0;const iv=setInterval(()=>{n++;if(okFn()){clearInterval(iv);fn();return;}if(n>(ms||150)){clearInterval(iv);if(failFn)failFn();}},100);}
+function t2InviteClear(msg){if(!T2)return;if(T2.inv)clearTimeout(T2.inv.launchTimer);T2.inv=null;T2.guestInv=null;t2Ui();if(msg)try{toast(msg);}catch(e){}}
+function t2InviteCancel(msg){if(!T2||!T2.inv)return;const inv=T2.inv,id=inv.id;clearTimeout(inv.launchTimer);T2.inv=null;t2InvCloseModal(T2,id);if(document.getElementById('t2InvMark'))try{closeM();}catch(e){}t2BroadcastAll({t:'town-inv-cancel',id,reason:msg||''});t2Ui();if(msg)try{toast(msg);}catch(e){}}
 // ===== 게임이 끝나면 함께 있던 마을로 돌아가기 (귀환) =====
 // 마을에서 게임을 시작할 때만 저장해요 (방 코드 + 방장 여부). 메뉴에서 바로 시작한 게임은 해당 없어요.
 // 저장 시점은 출발 함수의 맨 끝 — 메뉴 화면이 지우는 것보다 뒤에 와야 해요.
@@ -3282,9 +3354,10 @@ function townReturnGo(fb){
  const r=window.__TOWN_RETURN;window.__TOWN_RETURN=null;
  if(!r||!/^\d{4}$/.test(String(r.code))){if(fb)fb();return false;}
  try{
+  townActive=true;
   if(TW&&S.screen!=='town'){try{townClose();}catch(e){}} // 마을이 뒤에 살아 있는데 화면이 게임이면, 닫고 새로 열어요
-  if(!TW&&!townOpen()){if(fb)fb();return false;}
- }catch(e){if(fb)fb();return false;}
+  if(!TW&&!townOpen()){townActive=false;if(fb)fb();return false;}
+ }catch(e){townActive=false;if(fb)fb();return false;}
  try{toast('함께 있던 마을로 돌아가요 🏠');}catch(e){}
  if(r.host){try{t2Start(true,r.code);}catch(e){}townReturnWatch(r.code);return true;}
  // 친구는 방장이 방을 다시 열 때까지 기다렸다가 들어가요 (확인 버튼 누르는 시간이 달라서 최대 60초 재시도)
@@ -3303,135 +3376,204 @@ function townReturnGo(fb){
 window.townReturnGo=townReturnGo;window.townReturnClear=townReturnClear;
 function t2InviteStart(kind,need,title){
  if(!T2||!t2On())return;
+ if(/^boss/.test(kind)){
+  if(kind!=='boss2t'&&(typeof bossTickets==='function'?bossTickets():0)<1){toast('보스전을 열려면 🎟️ 보스전 티켓이 필요해요!');return;}
+  if(typeof ensureDeck==='function'&&!ensureDeck()){toast('덱이 '+(typeof deckN==='function'?deckN()+'장':'완성되어')+' 있어야 해요');return;}
+ }else if(kind==='pvp1'||kind==='pvp2'){
+  const cost=t2InvFee(kind),coins=(S&&S.meta&&Number(S.meta.coins))||0;
+  if(coins<cost){toast('친구 대전은 코인 '+cost+'개가 필요해요! ('+(cost-coins)+'개 모자라요)');return;}
+  if(typeof ensureDeck==='function'&&!ensureDeck()){toast('덱이 '+(typeof deckN==='function'?deckN()+'장':'완성되어')+' 있어야 해요');return;}
+ }
  if(!T2.host){
-  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소해요');return;}
-  const id=String(Date.now()).slice(-6);
-  T2.inv={id,kind,need,title,picks:[],declined:[],done:false,byGuest:true};
-  try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req',id,kind,need,title,host:S.meta.name||'친구'});}catch(e){}
+  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소하거나 바로 출발해요');return;}
+  if(T2.guestInv){toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');return;}
+  const id=String(Date.now()).slice(-6)+Math.random().toString(36).slice(2,4);
+  T2.inv={id,kind,need,title,picks:[],pickNames:[],declined:[],done:false,byGuest:true,starting:false,launching:false};
+  try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req',id,kind,need,title,host:t2MyName()});}catch(e){}
   townSnd('chime');t2Ui();
-  toast('📨 친구들에게 '+title+' 초대를 보냈어요! (선착순 '+need+'명)');
+  if(kind==='hb')t2ArenaWaitModal();
+  else toast('📨 '+(t2Peers().length>1?'방장과 친구들에게 ':'방장에게 ')+title+' 초대를 보냈어요! (선착순 '+need+'명)');
   return;
  }
  if(T2.inv){toast('이미 친구를 모으는 중이에요. 위쪽 대기 버튼을 누르면 취소하거나 바로 출발해요');return;}
- const id=String(Date.now()).slice(-6);
- T2.inv={id,kind,need,title,picks:[],declined:[],done:false};
- t2BroadcastAll({t:'town-inv',id,kind,need,title,host:S.meta.name||'방장'});
+ const id=String(Date.now()).slice(-6)+Math.random().toString(36).slice(2,4);
+ const cands=t2InvCandPids(T2,null);
+ T2.inv={id,kind,need,title,cands,picks:[],declined:[],done:false};
+ t2BroadcastAll({t:'town-inv',id,kind,need,title,host:t2MyName()});
  townSnd('chime');t2Ui();
  if(kind==='hb')t2ArenaWaitModal();
  else toast('📨 친구들에게 '+title+' 초대를 보냈어요! (선착순 '+need+'명)');
 }
 function t2ArenaWaitModal(){
  if(!T2||!T2.inv||T2.inv.kind!=='hb')return;
- const inv=T2.inv,acts={_close:()=>closeM(),x:()=>closeM(),go:()=>{closeM();t2InviteLaunch();},cn:()=>{closeM();t2InviteCancel('아레나 모집을 취소했어요');}};
- const names=inv.picks.map(pid=>pid===T2.pid?(T2.foe&&T2.foe.name):((T2.xs&&T2.xs[pid]&&T2.xs[pid].name)||'친구'));
+ const inv=T2.inv,isOwner=T2.host?!inv.ownerPid:!!inv.byGuest;
+ if(!isOwner)return;
+ const names=T2.host?t2InvPickNames(T2,inv.picks):(Array.isArray(inv.pickNames)&&inv.pickNames.length===inv.picks.length?inv.pickNames:inv.picks.map((_,i)=>'친구 '+(i+1)));
+ const busy=!!(inv.launching||inv.starting);
+ const acts={
+  _close:()=>closeM(),
+  x:()=>closeM(),
+  go:()=>{
+   if(!T2||T2.inv!==inv||!names.length||inv.launching||inv.starting)return;
+   closeM();
+   if(T2.host)t2InviteLaunch();
+   else{inv.starting=true;try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req-go',id:inv.id});}catch(e){}try{toast('출발 준비 중이에요 🚀');}catch(e){}}
+  },
+  cn:()=>{
+   closeM();
+   if(!T2||T2.inv!==inv||inv.launching||inv.starting)return;
+   if(T2.host)t2InviteCancel('아레나 모집을 취소했어요');
+   else{const id=inv.id;T2.inv=null;try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req-cancel',id});}catch(e){}t2Ui();try{toast('아레나 모집을 취소했어요');}catch(e){}}
+  }
+ };
+ const sub=T2.host?'마을 친구들에게 아레나 초대를 보냈어요!':'방장과 친구들에게 아레나 초대를 보냈어요!';
  M(`<span id=t2InvMark></span><h2>⚡ 아레나 친구 모으기</h2>
-  <p style="text-align:center;font-size:14px;line-height:1.6">마을 친구들에게 아레나 초대를 보냈어요!<br>참가할 친구가 <b>같이 갈래요!</b>를 누르면 바로 출발할 수 있어요.</p>
+  <p style="text-align:center;font-size:14px;line-height:1.6">${sub}<br>참가할 친구가 <b>같이 갈래요!</b>를 누르면 바로 출발할 수 있어요.</p>
   <p style="text-align:center;font-size:13.5px">참가 친구 <b>${names.length}명</b>${names.length?': '+names.map(esc).join(', '):' (기다리는 중…)'}</p>
-  <div class="mbtns"><button class="btn green big" data-a=go ${names.length?'':'disabled'}>⚡ 지금 출발하기</button><button class="btn ghost" data-a=cn>모집 취소</button></div>`,acts);
+  <div class="mbtns"><button class="btn green big" data-a=go ${(names.length&&!busy)?'':'disabled'}>⚡ 지금 출발하기</button><button class="btn ghost" data-a=cn ${busy?'disabled':''}>모집 취소</button></div>`,acts);
 }
 function t2InvAnswer(me,rPid,ok){
  const inv=me.inv;if(!inv||inv.done)return;
+ if(inv.picks.includes(rPid)||inv.declined.includes(rPid))return;
+ const candTotal=inv.cands?inv.cands.length:t2Peers().length;
  if(ok){
   if(inv.picks.length>=inv.need){if(rPid!=='HOST')t2SendPid(rPid,{t:'town-inv-full',id:inv.id});return;}
-  if(!inv.picks.includes(rPid))inv.picks.push(rPid);
+  inv.picks.push(rPid);
   t2Ui();
-  if(inv.ownerPid)t2SendPid(inv.ownerPid,{t:'town-inv-prog',id:inv.id,picks:inv.picks.length});
-  if(inv.kind==='hb'&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
+  if(inv.ownerPid)t2SendPid(inv.ownerPid,{t:'town-inv-prog',id:inv.id,picks:inv.picks.length,names:t2InvPickNames(me,inv.picks)});
+  if(inv.kind==='hb'&&!inv.ownerPid&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
   if(inv.picks.length>=inv.need){
-   if(inv.ownerPid){inv.done=true;t2SendPid(inv.ownerPid,{t:'town-inv-ready',id:inv.id,kind:inv.kind,picks:inv.picks});}
-   else t2InviteLaunch();
+   t2InvTrigger(me,inv);
    return;
   }
-  if(inv.kind==='hb'&&inv.picks.length+inv.declined.length>=t2Peers().length&&inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
+  if(inv.kind==='hb'&&inv.picks.length+inv.declined.length>=candTotal&&inv.picks.length>0){if(!inv.ownerPid)try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InvTrigger(me,inv);}
  }else{
-  if(!inv.declined.includes(rPid))inv.declined.push(rPid);
+  inv.declined.push(rPid);
   if(inv.kind==='hb'){
-   if(inv.picks.length+inv.declined.length>=t2Peers().length){
-    if(inv.picks.length>0){try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteLaunch();}
-    else{try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}t2InviteCancel('같이 갈 친구가 없어 모집을 마쳤어요');}
+   if(inv.picks.length+inv.declined.length>=candTotal){
+    if(!inv.ownerPid)try{if(document.getElementById('t2InvMark'))closeM();}catch(e){}
+    if(inv.picks.length>0)t2InvTrigger(me,inv);
+    else t2InviteCancel('같이 갈 친구가 없어 모집을 마쳤어요');
    }
   }else{
-   const candTotal=inv.ownerPid?t2Peers().length:t2Peers().length; // 방장 포함 다른 친구 수 (총 인원-1과 동일)
-   const rem=candTotal-inv.declined.length;
-   if(inv.picks.length+rem<inv.need)t2InviteCancel('함께할 인원이 부족해서 '+inv.title+' 모집이 취소되었어요');
+   if(candTotal-inv.declined.length<inv.need)t2InviteCancel('함께할 인원이 부족해서 '+inv.title+' 모집이 취소되었어요');
   }
  }
 }
 function t2InviteRx(d,me,pid){
  const t=d.t;
  if(t==='town-inv-req'&&me.host){
-  if(typeof d.id!=='string'||typeof d.kind!=='string')return;
-  if(me.inv||me.hostReady){t2SendPid(pid,{t:'town-inv-busy',id:d.id});return;}
-  me.inv={id:d.id,kind:d.kind,need:d.need,title:d.title,ownerPid:pid,picks:[],declined:[],done:false};
-  const pkt={t:'town-inv',id:d.id,kind:d.kind,need:d.need,title:d.title,host:d.host||'친구'};
-  try{if(pid!==me.pid&&me.conn&&me.conn.open)me.conn.send(pkt);}catch(e){}
+  if(typeof d.id!=='string'||!d.id||d.id.length>16||!Object.prototype.hasOwnProperty.call(T2_INV_NEED,d.kind))return;
+  if(me.inv||me.hostReady||t2AskingNow(me)){t2SendPid(pid,{t:'town-inv-busy',id:d.id});return;}
+  const need=T2_INV_NEED[d.kind],title=T2_INV_TITLE[d.kind],hostName=t2InvPeerName(me,pid);
+  const cands=t2InvCandPids(me,pid);
+  if(d.kind==='hb'?cands.length<1:need>cands.length){t2SendPid(pid,{t:'town-inv-cancel',id:d.id,reason:'함께할 인원이 부족해서 '+title+' 모집이 취소되었어요'});return;}
+  me.inv={id:d.id,kind:d.kind,need,title,ownerPid:pid,hostName,cands,picks:[],declined:[],done:false,launchTimer:null};
+  const pkt={t:'town-inv',id:d.id,kind:d.kind,need,title,host:hostName};
+  try{if(pid!==me.pid&&me.foe&&me.conn&&me.conn.open)me.conn.send(pkt);}catch(e){}
   try{(me.xc||[]).forEach(x=>{if(x.id!==pid&&x.hi&&x.c.open)x.c.send(pkt);});}catch(e){}
   t2Ui();
-  if(!me.asking){
-   me.asking=true;
-   const msg=esc(josa(String(d.host||'친구'),'이가'))+' <b>'+esc(String(d.title||'보스전'))+'</b>에 초대했어요!<br><span class=mut style="font-size:14px">선착순 '+d.need+'명까지 함께 가요. 같이 갈까요?</span>';
-   confirmBox(msg,'같이 갈래요!','다음에 할래요').then(ok=>{
-    me.asking=false;if(T2!==me||!me.inv||me.inv.id!==d.id)return;
-    t2InvAnswer(me,'HOST',!!ok);
-   });
-  }
+  t2InvPrompt(me,{id:d.id,kind:d.kind,need,title},hostName,ok=>{
+   if(!me.inv||me.inv.id!==d.id||me.inv.done){if(ok)try{toast('아쉽게도 선착순 인원이 다 찼어요!');}catch(e){}return;}
+   t2InvAnswer(me,'HOST',ok);
+   if(ok&&me.inv&&me.inv.id===d.id&&!me.inv.done)try{toast('참가 신청 완료! 곧 출발해요 ⏳');}catch(e){}
+  });
+  return;
+ }
+ if(t==='town-inv-req-go'&&me.host){
+  const inv=me.inv;
+  if(!inv||inv.done||inv.kind!=='hb'||inv.ownerPid!==pid||inv.id!==d.id)return;
+  if(!inv.picks.length){t2SendPid(pid,{t:'town-inv-prog',id:inv.id,picks:0,names:[]});return;}
+  t2InvReadyOwner(me,inv);
   return;
  }
  if(t==='town-inv-req-cancel'&&me.host){
-  if(me.inv&&me.inv.ownerPid===pid&&me.inv.id===d.id)t2InviteCancel(me.inv.title+' 모집이 취소되었어요');
+  if(me.inv&&me.inv.ownerPid===pid&&me.inv.id===d.id){
+   const rsn=(typeof d.reason==='string'&&d.reason.trim())?d.reason.trim().slice(0,80):(me.inv.title+' 모집이 취소되었어요');
+   t2InviteCancel(rsn);
+  }
   return;
  }
  if(t==='town-inv-launch'&&me.host){
   const inv=me.inv;if(!inv||inv.ownerPid!==pid||inv.id!==d.id||!/^\d{4}$/.test(String(d.code)))return;
+  clearTimeout(inv.launchTimer);
   const code=String(d.code),picks=inv.picks.slice(),kind=inv.kind;
+  t2InvNotifyFull(me,inv);
   me.inv=null;t2Ui();
   picks.forEach(p=>{if(p!=='HOST')t2SendPid(p,{t:'town-inv-go',id:inv.id,kind,code});});
   if(picks.includes('HOST'))t2GuestGoKind(kind,code,true);
   return;
  }
  if(t==='town-inv'&&!me.host){
-  if(me.asking||typeof d.id!=='string'||typeof d.kind!=='string')return;
-  me.asking=true;me.guestInv=null;
-  const msg=esc(josa(String(d.host||'방장'),'이가'))+' <b>'+esc(String(d.title||'함께하기'))+'</b>에 초대했어요!<br><span class=mut style="font-size:14px">'+(d.need>=99?'같이 아레나에 갈까요?':'선착순 '+d.need+'명까지 함께 가요. 같이 갈까요?')+'</span>';
-  confirmBox(msg,'같이 갈래요!','다음에 할래요').then(ok=>{
-   me.asking=false;if(T2!==me)return;
+  if(typeof d.id!=='string'||typeof d.kind!=='string')return;
+  if(t2AskingNow(me)||me.inv||me.guestInv){try{me.conn&&me.conn.open&&me.conn.send({t:'town-inv-r',id:d.id,ok:false});}catch(e){}return;}
+  me.guestInv=null;
+  t2InvPrompt(me,d,d.host||'방장',ok=>{
    if(ok)me.guestInv={id:d.id,kind:d.kind,title:d.title};
-   try{me.conn&&me.conn.open&&me.conn.send({t:'town-inv-r',id:d.id,ok:!!ok});}catch(e){}
+   try{me.conn&&me.conn.open&&me.conn.send({t:'town-inv-r',id:d.id,ok});}catch(e){}
    t2Ui();if(ok)try{toast('참가 신청 완료! 곧 출발해요 ⏳');}catch(e){}
   });return;
  }
  if(t==='town-inv-r'&&me.host){
-  const inv=me.inv;if(!inv||inv.done||d.id!==inv.id)return;
+  const inv=me.inv;
+  if(!inv||inv.done||d.id!==inv.id){if(d.ok===true&&!(inv&&inv.id===d.id&&inv.picks.includes(pid)))t2SendPid(pid,{t:'town-inv-full',id:d.id});return;}
+  if((inv.ownerPid&&pid===inv.ownerPid)||(inv.cands&&!inv.cands.includes(pid)))return;
   t2InvAnswer(me,pid,!!d.ok);return;
  }
  if(t==='town-inv-busy'&&!me.host){
-  if(me.inv&&me.inv.id===d.id){me.inv=null;t2Ui();try{toast('지금 다른 친구가 모집 중이에요. 잠시 후 다시 시도해 주세요');}catch(e){}}
+  if(me.inv&&me.inv.id===d.id){me.inv=null;if(document.getElementById('t2InvMark'))try{closeM();}catch(e){}t2Ui();try{toast('지금 다른 친구가 모집 중이거나 확인 창을 보고 있어요. 잠시 후 다시 시도해 주세요');}catch(e){}}
   return;
  }
  if(t==='town-inv-prog'&&!me.host){
-  if(me.inv&&me.inv.id===d.id){me.inv.picks=new Array(d.picks||0).fill(1);t2Ui();}
+  if(me.inv&&me.inv.id===d.id){
+   const cnt=Math.max(0,d.picks|0);
+   me.inv.picks=new Array(cnt).fill(1);
+   if(Array.isArray(d.names))me.inv.pickNames=d.names.map(x=>t2Name(x));
+   if(cnt===0)me.inv.starting=false;
+   t2Ui();
+   if(me.inv.kind==='hb'&&document.getElementById('t2InvMark'))t2ArenaWaitModal();
+  }
   return;
  }
  if(t==='town-inv-ready'&&!me.host){
-  if(!me.inv||me.inv.id!==d.id)return;
-  const inv=me.inv;me.inv=null;me.keep=true;
-  if(TW&&TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(()=>t2InviteRx(d,me,pid),500);return;}
-  const townConn=me.conn,townPeer=me.peer;
-  const sendBack=code=>{
-   try{townConn&&townConn.open&&townConn.send({t:'town-inv-launch',id:inv.id,kind:inv.kind,code});}catch(e){}
-   setTimeout(()=>{try{townConn&&townConn.close();}catch(e){}try{townPeer&&townPeer.destroy();}catch(e){}},900);
+  if(!me.inv||me.inv.id!==d.id||me.inv.launching)return;
+  const inv=me.inv;inv.launching=true;inv.starting=true;
+  const go=()=>{
+   if(T2!==me||me.inv!==inv)return;
+   if(TW&&TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(go,500);return;}
+   me.inv=null;me.keep=true;
+   try{closeM();closeM(1);}catch(e){}
+   const townConn=me.conn,townPeer=me.peer;
+   const sendBack=code=>{
+    try{townConn&&townConn.open&&townConn.send({t:'town-inv-launch',id:inv.id,kind:inv.kind,code});}catch(e){}
+    setTimeout(()=>{if(T2===me)T2=null;try{townConn&&townConn.close();}catch(e){}try{townPeer&&townPeer.destroy();}catch(e){}},900);
+   };
+   const failBack=()=>{
+    try{townConn&&townConn.open&&townConn.send({t:'town-inv-req-cancel',id:inv.id,reason:'방 연결 시간이 지나 '+inv.title+' 모집이 취소되었어요'});}catch(e){}
+    if(T2===me)T2=null;
+    setTimeout(()=>{try{townConn&&townConn.close();}catch(e){}try{townPeer&&townPeer.destroy();}catch(e){}},300);
+    try{toast('방 연결이 늦어 초대를 취소했어요');}catch(e){}
+   };
+   try{toast('모두 모였어요! '+inv.title+'으로 출발해요! 🚀');}catch(e){}townSnd('door');
+   if(!t2OpenKindAsHost(inv.kind,me.code,false,sendBack,failBack)){failBack();return;}
+   townReturnSave();
   };
-  try{toast('모두 모였어요! '+inv.title+'으로 출발해요! 🚀');}catch(e){}townSnd('door');
-  const k=inv.kind;
-  if(k==='boss2t'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderBossCoop();bossConnect(true,code);t2InvNeedPeer(()=>sendBack(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open);},'boss');}
-  else if(/^boss[2345]$/.test(k)){const bn=+k.slice(4);townLeave(()=>{ac&&ac();renderBoss4(bn);t2Host('boss',bn);t2InvNeedPeer(()=>sendBack(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&/^\d{4}$/.test(String(window.T2.code)));},'boss');}
-  townReturnSave();
+  go();
   return;
  }
- if(t==='town-inv-full'&&!me.host){if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast('아쉽게도 선착순 인원이 다 찼어요!');}catch(e){}}return;}
+ if(t==='town-inv-full'&&!me.host){
+  const closed=t2InvCloseModal(me,d.id);
+  const isHb=d.kind==='hb';
+  if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast(isHb?'아쉽게도 아레나가 이미 출발했어요!':'아쉽게도 선착순 인원이 다 찼어요!');}catch(e){}}
+  else if(closed){t2Ui();try{toast(isHb?'아레나가 이미 출발했어요!':'선착순 인원이 먼저 모였어요!');}catch(e){}}
+  return;
+ }
  if(t==='town-inv-cancel'&&!me.host){
-  if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast('모집이 취소되었어요');}catch(e){}}
-  if(me.inv&&me.inv.id===d.id){me.inv=null;t2Ui();try{toast('함께할 인원이 부족해 모집이 취소되었어요');}catch(e){}}
+  const closed=t2InvCloseModal(me,d.id);
+  const rsn=(typeof d.reason==='string'&&d.reason.trim())?d.reason.trim().slice(0,80):'';
+  if(me.guestInv&&me.guestInv.id===d.id){me.guestInv=null;t2Ui();try{toast(rsn||'모집이 취소되었어요');}catch(e){}}
+  else if(closed){t2Ui();try{toast(rsn||'모집이 취소되었어요');}catch(e){}}
+  if(me.inv&&me.inv.id===d.id){me.inv=null;if(document.getElementById('t2InvMark'))try{closeM();}catch(e){}t2Ui();try{toast(rsn||'함께할 인원이 부족해 모집이 취소되었어요');}catch(e){}}
   return;
  }
  if(t==='town-inv-go'&&!me.host){
@@ -3442,23 +3584,31 @@ function t2InviteRx(d,me,pid){
 function t2InviteLaunch(){
  const me=T2;if(!me||!me.host||!me.inv||me.inv.done)return;
  const inv=me.inv;inv.done=true;
- if(TW&&TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(t2InviteLaunch,500);return;}
- const sendGo=code=>{
-  inv.picks.forEach(pid=>t2SendPid(pid,{t:'town-inv-go',id:inv.id,kind:inv.kind,code}));
-  setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{(me.xc||[]).forEach(x=>x.c&&x.c.close());}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);
+ const go=()=>{
+  if(T2!==me||me.inv!==inv)return;
+  if(TW&&TW.scene==='arcade'&&TW.game&&TW.game.st==='run'){setTimeout(go,500);return;}
+  t2InvNotifyFull(me,inv);
+  me.inv=null;
+  try{closeM();closeM(1);}catch(e){}
+  const sendGo=code=>{
+   inv.picks.forEach(pid=>t2SendPid(pid,{t:'town-inv-go',id:inv.id,kind:inv.kind,code}));
+   setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{(me.xc||[]).forEach(x=>x.c&&x.c.close());}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);
+  };
+  const failGo=()=>{
+   inv.picks.forEach(pid=>t2SendPid(pid,{t:'town-inv-cancel',id:inv.id,reason:'방 연결 시간이 지나 모집이 취소되었어요'}));
+   if(T2===me)T2=null;
+   setTimeout(()=>{try{me.conn&&me.conn.close();}catch(e){}try{(me.xc||[]).forEach(x=>x.c&&x.c.close());}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},300);
+   try{toast('방 연결이 늦어 초대를 취소했어요');}catch(e){}
+  };
+  me.keep=true;try{toast('모두 모였어요! '+inv.title+'으로 출발해요! 🚀');}catch(e){}townSnd('door');
+  if(!t2OpenKindAsHost(inv.kind,me.code,true,sendGo,failGo)){failGo();return;}
+  townReturnSave(); // 출발 맨 끝: 메뉴 화면이 지운 뒤에 귀환 정보(함께 있던 마을 방 코드)를 저장해요
  };
- me.keep=true;try{toast('모두 모였어요! '+inv.title+'으로 출발해요! 🚀');}catch(e){}townSnd('door');
- const k=inv.kind;
- if(k==='rl2'){const code=me.code;townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(true,code);t2InvNeedPeer(()=>sendGo(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open);},'castle');}
- else if(k==='boss2t'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderBossCoop();bossConnect(true,code);t2InvNeedPeer(()=>sendGo(code),()=>typeof BC!=='undefined'&&BC.peer&&BC.peer.open);},'boss');}
- else if(/^boss[2345]$/.test(k)){const bn=+k.slice(4);townLeave(()=>{ac&&ac();renderBoss4(bn);t2Host('boss',bn);t2InvNeedPeer(()=>sendGo(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&/^\d{4}$/.test(String(window.T2.code)));},'boss');}
- else if(k==='pvp1'){const code=String(rint(1000,9999));townLeave(()=>{ac&&ac();renderPvp1();pvpStart(true,code);t2InvNeedPeer(()=>sendGo(code),()=>typeof PV!=='undefined'&&PV.peer&&PV.peer.open);});}
- else if(k==='pvp2'){townLeave(()=>{ac&&ac();renderPvp2();t2Host('pvp',4);t2InvNeedPeer(()=>sendGo(window.T2.code),()=>window.T2&&window.T2.peer&&window.T2.peer.open&&/^\d{4}$/.test(String(window.T2.code)));});}
- else if(k==='hb'){townLeave(()=>{ac&&ac();window.HB&&window.HB.open();setTimeout(()=>{const b=document.querySelector('#hb [data-x=host]');if(b)b.click();t2InvNeedPeer(()=>{const el=document.querySelector('#hb .dkv b.big');sendGo(el.textContent.trim());},()=>{const el=document.querySelector('#hb .dkv b.big');return el&&/^\d{4}$/.test(el.textContent.trim());});},180);},'hackarena');}
- townReturnSave(); // 출발 맨 끝: 메뉴 화면이 지운 뒤에 귀환 정보(함께 있던 마을 방 코드)를 저장해요
+ go();
 }
 function t2GuestGoKind(k,code,asGuest){
  const me=T2;if(!me||(me.host&&!asGuest)||!TW)return;me.keep=true;
+ try{closeM();closeM(1);}catch(e){}
  try{toast('모두 모였어요! 방으로 이동해요 🚀');}catch(e){}townSnd('door');
  const fin=()=>{setTimeout(()=>{if(T2===me)T2=null;try{me.conn&&me.conn.close();}catch(e){}try{(me.xc||[]).forEach(x=>x.c&&x.c.close());}catch(e){}try{me.peer&&me.peer.destroy();}catch(e){}},900);};
  if(k==='rl2'){townLeave(()=>{ac&&ac();rl2Menu();rl2Lobby(false,code);fin();},'castle');}
@@ -3471,9 +3621,8 @@ function t2GuestGoKind(k,code,asGuest){
 }
 function t2Dungeon(){
  if(!t2On())return;
- const _tk=typeof bossTickets==='function'?bossTickets():0;
- if(!T2.host&&_tk<1){townSay(['보스전 티켓(🎟️)이 있어야 방장 대신 보스전을 열 수 있어요!','방장이 던전에 들어가면 같이 갈지 알림이 떠요.']);return;}
  if(T2.inv){t2WaitClick();return;}
+ if(!T2.host&&T2.guestInv){try{toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');}catch(e){}return;}
  TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM(),solo:()=>{closeM();townGo('boss');}};
  const opts=[['boss2t',1,'⚔️ 2인 턴제 보스전','선착순 1명과 번갈아 싸워요'],['boss2',1,'⚡ 2인 동시 보스전','선착순 1명과 동시에 싸워요 (🎟️ 1장)'],['boss3',2,'👥 3인 협동 보스전','선착순 2명과 함께 싸워요 (🎟️ 1장)'],['boss4',3,'👥 4인 협동 보스전','선착순 3명과 함께 싸워요 (🎟️ 1장)'],['boss5',4,'👥 5인 협동 보스전','선착순 4명 모두와 싸워요 (🎟️ 1장)']];
  const nFr=t2Peers().length,tk=typeof bossTickets==='function'?bossTickets():0;
@@ -3482,16 +3631,18 @@ function t2Dungeon(){
   acts['b_'+k]=()=>{closeM();t2InviteStart(k,need,nm);};
   return `<button class="btn ghost wmBtn" data-a="b_${k}" ${dis?'disabled':''}><span class=wmTx><b>${nm}</b><small>${need>nFr?'지금 마을 친구 '+nFr+'명 (부족)':(k!=='boss2t'&&tk<1?'🎟️ 보스전 티켓이 없어요':ds)}</small></span></button>`;
  }).join('');
- M(`<h2>🌀 보스 던전 · 같이 갈 친구 고르기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">몇 명과 함께할지 고르면 마을 친구 모두에게 알림이 뜨고, 선착순으로 바로 들어가요!</p><div class=wmList>${btns}</div><div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);
+ const sub=(T2.host?'마을 친구 모두에게':'방장과 다른 친구 모두에게')+' 알림이 뜨고, 선착순으로 바로 들어가요! (내 🎟️ '+tk+'장)';
+ M(`<h2>🌀 보스 던전 · 같이 갈 친구 고르기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">몇 명과 함께할지 고르면 ${sub}</p><div class=wmList>${btns}</div><div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);
 }
 function t2PvpPick(){
  if(!t2On())return;
- if(!T2.host){townSay(['친구 대전 모집은 방장이 경기장에서 할 수 있어요!']);return;}
  if(T2.inv){t2WaitClick();return;}
- const nFr=t2Peers().length,can=S.meta.coins>=PVP_COST;
+ if(!T2.host&&T2.guestInv){try{toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');}catch(e){}return;}
+ const nFr=t2Peers().length,cost=t2InvFee('pvp1'),can=S.meta.coins>=cost;
+ const who=T2.host?'마을 친구 모두에게':(nFr>1?'방장과 다른 친구 모두에게':'방장에게');
  TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM(),solo:()=>{closeM();townLeave(()=>{ac&&ac();NAV.pvp();});},
   p1:()=>{closeM();t2InviteStart('pvp1',1,'1:1 친구 대전');},p2:()=>{closeM();t2InviteStart('pvp2',3,'2:2 팀 대전');}};
- M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${PVP_COST}개 (지금 ${S.meta.coins}개) · 선착순으로 자동 입장해요!</p>
+ M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${cost}개 (지금 ${S.meta.coins}개) · ${who} 알림이 가고 선착순으로 입장해요!</p>
   <div class=wmList>
    <button class="btn ghost wmBtn" data-a=p1 ${(!can||nFr<1)?'disabled':''}><span class=wmIc>⚔️</span><span class=wmTx><b>1:1 친구 대전</b><small>${!can?'코인이 모자라요':nFr<1?'친구가 1명 이상 필요해요':'선착순 1명과 대결'}</small></span></button>
    <button class="btn ghost wmBtn" data-a=p2 ${(!can||nFr<3)?'disabled':''}><span class=wmIc>🤝</span><span class=wmTx><b>2:2 팀 대전</b><small>${!can?'코인이 모자라요':nFr<3?'지금 마을 친구 '+nFr+'명 (3명 필요)':'선착순 3명과 2:2 팀 대결'}</small></span></button>
@@ -3500,23 +3651,30 @@ function t2PvpPick(){
 }
 function t2ArenaGo(){
  if(!t2On())return;
- if(!T2.host){townSay(['아레나 모집은 방장이 들어가야 할 수 있어요!']);return;}
- if(T2.inv){t2ArenaWaitModal();return;}
- confirmBox('마을에 있는 모든 친구에게 <b>몬스터디 아레나</b>에 같이 갈지 물어볼까요?<br><span class=mut style="font-size:14px">아레나는 인원 제한이 없어서 원하는 친구 모두 함께 갈 수 있어요!</span>','같이 가자고 하기','혼자 갈래요').then(ok=>{
+ if(T2.inv){if(T2.inv.kind==='hb'&&(T2.host?!T2.inv.ownerPid:!!T2.inv.byGuest))t2ArenaWaitModal();else t2WaitClick();return;}
+ if(!T2.host&&T2.guestInv){try{toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');}catch(e){}return;}
+ const who=T2.host?'마을에 있는 모든 친구에게':(t2Peers().length>1?'방장과 마을의 다른 친구 모두에게':'방장에게');
+ confirmBox(who+' <b>몬스터디 아레나</b>에 같이 갈지 물어볼까요?<br><span class=mut style="font-size:14px">아레나는 인원 제한이 없어서 원하는 친구 모두 함께 갈 수 있어요!</span>','같이 가자고 하기','혼자 갈래요').then(ok=>{
   if(!T2||!t2On())return;
   if(ok)t2InviteStart('hb',99,'몬스터디 아레나');
   else townGo('hackarena');
  });
 }
-// 성: 방장이 들어가면 '준비하시겠습니까?' → 친구도 준비하면 시작
+// 성: 방장과 초대받은 친구 누구나 2인 끝없는 모험을 모집·시작해요
 function t2Castle(){if(!t2On())return;
- if(!T2.host){townSay(['끝없는 모험은 방장이 성에 들어가야 시작해요.','방장이 들어가면 같이 갈지 알림이 떠요!']);return;}
- if(T2.inv||T2.hostReady){t2WaitClick();return;}
- confirmBox('마을 친구들에게 <b>2인 끝없는 모험</b>에 같이 갈지 물어볼까요?<br><span class=mut style="font-size:14px">'+(t2Peers().length>1?'친구가 여럿일 때는 선착순 1명과 함께 출발해요!':'준비가 끝나면 자동으로 모험 방으로 이동해요.')+'</span>','모집하기','아직이요').then(ok=>{
+ if(T2.inv||T2.hostReady||T2.guestReady){t2WaitClick();return;}
+ if(!T2.host&&T2.guestInv){try{toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');}catch(e){}return;}
+ const who=T2.host?'마을 친구들에게':(t2Peers().length>1?'방장과 다른 친구들에게':'방장에게');
+ confirmBox(who+' <b>2인 끝없는 모험</b>에 같이 갈지 물어볼까요?<br><span class=mut style="font-size:14px">'+(t2Peers().length>1?'친구가 여럿일 때는 선착순 1명과 함께 출발해요!':'준비가 끝나면 자동으로 모험 방으로 이동해요.')+'</span>','모집하기','아직이요').then(ok=>{
   if(!ok||!T2||!t2On())return;t2InviteStart('rl2',1,'2인 끝없는 모험');});}
 function t2WaitClick(){if(!T2)return;
- if(!T2.host&&T2.inv){const id=T2.inv.id,tt=T2.inv.title;T2.inv=null;try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req-cancel',id});}catch(e){}t2Ui();try{toast(tt+' 모집을 취소했어요');}catch(e){}return;}
- if(T2.host&&T2.inv){if(T2.inv.kind==='hb'){t2ArenaWaitModal();return;}t2InviteCancel(T2.inv.title+' 모집을 취소했어요');return;}
+ if(!T2.host&&T2.inv){if(T2.inv.launching||T2.inv.starting){try{toast('방을 여는 중이에요. 잠시만 기다려 주세요 🚀');}catch(e){}return;}if(T2.inv.kind==='hb'){t2ArenaWaitModal();return;}const id=T2.inv.id,tt=T2.inv.title;T2.inv=null;try{T2.conn&&T2.conn.open&&T2.conn.send({t:'town-inv-req-cancel',id});}catch(e){}t2Ui();try{toast(tt+' 모집을 취소했어요');}catch(e){}return;}
+ if(!T2.host&&T2.guestInv){try{toast('이미 '+T2.guestInv.title+' 참가 신청을 했어요. 곧 출발해요 ⏳');}catch(e){}return;}
+ if(T2.host&&T2.inv){
+  if(T2.inv.ownerPid){const id=T2.inv.id,who=T2.inv.hostName||'친구',tt=T2.inv.title;confirmBox(esc(josa(who,'이가'))+' <b>'+esc(tt)+'</b> 참가자를 모으고 있어요.<br><span class=mut style="font-size:14px">모집을 취소할까요?</span>','모집 취소','계속 기다리기').then(ok=>{if(ok&&T2&&T2.host&&T2.inv&&T2.inv.id===id)t2InviteCancel('방장이 '+tt+' 모집을 취소했어요');});return;}
+  if(T2.inv.kind==='hb'){t2ArenaWaitModal();return;}
+  t2InviteCancel(T2.inv.title+' 모집을 취소했어요');return;
+ }
  if(T2.host&&T2.hostReady){T2.hostReady=false;T2.guestReady=false;t2Send({t:'town-cancel'});t2Ui();try{toast('모험 준비를 취소했어요');}catch(e){}}
  else if(!T2.host&&T2.guestReady){T2.guestReady=false;t2Send({t:'town-ready',ok:false});t2Ui();try{toast('준비를 취소했어요');}catch(e){}}}
 // 둘 다 준비: 방장이 기존 2인 끝없는 모험 방을 열고, 열리면 친구에게 코드를 알려요
@@ -3550,7 +3708,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
  const acts={_close:()=>closeM(),x:()=>closeM()};let body='';
  if(!T2){acts.mk=()=>{closeM();t2Start(true,String(rint(1000,9999)));};
   acts.jn=()=>{const c=((document.getElementById('t2Code')||{}).value||'').replace(/\D/g,'');if(c.length!==4){toast('방 코드 4자리를 입력해 주세요');return;}closeM();t2Start(false,c);};
-  body=`<p class=mut style="text-align:center;font-size:13.5px;line-height:1.6">친구 <b>1명</b>을 마을에 초대해요.<br>서로의 집과 마당을 구경하고, 방장이 성에 들어가면 2인 끝없는 모험을 시작해요.</p>
+  body=`<p class=mut style="text-align:center;font-size:13.5px;line-height:1.6">친구를 마을에 초대해 서로의 집과 마당을 구경하고,<br>방장과 친구 누구나 보스전 · 친구 대전 · 아레나 · 2인 끝없는 모험을 열 수 있어요.</p>
   <div class="mbtns"><button class="btn red big" data-a=mk>🏠 방 만들기</button></div>
   <div class=row style="margin-top:10px"><input class="inp codeIn" id=t2Code maxlength=4 inputmode=numeric placeholder="방 코드 4자리"><button class="btn blue big" data-a=jn>🚪 들어가기</button></div>
   <p class=mut style="font-size:12px;margin-top:8px;line-height:1.5">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 써 주세요.</p>`;}
@@ -3558,7 +3716,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
   body=T2.host?`<p style="text-align:center">친구에게 아래 코드를 알려 주세요.</p><div class=tcode style="font-size:52px;margin:8px 0;text-align:center">${T2.peer&&T2.peer.open?esc(T2.code):'…'}</div><p class=mut style="text-align:center">친구 접속 대기 중…</p>`:`<p style="text-align:center">방 ${esc(T2.code)}에 접속 중…</p>`;
   body+=`<div class="mbtns"><button class="btn ghost" data-a=cn>취소</button></div>`;}
  else{acts.sy=()=>{closeM();t2SayMenu();};acts.ex=async()=>{closeM();if(await confirmBox('친구와의 연결을 끊을까요?<br><span class=mut style="font-size:14px">마을에서는 혼자가 돼요.</span>','연결 끊기','그대로 있기'))t2Stop(true);};
-  body=`<p style="text-align:center;line-height:1.7">👥 <b>${esc(T2.foe.name)}</b>와 함께 있어요!<br><span class=mut style="font-size:13.5px">${T2.host?'내가 방장이에요. 성에 들어가면 함께 끝없는 모험을 시작해요.':'방장이 성에 들어가면 함께 끝없는 모험을 시작해요.'}</span></p>
+  body=`<p style="text-align:center;line-height:1.7">👥 <b>${esc(T2.foe.name)}</b>와 함께 있어요!<br><span class=mut style="font-size:13.5px">${T2.host?'내가 방장이에요. ':''}방장과 친구 누구나 보스전 · 친구 대전 · 아레나 · 2인 끝없는 모험을 열어 함께할 수 있어요.</span></p>
   ${t2CrowdLine()}<p class=mut style="text-align:center;font-size:13px;line-height:1.6">${T2.host?'이웃집 = 친구 집 · 이름 골라 들어가요':('큰 집 = '+esc(T2.foe.name)+'의 집 · 이웃집 = 내 집')} · 그 앞 울타리 = 친구 마당<br>오락실은 기다리는 동안에도 할 수 있어요 🎮</p>
   <div class=townMenuGrid><button class="btn green" data-a=sy>💬 말하기</button><button class="btn ghost" data-a=ex>연결 끊기</button></div>`;}
  M(`<span id=t2Mark></span><h2>👥 친구와 함께</h2>${body}${(!T2||t2On())?'<div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>':''}`,acts);}
@@ -3652,8 +3810,10 @@ function townOpen(){
  try{
   townCss();try{gpCss();}catch(e){}
   const tm=townMeta();
-  const fresh=!!TFRESH||tm.intro<1;if(fresh){tm.zone='main';tm.pos=null;}
-  townZoneSet(tm.zone);
+  const fresh=!!TFRESH||tm.intro<1||!townResume;
+  const rz=!fresh&&['main','east','west','friends','wild','dungeon'].includes(townResume.zone)?townResume.zone:'main';
+  const rp=!fresh&&townResume.pos&&typeof townResume.pos.x==='number'&&typeof townResume.pos.y==='number'?townResume.pos:null;
+  townZoneSet(rz);
   townApplySkin(townSkinKey());
   try{$('#battle').classList.remove('on');}catch(e){}
   S.screen='town';$('#view').innerHTML='';
@@ -3662,13 +3822,14 @@ function townOpen(){
   <div class="gf-pad"><div class="gf-joy" id=townJoy aria-label="이동 조이스틱"><span class="ja u">▲</span><span class="ja d">▼</span><span class="ja l">◀</span><span class="ja r">▶</span><div class="gf-knob"></div></div>${gfDpadHTML()}<div class="gf-ab"><button data-k="b">B</button><button data-k="a">A</button></div></div><div id=townClawPanel aria-label="인형뽑기 기계 조작부"><button type=button id=townClawGrab aria-label="뽑기"><img alt="뽑기!"></button><button type=button id=townClawExit aria-label="나가기"><img alt="나가기"></button></div></div>`;
   document.body.appendChild(w);try{gfPadApply();}catch(e){}
   const st=w.querySelector('#townStage'),cv=w.querySelector('#townCv');
-  // 시작 위치: 마지막 위치가 있으면 거기, 없으면 내 방(집 안)에서 시작해요
+  // 시작 위치: 같은 접속 중 전투·메뉴에서 돌아온 경우에만 직전 위치, 그 외에는 내 방(집 안)에서 시작해요
   const hb=ZB.main.find(b=>b.id==='home'),hd=bDoor(hb);let sx=hd.x,sy=hd.y+1,sd=0;
-  if((!tm.pos&&ZID!=='main')||(tm.pos&&!(tm.pos.x>=0&&tm.pos.y>=0&&tm.pos.x<W&&tm.pos.y<H&&!MAP.solid[tm.pos.y*W+tm.pos.x]&&!MAP.exits[tm.pos.y*W+tm.pos.x]&&!MAP.doors[tm.pos.y*W+tm.pos.x]&&!(MAP.zx&&MAP.zx[tm.pos.y*W+tm.pos.x]))))townZoneSet('main');
+  const rpOk=!!(rp&&rp.x>=0&&rp.y>=0&&rp.x<W&&rp.y<H&&!MAP.solid[rp.y*W+rp.x]&&!MAP.exits[rp.y*W+rp.x]&&!MAP.doors[rp.y*W+rp.x]&&!(MAP.zx&&MAP.zx[rp.y*W+rp.x]));
+  if(!rpOk&&ZID!=='main')townZoneSet('main');
   let hasPos=false;
-  if(tm.pos&&!MAP.solid[tm.pos.y*W+tm.pos.x]&&tm.pos.x>=0&&tm.pos.y>=0&&tm.pos.x<W&&tm.pos.y<H&&!MAP.exits[tm.pos.y*W+tm.pos.x]&&!MAP.doors[tm.pos.y*W+tm.pos.x]){sx=tm.pos.x;sy=tm.pos.y;sd=tm.pos.d|0;hasPos=true;}
+  if(rpOk){sx=rp.x;sy=rp.y;sd=rp.d|0;hasPos=true;}
   let scene='town';
-  // 첫 진입(fresh)이나 저장된 위치가 없을 때는 내 방에서 시작해요 — 집 앞이 아니에요 (마지막 위치가 있으면 그대로 이어해요)
+  // 새로 진입(fresh)하거나 임시 귀환 위치가 없을 때는 내 방에서 시작해요 — 집 앞이 아니에요
   if(fresh||!hasPos){const c=homeSpawn();scene='home';sx=c[0];sy=c[1];sd=0;}
   TW={scene,w,st,cv,g:cv.getContext('2d'),bx:w.querySelector('#townBx'),tx:w.querySelector('#townTx'),mo:w.querySelector('#townMore'),fade:w.querySelector('#townFade'),
    p:{x:sx,y:sy,px:sx*T,py:sy*T,dir:sd,moving:false,t:0,nx:0,ny:0,par:0},held:[],pend:-1,
@@ -3682,14 +3843,15 @@ function townOpen(){
   // 처음 한 번: 침대에서 일어나는 안내
   if(tm.intro<1)setTimeout(()=>{if(TW)townIntro();},350);
   else setTimeout(()=>{if(TW)townDailyPop();},600); // 매일 첫 마을 진입: '오늘 할 일' 팝업
+  townActive=true;townResume=null;
   return true;
  }catch(e){townFallback(e);return false;}
 }
 const startBgmSafe=()=>{try{startBgm();}catch(e){}};
-function townFallback(e){console.warn('마을 오류 → 기존 로비로 돌아가요',e);townBroken=true;try{townClose();}catch(e2){}
+function townFallback(e){console.warn('마을 오류 → 기존 로비로 돌아가요',e);townActive=false;townResume=null;townBroken=true;try{townClose();}catch(e2){}
  try{toast('마을을 열 수 없어서 기존 로비로 왔어요');}catch(e3){}}
 function townClose(){
- if(!TW)return;const t=TW;TW=null;
+ if(!TW){try{const ow=document.getElementById('townWrap');if(ow)ow.remove();}catch(e){}return;}const t=TW;TW=null;
  try{cancelAnimationFrame(t.raf);}catch(e){}
  try{window.removeEventListener('keydown',t.kd,true);window.removeEventListener('keyup',t.ku,true);window.removeEventListener('blur',t.bl);}catch(e){}
  try{t.ro&&t.ro.disconnect();}catch(e){}
@@ -3697,7 +3859,7 @@ function townClose(){
  try{t.w.remove();}catch(e){}
  if(T2&&!T2.keep)t2Stop(true); // 마을을 떠나면 친구 연결도 끝내요 (친구에게는 알려요)
  S.screen='townGo';}
-const tmo=(fn,ms)=>{if(!TW)return;const id=setTimeout(()=>{if(TW)fn();},ms);TW.timers.push(id);};
+const tmo=(fn,ms)=>{const cur=TW;if(!cur)return;const id=setTimeout(()=>{const i=cur.timers.indexOf(id);if(i>=0)cur.timers.splice(i,1);if(TW===cur)fn();},ms);cur.timers.push(id);};
 
 // ===== 마을 모드: 개체 목록 (나무 · 건물 · 푯말 · 출구 문) =====
 function townObjs(){const o=[];
@@ -3827,7 +3989,7 @@ function townBind(){
  w.querySelector('#townReloadB').onclick=()=>{if(TW.busy)return;townSnd('talk');townReloadAssets();};
  {const cb=w.querySelector('#townCloudB'),syncCb=()=>{if(!cb)return;const on=typeof CL!=='undefined'&&!!CL.user;cb.classList.toggle('on',on);cb.textContent=on?'☁️ 로그인됨':'☁️ 로그인';};syncCb();if(cb){cb.onclick=()=>{if(TW.busy||TW.D.on)return;townSnd('talk');try{showSaveBox();}catch(e){}};const iv=setInterval(()=>{if(!TW||!cb.isConnected){clearInterval(iv);return;}syncCb();},2000);}}
  w.querySelector('#townHubB').onclick=async()=>{if(TW.busy||TW.D.on)return;townSnd('talk');
-  const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">설정에서 언제든 다시 마을로 바꿀 수 있어요.</span>','기존 로비로','마을에 있기');
+  const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">기존 로비 맨 위 「마을로 가기」로 언제든 다시 들어올 수 있어요.</span>','기존 로비로','마을에 있기');
   if(ok)townSetMode('hub');};
  try{t.ro=new ResizeObserver(()=>townFit());t.ro.observe(t.st);}catch(e){window.addEventListener('resize',townFit);}
 }
@@ -4271,9 +4433,9 @@ const ZM={};
 function townZoneSet(z,paint){if(!ZB[z])z='main';ZID=z;BUILD.length=0;ZB[z].forEach(b=>BUILD.push(b));EXITS_DEF.length=0;if(z==='main')EXMAIN.forEach(e=>EXITS_DEF.push(e));
  MAP=ZM[z]||(ZM[z]=(z==='main'?townBuildMap():townBuildZoneMap(z)));if(paint&&SK)GROUND=townPaintGround();}
 function townZoneUi(){try{const h=TW&&TW.w&&TW.w.querySelector('.tTitle h3');if(h)h.textContent=ZNAME[ZID];}catch(e){}}
-function townZoneSwitch(z,x,y,d){townZoneSet(z,true);TW.objs=townObjs();TW.spots=null;TW.bub=null;if(ZID==='main'){townDecoSync();townPetsInit();townVisInit();townWalkerInit();townVillInit();}else{TW.pets=[];TW.vis=[];townVillInit();}townSetScene('town',x,y,d);townZoneUi();}
-function townZoneGo(z,x,y,d){if(!TW||TW.busy)return;TW.busy=true;TW.held.length=0;townSnd('door');TW.fade.classList.add('on');
- tmo(()=>{townZoneSwitch(z,x,y,d);TW.fade.classList.remove('on');try{toast('📍 '+ZNAME[z]);}catch(e){}tmo(()=>{TW.busy=false;townNearIntro();townFirstCheck();},260);},280);}
+function townZoneSwitch(z,x,y,d){const prevZ=ZID;try{townZoneSet(z,true);TW.objs=townObjs();TW.spots=null;TW.bub=null;if(ZID==='main'){townDecoSync();townPetsInit();townVisInit();townWalkerInit();townVillInit();}else{TW.pets=[];TW.vis=[];townVillInit();}townSetScene('town',x,y,d);townZoneUi();}catch(e){try{townZoneSet(prevZ,true);TW.objs=townObjs();townZoneUi();}catch(e2){}throw e;}}
+function townZoneGo(z,x,y,d){if(!TW||TW.busy)return;townSnd('door');
+ townFadeTo(()=>{townZoneSwitch(z,x,y,d);try{toast('📍 '+(ZNAME[ZID]||ZID));}catch(e){}},ok=>{if(!ok)try{toast('맵 이동 중 문제가 생겨 돌아왔어요');}catch(e){}else{townNearIntro();townFirstCheck();}});}
 function townZxIntro(){return(ZX[ZID]||[]).map(e=>e.xs?({id:'zx_'+ZID+'_'+e.to,x:(e.xs[0]+e.xs[1])/2,y:e.y,ax:e.xs[0]*T+8,ay:e.y*T-8,r:4.5,text:e.intro}):({id:'zx_'+ZID+'_'+e.to,x:e.x,y:(e.ys[0]+e.ys[1])/2,ax:e.x*T,ay:(e.ys[0]-1)*T-8,r:4.5,text:e.intro}));}
 // ---- 건물마다 하는 일 (센터 메뉴를 나눴어요) ----
 const BMENU={
@@ -4348,8 +4510,7 @@ function townWorldMap(){if(!TW||TW.D.on||TW.scene==='arcade')return;TW.held.leng
  M(`<h2>🗺️ 마을 지도</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">가고 싶은 곳을 누르면 바로 가요 · 📍 지금은 ${ZNAME[ZID]}</p><div class=twmGrid>${html}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});}
 function townTeleport(id){if(!TW||TW.busy)return;const P=PLACES.find(p=>p.id===id)||{z:'main'};let x,y;
  if(P.xy){x=P.xy[0];y=P.xy[1];}else{const b=(ZB[P.z]||[]).find(b=>b.id===id);if(!b)return;const d=bDoor(b);x=d.x;y=d.y+1;}
- TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');
- tmo(()=>{if(P.z!==ZID||TW.scene!=='town')townZoneSwitch(P.z,x,y,0);else townSetScene('town',x,y,0);if(P.z!==ZID)0;townZoneUi();TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;townNearIntro();},260);},280);}
+ townFadeTo(()=>{if(P.z!==ZID||TW.scene!=='town')townZoneSwitch(P.z,x,y,0);else townSetScene('town',x,y,0);townZoneUi();},ok=>{if(!ok)try{toast('맵 이동 중 문제가 생겨 돌아왔어요');}catch(e){}else townNearIntro();});}
 // ---- 새 건물 그림 (가이드 v1: 5단계 램프 · 왼쪽 위 빛 · 검은 윤곽선 없음) ----
 function townWorldSpr(b){const k='w'+b.id;if(SPR[k])return SPR[k];
  const pw=b.w*T,ph=b.h*T,PL=8,PT=40,PR=12,PB=6,lights=[],win=[];
@@ -4729,7 +4890,7 @@ function t2XBub(g,cx,cy,vw,vh,ts,show){t2XList().forEach(e=>{if(t2XVis(e)){show(
 function t2XDraw(dyn,g,cx,cy,ts){t2XList().forEach((f,i)=>{if(!t2XVis(f))return;dyn.push({base:f.py+T,draw:()=>{const dir=DN[f.d|0],walk=f.mv&&(((ts/140)|0)%2)?1:0,flip=walk&&(f.d<2||(window.pskHasEx&&window.pskHasEx(f.sk)))&&(((ts/280)|0)%2)?1:0,im=townHeroImgPg(dir,walk,flip,f.pg,f.sk),X=Math.round(f.px)-cx,Y=Math.round(f.py)-cy;
  g.fillStyle='rgba(20,24,45,.18)';g.beginPath();g.ellipse(X+8,Y+13.5,5.5,2.2,0,0,Math.PI*2);g.fill();g.fillStyle='rgba(20,24,45,.28)';g.beginPath();g.ellipse(X+8,Y+13.5,3.8,1.4,0,0,Math.PI*2);g.fill();if(im)townHeroPaint(g,im,X,Y,f.d===3);townPlate(g,f.name,X+8,Y-3,X_COL[(f.id.charCodeAt(f.id.length-1)|0)%X_COL.length]);}});if(f.fpid)townFollowDrawOne(dyn,g,cx,cy,ts,!!(S.meta.settings&&S.meta.settings.lowfx),f.fpObj,f.fpid);});}
 function t2CrowdLine(){const n=t2XList().length+1;let s='';
- if(n>1)s+='<p class=mut style="text-align:center;font-size:12.5px">끝없는 모험은 방장과 처음 온 친구 2명이 해요 🏰</p><p class=mut style="text-align:center;font-size:13px;line-height:1.6">같이 있는 친구 '+(n)+'명 · '+[T2.foe.name].concat(t2XList().map(e=>e.name)).map(esc).join(', ')+'</p>';
+ if(n>1)s+='<p class=mut style="text-align:center;font-size:12.5px">보스전 · 친구 대전 · 아레나 · 2인 끝없는 모험 모두 초대할 수 있어요</p><p class=mut style="text-align:center;font-size:13px;line-height:1.6">같이 있는 친구 '+(n)+'명 · '+[T2.foe.name].concat(t2XList().map(e=>e.name)).map(esc).join(', ')+'</p>';
  if(T2.host&&n<4)s+=`<p style="text-align:center;font-size:13.5px;margin:4px 0">다른 친구도 이 코드로 들어올 수 있어요 (최대 5명)<br><b class=tcode style="font-size:30px">${esc(T2.code)}</b></p>`;
  return s;}
 // ---- 방장: 손님들 사이에 전달 ----
@@ -4749,7 +4910,7 @@ function t2XcBind(c){const me=T2,x={c,id:'g'+(++me.xn),hi:null,pos:null};me.xc.p
   me.xc.forEach(o=>{if(o!==x&&o.hi){c.send({t:'town-x',id:o.id,m:o.hi});if(o.pos)c.send({t:'town-x',id:o.id,m:o.pos});}});t2Ui();};
  if(c.open)go();else c.on('open',go);
  c.on('data',d=>{try{if(T2!==me)return;if(me.conn===c)t2Rx(d,me);else t2XcRx(me,x,d);}catch(e){console.warn('마을 손님 메시지 오류',e);}});
- c.on('close',()=>{if(T2!==me)return;if(me.conn===c)t2Lost();else t2XcDrop(me,x,true);});c.on('error',()=>{});}
+ c.on('close',()=>{if(T2!==me||me.keep)return;if(me.conn===c)t2Lost();else t2XcDrop(me,x,true);});c.on('error',()=>{});}
 function t2XcRx(me,x,d){if(!d||typeof d!=='object'||typeof d.t!=='string'||d.t.indexOf('town-')!==0)return;const t=d.t;
  if(t==='town-hi'){if(d.v!==1){try{x.c.close();}catch(e){}return;}const m={t:'town-hi',name:t2Name(d.name),pg:d.pg==='f'?'f':'m',sk:townSkinId(d.sk),uid:townUid(d.uid),info:t2Clean(d.info)};const first=!x.hi;x.hi=m;const e=me.xs[x.id]||(me.xs[x.id]=t2XNew(x.id));t2XHiSet(e,m);t2XRelay(x.id,m);
   if(first)try{toast('👥 '+josa(e.name,'이가')+' 마을에 왔어요!');sfx('ok');}catch(z){}townFriendsRefresh();t2Ui();return;}
@@ -4762,14 +4923,15 @@ function t2XcRx(me,x,d){if(!d||typeof d!=='object'||typeof d.t!=='string'||d.t.i
  if(t==='town-gift'){t2GiftIn(d,me,e);return;}
  if(t==='town-gack'){t2GackIn(d,me,e);return;}
  if(t.indexOf('town-inv')===0){t2InviteRx(d,me,x.id);return;}
- if(t==='town-bye'){t2XcDrop(me,x,true);}}
+ if(t==='town-bye'){if(!me.keep)t2XcDrop(me,x,true);}}
 function t2XcDrop(me,x,say){const i=me.xc.indexOf(x);if(i<0)return;me.xc.splice(i,1);const e=me.xs[x.id];if(e)t2VtGone(e);delete me.xs[x.id];
- if(x.hi){t2XRelay(x.id,{t:'town-bye'});if(say&&e)try{toast(josa(e.name,'이가')+' 마을을 떠났어요');}catch(z){}}try{x.c.close();}catch(z){}townFriendsRefresh();t2Ui();}
+ if(x.hi){t2XRelay(x.id,{t:'town-bye'});if(say&&e)try{toast(josa(e.name,'이가')+' 마을을 떠났어요');}catch(z){}}try{x.c.close();}catch(z){}t2InvPeerLeft(me,x.id);townFriendsRefresh();t2Ui();}
 // 처음 손님이 나가도 다른 손님이 있으면 마을을 계속 열어 둬요 (다음 손님이 '처음 친구'가 돼요)
 function t2Promote(){const me=T2,old=me.foe&&me.foe.name,oldId=me.pid;let x=me.xc.find(o=>o.hi&&o.c.open);if(!x)return false;
  t2XRelay(oldId,{t:'town-bye'});me.xc.splice(me.xc.indexOf(x),1);delete me.xs[x.id];
  me.conn=x.c;me.foe=null;me.rawP=null;me.pid=x.id;me.hostReady=false;me.guestReady=false;me.going=false;
  t2Rx(Object.assign({v:1},x.hi),me);if(x.hi&&me.foe){me.rawP={hi:x.hi,pos:x.pos};if(x.pos)t2Rx(x.pos,me);}
+ t2InvPeerLeft(me,oldId);
  try{toast(josa(old||'친구','이가')+' 마을을 떠났어요');}catch(e){}
  try{if(TW&&TW.scene==='fhome'){const ep=townFHomeExitPos();townSetScene('town',ep.x,ep.y,0);}townFriendsRefresh();}catch(e){}
  t2Ui();return true;}
@@ -4872,24 +5034,25 @@ function townDoor(b){const p=TW.p,d=bDoor(b);
  if(b.id==='home'){townSnd('door');back();if(t2On()&&!T2.host){T2.vt=T2.foe;const d=bDoor(b);townEnterFHome({z:'main',x:d.x,y:d.y+1});return;}townEnterHomeFrom(b);return;}
  if(b.id==='arcade'){townSnd('door');back();townEnterArcade();return;}
  townSnd('door');townSay(SAY[b.id]||[b.n+'이에요.'],back);}
-function townTeleportOld(id){const d=id==='plaza'?{x:13,y:14}:id==='shop'?{x:13,y:21}:bDoor(BUILD.find(b=>b.id===id));TW.busy=true;TW.held.length=0;TW.fade.classList.add('on');
- tmo(()=>{townSetScene('town',d.x,d.y+1,0);TW.fade.classList.remove('on');tmo(()=>{TW.busy=false;townNearIntro();},260);},280);}
+function townTeleportOld(id){if(!TW||TW.busy)return;const tb=id==='plaza'||id==='shop'?null:BUILD.find(b=>b.id===id);if(id!=='plaza'&&id!=='shop'&&!tb)return;const d=id==='plaza'?{x:13,y:14}:id==='shop'?{x:13,y:21}:bDoor(tb);
+ townFadeTo(()=>{townSetScene('town',d.x,d.y+1,0);},ok=>{if(ok)townNearIntro();});}
 // 기존 모드 열기: 문 앞 위치를 저장하고, 마을을 완전히 정리한 뒤 기존 함수를 '호출만' 해요
 function townLeave(fn,posKind){
  try{townReturnClear();}catch(e){} // 마을을 나가면 귀환 정보는 지워요 (게임 출발 때 다시 저장해요)
  try{const tm=townMeta(),p=TW.p;let pos={x:p.x,y:p.y,d:p.dir};
   if(posKind==='boss'){const db=BUILD.find(b=>b.id==='dungeon');if(db){const d=bDoor(db);pos={x:d.x,y:d.y+1,d:0};}}
   else if(posKind==='hackarena'){const hb=BUILD.find(b=>b.id==='hackarena');if(hb){const d=bDoor(hb);pos={x:d.x,y:d.y+1,d:0};}}
-  else if(posKind==='castle'){const d=bDoor(BUILD.find(b=>b.id==='castle'));pos={x:d.x,y:d.y+1,d:0};}
-  // 방(집 안)·친구 집에서 나가면 방 안 좌표를 마을 위치로 저장하지 않아요 — 돌아올 때 내 방에서 시작해요
-  if(!posKind&&(TW.scene==='home'||TW.scene==='fhome')){tm.pos=null;tm.zone='main';}
-  else{tm.pos=pos;tm.zone=ZID;}
+  else if(posKind==='castle'){const cb=BUILD.find(b=>b.id==='castle');if(cb){const d=bDoor(cb);pos={x:d.x,y:d.y+1,d:0};}}
+  // 방(집 안)·친구 집에서 나가면 방 안 좌표를 임시 귀환 위치로 두지 않아요 — 돌아올 때 내 방에서 시작해요
+  if(!posKind&&(TW.scene==='home'||TW.scene==='fhome'))townResume=null;
+  else townResume={zone:ZID,pos};
+  tm.mode='hub';tm.modeVer=2;tm.pos=null;tm.zone='main';
   autoSave();}catch(e){}
  townClose();
- try{fn();}catch(e){console.warn('마을에서 기존 모드 열기 오류',e);try{townBroken=true;toast('열 수 없어서 기존 로비로 왔어요');}catch(e2){}renderHub();}}
-function townGo(kind){if(!TW||TW.busy)return;TW.busy=true;TW.held.length=0;townSnd('door');TW.fade.classList.add('on');
+ try{fn();}catch(e){console.warn('마을에서 기존 모드 열기 오류',e);townActive=false;townResume=null;try{townBroken=true;toast('열 수 없어서 기존 로비로 왔어요');}catch(e2){}renderHub();}}
+function townGo(kind){if(!TW||TW.busy)return;const cur=TW;cur.busy=true;cur.held.length=0;townSnd('door');cur.fade.classList.add('on');
  const run={wild:()=>startTraining({endless:true}),boss:()=>renderBossMode(),castle:()=>rlLaunch(),hackarena:()=>window.HB&&window.HB.open()}[kind];
- tmo(()=>townLeave(()=>{ac&&ac();run();},kind),300);}
+ tmo(()=>{try{if(!run)throw new Error('unknown mode: '+kind);townLeave(()=>{ac&&ac();run();},kind);}catch(e){console.warn('마을 모드 이동 오류',e);if(TW===cur){cur.fade&&cur.fade.classList.remove('on');cur.busy=false;}}},300);}
 
 // ===== 마을 모드: 센터 메뉴 (덱 편성 · 도감 · 카드팩 등 기존 화면 열기) =====
 function townCenterMenu(){
@@ -5095,19 +5258,24 @@ function townDraw(ts){
  // 입자 (꽃가루) — 저사양 모드에서는 없어요
  if(!low&&tm.fx&&SK.particles&&t.parts.length){const pc=SK.particles;g.fillStyle=pc.color;t.parts.forEach(q=>{q.x+=(pc.vx/vw)*.016*q.sp+Math.sin(ts/900+q.ph)*.0004;q.y+=(pc.vy/vh)*.016*q.sp;if(q.y>1.05){q.y=-.05;q.x=Math.random();}if(q.x>1.05)q.x=-.05;g.fillRect(Math.round(q.x*vw),Math.round(q.y*vh),pc.size,pc.size);});}
 }
-// ===== 마을 모드: 마을 ↔ 기존 로비 바꾸기 =====
-function townSetMode(mode){const tm=townMeta();tm.mode=mode;if(mode==='town')townBroken=false; // 마을 버튼을 직접 눌러서 다시 들어가는 거면, 앞선 오류로 걸린 잠금을 풀고 재시도해요 (여전히 안 열리면 다시 잠겨요)
+// ===== 마을 모드: 마을 ↔ 기존 로비 바꾸기 (접속 기본값은 항상 기존 로비, 마을로 가기는 항상 내 집 시작) =====
+function townSetMode(mode){
+ const tm=townMeta();tm.mode='hub';tm.modeVer=2;tm.zone='main';tm.pos=null;
+ if(mode==='town'){townActive=true;townBroken=false;townResume=null;} // 마을 버튼을 직접 눌러 다시 들어갈 때는 앞선 오류 잠금을 풀고 내 집에서 시작해요
+ else{townActive=false;townResume=null;}
  try{autoSave();}catch(e){}
  if(TW)townClose();
- renderHub();}
+ if(mode==='town'){TFRESH=1;try{renderHub();}finally{TFRESH=0;}if(!TW)townActive=false;}
+ else renderHub();}
 
-// ===== 마을 모드: renderHub 감싸기 (이어하기 · 기존 모드에서 돌아올 때 마을로) =====
+// ===== 마을 모드: renderHub 감싸기 (같은 접속에서 마을 이용 중 기존 모드에서 돌아올 때만 마을로) =====
 function townWanted(){
- if(townBroken||window.__sim)return false;
  const m=S.meta;if(!m||!m.name||!m.starter)return false;
+ townMeta();
+ if(townBroken||window.__sim)return false;
  try{if(!codeValid())return false;}catch(e){return false;}
  try{if(m.seen&&m.seen.tutNew&&!m.seen.tutA)return false;}catch(e){} // 튜토리얼 중에는 기존 로비
- return townMeta().mode==='town';}
+ return townActive;}
 const __prevHub=renderHub;
 renderHub=function(){
  try{if(TW&&S.screen==='town')return;if(townWanted()&&townOpen())return;}catch(e){townFallback(e);}
@@ -5115,10 +5283,11 @@ renderHub=function(){
  try{townHubButton();}catch(e){}
  return r;};
 // 기존 로비 맨 위에 '마을로 가기' 버튼
-function townHubButton(){if(S.screen!=='hub')return;const wrap=document.querySelector('#view .wrap');if(!wrap||document.getElementById('townToTown'))return;
- const d=document.createElement('div');d.className='panel townHubBtn';d.id='townToTown';d.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px';
- d.innerHTML='<div style="font-size:28px;flex-shrink:0">🏘️</div><div style="flex:1;min-width:0"><b class=jua style="font-size:17px;white-space:nowrap">마을 모드</b><div class=mut style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">걸어 다니는 마을에서 시작해요</div></div><button class="btn green sm" id=townToTownB style="flex-shrink:0">마을로 가기</button>';
- wrap.insertBefore(d,wrap.firstChild);
+function townHubButton(){if(S.screen!=='hub')return;const wrap=document.querySelector('#view .wrap');if(!wrap)return;
+ const prev=document.getElementById('townToTown');if(prev){if(!prev.dataset.loading&&!prev.dataset.lazy)return;prev.remove();}
+ const d=document.createElement('div');d.className='panel townHubBtn';d.id='townToTown';d.dataset.ht='home';d.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px';
+ d.innerHTML='<div class=hqIc style="font-size:28px;flex-shrink:0">🏘️</div><div class=hqTxt style="flex:1;min-width:0"><b class=jua style="font-size:17px;white-space:nowrap">마을 모드</b><div class="mut hqSub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">내 집에서 시작하는 걸어 다니는 마을</div></div><button class="btn green sm hqBtn" id=townToTownB style="flex-shrink:0">마을로 가기</button>';
+ const host=document.getElementById('homeQuickRow')||wrap;d.style.marginBottom='0';host.insertBefore(d,host.firstChild);
  d.querySelector('#townToTownB').onclick=()=>{sfx('tap');ac();townSetMode('town');};}
 
 // ===== 마을 모드: 설정 창에 '시작 화면' 줄 넣기 (마을 / 기존 로비) =====
@@ -5128,26 +5297,37 @@ showSettings=function(l2){
  try{const bx=document.querySelector(l2?'#mbox2':'#mbox');if(!bx||bx.querySelector('#townSetRow'))return r;
   const tm=townMeta(),close=bx.querySelector('.setClose');if(!close)return r;
   const row=document.createElement('div');row.className='setRow';row.id='townSetRow';
-  row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><div class=seg><button class="${tm.mode==='town'?'on':''}" data-tm="town">마을</button><button class="${tm.mode==='hub'?'on':''}" data-tm="hub">기존 로비</button></div></div><span class=mut style="font-size:12px">이어하기를 누르면 걸어 다니는 '마을'에서 시작해요. '기존 로비'는 예전 버튼 화면이에요</span>`
+  row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을로 가기」를 누르면 내 집에서 시작해요</span>`
    +(isTeacher()?`<div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 스킨</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.skin===''?'on':''}" data-ts="">자동</button><button class="${tm.skin==='snow'?'on':''}" data-ts="snow">눈</button><button class="${tm.skin==='autumn'?'on':''}" data-ts="autumn">단풍</button><button class="${tm.skin==='spring'?'on':''}" data-ts="spring">봄</button><button class="${tm.skin==='normal'?'on':''}" data-ts="normal">기본</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 시간대</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tod===''?'on':''}" data-td="">지금 시간</button><button class="${tm.tod==='day'?'on':''}" data-td="day">낮</button><button class="${tm.tod==='dusk'?'on':''}" data-td="dusk">저녁</button><button class="${tm.tod==='night'?'on':''}" data-td="night">밤</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 선생님 확인용</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tAll?'on':''}" data-tt="1">모든 건물 열기</button><button class="${tm.tAll?'':'on'}" data-tt="0">끄기</button></div></div>`:'');
   close.parentNode.insertBefore(row,close); // setUI 래퍼 안에서도 동작 (close가 #mbox 직접 자식이 아닐 수 있음)
-  row.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{tm.mode=b.dataset.tm;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});
   row.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{tm.skin=b.dataset.ts;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});
   row.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{tm.tod=b.dataset.td;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});
   row.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>{tm.tAll=+b.dataset.tt;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});
  }catch(e){console.warn('마을 설정 줄 오류',e);}
  return r;};
 
-// ===== 마을 모드: '이어하기'(goStart)로 들어오면 내 집 침대에서 시작 =====
+// ===== 마을 모드: '이어하기'(goStart) · 불러오기 시 항상 기존 로비로 시작 =====
 const __prevGoStart=goStart;
-goStart=function(){TFRESH=1;try{return __prevGoStart.apply(this,arguments);}finally{TFRESH=0;}};
+goStart=function(){townActive=false;townResume=null;if(TW)try{townClose();}catch(e){}try{if(S&&S.meta)townMeta();}catch(e){}TFRESH=1;try{return __prevGoStart.apply(this,arguments);}finally{TFRESH=0;}};
 
-// ===== 마을 모드: 처음 화면(renderTitle)으로 갈 때 마을 화면 닫기 =====
+// ===== 마을 모드: 처음 화면(renderTitle)으로 갈 때 마을 화면·세션 상태 정리 =====
 const __prevRenderTitle=renderTitle;
 renderTitle=function(){
+ townActive=false;townResume=null;
  if(TW)try{townClose();}catch(e){}
  return __prevRenderTitle.apply(this,arguments);
 };
+
+// town-mode.js 로딩 전에 '이어하기'로 기존 로비에 들어온 경우 버튼·하단 탭바를 이어서 채워요
+try{
+ if(typeof S!=='undefined'&&S.screen==='hub'&&!TW&&!window.__townLoading){
+  if(S.meta)townMeta();
+  townHubButton();
+  const syncHub=()=>{try{if(S.screen==='hub'&&!TW&&(!document.getElementById('townToTown')||document.querySelector('#townToTown[data-loading]')||!document.querySelector('#view .hubTab')))renderHub();}catch(e){}};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncHub,{once:true});
+  else setTimeout(syncHub,0);
+ }
+}catch(e){}
 
 // 점검용 (콘솔에서 window.townState() 로 지금 상태를 볼 수 있어요)
 window.townIncPos=townIncPos;window.townIncSpr=townIncubatorSpr;window.townMoveModeSet=townMoveModeSet;window.townGardenMenu=townGardenMenu; // 부화기 점검용 (2026-12-07)
