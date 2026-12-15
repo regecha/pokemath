@@ -100,9 +100,13 @@
 
  function getSavedRtdbUrl() {
   try {
-   if (typeof CLOUD_CFG !== 'undefined' && CLOUD_CFG && CLOUD_CFG.databaseURL) return String(CLOUD_CFG.databaseURL).trim();
-   return String(localStorage.getItem(RAID_URL_KEY) || '').trim();
-  } catch (e) { return ''; }
+   const saved = String(localStorage.getItem(RAID_URL_KEY) || '').trim().replace(/\/+$/, '');
+   if (/^https:\/\/[^\s]+$/i.test(saved)) return saved;
+  } catch (e) {}
+  try {
+   if (typeof CLOUD_CFG !== 'undefined' && CLOUD_CFG && CLOUD_CFG.databaseURL) return String(CLOUD_CFG.databaseURL).trim().replace(/\/+$/, '');
+  } catch (e) {}
+  return '';
  }
 
  function calcRaidMaxHp(players, minutes, diff) {
@@ -556,6 +560,7 @@
   const maxHp = Math.max(500, Number(opt.maxHp) || calcRaidMaxHp(opt.players || 20, opt.durMin || 5, opt.diff || 'normal'));
   const cfgSum = (window.REV && REV.cfgSummary) ? REV.cfgSummary(getCfgForRev()) : '복습 문제';
   const hostRoom = (window.REV && REV.t && REV.t.room) || '';
+  const rtdbUrl = (opt && opt.rtdbUrl !== undefined) ? String(opt.rtdbUrl || '').trim().replace(/\/+$/, '') : getSavedRtdbUrl();
 
   const meta = {
    raidId,
@@ -577,7 +582,7 @@
    diff: opt.diff || 'normal',
    cfgSummary: cfgSum,
    hostRoom,
-   rtdbUrl: opt.rtdbUrl || '',
+   rtdbUrl,
    updatedAt: now,
    top5: []
   };
@@ -592,7 +597,7 @@
   });
 
   // RTDB 연결 시도 (URL 있고 성공 시 rtdb, 아니면 PeerJS 폴백)
-  const sdk = await acquireRtdb(opt.rtdbUrl);
+  const sdk = rtdbUrl ? await acquireRtdb(rtdbUrl) : null;
   if (sdk && sdk.D && sdk.rtdb && H.active && H.raidId === raidId) {
    const { D, rtdb } = sdk;
    const net = { D, rtdb, raidPath: 'raids/' + raidId, unsubs: [] };
