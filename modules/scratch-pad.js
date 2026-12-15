@@ -57,8 +57,11 @@
    const opP=$('.padOp'),opR=$('[data-opr]'),opB=$('[data-op]'),pv=$('.pv');
    const setA=v=>{a=Math.max(.05,Math.min(1,v));el.style.setProperty('--pa',a);opR.value=Math.round(a*100);pv.textContent=Math.round(a*100)+'%';};
    setA(a);
+   const akey=()=>P.host&&P.host.id==='raidQuizCard'?'zsPadAlphaRaid':'zsPadAlpha';
+   P.applyAlpha=()=>{const raid=akey()==='zsPadAlphaRaid';let v=raid?.05:.30;try{const x=parseFloat(localStorage.getItem(akey()));if(x>=.05&&x<=1)v=x;}catch(e){}setA(v);}; /* 학급 레이드: 기본 투명도 5% */
+   P.applyAlpha();
    opR.oninput=()=>setA(opR.value/100);
-   opR.onchange=()=>{try{localStorage.setItem('zsPadAlpha',String(a));}catch(e){}};
+   opR.onchange=()=>{try{localStorage.setItem(akey(),String(a));}catch(e){}};
    {const gb=$('[data-grid]');let g=false;try{g=localStorage.getItem('zsPadGrid')==='1';}catch(e){}
     const setG=v=>{g=v;el.classList.toggle('grid',g);gb.classList.toggle('on',g);gb.textContent=g?'▦ 모눈 켬':'▦ 모눈 끔';};
     setG(g);gb.onclick=()=>{setG(!g);try{localStorage.setItem('zsPadGrid',g?'1':'0');}catch(e){}};}
@@ -859,6 +862,7 @@
     if(P.hint){card.classList.add('hasHint');hbtn=document.createElement('button');hbtn.type='button';hbtn.className='hintBtn';hbtn.innerHTML='💡 힌트';hbtn.onclick=e=>{e.stopPropagation();askHint();};wrap.appendChild(hbtn);}
     wrap.appendChild(btn);card.insertBefore(wrap,card.firstChild);
    }
+   try{if(P.applyAlpha)P.applyAlpha();}catch(e){}
    P.want=false;hide(true);   // 새 문제: 지난번에 켜 두었으면 켜진 채로, 아니면 닫힌 채로 시작해요
    if(keptOn()){P.want=true;show();}
    renderHint();sync();

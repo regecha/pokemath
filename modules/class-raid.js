@@ -1271,6 +1271,7 @@
   if (wasActive && !ST.active) {
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
+   try { if (window.PADX) PADX.closeAll(); } catch (e) {}
    document.body.classList.remove('raidOn', 'raidRes');
    if (!silent) toast('학급 보스 레이드를 닫았어요');
   }
@@ -1668,6 +1669,7 @@
   const bodyHtml = typeof qHTML === 'function' ? qHTML(q, head) : `${head}<div class=qCard><div class=qText>${R_esc(q.q)}</div></div><div class=choices>${(q.ch || []).map((c, i) => `<button class=ch data-i="${i}">${R_esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;
   card.innerHTML = bodyHtml + '<div class=raidQuizMsg id=raidQuizMsg></div>';
 
+  try { if (window.PADX) PADX.start(card, q, null); } catch (e) {}
   const t0 = performance.now();
   let picked = false;
   const chs = card.querySelectorAll('.ch');
@@ -1680,6 +1682,7 @@
    b.onclick = async () => {
     if (picked || b.classList.contains('wait') || !ST.active || ST.finished || ST.patActive || Date.now() < ST.stunUntil || seq !== ST.qSeq) return;
     picked = true;
+    try { if (window.PADX) PADX.end(card); } catch (e) {}
     const ms = performance.now() - t0;
     const c = q.ch[+b.dataset.i];
     const ok = c === q.a;
@@ -1817,6 +1820,7 @@
   if (pat.id === ST.lastPatId) return;
   ST.lastPatId = pat.id;
   ST.patActive = true;
+  try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   const old = document.getElementById('raidSpecOv'); if (old) old.remove();
 
   const ov = document.createElement('div');
@@ -2058,6 +2062,7 @@
   if (!ST.active || ST.finished) return;
   const dur = Number(ms) || 10000;
   ST.stunUntil = Date.now() + dur;
+  try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   ST.stunQ = null;
   clearInterval(ST.stunTimer);
   const root = document.getElementById('raidStuRoot');
@@ -2230,6 +2235,7 @@
   let ov = document.getElementById('raidOverlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
   document.body.classList.add('raidRes');
+  try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   clearRaidCanvasFx();
   applyRaidBattleBg(ov);
   const vic = !!(result && result.victory);
@@ -2298,6 +2304,7 @@
   if (was && !H.active) {
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
+   try { if (window.PADX) PADX.closeAll(); } catch (e) {}
    document.body.classList.remove('raidOn', 'raidRes');
    if (!silent) toast('레이드에서 나왔어요');
   }
