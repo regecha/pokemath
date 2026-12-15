@@ -68,6 +68,7 @@ window.addEventListener('appinstalled',function(){window.__pwaEvt=null;});
   try{if(PV&&(PV.conn||PV.peer))ok=true;}catch(e){}
   try{if(T2&&T2.peer)ok=true;}catch(e){}
   try{if(RL2P&&RL2P.peer)ok=true;}catch(e){}
+  try{if(window.CLASS_RAID&&CLASS_RAID.isActive())ok=true;}catch(e){}
   return ok;}
  function hold(){try{return document.hidden&&!mp();}catch(e){return false;}}
  window.setTimeout=function(fn,ms){
@@ -93,6 +94,7 @@ var r=document.documentElement;if(r.getAttribute('data-th')!==t)r.setAttribute('
 setInterval(th,200);th();})();</script>
 
 <link rel="stylesheet" href="styles/ui-patches.css">
+<link rel="stylesheet" href="styles/class-raid.css">
 <script id="coolBoot">(function(){
  var ua=navigator.userAgent||'';window.__IOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),map=new Map(),uid=0;
@@ -855,7 +857,7 @@ function quickSave(){if(!STORE_OK){showSaveBox();return;}saveLocal();toast(`${I(
 //   saves/{내 uid}/slots/manual = 내가 올린 저장 (버튼을 눌렀을 때만 바뀌어요)
 //   문서 칸: code(저장 코드 ljcms…), savedAt(시각), sum(요약), rev(버전 번호), dev(기기 표시). 규칙(Firestore Rules)과 같아야 해요.
 // Firebase 프로그램은 처음 필요할 때만 불러와요. 인터넷이 없어도 게임은 그대로 돼요.
-const CLOUD_CFG={apiKey:"AIzaSyCPfd943xYQ3K1gHInBWhLR-K6WOqATgco",authDomain:"monstudy.firebaseapp.com",projectId:"monstudy",storageBucket:"monstudy.firebasestorage.app",messagingSenderId:"333809017854",appId:"1:333809017854:web:0f2481917c00b69afb96af"};
+const CLOUD_CFG={apiKey:"AIzaSyCPfd943xYQ3K1gHInBWhLR-K6WOqATgco",authDomain:"monstudy.firebaseapp.com",databaseURL:"",projectId:"monstudy",storageBucket:"monstudy.firebasestorage.app",messagingSenderId:"333809017854",appId:"1:333809017854:web:0f2481917c00b69afb96af"};
 const CLOUD_SDK='10.14.1';                 // Firebase 프로그램 버전 (주소가 안 열리면 이 숫자만 바꾸면 돼요)
 const CLOUD_MAIL='@monstudy.web.app';      // ID 뒤에 붙이는 가짜 이메일 꼬리 (실제로 메일을 보내지 않아요)
 const CLOUD_CLASS_CODES=['ljc'];           // 수업 코드 (가입할 때 물어봐요. 여러 개면 ['ljc','abc']처럼)
@@ -932,6 +934,24 @@ async function cloudSdk(){if(CL.sdk)return CL.sdk;
   else if(CL.user&&!CL.signingOut){cloudStop();}});
  return CL.sdk;}
 async function cloudBoot(){try{await cloudSdk();}catch(e){}}
+CL.rtdbMod=null;CL.rtdbMap=Object.create(null);
+window.cloudRtdbSdk=async function(urlOverride){
+ const url=String(urlOverride||CLOUD_CFG.databaseURL||(typeof localStorage!=='undefined'&&localStorage.getItem('monstudy_rtdb_url'))||'').trim().replace(/\/+$/,'');
+ if(!/^https:\/\/[^\s]+$/i.test(url))return null;
+ await cloudSdk();
+ const ver=CL.ver||CLOUD_SDK;
+ if(!CL.rtdbMod){
+  let m=null;
+  for(const v of [ver,CLOUD_SDK,CLOUD_SDK2]){
+   try{m=await clTo(import(`https://www.gstatic.com/firebasejs/${v}/firebase-database.js`),10000);break;}catch(e){}
+  }
+  if(!m)throw Object.assign(new Error('rtdb-sdk'),{code:'rtdb-sdk'});
+  CL.rtdbMod=m;
+ }
+ let rtdb=CL.rtdbMap[url];
+ if(!rtdb){rtdb=CL.rtdbMod.getDatabase(CL.sdk.app,url);CL.rtdbMap[url]=rtdb;}
+ return {D:CL.rtdbMod,rtdb,url};
+};
 
 // ---------- 시작할 때: 클라우드와 이 기기 기록 맞춰 보기 ----------
 function cloudStart(quiet){const u=CL.user;if(!u)return Promise.resolve();
@@ -6426,7 +6446,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
       +'<div class="stepMsg">'+esc(curMsg())+'</div>'
       +'<canvas class="stepDoodle'+(doodleOn?' on':'')+'"></canvas></div>'
       +lastCtrlHtml
-      +'<button type="button" class="stepSkip">나중에 다시 볼게요</button></div>',{});
+      +(sopt&&sopt.noSkip?'':'<button type="button" class="stepSkip">나중에 다시 볼게요</button>')+'</div>',{});
     if(prevTop>0&&bx)bx.scrollTop=prevTop;
     setupDoodle();
     if(mode==='step')ensureCurVisible(bx);
@@ -6474,7 +6494,8 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
     if(typed.length>=s.ans.length){check();return;}
     render('input');
   }
-  function finish(r){if(closed)return;closed=true;clearTimeout(wrongT);if(specEmit){if(specSrc==='hint')emitSpec('close');else if(!doneSent)emitSpec('skip');else emitSpec('end');}box().removeEventListener('click',onClick);document.removeEventListener('keydown',onKey,true);closeM();done(r);}
+  var abortFn=()=>finish('abort');
+  function finish(r){if(closed)return;closed=true;clearTimeout(wrongT);if(window.__abortStepSol===abortFn)window.__abortStepSol=null;if(specEmit){if(specSrc==='hint')emitSpec('close');else if(!doneSent)emitSpec('skip');else emitSpec('end');}box().removeEventListener('click',onClick);document.removeEventListener('keydown',onKey,true);closeM();done(r);}
   function onClick(e){
     const t=e.target.closest('button');if(!t)return;
     if(t.classList.contains('stepKey')){key(t.dataset.k);return;}
@@ -6482,7 +6503,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
     if(t.classList.contains('stepBlank')){try{const bx=box(),ft=bx.querySelector('.stepPad,.stepChoices');if(ft){const br=rect(bx),fr=rect(ft);if(fr.top<br.top-1||fr.top+fr.height>br.top+br.height+1)ft.scrollIntoView({block:'nearest',behavior:'smooth'});}}catch(x){}return;}
     if(t.classList.contains('stepDoodleBtn')){doodleOn=!doodleOn;doodleStroke=null;render('doodle');return;}
     if(t.classList.contains('stepDoodleClear')){doodle=[];doodleStroke=null;render('doodle');return;}
-    if(t.classList.contains('stepSkip')){finish('skip');return;}
+    if(t.classList.contains('stepSkip')&&!(sopt&&sopt.noSkip)){finish('skip');return;}
     if(t.classList.contains('stepDone')){finish('done');return;}
   }
   function onKey(e){
@@ -6495,6 +6516,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
   }
   box().addEventListener('click',onClick);
   document.addEventListener('keydown',onKey,true);
+  window.__abortStepSol=abortFn;
   render('init');
 });}
 
@@ -9641,7 +9663,7 @@ const PXF=(()=>{
    cx.globalAlpha=ga0;},
   spr(rows,pal,x,y,sc){sc=Math.max(1,Math.round((sc||1)*K*.75));const h=rows.length,w=rows[0].length;x=q(x-w*sc/2);y=q(y-h*sc/2);
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=rows[j][i];if(k==='.')continue;RB(pal[k],x+i*sc,y+j*sc,sc,sc);}},
-  fill(c,alpha,dither){cx.save();cx.globalAlpha=alpha==null?1:alpha;if(dither){let pt=DPAT[c];if(!pt||pt.cx!==cx){const t=document.createElement('canvas');t.width=t.height=2;const g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,1,1);g.fillRect(1,1,1,1);pt=DPAT[c]={cx,p:cx.createPattern(t,'repeat')};}cx.fillStyle=pt.p;}else cx.fillStyle=c;cx.fillRect(0,0,cw,ch);cx.restore();},
+  fill(c,alpha,dither){const a0=alpha==null?1:alpha,ra=(typeof CLASS_RAID!=='undefined'&&CLASS_RAID.isActive&&CLASS_RAID.isActive())?a0*.16:a0;cx.save();cx.globalAlpha=ra;if(dither){let pt=DPAT[c];if(!pt||pt.cx!==cx){const t=document.createElement('canvas');t.width=t.height=2;const g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,1,1);g.fillRect(1,1,1,1);pt=DPAT[c]={cx,p:cx.createPattern(t,'repeat')};}cx.fillStyle=pt.p;}else cx.fillStyle=c;cx.fillRect(0,0,cw,ch);cx.restore();},
    ga(a){cx.globalAlpha=baseA*a;},
    glow(x,y,r,c,a,n){if(lite){if(r>=5&&HEX6.test(c)){P.halo(x,y,r,c,Math.min(.95,a));return;}n=Math.max(2,Math.round((n||6)*.7));}else n=Math.round((n||6)*1.8);a=Math.min(.95,Math.max(0,a));if(a>.02)a=Math.round(a*24)/24;const al=1-Math.pow(1-a,1/n);if(al<=0)return;x=q(x);y=q(y);
     {const R0=Math.max(1,q(r));if(R0<=110&&warm('g'+R0+'|'+n+'|'+a+c)){const sz=R0*2+1,sp=cacheCv('g'+R0+'|'+n+'|'+a+c,sz,sz,g=>{g.fillStyle=c;g.globalAlpha=al;for(let i=0;i<n;i++){const rr=Math.max(1,q(r*(1-i/n)));g.beginPath();let pw=-1,py=0,ph=0,px=0;for(let j=-rr;j<=rr;j++){const w=Math.floor(Math.sqrt(Math.max(0,rr*rr+rr*.8-j*j)));if(w===pw)ph++;else{if(pw>=0)g.rect(px,py,pw*2+1,ph);pw=w;px=R0-w;py=R0+j;ph=1;}}g.rect(px,py,pw*2+1,ph);g.fill();}});cx.globalAlpha=baseA;cx.drawImage(sp,x-R0,y-R0);return;}}
@@ -9695,8 +9717,8 @@ const PXF=(()=>{
  function crackLine(x,y,w,p,delay){add(delay||0,520,x,y,(P_,pp,k,gx,gy)=>{const L=w/S,g=Math.min(1,k/.35),fade=k>.7;let px0=gx-L*g,py0=gy;for(let i=1;i<=14;i++){const nx=gx-L*g+L*g*2*i/14,ny=gy+(i%2?1:-1)*(1+(i%3));if(!fade||(i&1))P.line(px0,py0,nx,ny,p.o,2);px0=nx;py0=ny;}});}
  // ---------- 외부에서 쓰는 이펙트 ----------
  function dust(x,y,n,col){debris(x,y,{n:n,cols:[col||'#d8c8a0','#b8a47a','#efe2bd'],up:true,sp:90,g:-30,dur:620,sz:3,sx:14,draw:(xx,yy,s,c,k)=>{P.ga(1-k*.85);P.glow(xx,yy,s*(.9+k),c,.55,3);P.ga(1);}});}
- return{P,add,K:()=>K,hold(ms){frz=Math.max(frz,ms);},S:()=>{if(!parts.length)size();return S;},ez,hz,pal,fr,orb,spark4,flame,shock,star,debris,slash,popRing,crackLine,dust,ROCK,LEAF1,LEAF2,
-  flash(col,mode){add(0,mode==='long'?260:180,0,0,(P_,p,k)=>{if(k<.34)P.fill(col,.32);else if(k<.67)P.fill(col,.3,true);});},
+ return{P,add,K:()=>K,hold(ms){if(typeof CLASS_RAID!=='undefined'&&CLASS_RAID.isActive&&CLASS_RAID.isActive())return;frz=Math.max(frz,ms);},S:()=>{if(!parts.length)size();return S;},clear(){parts.length=0;frz=0;RUNS.length=0;if(raf){cancelAnimationFrame(raf);raf=0;}last=0;baseA=1;if(cx){cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.clearRect(0,0,cw,ch);}},ez,hz,pal,fr,orb,spark4,flame,shock,star,debris,slash,popRing,crackLine,dust,ROCK,LEAF1,LEAF2,
+  flash(col,mode){if(typeof CLASS_RAID!=='undefined'&&CLASS_RAID.isActive&&CLASS_RAID.isActive())return;add(0,mode==='long'?260:180,0,0,(P_,p,k)=>{if(k<.34)P.fill(col,.32);else if(k<.67)P.fill(col,.3,true);});},
   hit(x,y,col,n){if(!/^#[0-9a-f]{6}$/i.test(col))col='#ffd23f';const p={c:col,c2:shade(col,.6),o:shade(col,.4),w:'#ffffff'};debris(x,y,{n:n,cols:[col,'#ffffff',shade(col,.7),'#ffe066'],sp:230,g:420,dur:520,sz:3});star(x,y,44,p,240);shock(x,y,64,col,320,0,2);}};
 })();
 function skFlash(col){PXF.flash(col);}
@@ -13170,7 +13192,7 @@ function achCheck(){const m=S.meta;if(!m.name||window.__sim)return;let got=[];
  S.achQ=(S.achQ||[]).concat(got.map(([a,k])=>a.k+':'+k));
  const [a,k]=got[got.length-1];toast(`<span style="display:inline-flex;align-items:center;gap:6px">${badgeSVG(a,k,30)} 배지 획득! <b>${esc(a.n)} ${TIER[k]}</b>${got.length>1?` 외 ${got.length-1}개`:''}</span>`);sfx('rare');
  saveLocal();if(['hub','result','grow','ach','dex','league'].includes(S.screen))setTimeout(achCelebrate,500);}
-function achCelebrate(){if(!S.achQ||!S.achQ.length)return;if(CO||modalOpen()||$('#pack').classList.contains('on')||$('#unlock').classList.contains('on')||S.screen==='battle'||S.screen==='train'){clearTimeout(achCelebrate.t);achCelebrate.t=setTimeout(achCelebrate,900);return;}
+function achCelebrate(){if(!S.achQ||!S.achQ.length)return;if(CO||modalOpen()||$('#pack').classList.contains('on')||$('#unlock').classList.contains('on')||S.screen==='battle'||S.screen==='train'||(window.CLASS_RAID&&CLASS_RAID.isActive())){clearTimeout(achCelebrate.t);achCelebrate.t=setTimeout(achCelebrate,900);return;}
  const list=S.achQ.splice(0);const items=list.map(x=>{const[k,t]=x.split(':');return[ACH.find(a=>a.k===k),+t];});const u=$('#unlock');
  const top=items.slice(0,6);
  u.innerHTML=`<h2>배지를 얻었어요!</h2><div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:560px">${top.map(([a,k])=>`<div style="text-align:center;width:120px;animation:unPop .6s">${badgeSVG(a,k,96)}<div class=jua style="font-size:16px;color:#ffe680">${esc(a.n)} ${TIER[k]}</div><div style="font-size:12px;opacity:.9">${STR[a.s].n}의 힘</div></div>`).join('')}</div>${items.length>6?`<p>외 ${items.length-6}개</p>`:''}<p style="font-size:14px">배지마다 사탕·코인을 받았어요. 금 배지는 카드팩도!</p><div class=row style="justify-content:center"><button class="btn ghost" id=unAch>배지 보러 가기</button><button class="btn gold big" id=unOk>좋아요!</button></div>`;
@@ -13724,7 +13746,7 @@ const FEAT=[
  {k:'map',n:'학습 지도',ic:'studymap',how:'훈련을 2번 하면',ok:m=>m.train.count>=2,ds:'단원을 골라 연습하고, 개념별 별을 모아요.'},
  {k:'card',n:'트레이너 카드',ic:'tcard',how:'에너지를 5개 모으면',ok:m=>stoneList(m).length>=5,ds:'내가 꾸민 배지와 기록이 담긴 카드! 등급에 오르면 진짜 카드로 인쇄할 수 있어요.'}];
 const featOn=k=>!!S.meta.unl[k];
-function featTick(){const m=S.meta;if(CO||modalOpen()||$('#pack').classList.contains('on')||$('#unlock').classList.contains('on')||S.screen==='battle'||S.screen==='train'){clearTimeout(featTick.t);featTick.t=setTimeout(featTick,900);return;}
+function featTick(){const m=S.meta;if(CO||modalOpen()||$('#pack').classList.contains('on')||$('#unlock').classList.contains('on')||S.screen==='battle'||S.screen==='train'||(window.CLASS_RAID&&CLASS_RAID.isActive())){clearTimeout(featTick.t);featTick.t=setTimeout(featTick,900);return;}
  FEAT.forEach(f=>{m.unl[f.k]=1;}); /* 처음부터 모든 메뉴 해금 */
  const nw=FEAT.filter(f=>!m.unl[f.k]&&f.ok(m));if(!nw.length)return;nw.forEach(f=>{m.unl[f.k]=1;m.unlNew[f.k]=1;});autoSave();featCelebrate(nw);}
 function featCelebrate(list){const f=list.shift();if(!f){if(S.screen==='hub')renderHub();return;}const u=$('#unlock');sfx('rare');
@@ -20601,7 +20623,7 @@ function rmAdd(id,label,fn){
  const onTop=e=>{try{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(e.contains(t)||t.contains(e));}catch(x){return true;}};
  const find=s=>{try{const e=typeof s==='function'?s():document.querySelector(s);return vis(e)?e:null;}catch(e){return null;}};
  const ready=()=>{try{const m=S.meta;return !!(m&&m.name&&m.starter&&m.seen&&codeValid());}catch(e){return false;}};
- const blocked=()=>{try{if(document.querySelector('.modal.on,#coach.on,#unlock.on,#pack.on,#battle.on'))return true;const hb=document.getElementById('hb');return !!(hb&&getComputedStyle(hb).display!=='none');}catch(e){return false;}};
+ const blocked=()=>{try{if(document.querySelector('.modal.on,#coach.on,#unlock.on,#pack.on,#battle.on,#raidOverlay,#raidInvitePop'))return true;const hb=document.getElementById('hb');return !!(hb&&getComputedStyle(hb).display!=='none');}catch(e){return false;}};
  function get(){try{const m=S.meta;let v=m.seen[K];
   if(v===undefined){v=((m.train&&m.train.count>0)||(m.stats&&m.stats.opened>0))?DONE:0;m.seen[K]=v;}
   return v>=STEPS.length?-1:v;}catch(e){return -1;}}
@@ -21256,6 +21278,7 @@ html body .hubTop .htLine{font-size:10.5px}
 })();
 </script>
 <script id="review-mode-mod" src="modules/review-mode.js"></script>
+<script id="class-raid-mod" src="modules/class-raid.js"></script>
 <style>
 html body .tiles #tWarmup.tile.warmup{grid-column:1/-1;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:6px 12px!important;min-height:0!important;height:auto!important;text-align:left!important;background:linear-gradient(90deg,#fbf9f4,#fff3d6)!important;border-color:#f4c76b!important;box-shadow:0 2px 0 #f4c76b!important;line-height:1.2!important}
 html body .tiles #tWarmup .wuL{display:flex;align-items:center;gap:6px;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

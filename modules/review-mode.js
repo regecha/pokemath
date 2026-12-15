@@ -97,6 +97,11 @@
    }
   }
  };
+ REV.pickQ=(...a)=>revPickQ(...a);
+ REV.cfgSummary=(...a)=>revCfgSummary(...a);
+ REV.studentSend=(...a)=>revSend(...a);
+ REV.sendToAll=obj=>{let n=0;Object.values(REV.t.conns).forEach(c=>{try{if(c.open){c.send(obj);n++;}}catch(e){}});return n;};
+ REV.sendToStudent=(uid,obj)=>{try{const c=REV.t.conns[uid];if(c&&c.open){c.send(obj);return true;}}catch(e){}return false;};
  window.REV=REV;
 
  function revCfgSummary(cfg){
@@ -225,6 +230,7 @@
  }
  function revScreenLabel(){
   try{
+   if(window.CLASS_RAID&&CLASS_RAID.isStudentActive())return '👹 학급 보스 레이드 전투 중';
    const sc=(S&&S.screen)||'';
    if(sc==='town'||sc==='townGo'||(typeof TW!=='undefined'&&TW&&TW.w)){
     if(typeof TW!=='undefined'&&TW){
@@ -371,6 +377,7 @@
  }
 
  function revStopStudent(msg){
+  try{window.CLASS_RAID&&CLASS_RAID.studentLeave(true);}catch(e){}
   revClosePopOverlay();
   if(!S.rev)return;
   if(S.rev.reconn){clearTimeout(S.rev.reconn);S.rev.reconn=0;}
@@ -497,6 +504,8 @@
         }
        }else if(d.t==='end'){
         revStopStudent('📚 선생님이 복습 모드를 종료했어요!');
+       }else if(typeof d.t==='string'&&d.t.indexOf('raid_')===0){
+        try{window.CLASS_RAID&&CLASS_RAID.onStudentPeerMsg(d);}catch(e){}
        }
       });
       conn.on('close',()=>{
@@ -545,6 +554,7 @@
 
  // ---- 선생님 화면: 복습 모드 탭 ----
  window.revHostStop=function(){
+  try{window.CLASS_RAID&&CLASS_RAID.hostStop(true);}catch(e){}
   const T=REV.t;
   Object.values(T.conns).forEach(c=>{try{c.open&&c.send({t:'end'});}catch(e){}});
   const _p=T.peer;setTimeout(()=>{try{_p&&_p.destroy();}catch(e){}},200);
@@ -759,7 +769,10 @@
      <h2 style="margin:0">📚 복습 모드</h2>
      <span id=rvScopeChip class="rvScopeChip${cfg.deep?' deep':''}">${esc(revCfgSummary(cfg))}</span>
     </div>
-    <button type=button class="btn gold" id=rvStartBtn>▶ 복습 시작</button>
+    <div class=row style="gap:6px;flex-wrap:wrap">
+     <button type=button class="btn purple" id=rvIdleRaidBtn>👹 학급 레이드</button>
+     <button type=button class="btn gold" id=rvStartBtn>▶ 복습 시작</button>
+    </div>
    </div>
    <div id=rvLiveHead class=rvLiveBar style="display:${running?'':'none'}">
     <div class=rvLiveLeft>
@@ -769,6 +782,7 @@
      <span id=rvDirtyBadge class=rvDirtyBadge style="display:${running&&T.cfgDirty?'':'none'}">변경됨</span>
     </div>
     <div class=rvLiveBtns>
+     <button type=button class="btn purple sm" id=rvRaidBtn>👹 학급 레이드</button>
      <button type=button class="btn gold sm" id=rvPopBtn>⚡ 돌발 문제</button>
      <button type=button class="btn blue sm rvBarGhost${T.cfgOpen?' on':''}" id=rvToggleCfgBtn>⚙ 범위 수정</button>
      <button type=button class="btn red sm" id=rvEndBtn>⏹ 종료</button>
@@ -901,6 +915,8 @@
   const codeBtn=$('#rvCode');if(codeBtn)codeBtn.onclick=async()=>{if(!T.room)return;sfx('tap');try{await navigator.clipboard.writeText(T.room);toast('방 번호 '+T.room+'을 복사했어요');}catch(e){toast('방 번호: '+T.room);}};
   const togCfgBtn=$('#rvToggleCfgBtn');if(togCfgBtn)togCfgBtn.onclick=()=>{sfx('tap');T.cfgOpen=!T.cfgOpen;syncRunUI();};
   const clsCfgBtn=$('#rvCfgCloseBtn');if(clsCfgBtn)clsCfgBtn.onclick=()=>{sfx('tap');T.cfgOpen=false;syncRunUI();};
+  const raidBtn=$('#rvRaidBtn');if(raidBtn)raidBtn.onclick=()=>{sfx('tap');if(window.CLASS_RAID)window.CLASS_RAID.openSetup();else toast('학급 레이드 모듈을 불러오지 못했어요');};
+  const idleRaidBtn=$('#rvIdleRaidBtn');if(idleRaidBtn)idleRaidBtn.onclick=()=>{sfx('tap');if(T.peer){if(window.CLASS_RAID)window.CLASS_RAID.openSetup();return;}T.openRaidAfterStart=true;const sb=$('#rvStartBtn');if(sb)sb.click();else if(window.CLASS_RAID)window.CLASS_RAID.openSetup();};
   const popBtn=$('#rvPopBtn');if(popBtn)popBtn.onclick=()=>{sfx('tap');openRevPopPicker('pick');};
   const applyCfgBtn=$('#rvApplyCfgBtn');if(applyCfgBtn)applyCfgBtn.onclick=()=>{
    sfx('tap');let sent=0;
@@ -909,7 +925,8 @@
    toast(`🔄 ${sent}명에게 범위를 적용했어요`);
   };
 
-  $('#rvStartBtn').onclick=async()=>{
+  $('#rvStartBtn').onclick=async e=>{
+   if(e&&e.isTrusted)T.openRaidAfterStart=false;
    sfx('tap');
    revHostStop();
    T.students={};T.selUid='';
@@ -925,6 +942,7 @@
      $('#rvCode').textContent=T.room;
      $('#rvSt').textContent='';
      syncRunUI();renderCfgPanel();renderStuArea();
+     if(T.openRaidAfterStart){T.openRaidAfterStart=false;try{window.CLASS_RAID&&CLASS_RAID.openSetup();}catch(e){}}
     });
     p.on('connection',c=>{
      let myUid='';
@@ -938,6 +956,7 @@
        st.name=String(d.name||'').trim().slice(0,20)||'(이름 없음)';
        st.gs=d.gs||'';st.lv=d.lv||1;st.screen=d.screen||'';
        try{c.send({t:'cfg',cfg:T.cfg});}catch(e){}
+       try{if(window.CLASS_RAID&&CLASS_RAID.isHostActive())c.send({t:'raid_open',raid:CLASS_RAID.getInvitePayload()});}catch(e){}
        if(!T.selUid)T.selUid=uid;
        sfx('ok');
       }else if(d.t==='scr'){
@@ -961,6 +980,8 @@
         }
         renderLiveQBox();
        }
+      }else if(typeof d.t==='string'&&d.t.indexOf('raid_')===0){
+       try{window.CLASS_RAID&&CLASS_RAID.onHostPeerMsg(uid,d,st,c);}catch(e){}
       }
       renderStuArea();
      });
