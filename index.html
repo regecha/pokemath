@@ -10828,17 +10828,34 @@ const CFIRE=(()=>{
   }
  }
  function smoke(r,lv){const n=Math.min(26,4+lv*2);for(let i=0;i<n;i++)pts.push({k:'s',x:r.x+R()*r.w,y:r.y+R()*r.h*.6,vx:(R()-.5)*24,vy:-(26+R()*50),a:0,l:.8+R()*.7,s:7+R()*9,sd:R()*6.28,pal:'o'});}
+ function target(){
+  const rHost=document.getElementById('raidStuRoot');
+  if(rHost&&window.CLASS_RAID&&CLASS_RAID.isStudentActive&&CLASS_RAID.isStudentActive()){
+   const pill=rHost.querySelector('#raidStuCombo.cmbPill');
+   const st=CLASS_RAID._state&&CLASS_RAID._state().ST;
+   const combo=(st&&st.combo)||0;
+   const blocked=!!(document.getElementById('raidSpecOv')||document.getElementById('raidStunOv'));
+   return{host:rHost,pill,combo,live:!!(pill&&!pill.hidden&&combo>=2&&!blocked),z:'22'};
+  }
+  const bt=document.getElementById('battle'),pill=document.querySelector('#battle .cmbPill');
+  const combo=(typeof B!=='undefined'&&B&&B.combo)||0;
+  return{host:bt,pill,combo,live:!!(bt&&bt.classList.contains('on')&&pill&&combo>=2),z:'4'};
+ }
  function frame(ts){
   const dt=Math.min(.05,((ts-last)/1000)||.016);last=ts;tm+=dt;
-  const bt=document.getElementById('battle'),pill=document.querySelector('.cmbPill');
+  const tg=target(),host=tg.host,pill=tg.pill;
   const low=!!(S.meta.settings&&S.meta.settings.lowfx);
-  const live=!!(bt&&bt.classList.contains('on')&&pill&&!low&&B&&B.combo>=2);
+  const live=!low&&tg.live;
   let br=null;
-  if(bt){br=zRect(bt);if(cv.parentNode!==bt)bt.appendChild(cv);
+  if(host){
+   if(cv.parentNode!==host){pts.length=0;lastR=null;host.appendChild(cv);}
+   cv.style.zIndex=tg.z;
+   br=zRect(host);
    const dpr=Math.min(2,window.devicePixelRatio||1),z=ZM(),w=Math.max(1,Math.round(br.width*dpr*z)),h=Math.max(1,Math.round(br.height*dpr*z));
    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
-   cx.setTransform(cv.width/br.width,0,0,cv.height/br.height,0,0);}
-  if(live){const pr=zRect(pill),lv=Math.min(B.combo,14),u=(lv-2)/12,pal=B.combo>=10?'b':'o';
+   if(br.width>0&&br.height>0)cx.setTransform(cv.width/br.width,0,0,cv.height/br.height,0,0);
+  }else{pts.length=0;lastR=null;}
+  if(live&&br){const pr=zRect(pill),lv=Math.min(tg.combo,14),u=(lv-2)/12,pal=tg.combo>=10?'b':'o';
    const r={x:pr.left-br.left,y:pr.top-br.top,w:pr.width,h:pr.height};lastR=r;lastLv=lv;lastPal=pal;
    acc+=(50+u*300)*dt;const n=Math.min(Math.floor(acc),26);acc-=n;if(pts.length<900)emit(r,lv,pal,n);
   }else if(lastR){if(lastLv>=3&&!low)smoke(lastR,lastLv);lastR=null;}
@@ -10867,7 +10884,7 @@ const CFIRE=(()=>{
  }
  return{
   get on(){return on;},
-  want(){try{return !window.__sim&&typeof B!=='undefined'&&B&&B.combo>=2&&!!document.querySelector('.cmbPill')&&!(S.meta.settings&&S.meta.settings.lowfx);}catch(e){return false;}},
+  want(){try{const low=!!(S.meta.settings&&S.meta.settings.lowfx);return !window.__sim&&!low&&target().live;}catch(e){return false;}},
   start(){if(on)return;if(!sp)build();if(!cv){cv=document.createElement('canvas');cv.id='comboFire';cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4';cx=cv.getContext('2d');}
    on=true;last=performance.now();requestAnimationFrame(frame);}
  };
@@ -10878,7 +10895,7 @@ setInterval(()=>{try{if(!CFIRE.on&&CFIRE.want())CFIRE.start();}catch(e){}},250);
 let QSTK=0;
 function qStreak(ok){QSTK=ok?QSTK+1:0;if(ok)streakFx(QSTK);}
 function streakFx(n){
- const T=STREAK_FX[n];if(!T||window.__sim)return;
+ const T=STREAK_FX[n]||(n>=15&&n%5===0?Object.assign({},STREAK_FX[10],{n:n+'연속!!!',s:'멈출 수 없다!'}):null);if(!T||window.__sim)return;
  try{
   sfx(T.snd);
   const low=!!(S.meta.settings&&S.meta.settings.lowfx);
@@ -10903,7 +10920,7 @@ function streakFx(n){
     A(d,[{transform:`translate(${x}px,${H+10}px)`,opacity:0},{opacity:1,offset:.15},{transform:`translate(${x+(Math.random()*80-40)}px,${H*(.25+Math.random()*.35)}px)`,opacity:0}],{duration:1100+Math.random()*700,delay:dl,easing:'ease-out',fill:'forwards'});}
    for(let i=0;i<(T.fall||0);i++){const x=Math.random()*W,w=6+Math.random()*6,d=mk(w,w*1.8,T.cols[i%T.cols.length],'1px'),dl=Math.random()*700;
     A(d,[{transform:`translate(${x}px,-20px) rotate(0deg)`,opacity:1},{transform:`translate(${x+(Math.random()*120-60)}px,${H+20}px) rotate(${360+Math.random()*540}deg)`,opacity:1}],{duration:1400+Math.random()*900,delay:dl,easing:'cubic-bezier(.3,.1,.5,1)',fill:'forwards'});}
-   if(T.shake){const bt=$('#battle'),sh=()=>{try{if(bt&&bt.classList.contains('on'))shakeBoard();else shakeEl($('#view'),T.shake>1?10:6);}catch(e){}};sh();if(T.shake>1)setTimeout(sh,280);}
+   if(T.shake){const bt=$('#battle'),sh=()=>{try{const rs=document.getElementById('raidStuRoot');if(rs)shakeEl(rs,T.shake>1?10:6);else if(bt&&bt.classList.contains('on'))shakeBoard();else shakeEl($('#view'),T.shake>1?10:6);}catch(e){}};sh();if(T.shake>1)setTimeout(sh,280);}
   }
   setTimeout(()=>R.remove(),T.t+900);
  }catch(e){console.warn('streakFx',e);}
@@ -16554,7 +16571,7 @@ recordAnswer=function(q,ok,ms,opt={}){
  try{wbAdd(q,ok,opt);}catch(e){console.warn('wbAdd',e);} // 오답 노트: 영어도 저장
  gainXP(ok?10:opt.guess?0:3);autoSave();};
 const __qHTMLBeforeEnglish=qHTML;
-qHTML=function(q,head=''){if(!q||!q.en)return __qHTMLBeforeEnglish(q,head);const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';return `${head}<div class=qCard>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:''}<span class="qSk">영어 · ${esc(EN_LEVELS[(S.meta.enLevel||1)-1].n)} · ${((q.ref&&q.ref.l===7&&q.type==='grammar')?'알파벳·파닉스·문장':{vocabulary:'단어',grammar:'문법',translation:'문장 해석',reading:'독해'}[q.type])||'영어'}${q.rv?' · 복습':''}${nw}</span><div class=qText>${q.q}</div></div><div class="choices${two?' two':''}">${q.ch.map((c,i)=>`<button class=ch data-i="${i}">${esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;};
+qHTML=function(q,head=''){if(!q||!q.en)return __qHTMLBeforeEnglish(q,head);const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';return `${head}<div class=qCard>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:''}<span class="qSk">영어 · ${esc((EN_LEVELS[((q.ref&&q.ref.l)||S.meta.enLevel||1)-1]||EN_LEVELS[0]).n)} · ${((q.ref&&q.ref.l===7&&q.type==='grammar')?'알파벳·파닉스·문장':{vocabulary:'단어',grammar:'문법',translation:'문장 해석',reading:'독해',dialogue:'대화',listen:'듣기'}[q.type])||'영어'}${q.rv?' · 복습':''}${nw}</span><div class=qText>${q.q}</div></div><div class="choices${two?' two':''}">${q.ch.map((c,i)=>`<button class=ch data-i="${i}">${esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;};
 // ---- 영어 발음(TTS): iOS 사파리·바로가기 대응 경량 재설계 ----
 // 내장 음성(speechSynthesis) 1순위 + iOS 실패/조기 끊김 시 단일 <audio> 구글 음성 폴백
 const ENTTS={
@@ -16915,7 +16932,7 @@ const __qHTMLBeforeTts=qHTML;
 qHTML=function(q,head=''){
  let h=__qHTMLBeforeTts(q,head);
  if(!q||!q.en||!q.say||(!ENTTS.ok()&&!ENTTS.ios))return h;
- h=h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1<button type="button" class="enSay" aria-label="영어 발음 듣기">🔊 듣기</button>');
+ h=h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1<button type="button" class="enSay" data-say="'+esc(q.say)+'" aria-label="영어 발음 듣기">🔊 듣기</button>');
  if(ENTTS.auto()&&enAutoOnShow(q)&&!q.__autoArmed){
   q.__autoArmed=1;
   if(ENTTS.tmAuto){clearTimeout(ENTTS.tmAuto);ENTTS.tmAuto=0;}
@@ -16927,7 +16944,7 @@ qHTML=function(q,head=''){
 document.addEventListener('click',e=>{
  const t=e.target&&e.target.closest?e.target:null;if(!t)return;
  const sb=t.closest('.enSay');
- if(sb){e.stopPropagation();e.preventDefault();if(S.curQ&&S.curQ.say)enSpeak(S.curQ.say,{fromGesture:true,force:true});return;}
+ if(sb){e.stopPropagation();e.preventDefault();const txt=sb.getAttribute('data-say')||(S.curQ&&S.curQ.say);if(txt)enSpeak(txt,{fromGesture:true,force:true});return;}
  const ch=t.closest('.ch'),q=S.curQ;
  if(!ch||!q||!q.en||!q.say||q.__said||ch.classList.contains('wait'))return;
  if(!ENTTS.auto()||!enAutoOnPick(q))return;

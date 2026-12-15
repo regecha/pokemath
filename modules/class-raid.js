@@ -84,6 +84,8 @@
   timerIv: 0,
   busy: false,
   qSeq: 0,
+  curQ: null,
+  patTtsTimer: 0,
   needNextAfterPat: false,
   claimed: {},
   net: null
@@ -97,6 +99,96 @@
   return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
  };
  const withTo = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout')), ms))]);
+
+ function stopRaidTts() {
+  clearTimeout(ST.patTtsTimer);
+  ST.patTtsTimer = 0;
+  try { if (typeof enStop === 'function') enStop(); } catch (e) {}
+ }
+
+ const RAID_SAFE_TAGS = new Set([
+  'b', 'strong', 'i', 'em', 'u', 'small', 'sub', 'sup', 'br', 'p', 'div', 'span',
+  'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'td', 'th', 'hr',
+  'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+  'text', 'tspan', 'defs', 'lineargradient', 'radialgradient', 'stop', 'clippath',
+  'pattern', 'marker', 'title'
+ ]);
+ const RAID_DROP_TAGS = new Set([
+  'script', 'style', 'iframe', 'object', 'embed', 'link', 'meta', 'foreignobject',
+  'form', 'input', 'button', 'a', 'img', 'image', 'use', 'animate', 'set',
+  'textarea', 'select'
+ ]);
+ const RAID_SAFE_ATTRS = new Set([
+  'style', 'class', 'colspan', 'rowspan', 'align', 'viewbox', 'width', 'height',
+  'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'd', 'points',
+  'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray',
+  'stroke-linecap', 'stroke-linejoin', 'stroke-opacity', 'opacity', 'transform',
+  'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline',
+  'dx', 'dy', 'id', 'offset', 'stop-color', 'stop-opacity', 'preserveaspectratio',
+  'aria-hidden', 'clip-path', 'marker-start', 'marker-end'
+ ]);
+ const RAID_URL_REF_ATTRS = new Set(['fill', 'clip-path', 'marker-start', 'marker-end']);
+
+ function sanitizeRaidHtml(raw) {
+  const s = String(raw == null ? '' : raw);
+  if (!s || s.indexOf('<') === -1) return R_esc(s);
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return R_esc(s);
+  const tpl = document.createElement('template');
+  tpl.innerHTML = s;
+  const clean = node => {
+   const children = Array.from(node.childNodes);
+   for (const ch of children) {
+    if (ch.nodeType === 3) continue;
+    if (ch.nodeType !== 1) { node.removeChild(ch); continue; }
+    const tag = ch.tagName.toLowerCase();
+    if (RAID_DROP_TAGS.has(tag)) {
+     node.removeChild(ch);
+     continue;
+    }
+    if (!RAID_SAFE_TAGS.has(tag)) {
+     clean(ch);
+     while (ch.firstChild) node.insertBefore(ch.firstChild, ch);
+     node.removeChild(ch);
+     continue;
+    }
+    for (const attr of Array.from(ch.attributes)) {
+     const an = attr.name.toLowerCase();
+     const val = String(attr.value || '');
+     const compact = val.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[\u0000-\u0020\\]/g, '').toLowerCase();
+     if (an.startsWith('on') || !RAID_SAFE_ATTRS.has(an)) {
+      ch.removeAttribute(attr.name);
+      continue;
+     }
+     if (/javascript:|vbscript:|data:|expression\(/i.test(compact)) {
+      ch.removeAttribute(attr.name);
+      continue;
+     }
+     if (compact.includes('url(')) {
+      if (an === 'style' || !RAID_URL_REF_ATTRS.has(an) || !/^url\(#[\w-]+\)$/i.test(val.trim())) {
+       ch.removeAttribute(attr.name);
+       continue;
+      }
+     }
+    }
+    clean(ch);
+   }
+  };
+  clean(tpl.content);
+  return tpl.innerHTML;
+ }
+
+ function formatRaidQHtml(raw, isEn) {
+  const safe = sanitizeRaidHtml(raw || '');
+  return (!isEn && typeof fmtMath === 'function') ? fmtMath(safe) : safe;
+ }
+
+ function formatRaidChoiceHtml(c, isMath, isKoSpace) {
+  if (isKoSpace) {
+   return '<span class="koTx">' + R_esc(c).replace(/ /g, '\u2060<span class="koSp">∨</span>') + '</span>';
+  }
+  if (isMath && typeof fmtMath === 'function') return fmtMath(R_esc(c));
+  return R_esc(c);
+ }
 
  function getSavedRtdbUrl() {
   try {
@@ -1123,7 +1215,12 @@
 
  function triggerBossPattern() {
   if (!H.active || !H.meta || H.result || H.patActive) return;
-  const q = pickRaidQuestion();
+  let q = pickRaidQuestion();
+  for (let t = 0; t < 11 && q; t++) {
+   if (String(q.q || '').length <= 600 && String(q.a || '').length <= 200) break;
+   const nextQ = pickRaidQuestion();
+   if (nextQ) q = nextQ;
+  }
   if (!q) return;
   H.patActive = true;
   H.lastPatAt = Date.now();
@@ -1131,9 +1228,13 @@
   const bossSk = resolveRaidSkill({ pid: H.boss ? H.boss.baseId : 890 });
   const skName = (typeof SKM !== 'undefined' && SKM[q.sk] && SKM[q.sk].n) || q.iqType || q.type || '방어 문제';
   const durMs = 30000;
+  const qFull = String(q.q || '');
+  const qSafe = qFull.length > 600
+   ? (typeof stripTags === 'function' ? stripTags(qFull) : qFull.replace(/<[^>]+>/g, '')).slice(0, 580)
+   : qFull;
   const payload = {
    id: patId, phase: 'quiz', at: Date.now(), durationMs: durMs,
-   q: String(q.q || ''), pic: String(q.pic || ''),
+   q: qSafe, pic: String(q.pic || ''),
    ch: (q.ch || []).map(x => String(x)), a: String(q.a || ''),
    e: String(q.e || ''),
    sk: q.sk ? String(q.sk) : '',
@@ -1142,6 +1243,9 @@
    iq: q.iq ? 1 : 0,
    deep: q.deep ? 1 : 0,
    iqType: q.iqType ? String(q.iqType) : '',
+   type: q.type ? String(q.type) : '',
+   say: q.say ? String(q.say) : '',
+   enAuto: (q.en && typeof enAutoOnShow === 'function' && enAutoOnShow(q)) ? 1 : 0,
    skName, fmt: (q.ko || q.en || q.iq) ? 'raw' : 'math',
    bossId: H.boss ? H.boss.id : 20890,
    baseId: H.boss ? H.boss.baseId : 890,
@@ -1154,6 +1258,15 @@
    bossC: bossSk.c || (H.boss && H.boss.c) || '#ff7aa0',
    bossC2: bossSk.c2 || (H.boss && H.boss.c2) || '#c0143c'
   };
+  if (qFull.length > 600) payload.qFull = qFull;
+  if (q.ref && typeof q.ref === 'object') {
+   payload.ref = { l: q.ref.l || 1, t: String(q.ref.t || ''), i: q.ref.i || 0, j: q.ref.j || 0, d: String(q.ref.d || '') };
+  }
+  if (q.iid) payload.iid = String(q.iid);
+  if (q.koClue) payload.koClue = String(q.koClue);
+  if (Array.isArray(q.koClueW)) payload.koClueW = q.koClueW.map(x => String(x));
+  if (q.koKind) payload.koKind = String(q.koKind);
+  if (q.koExplain) payload.koExplain = String(q.koExplain);
 
   H.curPat = {
    id: patId,
@@ -1346,7 +1459,7 @@
    lastHitAt: Date.now(), patActive: false, lastPatId: '',
    shieldPatId: '', lastAtkPatId: '', patAtkTimer: 0,
    stunUntil: 0, stunTimer: 0, stunQ: null, abortFallbackGate: null,
-   timerIv: 0, busy: false, qSeq: 0, needNextAfterPat: false,
+   timerIv: 0, busy: false, qSeq: 0, curQ: null, patTtsTimer: 0, needNextAfterPat: false,
    net: null
   });
 
@@ -1432,7 +1545,7 @@
    <div id=raidTopTarget class=raidTopTarget></div>
    <div class=raidStuTop>
     <div class=raidStuBossBox>
-     <div class=raidStuBossLine><b>👹 ${R_esc(m.bossName || '보스')}</b><span id=raidStuCombo></span></div>
+     <div class=raidStuBossLine><b>👹 ${R_esc(m.bossName || '보스')}</b></div>
      <div class=raidHpBar>
       <div class=raidHpLag id=raidStuHpLag style="width:100%"></div>
       <div class=raidHpFill id=raidStuHpFill style="width:100%"></div>
@@ -1440,9 +1553,13 @@
      </div>
     </div>
     <div class=raidStuStats>
-     <span class=raidPill id=raidStuQual>정답 0/5</span>
      <span class=raidStuTimer id=raidStuTimer>${fmtMMSS((m.endAt || Date.now()) - Date.now())}</span>
      <button type=button class="btn ghost sm" id=raidStuExit style="padding:4px 8px;font-size:12px">나가기</button>
+    </div>
+    <div class=raidStuMyBar>
+     <span class="raidPill raidDmg" id=raidStuDmg>⚔️ 누적 0</span>
+     <span class=raidPill id=raidStuQual>정답 0/5</span>
+     <span class="raidPill raidStuCombo" id=raidStuCombo hidden></span>
     </div>
    </div>
    <div class=raidStuBody>
@@ -1462,8 +1579,9 @@
   updateStudentHud();
  }
 
- function updateStudentHud() {
+ function updateStudentHud(opts) {
   if (!ST.active || !ST.meta) return;
+  const hit = !!(opts && opts.hit);
   const pct = Math.max(0, Math.min(100, ((ST.meta.hp || 0) / Math.max(1, ST.meta.maxHp || 1)) * 100));
   const fill = document.getElementById('raidStuHpFill');
   const lag = document.getElementById('raidStuHpLag');
@@ -1475,13 +1593,40 @@
   }
   if (lag) lag.style.width = pct.toFixed(1) + '%';
   if (txt) txt.textContent = `${fmtNum(ST.meta.hp)} / ${fmtNum(ST.meta.maxHp)}`;
+  const dmgEl = document.getElementById('raidStuDmg');
+  if (dmgEl) {
+   dmgEl.textContent = `⚔️ 누적 ${fmtNum(ST.dmg)}`;
+   if (hit) {
+    dmgEl.classList.remove('bump');
+    void dmgEl.offsetWidth;
+    dmgEl.classList.add('bump');
+   }
+  }
   const ql = document.getElementById('raidStuQual');
   if (ql) {
    if (ST.ok >= 5) { ql.className = 'raidPill ok'; ql.textContent = `🧩 보상 달성 (${ST.ok})`; }
    else { ql.className = 'raidPill gold'; ql.textContent = `정답 ${ST.ok}/5`; }
   }
   const cb = document.getElementById('raidStuCombo');
-  if (cb) cb.textContent = ST.combo >= 2 ? `🔥 ${ST.combo}콤보` : '';
+  if (cb) {
+   if (ST.combo >= 2) {
+    cb.hidden = false;
+    const tier = ST.combo >= 10 ? 't10' : ST.combo >= 7 ? 't7' : ST.combo >= 5 ? 't5' : '';
+    cb.className = 'raidPill raidStuCombo cmbPill' + (tier ? ' ' + tier : '');
+    cb.style.setProperty('--lv', String(Math.min(ST.combo, 14)));
+    cb.textContent = `🔥 ${ST.combo}연속`;
+    if (hit) {
+     cb.classList.remove('bump');
+     void cb.offsetWidth;
+     cb.classList.add('bump');
+    }
+   } else {
+    cb.hidden = true;
+    cb.className = 'raidPill raidStuCombo';
+    cb.style.removeProperty('--lv');
+    cb.textContent = '';
+   }
+  }
  }
 
  function sendStudentAttack(dmg, crit, isCounter, skLabel) {
@@ -1538,7 +1683,7 @@
    setTimeout(() => t.remove(), 950);
    try {
     if (typeof skName === 'function') {
-     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), ptImg || stage, crit ? 1.25 : 1, !!crit);
+     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), ptImg || stage, crit ? 1.25 : 1, !!(crit || ST.combo >= 3));
     }
    } catch (e) {}
   }
@@ -1561,6 +1706,26 @@
   });
  }
 
+ function showStudentComboFx(combo, crit) {
+  if (!ST.active || ST.finished || combo < 2) return;
+  const stage = document.getElementById('raidPartnerStage');
+  if (stage) {
+   stage.querySelectorAll('.raidComboPop').forEach(el => el.remove());
+   const pop = document.createElement('div');
+   const cls = combo >= 10 ? 'c10' : combo >= 7 ? 'c7' : combo >= 5 ? 'c5' : 'c2';
+   pop.className = `raidComboPop ${cls}`;
+   pop.textContent = combo >= 7 ? `⚡ ${combo} COMBO!!!` : combo >= 5 ? `🔥 ${combo} COMBO!!` : `🔥 ${combo} COMBO!`;
+   stage.appendChild(pop);
+   setTimeout(() => { if (pop.isConnected) pop.remove(); }, 950);
+  }
+  if (typeof streakFx === 'function' && (combo === 5 || combo === 7 || combo === 10 || (combo >= 15 && combo % 5 === 0))) {
+   try { streakFx(combo); } catch (e) {}
+  }
+  try {
+   if (typeof CFIRE !== 'undefined' && CFIRE && !CFIRE.on && CFIRE.want && CFIRE.want()) CFIRE.start();
+  } catch (e) {}
+ }
+
  // stepSol 미지원 문제(영어·국어 등)용 오답 필수 재확인/빈칸 관문 (건너뛰기 없음)
  function raidFallbackBlankGate(q) {
   return new Promise(res => {
@@ -1576,10 +1741,15 @@
 
    const ansStr = String(q.a || '').trim();
    const cleanAns = typeof stripTags === 'function' ? stripTags(ansStr).trim() : ansStr;
-   const qHtml = (q.ko || q.en || q.iq || typeof fmtMath !== 'function') ? R_esc(cleanAns) : cleanAns;
+   const isMath = !(q.ko || q.en || q.iq);
+   const isKoSpace = !!(q.ko && q.type === 'space');
+   const qHtml = (!isMath || typeof fmtMath !== 'function') ? R_esc(cleanAns) : cleanAns;
    const isNumeric = /^-?\d+(\.\d+)?$/.test(cleanAns) && cleanAns.length <= 7;
-   const expl = q.e ? `<div class=explain style="text-align:left;font-size:13.5px;margin:8px 0">${typeof fmtMath === 'function' ? fmtMath(q.e) : R_esc(q.e)}</div>` : '';
-   const qDisp = typeof fmtMath === 'function' ? fmtMath(String(q.q || '')) : R_esc(String(q.q || ''));
+   const expl = q.e ? `<div class=explain style="text-align:left;font-size:13.5px;margin:8px 0">${formatRaidQHtml(String(q.e), !!q.en)}</div>` : '';
+   const qDisp = formatRaidQHtml(String(q.q || ''), !!q.en);
+   const sayBtn = (q.en && q.say && (typeof ENTTS === 'undefined' || ENTTS.ok() || ENTTS.ios))
+    ? `<button type=button class="enSay" data-say="${R_esc(q.say)}" aria-label="영어 발음 듣기" style="margin-left:8px;vertical-align:middle">🔊 다시 듣기</button>`
+    : '';
 
    if (isNumeric) {
     let typed = '';
@@ -1589,7 +1759,7 @@
      const pad = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type=button class=stepKey data-fk="${n}">${n}</button>`).join('') +
       `<button type=button class=stepKey data-fk=del>⌫</button><button type=button class=stepKey data-fk=0>0</button>` +
       (cleanAns.includes('.') ? `<button type=button class=stepKey data-fk=".">.</button><button type=button class="stepKey ok" data-fk=ok style="grid-column:1/-1">확인</button>` : `<button type=button class="stepKey ok" data-fk=ok>확인</button>`);
-     M(`<div class=stepSol><h2>🧩 빈칸을 채워 복습해요!</h2><div class=stepQ>${qDisp}</div>${expl}<div class=stepMsg style="color:${msg ? '#c92a2a' : '#5a4a2a'}">${R_esc(msg || `정답을 빈칸에 직접 입력해야 다음 공격으로 갈 수 있어요 (${cleanAns})`)}</div><div class="stepBlank has" style="margin:6px auto 12px">${cells}</div><div class=stepPad>${pad}</div></div>`, {});
+     M(`<div class=stepSol><h2>🧩 빈칸을 채워 복습해요!${sayBtn}</h2><div class=stepQ>${qDisp}</div>${expl}<div class=stepMsg style="color:${msg ? '#c92a2a' : '#5a4a2a'}">${R_esc(msg || `정답을 빈칸에 직접 입력해야 다음 공격으로 갈 수 있어요 (${cleanAns})`)}</div><div class="stepBlank has" style="margin:6px auto 12px">${cells}</div><div class=stepPad>${pad}</div></div>`, {});
      const bx = document.getElementById('mbox');
      if (!bx) { finish('done'); return; }
      bx.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => {
@@ -1614,7 +1784,7 @@
 
    // 문자/문장형: 해설을 읽고 정답 확인 선택지를 직접 골라 통과
    const choices = (Array.isArray(q.ch) && q.ch.length) ? q.ch : [ansStr];
-   M(`<div class=stepSol><h2>🧩 오답 확인 필수 관문</h2><div class=stepQ>${qDisp}</div>${expl}<div class=stepMsg style="font-weight:700;color:#2b4c7e">정답 <b>「${qHtml}」</b>을(를) 찾아 눌러야 다음 공격으로 이어져요!</div><div class=stepChoices>${choices.map((c, i) => `<button type=button class=stepChoice data-fci="${i}">${typeof fmtMath === 'function' ? fmtMath(R_esc(c)) : R_esc(c)}</button>`).join('')}</div></div>`, {});
+   M(`<div class=stepSol><h2>🧩 오답 확인 필수 관문${sayBtn}</h2><div class=stepQ>${qDisp}</div>${expl}<div class=stepMsg style="font-weight:700;color:#2b4c7e">정답 <b>「${qHtml}」</b>을(를) 찾아 눌러야 다음 공격으로 이어져요!</div><div class="stepChoices${isKoSpace ? ' koSpace' : ''}">${choices.map((c, i) => `<button type=button class=stepChoice data-fci="${i}">${formatRaidChoiceHtml(c, isMath, isKoSpace)}</button>`).join('')}</div></div>`, {});
    const bx = document.getElementById('mbox');
    if (!bx) { finish('done'); return; }
    bx.querySelectorAll('[data-fci]').forEach(b => b.onclick = () => {
@@ -1664,6 +1834,10 @@
   const seq = ++ST.qSeq;
   const q = pickRaidQuestion();
   if (!q) { ST.busy = false; return; }
+  const needAutoStop = !(typeof ENTTS !== 'undefined' && ENTTS.postActive) || (q.en && typeof enAutoOnShow === 'function' && enAutoOnShow(q));
+  if (needAutoStop) stopRaidTts();
+  ST.curQ = q;
+  try { if (typeof S !== 'undefined') S.curQ = q; } catch (e) {}
 
   const head = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:800;color:#7c3aed">⚔️ 공격 문제 #${ST.ok + ST.wrong + 1}</span><span class=mut style="font-size:11.5px">정답 시 ${R_esc((ST.sk && ST.sk.n) || '스킬')} 발동!</span></div>`;
   const bodyHtml = typeof qHTML === 'function' ? qHTML(q, head) : `${head}<div class=qCard><div class=qText>${R_esc(q.q)}</div></div><div class=choices>${(q.ch || []).map((c, i) => `<button class=ch data-i="${i}">${R_esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;
@@ -1706,9 +1880,10 @@
      ST.dmg += dmg;
      ST.lastHitAt = Date.now();
      const msgEl = card.querySelector('#raidQuizMsg');
-     if (msgEl) msgEl.textContent = `⚔️ 명중! ${fmtNum(dmg)} 데미지!`;
-     updateStudentHud();
+     if (msgEl) msgEl.textContent = `⚔️ 명중! ${fmtNum(dmg)} 데미지!${crit ? ' ⚡크리티컬!' : ''}${ST.combo >= 2 ? ` · 🔥 ${ST.combo}연속!` : ''}`;
+     updateStudentHud({ hit: true });
      triggerPartnerAttackVisual(dmg, crit);
+     showStudentComboFx(ST.combo, crit);
      sendStudentAttack(dmg, crit, false);
      setTimeout(() => {
       if (seq !== ST.qSeq) return;
@@ -1820,29 +1995,56 @@
   if (pat.id === ST.lastPatId) return;
   ST.lastPatId = pat.id;
   ST.patActive = true;
+  stopRaidTts();
   try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   const old = document.getElementById('raidSpecOv'); if (old) old.remove();
 
   const ov = document.createElement('div');
   ov.id = 'raidSpecOv';
   const dur = Number(pat.durationMs) || 30000;
-  const qHtml = (pat.fmt === 'math' && typeof fmtMath === 'function') ? fmtMath(pat.q || '') : R_esc(pat.q || '');
+  const rawQ = pat.qFull || pat.q || '';
+  const isMath = pat.fmt === 'math' || (!pat.ko && !pat.en && !pat.iq);
+  const isKoSpace = !!(pat.ko && pat.type === 'space');
+  const qHtml = formatRaidQHtml(rawQ, !!pat.en);
+  const picHtml = pat.pic ? sanitizeRaidHtml(pat.pic) : '';
   const chs = Array.isArray(pat.ch) ? pat.ch : [];
+  const patQ = {
+   q: rawQ, pic: picHtml, ch: chs, a: pat.a || '',
+   e: pat.e || '', sk: pat.sk || '',
+   type: pat.type || '', say: pat.say || '',
+   ref: pat.ref || null, iid: pat.iid || '',
+   koClue: pat.koClue || '', koClueW: Array.isArray(pat.koClueW) ? pat.koClueW : null,
+   koKind: pat.koKind || '', koExplain: pat.koExplain || '',
+   ko: !!pat.ko, en: !!pat.en, iq: !!pat.iq, deep: !!pat.deep, iqType: pat.iqType || ''
+  };
+  try { if (typeof S !== 'undefined') S.curQ = patQ; } catch (e) {}
+  const restoreCurQ = () => {
+   try { if (typeof S !== 'undefined' && ST.curQ) S.curQ = ST.curQ; } catch (e) {}
+  };
   const chHtml = chs.length
-   ? `<div class=raidSpecCh>${chs.map((c, i) => `<button type=button data-spci="${i}">${(pat.fmt === 'math' && typeof fmtMath === 'function') ? fmtMath(R_esc(c)) : R_esc(c)}</button>`).join('')}</div>`
+   ? `<div class="raidSpecCh${isKoSpace ? ' koSpace' : ''}">${chs.map((c, i) => `<button type=button data-spci="${i}">${formatRaidChoiceHtml(c, isMath, isKoSpace)}</button>`).join('')}</div>`
    : `<div style="display:flex;gap:8px;margin-top:10px"><input class=inp id=raidSpecInp placeholder="정답 입력"><button type=button class="btn red" id=raidSpecSub>방어!</button></div>`;
+  const canSay = !!(pat.en && pat.say && typeof ENTTS !== 'undefined' && (ENTTS.ok() || ENTTS.ios));
+  const sayBtnHtml = canSay ? `<button type=button class="enSay raidSpecSay" data-say="${R_esc(pat.say)}" aria-label="영어 발음 듣기">🔊 듣기</button>` : '';
 
   ov.innerHTML = `<div class=raidSpecCard>
    <div class=raidSpecHead><span>⚠️ 보스 필살기 경보!</span><span id=raidSpecSec>${Math.ceil(dur / 1000)}초</span></div>
    <div class=raidSpecBar><div class=raidSpecFill id=raidSpecFill></div></div>
-   <div class=mut style="font-size:12.5px;margin-bottom:6px">${R_esc(pat.bossSkName || pat.skName || '방어 문제')} · <b>맞히면 반투명 방어막 생성! 틀리면 전체 공격 시 10초 기절!</b></div>
-   <div style="font-size:18px;font-weight:800;line-height:1.45">${qHtml}</div>
-   ${pat.pic ? `<div style="text-align:center;margin:8px 0">${pat.pic}</div>` : ''}
+   <div class=raidSpecSubRow><div class=mut style="font-size:12.5px">${R_esc(pat.bossSkName || pat.skName || '방어 문제')} · <b>맞히면 반투명 방어막 생성! 틀리면 전체 공격 시 10초 기절!</b></div>${sayBtnHtml}</div>
+   <div class=raidSpecQ>${qHtml}</div>
+   ${picHtml ? `<div style="text-align:center;margin:8px 0">${picHtml}</div>` : ''}
    ${chHtml}
    <div id=raidSpecMsg style="margin-top:10px;font-size:14.5px;font-weight:800;min-height:22px;text-align:center"></div>
   </div>`;
   document.body.appendChild(ov);
   try { sfx('crit'); } catch (e) {}
+  if (canSay && typeof enSpeak === 'function' && ENTTS.auto() && (pat.enAuto || pat.type === 'listen')) {
+   ST.patTtsTimer = setTimeout(() => {
+    ST.patTtsTimer = 0;
+    if (!ov.isConnected || !ST.patActive || resolved || document.hidden) return;
+    enSpeak(pat.say, { auto: true });
+   }, 420);
+  }
 
   let resolved = false;
   const t0 = Date.now();
@@ -1860,6 +2062,7 @@
    if (resolved) return;
    resolved = true;
    clearInterval(barIv);
+   stopRaidTts();
    const ok = !isTimeout && norm(val) === norm(pat.a);
    const msg = ov.querySelector('#raidSpecMsg');
    if (ok) {
@@ -1876,6 +2079,8 @@
     setTimeout(() => {
      if (ov.isConnected) ov.remove();
      ST.patActive = false;
+     stopRaidTts();
+     restoreCurQ();
      if (ST.active && !ST.finished && ST.needNextAfterPat && !ST.busy && Date.now() >= ST.stunUntil) loadNextStudentQuestion();
     }, 650);
    } else {
@@ -1892,6 +2097,7 @@
     setTimeout(async () => {
      if (ov.isConnected) ov.remove();
      ST.patActive = false;
+     stopRaidTts();
      if (!isTimeout && ST.active && !ST.finished && Date.now() >= ST.stunUntil && ST.lastAtkPatId !== pat.id) {
       if (ST.busy || document.querySelector('#modal.on .stepSol')) {
        ST.qSeq += 1;
@@ -1899,12 +2105,9 @@
        ST.needNextAfterPat = true;
       }
       ST.busy = true;
-      const patQ = {
-       q: pat.q || '', pic: pat.pic || '', ch: chs, a: pat.a || '',
-       e: pat.e || '', sk: pat.sk || '',
-       ko: !!pat.ko, en: !!pat.en, iq: !!pat.iq, deep: !!pat.deep, iqType: pat.iqType || ''
-      };
       const gateRes = await runRaidBlankGate(patQ);
+      stopRaidTts();
+      restoreCurQ();
       if (!ST.active || ST.finished || gateRes === 'aborted' || Date.now() < ST.stunUntil) {
        if (Date.now() < ST.stunUntil) ST.busy = false;
        return;
@@ -1913,8 +2116,11 @@
       if (!ST.patActive && (ST.needNextAfterPat || !document.querySelector('#raidQuizCard .ch'))) {
        loadNextStudentQuestion();
       }
-     } else if (ST.active && !ST.finished && ST.needNextAfterPat && !ST.busy && Date.now() >= ST.stunUntil) {
-      loadNextStudentQuestion();
+     } else {
+      restoreCurQ();
+      if (ST.active && !ST.finished && ST.needNextAfterPat && !ST.busy && Date.now() >= ST.stunUntil) {
+       loadNextStudentQuestion();
+      }
      }
     }, 600);
    }
@@ -1932,9 +2138,11 @@
  function onStudentBossAttack(pat) {
   if (!ST.active || ST.finished || !pat || !pat.id || pat.id === ST.lastAtkPatId) return;
   ST.lastAtkPatId = pat.id;
+  stopRaidTts();
   const specOv = document.getElementById('raidSpecOv');
   if (specOv) specOv.remove();
   ST.patActive = false;
+  try { if (typeof S !== 'undefined' && ST.curQ) S.curQ = ST.curQ; } catch (e) {}
 
   const hasShield = (ST.shieldPatId === pat.id);
   const bossBase = Number(pat.baseId) || (ST.meta && ST.meta.baseId) || 890;
@@ -2062,6 +2270,7 @@
   if (!ST.active || ST.finished) return;
   const dur = Number(ms) || 10000;
   ST.stunUntil = Date.now() + dur;
+  stopRaidTts();
   try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   ST.stunQ = null;
   clearInterval(ST.stunTimer);
@@ -2195,11 +2404,12 @@
  function onStudentRaidEnd(result) {
   if (!ST.active || ST.finished) return;
   ST.finished = true;
+  stopRaidTts();
   clearInterval(ST.timerIv); ST.timerIv = 0;
   clearInterval(ST.stunTimer); ST.stunTimer = 0;
   clearTimeout(ST.patAtkTimer); ST.patAtkTimer = 0;
   ST.patActive = false; ST.stunUntil = 0; ST.stunQ = null;
-  ST.shieldPatId = ''; ST.lastAtkPatId = '';
+  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.curQ = null;
   clearStudentShieldDome();
   document.querySelectorAll('.raidBossAtkBanner').forEach(el => el.remove());
   const s1 = document.getElementById('raidSpecOv'); if (s1) s1.remove();
@@ -2283,6 +2493,7 @@
 
  function studentLeave(silent, syncNow) {
   clearInviteUi();
+  stopRaidTts();
   clearInterval(ST.timerIv); ST.timerIv = 0;
   clearInterval(ST.stunTimer); ST.stunTimer = 0;
   clearTimeout(ST.patAtkTimer); ST.patAtkTimer = 0;
@@ -2300,7 +2511,7 @@
   closeRtdbNet(net, false, updP, syncNow);
   const was = ST.active;
   ST.active = false; ST.finished = false; ST.patActive = false; ST.stunUntil = 0; ST.busy = false;
-  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.stunQ = null; ST.abortFallbackGate = null;
+  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.stunQ = null; ST.curQ = null; ST.abortFallbackGate = null;
   if (was && !H.active) {
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
