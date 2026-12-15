@@ -40,7 +40,7 @@
  function enUnits(){const L=enLv();if(_enU[L])return _enU[L];const cnt={};EN_U.forEach(u=>cnt[u.id]=0);
   ['vocabulary','grammar','translation','reading','dialogue','listen'].forEach(t=>{const n=enSize(L,t);for(let i=0;i<n;i++)enDirs(L,t,i).forEach(d=>{EN_U.forEach(u=>{if(u.t===t&&enHas(u,d))cnt[u.id]++;});});});
   const list=EN_U.filter(u=>cnt[u.id]>=10),base=Math.max(3,Math.round(TOTAL_PER_STAR/Math.max(1,list.length)));
-  return _enU[L]=list.map((u,i)=>({sub:'en',s:'en',u:u.id,n:u.n,k:'en|'+L+'|'+u.id,b:Math.min(base,Math.ceil(cnt[u.id]*.8)),cnt:cnt[u.id],xs:{sub:'en',types:[u.t],d:u.d||null,not:u.not||null},idx:i+1,t:u.t,uo:u}));}
+  return _enU[L]=list.map((u,i)=>({sub:'en',s:'en',u:u.id,n:u.n,k:'en|'+L+'|'+u.id,b:Math.min(base,Math.ceil(cnt[u.id]*.8)),cnt:cnt[u.id],xs:{sub:'en',types:[u.t],d:u.d||null,not:u.not||null,lv:L},idx:i+1,t:u.t,uo:u}));}
  function enUnitOf(t,d){return enUnits().find(U=>U.t===t&&enHas(U.uo,d));}
  function koUnits(){const G=koGrade(),list=[];Object.keys(KO_TYPE).forEach(t=>{const c=KO_BANK[t].filter(it=>it[0]<=G).length;if(c>=3)list.push({t,c});});
   const base=Math.max(3,Math.round(TOTAL_PER_STAR/Math.max(1,list.length)));
@@ -69,7 +69,12 @@
   const sub=q.ko?'ko':q.en?'en':'math',r=RS(sub);if(!r.t||!MON[r.t])return null;
   let U=null;
   if(sub==='math'){const sk=SKM[q.sk];if(!sk)return null;const k=unitKey(sk.s,sk.u);U=mathUnits().find(u=>u.k===k);}
-  else if(sub==='en'){const rf=q.ref;if(!rf||rf.l!==enLv())return null;U=enUnitOf(rf.t,rf.d);}
+  else if(sub==='en'){
+   const rf=q.ref,tp=(rf&&rf.t)||q.type;
+   if(rf)U=enUnitOf(rf.t,rf.d);
+   if(!U&&tp){const eu=enUnits();U=eu.find(u=>u.t===tp&&gotU('en',u)<needU('en',u))||eu.find(u=>u.t===tp);}
+   if(!U&&(tp==='dialogue'||tp==='listen')){const eu=enUnits();U=eu.find(u=>u.t==='reading'&&gotU('en',u)<needU('en',u))||eu.find(u=>u.t==='reading');}
+  }
   else{U=koUnits().find(u=>u.u===q.type);}
   if(!U)return null;
   const nd=needU(sub,U),before=gotU(sub,U);if(before>=capU(U))return null;
@@ -166,7 +171,8 @@
  }
  {const __rh=window.renderHub||renderHub;renderHub=function(){const r=__rh.apply(this,arguments);try{pairTiles();}catch(e){console.warn('pairTiles',e);}return r;};}
  window.renderRescue=renderRescue;
- window.RESQ={hit,intro,start,mk,hubText,units:()=>mathUnits(),need:()=>rarOf('math')*10,got:k=>Math.min(50,RM().p[k]||0),total:()=>total('math'),complete:()=>complete('math'),R};
+ function unitProg(rc){if(!rc)return null;const sub=rc.sub||'math',U=findUnit(rc.s,rc.u);if(!U)return null;const nd=needU(sub,U);if(!nd)return null;return{g:gotU(sub,U),nd,word:unitWord(sub)};}
+ window.RESQ={hit,intro,start,mk,unitProg,hubText,units:()=>mathUnits(),need:()=>rarOf('math')*10,got:k=>Math.min(50,RM().p[k]||0),total:()=>total('math'),complete:()=>complete('math'),R};
 
  // 영어·국어 문제를 특정 유형으로 좁혀 내요 (구출 미션 · 이번 주 목표의 pool 에 xs 가 붙어 있어요)
  function xsQ(xs){const sub=xs.sub;if(nkLeft(sub)<=0){limitToast(sub);return null;}
@@ -175,8 +181,17 @@
  try{const __px=pickQ;pickQ=function(opt){const pl=opt&&opt.pool;if(pl&&pl.xs)return xsQ(pl.xs);return __px.apply(this,arguments);};}catch(e){console.warn('rescue xs',e);}
 
  // 어떤 모드에서든 문제를 맞히면 구출 미션에도 세어요 (오답 재도전은 제외, 오답노트는 포함). 영어·국어는 이번 주 목표 영역도 함께 세요.
- {const __ra=recordAnswer;recordAnswer=function(q,ok,ms,opt){const r=__ra.apply(this,arguments);
-  const tut=(typeof B!=='undefined'&&B&&(B.tut||B.tutReal));
+ {const __ra=recordAnswer;recordAnswer=function(q,ok,ms,opt){
+  const prevEn=typeof enLv==='function'?enLv():0;
+  const prevKo=typeof koGrade==='function'?koGrade():0;
+  const r=__ra.apply(this,arguments);
+  const tut=(typeof S!=='undefined'&&S&&S.screen==='battle'&&typeof B!=='undefined'&&B&&(B.tut||B.tutReal));
+  try{
+   const nowEn=typeof enLv==='function'?enLv():0;
+   if(nowEn&&prevEn&&nowEn!==prevEn&&RS('en').t>0){const rp=RS('en').p;enUnits().forEach(u=>{const pk='en|'+prevEn+'|'+u.u;if(rp[pk])rp[u.k]=Math.min(capU(u),Math.max(rp[u.k]||0,rp[pk]));});autoSave();}
+   const nowKo=typeof koGrade==='function'?koGrade():0;
+   if(nowKo&&prevKo&&nowKo!==prevKo&&RS('ko').t>0){const rp=RS('ko').p;koUnits().forEach(u=>{const pk='ko|'+prevKo+'|'+u.u;if(rp[pk])rp[u.k]=Math.min(capU(u),Math.max(rp[u.k]||0,rp[pk]));});autoSave();}
+  }catch(e){}
   try{if(q&&(q.en||q.ko)&&!(opt&&opt.retry)&&!tut)nkTick(q,ok);}catch(e){console.warn('nkTick',e);}
   try{if(ok&&q&&(!(opt&&opt.retry)||(opt&&opt.wb))&&!tut){
    const p=hit0(q);lastHit={q,p};p.then(hr=>{if(hr&&hr.unitDone&&!hr.done&&!(S&&S.rqQuiet))toast('✅ 구출 미션: 한 '+unitWord(hr.sub||'math')+'의 문제를 다 풀었어요!');}).catch(()=>{});}}catch(e){console.warn('rescue count',e);}
