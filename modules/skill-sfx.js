@@ -12,26 +12,30 @@ const panOf=x=>{try{return Math.max(-.8,Math.min(.8,(x/VW()-.5)*1.5));}catch(e){
 
 /* ── 소리 엔진: 필터 노이즈(주파수 스윕)·FM·떨림·종소리·리버브·바삭거림(크래클)로 실제 소리처럼 만들어요 ── */
 const rnd=(a,b)=>a+Math.random()*(b-a);
-function nbuf(c,br){const k=br?'__nbB':'__nbW';if(c[k])return c[k];const len=c.sampleRate,b=c.createBuffer(1,len,c.sampleRate),ch=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;if(br){l=(l+.02*w)/1.02;ch[i]=l*3.5;}else ch[i]=w;}return c[k]=b;}
-function revIn(c){if(c.__rv)return c.__rv;const len=Math.floor(c.sampleRate*1.3),b=c.createBuffer(2,len,c.sampleRate);for(let k=0;k<2;k++){const ch=b.getChannelData(k);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+const sfxLite=()=>{try{return !!(S.meta.settings&&S.meta.settings.lowfx)||document.documentElement.classList.contains('heatLite')||document.documentElement.classList.contains('cool');}catch(e){return false;}};
+let activeV=0;
+function nbuf(c,br){const k=br?'__nbB':'__nbW';if(c[k])return c[k];const len=Math.max(1,Math.floor(c.sampleRate*.5)),b=c.createBuffer(1,len,c.sampleRate),ch=b.getChannelData(0);let l=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;if(br){l=(l+.02*w)/1.02;ch[i]=l*3.5;}else ch[i]=w;}return c[k]=b;}
+function revIn(c){if(c.__rv)return c.__rv;const len=Math.floor(c.sampleRate*.65),b=c.createBuffer(2,len,c.sampleRate);for(let k=0;k<2;k++){const ch=b.getChannelData(k);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
  const cv=c.createConvolver();cv.buffer=b;const wet=c.createGain();wet.gain.value=.7;cv.connect(wet);wet.connect(sfxBus(c));const inp=c.createGain();inp.connect(cv);return c.__rv=inp;}
-function outTo(c,node,rv){let dst=sfxBus(c);if(c.createStereoPanner&&(AU.pan!=null||AU.sw)){const p=c.createStereoPanner(),n0=c.currentTime;if(AU.sw){p.pan.setValueAtTime(AU.sw[0],n0);p.pan.linearRampToValueAtTime(AU.sw[1],n0+AU.sw[2]);}else p.pan.value=AU.pan;p.connect(dst);dst=p;}node.connect(dst);if(rv){const s=c.createGain();s.gain.value=rv;node.connect(s);s.connect(revIn(c));}}
+function outTo(c,node,rv){let dst=sfxBus(c);const nds=[node];if(c.createStereoPanner&&(AU.pan!=null||AU.sw)){const p=c.createStereoPanner(),n0=c.currentTime;if(AU.sw){p.pan.setValueAtTime(AU.sw[0],n0);p.pan.linearRampToValueAtTime(AU.sw[1],n0+AU.sw[2]);}else p.pan.value=AU.pan;p.connect(dst);dst=p;nds.push(p);}node.connect(dst);if(rv&&!sfxLite()){const s=c.createGain();s.gain.value=rv;node.connect(s);s.connect(revIn(c));nds.push(s);}return nds;}
 /* 필터 노이즈: ty 필터종류, f0→f1 주파수 스윕, q, at 올라오는 시간, br 1이면 저음 위주(갈색) 노이즈 */
-function N2(o){const c=ac();if(!c)return;const t=c.currentTime+(o.dl||0),d=o.d;const s=c.createBufferSource();s.buffer=nbuf(c,o.br);s.loop=true;
+function N2(o){const c=ac();if(!c)return;const cap=sfxLite()?16:36;if(activeV>=cap)return;activeV++;const t=c.currentTime+(o.dl||0),d=Math.max(.01,o.d);const s=c.createBufferSource();s.buffer=nbuf(c,o.br);s.loop=true;
  const f=c.createBiquadFilter();f.type=o.ty||'bandpass';f.Q.value=o.q||1;const pv=AU.pv||1;f.frequency.setValueAtTime(o.f0*pv,t);if(o.f1&&o.f1!==o.f0)f.frequency.exponentialRampToValueAtTime(o.f1*pv,t+d);
  const g=c.createGain(),v=Math.max(.0003,(o.v||.1)*(AU.mul||1));g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(o.at||.003));g.gain.exponentialRampToValueAtTime(.0001,t+d);
- s.connect(f);f.connect(g);outTo(c,g,o.rv);s.start(t,Math.random()*.5);s.stop(t+d+.05);}
+ s.connect(f);f.connect(g);const nds=outTo(c,g,o.rv);nds.push(s,f);let done=false;s.onended=()=>{if(done)return;done=true;activeV=Math.max(0,activeV-1);nds.forEach(n=>{try{n.disconnect();}catch(e){}});};
+ s.start(t,Math.random()*.4);s.stop(t+d+.05);}
 /* 톤: f0→f1 피치 스윕, vib[떨림속도,깊이Hz], fm[배율,세기], tr 진폭 떨림(Hz) */
-function T2(o){const c=ac();if(!c)return;const t=c.currentTime+(o.dl||0),d=o.d,osc=c.createOscillator();osc.type=o.ty||'sine';const pv=AU.pv||1;osc.frequency.setValueAtTime(o.f0*pv,t);if(o.f1&&o.f1!==o.f0)osc.frequency.exponentialRampToValueAtTime(o.f1*pv,t+d);
- const ex=[];if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib[0];lg.gain.value=o.vib[1];l.connect(lg);lg.connect(osc.frequency);ex.push(l);}
- if(o.fm){const m=c.createOscillator(),mg=c.createGain();m.frequency.value=o.f0*pv*o.fm[0];mg.gain.value=o.f0*pv*o.fm[1];m.connect(mg);mg.connect(osc.frequency);ex.push(m);}
+function T2(o){const c=ac();if(!c)return;const cap=sfxLite()?16:36;if(activeV>=cap)return;activeV++;const t=c.currentTime+(o.dl||0),d=Math.max(.01,o.d),osc=c.createOscillator();osc.type=o.ty||'sine';const pv=AU.pv||1;osc.frequency.setValueAtTime(o.f0*pv,t);if(o.f1&&o.f1!==o.f0)osc.frequency.exponentialRampToValueAtTime(o.f1*pv,t+d);
+ const ex=[],extra=[osc];if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib[0];lg.gain.value=o.vib[1];l.connect(lg);lg.connect(osc.frequency);ex.push(l);extra.push(lg);}
+ if(o.fm){const m=c.createOscillator(),mg=c.createGain();m.frequency.value=o.f0*pv*o.fm[0];mg.gain.value=o.f0*pv*o.fm[1];m.connect(mg);mg.connect(osc.frequency);ex.push(m);extra.push(mg);}
  const g=c.createGain(),v=Math.max(.0003,(o.v||.08)*(AU.mul||1));g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+(o.at||.005));g.gain.exponentialRampToValueAtTime(.0001,t+d);
- let last=g;osc.connect(g);if(o.tr){const tg=c.createGain();tg.gain.value=.5;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.tr;lg.gain.value=.5;l.connect(lg);lg.connect(tg.gain);g.connect(tg);last=tg;ex.push(l);}
- outTo(c,last,o.rv);osc.start(t);osc.stop(t+d+.05);ex.forEach(e=>{e.start(t);e.stop(t+d+.05);});}
+ let last=g;osc.connect(g);extra.push(g);if(o.tr){const tg=c.createGain();tg.gain.value=.5;const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.tr;lg.gain.value=.5;l.connect(lg);lg.connect(tg.gain);g.connect(tg);last=tg;ex.push(l);extra.push(lg,tg);}
+ const nds=outTo(c,last,o.rv).concat(extra,ex);let done=false;osc.onended=()=>{if(done)return;done=true;activeV=Math.max(0,activeV-1);nds.forEach(n=>{try{n.disconnect();}catch(e){}});};
+ osc.start(t);osc.stop(t+d+.05);ex.forEach(e=>{e.start(t);e.stop(t+d+.05);});}
 /* 종소리(금속·유리처럼 배음이 어긋난 소리) */
-function Bell(f,d,v,dl,rv,mul){const P=[[1,1,1],[2.756,.55,.7],[5.404,.3,.45],[8.933,.16,.3]];P.forEach(([m,a,dk])=>{if(f*m<11000)T2({f0:f*m,d:d*dk*(mul||1),v:v*a,dl:dl||0,rv:rv||0,at:.002});});}
+function Bell(f,d,v,dl,rv,mul){const lite=sfxLite(),P=[[1,1,1],[2.756,.55,.7],[5.404,.3,.45],[8.933,.16,.3]];(lite?P.slice(0,2):P).forEach(([m,a,dk])=>{if(f*m<11000)T2({f0:f*m,d:d*dk*(mul||1),v:v*a,dl:dl||0,rv:rv||0,at:.002});});}
 /* 바삭바삭 소리: 짧은 딱딱딱(불꽃·번개·자갈·유리 조각) */
-function crackle(n,dur,v,fa,fb,dl){for(let i=0;i<n;i++)N2({d:.018,v:v*rnd(.4,1),f0:rnd(fa,fb),q:3,dl:(dl||0)+Math.pow(Math.random(),1.3)*dur});}
+function crackle(n,dur,v,fa,fb,dl){const cnt=sfxLite()?Math.max(1,Math.ceil(n*.5)):n;for(let i=0;i<cnt;i++)N2({d:.018,v:v*rnd(.4,1),f0:rnd(fa,fb),q:3,dl:(dl||0)+Math.pow(Math.random(),1.3)*dur});}
 
 /* 타입별 발사 소리 */
 const CAST=[
@@ -166,8 +170,9 @@ function flight(t,pw,ax,bx){if(!on())return;t=(t|0);if(!CAST[t])return;const ok=
  withMul((ok?1:.55)*FG[t],()=>{const dur=TRAVEL[t]||.34;AU.sw=[panOf(ax),panOf(bx),dur];try{CAST[t](0);trail(t,dur);}finally{AU.sw=null;}});}
 /* 날아가는 동안 이어지는 소리: 명중 쪽으로 갈수록 음이 올라가요 (벌레처럼 오래 나는 기술도 끊기지 않아요) */
 function trail(t,dur){const c=CH[t];if(!c)return;N2({d:dur,v:.07,f0:c[2]*.5,f1:c[2]*1.4,q:1.2,at:dur*.25,dl:.02});T2({f0:c[0]*1.5,f1:c[0]*3,d:dur,v:.03,ty:c[1],at:dur*.3,dl:.02,tr:t===11?55:0});}
-function hit(t,pw,cb,epic,d,px){if(!on())return;t=(t|0);if(!HIT[t])t=0;d=d||0;const ok=pw>=1,w=WT[t];ST.t=performance.now();
+function hit(t,pw,cb,epic,d,px){if(!on())return;t=(t|0);if(!HIT[t])t=0;d=d||0;const ok=pw>=1,w=WT[t],now=performance.now(),rapid=(now-ST.t)<90;ST.t=now;
  withMul((ok?1:.55)*HG[t],()=>{
+  if(rapid){slam(t,w,ok,0,d);return;}
   HIT[t](d);slam(t,w,ok,cb,d);
   if(ok)TAIL[t](d+.12);
  },px==null?null:panOf(px));}

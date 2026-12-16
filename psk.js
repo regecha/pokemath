@@ -172,7 +172,7 @@
    const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return false;
    let om=OV.get(cv);if(!om){om={};OV.set(cv,om);}const kk=key||'me';let ov=om[kk];
    if(!ov||!ov.isConnected){ov=document.createElement('canvas');ov.className='pskOv';ov._cv=cv;ov.style.cssText='position:absolute;pointer-events:none;image-rendering:auto';cv.parentNode.insertBefore(ov,cv.nextSibling);om[kk]=ov;}
-   const dpr=Math.min(window.devicePixelRatio||1,3),W=Math.round(cw*dpr),H=Math.round(ch*dpr);
+   const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(cw*dpr),H=Math.round(ch*dpr);
    if(ov.width!==W||ov.height!==H){ov.width=W;ov.height=H;}
    ov.style.left=cv.offsetLeft+'px';ov.style.top=cv.offsetTop+'px';ov.style.width=cw+'px';ov.style.height=ch+'px';
    const t=g.getTransform?g.getTransform():{a:1,d:1,e:0,f:0},k=W/cv.width;

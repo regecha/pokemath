@@ -1441,7 +1441,8 @@ window.TUT_A={begin,afterStarter,abort,parts,get state(){return cur;},
 (function(){function add(){try{const v=document.getElementById('view');if(!v)return;const pg=v.querySelector('.sc-page');if(!pg||pg.querySelector('.scSetBtn'))return;
  const b=document.createElement('button');b.className='btn ghost sm scSetBtn';b.innerHTML=I('gear')+'<span class=bt> 설정</span>';b.onclick=()=>{sfx('tap');showSettings();};
  const bar=pg.querySelector('.scv-bar');if(bar)bar.appendChild(b);else{b.classList.add('scSetFloat');pg.appendChild(b);}}catch(e){}}
- try{new MutationObserver(add).observe(document.body,{childList:true,subtree:true});}catch(e){}})();
+ const st=()=>{try{const v=document.getElementById('view');if(v)new MutationObserver(add).observe(v,{childList:true});}catch(e){}add();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',st);else st();})();
 
 // 모든 화면(전투·타이틀·홈 제외) 왼쪽 위에 홈으로 바로 가는 포켓볼 버튼
 (function(){

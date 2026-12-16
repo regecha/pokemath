@@ -182,7 +182,7 @@
   if(!el||!P.on)return;
   syncPadBarH();
   const cw=paper.clientWidth,ch=paper.clientHeight;if(cw<2||ch<2)return;
-  dpr=Math.min((window.devicePixelRatio||1)*zm(),window.__coolNow()?2:3);
+  dpr=Math.min((window.devicePixelRatio||1)*zm(),window.__coolNow()?1.5:2);
   const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;redraw();}
   if(isMob()&&P.mode==='top'&&!P.big){const s=sheetEl(),t=padTop(s,vt());if(Math.abs(t-(parseFloat(el.style.top)||0))>2)el.style.top=t+'px';}

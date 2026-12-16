@@ -1181,7 +1181,7 @@ function gpMistFx(th){
  const cv=document.createElement('canvas');cv.className='gpFogCv';cv.width=GP_C*GP_T;cv.height=GP_R*GP_T;GP.el.appendChild(cv);
  const candles=[],map=th.in.map;for(let y=0;y<GP_R;y++)for(let x=0;x<GP_C;x++)if(map[y][x]==='k')candles.push([x,y]);
  const f=GP.fog={cv,x:GP.x,y:GP.y,candles,t:0,r:th.in.fogR||1,lead:[th.leader.x,th.leader.y]};
- const loop=()=>{if(!GP||!GP.open||GP.fog!==f)return;const dx=GP.x-f.x,dy=GP.y-f.y;f.x+=dx*.3;f.y+=dy*.3;f.t++;if(Math.abs(dx)+Math.abs(dy)>.004||f.t%8===0||f.t<3)gpFogDraw(f);f.raf=requestAnimationFrame(loop);};
+ const loop=()=>{if(!GP||!GP.open||GP.fog!==f)return;if(document.hidden||document.documentElement.classList.contains('gpSleep')){f.raf=requestAnimationFrame(loop);return;}const dx=GP.x-f.x,dy=GP.y-f.y;f.x+=dx*.3;f.y+=dy*.3;f.t++;if(Math.abs(dx)+Math.abs(dy)>.004||f.t%24===0||f.t<3)gpFogDraw(f);f.raf=requestAnimationFrame(loop);};
  loop();}
 function gpFogDraw(f){
  const c=f.cv,ctx=c.getContext('2d'),T=GP_T;ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,c.width,c.height);
@@ -2303,6 +2303,7 @@ function gpOpen(gi,resume){
  <div class="gf-pad"><div class="gf-joy" id=gpJoy aria-label="이동 조이스틱"><span class="ja u">▲</span><span class="ja d">▼</span><span class="ja l">◀</span><span class="ja r">▶</span><div class="gf-knob"></div></div>${gfDpadHTML()}<div class="gf-ab"><button data-k="b">B</button><button data-k="a">A</button></div></div>
  <div class=gpHint><span class=pc>방향키·WASD 이동 · 스페이스/Enter/Z 말 걸기·확인 · X/Esc 취소 · </span>터치는 아래 빈 공간 아무 데나 눌러 조이스틱(⌨ 키패드 버튼으로 십자키 전환), 화면을 톡 누르면 그 자리까지 자동 이동, 꾹 누른 채 끌면 그 방향으로 걸어요</div></div>`;
  document.body.appendChild(w);
+ document.body.classList.add('gpOn');
  try{gfPadApply();}catch(e){}GP.box=w.querySelector('.gpBox');GP.cv=$('#gpCv');GP.el=$('#gpStage');GP.ent=$('#gpEnt');GP.bx=$('#gpBx');GP.tx=$('#gpTx');GP.mo=$('#gpMore');GP.mn=$('#gpMn');
  const fitBox=()=>{try{if(!GP||!GP.box)return;const z=(typeof FIT!=='undefined'&&FIT&&FIT.z)||1,vh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vh'))||innerHeight/z,vw=innerWidth/z;
   const hh=s=>{const e=GP.box.querySelector(s);return e&&getComputedStyle(e).display!=='none'?e.offsetHeight:0;};
@@ -2322,7 +2323,7 @@ function gpOpen(gi,resume){
  gpBuild(true);fit();GP.raf=requestAnimationFrame(gpLoop);if(gi===9)castleIntro();return true;}
 function gpClose(silent){
  if(GP){clearInterval(GP.tm);clearInterval(GP.tw);try{GP.ro&&GP.ro.disconnect();}catch(e){}if(GP.kh)window.removeEventListener('keydown',GP.kh,true);cancelAnimationFrame(GP.raf);if(GP.ku)window.removeEventListener('keyup',GP.ku,true);if(GP.blur)window.removeEventListener('blur',GP.blur);if(GP.rz)window.removeEventListener('resize',GP.rz);GP.open=false;GP.dlg=null;}
- document.documentElement.classList.remove('gpSleep');const w=document.getElementById('gpWrap');if(w)w.remove();
+ document.documentElement.classList.remove('gpSleep');document.body.classList.remove('gpOn');const w=document.getElementById('gpWrap');if(w)w.remove();
  if(!silent&&GP)GP.keep=false;}
 
 // ===== 하드 모드 체육관: 같은 컨셉의 어려운 퍼즐 (GP_THEMES[10+체육관번호]) =====
@@ -2761,9 +2762,16 @@ function gpUpdate(dt){
    if(d>=0){gpStart(d);if(!p.moving){GP.path.length=0;GP.ptalk=null;if(GP.icelock>=0)GP.icelock=-1;}}else break;if(!p.moving)break;}else break;}
  if(!p.moving){p.px=p.x;p.py=p.y;}
  if(!GP.held.length)GP.just=false;
- gpPlace(GP.me,p.px,p.py);gpSpr();GP.me.classList.toggle('walk',p.moving);
- if(GP.pet){const mv=p.moving&&(GP.pa[0]!==GP.pb[0]||GP.pa[1]!==GP.pb[1]);let x=GP.pt.x,y=GP.pt.y;if(mv){x=GP.pa[0]+(GP.pb[0]-GP.pa[0])*p.t;y=GP.pa[1]+(GP.pb[1]-GP.pa[1])*p.t;}gpPlace(GP.pet,x,y);GP.pet.classList.toggle('walk',mv);}}
+ const mv=GP.pet?p.moving&&(GP.pa[0]!==GP.pb[0]||GP.pa[1]!==GP.pb[1]):false;
+ const px=GP.pet?(mv?GP.pa[0]+(GP.pb[0]-GP.pa[0])*p.t:GP.pt.x):0,py=GP.pet?(mv?GP.pa[1]+(GP.pb[1]-GP.pa[1])*p.t:GP.pt.y):0;
+ const uv=GP._uv;
+ if(p.moving||mv||!uv||uv.m||uv.tm||uv.me!==GP.me||uv.pet!==GP.pet||uv.x!==p.px||uv.y!==p.py||uv.d!==p.dir||uv.pr!==p.par||uv.tx!==px||uv.ty!==py){
+  gpPlace(GP.me,p.px,p.py);gpSpr();GP.me.classList.toggle('walk',p.moving);
+  if(GP.pet){gpPlace(GP.pet,px,py);GP.pet.classList.toggle('walk',mv);}
+  GP._uv={m:p.moving,tm:mv,me:GP.me,pet:GP.pet,x:p.px,y:p.py,d:p.dir,pr:p.par,tx:px,ty:py};
+ }}
 function gpLoop(ts){if(!GP||!GP.open)return;
+ if(document.hidden){GP.last=0;GP.raf=requestAnimationFrame(gpLoop);return;}
  /* 무입력 절전: 30초 동안 가만히 있으면 장식 애니메이션을 멈추고 갱신을 초당 4번으로 줄여요. 건드리면 바로 돌아와요 */
  let sl=false;try{const p=GP.p,idle=!p.moving&&!GP.D.on&&!GP.busy&&!GP.path.length&&!GP.held.length;sl=idle&&performance.now()-(window.__lastIn||0)>30000;}catch(e){}
  const H=document.documentElement;if(H.classList.contains('gpSleep')!==sl)H.classList.toggle('gpSleep',sl);

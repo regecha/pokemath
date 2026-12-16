@@ -5307,10 +5307,11 @@ function townIntro(){const tm=townMeta();if(!TW||tm.intro>=1)return;
 if(typeof window!=='undefined'&&typeof window.__coolNow==='function'&&!window.__coolArcWrap){const _cn=window.__coolNow;window.__coolNow=function(){try{if(TW&&TW.scene==='arcade')return false;}catch(e){}return _cn();};window.__coolArcWrap=1;}
 function townLoop(ts){
  if(!TW)return;const t=TW;
+ if(document.hidden){t.last=0;TW.raf=requestAnimationFrame(townLoop);return;}
  try{
   const rdt=Math.min(50,t.last?ts-t.last:16.67),dt=(t.scene==='arcade'&&t._sdt)?(t._sdt*.35+rdt*.65):rdt;t.last=ts;t._sdt=dt;
-  // 발열 줄이기 설정이면 그리기를 절반으로
-  t.fr++;const cool=!!(S.meta.settings&&S.meta.settings.cool);
+  // 발열 줄이기·저사양 모드면 그리기를 절반으로
+  t.fr++;const cool=!!(S.meta.settings&&(S.meta.settings.cool||S.meta.settings.lowfx));
   townUpdate(dt);t2FoeUpdate(dt);t2XUpdate(dt);t2Tick(ts);
   const inArc=TW.scene==='arcade';
   const mod=typeof modalOpen==='function'&&modalOpen();

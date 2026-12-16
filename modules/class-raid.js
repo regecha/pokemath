@@ -1842,6 +1842,7 @@
   const head = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:800;color:#7c3aed">⚔️ 공격 문제 #${ST.ok + ST.wrong + 1}</span><span class=mut style="font-size:11.5px">정답 시 ${R_esc((ST.sk && ST.sk.n) || '스킬')} 발동!</span></div>`;
   const bodyHtml = typeof qHTML === 'function' ? qHTML(q, head) : `${head}<div class=qCard><div class=qText>${R_esc(q.q)}</div></div><div class=choices>${(q.ch || []).map((c, i) => `<button class=ch data-i="${i}">${R_esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;
   card.innerHTML = bodyHtml + '<div class=raidQuizMsg id=raidQuizMsg></div>';
+  if (card.parentElement) card.parentElement.scrollTop = 0;
 
   try { if (window.PADX) PADX.start(card, q, null); } catch (e) {}
   const t0 = performance.now();
