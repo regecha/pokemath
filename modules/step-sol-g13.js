@@ -2492,17 +2492,18 @@ function stepSolG1S2(q){
       const n=+m[1],dir=m[2],d={아래:10,위:-10,오른쪽:1,왼쪽:-1}[dir],ans=n+d;
       if(ans!==ansN)return null;
       const word={아래:'10이 더 커요',위:'10이 더 작아요',오른쪽:'1이 더 커요',왼쪽:'1이 더 작아요'}[dir];
-      return finishA([num('수 배열표에서 '+dir+'에 있는 수는 '+word+'.',n+(d>0?' + ':' − ')+Math.abs(d)+' = □',ans)],ans,{});
+      return finishA([num('수 배열표에서 '+dir+'에 있는 수는 '+word+'.',n+(d>0?' + ':' − ')+Math.abs(d)+' = □',ans)],ans,{pic:true});
     }
     // 1y223 — 수 배열표 가로·세로 규칙
     if(sk==='1y223'){
-      const m=txt.match(/^수 배열표에서 (가로|세로)로 (오른쪽|왼쪽|아래|위) 가면 수는 어떻게 될까요\?$/);if(!m)return null;
-      const dir=m[1],sub=m[2];
+      const m=txt.match(/^수 배열표에서 (?:(가로|세로)로 )?(오른쪽|왼쪽|아래|위)(?: 방향으로 한 칸)? 가면 수는 어떻게 될까요\?$/);if(!m)return null;
+      const sub=m[2],dir=m[1]||(/왼쪽|오른쪽/.test(sub)?'가로':'세로');
       const ans=dir==='가로'?(sub==='오른쪽'?'1씩 커져요':'1씩 작아져요'):(sub==='아래'?'10씩 커져요':'10씩 작아져요');
       if(ans!==ansS||!okChoice(ch))return null;
-      const ex=dir==='가로'?['23의 오른쪽에 있는 수는 24예요.','24 − 23 = □',1]:['23의 아래에 있는 수는 33예요.','33 − 23 = □',10];
+      const next={오른쪽:23,왼쪽:21,위:12,아래:32}[sub];
+      const ex=['22에서 '+sub+' 방향으로 가면 '+next+'. 두 수의 차를 구해요.',Math.max(22,next)+' − '+Math.min(22,next)+' = □',Math.abs(next-22)];
       return finishC([num(ex[0],ex[1],ex[2]),
-        pick(dir+'로 '+sub+' 가면 어떻게 될까요?',dir+'로 '+sub+' 가면 □',ansS,ch)],{});
+        pick('수가 커졌나요, 작아졌나요?',sub+' 방향으로 가면 □',ansS,ch)],{pic:true});
     }
     // 1y224 — 규칙을 모양으로 나타내기: ● 개수 배열이 규칙과 맞는지 확인
     if(sk==='1y224'){
@@ -2528,7 +2529,7 @@ function stepSolG1S2(q){
       const n=+m[1],k=+m[2],o=n%10,s=n+k;
       if(o+k<10||s!==ansN)return null;
       return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
-        num('받아올림해요.',n+' + '+k+' = □',s)],s,{model:true});
+        num('낱개 10개를 한 묶음으로 바꿔요.',n+' + '+k+' = □',s)],s,{model:true});
     }
     // 1y227 — 10을 만들어 더하기(두 자리 수): 가르기 → 10 만들기 → 더하기
     if(sk==='1y227'){
@@ -2536,7 +2537,7 @@ function stepSolG1S2(q){
       const n=+m[1],k=+m[2],o=n%10,need=10-o,rest=k-need,mid=Math.floor(n/10)*10+10,s=n+k;
       if(rest<1||s!==ansN)return null;
       return finishA([num(k+'를 '+need+'와 몇으로 가르면 10을 만들 수 있을까요?',k+' = '+need+' + □',rest),
-        num(n+'에 '+need+'를 더하면 10이 돼요.',n+' + '+need+' = □',mid),
+        num(n+'에 '+need+'를 더해 다음 10개 묶음을 만들어요.',n+' + '+need+' = □',mid),
         num(mid+'에 '+rest+'를 더해요.',mid+' + '+rest+' = □',s)],s,{model:true});
     }
     // 1y228 — 받아내림 있는 (몇십몇)−(몇): 낱개 빼기 → 남은 수 빼기

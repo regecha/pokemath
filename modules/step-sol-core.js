@@ -939,7 +939,21 @@ function stepSolIQ(q){
 }
 
 function stepSol(q){
+  if(q?.g6?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g6});
+  if(q?.g5?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g5});
+  if(q?.g4?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g4});
+  if(q&&q.g3?.length&&wbKind(q)==='math')return G3Math.solve(q);
+  if(q&&Array.isArray(q.g2)&&q.g2.length&&wbKind(q)==='math')return G2Math.solve(q);
+  const result=stepSolBase(q);
+  if(result&&q.pic&&!result.pic&&!(result.model&&q.m)&&typeof SKM!=='undefined'&&/^[23456]-[12]$/.test(SKM[q.sk]?.s||'')){
+    result.model=false;
+    result.pic=true;
+  }
+  return result;
+}
+function stepSolBase(q){
   try{
+    if(q&&Array.isArray(q.g1)&&q.g1.length&&wbKind(q)==='math')return G1Math.solve(q);
     var r=stepSolIQ(q); if(r) return r;
     var r=stepSolKo(q); if(r) return r;
     var r=stepSolEn(q); if(r) return r;
@@ -1216,10 +1230,10 @@ const sumSteps=(ns,intro)=>{
       steps=[stp(e.a+'개에서 '+e.b+'개를 빼면 몇 개가 남아요?',e.a+' − '+e.b+' = □',e.a-e.b)];model=true;final=e.a-e.b;}
     else if(sk==='1f'){const m=txt.match(/묶음 (\d+)개와 낱개 (\d+)개/);
       if(m){const tt=+m[1],o=+m[2];
-        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10 × '+tt+' = □',tt*10),
+        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10개씩 '+tt+'묶음은 □개',tt*10),
                stp('거기에 낱개 '+o+'개를 더해요.',(tt*10)+' + '+o+' = □',tt*10+o)];final=tt*10+o;}
       else{const m2=txt.match(/묶음 (\d+)개는\?/);if(!m2)return null;const tt=+m2[1];
-        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10 × '+tt+' = □',tt*10)];final=tt*10;}
+        steps=[stp('10개씩 묶음 '+tt+'개는 10이 '+tt+'개예요.','10개씩 '+tt+'묶음은 □개',tt*10)];final=tt*10;}
       model=true;}
     else if(sk==='1h'||sk==='1m'||sk==='2j'||sk==='2q'||sk==='3g'||sk==='4g'||sk==='4n'||sk==='20n'){const r=stepSeq(q);if(!r)return null;steps=r.steps;final=r.final;}
     else if(sk==='1i'){if(nums.length<2)return null;const x=nums[0],y=nums[1];
@@ -1244,14 +1258,16 @@ const sumSteps=(ns,intro)=>{
       if(sk==='2f'){if(!e||e.op!=='+')return null;x=e.a;y=e.b;}else{if(nums.length<2)return null;x=nums[0];y=nums[1];}
       const k=10-x,r=y-k;if(k<1||k>9||r<1)return null;
       steps=[stp(x+'에 몇을 더하면 10이 될까요?',x+' + □ = 10',k),
-             stp(y+'에서 '+J(k,'을를')+' 먼저 쓰고, 남은 '+J(r,'을를')+' 10에 더해요.','10 + □ = '+(x+y),r)];model=true;final=x+y;}
+             stp('10을 만들고 남은 수를 찾아요.',y+' = '+k+' + □',r),
+             stp('10에 남은 수를 더해요.','10 + '+r+' = □',x+y)];model=true;final=x+y;}
     else if(sk==='2g'||sk==='2t'){const e=sk==='2g'?eq1():null;let x,y;
       if(sk==='2g'){if(!e||e.op!=='−')return null;x=e.a;y=e.b;}else{if(nums.length<2)return null;x=nums[0];y=nums[1];}
       const k=x-10,r=y-k;if(k<1||k>9||r<1)return null;
       steps=[stp(x+'에서 몇을 빼면 10이 될까요?',x+' − □ = 10',k),
-             stp(y+'에서 '+J(k,'을를')+' 먼저 빼고, 남은 '+J(r,'을를')+' 10에서 빼요.','10 − □ = '+(x-y),r)];model=true;final=x-y;}
+             stp('모두 '+y+'개를 빼야 해요. 더 빼야 할 수를 구해요.',y+' − '+k+' = □',r),
+             stp('10에서 나머지를 빼요.','10 − '+r+' = □',x-y)];model=true;final=x-y;}
     else if(sk==='2h'){if(nums.length<2)return null;const n=nums[0],d=nums[1],t=Math.floor(n/10),o=n%10;
-      if(d===t){steps=[stp(n+'의 십의 자리는 '+t+(hasJong(String(t))?'이에요.':'예요.')+' 10이 '+t+'개면 얼마일까요?','10 × '+t+' = □',t*10)];final=t*10;}
+      if(d===t){steps=[stp(n+'의 십의 자리는 '+t+(hasJong(String(t))?'이에요.':'예요.')+' 10이 '+t+'개면 얼마일까요?','10개씩 '+t+'묶음은 □개',t*10)];final=t*10;}
       else if(d===o){steps=[stp(n+'의 일의 자리는 '+o+(hasJong(String(o))?'이에요.':'예요.')+' 낱개 '+o+'개는 얼마를 나타낼까요?','낱개 '+o+'개는 □개',o)];final=o;}
       else return null;model=true;}
     else if(sk==='2k'){const e=eq1();if(!e)return null;const x=e.a/10,y=e.b/10;
