@@ -11861,13 +11861,23 @@ const SIM={p:.8,deck:null,
 const BC={defWait:null,defSeq:0,peer:null,conn:null,host:false,code:'',foe:null,queue:[],busy:false,ready:false,localIndex:0,processing:false,lastCaught:[],clientCaught:[],lastSeq:0,lastSeqByPlayer:{},resultHandled:false};
 function bossClose(){try{rl2OnBossClose()}catch(e){}try{bossRecoReset()}catch(e){}try{BC.conn&&BC.conn.close()}catch(e){}try{BC.peer&&BC.peer.destroy()}catch(e){}Object.assign(BC,{pendingSnap:null,fxUntil:0,pendTimer:null,defWait:null,peer:null,conn:null,foe:null,queue:[],busy:false,ready:false,processing:false,lastCaught:[],clientCaught:[],lastSeq:0,lastSeqByPlayer:{},resultHandled:false,left:false,stableJ:''});}
 function bossSend(o){try{if(BC.conn&&BC.conn.open)BC.conn.send(o)}catch(e){}}
+/* 방(대기실) 상자: 제목 바로 아래에 보여 주고, 방이 열려 있는 동안은 '방 만들기·들어가기' 단추를 감춰요.
+   연결에 실패한 빨간 안내일 때는 바로 다시 해 볼 수 있게 단추를 남겨요 */
+function roomShow(b,h){const was=b.style.display!=='none';b.style.display='block';b.innerHTML=h;const p=b.closest('.roomPn');if(p)p.classList.toggle('inRoom',h.indexOf('#d9393f')<0);
+ if(!was)for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollTop>0)e.scrollTo({top:0,behavior:'smooth'});}
+/* 보스전 규칙: 접었다 펼 수 있고, 접은 상태를 기억해요. 처음에는 펼쳐 두고, 보스전을 한 번이라도 해 봤으면 접어 둬요. k: bh1 턴제 · bh2 동시 */
+const bossHow=(k,three,more)=>{const m=S.meta,v=(m.seen||{})[k],open=v==null?!((m.stats&&m.stats.bossRuns)>0):!v;
+ return `<details class=bossHow data-bh="${k}"${open?' open':''}><summary>📖 보스전 규칙<i class=bhO>펼치기</i><i class=bhC>접기</i></summary><ol class=bhow>${three.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><details class=bossMore><summary>❓ 더 알아보기</summary><ul class=bmore>${more.map(t=>`<li>${t}</li>`).join('')}</ul></details></details>`;};
+function bossHowBind(){const d=$('#view .bossHow');if(!d)return;d.querySelector('summary').onclick=()=>{sfx('tap');const m=S.meta;m.seen=m.seen||{};m.seen[d.dataset.bh]=d.open?1:0;autoSave();};}
 function renderBossCoop(keep){S.screen='bosscoop';if(!keep)bossClose();try{if(window.townReturnClear&&typeof BC!=='undefined'&&!BC.resultHandled&&!BC.left)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();
- $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>⚔️ 2인 턴제 보스전</h2>
- <ol class=bhow><li><i>1</i><span><b>방장 → 친구 → 보스</b> 순서로 차례가 돌아와요</span></li><li><i>2</i><span>카드를 내고 문제를 맞혀 보스를 공격해요</span></li><li><i>3</i><span>이기면 <b>보스 조각 ${BOSS_SHARDS}개</b>와 <b>코인 100개</b>!</span></li></ol>
- <div class=row style="margin-top:12px"><button class="btn red big" id=bcHost>방 만들기</button><button class="btn blue big" id=bcJoin>방 들어가기</button></div><input class="inp codeIn" id=bcCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=bcRj style="width:100%;margin-top:8px">🔁 하던 보스전에 다시 들어가기</button>
- <details class=bossHow style="margin-top:10px"><summary class="btn ghost sm" style="cursor:pointer;list-style:none">❓ 더 알아보기</summary><ul class=bmore><li>보스 체력이 <b>절반</b> 아래로 내려가면 더 세게, <b>25%</b> 아래로 내려가면 더 자주 공격해요.</li><li>우리 포켓몬이 <b>3마리</b> 늘 때마다 보스도 한 번 더 공격해요.</li><li>보스의 <b>3번째 차례마다</b> 모두가 피해를 받아요. 한 차례 전에 알려 줘요.</li><li>한 명이 쓰러져도 남은 친구가 이어서 싸울 수 있어요.</li><li>이 보스전에서는 보스를 <b>포획할 수 없어요</b>. 잡고 싶으면 다른 보스전을 골라요.</li><li>연결이 안 되나요? <a href="#" id=bcNet style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.</li></ul></details></div><div class=panel id=bcBox style="display:none;text-align:center"></div></div>`;
+ $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><h2>⚔️ 2인 턴제 보스전</h2>
+ <div class=roomBox id=bcBox style="display:none"></div>
+ ${bossHow('bh1',['<b>방장 → 친구 → 보스</b> 순서로 차례가 돌아와요','카드를 내고 문제를 맞혀 보스를 공격해요',`이기면 <b>보스 조각 ${BOSS_SHARDS}개</b>와 <b>코인 100개</b>!`],
+  ['보스 체력이 <b>절반</b> 아래로 내려가면 더 세게, <b>25%</b> 아래로 내려가면 더 자주 공격해요.','우리 포켓몬이 <b>3마리</b> 늘 때마다 보스도 한 번 더 공격해요.','보스의 <b>3번째 차례마다</b> 모두가 피해를 받아요. 한 차례 전에 알려 줘요.','한 명이 쓰러져도 남은 친구가 이어서 싸울 수 있어요.','이 보스전에서는 보스를 <b>포획할 수 없어요</b>. 잡고 싶으면 다른 보스전을 골라요.','연결이 안 되나요? <a href="#" id=bcNet style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.'])}
+ <p class=bcost>🎟️ 이 보스전은 <b>티켓이 없어도</b> 할 수 있어요</p>
+ <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=bcHost>방 만들기</button><button class="btn blue big" id=bcJoin>방 들어가기</button></div><input class="inp codeIn" id=bcCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=bcRj style="width:100%;margin-top:8px">🔁 하던 보스전에 다시 들어가기</button></div></div></div>`;bossHowBind();
  bindHud();$('#bcNet').onclick=e=>{e.preventDefault();sfx('tap');showNetTest();};$('#bcHost').onclick=()=>{bossConnect(true,String(rint(1000,9999)));};$('#bcRj').onclick=()=>rjPrompt('bc',(h,c)=>bossConnect(h,c));$('#bcJoin').onclick=()=>{const c=($('#bcCode').value||'').replace(/\D/g,'');if(c.length!==4){toast('방 코드 4자리를 입력해 주세요');return;}bossConnect(false,c);};}
-function bossBox(h){const b=$('#bcBox');if(!b)return;b.style.display='block';b.innerHTML=h;{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}const c=$('#bcCancel');if(c)c.onclick=()=>{if(RL2P.slot){rl2Cancel();return;}bossClose();if(B&&B.coop){B=null;$('#battle').classList.remove('on');}(window.townReturnGo||function(f){f&&f();})(function(){renderBossCoop();});};const st=$('#bcStart');if(st)st.onclick=()=>bossStartBattleGo();}
+function bossBox(h){const b=$('#bcBox');if(!b)return;roomShow(b,h);{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}const c=$('#bcCancel');if(c)c.onclick=()=>{if(RL2P.slot){rl2Cancel();return;}bossClose();if(B&&B.coop){B=null;$('#battle').classList.remove('on');}(window.townReturnGo||function(f){f&&f();})(function(){renderBossCoop();});};const st=$('#bcStart');if(st)st.onclick=()=>bossStartBattleGo();}
 async function bossConnect(host,code){bossClose();BC.host=host;BC.localIndex=host?0:1;BC.code=code;bossBox(`<p>연결 준비 중…</p><button class="btn ghost" id=bcCancel>취소</button>`);
  try{await loadPeer()}catch(e){bossBox(`<p style="color:#d9393f">${esc(e.message)}</p><button class="btn ghost" id=bcCancel>돌아가기</button>`);return;}
  const id='pkboss-coop-v1-'+code;const peer=host?new Peer(id,PO()):new Peer(PO());BC.peer=peer;bossPeerHooks(peer);
@@ -12421,12 +12431,11 @@ function rl2Menu(){
   const rl=rlMeta(),run=rl.run; // 2인 플레이 모드라 run2(2인 저장칸)가 보여요
   try{rlSetBg('',run?run.bg:(rl.lastBg!=null?rl.lastBg:4));}catch(e){}
   const save=run?`<div class="rl2-save">💾 <b>저장된 2인 모험</b><br>👥 ${esc(run.pn||'친구')}와 함께 · ${esc(SC_REGIONS[run.bg].name)} · ${run.floor||1}층 ${Math.min(run.step+1,RL.steps+1)}단계<br>❤️ ${run.hp}/${run.max} · 🃏 ${run.deck.length}장 · 🏺 ${run.relics.length}개<br><span class="mut" style="font-size:13px">같은 친구(${esc(run.pn||'친구')})가 방에 들어오면 이어서 해요. 다른 친구와 하면 2인 모험이 새로 시작돼요.</span></div>`:'<p class="mut" style="font-size:14px;line-height:1.6">저장된 2인 모험이 없어요. 방을 만들거나 들어가서 새로 시작해요!</p>';
-  rlShell(`<div class="scv-card rl-intro"><h3 class="rl-ttl">🤝 2인 플레이</h3><p class="sc-line">친구와 함께 끝없는 길을 걸어요! 카드는 각자 고르고, 길과 전투는 함께 해요. 1인 모험과는 따로 저장돼요.</p>${save}
-   <div class="mbtns"><button class="btn red big" id="rl2Mk">🏠 방 만들기</button></div>
+  rlShell(`<div class="scv-card rl-intro roomPn"><h3 class="rl-ttl">🤝 2인 플레이</h3><div class="roomBox" id="bcBox" style="display:none"></div><p class="sc-line">친구와 함께 끝없는 길을 걸어요! 카드는 각자 고르고, 길과 전투는 함께 해요. 1인 모험과는 따로 저장돼요.</p>${save}
+   <div class="roomCtl"><div class="mbtns"><button class="btn red big" id="rl2Mk">🏠 방 만들기</button></div>
    <div class="row" style="margin-top:10px"><input class="inp codeIn" id="rl2Code" maxlength="4" inputmode="numeric" placeholder="방 코드 4자리"><button class="btn blue big" id="rl2Jn">🚪 들어가기</button></div>
-   <button class="btn ghost big" id="rl2Rj" style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
+   <button class="btn ghost big" id="rl2Rj" style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button></div>
    <p class="mut" style="font-size:12.5px;margin-top:6px;line-height:1.5">새로고침하거나 앱을 껐다 켰다면 <b>🔁 다시 들어가기</b>를 눌러 방 번호와 방장/친구를 골라요. (같은 닉네임이어야 해요 · 2인 모험은 저장돼 있어서 그 자리에서 이어져요)</p>
-   <div class="panel" id="bcBox" style="display:none;text-align:center;margin-top:10px"></div>
    <p class="mut" style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 써 주세요. <a href="#" id="rl2Net" style="color:inherit">📶 연결 시험</a></p>
    <div class="mbtns">${run?'<button class="btn ghost" id="rl2Rst">2인 모험 초기화</button>':''}<button class="btn ghost" id="rl2Back">← 처음 화면</button></div></div>`,{noRun:true,screen:'scenarioRLEntry'});
   $('#rl2Mk').onclick=()=>{sfx('tap');rl2Lobby(true,String(rint(1000,9999)));};
@@ -13071,15 +13080,15 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
  if(!t.closest('#emoMenu')){const m=document.getElementById('emoMenu');if(m)m.remove();}});
 
 function renderPvp1(){S.screen='pvp';pvpClose();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
- $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>${I('teacher')} 친구 대전</h2>
+ $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><h2>${I('teacher')} 친구 대전</h2>
+  <div class=roomBox id=pvBox style="display:none"></div>
   <p style="line-height:1.6">인터넷으로 연결된 친구와 <b>내가 모으고 키운 카드</b>로 대전해요. 공격할 때마다 문제를 풀고, 상대가 내 트레이너를 직접 공격하면 <b>방어 문제 정답으로 피해를 1 줄일 수 있어요.</b> 랜덤 카드와 돌 아이템도 등장하고, 트레이너 스킬 중 <b>마나 연구</b>와 <b>공부 강화</b> 패시브도 적용돼요!</p>
   <div class=explain style="font-size:15px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>씩 내고, <b>이긴 사람이 ${PVP_WIN}개</b>를 가져가요!<br>코인은 오늘의 훈련·야생 포켓몬 포획에서 문제를 맞히면 모여요. (지금 <b>${m.coins}개</b>)</div>
   ${can?'':`<p style="color:#d9393f;margin-top:8px">코인이 ${PVP_COST-m.coins}개 모자라요. 공부해서 코인을 모아 와요!</p>`}
-  <div class=row style="margin-top:12px"><button class="btn red big" id=pvHost>방 만들기</button><button class="btn blue big" id=pvJoin>방 들어가기</button></div><button class="btn ghost big" id=pvRj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
-  <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=pvCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div>
+  <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=pvHost>방 만들기</button><button class="btn blue big" id=pvJoin>방 들어가기</button></div><button class="btn ghost big" id=pvRj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
+  <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=pvCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div></div>
   <p class=mut style="font-size:12.5px;margin-top:6px;line-height:1.5">🔁 <b>대전 중에 나갔다면?</b> <b>🔁 다시 들어가기</b> 버튼을 누르고 같은 닉네임으로 방 번호를 넣으면 <b>이어서</b> 할 수 있어요. (방장이었는지 친구였는지 고르면 돼요)</p>
-  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 써 주세요. <a href="#" id=pvNet style="color:inherit">📶 연결 시험</a><br>친구 대전 기록: ${(m.pvp&&m.pvp.n)||0}판 · ${(m.pvp&&m.pvp.w)||0}승 · 함께한 친구 ${Object.keys((m.pvp&&m.pvp.foes)||{}).length}명 · 내 덱 ${m.deck.length}장 <a href="#" id=pvDeck style="color:inherit">덱 고치기</a></p></div>
-  <div class=panel id=pvBox style="display:none;text-align:center"></div></div>`;
+  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 써 주세요. <a href="#" id=pvNet style="color:inherit">📶 연결 시험</a><br>친구 대전 기록: ${(m.pvp&&m.pvp.n)||0}판 · ${(m.pvp&&m.pvp.w)||0}승 · 함께한 친구 ${Object.keys((m.pvp&&m.pvp.foes)||{}).length}명 · 내 덱 ${m.deck.length}장 <a href="#" id=pvDeck style="color:inherit">덱 고치기</a></p></div></div>`;
  bindHud();
  $('#pvDeck').onclick=e=>{e.preventDefault();renderDeck();};
  $('#pvNet').onclick=e=>{e.preventDefault();sfx('tap');showNetTest();};
@@ -13121,7 +13130,7 @@ async function showNetTest(){
  else if(p2p.host>0){st.p2p=['△','같은 와이파이 안에서는 될 수 있지만, 다른 네트워크의 친구와는 안 될 수 있어요'];}
  else st.p2p=['✗','기기끼리 직접 연결하는 길이 막혀 있어요'];
  draw(p2p.srflx>0?'<b>연결할 수 있을 것 같아요!</b> 방 만들기와 방 들어가기를 눌러 보세요. 그래도 안 되면 한 명을 휴대폰 데이터로 바꿔 보세요.':p2p.host>0?'<b>같은 와이파이의 친구와는 될 수 있어요.</b> 다른 곳에 있는 친구와 할 때 안 되면 한 명을 휴대폰 데이터로 바꿔 보세요.':'<b>이 네트워크에서는 연결이 어려울 수 있어요.</b> 휴대폰 데이터(핫스팟)로 바꿔서 다시 시험해 보세요. 수업 전에 선생님이 미리 확인해 두면 좋아요.');}
-function pvBox(html){const b=$('#pvBox');if(!b)return;b.style.display='block';b.innerHTML=html;{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}const c=b.querySelector('#pvCancel');if(c)c.onclick=()=>{sfx('tap');pvpClose();renderPvp();};}
+function pvBox(html){const b=$('#pvBox');if(!b)return;roomShow(b,html);{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}const c=b.querySelector('#pvCancel');if(c)c.onclick=()=>{sfx('tap');pvpClose();renderPvp();};}
 async function pvpStart(host,code,rj){const m=S.meta;PV.rejoinOnly=!!rj;if(m.coins<PVP_COST&&!rj){toast('코인이 모자라요');return;}if(!ensureDeck()){toast('덱이 '+deckN()+'장이어야 해요');return;}
  PV.host=host;PV.code=code;PV.q=[];PV.tx=0;PV.rx=0;PV.out=[];PV.started=false;PV.charged=false;PV.peerOver=false;
  pvBox(`<p>연결 준비 중…</p><button class="btn ghost" id=pvCancel>취소</button>`);
@@ -21199,7 +21208,7 @@ function rmGoBoss(){
 function rmAdd(id,label,fn){
  const p=document.querySelector('#view .panel');if(!p||document.getElementById(id))return;
  const h=p.querySelector('h2'),anchor=h?((h.parentElement&&h.parentElement.classList.contains('row'))?h.parentElement:h):null;
- const b=document.createElement('button');b.id=id;b.className='btn blue big';
+ const b=document.createElement('button');b.id=id;b.className='btn blue big roomCtl';
  b.style.cssText='width:100%;margin:10px 0 2px';
  b.innerHTML=label;b.onclick=()=>{try{sfx('tap');}catch(e){}fn();};
  if(anchor)anchor.insertAdjacentElement('afterend',b);else p.prepend(b);
