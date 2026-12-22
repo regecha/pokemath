@@ -14112,7 +14112,7 @@ function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return render
   return `<button class=tile data-f="${f.k}">${extra}${m.unlNew[f.k]?'<i class=newTag>NEW</i>':''}<span class=ti>${I(f.ic,'ti')}</span><span class=tn>${f.n}</span><span class=td>${td}</span></button>`;}).join('');
  const next=FEAT.find(f=>!m.unl[f.k]);
  $('#view').innerHTML=hudHTML()+`<div class=wrap>
-  <div class=homeQuickRow id=homeQuickRow data-ht="home">${typeof window.townOpen==='function'?'':('<div class="panel townHubBtn" id=townToTown data-lazy="1"'+(window.__townLoading?' data-loading="1"':'')+' data-ht="home" style="display:flex;align-items:center;gap:10px;padding:8px 12px">'+'<div style="font-size:28px;flex-shrink:0" class=hqIc>🏘️</div>'+'<div style="flex:1;min-width:0" class=hqTxt><b class=jua style="font-size:17px;white-space:nowrap">마을 모드</b>'+'<div class="mut hqSub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(window.__townLoading?'처음 한 번만 마을 화면을 불러와요…':'내 집에서 시작하는 걸어 다니는 마을')+'</div></div>'+'<button type=button class="btn '+(window.__townLoading?'ghost':'green')+' sm hqBtn" id=townToTownB style="flex-shrink:0" onclick="window.__townGo?window.__townGo():(window.__townPending=1)"'+(window.__townLoading?' disabled':'')+'>'+(window.__townLoading?'불러오는 중…':'마을로 가기')+'</button></div>')}<div class="panel homeRevBtn" id=homeRevBtn><div class=hqIc>${I('review','hqSvg')}</div><div class=hqTxt><b class=jua style="font-size:17px;white-space:nowrap">복습하기</b><div class="mut hqSub" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">선생님 번호 4자리 입력</div></div><button type=button class="btn blue sm hqBtn" id=homeRevGo>번호 입력</button></div></div>
+  <div class=homeQuickRow id=homeQuickRow data-ht="home"><button type=button class="hqGo hqTown" id=townToTown${window.__townLoading?' data-loading=1 disabled':''} onclick="window.__townGo?window.__townGo():(window.__townPending=1)"><span class=hqIc>🏘️</span><span class=hqNm>${window.__townLoading?'불러오는 중…':'마을 모드'}</span></button><button type=button class="hqGo hqRev" id=homeRevBtn><span class=hqIc>${I('review','hqSvg')}</span><span class=hqNm>복습 모드</span></button></div>
   <div class="panel hubTop" style="display:flex;gap:12px;align-items:center"><div class=htMon>${monImg(partner,'anim')}${window.pskHub?window.pskHub():''}</div><div class=htBody><div class=htRow><div class=htNameRow><div class="jua htName">${nickHTML(m)}</div><button type=button class="btn ghost sm" id=hMaster title="단원 마스터 현황 보기">🏅<span class=mbLong> 마스터</span> 현황</button></div><div class=htBtns><button class="btn ghost sm" id=hPartner>${I('heart')} 파트너<span class=mbLong> 바꾸기</span></button>${window.pskBtn?window.pskBtn():''}</div></div><div class="mut htSub">${esc(lvOf(m.xp).title)} · ${esc(MON[partner].name)}</div><div class="mut htBond">${shinyOn(partner)?'✨ 이로치 파트너!':(bondOf(partner)>=SHINY_AT?'✨ 이로치 해금됨.':`이로치까지 함께 푼 문제 ${Math.min(bondOf(partner),SHINY_AT)} / ${SHINY_AT}`)}</div><div class=htLine>${hubLine()}</div></div></div>
   ${bkBannerHTML(m)}
   ${gardenPanel(m)}
@@ -14126,7 +14126,7 @@ function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return render
   <div class=nextFeat>${esc(semName(m.gs))}${m.uMax&&m.uMax<20?` ${m.uMax}단원`:''} 범위 출제 (부족한 개념은 하위 학년 보강) · <a href="#" id=hCode style="color:inherit">변경</a></div></div>`;
  bindHud();wgBind(m);wqBind(m);
  $('#hTrainerSkills').onclick=()=>{sfx('tap');renderTrainerSkills();};
- const _hr=$('#homeRevGo');if(_hr)_hr.onclick=()=>{sfx('tap');if(window.showReviewJoin)showReviewJoin();};
+ const _hr=$('#homeRevBtn');if(_hr)_hr.onclick=()=>{sfx('tap');if(window.showReviewJoin)showReviewJoin();};
  $('#tTrain').onclick=()=>{sfx('tap');startTraining();};
  $('#hCode').onclick=e=>{e.preventDefault();sfx('tap');showGradePick();};
  // 진도는 계속 나가요: 단원을 고른 지 2주가 지나면 한 번 물어봐요
@@ -21614,7 +21614,7 @@ const UPDATE_NOTICE={
 <link id="psk-css" rel="stylesheet" href="styles/psk.css">
 <script id="psk-js" src="psk.js"></script>
 <script id="town-lazy-loader">
-/* ===== 마을 모드 지연 로딩: 첫 접속에는 기존 로비만 열고, '마을로 가기'나 모험 탭의 '오락실'을 누를 때 town-mode.js를 불러와요 ===== */
+/* ===== 마을 모드 지연 로딩: 첫 접속에는 기존 로비만 열고, '마을 모드'나 모험 탭의 '오락실'을 누를 때 town-mode.js를 불러와요 ===== */
 (function(){
  let loading=false,wantEnter=false,seq=0,watch=null,startAt='';   // startAt: 'arcade' 면 마을 대신 오락실 방으로 바로 가요
  function stopWatch(){if(watch){clearInterval(watch);watch=null;}}
@@ -21639,16 +21639,8 @@ const UPDATE_NOTICE={
   window.__arcPaint();
   try{
    const c=document.getElementById('townToTown');if(!c||typeof window.townSetMode==='function')return;
-   const sub=c.querySelector('.mut'),btn=c.querySelector('#townToTownB');
-   if(loading){
-    c.dataset.loading='1';
-    if(sub)sub.textContent='처음 한 번만 마을 화면을 불러와요…';
-    if(btn){btn.className='btn ghost sm hqBtn';btn.disabled=true;btn.textContent='불러오는 중…';}
-   }else{
-    delete c.dataset.loading;
-    if(sub)sub.textContent='내 집에서 시작하는 걸어 다니는 마을';
-    if(btn){btn.className='btn green sm hqBtn';btn.disabled=false;btn.textContent='마을로 가기';}
-   }
+   c.disabled=loading;c.querySelector('.hqNm').textContent=loading?'불러오는 중…':'마을 모드';
+   if(loading)c.dataset.loading='1';else delete c.dataset.loading;
   }catch(e){}
  }
  function canStayAndEnter(){
@@ -21710,7 +21702,7 @@ const UPDATE_NOTICE={
    const tm=ensureTownMeta(),close=bx.querySelector('.setClose');if(!close)return r;
    const tc=(()=>{try{return String(location.hash||'').indexOf('#teacher-zsm7391')===0;}catch(e){return false;}})();if(!tc)return r; // 학생에게는 바꿀 것이 없는 줄이라 보이지 않아요
    const row=document.createElement('div');row.className='setRow';row.id='townSetRow';
-   row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을로 가기」를 누르면 내 집에서 시작해요</span>`
+   row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을 모드」를 누르면 내 집에서 시작해요</span>`
     +(tc?`<div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 스킨</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.skin===''?'on':''}" data-ts="">자동</button><button class="${tm.skin==='snow'?'on':''}" data-ts="snow">눈</button><button class="${tm.skin==='autumn'?'on':''}" data-ts="autumn">단풍</button><button class="${tm.skin==='spring'?'on':''}" data-ts="spring">봄</button><button class="${tm.skin==='normal'?'on':''}" data-ts="normal">기본</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 시간대</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tod===''?'on':''}" data-td="">지금 시간</button><button class="${tm.tod==='day'?'on':''}" data-td="day">낮</button><button class="${tm.tod==='dusk'?'on':''}" data-td="dusk">저녁</button><button class="${tm.tod==='night'?'on':''}" data-td="night">밤</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 선생님 확인용</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tAll?'on':''}" data-tt="1">모든 건물 열기</button><button class="${tm.tAll?'':'on'}" data-tt="0">끄기</button></div></div>`:'');
    close.parentNode.insertBefore(row,close);
    row.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{tm.skin=b.dataset.ts;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});

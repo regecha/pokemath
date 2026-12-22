@@ -4152,7 +4152,7 @@ function townBind(){
    set:()=>{closeM();try{showSettings();}catch(e){}},
    rel:()=>{closeM();townReloadAssets();},
    help:()=>{closeM();townHelp();},
-   hub:async()=>{closeM();const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">기존 로비 맨 위 「마을로 가기」로 언제든 다시 들어올 수 있어요.</span>','기존 로비로','마을에 있기');if(ok)townSetMode('hub');}
+   hub:async()=>{closeM();const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">기존 로비 맨 위 「마을 모드」로 언제든 다시 들어올 수 있어요.</span>','기존 로비로','마을에 있기');if(ok)townSetMode('hub');}
   };
   const q1=[
    `<button type=button class="btn ghost tCardBtn" data-a=pad><span class=tCardIc>${isKp?'⌨️':'🕹️'}</span><span class=tCardTx><b>조작 방식</b><small>누르면 ${isKp?'조이스틱':'키패드'}으로 변경</small></span><span class=tCardTag>${isKp?'키패드':'조이스틱'}</span></button>`,
@@ -4172,7 +4172,7 @@ function townBind(){
  on('#townCoin',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townInfo();});
  on('#townRevB',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');if(typeof window.showReviewJoin==='function')window.showReviewJoin();else toast('복습 기능을 불러오지 못했어요');});
  on('#townHubB',async()=>{if(TW.busy||TW.D.on)return;townSnd('talk');
-  const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">기존 로비 맨 위 「마을로 가기」로 언제든 다시 들어올 수 있어요.</span>','기존 로비로','마을에 있기');
+  const ok=await confirmBox('기존 로비로 갈까요?<br><span class=mut style="font-size:14px">기존 로비 맨 위 「마을 모드」로 언제든 다시 들어올 수 있어요.</span>','기존 로비로','마을에 있기');
   if(ok)townSetMode('hub');});
  on('#townFullB',()=>{if(TW.busy)return;townSnd('talk');try{goFull();}catch(e){}});
  on('#townMenuB',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townUtilMenu();});
@@ -5527,7 +5527,7 @@ renderHub=function(){
  const r=__prevHub.apply(this,arguments);
  try{townHubButton();}catch(e){}
  return r;};
-// 기존 로비 맨 위에 '마을로 가기' 버튼
+// 기존 로비 맨 위의 마을 버튼: 지금은 index.html이 그려요. 업데이트 전에 켜 둔 화면에서 마을에 들어왔을 때만 여기서 만들어요
 function townHubButton(){if(S.screen!=='hub')return;const wrap=document.querySelector('#view .wrap');if(!wrap)return;
  const prev=document.getElementById('townToTown');if(prev){if(!prev.dataset.loading&&!prev.dataset.lazy)return;prev.remove();}
  const d=document.createElement('div');d.className='panel townHubBtn';d.id='townToTown';d.dataset.ht='home';d.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px';
@@ -5543,7 +5543,7 @@ showSettings=function(l2){
   if(!isTeacher())return r; // 학생에게는 바꿀 것이 없는 줄이라 보이지 않아요
   const tm=townMeta(),close=bx.querySelector('.setClose');if(!close)return r;
   const row=document.createElement('div');row.className='setRow';row.id='townSetRow';
-  row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을로 가기」를 누르면 내 집에서 시작해요</span>`
+  row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을 모드」를 누르면 내 집에서 시작해요</span>`
    +(isTeacher()?`<div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 스킨</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.skin===''?'on':''}" data-ts="">자동</button><button class="${tm.skin==='snow'?'on':''}" data-ts="snow">눈</button><button class="${tm.skin==='autumn'?'on':''}" data-ts="autumn">단풍</button><button class="${tm.skin==='spring'?'on':''}" data-ts="spring">봄</button><button class="${tm.skin==='normal'?'on':''}" data-ts="normal">기본</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 마을 시간대</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tod===''?'on':''}" data-td="">지금 시간</button><button class="${tm.tod==='day'?'on':''}" data-td="day">낮</button><button class="${tm.tod==='dusk'?'on':''}" data-td="dusk">저녁</button><button class="${tm.tod==='night'?'on':''}" data-td="night">밤</button></div></div><div style="flex-basis:100%;margin-top:6px"><span class=mut style="font-size:12px">👩‍🏫 선생님 확인용</span> <div class=seg style="display:inline-flex;margin-left:6px"><button class="${tm.tAll?'on':''}" data-tt="1">모든 건물 열기</button><button class="${tm.tAll?'':'on'}" data-tt="0">끄기</button></div></div>`:'');
   close.parentNode.insertBefore(row,close); // setUI 래퍼 안에서도 동작 (close가 #mbox 직접 자식이 아닐 수 있음)
   row.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{tm.skin=b.dataset.ts;try{autoSave();}catch(e){}sfx('tap');const y=bx.scrollTop;showSettings(l2);bx.scrollTop=y;});

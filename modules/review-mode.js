@@ -577,7 +577,7 @@
   if(!stus.length){
    if(sumBar)sumBar.innerHTML='';
    listEl.innerHTML='';
-   detEl.innerHTML=T.peer?'<div class=rvMonEmpty><b>학생 대기 중…</b><div style="margin-top:4px;font-size:12.5px">학생: 홈 → <b>📚 복습하기</b> → 번호 4자리 입력</div></div>':'';
+   detEl.innerHTML=T.peer?'<div class=rvMonEmpty><b>학생 대기 중…</b><div style="margin-top:4px;font-size:12.5px">학생: 홈 → <b>📚 복습 모드</b> → 번호 4자리 입력</div></div>':'';
    const sp=listEl.closest('.rvMonSplit');if(sp)sp.style.gridTemplateColumns=T.peer?'1fr':'';
    return;
   }
