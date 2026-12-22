@@ -1447,6 +1447,9 @@ const frac=x=>x.type==='fraction'||x.type==='mixed';
 function krJosa(v,pair){let raw=String(v).trim().split('/')[0].split(' ').pop(),x=raw.slice(-1);if(/^[1-9]\d*0$/.test(raw)){x='3'}let c=x.charCodeAt(0), tail=/\d/.test(x)?('013678'.includes(x)?('178'.includes(x)?8:1):0):c>=44032&&c<=55203?(c-44032)%28:0;return pair.split('/')[tail&&!(tail===8&&pair==='으로/로')?0:1]}
 const J=(v,p='을/를')=>`${v}${krJosa(v,p)}`;
 const krText=v=>J(v,'은/는');
+// [V2.4] 숫자 바로 뒤 조사를 한곳에서 바로잡는다 (3를→3을, 7는→7은, 2과→2와). 분수는 분자를 마지막에 읽는다.
+const JOSA_PAIR={은:'은/는',는:'은/는',을:'을/를',를:'을/를',과:'과/와',와:'과/와',이:'이/가',가:'이/가',으로:'으로/로',로:'으로/로',이에요:'이에요/예요',예요:'이에요/예요'};
+const fixJosa=s=>s==null?s:String(s).replace(/((?:\d+ )?\d+(?:\.\d+)?(?:\/\d+)?)(이에요|예요|으로|은|는|을|를|과|와|이|가|로)(?=[\s,.!?…)]|$)/g,(m,v,j)=>v+krJosa(v,JOSA_PAIR[j]));
 const digits=n=>String(n).length;
 
 // [P0 수정] 최고 자리 받아올림(inc > 0)까지 모두 포함하도록 sums 루프 보완
@@ -1556,12 +1559,24 @@ function isStepAnswerCorrect(t,v){
  return t.choices?t.answer===String(v):evaluate(t.answer,v,t.requireReduced,t.form)==='ok';
 }
 
+// [V2.4] 세로셈 한 줄에서 자주 나오는 오류값
+const r_last=A=>String(A).length-1;
+function rowVariants(A,d){
+ const ds=[...String(A)].reverse().map(Number),last=ds.length-1;
+ let miss=0,early=0,c=0,digitSum=0;
+ ds.forEach((v,i)=>{
+  const t=v*d;digitSum+=t;miss+=(i<last?t%10:t)*10**i;
+  const e=(v+c)*d;early+=(i<last?e%10:e)*10**i;c=Math.floor(e/10);
+ });
+ return {miss,early,digitSum,concat:Number([...String(A)].map(ch=>ch*d).join(''))};
+}
+
 // [P1 수정] 오개념 진단 정밀화: MIX-SCALE 우선 판정 + 초등 핵심 오개념 4종 추가
 function diagnostic(p,raw){
  if(!p||!p.ok)return fail('먼저 문제를 확인해 주세요.');
  let candidates=[];
- function add(code,stage,msg,details={}){if(!candidates.some(v=>v.code===code))candidates.push({code,stage,msg,...details})}
- function done(){let d=candidates[0],s=d.stage;return {ok:true,code:d.code,isCorrect:d.code==='CORRECT',message:d.msg,hint:d.msg,recommendedStage:s,stage:s,stageNumber:stages.indexOf(s)+1,candidates,ambiguous:candidates.length>1}}
+ function add(code,stage,msg,details={}){if(!candidates.some(v=>v.code===code))candidates.push({code,stage,msg:fixJosa(msg),...details})}
+ function done(){let d=candidates[0],s=d.stage;return {ok:true,code:d.code,isCorrect:d.code==='CORRECT',message:d.msg,hint:d.msg,recommendedStage:s,stage:s,stageNumber:stages.indexOf(s)+1,detail:d,candidates,ambiguous:candidates.length>1}}
 
  const e=evaluate(p.result,raw,p.requireReduced);
  if(e!=='wrong'){
@@ -1596,6 +1611,7 @@ function diagnostic(p,raw){
   if(eq(p.target*p.known)&&p.target)add('BOX-MUL','s1','전체를 다시 여러 배 한 값과 같아요. 전체 안에서 같은 묶음을 찾아봐요.');
   if(eq(p.target-p.known))add('BOX-SUB','s1b','한 묶음만 덜어 낸 값과 같아요. 같은 크기로 모두 나눠 봐요.');
   if(eq(p.target))add('BOX-TOTAL','s1','전체와 빈칸이 뜻하는 양을 구별해요.');
+  if(eq(p.target+p.known))add('BOX-ADD','s1','식에 보이는 두 수를 더한 값과 같아요. 전체 안에 같은 묶음이 몇 번 들어가는지 생각해 봐요.');
   if(!candidates.length)add('BOX-CHECK','s3a','쓴 수를 빈칸에 넣으면 양쪽이 같은지 곱해 봐요.');
   return done();
  }
@@ -1608,20 +1624,34 @@ function diagnostic(p,raw){
  if(p.domain==='fact'||p.domain==='whole'){
   if(a.n&&Math.abs(w.N-num)===a.n&&w.D===1)add('GROUP-ONE',p.domain==='fact'?'s1':'s1b','한 묶음만큼 차이가 나요. 묶어 세기와 뛰어 세기로 묶음 수를 다시 확인해요.');
   if(b.n&&Math.abs(w.N-num)===b.n&&w.D===1)add('EACH-ONE',p.domain==='fact'?'s1':'s2','묶음마다 하나씩 달라진 값과 같아요. 한 묶음에 몇 개씩 있는지 확인해요.');
+  // [V2.4] 구구단 오답을 '비슷한 구구단' 하나로 묶지 않고 쓴 수의 뜻으로 나눈다.
   if(p.domain==='fact'&&A>=2&&B>=2&&w.D===1&&w.N>0&&!candidates.length){
-   if(Math.abs(w.N-num)<=Math.max(A,B)*2||(w.N>=4&&w.N<=81))add('FACT-NEAR','s1',`비슷한 구구단과 헷갈렸을 수 있어요. 쉬운 묶음부터 묶어 세고 뛰어 세며 ${A}단을 차근차근 익혀 봐요.`);
+   const v=w.N,x=a.n,y=b.n;
+   let nearFact=null;
+   for(let i=x-1;i<=x+1&&!nearFact;i++)for(let j=y-1;j<=y+1;j++)if(i>1&&j>1&&i<10&&j<10&&i*j===v){nearFact=[i,j];break}
+   if(v<Math.max(x,y))add('TOO-SMALL','s1',`${x}개씩 ${y}묶음을 모은 수로는 너무 작아요. 한 묶음씩 모으며 수가 얼마나 커지는지 살펴봐요.`);
+   else if(v%x===0&&v/x<=10)add('GROUP-OFF','s1','묶음 수가 다른 값과 같아요. 몇 묶음을 세었는지 다시 확인해요.');
+   else if(v%y===0&&v/y<=10)add('EACH-OFF','s1','한 묶음에 든 개수가 다른 값과 같아요. 한 묶음에 몇 개씩인지 확인해요.');
+   else if(nearFact)add('FACT-NEAR','s1',`${nearFact[0]} × ${nearFact[1]}의 값과 같아요. 비슷한 구구단과 헷갈렸을 수 있어요.`,{nearFact});
+   else if(Math.abs(v-num)<=2)add('COUNT-OFF','s1','거의 다 왔어요. 뛰어 세거나 더하다가 조금 어긋났을 수 있어요.');
   }
   if(B>=10&&A){
    let [u,t]=work.rows;
    if(eq(u.value+t.base))add('SHIFT','s3a','십의 자리 숫자로 곱한 줄은 어느 자리에서 시작할까요?');
-   if(eq(u.value)||eq(t.value))add('ROW-MISSING','s2','한 줄의 곱과 같아요. 일의 자리와 십의 자리로 각각 곱한 값을 찾아봐요.');
+   if(u.digit&&t.digit&&(eq(u.value)||eq(t.value)||eq(t.base)))add('ROW-MISSING','s2','한 줄의 곱과 같아요. 일의 자리와 십의 자리로 각각 곱한 값을 찾아봐요.');
    if(eq(u.base*10+t.base))add('ROW-SWAP','s2','곱하는 수의 십의 자리와 일의 자리를 바꾸어 읽지 않았는지 확인해요.');
+   // 같은 자리끼리만 곱함 (23 × 14 → 20 × 10 + 3 × 4 = 212)
+   if(u.digit&&A%10&&eq((A-A%10)*t.digit*10+(A%10)*u.digit))add('SAME-PLACE','s2','같은 자리끼리만 곱한 값과 같아요. 십의 자리와 일의 자리가 엇갈려 만나는 곱도 찾아봐요.');
   }
   if(p.domain==='whole'){
-   // [신규 오개념 4] 가운데 0 포함 세로셈 받아올림 이어쓰기 (205 × 4 = 8020, 109 × 9 = 9081)
-   if(B<10&&String(A).includes('0')){
-    const concatVal=Number(String(A).split('').map(ch=>String(Number(ch)*B)).join(''));
-    if(Number.isSafeInteger(concatVal)&&eq(concatVal))add('INNER-ZERO-CONCAT','s3b','가운데 0 자리에 받아올림한 수를 더해야 해요. 자릿수가 늘어나지 않게 한 칸씩 올려 써 봐요.');
+   if(B<10){
+    const v=rowVariants(A,B),one=A%10;
+    // 부분곱 이어 쓰기 (27 × 6 → 1242, 14 × 3 → 312, 205 × 4 → 8020)
+    if(eq(v.concat))add(String(A).includes('0')?'INNER-ZERO-CONCAT':'CONCAT','s1',String(A).includes('0')?'가운데 0 자리에 받아올림한 수를 더해야 해요. 자릿수가 늘어나지 않게 한 칸씩 올려 써 봐요.':'각 자리의 곱을 그대로 이어 쓴 값과 같아요. 십의 자리 숫자가 실제로 나타내는 수를 떠올려요.');
+    // 일의 자리만 곱함 (27 × 6 → 242 또는 62)
+    if(one&&(eq(Number(String(A).slice(0,-1)+String(one*B)))||eq(A-one+one*B)))add('ONES-ONLY','s1','일의 자리만 곱한 값과 같아요. 나머지 자리도 똑같이 여러 번 모아야 해요.');
+    // 모든 자리를 일의 자리처럼 곱해서 더함 (27 × 6 → 12 + 42 = 54)
+    if(one&&eq(v.digitSum))add('TENS-AS-ONES','s1','모든 숫자를 낱개처럼 곱해서 더한 값과 같아요. 각 숫자가 놓인 자리를 살펴봐요.');
    }
    for(const row of work.rows){
     for(const c of row.cols){
@@ -1632,7 +1662,14 @@ function diagnostic(p,raw){
     }
     if(row.digit&&eq(num-row.value+Number(String(A).replace(/0/g,''))*row.digit*10**row.j))add('INNER-ZERO','s2','0도 자리를 지켜요. 자릿값표에서 비어 있는 자리를 확인해요.');
    }
-   for(const c of work.sums)if(c.carry&&eq(num-c.carry*10**(c.i+1)))add('SUM-CARRY','s3b',`두 줄을 더할 때 ${places[c.i]}의 자리에서 올라가는 수를 살펴봐요.`);
+   {
+    // 받아올림을 여러 번 빠뜨림 / 올린 수를 먼저 더한 뒤 곱함 (27 × 6 → (2+4) × 6 …)
+    const vs=work.rows.map(r=>rowVariants(A,r.digit)),total=(k)=>work.rows.reduce((x,r,j)=>x+vs[j][k]*10**j,0);
+    const firstC=work.rows.flatMap(r=>r.cols).find(c=>c.carry&&c.i<r_last(A));
+    if(firstC&&eq(total('miss')))add('CARRY-MISS','s3b','올린 수를 여러 곳에서 더하지 않은 값과 같아요. 한 칸씩 올린 수를 적으며 계산해요.',{i:firstC.i,j:firstC.j,all:true});
+    if(firstC&&(eq(total('early'))||work.rows.some((r,j)=>eq(num-r.value+vs[j].early*10**j))))add('CARRY-FIRST','s3b','올린 수를 먼저 더한 뒤에 곱한 값과 같아요. 곱셈을 먼저 하고 올린 수를 더해요.',{i:firstC.i,j:firstC.j});
+   }
+   for(const c of work.sums)if(c.carry&&eq(num-c.carry*10**(c.i+1)))add('SUM-CARRY','s3b',`두 줄을 더할 때 ${places[c.i]}의 자리에서 올라가는 수를 살펴봐요.`,{i:c.i,sum:true});
    if(num&&[10,100,1000].some(x=>eq(num,x)||eq(num*x)))add('PLACE','s2','10배 또는 10분의 1씩 달라진 자리가 있는지 살펴봐요.');
   }
  }else if(p.domain==='decimal'){
@@ -1665,10 +1702,48 @@ function diagnostic(p,raw){
  return done();
 }
 
+// [V2.4] 곱하는 수의 종류에 맞는 말: 자연수 → 몇 배, 진분수 → 만큼, 그 밖(소수·가분수·대분수) → 배
+const timesPhrase=(a,b)=>b.type==='fraction'&&b.N<b.D?`${a.s}의 ${b.s}만큼`:`${a.s}의 ${b.s}배`;
+
+// [V2.4] 자릿값·크기 오개념에만 쓰는 '계산 전 어림' 질문. 알맞은 기준이 없으면 null.
+const SIZE_CODES=new Set(['PLACE','SHIFT','CONCAT','INNER-ZERO-CONCAT','ROW-MISSING','SAME-PLACE','DEC-ALIGN','DEC-UNIT','DEC-SHIFT','LESS-ONE','MIX-SCALE','F-ADD-BOTH','F-NUM-ADD','F-DEN-ADD','F-DEN-KEEP','RECHECK']);
+function leadBounds(n){
+ const e=10**(digits(n)-1),lo=Math.floor(n/e)*e;
+ return {lo,hi:lo===n?n:lo+e,next:e*10};
+}
+function sizeQuestion(p,raw){
+ const w=number(raw,true);if(!w||w.N<0||!p.num||!p.a||!p.b||!['fact','whole','decimal','fraction','mix'].includes(p.domain))return null;
+ const {a,b,result:r}=p,q=p.qText,one=rat(1),val=x=>dec(x.n,x.k);
+ const make=(c,cs,reason,bigger)=>({text:`${reason} ${q}의 값은 ${cs}보다 클까요, 작을까요?`,choices:[`${cs}보다 커요`,`${cs}보다 작아요`],i:bigger?0:1,
+  why:`${q}의 값은 ${cs}보다 ${bigger?'커야':'작아야'} 해요. 내가 쓴 ${String(raw).trim()}은 ${cs}${same(w,c)?krJosa(cs,'과/와')+' 같으니':bigger?'보다 작으니':'보다 크니'} 알맞은 크기가 아니에요.`});
+ const less=cmp(w,r)<0;
+ if(p.domain==='whole'){
+  const A=a.n,B=b.n,la=leadBounds(A),lb=leadBounds(B);
+  const cands=less
+   ?[[A,lb.lo,B>9&&lb.lo<B],[la.lo,B,A>9&&la.lo<A],[la.lo,lb.lo,true],[A,1,B>1],[1,B,A>1]]
+   :[[la.hi,B,la.hi>A&&B<10],[A,lb.hi,lb.hi>B&&A<10],[la.hi,lb.hi,la.hi>A||lb.hi>B],[la.next,B,true],[A,lb.next,true]];
+  for(const [x,y,use] of cands){
+   const c=x*y;if(!use||(less?!(w.N/w.D<c&&c<p.num):!(p.num<c&&c<w.N/w.D)))continue;
+   const word=less?'크':'작',rs=x!==A&&y!==B?`${A}은 ${x}보다, ${B}은 ${y}보다 ${word==='크'?'커요':'작아요'}.`:x!==A?`${A}은 ${x}보다 ${word==='크'?'커요':'작아요'}.`:`${B}은 ${y}보다 ${word==='크'?'커요':'작아요'}.`;
+   return make(rat(c),String(c),`${rs} ${x} × ${y} = ${c}이에요.`,less);
+  }
+  return null;
+ }
+ // 소수·분수: 먼저 1과 비교하고, 그다음 가까운 자연수로 어림한다.
+ if(cmp(b,one)<0&&cmp(w,a)>=0)return make(a,a.s,`${b.s}은 1보다 작아요.`,false);
+ if(cmp(a,one)<0&&cmp(w,b)>=0)return make(b,b.s,`${a.s}은 1보다 작아요.`,false);
+ if(cmp(b,one)>0&&cmp(w,a)<=0)return make(a,a.s,`${b.s}은 1보다 커요.`,true);
+ if(cmp(a,one)>0&&cmp(w,b)<=0)return make(b,b.s,`${a.s}은 1보다 커요.`,true);
+ const fa=Math.floor(a.N/a.D),fb=Math.floor(b.N/b.D),ca=Math.ceil(a.N/a.D),cb=Math.ceil(b.N/b.D);
+ const [x,y]=less?[fa,fb]:[ca,cb],c=rat(x*y);
+ if(x*y&&(less?cmp(w,c)<0&&cmp(c,r)<0:cmp(r,c)<0&&cmp(c,w)<0))return make(c,String(x*y),`${a.s}과 ${b.s}을 가까운 자연수로 바꾸면 ${x} × ${y} = ${x*y}이에요.`,less);
+ return null;
+}
+
 // [P1 수정] 오개념별 1:1 정밀 타당성 직면(confrontation)
 function confrontation(p,raw,diag=diagnostic(p,raw)){
  if(!p?.ok||['START','CORRECT','FORMAT','REDUCE'].includes(diag.code))return null;
- const ask=(text,choices,i,why)=>{const ans=choices[i];return {text,choices:shuffleChoices(p.qText+':'+diag.code+':'+text,choices),answer:ans,why};};
+ const ask=(text,choices,i,why)=>{text=fixJosa(text);choices=choices.map(fixJosa);const ans=choices[i];return {text,choices:shuffleChoices(p.qText+':'+diag.code+':'+text,choices),answer:ans,why:fixJosa(why)};};
  if(diag.code==='NEGATIVE')return ask('0 이상의 두 수를 곱했을 때 답이 0보다 작아질 수 있을까요?',['작아질 수 없어요','작아질 수 있어요'],0,'0 이상의 수를 모으면 결과도 0 이상이에요.');
  if(p.domain==='equal'||p.domain==='box')return ask('등호가 있으면 두 쪽은 어떤 관계여야 할까요?',['양쪽의 값이 같아요','두 쪽을 더해야 해요'],0,'서로 다른 식으로 나타내도 값은 같아야 해요.');
  if(p.domain==='chain'){
@@ -1681,17 +1756,30 @@ function confrontation(p,raw,diag=diagnostic(p,raw)){
   if(b.n===0&&a.n>0)return ask(`열매가 ${a.s}개 담긴 바구니를 0개(하나도 안) 가져오면 열매는 몇 개일까요?`,['0개예요',`${a.s}개예요`],0,'바구니를 하나도 가져오지 않았으니 열매는 0개예요.');
   return ask('빈 바구니만 여러 개 모으면 안에 든 열매가 생길까요?',['생겨요','생기지 않아요'],1,'빈 바구니의 수가 늘어도 열매가 새로 생기지는 않아요.');
  }
- // ADD: 덧셈으로 푼 학생에게 곱셈 vs 덧셈 인지 갈등 직접 제시!
- if(diag.code==='ADD')return ask(`${a.s} × ${b.s}는 두 수를 더하는 식일까요, ${J(a.s,'을/를')} ${b.s}번 모으는 식일까요?`,[`더하기 (${a.s} + ${b.s})`,`${a.s}씩 ${b.s}번 모으기`],1,'곱셈은 같은 양을 여러 번 모으거나 몇 배 하는 계산이에요.');
+ // [V2.4] 크기가 크게 어긋난 오답은 '계산 전 어림'으로 연다. 단계를 늘리지 않고 이 질문이 다른 질문을 대신한다.
+ if(SIZE_CODES.has(diag.code)){const q=sizeQuestion(p,raw);if(q)return ask(q.text,q.choices,q.i,q.why);}
+ // ADD: 곱하는 수가 자연수일 때만 '몇 번 모으기', 그 밖에는 '배·만큼'으로 묻는다.
+ if(diag.code==='ADD'){
+  const right=b.type==='whole'?`${a.s}씩 ${b.s}번 모으기`:timesPhrase(a,b)+' 구하기';
+  return ask(`${a.s} × ${b.s}의 뜻으로 알맞은 것은 무엇일까요?`,[`${a.s}에 ${b.s} 더하기`,right],1,
+   b.type==='whole'?'곱셈은 같은 양을 여러 번 모으는 계산이에요.':`${b.s}처럼 자연수가 아닌 수를 곱할 때는 '${timesPhrase(a,b)}'${krJosa(timesPhrase(a,b),'으로/로')} 생각해요.`);
+ }
  // CARRY-MISS / INNER-ZERO-CONCAT: 받아올림 인지 갈등 직접 제시!
- if(diag.code==='CARRY-MISS'||diag.code==='INNER-ZERO-CONCAT')return ask('한 자리에서 곱한 값이 10 이상이면 왼쪽 자리로 어떻게 해야 할까요?',['10개씩 묶어 왼쪽 자리로 올려 더해요','일의 자리만 적고 나머지는 버려요'],0,'10이 되면 바로 왼쪽 자리의 1로 받아올림해 더해야 해요.');
+ if(['CARRY-MISS','INNER-ZERO-CONCAT','CONCAT','SUM-CARRY'].includes(diag.code))return ask('한 자리에서 곱한 값이 10 이상이면 왼쪽 자리로 어떻게 해야 할까요?',['10개씩 묶어 왼쪽 자리로 올려 더해요','일의 자리만 적고 나머지는 버려요'],0,'10이 되면 바로 왼쪽 자리의 1로 받아올림해 더해야 해요.');
+ if(diag.code==='CARRY-FIRST')return ask('올린 수는 언제 더해야 할까요?',['그 자리의 곱을 구한 다음에 더해요','곱하기 전에 먼저 더해요'],0,'올린 수는 이미 곱해서 나온 값이에요. 다시 곱하지 않도록 곱한 다음에 더해요.');
+ if(diag.code==='CARRY-TWICE')return ask('올린 수는 몇 번 더해야 할까요?',['한 번','두 번'],0,'올린 수는 바로 왼쪽 자리에 한 번만 더해요.');
+ if(diag.code==='SAME-PLACE')return ask(`${A} × ${B}에서 십의 자리와 일의 자리로 나누어 곱하면 곱은 몇 개가 나올까요?`,['2개','4개'],1,'두 수의 십의 자리와 일의 자리가 모두 한 번씩 만나야 해서 곱이 4개예요.');
+ if(diag.code==='ONES-ONLY'||diag.code==='TENS-AS-ONES'){const h=String(A).length-1,d=+String(A)[0];return ask(`${A}자루씩 ${B}상자를 모을 때, ${A}의 ${places[h]}의 자리 ${d}은 어떤 수일까요?`,[`${d}`,`${d*10**h}`],1,`${places[h]}의 자리 숫자는 ${10**h}이 몇 개인지를 나타내요.`);}
+ if(diag.code==='TOO-SMALL')return ask(`${a.s}개씩 ${b.s}묶음을 모으면 한 묶음(${a.s}개)보다 많을까요, 적을까요?`,['많아요','적어요'],0,'묶음을 더 모을수록 전체 수는 커져요.');
+ if(diag.code==='COUNT-OFF')return ask(`${a.s} × ${b.s}를 정확히 확인하려면 어떻게 하면 좋을까요?`,[`아는 곱에서 ${a.s}씩 이어 세어요`,'비슷한 수로 바꾸어 적어요'],0,'확실히 아는 곱을 기준으로 이어 세면 어긋난 곳을 찾을 수 있어요.');
  if(diag.code==='FACT-NEAR')return ask(`${a.s} × ${b.s}가 바로 떠오르지 않을 때, 어떻게 구하면 좋을까요?`,[`쉬운 묶음에서 ${a.s}씩 이어 세어 구해요`,'비슷해 보이는 수를 떠올려 적어요'],0,`${a.s}씩 묶어 세거나 5묶음에서 ${a.s}씩 뛰어 세면 정확하게 구할 수 있어요.`);
  if(diag.code==='GROUP-ONE'){
   const wr=number(raw,true), less=wr&&wr.N<p.num;
-  return ask(`${raw}는 ${a.s}개씩 ${less?b.n-1:b.n+1}묶음의 값이에요. ${a.s} × ${b.s}는 몇 묶음을 세어야 할까요?`,[`${b.n}묶음`,`${less?b.n-1:b.n+1}묶음`],0,`한 묶음씩 짚으면서 ${b.n}묶음이 맞는지 세어 봐요.`);
+  return ask(`${a.s} × ${b.s}은 ${a.s}을 몇 번 모은 수일까요?`,[`${b.n}번`,`${less?b.n-1:b.n+1}번`],0,`곱하는 수 ${b.s}이 모은 횟수예요. 내가 쓴 ${raw}은 몇 번 모은 수인지 이어서 확인해요.`);
  }
  if(diag.code==='F-WHOLE-DEN'||diag.code==='F-EQUIV-MUL')return ask(`${a.s}에 1보다 큰 자연수를 곱하면 전체 크기는 원래보다 어떻게 될까요?`,['더 커져요','더 작아지거나 그대로예요'],0,'자연수를 곱할 때는 조각의 크기(분모)는 그대로 두고, 조각의 수(분자)만 배로 늘려요.');
  if(diag.code==='F-MIX-PARTIAL'||diag.code==='F-MIXED')return ask('대분수에 수를 곱할 때는 어느 부분에 곱해야 할까요?',['자연수 부분과 분수 부분 모두에 곱해요','자연수 부분이나 분수 부분 중 하나만 곱해요'],0,'대분수는 자연수와 분수가 합쳐진 수이므로 두 부분 모두에 빠짐없이 곱하거나 가분수로 바꿔 곱해요.');
+ if(diag.code==='F-INVERT')return ask(`${a.s} × ${b.s}은 무엇을 구하는 식일까요?`,[timesPhrase(a,b),`${a.s}을 ${b.s}으로 나눈 값`],0,'분수를 뒤집어 곱하는 것은 나눗셈에서 쓰는 방법이에요. 곱셈은 그대로 곱해요.');
  if(p.domain==='fact')return ask(`한 봉지에 ${a.s}개씩 ${b.s}봉지예요. ${J(a.s,'을/를')} 몇 번 모을까요?`,[`${b.s}번`,`${b.n+1}번`],0,'한 봉지씩 짚으면서 봉지 수를 세어 봐요.');
  if(p.domain==='whole'&&B>=10){
   let u=Math.floor(B/10);
@@ -1704,18 +1792,32 @@ function confrontation(p,raw,diag=diagnostic(p,raw)){
  return ask(`${base.s}의 ${scale.s}배는 ${J(base.s,'과/와')} 비교하면 어떤가요?`,['더 작아요','같아요','더 커요'],i,`0보다 큰 양을 기준으로 생각해요. ${J(scale.s,'은/는')} 1${['보다 작아요.','과 같아요.','보다 커요.'][i]}`);
 }
 
-// [P1 수정] estimate() 조사 오류 수정 (J(v, '으로/로'))
+// [V2.4] 어림: 한 수로 어림해 크게 빗나가는 대신(14 × 3 → 30), 곱이 놓일 범위를 함께 알려 준다.
 function estimate(p){
  if(!p?.ok||!['whole','decimal'].includes(p.domain)||!p.num)return null;
- const a=p.a.n/p.a.d,b=p.b.n/p.b.d;
- function near(x){let exp=x>=100?2:x>=10?1:x>=1?0:x>=0.1?-1:x>=0.01?-2:-3;let n=Math.round(x/10**exp);return exp>=0?''+(n*10**exp):dec(n,-exp)}
- let u=near(a),v=near(b),x=number(u,true),y=number(v,true);
- if(same(x,p.a)&&same(y,p.b))return null;
+ const {a,b}=p,ra=leadBounds(a.n),rb=leadBounds(b.n);
+ if(ra.lo===a.n&&rb.lo===b.n)return null;
+ const x=v=>dec(v,a.k),y=v=>dec(v,b.k),prod=(u,v)=>dec(u*v,a.k+b.k);
+ const lo=prod(ra.lo,rb.lo),hi=prod(ra.hi,rb.hi);
+ const useLo=p.num-ra.lo*rb.lo<=ra.hi*rb.hi-p.num,u=useLo?[ra.lo,rb.lo]:[ra.hi,rb.hi];
  return {
-  text:p.domain==='whole'?`한 상자에 ${a}개씩 ${b}상자를 담아요. 대략 몇 개가 필요할까요?`:`길이가 ${a} m인 끈의 ${b}배만큼 필요해요. 대략 몇 m일까요?`,
-  eq:`${u} × ${v} = □`,
-  answer:dec(x.n*y.n,x.k+y.k),
-  hint:`${u} × ${J(v,'으로/로')} 어림하는 방법이에요. 다른 방법도 가능해요.`
+  text:fixJosa(`계산하기 전에 크기를 어림해 봐요. ${p.qText}에 가까운 쉬운 곱은 얼마인가요?`),
+  eq:`${x(u[0])} × ${y(u[1])} = □`,
+  answer:prod(...u),lo,hi,
+  hint:fixJosa(`${[ra.lo!==a.n?`${a.s}은 ${x(ra.lo)}보다 크고 ${x(ra.hi)}보다 작아요.`:'',rb.lo!==b.n?`${b.s}은 ${y(rb.lo)}보다 크고 ${y(rb.hi)}보다 작아요.`:''].filter(Boolean).join(' ')}`),
+  range:fixJosa(`그래서 ${p.qText}의 값은 ${lo}보다 크고 ${hi}보다 작아요. 내 답이 이 사이에 있는지 확인해요.`)
+ };
+}
+
+// [V2.4] 대분수 곱셈의 두 방법. 풀이 중에는 한 가지만 쓰고, 다 푼 뒤에 나란히 비교한다.
+function alternateMethod(p,usedSplit=false){
+ if(!p?.ok||p.domain!=='fraction'||!p.num||!(p.a.w||p.b.w))return null;
+ const {a,b}=p,ans=mixed(p.result),imp=x=>x.w?`${x.n}/${x.d}`:x.s,x=b.w?b:a,o=b.w?a:b,left=x===a;
+ const part=v=>left?`${v} × ${o.s}`:`${o.s} × ${v}`,r1=rat(o.n*x.w,o.d),r2=rat(o.n*x.f,o.d*x.d);
+ return {
+  usedSplit:!!usedSplit,answer:ans,
+  improper:{title:'가분수로 바꾸어 곱하기',lines:[...[a,b].filter(v=>v.w).map(v=>`${v.s} = ${v.n}/${v.d}`),`${imp(a)} × ${imp(b)} = ${ans}`]},
+  split:{title:'자연수와 분수로 나누어 곱하기',lines:[`${part(x.w)} = ${mixed(r1)}`,`${part(`${x.f}/${x.d}`)} = ${mixed(r2)}`,`${mixed(r1)} + ${mixed(r2)} = ${ans}`]}
  };
 }
 
@@ -1756,10 +1858,8 @@ function generateMisconceptions(p){
    if(c){const miss=num-c.carry*10**(c.at+1);if(miss>0)add(miss,'받아올림 누락');}
    if(u&&u.value>0)add(u.value,'한 줄만 계산');
   }else{
-   if(String(A).includes('0')){
-    const concatVal=Number(String(A).split('').map(ch=>String(Number(ch)*B)).join(''));
-    if(Number.isSafeInteger(concatVal)&&concatVal!==num)add(concatVal,'가운데 0 이어쓰기');
-   }
+   const cv=rowVariants(A,B).concat;
+   if(cv!==num)add(cv,String(A).includes('0')?'가운데 0 이어쓰기':'부분곱 이어쓰기');
    const c=work.rows.flatMap(r=>r.cols).find(x=>x.carry);
    if(c){const miss=num-c.carry*10**(c.at+1);if(miss>0)add(miss,'받아올림 누락');}
    add(A+B,'더하기 혼동');
@@ -1807,18 +1907,33 @@ function buildMisconceptionStep(p,stage,diag,wrong){
  if(!diag||!wrong||stage==='s4'||['START','CORRECT','FORMAT','REDUCE'].includes(diag.code))return null;
  const {domain,a,b,A,B,num,den,k,work}=p;
  const code=diag.code;
+ const det=diag.detail||{},wv=number(wrong,true);
  const mk=(text,eq,answer,hint,extra={})=>({
-  kind:'mis-repair',text,eq,answer:String(answer),hint,stage,view:'misCompare',form:'integer',
+  kind:'mis-repair',text:fixJosa(text),eq,answer:String(answer),hint:fixJosa(hint),stage,view:'misCompare',form:'integer',
   misCode:code,wrong:String(wrong),...extra
  });
  if(code==='ADD'&&a&&b&&a.type==='whole'&&b.type==='whole'&&b.n>0){
   return mk(`내가 쓴 ${J(wrong,'은/는')} ${A} + ${B}로 더한 값이에요! ${A} × ${B}는 ${J(A,'을/를')} 몇 번 모아야 할까요?`,
    `${A} + ${B} ≠ ${A} × ${B}  →  ${A}씩 □번`,B,`덧셈(${A}+${B})이 아니라 ${A}개씩 ${B}묶음을 모아요.`,{mode:'add'});
  }
- if((code==='FACT-NEAR'||code==='GROUP-ONE'||code==='EACH-ONE')&&domain==='fact'&&A>0&&B>=2){
-  const anchor=B>5?5:Math.max(1,B-1);
-  return mk(`내가 쓴 ${J(wrong,'과/와')} 헷갈렸어요! 먼저 쉬운 ${anchor}묶음부터 정확히 확인하고 이어 세어 봐요.`,
-   `${A} × ${anchor} = □`,A*anchor,`${A}씩 ${anchor}번 묶어 세어 기준을 잡아요.`,{mode:'factAnchor',anchor});
+ // [V2.4] 내가 쓴 수의 뜻부터 찾고, 모자라거나 남는 묶음만 고친다 (49 = 7 × 7 → 한 묶음 더).
+ if((code==='GROUP-ONE'||code==='GROUP-OFF')&&domain==='fact'&&wv&&wv.D===1&&wv.N>0&&wv.N%a.n===0){
+  return mk(`내가 쓴 ${wrong}은 ${a.n}개씩 몇 묶음을 모은 수일까요?`,`${a.n} × □ = ${wrong}`,wv.N/a.n,`${a.n}씩 뛰어 세며 ${wrong}에 닿을 때까지 몇 번 뛰었는지 세어 봐요.`,
+   {mode:'factGroups',have:wv.N/a.n,leftNote:`${a.n}개씩 몇 묶음?`,leftSub:'내가 센 묶음',rightNote:`${a.n}개씩 ${b.n}묶음`,rightSub:'구해야 할 묶음'});
+ }
+ if((code==='EACH-ONE'||code==='EACH-OFF')&&domain==='fact'&&wv&&wv.D===1&&wv.N>0&&wv.N%b.n===0){
+  return mk(`내가 쓴 ${wrong}은 한 묶음에 몇 개씩 ${b.n}묶음을 모은 수일까요?`,`□ × ${b.n} = ${wrong}`,wv.N/b.n,`어떤 수를 ${b.n}번 모으면 ${wrong}이 될지 생각해요.`,
+   {mode:'factEach',have:wv.N/b.n,leftNote:`몇 개씩 ${b.n}묶음?`,leftSub:'내가 센 한 묶음의 수',rightNote:`${a.n}개씩 ${b.n}묶음`,rightSub:'구해야 할 한 묶음의 수'});
+ }
+ if(['FACT-NEAR','COUNT-OFF','TOO-SMALL','RECHECK'].includes(code)&&domain==='fact'&&A>0&&B>=2){
+  const anchor=B>5?5:Math.max(1,B-1),nf=det.nearFact;
+  const lead=nf?`내가 쓴 ${wrong}은 ${nf[0]} × ${nf[1]}의 값이에요!`:code==='TOO-SMALL'?`${a.n}개씩 ${b.n}묶음이면 ${wrong}보다 훨씬 많아요!`:code==='COUNT-OFF'?`${wrong}은 조금 어긋났어요!`:`${wrong}이 나온 과정을 다시 살펴봐요!`;
+  return mk(`${lead} 확실한 ${anchor}묶음부터 구해요. ${A}개씩 ${anchor}묶음은 얼마인가요?`,
+   `${A} × ${anchor} = □`,A*anchor,`${A}씩 ${anchor}번 묶어 세어 기준을 잡아요.`,{mode:'factAnchor',anchor,leftNote:nf?`${nf[0]} × ${nf[1]}의 값이에요`:code==='TOO-SMALL'?'너무 작아요':'조금 어긋났어요'});
+ }
+ if(code==='ONE'&&a&&b){
+  const base=b.N===b.D?a:b;
+  return mk(`${base.s}의 1배는 ${base.s}을 한 번만큼 가진 양이에요. 얼마일까요?`,`${p.qText} = □`,p.answer,'어떤 수의 1배는 크기가 변하지 않아요.',{form:'value',leftNote:'1배인데 달라졌어요',rightNote:'1배 = 그대로',rightSub:'크기가 변하지 않아요'});
  }
  if(code==='ZERO'){
   return mk(b&&b.n===0&&a&&a.n>0
@@ -1829,33 +1944,61 @@ function buildMisconceptionStep(p,stage,diag,wrong){
  if(code==='SHIFT'&&B>=10&&work){
   const tenDigit=work.rows[1].digit;
   return mk(`내가 쓴 ${J(wrong,'은/는')} 십의 자리 ${tenDigit}${krJosa(tenDigit,'을/를')} 1의 자리처럼 곱해서 더한 값이에요! 십의 자리 ${tenDigit}${krJosa(tenDigit,'은/는')} 실제로 얼마를 나타낼까요?`,
-   `${tenDigit} × 10 = □`,tenDigit*10,`십의 자리 ${tenDigit}${krJosa(tenDigit,'은/는')} ${tenDigit*10}${krJosa(tenDigit*10,'을/를')} 나타내요.`,{mode:'shift'});
+   `${tenDigit} × 10 = □`,tenDigit*10,`십의 자리 숫자는 10이 몇 개인지를 나타내요.`,{mode:'shift'});
  }
  if((code==='CARRY-MISS'||code==='INNER-ZERO-CONCAT')&&work){
-  const c=work.rows.flatMap(r=>r.cols).find(x=>x.carry);
+  const all=work.rows.flatMap(r=>r.cols).filter(x=>x.carry),c=all.find(x=>x.i===det.i&&x.j===det.j)||all[0];
   if(c){
    return mk(code==='INNER-ZERO-CONCAT'
-     ?`내가 쓴 ${J(wrong,'은/는')} 올림한 수를 가운데 0 자리에 더하지 않고 이어 쓴 값이에요! ${c.a} × ${c.digit} = ${c.t}에서 왼쪽 자리로 얼마를 올려야 할까요?`
-     :`내가 쓴 ${J(wrong,'은/는')} 받아올림이 빠졌어요! ${c.a} × ${c.digit} = ${c.t}에서 왼쪽 자리로 얼마를 올려야 할까요?`,
+     ?`내가 쓴 ${wrong}은 올림한 수를 가운데 0 자리에 더하지 않고 이어 쓴 값이에요! ${c.a} × ${c.digit} = ${c.t}에서 왼쪽 자리로 얼마를 올려야 할까요?`
+     :`내가 쓴 ${wrong}은 받아올림이 빠졌어요! ${c.a} × ${c.digit}${c.inc?` + ${c.inc}`:''} = ${c.t}에서 왼쪽 자리로 얼마를 올려야 할까요?`,
     `${c.t} = 10 × □ + ${c.write}`,c.carry,'10이 몇 개인지 세어 바로 왼쪽 자리로 올려 더해요.',{mode:'carry',c});
   }
+ }
+ // [V2.4] 자연수 곱셈의 빠진 교정 단계: 모두 '내가 쓴 수의 뜻 → 고칠 한 곳'만 묻는다.
+ if(domain==='whole'&&num&&work){
+  const u=B%10,tB=B-u,oA=A%10,hi=String(A).length-1,dA=+String(A)[0],vA=dA*10**hi;
+  const g=(text,eq,ans,hint,leftNote,rightNote,extra={})=>mk(`내가 쓴 ${wrong}은 ${text}`,eq,ans,hint,{mode:'generic',leftNote,rightNote,leftSub:`내가 쓴 답: ${wrong}`,...extra});
+  if(code==='CONCAT')return g(`${[...String(A)].map(d=>d+' × '+B).join(', ')}을 차례로 이어 쓴 값이에요! ${places[hi]}의 자리 ${dA}은 실제로 ${vA}을 나타내요. ${vA} × ${B}은 얼마인가요?`,`${vA} × ${B} = □`,vA*B,`${dA} × ${B}을 구한 다음 ${10**hi}배 해요.`,'이어 쓰면 너무 커져요','자리의 값으로 곱하기',{rightSub:'곱한 값을 더해요'});
+  if(code==='ONES-ONLY'||code==='TENS-AS-ONES'){const t=A-oA;return g(`${code==='ONES-ONLY'?`일의 자리 ${oA}만 ${B}배 한 값이에요!`:`${[...String(A)].join('과 ')}을 모두 낱개처럼 곱해 더한 값이에요!`} ${t}도 ${B}번 모으면 얼마인가요?`,`${t} × ${B} = □`,t*B,`${t}은 10이 ${t/10}개인 수예요. 10이 모두 몇 개가 되는지 구해요.`,code==='ONES-ONLY'?`${t}은 곱하지 않았어요`:'십의 자리도 낱개로 셌어요',`${t}도 ${B}번 모으기`,{rightSub:'빠진 부분 채우기'});}
+  if(code==='SAME-PLACE')return g(`${A-oA} × ${tB}과 ${oA} × ${u}만 더한 값이에요! 빠진 곱 가운데 ${A-oA} × ${u}은 얼마인가요?`,`${A-oA} × ${u} = □`,(A-oA)*u,'두 수의 모든 자리가 한 번씩 만나야 해요.','같은 자리끼리만 곱했어요','엇갈린 자리도 곱하기',{rightSub:'곱은 모두 4개'});
+  if(code==='ROW-MISSING'){const onlyOnes=wv.N===work.rows[0].value,x=onlyOnes?tB:u;return g(`${onlyOnes?u:Math.floor(B/10)}상자만 모은 값이에요! 빠진 ${x}상자에는 연필이 몇 자루 있을까요?`,`${A} × ${x} = □`,A*x,onlyOnes?`${A} × ${tB/10}을 구한 다음 10배 해요.`:`${A}씩 ${u}번 모아요.`,`${x}상자가 빠졌어요`,`${B}상자를 모두 모으기`,{rightSub:'두 부분을 더해요'});}
+  if(code==='ROW-SWAP')return g(`${B}을 ${u}${tB/10}로 바꾸어 읽은 값이에요! ${B}은 10이 몇 개이고 1이 ${u}개인 수일까요?`,`${B} = 10 × □ + ${u}`,tB/10,'십의 자리 숫자를 살펴봐요.','자리를 바꾸어 읽었어요',`${B}의 자릿값 확인`,{rightSub:'십의 자리와 일의 자리'});
+  if(code==='CARRY-TWICE'||code==='CARRY-FIRST'){
+   const c=work.rows[det.j]?.cols[det.i],n=work.rows[det.j]?.cols[det.i+1];
+   if(c&&n)return g(code==='CARRY-TWICE'?`올린 ${c.carry}을 두 번 더한 값이에요! 한 번만 더하면 이 자리는 얼마인가요?`:`올린 ${c.carry}을 먼저 더한 뒤 곱한 값이에요! ${n.a} × ${n.digit}을 먼저 구하고 ${c.carry}을 더하면 얼마인가요?`,`${n.a} × ${n.digit} + ${c.carry} = □`,n.t,'곱을 먼저 구한 다음, 올린 수를 한 번만 더해요.',code==='CARRY-TWICE'?'올린 수를 두 번 더했어요':'더한 다음 곱했어요','곱한 다음 한 번 더하기',{rightSub:'곱셈 먼저, 덧셈 나중'});
+   if(c)return g(`올린 ${c.carry}을 두 번 더한 값이에요! ${c.t}은 10이 몇 개이고 1이 ${c.write}개일까요?`,`${c.t} = 10 × □ + ${c.write}`,c.carry,'10이 몇 개인지 세어요.','올린 수를 두 번 더했어요','올린 수는 한 번만');
+  }
+  if(code==='SUM-CARRY'){const c=work.sums.find(x=>x.i===det.i);if(c)return g(`두 줄을 더할 때 받아올림이 빠졌어요! ${[...c.parts,...(c.inc?[c.inc]:[])].join(' + ')} = ${c.t}에서 왼쪽 자리로 얼마를 올릴까요?`,`${c.t} = 10 × □ + ${c.write}`,c.carry,'10이 몇 개인지 세어요.','더할 때 올린 수가 빠졌어요','왼쪽 자리로 올려 더하기');}
+  if(code==='PLACE'||code==='INNER-ZERO')return g(`${code==='PLACE'?'자리가 어긋났어요!':'0이 지키던 자리가 사라진 값이에요!'} ${A}에서 ${places[hi]}의 자리 숫자 ${dA}은 실제로 얼마를 나타낼까요?`,`${dA} × ${10**hi} = □`,vA,`${places[hi]}의 자리 숫자는 ${10**hi}이 몇 개인지를 나타내요.`,code==='PLACE'?'10배씩 달라졌어요':'0의 자리가 빠졌어요','자릿값 확인하기',{rightSub:'0도 자리를 지켜요'});
  }
  if((code==='F-WHOLE-DEN'||code==='F-EQUIV-MUL')&&a&&b){
   const fr=a.type==='whole'?b:a, wh=a.type==='whole'?a:b;
   if(fr.w){
    return mk(`내가 쓴 ${J(wrong,'은/는')} 자연수 ${wh.n}${krJosa(wh.n,'을/를')} 분모에 곱해 크기가 달라졌어요! 먼저 대분수 ${fr.s}${krJosa(fr.s,'을/를')} 가분수로 바꾸면 1/${fr.d}이 몇 조각인가요?`,
-    `${fr.s} = □/${fr.d}`,fr.n,`${fr.w} × ${fr.d} + ${fr.f} = ${fr.n}조각이에요.`,{mode:'fracMix',mx:fr});
+    `${fr.s} = □/${fr.d}`,fr.n,`1은 1/${fr.d}이 ${fr.d}조각이에요. 자연수 ${fr.w}의 조각 수에 ${fr.f}조각을 더해요.`,{mode:'fracMix',mx:fr});
   }
   return mk(code==='F-WHOLE-DEN'
     ?`내가 쓴 ${J(wrong,'은/는')} 자연수 ${wh.n}${krJosa(wh.n,'을/를')} 분모에 곱해 오히려 더 작아졌어요! 한 조각(1/${fr.d}) 크기는 그대로 두고, 조각 수만 몇 개로 늘어날까요?`
     :`내가 쓴 ${J(wrong,'은/는')} 분자·분모에 모두 ${wh.n}${krJosa(wh.n,'을/를')} 곱해 원래와 크기가 같아요! 자연수는 분자에만 곱해요. 1/${fr.d} 조각은 모두 몇 개일까요?`,
    `${fr.n} × ${wh.n} = □`,fr.n*wh.n,`분모 ${fr.d}는 그대로 두고 분자 ${fr.n}에 ${wh.n}을 곱해요.`,{mode:'fracWhole',fr,wh});
  }
- if((code==='F-MIX-PARTIAL'||code==='F-MIXED')&&a&&b){
-  const mx=a.w?a:b;
-  return mk(`내가 쓴 ${J(wrong,'은/는')} 자연수와 분수 부분 중 빠뜨린 곱셈이 있어요! 먼저 ${mx.s}${krJosa(mx.s,'을/를')} 가분수로 바꾸면 1/${mx.d}이 몇 조각인가요?`,
-   `${mx.s} = □/${mx.d}`,mx.n,`${mx.w} × ${mx.d} + ${mx.f} = ${mx.n}조각이에요.`,{mode:'fracMix',mx});
+ // [V2.4] (대분수)×(자연수) 부분곱 오류는 학생의 생각을 살려 '나누어 곱하기'로 고친다.
+ if(code==='F-MIX-PARTIAL'&&a&&b){
+  const mx=a.w?a:b,wh=a.w?b:a,im=clean(wrong).match(/^(\d+) (\d+)\/(\d+)$/);
+  const missWhole=im?+im[1]===mx.w:same(wv,rat(mx.w*mx.d+mx.f*wh.n,mx.d));
+  const base={mode:'mixDist',view:'mixRows',mx,wh,missWhole,ask:missWhole?'whole':'frac'};
+  return missWhole
+   ?mk(`내가 쓴 ${wrong}은 분수 부분만 ${wh.n}배 한 값이에요! ${mx.s}은 ${mx.w}과 ${mx.f}/${mx.d}을 모은 수예요. 자연수 부분도 ${wh.n}배 하면 얼마인가요?`,`${mx.w} × ${wh.n} = □`,mx.w*wh.n,'그림에서 파란 막대(1)가 모두 몇 개인지 세어요.',base)
+   :mk(`내가 쓴 ${wrong}은 자연수 부분만 ${wh.n}배 한 값이에요! ${mx.s}은 ${mx.w}과 ${mx.f}/${mx.d}을 모은 수예요. 분수 부분도 ${wh.n}배 하면 1/${mx.d}이 몇 개인가요?`,`${mx.f}/${mx.d} × ${wh.n} = □/${mx.d}`,mx.f*wh.n,`그림에서 1/${mx.d} 조각이 모두 몇 개인지 세어요.`,base);
  }
+ // (대분수)×(대분수)는 부분곱이 4개라 분배로 끝까지 풀지 않고, 빠진 곳만 확인한 뒤 가분수로 계산한다.
+ if(code==='F-MIXED'&&a&&b)return mk(`내가 쓴 ${wrong}은 자연수끼리, 분수끼리만 곱한 값이에요! 넓이 그림에서 빠뜨린 부분은 몇 곳일까요?`,'빠뜨린 부분 □곳',2,'자연수와 분수가 만나는 칸을 찾아봐요.',{mode:'mixArea',view:'mixArea'});
+ if(code==='F-WHOLE'&&a&&b){
+  const mx=a.w?a:b;
+  return mk(`내가 쓴 ${wrong}은 대분수의 자연수 부분을 빼고 곱한 값이에요! ${mx.s}을 가분수로 바꾸면 1/${mx.d}이 몇 조각인가요?`,`${mx.s} = □/${mx.d}`,mx.n,`1은 1/${mx.d}이 ${mx.d}조각이에요. 자연수 ${mx.w}의 조각 수에 ${mx.f}조각을 더해요.`,{mode:'fracMix',mx});
+ }
+ if(code==='F-INVERT'&&a&&b)return mk(`내가 쓴 ${wrong}은 한 분수를 뒤집어 곱한 값이에요! ${a.s} × ${b.s}은 무엇을 구하는 식일까요?`,p.qText,timesPhrase(a,b),`곱셈은 ${a.s}을 기준으로 ${b.s}만큼을 구하는 계산이에요. 분수를 뒤집지 않아요.`,{mode:'generic',choices:shuffleChoices(p.qText+wrong,[timesPhrase(a,b),`${a.s}의 ${b.d}/${b.n}배`]),leftNote:'분수를 뒤집었어요',rightNote:'그대로 곱하기',rightSub:'뒤집는 것은 나눗셈'});
  if(code==='MIX-SCALE'&&a&&b){
   const dx=a.k?a:b;
   return mk(`내가 쓴 ${J(wrong,'은/는')} 소수 ${dx.s}의 분모(${dx.d})가 빠진 값이에요! 먼저 ${dx.s}${krJosa(dx.s,'을/를')} 분수로 나타내면 분자는 얼마인가요?`,
@@ -1865,8 +2008,10 @@ function buildMisconceptionStep(p,stage,diag,wrong){
   return mk(`내가 쓴 ${J(wrong,'은/는')} 분자를 서로 더한 값이에요! 가로 ${a.n}칸과 세로 ${b.n}줄이 겹치는 칸은 더하지 않고 곱해야 해요. 모두 몇 칸일까요?`,
    `${a.n} × ${b.n} = □`,a.n*b.n,'겹치는 영역은 가로 칸 수와 세로 줄 수를 곱해 구해요.',{mode:'fracNum'});
  }
- if((code==='F-DEN-ADD'||code==='F-DEN-KEEP')&&a&&b&&a.type!=='whole'&&b.type!=='whole'){
-  return mk(code==='F-DEN-ADD'
+ if((code==='F-DEN-ADD'||code==='F-DEN-KEEP'||code==='F-ADD-BOTH')&&a&&b&&a.type!=='whole'&&b.type!=='whole'){
+  return mk(code==='F-ADD-BOTH'
+    ?`내가 쓴 ${wrong}은 분자끼리, 분모끼리 더한 값이에요! 가로 ${a.d}등분, 세로 ${b.d}등분하면 정사각형 1개는 모두 몇 칸일까요?`
+    :code==='F-DEN-ADD'
     ?`내가 쓴 ${J(wrong,'은/는')} 분모끼리 더한 값이에요! 가로 ${a.d}등분, 세로 ${b.d}등분하면 정사각형 1개는 모두 몇 칸일까요?`
     :`내가 쓴 ${J(wrong,'은/는')} 분모 하나를 그대로 둔 값이에요! 가로 ${a.d}등분, 세로 ${b.d}등분하면 정사각형 1개는 모두 몇 칸일까요?`,
    `${a.d} × ${b.d} = □`,a.d*b.d,'분모는 더하거나 그대로 두지 않고 가로·세로 등분 수를 곱해요.',{mode:'fracGrid'});
@@ -1877,9 +2022,14 @@ function buildMisconceptionStep(p,stage,diag,wrong){
     :`내가 쓴 ${J(wrong,'은/는')} 소수점 위치가 달라요! 두 수의 소수점 아래 자릿수를 모두 더하면 몇 자리일까요?`,
    `${a.k} + ${b.k} = □`,k,`${a.s}(${a.k}자리)와 ${b.s}(${b.k}자리)의 소수점 아래 자릿수를 더해요.`,{mode:'decShift'});
  }
- if((code==='BOX-MUL'||code==='BOX-SUB')&&domain==='box'){
-  return mk(`내가 쓴 ${J(wrong,'을/를')} 빈칸에 넣으면 전체 ${p.target}와 맞지 않아요! 전체 ${p.target}를 ${p.known}씩 똑같이 나누면 얼마인가요?`,
-   `${p.target} ÷ ${p.known} = □`,p.answer,`전체를 알고 있으므로 곱하기가 아니라 나누기로 빈칸을 찾아요.`,{mode:'boxDiv'});
+ if(['BOX-MUL','BOX-SUB','BOX-TOTAL','BOX-ADD'].includes(code)&&domain==='box'){
+  const {target:t,known:k,left}=p;
+  return mk(`${wrong}을 빈칸에 넣으면 ${k*wv.N}이 되어 ${t}과 달라요! ${left?`전체 ${t}을 똑같이 ${k}묶음으로 나누면 한 묶음은 얼마인가요?`:`전체 ${t} 안에 ${k}이 몇 번 들어갈까요?`}`,
+   `${t} ÷ ${k} = □`,p.answer,`${k}에 어떤 수를 곱하면 ${t}이 될지 생각해요.`,{mode:'boxDiv'});
+ }
+ if(code==='STOP'&&domain==='chain'){
+  const rest=p.last.join(' ');
+  return mk(`내가 쓴 ${wrong}은 ${p.first.join(' ')}까지만 계산한 값이에요! 이제 무엇을 계산해야 할까요?`,p.qText,rest,'식에서 아직 쓰지 않은 수와 기호를 찾아봐요.',{mode:'generic',choices:shuffleChoices(p.qText+wrong,[rest,'계산이 모두 끝났어요']),leftNote:'중간에 멈췄어요',rightNote:'남은 계산 하기',rightSub:'처음 식을 다시 확인해요'});
  }
  if(code==='ORDER'&&domain==='chain'){
   return mk(`내가 쓴 ${J(wrong,'은/는')} 계산 순서가 달라요! 이 식에서 먼저 계산해야 할 ${p.first.join(' ')}의 값은 얼마인가요?`,
@@ -1891,10 +2041,12 @@ function buildMisconceptionStep(p,stage,diag,wrong){
 function buildStageSteps(p,stage='s1',opts={}){
  if(!p?.ok)return [];
  if(typeof stage==='number')stage=stages[stage-1];
- let s=stages.indexOf(stage)+1;if(!s)return [];
+ // 'quick' = 게임용 짧은 풀이 (틀린 지점 → 필요한 계산 → 답)
+ const quick=stage==='quick';
+ let s=quick?0:stages.indexOf(stage)+1;if(!s&&!quick)return [];
  let out=[],{a,b,A,B,k,work,num,den,domain}=p;
  function put(kind,text,eq,answer,hint,view='note',data={}){
-  let t={kind,text,eq,answer:String(answer),hint,stage,view,form:'integer',...data};out.push(t);return t;
+  let t={kind,text:fixJosa(text),eq,answer:String(answer),hint:fixJosa(hint),stage,view,form:'integer',...data};if(t.okMsg)t.okMsg=fixJosa(t.okMsg);out.push(t);return t;
  }
  const act=(goal,label,mode,other={})=>({action:{goal,label,mode,limit:Math.min(12,goal+2),...other}});
  function end(text,hint,view='note',data={}){
@@ -1912,15 +2064,52 @@ function buildStageSteps(p,stage='s1',opts={}){
   const finalChoices=extra.noShuffle?choices:shuffleChoices(p.qText+':W:'+code,choices);
   put('warmup',text,eq,answer,hint,'warmup',{isWarmup:true,warmupCode:code,wmode,choices:finalChoices,...extra});
  }
- function finish(){return out.map((x,i)=>({...x,index:i,id:stage+'-'+i}))}
- function finalFact(view,extra={}){end('열매는 모두 몇 개일까요?',B===0?'바구니를 하나도 가져오지 않았어요.':A===0?'바구니마다 들어 있는 열매가 없어요.':`${A}씩 ${B}번 뛰어 세어 봐요.`,view,extra)}
+ function finish(){
+  // 교정 단계에서 방금 답한 것과 같은 질문은 되풀이하지 않는다.
+  if(misStep)out=out.filter(x=>x===misStep||x.final||x.choices||x.action||x.eq!==misStep.eq||x.answer!==misStep.answer);
+  return out.map((x,i)=>({...x,index:i,id:stage+'-'+i}))}
+ function finalFact(view,extra={}){end(A&&B?`${A}개씩 ${B}묶음, 곧 ${A}의 ${B}배는 모두 몇 개일까요?`:'열매는 모두 몇 개일까요?',B===0?'바구니를 하나도 가져오지 않았어요.':A===0?'바구니마다 들어 있는 열매가 없어요.':`${A}씩 ${B}번 뛰어 세어 봐요.`,view,extra)}
 
  // [V2.0 핵심] 오개념이 진단된 경우, Step 0에 오개념 맞춤형 직면·교정 스텝 자동 배치!
  const misStep=buildMisconceptionStep(p,stage,opts.diag,opts.wrong);
  if(misStep)out.push(misStep);
+ const asked=eq=>!!misStep&&misStep.eq===eq;
+
+ // [V2.4] 7 × 8 = 49 처럼 묶음 수(또는 한 묶음의 수)가 다른 오답: 차이만큼만 더하거나 뺀다.
+ function factDiff(){
+  const g=misStep.mode==='factGroups',w=+misStep.wrong,need=g?B:A,have=misStep.have,gap=Math.abs(need-have),unit=g?A:B,d=gap*unit,more=need>have;
+  if(have===need*2){end(`${have}${g?'묶음':'개씩'}의 절반이 ${need}${g?'묶음':'개씩'}이에요. ${w}의 절반, 곧 ${A}의 ${B}배는 얼마인가요?`,`${w}을 똑같이 둘로 나누어요.`,'basketSum',{shown:B,prev:B-1,plain:true});return;}
+  const word=g?`${gap}묶음`:`한 묶음에 ${gap}개씩`;
+  if(gap>1)put('gap',`${need}${g?'묶음':'개씩'}이 되려면 ${word}을 ${more?'더해야':'빼야'} 해요. ${word}은 모두 몇 개인가요?`,`${g?`${A} × ${gap}`:`${gap} × ${B}`} = □`,d,g?`${A}씩 ${gap}번이에요.`:`${gap}개씩 ${B}묶음이에요.`,'basketSum',{shown:B,prev:B-1,plain:true});
+  end(`${w}에서 ${gap>1?`${d}만큼 ${more?'더해요':'빼요'}`:g?`한 묶음(${A}개)을 ${more?'더해요':'빼요'}`:`묶음마다 1개씩, 모두 ${d}개를 ${more?'더해요':'빼요'}`}. ${A}의 ${B}배는 얼마인가요?`,`${w} ${more?'+':'-'} ${d}를 계산해요.`,'basketSum',{shown:B,prev:B-1,plain:true});
+ }
+ // [V2.4] 대분수 × 자연수를 자연수 부분과 분수 부분으로 나누어 곱하는 경로 (부분곱 오류를 고칠 때만)
+ function mixDist(){
+  const {mx,wh,missWhole}=misStep,data={mx,wh};
+  if(missWhole)put('dist-frac',`분수 부분도 ${wh.n}배 해요. 1/${mx.d}은 모두 몇 개인가요?`,`${mx.f}/${mx.d} × ${wh.n} = □/${mx.d}`,mx.f*wh.n,'분모는 그대로 두고 분자에 자연수를 곱해요.','mixRows',{...data,ask:'frac'});
+  else put('dist-whole',`자연수 부분도 ${wh.n}배 해요. 얼마인가요?`,`${mx.w} × ${wh.n} = □`,mx.w*wh.n,'파란 막대(1)의 수를 세어요.','mixRows',{...data,ask:'whole'});
+  end(`두 부분 ${mx.w*wh.n}과 ${mx.f*wh.n}/${mx.d}을 더하면 얼마인가요?`,`${mx.f*wh.n}/${mx.d}에 1이 몇 번 들어 있는지도 살펴봐요.`,'mixRows',{...data,ask:'all'});
+ }
 
  if(domain==='fact'){
+  if(misStep&&(misStep.mode==='factGroups'||misStep.mode==='factEach')&&(s===1||quick)){factDiff();return finish();}
   const story=B===0?`한 바구니에 ${A}개씩 담으려 해요. 아직 가져온 바구니는 없어요.`:A?`한 바구니에 열매가 ${A}개씩 있어요. 바구니는 ${B}개예요.`:`빈 바구니가 ${B}개 있어요. 열매는 넣지 않았어요.`;
+  if(quick){
+   if(!num){
+    out.length=0;
+    choose(story+' 이때 열매를 모두 모으면 어떻게 될까요?',p.qText,['열매가 하나도 없어요 (0개)',`열매가 ${Math.max(A,B)||1}개 있어요`],0,B===0?'바구니를 하나도 가져오지 않았어요.':'모든 바구니가 비어 있어요.','basket');
+    finalFact('basket');
+   }else if(A===1||B===1){
+    if(misStep&&misStep.answer===String(num))out.length=0;
+    finalFact('basketSum',{shown:B,prev:B-1});
+   }else{
+    const n=B>5?5:B-1;
+    if(!misStep||misStep.mode!=='factAnchor')put('part',`먼저 ${A}개씩 ${n}묶음은 몇 개인가요?`,`${A} × ${n} = □`,A*n,`${A}씩 ${n}번 뛰어 세어 봐요.`,'split',{n});
+    if(B-n>1)put('rest',`나머지 ${B-n}묶음에는 몇 개가 있나요?`,`${A} × ${B-n} = □`,A*(B-n),`${A}씩 ${B-n}번이에요.`,'split',{n});
+    end(`두 부분(${A*n}과 ${A*(B-n)})을 더하면 ${A}의 ${B}배는 얼마인가요?`,`${A*n}에 ${A*(B-n)}을 더해요.`,'split',{n});
+   }
+   return finish();
+  }
   if(s===1){
    // [V2.2 W1] 동수성 판별 마이크로 워밍업 (fact, A>=2 && B>=2)
    if(warmupOn&&!misStep&&A>=2&&B>=2){
@@ -1951,7 +2140,7 @@ function buildStageSteps(p,stage='s1',opts={}){
     for(let g=3;g<B;g++){
      put('sumN',`바구니 1개(${A}개)를 더 모아요! ${A*(g-1)}에서 ${A}만큼 더하면 얼마인가요?`,`${A*(g-1)} + ${A} = □`,A*g,`${A*(g-1)}에서 ${A}씩 뛰어 세어 봐요.`,'basketSum',{shown:g,prev:g-1});
     }
-    end(`마지막 바구니 1개(${A}개)까지 모두 모아요! ${A*(B-1)}에 ${J(A,'을/를')} 더하면 ${A} × ${B}는 얼마인가요?`,`${A*(B-1)} + ${A} = ${A*B}예요.`,'basketSum',{shown:B,prev:B-1});
+    end(`마지막 바구니 1개(${A}개)까지 모두 모아요! ${A*(B-1)}에 ${J(A,'을/를')} 더하면 ${A}의 ${B}배는 얼마인가요?`,`${A*(B-1)}에서 ${A}만큼 이어 세어 봐요.`,'basketSum',{shown:B,prev:B-1});
    }else{
     // 6~9묶음: 2022 교육과정 핵심 [5묶음 기준점 + 1묶음씩 뛰어 세기]로 단 전체 개념 형성!
     if(!misStep||misStep.mode!=='factAnchor'||misStep.anchor!==5){
@@ -1961,12 +2150,12 @@ function buildStageSteps(p,stage='s1',opts={}){
     for(let g=6;g<B;g++){
      put('stepUp',`5묶음(${A*5})에서 1묶음(${A}개)씩 늘려 뛰어 세어요! ${g}묶음은 얼마인가요?`,`${A*(g-1)} + ${A} = □`,A*g,`${A*(g-1)}에서 ${A}만큼 더해요.`,'basketSum',{shown:g,prev:g-1,group5:true});
     }
-    end(`마지막 1묶음(${A}개)을 더해요! ${A*(B-1)} + ${A} → ${A} × ${B}는 얼마인가요?`,`${A*(B-1)}에 ${J(A,'을/를')} 더해 ${B}묶음을 완성해요.`,'basketSum',{shown:B,prev:B-1,group5:true});
+    end(`마지막 1묶음(${A}개)을 더해요! ${A*(B-1)} + ${A}, 곧 ${A}의 ${B}배는 얼마인가요?`,`${A*(B-1)}에 ${J(A,'을/를')} 더해 ${B}묶음을 완성해요.`,'basketSum',{shown:B,prev:B-1,group5:true});
    }
   }
   if(s===2){
    put('make',`${A}개씩 담은 바구니를 ${B}개 놓으며 ${A}씩 늘어나는 합을 확인해 봐요.`,'놓은 바구니 □개',B,'바구니 카드를 놓을 때마다 아래 누적 합이 커져요. 0개라면 그대로 확인해요.','make',act(B,'바구니','basket'));
-   if(A>0&&B>=2)end(`놓은 바구니 ${B}개의 열매는 모두 몇 개일까요? (${A*(B-1)}에서 +${A})`,`${A}씩 ${B}번 뛰어 세면 ${A*B}예요.`,'basketSum',{shown:B,prev:B-1,group5:B>5});
+   if(A>0&&B>=2)end(`놓은 바구니 ${B}개의 열매는 모두 몇 개일까요? (${A*(B-1)}에서 +${A})`,`${A*(B-1)}에서 ${A}만큼 더 뛰어 세어요.`,'basketSum',{shown:B,prev:B-1,group5:B>5});
    else finalFact('basket');
   }
   if(s===3){
@@ -1987,7 +2176,7 @@ function buildStageSteps(p,stage='s1',opts={}){
     let n=B>5?5:Math.max(1,B-1);
     put('part',`${B}묶음을 두 부분으로 나눠요. 먼저 ${n}묶음은 몇 개인가요?`,n<=5?Array(n).fill(A).join(' + ')+' = □':`${A} × ${n} = □`,A*n,`${A}씩 ${n}번 세어 봐요.`,'split',{n});
     if(B-n>1)put('rest',`나머지 ${B-n}묶음에는 몇 개가 있나요?`,`${A} × ${B-n} = □`,A*(B-n),'두 부분이 겹치지 않게 세어요.','split',{n});
-    end(`두 부분(${A*n}과 ${A*(B-n)})을 더하면 모두 몇 개인가요?`,`${A*n} + ${A*(B-n)} = ${A*B}예요.`,'split',{n});
+    end(`두 부분(${A*n}과 ${A*(B-n)})을 더하면 모두 몇 개인가요?`,`${A*n}에 ${A*(B-n)}을 더해요. 십의 자리와 일의 자리를 나누어 더하면 쉬워요.`,'split',{n});
    }else{
     choose(story+' 이때 전체를 나타내는 말은 무엇인가요?',p.qText,['열매가 없어요','열매가 한 개 이상 있어요'],num?1:0,'바구니 수와 안에 든 열매 수를 각각 확인해요.','basket');
     if(!out.some(z=>z.final))finalFact('note');
@@ -2013,14 +2202,14 @@ function buildStageSteps(p,stage='s1',opts={}){
   for(let row of rows){
    let {j,digit,cols,base,value}=row,h=places[j],tag={j,W};
    if(full){
-    if(j)put('row-place',`아래 수의 ${h}의 자리 숫자 ${krText(digit)} 얼마를 나타낼까요?`,`${digit} × ${10**j} = □`,digit*10**j,`십의 자리 ${krText(digit)} ${digit*10}${krJosa(digit*10,'을/를')} 나타내요.`,'vertical',tag);
+    if(j)put('row-place',`아래 수의 ${h}의 자리 숫자 ${krText(digit)} 얼마를 나타낼까요?`,`${digit} × ${10**j} = □`,digit*10**j,`${h}의 자리 숫자는 ${10**j}이 몇 개인지를 나타내요.`,'vertical',tag);
     for(let c of cols){
      let {a:u,i,inc,t,carry}=c,expr=`${u} × ${digit}`+(inc?' + '+inc:''),d={...tag,i,c};
      put('times',`위 수의 ${places[i]}의 자리 숫자와 아래 수의 ${h}의 자리 숫자를 곱해요.`+(inc?` 올려 둔 ${J(inc)} 더하면 얼마인가요?`:' 얼마인가요?'),expr+' = □',t,inc?'먼저 곱한 뒤, 올려 둔 수를 한 번만 더해요.':!u||!digit?'0을 곱하면 곱은 0이에요.':'두 숫자의 곱을 구해요.','vertical',d);
      if(carry&&!(misStep&&misStep.mode==='carry'&&misStep.c&&misStep.c.i===c.i&&misStep.c.j===c.j)){put('carry',`${t}에서 이 칸에는 ${t%10}만 써요. 바로 왼쪽으로 얼마를 올릴까요?`,`${t} = 10 × □ + ${t%10}`,carry,'10이 몇 개인지 세어 봐요.','vertical',d)}
     }
    }else if(rows.length>1||sub){
-    if(j>0)put('unshifted',`먼저 ${digit}배를 구해요.`,`${x} × ${digit} = □`,base,'아직 10배 하기 전이에요.','vertical',{...tag,full});
+    if(j>0&&digit!==rows[0].digit)put('unshifted',`먼저 ${digit}배를 구해요.`,`${x} × ${digit} = □`,base,'아직 10배 하기 전이에요.','vertical',{...tag,full});
     put('row',j?'십의 자리로 곱한 줄의 실제 값은 얼마인가요?':rows.length===1?'자연수로 바꾸어 계산한 곱은 얼마인가요?':'일의 자리로 곱한 줄을 완성해요.',j?`${base} × 10 = □`:`${x} × ${digit} = □`,value,j?'각 숫자가 왼쪽으로 한 자리씩 옮겨 가요.':'맨 앞의 0은 생략해도 가운데와 끝의 0은 남겨요.','vertical',{...tag,full});
    }
   }
@@ -2030,7 +2219,7 @@ function buildStageSteps(p,stage='s1',opts={}){
     if(!inc&&parts.includes(0)&&!carry&&i<sums.length-1)continue;
     let e=parts.join(' + ')+(inc?' + '+inc:'');
     if(parts.every(v=>v===0)&&inc)e=`0 + ${inc}`;
-    put('sumcol',`두 줄의 ${places[i]}의 자리를 더해요.`+(inc?' 올라온 수도 더해요.':''),e+' = □',t,'같은 자리끼리 더해요. 10이 되면 왼쪽으로 1을 올려요.','vertical',{W,i,c});
+    put('sumcol',`두 줄의 ${places[i]}의 자리를 더해요.`+(inc?' 올라온 수도 더해요.':''),e+' = □',t,'같은 자리끼리 더해요. 합이 두 자리 수이면 왼쪽 자리로 올려요.','vertical',{W,i,c});
     if(carry)put('sumcarry','왼쪽 자리로 얼마를 올려야 하나요?',`${t} = 10 × □ + ${t%10}`,carry,'10개를 한 묶음으로 바꿔요.','vertical',{W,i,c});
    }
   }
@@ -2040,6 +2229,26 @@ function buildStageSteps(p,stage='s1',opts={}){
  if(domain==='whole'){
   const parts=String(A).split('').reverse().map((x,i)=>+x*10**i),rs=work.rows,flip=p.flip?'두 수를 바꾸어 곱해도 곱은 같아요. ':'';
   const coach='각 자리의 수로 곱한 값을 빠짐없이 모아 봐요.';
+  if(quick){
+   if(!num){
+    out.length=0;
+    choose(B===0?`연필이 ${A}자루 든 상자를 0개 가져왔어요. 연필은 몇 자루인가요?`:`빈 상자(0자루)가 ${B}개 있어요. 연필은 몇 자루인가요?`,p.qText,['0자루예요',`${Math.max(A,B)}자루예요`],0,'0을 곱하면 전체 양은 항상 0이에요.','packs');
+    end('그래서 곱은 얼마인가요?','0을 곱하면 곱은 항상 0이에요.','packs');return finish();
+   }
+   if(B===1){if(misStep&&misStep.answer===p.answer)out.length=0;end('연필은 모두 몇 자루인가요?','어떤 수의 1배는 그 수 그대로예요.','packs');return finish();}
+   const vals=[];
+   if(B<10)parts.forEach((v,i)=>{if(v)vals.unshift({eq:`${v} × ${B} = □`,ans:v*B,i,text:`${A}에서 ${places[i]}의 자리가 나타내는 ${v}을 ${B}번 모으면 얼마인가요?`});});
+   else for(const r of [...rs].reverse())if(r.digit){const y=r.digit*10**r.j;vals.push({eq:`${A} × ${y} = □`,ans:A*y,row:r,j:r.j,text:r.j?`${flip}${B}상자를 ${B-B%10}상자${B%10?`와 ${B%10}상자`:''}로 나눠요. ${y}상자의 연필은 몇 자루인가요?`:`나머지 ${y}상자의 연필은 몇 자루인가요?`});}
+   if(vals.length>1){
+    for(const v of vals)if(!asked(v.eq))put('part',v.text,v.eq,v.ans,B<10?`${places[v.i]}의 자리 숫자에 ${B}을 곱한 다음 자릿값을 생각해요.`:v.j?`${A} × ${v.row.digit}을 구한 다음 10배 해요.`:`${A}씩 ${v.row.digit}번 모아요.`,B<10?'placeBlocks':'packs',B<10?{i:v.i}:{row:v.row,j:v.j});
+    end(`나누어 구한 ${vals.map(v=>v.ans).join('과 ')}을 모두 더하면 얼마인가요?`,coach,B<10?'placeBlocks':'packs',{all:true});
+   }else{
+    const z=B<10?10**(String(A).length-1):10,small=B<10?`${A/z} × ${B}`:`${A} × ${rs[1].digit}`,sv=num/z;
+    put('part',B<10?`${A}은 ${z}이 ${A/z}개인 수예요. ${B}번 모으면 ${z}은 모두 몇 개인가요?`:`${B}은 10이 ${rs[1].digit}개인 수예요. 먼저 ${rs[1].digit}배를 구해요.`,`${small} = □`,sv,'0을 떼고 곱한 값이 무엇의 개수인지 생각해요.',B<10?'placeBlocks':'packs',B<10?{i:String(A).length-1}:{row:rs[1],j:1});
+    end(B<10?`${z}이 ${sv}개이면 얼마인가요?`:`${sv}의 10배는 얼마인가요?`,`${z}배 하면 각 숫자의 자리가 왼쪽으로 옮겨 가요.`,B<10?'placeBlocks':'packs',{all:true});
+   }
+   return finish();
+  }
   if(s===1){
    // [V2.1 개편] 0의 곱 단축 + 몇백×한자리 100모형 분기 + 자릿값별 실제 곱셈
    if(A===0||B===0){
@@ -2065,17 +2274,17 @@ function buildStageSteps(p,stage='s1',opts={}){
     const nzParts=parts.map((v,i)=>({v,i})).filter(x=>x.v>0).reverse();
     if(nzParts.length>1){
      for(const np of nzParts){
-      put(np.i===0?'sets':'bundled',`${flip}한 상자에 ${places[np.i]}의 자리 값(${np.v}자루)씩 ${B}상자가 있어요. 모두 몇 자루인가요?`,`${np.v} × ${B} = □`,np.v*B,`${places[np.i]}의 자리가 나타내는 수에 ${B}를 곱해요.`,A<100&&np.i<=1?'bundleSets':'parts',{i:np.i});
+      put(np.i===0?'sets':'bundled',`${flip}한 상자에 ${places[np.i]}의 자리 값(${np.v}자루)씩 ${B}상자가 있어요. 모두 몇 자루인가요?`,`${np.v} × ${B} = □`,np.v*B,`${places[np.i]}의 자리가 나타내는 수에 ${B}를 곱해요.`,'placeBlocks',{i:np.i});
      }
     }else if(A>=100&&A%100===0){
      put('bundle',`${flip}한 상자에 100자루 모형이 ${A/100}개씩 ${B}상자예요. 100자루 모형은 모두 몇 개인가요?`,`${A/100} × ${B} = □`,(A/100)*B,'100모형 개수에 상자 수를 곱한 뒤 100배 해요.','blocks');
     }else if(A>=10&&A%10===0){
      put('bundle',`${flip}한 상자에 10자루 묶음이 ${A/10}개씩 ${B}상자예요. 10자루 묶음은 모두 몇 개인가요?`,`${A/10} × ${B} = □`,(A/10)*B,'10자루 묶음 수에 상자 수를 곱해요.','blocks');
     }
-    end(nzParts.length>1?`각 자리의 곱(${nzParts.map(x=>x.v*B).join(' + ')})을 모두 더하면 몇 자루인가요?`:'준비한 연필은 모두 몇 자루인가요?',coach,'packs');
+    end(nzParts.length>1?`각 자리의 곱(${nzParts.map(x=>x.v*B).join(' + ')})을 모두 더하면 몇 자루인가요?`:'준비한 연필은 모두 몇 자루인가요?',coach,'placeBlocks',{all:true});
    }else{
     if(rs[0].digit>0)put('bundleRow',`${flip}먼저 따로 놓인 ${rs[0].digit}상자에 든 연필은 몇 자루일까요?`,`${A} × ${rs[0].digit} = □`,rs[0].value,`${A}에 일의 자리 ${rs[0].digit}${krJosa(rs[0].digit,'을/를')} 곱해요.`,'packs',{j:0});
-    put('tensBase',`열 상자 묶음이 ${rs[1].digit}개 있어요. 먼저 ${rs[1].digit}상자만 구하면 몇 자루일까요?`,`${A} × ${rs[1].digit} = □`,rs[1].base,'다음 단계에서 이 값의 10배를 구해요.','packs',{j:1});
+    if(rs[0].digit!==rs[1].digit)put('tensBase',`열 상자 묶음이 ${rs[1].digit}개 있어요. 먼저 ${rs[1].digit}상자만 구하면 몇 자루일까요?`,`${A} × ${rs[1].digit} = □`,rs[1].base,'다음 단계에서 이 값의 10배를 구해요.','packs',{j:1});
     put('bundleRow',`열 상자씩이므로 앞에서 구한 ${rs[1].base}의 10배는 얼마인가요?`,`${rs[1].base} × 10 = □`,rs[1].value,'10배 하면 끝자리에 0이 하나 붙어요.','packs',{j:1});
     end(rs[0].value>0?`두 부분(${rs[0].value} + ${rs[1].value})을 모두 더하면 몇 자루인가요?`:'준비한 연필은 모두 몇 자루인가요?',coach,'packs');
    }
@@ -2124,8 +2333,15 @@ function buildStageSteps(p,stage='s1',opts={}){
   const hasWhole=(a.k===0||b.k===0), decOp=a.k?a:b, wholeOp=a.k?b:a;
   let rawHint=`자연수로 바꾸며 두 수를 각각 ${a.d}배, ${b.d}배 했어요. 곱은 ${den}배가 되었어요.`;
   let safeDenHint='두 수의 분모를 각각 곱해 봐요.';
-  const scale=()=>{for(const x of [a,b])if(x.k)put('scale',`${x.s}에는 ${J(dec(1,x.k),'이/가')} 몇 개 있나요?`,`${x.s} × ${x.d} = □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x})};
+  const scale=()=>{for(const x of [a,b])if(x.k)put('scale',`${x.s}에는 ${J(dec(1,x.k),'이/가')} 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x})};
   const calc=(view='note')=>put('integer-product','소수점을 잠시 빼고 곱해요.',`${a.n} × ${b.n} = □`,num,num>999||a.n>99||b.n>99?'큰 수의 곱은 계산 도우미로 확인해도 좋아요.':'자연수의 곱셈 방법을 떠올려요.',view,{calc:num>999||a.n>99||b.n>99});
+  if(quick){
+   if(!num){end('0을 곱하면 전체 양은 얼마인가요?','0을 곱하면 전체 양은 항상 0이에요.','note');return finish();}
+   if(!misStep||misStep.mode!=='decShift')for(const x of [a,b])if(x.k)put('scale',`${x.s}에는 ${dec(1,x.k)}이 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x});
+   if(hasWhole)put('unit-dec',`${dec(1,decOp.k)}이 ${decOp.n}개씩 ${wholeOp.n}묶음이에요. ${dec(1,decOp.k)}은 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,'단위 소수의 개수를 자연수 곱셈으로 구해요.','note');else calc();
+   end(hasWhole?`${dec(1,decOp.k)}이 ${num}개이면 얼마인가요?`:`1/${den}이 ${num}개이면 소수로 얼마인가요?`,rawHint+(num<den?' 앞에 필요한 0도 써요.':''),'shift');
+   return finish();
+  }
   if(s===1){
    // [V2.2 W4] 단위소수 축소 마이크로 워밍업 (0.1×0.1, 0.10×0.10 스포일러 및 0.0×0.30 차단)
    if(warmupOn&&!misStep&&a.k>0&&b.k>0&&num>0&&!(a.N===1&&a.D===10&&b.N===1&&b.D===10)){
@@ -2165,11 +2381,11 @@ function buildStageSteps(p,stage='s1',opts={}){
    scale();
    if(hasWhole){
     calc('decimal');
-    if(!misStep||misStep.mode!=='decShift')put('places',`${dec(1,decOp.k)} 단위로 돌아가려면 10으로 몇 번 나눌까요?`,`${num} ÷ ${den}  →  □번`,k,`소수점 아래 ${k}자리만큼 왼쪽으로 옮겨요.`,'decimal');
+    if(!misStep||misStep.mode!=='decShift')put('places',`${dec(1,decOp.k)} 단위로 돌아가려면 10으로 몇 번 나눌까요?`,`${num} ÷ ${den}  →  □번`,k,`${dec(1,decOp.k)}이 되려면 1을 10으로 몇 번 나누어야 하는지 떠올려요.`,'decimal');
    }else{
     put('den','두 수를 분수로 나타내면 곱의 분모는 얼마인가요?',`${a.d} × ${b.d} = □`,den,safeDenHint,'unit');
     if(a.k===1&&b.k===1&&!(a.N===1&&a.D===10&&b.N===1&&b.D===10)){
-     put('unit-dec-mul','단위소수끼리 곱하면 한 칸의 크기는 얼마가 될까요?','0.1 × 0.1 = □','0.01','1/10 × 1/10 = 1/100 = 0.01이에요.','unit',{form:'value'});
+     put('unit-dec-mul','단위소수끼리 곱하면 한 칸의 크기는 얼마가 될까요?','0.1 × 0.1 = □','0.01','1/10을 다시 10등분한 한 칸이에요. 1을 몇 칸으로 나눈 것인지 생각해요.','unit',{form:'value'});
     }
     calc('unit');
     if(!misStep||misStep.mode!=='decShift')put('places','곱을 원래 크기로 되돌리려면 10으로 몇 번 나눌까요?',`${num} ÷ ${den}  →  □번`,k,rawHint,'decimal');
@@ -2189,10 +2405,10 @@ function buildStageSteps(p,stage='s1',opts={}){
   function conversions(){
    for(const x of [a,b])if(x.w||x.k){
     if(misStep&&((misStep.mode==='fracMix'&&misStep.mx===x)||(misStep.mode==='mixScale'&&misStep.dx===x)))continue;
-    put('convert',x.w?'자연수 부분까지 같은 크기의 조각으로 나누면 몇 조각인가요?':'소수를 분수로 바꿔요. 분자에 들어갈 수는 얼마인가요?',`${x.s} = □/${x.d}`,x.n,x.w?`${x.w} × ${x.d}에 남은 ${x.f}조각을 더해요.`:`소수점 아래 ${x.k}자리이므로 분모를 ${J(x.d,'으로/로')} 정해요.`,s<5?'convert':'note',{x});
+    put('convert',x.w?'자연수 부분까지 같은 크기의 조각으로 나누면 몇 조각인가요?':'소수를 분수로 바꿔요. 분자에 들어갈 수는 얼마인가요?',`${x.s} = □/${x.d}`,x.n,x.w?`1은 ${x.d}조각이에요. 자연수 ${x.w}의 조각 수에 남은 ${x.f}조각을 더해요.`:`소수점 아래 ${x.k}자리이므로 분모를 ${J(x.d,'으로/로')} 정해요.`,s<5?'convert':'note',{x});
    }
   }
-  const grid=(s<=3?'grid':'note'),dh='옆으로 나눈 수와 위아래로 나눈 수를 곱해요.',nh='가로로 칠한 칸 수와 세로로 칠한 칸 수를 곱해요.';
+  const grid=(s<=3?'grid':'note'),dh=s>3?'두 분모를 곱하면 전체 1을 몇 칸으로 나누었는지 알 수 있어요.':'옆으로 나눈 수와 위아래로 나눈 수를 곱해요.',nh=aWhole||bWhole?'조각의 크기는 그대로이고 조각의 수만 늘어나요.':s>3?'두 분자를 곱하면 겹친 칸의 수를 알 수 있어요.':'가로로 칠한 칸 수와 세로로 칠한 칸 수를 곱해요.';
   function basic(n=a.n,d=a.d,m=b.n,e=b.d){
    if(!aWhole&&!bWhole&&!(misStep&&misStep.mode==='fracGrid'&&d===a.d&&e===b.d))put('denominator',s<4?'넓이가 1인 정사각형 하나를 몇 칸으로 나누었나요?':'분모끼리 곱해요.',`${d} × ${e} = □`,d*e,dh,grid,{layer:0});
    if(!(misStep&&misStep.mode==='fracNum'&&n===a.n&&m===b.n))put('numerator',s<4?(aWhole||bWhole?`작은 단위 조각은 모두 몇 개가 되나요?`:'두 색이 겹치는 작은 칸은 모두 몇 개인가요?'):(aWhole||bWhole?'분자와 자연수를 곱해요.':'분자끼리 곱해요.'),`${n} × ${m} = □`,n*m,nh,grid,{layer:2});
@@ -2242,6 +2458,12 @@ function buildStageSteps(p,stage='s1',opts={}){
    conversions();
    basic();
    put('unitcount',`1을 똑같이 ${den}칸으로 나눈 것 중 1칸의 크기는 얼마인가요?`,`1을 ${den}등분한 1칸 → □`,str(rat(1,den)),'전체가 1일 때 작은 칸 한 개의 크기를 분수로 써요.','grid',{layer:2,form:'value'});
+  }
+  if(misStep&&misStep.mode==='mixDist'&&(s===4||quick)){mixDist();return finish();}
+  if(quick){
+   conversions();
+   if(a.w&&b.w){end(`가분수로 바꾼 ${a.n}/${a.d} × ${b.n}/${b.d}을 계산하면 얼마인가요?`,'분자끼리, 분모끼리 곱해요. 먼저 약분하면 더 쉬워요.','grid',{layer:2});return finish();}
+   basic();
   }
   if(s===4){
    conversions();
@@ -2306,7 +2528,11 @@ function buildStageSteps(p,stage='s1',opts={}){
 
  if(domain==='box'){
   let {target:t,known:x,left,other}=p;
-  if(s<=3&&other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
+  if(quick&&!misStep){
+   if(other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
+   choose('빈칸을 구하는 데 알맞은 계산은 무엇인가요?',p.qText,[`${t} ÷ ${x}`,`${t} + ${x}`],0,'전체와 이미 알고 있는 한 수를 이용해요.','bars');
+  }
+  if(s&&s<=3&&other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
   if(s===1&&!misStep){
    if(t===0)choose(`어떤 수에 ${x}${krJosa(x,'을/를')} 곱해야 0이 될까요?`,p.qText,['0을 곱해야 해요','1을 곱해야 해요'],0,'0이 아닌 수에 0을 곱해야 곱이 0이 돼요.','bars');
    else put('divide-s1',left?`전체 ${t}${krJosa(t,'을/를')} 똑같이 ${x}묶음으로 나누면 한 묶음은 얼마인가요?`:`전체 ${t} 안에 ${x}${krJosa(x,'이/가')} 몇 번 들어갈까요?`,`${t} ÷ ${x} = □`,p.answer,`${x}에 어떤 수를 곱하면 ${J(t,'이/가')} 될지 막대를 보며 생각해요.`,'bars');
@@ -2327,9 +2553,9 @@ function buildStageSteps(p,stage='s1',opts={}){
   const isComm=bothPairs&&L===R&&l1===r2&&l2===r1&&l1!==l2;
   const isComp=bothPairs&&L===R&&!isComm&&l1>0&&r1>0&&((l1===r1*2&&r2===l2*2)||(r1===l1*2&&l2===r2*2)||(l1===r2*2&&r1===l2*2)||(r2===l1*2&&l2===r1*2));
 
-  if((s===3||s===4)&&isComm){
+  if((s===3||s===4||quick)&&isComm){
    choose('두 수의 순서만 바뀌었어요. 직접 계산하지 않아도 양쪽의 곱은 어떨까요?',p.qText,['같아요','달라요'],0,'곱셈에서는 두 수의 순서를 바꾸어 곱해도 곱이 같아요.','bars');
-  }else if((s===3||s===4)&&isComp){
+  }else if((s===3||s===4||quick)&&isComp){
    choose('한쪽 수가 절반이 되고 다른 수가 2배가 되었어요. 두 곱은 어떨까요?',p.qText,['같아요','달라요'],0,'한 수를 반으로 줄이고 다른 수를 2배로 늘리면 전체 곱은 변하지 않아요.','bars',{compVisual:true});
   }else{
    for(let h=0;h<2&&s!==6;h++){
@@ -2353,7 +2579,7 @@ function buildStageSteps(p,stage='s1',opts={}){
      put('pick','먼저 계산할 부분을 골라요.',p.qText,right?'뒤의 두 수':'앞의 두 수',reason,'order',{choices:['앞의 두 수','뒤의 두 수']});
     }
    }
-   if(!misStep||misStep.mode!=='chainOrder')put('mid',reason+' 먼저 계산한 값은 얼마인가요?',first.join(' ')+' = □',v,'선택한 두 수와 기호만 살펴봐요.',s<4?'order':'note',{show:true});
+   if((!misStep||misStep.mode!=='chainOrder')&&!(quick&&misStep&&misStep.misCode==='STOP'))put('mid',reason+' 먼저 계산한 값은 얼마인가요?',first.join(' ')+' = □',v,'선택한 두 수와 기호만 살펴봐요.',s<4?'order':'note',{show:true});
   }
   if(s===5&&(!misStep||misStep.mode!=='chainOrder'))put('mid','먼저 계산할 두 수의 결과를 써요.',first.join(' ')+' = □',v,reason);
   if(s!==6)end('첫 계산 결과를 넣어 남은 계산을 해요.',last.join(' ')+'에서 남은 기호를 살펴봐요.',s<4?'order':'note',{show:true,last:true});
@@ -2435,7 +2661,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.1.0',stages,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.4.0',stages,quickStage:'quick',fixJosa,alternateMethod,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
