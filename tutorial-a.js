@@ -10,6 +10,7 @@ if(window.TUT_A)return;
 const BOSS_ID=895,FIRE_ID=58,WATER_ID=54,BOSS_SLOT=2;
 const STRIKE1=2,COUNTER=1;           // 보스 연출 피해(체력 1 미만으로는 내려가지 않아요)
 const TOTAL=18;                      // 전체 특성 수(n/18 진행 표시)
+const GIFT_PACKS=10;                  // 끝까지 처음 마쳤을 때 주는 카드팩
 const ABORT={tutAbort:1};
 let cur=null,poll=0;
 
@@ -38,7 +39,7 @@ function ui(){
   mk('div','tutHL2','','');
   mk('div','tutBoss','','<div class=tbL><b>BOSS</b> 레지드래고 <span class=tbStar>★★★★★</span> · <span>용의 기세</span><small>도감에는 등록되지 않는 상대예요</small></div><div class=tbR>특성 <b id=tutProg>0</b>/'+TOTAL+'</div>');
   mk('div','tutFade','','');
-  {const sk=mk('button','tutSkip','btn ghost sm','튜토리얼 건너뛰기');sk.type='button';sk.onclick=()=>{try{sfx('tap');}catch(e){}tutSkipAsk();};}
+  {const sk=mk('button','tutSkip','btn ghost sm',cur&&cur.replay?'그만하기':'건너뛰기 »');sk.type='button';sk.onclick=()=>{try{sfx('tap');}catch(e){}tutSkipAsk();};}
 }
 function removeUi(){document.body.classList.remove('aimOn');['tutBox','tutHL','tutHL2','tutDim','tutBoss','tutFade','tutAim','tutSkip'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});}
 function setProg(n){const e=document.getElementById('tutProg');if(e)e.textContent=n;}
@@ -55,7 +56,7 @@ function say(html,o={}){
   if(bx.classList.contains('on')){bx.classList.remove('sw');void bx.offsetWidth;bx.classList.add('sw');}   // 이미 떠 있으면 글만 부드럽게 교체
   else{bx.classList.remove('sw');sm.bxJump=1;}
   clearTimeout(sm.hideT);
-  bx.classList.add('on');cur.sayOn=1;placeBox();
+  bx.classList.add('on');cur.sayOn=cur.sayOnce=1;placeBox();
   if(!o.btn)return Promise.resolve();
   return new Promise(res=>{cur.sayRes=res;b.onclick=()=>{sfx('tap');b.onclick=null;cur.sayRes=null;const hi0=cur.hi;clearTimeout(sm.hideT);sm.hideT=setTimeout(()=>{if(cur&&cur.hi===hi0){cur.hi=()=>[];}hideSay();},140);res();};}).then(chk);
 }
@@ -111,11 +112,11 @@ function placeBox(c){
   sm.bxT=Math.max(top0,Math.min(y,vh-H-8));
 }
 /* 목표값 갱신(느슨한 주기) — 실제 화면 반영은 아래 애니메이션 루프가 부드럽게 따라가요 */
+/* 건너뛰기 버튼은 전투 화면의 '메뉴' 자리에 그대로 겹쳐요. 메뉴 글자도 같은 말로 바꿔 자리를 맞추고, 어둡게 덮이지 않게 따로 띄워요 */
 function placeSkip(){const sk=document.getElementById('tutSkip'),mb=document.getElementById('bMenu');if(!sk)return;
-  if(!mb||!cur||cur.done){sk.style.display='none';return;}
-  const r=mb.getBoundingClientRect();if(!r.width){sk.style.display='none';return;}
-  let bt=r.bottom;try{const fb=document.getElementById('bFull'),fr=fb&&fb.getBoundingClientRect();if(fr&&fr.width&&fr.bottom>bt&&fr.top<r.bottom+40)bt=fr.bottom;}catch(e){} // 전체화면 버튼(메뉴 바로 아래)과 겹치지 않게 그 아래에 둬요
-  sk.style.display='block';sk.style.top=Math.round(bt+6)+'px';sk.style.right=Math.max(4,Math.round(innerWidth-r.right))+'px';sk.style.left='auto';}
+  if(mb&&cur&&!cur.done&&!mb.classList.contains('tutMb')){mb.classList.add('tutMb');mb.textContent=sk.textContent;}
+  const r=mb&&cur&&!cur.done&&(cur.sayOnce||performance.now()-cur.t0>5000)?zRect(mb):null;if(!r||!r.width){sk.style.display='none';return;}   // 등장 연출이 끝나고 첫 안내가 나올 때부터 보여요
+  sk.style.display='block';for(const k of ['left','top','width','height'])sk.style[k]=r[k]+'px';}
 function updateFrames(){
   try{placeSkip();}catch(e){}
   const hl=document.getElementById('tutHL');if(!hl)return;
@@ -397,7 +398,7 @@ async function partA(){
   /* 장면 1. 보스 등장 */
   await bossEntrance();
   T.allow=A.none;T.hi=()=>[];
-  T.th=['환영해요','ball'];T.sc=1;await say('포켓몬 트레이너가 된 것을 환영해! 지금부터 실제 전투를 통해 포켓몬을 출전시키고, 공격하고, 특성을 활용하는 방법을 배워 보자.<br>걱정하지 마. 한 단계씩 직접 해 보면 금방 익숙해질 거야!',{btn:'다음'});
+  T.th=['환영해요','ball'];T.sc=1;await say('포켓몬 트레이너가 된 것을 환영해! 지금부터 실제 전투를 통해 포켓몬을 출전시키고, 공격하고, 특성을 활용하는 방법을 배워 보자.<br>걱정하지 마. 한 단계씩 직접 해 보면 금방 익숙해질 거야!'+(T.replay||T.from?'':' 끝까지 하면 <b>카드팩 '+GIFT_PACKS+'개</b>를 선물로 줄게.'),{btn:'다음'});
 
   /* 장면 2. 에너지와 첫 출전 (턴 1) */
   B.side='me';B.turn=1;B.round=1;B.busy=false;
@@ -1295,21 +1296,21 @@ async function run(T){
 async function finish(T){
   hideSay();T.hi=()=>[];T.allow=A.none;
   if(T.only){
-    await new Promise(res=>{M('<div style="text-align:center"><h2 style="font-size:24px">연습 끝!</h2><p style="margin:6px 0 10px;line-height:1.6">선택한 튜토리얼을 마쳤어요.<br><span style="font-size:14px">다시 하기라 보상은 없어요.</span></p><div class=mbtns><button class="btn gold" data-a=ok>확인</button></div></div>',{ok:()=>{closeM();res();},_close:()=>{closeM();res();}});});
+    await new Promise(res=>{M('<div style="text-align:center"><h2 style="font-size:24px">연습 끝!</h2><p style="margin:6px 0 10px;line-height:1.6">선택한 튜토리얼을 마쳤어요.</p><div class=mbtns><button class="btn gold" data-a=ok>확인</button></div></div>',{ok:()=>{closeM();res();},_close:()=>{closeM();res();}});});
     return;
   }
-  S.meta.seen=S.meta.seen||{};
-  const ids=[FIRE_ID,WATER_ID].concat(Object.keys(EXP).map(k=>EXP[k]));
-  const had={};ids.forEach(id=>{had[id]=!!(S.meta.col&&S.meta.col[id]);});
+  const m=S.meta;m.seen=m.seen||{};
+  const ids=giftIds(),had={};ids.forEach(id=>{had[id]=!!(m.col&&m.col[id]);});
+  const gift=!T.replay&&!m.seen.tutPk;                 // 카드팩은 처음 한 번만
   if(!T.replay){
-    S.meta.seen.tutA=1;delete S.meta.seen.tutSkip;S.meta.tutDone=0;
-    try{ids.forEach(id=>{if(!S.meta.col[id])addCard(id,1);else S.meta.dexSeen[id]=1;});}catch(e){console.warn('tutorial dex',e);}
+    m.seen.tutA=1;delete m.seen.tutSkip;m.tutDone=0;
+    if(gift){m.seen.tutPk=1;m.packs=(m.packs||0)+GIFT_PACKS;}
+    try{ids.forEach(id=>{if(!m.col[id])addCard(id,1);else m.dexSeen[id]=1;});}catch(e){console.warn('tutorial dex',e);}
   }
-  autoSave();
-  const cells=ids.map((id,i)=>'<div class="tutRw'+(T.replay||had[id]?' had':'')+'" style="animation-delay:'+(i*0.11).toFixed(2)+'s">'+monImg(id,'front')+'<small>'+(T.replay?'연습':had[id]?'이미 있어요':'NEW!')+'</small></div>').join('');
-  T.goDeck=!T.replay;
-  await new Promise(res=>{
-    M('<div style="text-align:center"><h2 style="font-size:26px">튜토리얼 끝!</h2><p style="margin:2px 0 6px;font-weight:700;color:#c2410c">'+(T.replay?'다시 하기라 보상은 없어요':'도감에 영구 등록!')+'</p><div class="tutDexGrid tutRwGrid">'+cells+'</div><p style="margin:8px 0;line-height:1.6;font-size:14px">체험 포켓몬 18마리 · 레지락과 레지드래고는 도감에 등록되지 않아요.<br>다음에 또 만나자!</p><div class=mbtns><button class="btn gold big" data-a=ok>'+(T.replay?'확인':'도감과 덱 구성으로 가기')+'</button></div></div>',{ok:()=>{closeM();res();},_close:()=>{}});
+  autoSave();T.goPack=!T.replay;
+  const cells=T.replay?'':'<div class="tutDexGrid tutRwGrid">'+ids.map((id,i)=>'<div class="tutRw'+(had[id]?' had':'')+'" style="animation-delay:'+(i*0.11).toFixed(2)+'s">'+monImg(id,'front')+'<small>'+(had[id]?'이미 있어요':'NEW!')+'</small></div>').join('')+'</div>';
+  await new Promise(res=>{const ok=()=>{closeM();res();};
+    M('<div class=tutAsk><h2>튜토리얼 끝!</h2>'+(T.replay?'<p>다시 하기는 선물이 없어요.</p>':'<p>이제 진짜 트레이너예요. 선물을 받았어요!</p>'+(gift?'<div class=tutGift><div><span class=tgP>'+I('pack')+'</span><b>카드팩 '+GIFT_PACKS+'개</b></div></div>':'')+'<h3>체험 포켓몬 '+ids.length+'마리</h3>'+cells)+'<div class=mbtns><button class="btn gold big" data-a=ok>'+(T.replay?'확인':'카드팩 열러 가기')+'</button></div></div>',{ok,_close:()=>{if(T.replay)ok();}});
     sfx('win');try{confetti(60);}catch(e){}
   });
 }
@@ -1324,8 +1325,9 @@ function exit(T){
   if(cur===T)cur=null;
   B=null;
   try{startBgm('adventure');}catch(e){}
-  if(T.back==='title'||!S.meta.name)renderTitle();else renderHub();
-  if(T.goDeck&&S.meta.name){try{renderDeck();}catch(e){}}
+  if(T.goPack)S.hubTab='card';
+  if(!T.goPack&&T.back==='title'||!S.meta.name)renderTitle();else renderHub();
+  if(T.skipped)toast('튜토리얼은 <b>설정</b>에서 언제든 이어서 할 수 있어요');
 }
 function abort(){
   const T=cur;if(!T||T.done)return;
@@ -1334,18 +1336,16 @@ function abort(){
   if(T.sayRes){const r=T.sayRes;T.sayRes=null;r();}
   setTimeout(()=>{if(cur===T&&!T.done)exit(T);},1800);
 }
-function tutMenu(){
-  M('<h2>튜토리얼</h2><p style="font-size:15px;line-height:1.6">지금은 처음 배우는 전투 연습 중이에요. 건너뛰어도 <b>설정 → 튜토리얼</b>에서 끝낸 파트 다음부터 이어서 할 수 있어요.</p><div class=mbtns><button class="btn gold" data-a=x>계속하기</button><button class="btn ghost" data-a=skip>튜토리얼 건너뛰기</button></div>',{
-    x:()=>closeM(),_close:()=>closeM(),
-    skip:()=>{tutSkipAsk();}
-  });
-}
+/* 건너뛰기를 누르면 끝까지 했을 때 받는 선물부터 보여 줘요. 그래도 건너뛰면 설정에서 언제든 이어서 하고, 처음 끝까지 마친 날 선물을 받아요 */
+const giftIds=()=>[FIRE_ID,WATER_ID].concat(Object.keys(EXP).map(k=>EXP[k]));
 async function tutSkipAsk(){
-  if(!cur||cur.done||cur.skipAsk)return;cur.skipAsk=1;
-  let ok=false;try{ok=await confirmBox((cur&&cur.replay)?'연습을 그만하고 나갈까요?<br><span style="font-size:14px">다시 하기라 보상은 없어요.</span>':'튜토리얼을 완료하면 <b>특성별 포켓몬 18마리</b>를 획득할 수 있습니다.<br>정말로 건너뛰시겠습니까?<br><span style="font-size:14px">건너뛰어도 <b>설정</b>에서 언제든 튜토리얼을 다시 할 수 있어요.</span>','건너뛰기','계속하기');}finally{if(cur)cur.skipAsk=0;}
-  if(!ok)return;
-  try{closeM();}catch(e){}
-  if(cur&&!cur.replay){const m=S.meta;m.seen=m.seen||{};m.seen.tutA=1;m.seen.tutSkip=1;autoSave();}   // 어디까지 끝냈는지는 tutDone에 남아 있어요
+  const T=cur;if(!T||T.done||T.skipAsk)return;T.skipAsk=1;
+  let ok=false;try{ok=T.replay?await confirmBox('연습을 그만하고 나갈까요?','그만하기','계속하기'):await new Promise(res=>{
+    const end=v=>{closeM();res(v);};
+    M('<div class=tutAsk><h2>끝까지 하면 선물이 있어요!</h2><div class=tutGift><div><span class=tgP>'+I('pack')+'</span><b>카드팩 '+GIFT_PACKS+'개</b></div><div><span class=tgM>'+[EXP.armor,EXP.tough,EXP.fairy].map(id=>monImg(id,'front')).join('')+'</span><b>체험 포켓몬 '+giftIds().length+'마리</b></div></div><p>지금 건너뛰어도 괜찮아요.<br><b>설정 → 튜토리얼</b>에서 언제든 이어서 하고, 선물은 그때 받을 수 있어요.</p><div class=mbtns><button class="btn gold" data-a=x>계속하기</button><button class="btn ghost" data-a=skip>그래도 건너뛰기</button></div></div>',{x:()=>end(false),_close:()=>end(false),skip:()=>end(true)});
+  });}finally{T.skipAsk=0;}
+  if(!ok||T.done)return;
+  if(!T.replay){const m=S.meta;m.seen=m.seen||{};m.seen.tutA=1;m.seen.tutSkip=1;autoSave();T.skipped=1;}   // 어디까지 끝냈는지는 tutDone에 남아 있어요
   abort();
 }
 
@@ -1357,7 +1357,7 @@ function begin(o={}){
   const meta=S.meta;let pid=25;try{pid=partnerId()||25;}catch(e){}
   const me=mkPlayer(meta.name||'나',[],heroHpMax(),pid,true,[],false);
   const foe=mkPlayer('보스',[],20,BOSS_ID,true,[],false);
-  const T={w:null,lock:false,allow:A.none,hi:()=>[],q1done:false,done:false,abort:false,replay:!!o.replay,from:o.from||0,only:o.only||'',back:S.screen==='title'?'title':'hub'};
+  const T={w:null,lock:false,allow:A.none,hi:()=>[],q1done:false,done:false,abort:false,replay:!!o.replay,from:o.from||0,only:o.only||'',t0:performance.now(),back:S.screen==='title'?'title':'hub'};
   cur=T;
   B={gi:-1,g:{n:'튜토리얼',ldr:'보스',types:[14],c:'#e9e2ff'},diff:1,turn:0,round:0,side:'me',me,foe,sel:-1,pick:-1,busy:false,combo:0,qn:0,qc:0,defUsed:false,over:false,tut:T};
   S.screen='battle';
@@ -1381,7 +1381,7 @@ const _checkEnd=checkEnd;checkEnd=function(){if(B&&B.tutReal)realFix();if(B&&B.t
 const _endBattle=endBattle;endBattle=function(w){if(B&&B.tutReal){fire('realEnd',{win:!!w});return;}return _endBattle.apply(this,arguments);};
 const _endTurn=endTurn;endTurn=function(){if(B&&B.tutReal&&!realEndGuard())return;if(B&&B.tut){fire('end');return;}return _endTurn.apply(this,arguments);};
 const _playerAttack=playerAttack;playerAttack=function(si,tg){if(B&&B.tut)return tutAttack(si,tg).catch(e=>{if(e!==ABORT)console.warn('tutorial attack',e);});return _playerAttack.apply(this,arguments);};
-const _battleMenu=battleMenu;battleMenu=function(){if(B&&(B.tut||B.tutReal)){tutMenu();return;}return _battleMenu.apply(this,arguments);};
+const _battleMenu=battleMenu;battleMenu=function(){if(B&&(B.tut||B.tutReal)){tutSkipAsk();return;}return _battleMenu.apply(this,arguments);};
 const _summon=summon;
 summon=async function(P,hi,slot){
   if(!(B&&B.tut&&P===B.me))return _summon.apply(this,arguments);
@@ -1418,7 +1418,7 @@ function afterRender(){
   if(bt){bt.classList.toggle('tutSel',B.sel>=0);bt.classList.toggle('tutHeroOnly',!!T.heroOnly);}
   if(B.sel>=0)fire('select');
 }
-renderBattle=function(){const r=_renderBattle.apply(this,arguments);try{afterRender();}catch(e){console.warn('tutorial render',e);}return r;};
+renderBattle=function(){const r=_renderBattle.apply(this,arguments);try{placeSkip();afterRender();}catch(e){console.warn('tutorial render',e);}return r;};
 const _goStart=goStart;
 goStart=function(){
   try{

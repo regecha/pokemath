@@ -14691,9 +14691,10 @@ function tcOpInit(){
 }
 function tutPicker(){
   const m=S.meta,sk=m.seen&&m.seen.tutSkip,k=Math.min(4,m.tutDone||0);
-  const row=(a,ic,t,d)=>'<button class="btn ghost" data-a='+a+' style="width:100%;text-align:left;margin:4px 0;padding:10px 12px;line-height:1.35"><b>'+ic+' '+t+'</b><br><span style="font-size:13px;font-weight:500">'+d+'</span></button>';
+  const row=(a,ic,t,d,c)=>'<button class="btn '+(c||'ghost')+' tutPk" data-a='+a+'><b>'+(ic?ic+' ':'')+t+'</b><span>'+d+'</span></button>';
   const go=(o)=>()=>{closeM();if(window.TUT_A)TUT_A.begin(Object.assign({replay:true},o));};
-  M('<h2>튜토리얼 선택</h2><p style="font-size:14px;margin:2px 0 6px">보고 싶은 것만 골라서 연습해요. 보상은 없어요.</p>'+
+  const all=sk?row('all','',k>0?'이어서 하기 ('+(k+1)+'/5부터)':'처음부터 하기','끝까지 하면 '+(m.seen.tutPk?'':'카드팩 10개와 ')+'체험 포켓몬 18마리를 받아요','gold'):'';   // 건너뛴 학생: 선물이 있는 전체 튜토리얼을 맨 위에
+  M('<h2>튜토리얼 선택</h2>'+all+'<p style="font-size:14px;margin:2px 0 6px">'+(sk?'하나만 골라서 연습할 수도 있어요.':'보고 싶은 것만 골라서 연습해요. 선물은 없어요.')+'</p>'+
     row('trait','✨','특성 튜토리얼','끈기, 도발 등 특성 체험')+
     row('stone','🪨','돌 카드 튜토리얼','화염·물·전기·달·태양의 돌')+
     row('ball','🎲','랜덤카드 튜토리얼','포켓볼·파워볼·마스터볼')+
@@ -14702,8 +14703,7 @@ function tutPicker(){
     row('study','📚','학습 튜토리얼','문제를 틀리면? 오답 노트는? 학습 기록 보는 법')+
     row('map','🗺️','학습 지도 튜토리얼','단원 고르기 · 집중 · 연습')+
     row('rl','🧭','끝없는 모험 튜토리얼','길 고르기 · 칸 종류 · 체력 · 보스와 보상')+
-    '<div style="border-top:1px solid #ddd;margin:8px 0 4px"></div>'+
-    row('all','📖',sk&&k>0?'전체 이어하기 (파트 '+(k+1)+'/5부터)':'전체 처음부터','처음부터 끝까지 한 번에')+
+    (sk?'':'<div style="border-top:1px solid #ddd;margin:8px 0 4px"></div>'+row('all','📖','전체 처음부터','처음부터 끝까지 한 번에'))+
     '<div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>',{
     trait:go({only:'trait'}),stone:go({only:'stone'}),ball:go({only:'ball'}),skill:go({only:'skill'}),
     evo:()=>{closeM();try{coach(evoCoachSteps());}catch(e){}},
@@ -14787,7 +14787,7 @@ function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(
  const OO=[[true,'켜기'],[false,'끄기']],row=(t,k,o,d,x)=>`<div class=setRow><div class=setHead><b>${t}</b>${seg(k,o)}</div>${d?`<span class="mut setD">${d}</span>`:''}${x||''}</div>`;
  const vol=(id,v,n)=>`<div class=volBar><span class="mut setD" style="white-space:nowrap">크기</span><input type=range id=${id} min=0 max=100 step=5 value="${v==null?100:v}" aria-label="${n} 음량"><b id=${id}N>${v==null?100:v}%</b></div>`;
  const TAB={
-  me:()=>`<div class="mbtns setBtnGrid"><button class="btn blue span2" data-a=save>${I('disk')} 저장 · 불러오기</button><button class="btn ghost" data-a=gift>🎁 선물받기</button><button class="btn ghost" data-a=tsend>📡 기록 보내기</button><button class="btn ghost" data-a=nick>✏️ 닉네임 변경</button><button class="btn ghost" data-a=code>🎓 학년 변경</button><button class="btn ghost" data-a=tutor>📖 ${tutBtnLabel()}</button><button class="btn ghost" data-a=title>🚪 처음 화면</button></div>
+  me:()=>`<div class="mbtns setBtnGrid"><button class="btn blue span2" data-a=save>${I('disk')} 저장 · 불러오기</button><button class="btn ghost" data-a=gift>🎁 선물받기</button><button class="btn ghost" data-a=tsend>📡 기록 보내기</button><button class="btn ghost" data-a=nick>✏️ 닉네임 변경</button><button class="btn ghost" data-a=code>🎓 학년 변경</button>${S.meta.seen&&S.meta.seen.tutSkip?`<button class="btn gold span2" data-a=tutor>📖 ${tutBtnLabel()}${S.meta.seen.tutPk?'':' · 선물 카드팩 10개'}</button><button class="btn ghost span2" data-a=title>🚪 처음 화면</button>`:`<button class="btn ghost" data-a=tutor>📖 ${tutBtnLabel()}</button><button class="btn ghost" data-a=title>🚪 처음 화면</button>`}</div>
    <p class="mut setFoot">${GAME.title} v${GAME.ver} · 초등학교. 수업용 비영리 팬 제작 학습 도구예요. 포켓몬 이름·그림의 권리는 Nintendo·Creatures·GAME FREAK·The Pokémon Company에 있어요. 그림은 PokeAPI 공개 저장소에서 불러와요.</p>
    <div style="text-align:center;margin-top:8px"><button class="btn ghost sm" data-a=reset style="font-size:11px;padding:4px 10px;opacity:.7">🗑 초기화</button></div>`,
   play:()=>row('쉬운 전투','easy',OO,'야생·스토리 포켓몬이 한 차례에 한 번만 공격해요')
@@ -14825,7 +14825,7 @@ function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(
      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!keep.some(p=>k.indexOf(p)===0))del.push(k);}
      del.forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
      try{sessionStorage.clear();}catch(e){}}catch(e){}
-    try{location.reload();}catch(e){renderTitle();}},full:()=>{cl();goFull();},upd:async()=>{cl();if(S.screen!=='title'&&S.screen!=='hub'){const ok=await confirmBox('최신 버전으로 업데이트하고 새로고침할까요?<br><span style="font-size:14px">지금 하던 전투·문제는 처음부터 다시 시작돼요. 기록은 저장돼요.</span>','업데이트','취소');if(!ok){showSettings(l2);return;}}pwaUpdate();},pwa:async()=>{cl();if(!pwaStandalone()&&window.__pwaEvt){if(await pwaInstall())return;}showShortcut();},save:()=>showSaveBox(),code:()=>{cl();showGradePick();},tsend:()=>{cl();showTsend();},gift:()=>{cl();showGift();},nick:()=>{cl();if(S.meta.name)renderName(true);},unit:()=>{cl();if(S.meta.gs)askUnit(()=>{if(S.screen==='hub')renderHub();},true);},title:()=>{cl();renderTitle();},tutor:()=>{cl();tutPicker();return;if(window.TUT_A){const m=S.meta,sk=m.seen&&m.seen.tutSkip;if(sk){const k=Math.min(4,m.tutDone||0);try{toast(k>0?'파트 '+(k+1)+'부터 이어서 시작해요':'처음부터 시작해요');}catch(e){}TUT_A.begin({from:k});}else TUT_A.begin({replay:true});}}},{layer2:!!l2});
+    try{location.reload();}catch(e){renderTitle();}},full:()=>{cl();goFull();},upd:async()=>{cl();if(S.screen!=='title'&&S.screen!=='hub'){const ok=await confirmBox('최신 버전으로 업데이트하고 새로고침할까요?<br><span style="font-size:14px">지금 하던 전투·문제는 처음부터 다시 시작돼요. 기록은 저장돼요.</span>','업데이트','취소');if(!ok){showSettings(l2);return;}}pwaUpdate();},pwa:async()=>{cl();if(!pwaStandalone()&&window.__pwaEvt){if(await pwaInstall())return;}showShortcut();},save:()=>showSaveBox(),code:()=>{cl();showGradePick();},tsend:()=>{cl();showTsend();},gift:()=>{cl();showGift();},nick:()=>{cl();if(S.meta.name)renderName(true);},unit:()=>{cl();if(S.meta.gs)askUnit(()=>{if(S.screen==='hub')renderHub();},true);},title:()=>{cl();renderTitle();},tutor:()=>{cl();tutPicker();}},{layer2:!!l2});
  {const sb=$('#sfxVol');if(sb){sb.oninput=()=>{st.sfxVol=+sb.value;$('#sfxVolN').textContent=sb.value+'%';};sb.onchange=()=>{autoSave();if(st.sound)sfx('ok');};}}
  {const vb=$('#bgmVol');if(vb){vb.oninput=()=>{st.bgmVol=+vb.value;$('#bgmVolN').textContent=vb.value+'%';applyBgmVol();};vb.onchange=()=>{autoSave();};}}
  const _mb=$(l2?'#mbox2':'#mbox');_mb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('tap');SET_TAB=b.dataset.tab;showSettings(l2);$(l2?'#mbox2':'#mbox').scrollTop=0;});
@@ -21422,7 +21422,7 @@ function rmAdd(id,label,fn){
   if(r.top>=B.top&&bot<=B.bot&&(B.bot-bot>=bh+18||r.top-B.top>=bh+18))return;
   for(let k=0;k<3;k++){const d=zRect(el).top-(B.top+10);if(Math.abs(d)<2)break;const b4=v.scrollTop;v.scrollTop=b4+d;if(v.scrollTop===b4)break;}}catch(e){}}
  function open(o){cur=o;okPlace=false;last='';since=performance.now();
-  if(o.id==='pack'&&!S.meta.seen.tg19){S.meta.seen.tg19=1;S.meta.packs=(S.meta.packs||0)+1;autoSave();try{sfx('win');}catch(e){}renderHub();o.t+=' 선물로 카드팩 1개를 넣어 뒀어요!';}   // 카드팩 선물은 처음 한 번만
+  if(o.id==='pack'&&!S.meta.seen.tg19){S.meta.seen.tg19=1;S.meta.packs=(S.meta.packs||0)+1;autoSave();try{sfx('win');}catch(e){}renderHub();o.t+=S.meta.packs>1?` 지금 ${S.meta.packs}개 있어요!`:' 선물로 카드팩 1개를 넣어 뒀어요!';}   // 카드팩 선물은 처음 한 번만
   bub.innerHTML=`<i class=guAr></i><div class=guH><b>${o.h}</b>${o.n?`<span>${o.i} / ${o.n}</span>`:''}</div><div class=guT>${o.t}</div><div class=guF>${o.tab?'<button type=button data-g=known>이미 알아요</button>':'<span></span>'}<button type=button class=guGo data-g=next>${o.tab&&!o.last?'다음':'알겠어요'}</button></div>`;
   place();}
  function place(){const o=cur;if(!o)return;const el=o.sel?find(o.sel):null;if(o.sel&&!el){hide();return;}
