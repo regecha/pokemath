@@ -1209,6 +1209,15 @@
     transform-origin: center;
   }
   .mdy-mul-root .anim.fadeIn { animation-name: mulFadeIn; animation-duration: calc(var(--sec) * .28); }
+  .mdy-mul-root .anim.from { animation-name: mulFrom; animation-duration: calc(var(--sec) * .42); transform-origin: 0 0; }
+  .mdy-mul-root .anim.drop { animation-name: mulBlockDrop; animation-duration: calc(var(--sec) * .32); }
+  .mdy-mul-root .anim.ring { animation-name: mulRing; animation-duration: calc(var(--sec) * .85); }
+  .mdy-mul-root .anim.squeeze { animation-name: mulSqueeze; animation-duration: calc(var(--sec) * .85); animation-timing-function: ease-in-out; }
+  .mdy-mul-root .anim.squeezeY { animation-name: mulSqueezeY; animation-duration: calc(var(--sec) * .85); animation-timing-function: ease-in-out; }
+  .mdy-mul-root .anim.carryRod { animation-name: mulCarryRod; animation-duration: calc(var(--sec) * .85); animation-timing-function: cubic-bezier(.4,.1,.3,1); }
+  .mdy-mul-root .anim.gather { animation-name: mulGather; animation-duration: calc(var(--sec) * .62); transform-origin: 0 0; animation-timing-function: ease-in-out; }
+  .mdy-mul-root .anim.fuse { animation-name: mulFuse; animation-duration: calc(var(--sec) * .62); }
+  .mdy-mul-root.quiet .anim.ghost { display: none; }
   .mdy-mul-root .paused .anim { animation-play-state: paused !important; }
   .mdy-mul-root.quiet .anim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
 
@@ -1276,7 +1285,49 @@
     from { opacity: 0; }
     to { opacity: 1; }
   }
+  /* 수 모형: 앞 장면의 자리에서 옮겨 오기, 10개가 붙어 큰 모형이 되기 */
+  @keyframes mulFrom {
+    from { transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(var(--fs, 1)); }
+    to { transform: none; }
+  }
+  @keyframes mulBlockDrop {
+    0% { opacity: 0; transform: translateY(-16px); }
+    62% { opacity: 1; transform: translateY(1.5px); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes mulRing {
+    0%, 10% { transform: none; opacity: 1; }
+    30%, 40% { transform: scaleX(.9) translateX(-5.5%); opacity: 1; }
+    48%, 100% { transform: scaleX(.9) translateX(-5.5%); opacity: 0; }
+  }
+  @keyframes mulSqueeze {
+    0%, 8% { transform: none; opacity: 1; }
+    30%, 40% { transform: translate(var(--fx, 0px), 0); opacity: 1; }
+    48%, 100% { transform: translate(var(--fx, 0px), 0); opacity: 0; }
+  }
+  @keyframes mulSqueezeY {
+    0%, 8% { transform: none; opacity: 1; }
+    30%, 40% { transform: translateY(var(--fy, 0px)); opacity: 1; }
+    48%, 100% { transform: translateY(var(--fy, 0px)); opacity: 0; }
+  }
+  @keyframes mulCarryRod {
+    0%, 34% { transform: translate(var(--fx, 0px), var(--fy, 0px)); opacity: 0; }
+    46%, 54% { transform: translate(var(--fx, 0px), var(--fy, 0px)); opacity: 1; }
+    76% { transform: translate(var(--mx, 0px), var(--my, 0px)); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes mulGather {
+    0% { transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(var(--fs, 1)); opacity: 1; }
+    66%, 82% { transform: none; opacity: 1; }
+    100% { transform: none; opacity: 0; }
+  }
+  @keyframes mulFuse {
+    0%, 60% { opacity: 0; transform: none; }
+    80% { opacity: 1; transform: scale(1.05); }
+    100% { opacity: 1; transform: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .mdy-mul-root .anim.ghost { display: none; }
     .mdy-mul-root .anim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
   }
 
@@ -1354,7 +1405,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.8.0 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.9.0 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -3007,7 +3058,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.8.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.9.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -3656,6 +3707,7 @@ function actionView(p,t,n,mode='enter'){
     }
     h = 248;
   }
+  if(amode==='trade'&&isPv(p)) return '<div class="target" data-role="target">'+(t.action.ci?pvHundredView:pvRowsView)(p,{...t,traded:n},settled,mode)+'</div>'+actionBar(label,n,amode);
   if(amode==='trade'){
     let remain=Math.max(0,stock-10*n);
     const uLbl=curU||'낱개', nuLbl=nextU||'10개씩 묶음';
@@ -3666,7 +3718,7 @@ function actionView(p,t,n,mode='enter'){
       rep(n,i=>wrap(cube(ci+1,250+(i%5)*(bigW+6),22+Math.floor(i/5)*(ci+1>=2?50:72),ci+1>=2?44:60), i, 'pop'));
     v+=X(118,196,`남은 ${uLbl} ${remain}개`,15)+X(366,196,`${nuLbl} ${n}개`,15); h=219;
   }
-  if(amode==='blocks') return placeBlocksView(p,t,false,mode,n).replace(/^/,'<div class="target" data-role="target">')+'</div>'+actionBar(label,n,amode);
+  if(amode==='blocks') return placeBlocksView(p,t,settled,mode,n).replace(/^/,'<div class="target" data-role="target">')+'</div>'+actionBar(label,n,amode);
   if(amode==='join') return '<div class="target" data-role="target">'+ribbon(p,{...t,x,y:t.action.y,join:true,only:n},false,mode)+'</div>'+actionBar(label,n,amode);
   if(amode==='paint'&&t.action.first){
     const a=t.action.first,u=Math.max(1,Math.ceil(a.n/a.d)),vu=limit/x.d,side=Math.min(300/u,172/vu),w=side*u,hh=side*vu,x0=250-w/2,y0=16+(172-hh)/2,dx=side/a.d,dy=side/x.d;
@@ -3844,7 +3896,187 @@ const cube = (i,x,y,h,hot) => {
   if(i===1){const w=h*.3;return R(x,y,w,h,'#8ce99a',hot||'#2b8a3e',1.5,1.1)+rep(9,k=>L(x,y+(k+1)*h/10,x+w,y+(k+1)*h/10,'#2b8a3e',.5));}
   const q=Math.min(h*.62,20);return R(x,y+(h-q)/2,q,q,'#ffd43b',hot||'#c97a00',2,1.1);
 };
+// [V2.9] 두 자리 수 × 한 자리 수의 수 모형. 낱개 10칸의 길이 = 10모형 1개의 길이로 그려서
+// 놓기 → 세기 → 10개 묶어 바꾸기 → 정리하기가 같은 자리에서 이어져 움직인다.
+const PV=[
+  {n:'낱개',f:'#ffd43b',s:'#c97a00',chip:'#fff3bf',on:'#ffd43b',ink:'#7a4b00',bg:'#fffdf3',edge:'#ecd58f'},
+  {n:'10모형',f:'#69db7c',s:'#2b8a3e',chip:'#d3f9d8',on:'#8ce99a',ink:'#1b5e2c',bg:'#f6fdf7',edge:'#b2dfbb'},
+  {n:'100모형',f:'#74c0fc',s:'#1c64c2',chip:'#d0ebff',on:'#a5d8ff',ink:'#134a91',bg:'#f5faff',edge:'#abd0f2'}
+];
+const swap='#e8590c', f1=v=>+v.toFixed(2);
+const pvUnit=(x,y,u,edge='')=>R(f1(x),f1(y),f1(u),f1(u),PV[0].f,edge||PV[0].s,u*.2,edge?1.7:1.1)+(u>7?`<path d="M${f1(x+u*.24)} ${f1(y+u*.26)}h${f1(u*.44)}" stroke="#fff" stroke-width="${f1(u*.15)}" stroke-linecap="round" opacity=".8"/>`:'');
+const pvRod=(x,y,u,edge='')=>{
+  const s=PV[1].s, tick=rep(9,k=>k===4?'':`M${f1(x+(k+1)*u)} ${f1(y+.6)}v${f1(u-1.2)}`);
+  return R(f1(x),f1(y),f1(10*u),f1(u),PV[1].f,edge||s,u*.2,edge?1.9:1.2)+`<path d="${tick}" stroke="${s}" stroke-width=".7" opacity=".62"/><path d="M${f1(x+5*u)} ${f1(y+.6)}v${f1(u-1.2)}" stroke="${s}" stroke-width="1.5"/>`+
+    (u>7?`<path d="M${f1(x+u*.3)} ${f1(y+u*.25)}h${f1(9.4*u)}" stroke="#fff" stroke-width="${f1(u*.12)}" stroke-linecap="round" opacity=".6"/>`:'');
+};
+const pvPlate=(x,y,u,edge='')=>{
+  const s=PV[2].s, z=10*u, grid=rep(9,k=>k===4?'':`M${f1(x+(k+1)*u)} ${f1(y+.8)}v${f1(z-1.6)}M${f1(x+.8)} ${f1(y+(k+1)*u)}h${f1(z-1.6)}`);
+  return R(f1(x),f1(y),f1(z),f1(z),PV[2].f,edge||s,3,edge?2:1.5)+`<path d="${grid}" stroke="${s}" stroke-width=".6" opacity=".45"/><path d="M${f1(x+z/2)} ${f1(y+.8)}v${f1(z-1.6)}M${f1(x+.8)} ${f1(y+z/2)}h${f1(z-1.6)}" stroke="${s}" stroke-width="1.3" opacity=".8"/>`+
+    (z>60?R(f1(x+z/2-21),f1(y+z/2-11),42,22,'#ffffff',s,11,1.3)+X(f1(x+z/2),f1(y+z/2+.5),'100',16,PV[2].ink,900):'');
+};
+const pvBox=(i,x,w,h,on)=>{ // 오른쪽 위 [다시 보기] 단추를 피해 이름표를 놓는다
+  const cw=i===2?82:i===1?72:52, cx=Math.min(x+w/2,462-cw/2);
+  return R(f1(x),2,f1(w),h,PV[i].bg,on?PV[i].s:PV[i].edge,10,on?2.4:1.3)+R(f1(cx-cw/2),7,cw,22,on?PV[i].on:PV[i].chip,on?PV[i].s:'none',11,1.4)+X(f1(cx),18.5,PV[i].n,16,PV[i].ink,900);
+};
+// 앞 장면의 자리(fx,fy)에서 지금 자리로 옮겨 온다. 끝 모습은 움직임을 꺼도 같다.
+const pvFrom=(el,dx,dy,i=0,s=1,cls='from')=>Math.abs(dx)+Math.abs(dy)<.5&&s===1?el:G(el,f1(i),cls,`--fx:${f1(dx)}px;--fy:${f1(dy)}px;--fs:${f1(s)}`);
+const isPv=p=>p.A>=10&&p.A<=99&&p.B>=1&&p.B<=9&&!!p.work;
+function pvLayout(a,b,B){
+  const ones=b*B, inc=Math.floor(ones/10), rem=ones%10, cells=inc?10:Math.max(b,1), H=160, W=446;
+  let best=null;
+  for(let k=1;k<=Math.max(a,inc?2:1);k++){
+    const L=Math.ceil(a/k), C=inc?Math.ceil(inc/k):0, lines=B*L+C, groups=B+(C?1:0);
+    const u=Math.min(15,(W-44-(k-1)*4-(cells-1)*1.8)/(10*k+cells),(W-94-22-(k-1)*4)/(10*k),(H-(groups-1)*3.5-(B*(L-1)+Math.max(0,C-1))*1.5)/lines);
+    if(!best||u>best.u+.05) best={k,L,C,u,groups,lines};
+  }
+  const {k,L,C,u,groups,lines}=best, inner=(B*(L-1)+Math.max(0,C-1))*1.5;
+  const gap=Math.min(11,groups>1?(H-lines*u-inner)/(groups-1):0), gh=L*u+(L-1)*1.5;
+  const used=lines*u+inner+(groups-1)*gap, y0=36+(H-used)/2;
+  const tw=10*k*u+(k-1)*4, ow=cells*u+(cells-1)*1.8, free=W-tw-ow, tb=Math.min(W-94,Math.max(96,tw+free/2)), ob=W-tb;
+  const tx=46+(tb-tw)/2-2, ox=46+tb+(ob-ow)/2+2;
+  const top=j=>y0+j*(gh+gap);
+  return {a,b,B,k,L,C,u,inc,rem,cells,tb,ob,gh,h:H+42,
+    label:j=>top(j)+gh/2, swapY:top(B)+(C*u+(C-1)*1.5)/2,
+    rod:(j,i)=>({x:tx+(i%k)*(10*u+4),y:top(j)+Math.floor(i/k)*(u+1.5)}),
+    carry:i=>({x:tx+(i%k)*(10*u+4),y:top(B)+Math.floor(i/k)*(u+1.5)}),
+    unit:(j,c)=>({x:ox+c*(u+1.8),y:top(j)+(gh-u)/2})};
+}
+// 낱개를 10칸씩 채운 자리: 앞줄의 빈칸을 뒷줄 낱개로 채운다.
+function pvTens(g){
+  const {b,B,inc,rem}=g, out=[], from=[], to=[];
+  for(let j=0;j<B;j++) for(let c=0;c<b;c++) (j<inc||j===inc&&c<rem?out:from).push({j,c});
+  for(let j=0;j<=inc;j++) for(let c=b;c<(j<inc?10:rem);c++) to.push({j,c});
+  return out.concat(to.map((q,i)=>({...q,from:from[i],m:i})));
+}
+// 10개 묶음 테두리
+const pvRing=(w,u)=>`<rect x="${f1(w.x-3)}" y="${f1(w.y-2.6)}" width="${f1(10*u+9*1.8+6)}" height="${f1(u+5.2)}" rx="6" fill="none" stroke="${swap}" stroke-width="2.2" stroke-dasharray="5 3.5"/>`;
+function pvRowsView(p,t,ok,mode,placed){
+  const [a,b]=[Math.floor(p.A/10),p.A%10], putting=placed!=null, B=putting?Math.max(p.B,placed):p.B, g=pvLayout(a,b,B), all=t.all||t.final, isOk=mode==='ok';
+  const trade=t.action?.mode==='trade', shown=putting?placed:B, still=isOk&&moveKind!=='replay', fresh=mode==='action'&&moveKind==='put', first=mode==='enter'||isOk&&moveKind==='replay';
+  const hot=trade?0:all||putting?-1:t.i, dim=i=>hot>=0&&!trade&&i!==hot, u=g.u, digit=[b,a];
+  let v=pvBox(1,46,g.tb-3,g.h-2,hot===1)+pvBox(0,46+g.tb+1,g.ob-3,g.h-2,hot===0), T='', O='', M=''; // M: 옮겨 가는 모형은 맨 위에
+  const step=Math.min(.55,4/Math.max(1,B));
+  const placed0=t.tally&&moveKind!=='replay'; // 앞 단계에서 놓아 둔 모형은 다시 떨어지지 않고 그대로 있다
+  const drop=(el,j,i)=>!el||still||dim(i)||trade||placed0||mode==='action'&&!(fresh&&j===shown-1)?el:G(el,fresh?i?0:.9:f1(j*step),'drop');
+  // 다음에 놓을 자리
+  if(putting&&!ok&&shown<p.B) v+=`<g opacity=".5">${rep(a,i=>{const q=g.rod(shown,i);return `<rect x="${f1(q.x)}" y="${f1(q.y)}" width="${f1(10*u)}" height="${f1(u)}" rx="${f1(u*.2)}" fill="none" stroke="${PV[1].s}" stroke-dasharray="3 3"/>`;})}${rep(b,c=>{const q=g.unit(shown,c);return `<rect x="${f1(q.x)}" y="${f1(q.y)}" width="${f1(u)}" height="${f1(u)}" rx="${f1(u*.2)}" fill="none" stroke="${PV[0].s}" stroke-dasharray="2.5 2.5"/>`;})}</g>`;
+  for(let j=0;j<shown;j++) T+=drop(rep(a,i=>{const q=g.rod(j,i);return pvRod(q.x,q.y,u);}),j,1);
+  const merged=t.tally&&t.i===1&&g.inc, n=trade?t.traded:0;
+  if(trade||merged){
+    // 10칸씩 채워 놓은 낱개. 바꾼 줄은 10모형이 되어 왼쪽으로 간다.
+    const go=merged?g.inc:n;
+    if(trade) O+=rep(g.inc,j=>j<go?'':rep(10-g.b,c=>{const q=g.unit(j,c+g.b);return R(f1(q.x),f1(q.y),f1(u),f1(u),'#ffffff',PV[0].edge,u*.2,.9);}));
+    for(const q of pvTens(g)) if(q.j>=go){
+      const w=g.unit(q.j,q.c), el=pvUnit(w.x,w.y,u);
+      if(q.from&&trade&&first&&!n){const o=g.unit(q.from.j,q.from.c);O+=pvFrom(el,o.x-w.x,o.y-w.y,1.5+Math.min(q.m*.5,7));}
+      else O+=el;
+    }
+    T+=rep(go,i=>{
+      const q=g.carry(i), el=pvRod(q.x,q.y,u,swap), o=g.unit(i,0), play=trade&&(fresh&&i===n-1||first&&n);
+      if(!play) return el;
+      const at=first?i*5:0;
+      M+=G(pvRing(o,u),at,'ghost ring')+rep(10,c=>{const w=g.unit(i,c);return G(pvUnit(w.x,w.y,u),at,'ghost squeeze',`--fx:${f1(-c*1.8)}px;--fy:0px`);})+G(el,at,'carryRod',`--fx:${f1(o.x-q.x)}px;--fy:${f1(o.y-q.y)}px;--mx:${f1((o.x-q.x)*.45)}px;--my:${f1((o.y-q.y)*.45-16)}px`);
+      return '';
+    });
+    if(trade&&!ok&&n<g.inc){ // 이번에 묶을 10개
+      const ring=pvRing(g.unit(n,0),u);
+      O+=still||mode==='action'&&!fresh?ring:G(ring,fresh?9:Math.min(5+g.cells*.5,9),'fadeIn');
+    }
+  } else for(let j=0;j<shown;j++) O+=drop(rep(b,c=>{const q=g.unit(j,c);return pvUnit(q.x,q.y,u);}),j,0);
+  const soft=(s,i)=>dim(i)?`<g opacity=".38">${s}</g>`:s;
+  v+=soft(T,1)+soft(O,0)+M;
+  const lh=g.gh+(g.label(1)-g.label(0)-g.gh);
+  v+=rep(shown,j=>lh>=17||(B-1-j)%2===0?X(22,f1(g.label(j)),`${j+1}번`,16,'#8c7a56',700):'')+((merged||trade&&n)?X(22,f1(Math.max(g.swapY,g.label(B-1)+17)),'바꿈',16,'#c2410c',900):'');
+  // 아래 글: 자리마다 센 값
+  const cx=[46+g.tb+g.ob/2,46+g.tb/2], y=g.h+13;
+  for(const i of [1,0]){
+    const d=digit[i], isHot=hot===i, val=d*10**i*B, done=all||isHot&&ok||!isHot&&i>t.i;
+    const lbl=putting?(d&&shown?`${d}개씩 ${shown}번`:''):trade?(i?(n?`바꾼 10모형 ${n}개`:'') :`남은 낱개 ${b*B-10*n}개`):t.tally?(isHot?(ok?`${t.c.t}개`:'?'):merged?`${g.rem}개`:''):!d?'0':done?String(val):isHot?'?':'';
+    if(!lbl) continue;
+    const lw=[...lbl].reduce((s,c)=>s+(c===' '?4:/\d/.test(c)?10:15),0);
+    const el=X(f1(Math.min(cx[i],497-lw/2)),y,lbl,putting||trade?16:20,trade?(i?'#c2410c':PV[0].ink):isHot&&!ok?plum:done||isHot?'#15803d':PV[i].ink,900);
+    v+=isHot&&isOk&&!trade||trade&&fresh&&i?G(el,trade?9:0,'pop'):el;
+  }
+  if(all) v+=X(250,y+24,'10개가 모이면 왼쪽 모형 1개로 바꾸어요. 모두 얼마일까요?',16,plum,800);
+  return svg(v,y+(all?38:14),t.text);
+}
+// 10모형을 10개씩 쌓은 자리: 쌓은 모양이 그대로 100모형 1개가 된다.
+function pvStacks(p){
+  const g=pvLayout(Math.floor(p.A/10),p.A%10,p.B), T=g.a*g.B+g.inc, h=Math.floor(T/10), O=p.A*p.B%10, H=150, st=Math.ceil(T/10), lg=1.5;
+  let best=null;
+  for(let r=1;r<=3;r++){
+    const sc=Math.ceil(st/r), hc=Math.ceil(h/r), u=Math.min(13,(500-98-30-(sc-1)*9-(hc-1)*6)/(10*(sc+hc)),(H-(r-1)*8-r*9*lg)/(10*r));
+    if(!best||u>best.u+.05) best={r,sc,hc,u};
+  }
+  const {r,sc,hc,u}=best, sh=10*u+9*lg, tw=10*u*sc+(sc-1)*9, hw=10*u*hc+(hc-1)*6, extra=Math.max(0,500-98-30-tw-hw)/2;
+  const W=[92,tw+16+extra,hw+14+extra], X0=[405,3+W[2]+3,3], y0=36+(H-r*sh-(r-1)*8)/2;
+  return {u,h,T,O,H,lg,W,X0,sh,
+    rod:i=>{const k=Math.floor(i/10);return {x:X0[1]+(W[1]-tw)/2+(k%sc)*(10*u+9),y:y0+Math.floor(k/sc)*(sh+8)+(i%10)*(u+lg)};},
+    plate:j=>({x:X0[2]+(W[2]-hw)/2+(j%hc)*(10*u+6),y:y0+Math.floor(j/hc)*(sh+8)+(sh-10*u)/2}),
+    unit:i=>({x:X0[0]+46-(Math.min(O,3)*u+(Math.min(O,3)-1)*2.4)/2+(i%3)*(u+2.4),y:36+H/2-(Math.ceil(O/3)*(u+4)-4)/2+Math.floor(i/3)*(u+4)}),
+    src:pvLayoutRods(g)};
+}
+const pvLayoutRods=g=>i=>i<g.a*g.B?g.rod(Math.floor(i/g.a),i%g.a):g.carry(i-g.a*g.B);
+function pvHundredView(p,t,ok,mode){
+  const s=pvStacks(p), g=pvLayout(Math.floor(p.A/10),p.A%10,p.B), {u,h,T,O,W,X0,H,lg}=s, n=Math.min(t.traded,h);
+  const isOk=mode==='ok', still=isOk&&moveKind!=='replay', fresh=mode==='action'&&moveKind==='put', first=mode==='enter'||isOk&&moveKind==='replay', k=g.u/u;
+  let v=pvBox(2,X0[2],W[2],H+42,false)+pvBox(1,X0[1],W[1],H+42,true)+pvBox(0,X0[0],W[0],H+42,false), M='';
+  const glide=first&&!n, from=(el,o,q,i)=>glide?pvFrom(el,o.x-q.x,o.y-q.y,i,k):el;
+  for(let i=n*10;i<T;i++){const q=s.rod(i);v+=from(pvRod(q.x,q.y,u),s.src(i),q,Math.min(i*.15,4));}
+  v+=rep(O,i=>{const q=s.unit(i);return from(pvUnit(q.x,q.y,u),g.unit(Math.floor(i/g.b),i%g.b),q,1);});
+  const ring=j=>{const q=s.rod(j*10);return `<rect x="${f1(q.x-3.5)}" y="${f1(q.y-3.5)}" width="${f1(10*u+7)}" height="${f1(s.sh+7)}" rx="6" fill="none" stroke="${swap}" stroke-width="2.2" stroke-dasharray="5 3.5"/>`;};
+  for(let j=0;j<n;j++){
+    const q=s.plate(j), el=pvPlate(q.x,q.y,u,swap), o=s.rod(j*10), oy=o.y+(s.sh-10*u)/2;
+    if(!(fresh&&j===n-1||first)){v+=el;continue;}
+    const at=first?j*5:0;
+    M+=G(ring(j),at,'ghost ring')+rep(10,i=>{const w=s.rod(j*10+i);return G(pvRod(w.x,w.y,u),at,'ghost squeezeY',`--fy:${f1(oy+i*u-w.y)}px`);})+G(el,at,'carryRod',`--fx:${f1(o.x-q.x)}px;--fy:${f1(oy-q.y)}px;--mx:${f1((o.x-q.x)*.45)}px;--my:${f1((oy-q.y)*.45-10)}px`);
+  }
+  if(!ok&&n<h) v+=still||mode==='action'&&!fresh?ring(n):G(ring(n),fresh?9:7,'fadeIn');
+  v+=M;
+  const y=H+57, tag=(i,s,c)=>X(f1(X0[i]+W[i]/2),y,s,16,c,900), made=n?tag(2,`바꾼 100모형 ${n}개`,'#c2410c'):'';
+  v+=(fresh&&n?G(made,9,'pop'):made)+tag(1,`남은 10모형 ${T-10*n}개`,PV[1].ink)+tag(0,`${O}개`,PV[0].ink);
+  return svg(v,y+14,t.text);
+}
+// 다 바꾸어 정리한 모습: 10모형 10개가 붙어 100모형 1개가 된다.
+function pvSortedView(p,t,ok,mode){
+  const a=Math.floor(p.A/10), b=p.A%10, B=p.B, g=pvLayout(a,b,B), N=p.A*B, h=Math.floor(N/100), T=Math.floor(N/10)%10, O=N%10, tens=a*B+g.inc;
+  const isOk=mode==='ok', play=t.sorted?!isOk||moveKind==='replay':true, H=140;
+  let pc=1,u=0;
+  // 세 칸이 나란히 들어가는 가장 큰 크기
+  const span=(c,z)=>10*c*z+(c-1)*6+20+Math.max(92,10*z+20)+Math.max(92,5*z+27)+12;
+  if(h) for(let c=1;c<=h;c++){const r=Math.ceil(h/c);let z=Math.min(13.5,(H-(r-1)*6)/(10*r));while(span(c,z)>494) z-=.1;if(z>u+.05){u=z;pc=c;}}
+  else u=13.5;
+  const pr=Math.ceil(h/pc), wh=h?10*pc*u+(pc-1)*6+20:0, wt=Math.max(92,10*u+20), wo=Math.max(92,5*u+7+20), sum=wh+wt+wo+(h?12:6), k=Math.min(1.35,494/sum), pad=(494/k-sum)/(h?3:2);
+  const cw=[wo+pad,wt+pad,wh+(h?pad:0)], S=494/(cw[0]+cw[1]+cw[2]+(h?12:6)), W=cw.map(w=>w*S), X0=[0,0,0];
+  X0[2]=3; X0[1]=h?3+W[2]+6*S:3; X0[0]=X0[1]+W[1]+6*S;
+  const mid=i=>X0[i]+W[i]/2, top=36, on=t.sorted?false:ok;
+  let v=(h?pvBox(2,X0[2],W[2],H+42,on):'')+pvBox(1,X0[1],W[1],H+42,on)+pvBox(0,X0[0],W[0],H+42,on);
+  const line=u+Math.min(4,(H-9*u)/8), py=j=>top+(H-(pr*10*u+(pr-1)*6))/2+Math.floor(j/pc)*(10*u+6), px=j=>mid(2)-(10*pc*u+(pc-1)*6)/2+(j%pc)*(10*u+6);
+  // 왼쪽 모형부터 100모형으로 모으고 나머지는 남겨서 길이 엇갈리지 않게 한다
+  const from=Array.from({length:tens},(_,i)=>({...(i<a*B?g.rod(Math.floor(i/a),i%a):t.sorted?g.carry(i-a*B):g.unit(i-a*B,0)),swap:i>=a*B})).sort((m,n)=>Math.abs(m.x-n.x)>1?m.x-n.x:m.y-n.y);
+  const src=i=>from[i], s=g.u/u, made=t.sorted&&!g.inc&&h?pvStacks(p):null, ms=made?made.u/u:1; // made: 바로 앞에서 100모형으로 바꾸어 둔 자리
+  const move=(el,o,q,d,cls='from')=>play?pvFrom(el,o.x-q.x,o.y-q.y,d,s,cls):el;
+  for(let j=0;j<h;j++){
+    const plate=pvPlate(px(j),py(j),u);
+    if(made){const o=made.plate(j);v+=play?pvFrom(plate,o.x-px(j),o.y-py(j),0,ms):plate;}
+    else if(play) v+=rep(10,i=>{const q={x:px(j),y:py(j)+i*u}, id=j*10+i, o=src(id);return G(pvRod(q.x,q.y,u,o.swap?swap:''),f1(j*.8+i*.25),'ghost gather',`--fx:${f1(o.x-q.x)}px;--fy:${f1(o.y-q.y)}px;--fs:${f1(s)}`);})+G(plate,f1(j*.8+2.3),'fuse');
+    else v+=plate;
+  }
+  const tx=mid(1)-5*u, ty=top+(H-(T*u+(T-1)*(line-u)))/2;
+  v+=rep(T,i=>{const q={x:tx,y:ty+i*line}, id=h*10+i;return made&&play?(o=>pvFrom(pvRod(q.x,q.y,u),o.x-q.x,o.y-q.y,i*.2,ms))(made.rod(id)):move(pvRod(q.x,q.y,u),src(id),q,h*.8+i*.4);});
+  const kept=pvTens(g).filter(q=>q.j===g.inc), ox=mid(0)-(Math.min(O,5)*u+(Math.min(O,5)-1)*2.4)/2, oy=top+(H-(O>5?2*u+5:u))/2;
+  v+=rep(O,i=>{const q={x:ox+(i%5)*(u+2.4),y:oy+Math.floor(i/5)*(u+5)}, c=kept[i], o=g.unit(c.j,c.c);return made&&play?(o=>pvFrom(pvUnit(q.x,q.y,u),o.x-q.x,o.y-q.y,i*.2,ms))(made.unit(i)):move(pvUnit(q.x,q.y,u),o,q,h*.8+i*.4);});
+  const y=H+57, cnt=[O,T,h];
+  for(const i of h?[2,1,0]:[1,0]){const el=X(f1(mid(i)),y,`${cnt[i]}개`,18,cnt[i]?PV[i].ink:'#8c7a56',900);v+=play?G(el,made?3:f1(i===2?h*.8+4:h*.8+2.5),'fadeIn'):el;}
+  const note=[g.inc?`낱개 ${b*B}개 → 10모형 ${g.inc}개`:'',h?`10모형 ${tens}개 → 100모형 ${h}개`:''].filter(Boolean);
+  v+=X(250,y+23,t.sorted?(note.length?'10개가 모일 때마다 왼쪽 모형으로 바꾸었어요':'모형마다 모두 몇 개인지 세었어요'):note.length?note.join('  ·  '):'10개가 안 되어 바꾸지 않아도 돼요',16,note.length?'#c2410c':'#64748b',800);
+  const parts=[h&&h*100,T&&T*10,O].filter(Boolean), sumTxt=ok?(parts.length>1?`${parts.join(' + ')} = ${N}`:`모두 ${N}`):'모두 얼마일까요?', pw=Math.max(190,sumTxt.length*10.5+34);
+  const pill=R(250-pw/2,y+37,pw,30,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',15,1.8)+X(250,y+52.5,sumTxt,18,ok?'#15803d':plum,900);
+  return svg(v+(isOk?G(pill,t.sorted?0:6,'pop'):pill),y+70,t.text);
+}
 function placeBlocksView(p,t,ok,mode,placed){
+  if(isPv(p)) return placed==null&&(t.all||t.final)&&(ok||t.sorted)?pvSortedView(p,t,ok,mode):pvRowsView(p,t,ok,mode,placed);
   const {A,work}=p, B=placed==null?p.B:Math.max(p.B,placed), isOk=mode==='ok', putting=placed!=null, ds=[...String(A)].reverse().map(Number), names=['낱개','10모형','100모형','1000모형'];
   const all=t.all||t.final, res=work.rows[0].cols;
   if(all&&(ok||t.sorted)){
@@ -4683,7 +4915,7 @@ function render(preserveScene = false) {
   const t = cur();
   const ok = r.correct || r.okLock;
   const final = r.pos === steps.length - 1;
-  const showMediaBtns = !['note', 'make'].includes(t.view) && !t.action;
+  const showMediaBtns = !['note', 'make'].includes(t.view) && !t.action || pvTrade(t) && ok;
   const isKeypad = !t.choices && !t.action;
 
   // Save previous scene DOM if preserving animation (e.g. when clicking hint!)
@@ -4813,16 +5045,19 @@ function mountScene(mode = 'enter') {
   const r = get(), t = cur(), sc = R_EL('scene');
   if (!sc) return;
   sc.innerHTML = draw(st.p, t, r.correct || r.okLock, r.steps.slice(0, r.pos), r.count, mode);
+  moveKind = '';
   sc.classList.toggle('paused', ui.paused);
   clearAnimPlayTimer();
-  if (ui.speed > 0 && !ui.paused) {
+  // 실제로 움직이는 그림이 있을 때만, 그 길이만큼 '재생 중'으로 본다
+  const moving = sc.getAnimations ? sc.getAnimations({ subtree: true }).filter(a => a.effect.target?.classList.contains('anim')).map(a => a.effect.getComputedTiming().endTime).filter(Number.isFinite) : [];
+  if (ui.speed > 0 && !ui.paused && (!sc.getAnimations || moving.length)) {
     animPlaying = true;
     syncAnimToggleBtn();
     animPlayTimer = setTimeout(() => {
       animPlayTimer = null;
       animPlaying = false;
       syncAnimToggleBtn();
-    }, Math.min(1800, Math.round(ui.speed * 900)));
+    }, Math.max(Math.min(1800, Math.round(ui.speed * 900)), ...moving));
   } else {
     animPlaying = false;
     syncAnimToggleBtn();
@@ -4838,15 +5073,20 @@ function mountScene(mode = 'enter') {
   }
 }
 
+// 마지막으로 한 조작: 'put' 놓기, 'undo' 되돌리기, 'replay' 다시 보기
+let moveKind = '';
+const pvTrade = t => t.action?.mode === 'trade' && isPv(st.p);
 function bindCard() {
   const r = get(), t = cur(), card = R_EL('card');
   if (!card) return;
   function move(delta) {
     if (r.correct || r.okLock) return;
+    if (delta > 0 && pvTrade(t) && r.count >= t.action.goal) return; // 남은 낱개가 10개가 안 되면 더 바꿀 수 없다
     r.count = Math.max(0, Math.min(r.count + delta, t.action.limit));
     r.msg = ''; r.msgKind = ''; r.msgRaw = false;
     const msgEl = R_EL('stepMsg');
     if (msgEl) { msgEl.className = 'step-msg empty'; msgEl.textContent = ''; }
+    moveKind = delta > 0 ? 'put' : 'undo';
     mountScene('action');
     if (delta > 0 && t.action.goal > 0 && r.count === t.action.goal) {
       clearOkTimer();
@@ -4855,7 +5095,7 @@ function bindCard() {
         if (get() === r && cur() === t && !r.correct && !r.okLock && r.count === t.action.goal) {
           submitAnswer(String(r.count), false);
         }
-      }, 320);
+      }, pvTrade(t) ? Math.max(320, ui.speed * 900) : 320); // 10모형이 옮겨 간 뒤에 채점한다
     }
   }
   const minusBtn = R_EL('minus'), clearBtn = R_EL('clearMove');
@@ -4949,6 +5189,7 @@ function bindModalHandlers() {
         syncAnimToggleBtn();
       } else {
         ui.paused = false;
+        moveKind = 'replay';
         mountScene(r.correct ? 'ok' : 'enter');
       }
     };
