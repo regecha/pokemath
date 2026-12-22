@@ -22,8 +22,10 @@ function check(q,w,opts={}){
   const d=E.diagnoseMultiplyError(p,w),tag=q+(w?'→'+w:'');josa(d.message,tag);
   const c=E.buildReasonablenessConfrontation(p,w,d);
   if(c){josa(c.text,tag);josa(c.why,tag);c.choices.forEach(x=>josa(x,tag));if(!c.choices.includes(c.answer)||new Set(c.choices).size!==c.choices.length)note('생각 열기 보기 오류',tag)}
-  for(const s of STAGES){
-    const list=E.buildStageSteps(p,s,{diag:d,wrong:w});
+  // 세로셈은 묶은 상태와 한 칸씩 펼친 상태를 모두 본다.
+  for(const [s,unfold] of [...STAGES.map(s=>[s]),...(p.work||p.domain==='decimal'?[['s3b',['row0']],['s3b',['sum']],['s3b',['row0','row1','sum']]]:[])]){
+    const list=E.buildStageSteps(p,s,{diag:d,wrong:w,unfold});
+    if(s==='s3b'&&!unfold&&p.work&&list.length>8)note('세로셈 8단계 초과',tag+' '+list.length);
     if(!list.length||!list.at(-1).final&&!(p.result?.N===0)&&s!=='s1'){note('최종 단계 없음',tag+' '+s)}
     if(s==='quick'&&list.length>5)note('짧은 풀이 5단계 초과',tag+' '+list.length);
     for(const t of list){steps++;const at=tag+' ['+s+'/'+t.kind+']';
