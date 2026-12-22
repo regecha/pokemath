@@ -709,7 +709,6 @@ function evoCoachSteps(){return [
    {h:'무한다이맥스',ic:'sword',pic:evoPic([890,GM_BASE+890]),t:'<b>무한다이노</b>는 특별한 <b>무한다이맥스</b>! 쓰는 방법은 거다이맥스와 같아요. 쓰고 나면 진화 게이지는 처음부터 다시 모아요.'}];}
 function evoPic(ids){return ids.map((id,i)=>(i&&!(ids.length===4&&i===2)?'<span class=arr>➜</span>':(i?'<span class=arr>·</span>':''))+monImg(id,'front')).join('');}
 function coachInit(){const c=$('#coach');c.onclick=e=>{if(e.target.closest('#coBub')||!CO||CO.busy)return;coachNext();};}
-function coachOnce(key,steps){if(S.meta.seen[key])return Promise.resolve();S.meta.seen[key]=1;autoSave();return coach(steps);}
 
 // ===== 교사 코드 (학년-학기) =====
 // 모양: 31-AB7-QK2  = 3학년 1학기 · 학급 글자 AB7 · 검사 글자 QK2. 학년도(3월~다음 해 2월)마다 바뀌어요.
@@ -6754,10 +6753,10 @@ async function startTraining(opt={}){
  $('#tSave').onclick=()=>{saveLocal();sfx('coin');clearInterval(ghT);stop({stop:1,quit:1,saved:1});};
  // 막대 = 맞힌 문제 수(빠르기가 아니라 정확하게!). 야생 포켓몬 포획은 5문제마다 다시
  const prog=()=>{const p=$('.prog .me'),c=$('#tCombo'),up=(rescue&&window.RESQ&&RESQ.unitProg)?RESQ.unitProg(rescue):null;if(p)p.style.width=(up?(Math.min(100,up.g/Math.max(1,up.nd)*100)):endless?0:correct/N*100)+'%';if(c)c.textContent=up?`구출 ${Math.min(up.g,up.nd)}/${up.nd}`:endless?`정답 ${correct}`:`${idx}/${N} · 정답 ${correct}`;};
- if(!m.seen.c_train)await coachOnce('c_train',[{h:'문제를 풀어요',ic:'flame',t:'맞히면 <b>사탕</b>이 생겨요. 사탕으로 포켓몬을 <b>진화</b>시켜요!<br>틀려도 괜찮아요. 설명을 보고 조금 뒤에 <b>다시</b> 풀어요.'}]);
- if(endless&&!rescue&&!revOn&&!m.seen.c_endless)await coachOnce('c_endless',[{h:'야생 포켓몬 포획',ic:'flame',t:'문제를 풀다 보면 <b>야생 포켓몬</b>이 불쑥 나타나요. 쉬고 싶으면 언제든 <b>그만하기</b>를 눌러요.'}]);
+ // 첫 훈련 도움말은 창을 띄우지 않고 파트너가 말해 줘요
+ if(!m.seen.c_train){m.seen.c_train=1;const tb=$('#tBub');if(tb)tb.innerHTML=`${esc(MON[partnerId()].name)}: 맞히면 <b>사탕</b>이 생겨! 틀려도 괜찮아. 설명을 보고 다시 풀면 돼`;}
  if(endless&&rescue){await RESQ.intro(rescue);}else if(endless&&!revOn){await new Promise(res=>{const L=['오늘은 어떤 포켓몬이 모습을 드러낼까?<br>어쩌면 전설의 포켓몬이 나타날지도 몰라!','풀숲이 바스락거려요…<br>오늘 만날 야생 포켓몬은 누구일까요? 전설의 포켓몬이 숨어 있을지도 몰라요!','어떤 포켓몬이 나타날지는 아무도 몰라요.<br>문제를 풀다 보면 전설의 포켓몬을 만나게 될지도 몰라!'];
-  M(`<div style="text-align:center"><h2>야생 포켓몬 포획</h2><div style="display:flex;justify-content:center;height:90px">${monImg(partnerId(),'anim')}</div><p style="font-size:17px;line-height:1.7;margin:8px 0 4px"><b>${rpick(L)}</b></p><p class=mut style="font-size:13px">언제 나타날지는 비밀! 문제를 풀면서 기다려 봐요.</p>${wbOpenN(m,'math')?`<p style="font-size:14px;margin:6px 0;color:#a8445e"><b>📝 오답 노트 문제 ${wbOpenN(m,'math')}개가 먼저 나와요.</b><br>오답 문제를 풀다 보면 전설 포켓몬도 만날 수 있어요!</p>`:''}<div class=mbtns><button class="btn gold big" data-a=go>도전 시작!</button></div></div>`,{go:()=>{closeM();res();},_close:()=>{closeM();res();}});});}
+  M(`<div style="text-align:center"><h2>야생 포켓몬 포획</h2><div style="display:flex;justify-content:center;height:90px">${monImg(partnerId(),'anim')}</div><p style="font-size:17px;line-height:1.7;margin:8px 0 4px"><b>${rpick(L)}</b></p><p class=mut style="font-size:13px">언제 나타날지는 비밀! 문제를 풀면서 기다려 봐요. 쉬고 싶으면 언제든 그만해도 돼요.</p>${wbOpenN(m,'math')?`<p style="font-size:14px;margin:6px 0;color:#a8445e"><b>📝 오답 노트 문제 ${wbOpenN(m,'math')}개가 먼저 나와요.</b><br>오답 문제를 풀다 보면 전설 포켓몬도 만날 수 있어요!</p>`:''}<div class=mbtns><button class="btn gold big" data-a=go>도전 시작!</button></div></div>`,{go:()=>{closeM();res();},_close:()=>{closeM();res();}});});}
  let quit=false;
  while(idx<N||retryQ.length){
   let q,retry=false;
@@ -8480,7 +8479,7 @@ function renderDex(){S.screen='dex';const me=S.meta;const own=ownCount();
  $('#view').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{sfx('tap');DEXR=+b.dataset.r;renderDex();});
  {const dg=$('#view .dexGrid');if(dg)dg.onclick=e=>{const c=e.target.closest('.dexCell');if(!c||!dg.contains(c))return;sfx('tap');showCard(+c.dataset.id);};}
  const ev=MON_IDS.find(id=>me.col[id]&&MON[id].to.length&&me.candy>=evoCost(MON[id]));
- if(ev)coachOnce('c_evo',[{h:'진화할 수 있어요!',ic:'candy',t:`사탕이 모였어요! <b>${esc(MON[ev].name)}</b> 카드를 눌러 진화시켜 봐요. 공부한 만큼 포켓몬이 자라요.`,el:`.dexCell[data-id="${ev}"]`}]);}
+ if(ev)tip('c_evo',{h:'진화할 수 있어요!',t:`사탕이 모였어요. <b>${esc(MON[ev].name)}</b> 카드를 눌러 진화시켜 봐요.`,sel:`.dexCell[data-id="${ev}"]`});}
 
 // ---- 덱 ----
 const DECK_N=12;
@@ -9022,12 +9021,13 @@ function startBattle(gi,hi){const me=S.meta;const H=hi!=null?HARD[hi]:null;if(gi
  renderBattle();
  if(window.__sim)return startTurn('me');
  (async()=>{await wait(200);banner(esc(G.n),`${esc(josa(G.ldr,'와과'))} 대결!`,1800);await wait(1600);
-  // 전투 튜토리얼을 끝까지 한 학생에게는 다시 설명하지 않아요 (건너뛴 학생만 두 장)
-  if(!(S.meta.seen.tutA&&!S.meta.seen.tutSkip))await coachOnce('c_battle',[
-   {el:'.hand',h:'카드 내기',ic:'cards',t:'카드를 <b>두 번</b> 누르면 필드로 나가요. 카드 왼쪽 위 숫자만큼 <b>에너지</b>를 써요.'},
-   {el:'#myLane',h:'공격하기',ic:'sword',t:'<b>초록빛</b> 포켓몬을 누르고 상대를 눌러요. 문제를 <b>맞히면</b> 제대로 공격해요! 다 했으면 <b>차례 끝</b>.'}]);
+  // 전투 튜토리얼을 끝까지 한 학생에게는 다시 설명하지 않아요. 건너뛴 학생에게는 필요한 순간에 한 줄씩만(카드 낼 때 → 공격할 수 있을 때)
+  const myTurn=()=>!!(B&&!B.over&&!B.busy&&B.side==='me'&&!document.querySelector('#bq.on'));
+  if(!(S.meta.seen.tutA&&!S.meta.seen.tutSkip)&&!S.meta.seen.c_battle){
+   tip('c_bt1',{h:'카드 내기',t:'카드를 <b>두 번</b> 누르면 필드로 나가요. 카드에 적힌 숫자만큼 <b>에너지</b>를 써요.',sel:'.hand',when:myTurn});
+   tip('c_bt2',{h:'공격하기',t:'<b>초록빛</b> 포켓몬을 누르고 상대를 눌러요. 문제를 맞히면 제대로 공격해요!',sel:'#myLane .unit.ready',when:myTurn});}
   // 특수진화·거다이맥스는 연구한 포켓몬이 생긴 뒤에 한 번만 알려 줘요
-  if(Object.keys(S.meta.mega||{}).length||Object.keys(S.meta.gmax||{}).length)await coachOnce('c_evo6',[{h:'특수진화',ic:'flame',t:'문제를 맞히면 <b>진화 게이지</b>가 차요. 가득 차면 연구한 포켓몬을 누르고 <b>진화</b> 버튼을 눌러요!'}]);
+  if(Object.keys(S.meta.mega||{}).length||Object.keys(S.meta.gmax||{}).length)tip('c_evo6',{h:'특수진화',t:'문제를 맞히면 이 <b>진화 게이지</b>가 차요. 가득 차면 연구한 포켓몬을 누르고 <b>진화</b>를 눌러요.',sel:'#evoPill',when:myTurn});
   startTurn('me');})();}
 // 뽑을 수 있는 카드가 돌 카드뿐일 때(덱이 비었거나 손에 포켓몬·랜덤 카드가 하나도 없을 때)는
 // 돌 카드 대신 랜덤 카드나 포켓몬 카드가 나와요.
@@ -14314,7 +14314,7 @@ function renderGrowth(){S.screen='grow';if(GTAB==='cal'||GTAB==='me')GTAB='sum';
  ${body}</div>`;
  bindHud();$('#view').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{sfx('tap');GTAB=b.dataset.gt;renderGrowth();});
  {const gh=$('#gHelp');if(gh)gh.onclick=()=>{sfx('tap');studyTutorial();};}
- try{if(!m.seen.c_study1)setTimeout(()=>{if(S.screen==='grow')coachOnce('c_study1',[{el:'[data-gt=wb]',h:'오답 노트',ic:'book',t:'틀린 문제는 여기에 저절로 모여요. 나중에 <b>2번 맞히면 해결</b>이에요!'}]);},500);}catch(e){}
+ tip('c_study1',{sel:'[data-gt=wb]',h:'오답 노트',t:'틀린 문제는 여기에 저절로 모여요. <b>2번 맞히면</b> 해결이에요!'});
  const ga=$('#gAch');if(ga)ga.onclick=()=>{sfx('tap');renderAch();}; {const sr=$('#seRep');if(sr)sr.onclick=()=>{sfx('tap');downloadReport(seasonSummary(m));};$('#view').querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{sfx('tap');downloadReport(m.seasons[+b.dataset.ps]);});}
  {const wg=$('#wkGo');if(wg)wg.onclick=()=>{sfx('tap');startTraining();};const ws=$('#wkSave');if(ws)ws.onclick=()=>{sfx('coin');const blob=new Blob([wkReportFile(m)],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`주간리포트_${m.name||'학생'}_${today()}.html`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};}
  {const dg=$('#domGo');if(dg)dg.onclick=()=>{sfx('tap');const st=domStats(m),pool=domTrainPool(m,st,dg.dataset.doms.split(','));if(!pool.length){toast('연습할 문제가 아직 없어요');return;}startTraining({pool,n:8});};
@@ -14575,7 +14575,7 @@ function renderMap(){S.screen='map';const m=S.meta;const map=unitsWithSkills();c
   ${sems.map(s=>{const us=UNITS[s].map((n,i)=>({n,u:i+1,k:unitKey(s,i+1)})).filter(x=>map[x.k]);if(!us.length)return '';return `<div class=panel><h3 style="margin-top:0">${semName(s)}</h3>${us.map(x=>{const sks=map[x.k];const st=sks.reduce((a,sk)=>a+(m.sk[sk.id]?m.sk[sk.id].st:0),0);const foc=(m.focus||[]).includes(x.k);
    return `<div class=skRow style="flex-wrap:wrap">${m.badges[x.k]?I('medal','uBadge'):''}<span class=sn><b>${x.u}. ${esc(x.n)}</b><br><span class=mut style="font-size:12px">개념 ${sks.length}개 · 별 ${st}/${sks.length*5}</span></span><button class="fbtn${foc?' on':''}" data-fk="${x.k}">${foc?((m.focusRe&&m.focusRe[x.k]>0)?'집중 중 · '+m.focusRe[x.k]+'문제 남음':'집중 중'):'집중'}</button><button class="btn blue sm" data-pk="${x.k}">연습</button></div>`;}).join('')}</div>`;}).join('')}${xsPanelsHTML(m,true)}<div class=panel><div class=mbtns style="margin:0"><button class="btn ghost" id=mpKo>📖 국어 모드로 바꾸기</button><button class="btn ghost" id=mpEn>📘 영어 모드 설정</button></div><p class=mut style="font-size:12px;margin:6px 0 0">국어·영어는 30문제씩 풀 수 있고, 수학 10문제를 풀면 다시 30문제씩 재충전돼요.</p></div></div>`;
  bindHud();
- {const mh=$('#mHelp');if(mh)mh.onclick=()=>{sfx('tap');mapTutorial();};} try{if(!S.meta.seen.c_map1)setTimeout(()=>{if(S.screen==='map')coachOnce('c_map1',[{el:'#uSeg',h:'지금 배우는 단원',ic:'book',t:'학교에서 <b>지금 배우는 단원</b>을 눌러요. 아직 안 배운 문제는 나오지 않아요. 한 단원만 풀고 싶으면 아래에서 <b>집중</b>을 켜요.'}]);},500);}catch(e){}
+ {const mh=$('#mHelp');if(mh)mh.onclick=()=>{sfx('tap');mapTutorial();};} tip('c_map1',{sel:'#uSeg',h:'지금 배우는 단원',t:'학교에서 배우고 있는 단원을 눌러요. 아직 안 배운 문제는 나오지 않아요.'});
  {const a=$('#mpKo');if(a)a.onclick=()=>{sfx('tap');if(nkLeft('ko')<=0){nkLimitPopup('ko');return;}S.meta.questionMode='korean';autoSave();chooseKoreanMode(true);};const b=$('#mpEn');if(b)b.onclick=()=>{sfx('tap');if(nkLeft('en')<=0){nkLimitPopup('en');return;}chooseEnglishMode(true,'english');};}
  $('#uSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx('tap');m.uMax=+b.dataset.u;m.uMaxAt=today();autoSave();renderMap();});
  $('#fClr').onclick=()=>{m.focus=null;m.focusRe=null;autoSave();renderMap();};
@@ -18962,7 +18962,7 @@ function rlRenderEntry(){if(rl2EntryGuard())return;
  $('#rlDex').onclick=()=>{sfx('tap');rlRelicDex();};
  {const tg=$('#rlIntroTg'),bd=$('#rlIntroBody');if(tg&&bd)tg.onclick=()=>{sfx('tap');const h=bd.classList.toggle('hidden');tg.textContent=h?'📖 설명 펼치기':'📖 설명 접기';};} // 2번째 도전부터는 설명이 접혀 있어요
  {const hb=$('#rlHelp');if(hb)hb.onclick=()=>{sfx('tap');rlTutorial();};}
- try{if(!S.meta.seen.c_rl1)setTimeout(()=>{if(S.screen==='scenarioRLEntry')coachOnce('c_rl1',[{h:'끝없는 모험',ic:'map',t:`갈림길을 골라 나아가면 <b>보스</b>가 기다려요. <b>체력이 0</b>이 되면 끝나요. 여기서 얻은 카드는 모험 안에서만 써요.`}]);},600);}catch(e){}
+ 
  if(run){{const a=$('#rlRDeck'),b=$('#rlRRelic');if(a)a.onclick=()=>{sfx('tap');rlShowDeck();};if(b)b.onclick=()=>{sfx('tap');rlShowRelics();};}$('#rlResume').onclick=()=>{sfx('tap');if(run.cur)rlEnter(run.cur);else rlRenderMap();};$('#rlAbandon').onclick=async()=>{sfx('tap');if(await confirmBox('진행 중인 모험을 포기할까요?<br><span class=mut style="font-size:14px">간 만큼의 작은 보상만 받아요.</span>','포기하기','취소'))rlEnd(false,'abandon');};return;}
  // 선택·필터는 화면 전체를 다시 그리지 않고 필요한 부분만 바꿔요 (렉 줄이기)
  const view=$('#view'),grid=$('#rlStGrid'),mineEl=$('#rlMine'),rndEl=$('#rlRnd'),cntEl=$('#rlCnt'),stBtn=$('#rlStart'),needEl=$('#rlNeed'),kwInfo=$('#rlKwInfo');
@@ -21363,156 +21363,111 @@ function rmAdd(id,label,fn){
 })();
 </script>
 <script>
-/* ===== 처음 시작 안내: 순서대로 하이라이트 (v4) =====
-   꼭 필요한 것만: 오늘의 훈련 → 단원 고르기 → 모험 탭 → 배틀 리그 → 포켓몬 탭 → 카드팩(선물 1개) → 덱 짜기. 나머지는 각 화면에서 스스로 둘러봐요
-   - tab   : 이 안내가 들어 있는 하단 탭. 다른 탭을 보고 있으면 그 탭 버튼을 먼저 하이라이트해서 눌러 보게 해요.
-   - tabGo : 이 단계 자체가 "이 탭을 눌러요" 안내예요. 이미 그 탭이면 건너뛰어요.
-   - deep  : 하위 화면(지도·스토리 등)에 있는 대상이에요. 홈에서는 hub 대상을 대신 보여 줘요. 
-   - 하위 화면을 둘러보는 중에는 안내가 조용히 기다려요. 홈으로 돌아가라고 강요하지 않아요. */
+/* ===== 메뉴 안내 말풍선 (v5): 강제하지 않는 안내 =====
+   - 화면을 어둡게 가리지 않아요. 안내가 떠 있어도 모든 버튼이 그대로 눌려요
+   - 탭마다 따로: 홈 · 모험 · 포켓몬 · 나. 그 탭에 들어갔을 때 그 탭의 메뉴만 차례로 소개해요 (다른 탭으로 가라고 하지 않아요)
+   - 말풍선이 아닌 곳을 누르면 바로 끝나요. 다시 접속하거나 날이 바뀌면 안 본 메뉴부터 이어져요. 소개 중인 메뉴를 직접 누르면, 돌아왔을 때 다음 메뉴부터 이어져요
+   - 본 메뉴는 seen['g_'+id] 로 하나씩 기억해요. 새 메뉴가 생기면 GUIDE 에 한 줄만 더하면 그 메뉴만 소개돼요
+   - tip(이름,{sel,h,t,when}): 처음 들어간 화면에서 한 번만 뜨는 한 줄 도움말. 역시 아무 데나 누르면 사라져요 */
 (function(){
- const K='tourStep4',OLD='tourStep3',DONE=999; // 순서를 새로 짜서 저장 이름도 새로 써요. 예전 안내를 이미 끝낸 학생에게는 다시 나오지 않아요
- const tabSel=k=>'.hubTab [data-tb="'+k+'"]';
- const TABN={home:['🏠 홈 탭','아래 「홈」 탭을 눌러요.'],adv:['⚔️ 모험 탭','아래 「모험」 탭을 눌러요.'],card:['🎴 포켓몬 탭','아래 「포켓몬」 탭을 눌러요.'],me:['🏅 나 탭','아래 「나」 탭을 눌러요.']};
- const STEPS=[
-  {tab:'home',sel:'#tTrain',t:'🔥 오늘의 훈련',d:'매일 여기부터! 문제를 풀면 카드팩을 받아요.'},
-  {tab:'home',sel:'[data-f="map"]',t:'🗺 학습 지도',d:'지금 배우는 단원을 여기서 골라요.'},
-  {tabGo:'adv',sel:tabSel('adv'),t:'⚔️ 모험 탭',d:'포켓몬 배틀과 모험은 여기 모여 있어요.'},
-  {tab:'adv',sel:'[data-f="league"]',t:'🏆 배틀 리그',d:'내 카드로 체육관 관장에게 도전해요!'},
-  {tabGo:'card',sel:tabSel('card'),t:'🎴 포켓몬 탭',d:'내가 모은 포켓몬은 여기 있어요.'},
-  {tab:'card',sel:'[data-f="pack"]',manual:0,gift:'tg19',onShow:()=>{const m=S.meta;m.packs=(m.packs||0)+1;try{sfx('win');}catch(e){}try{toast('🎁 카드팩 1개를 선물로 받았어요!');}catch(e){}autoSave();renderHub();},t:'🎴 카드팩',d:'카드팩을 눌러서 포켓몬을 뽑아 봐요!'},
-  {tab:'card',sel:'[data-f="deck"]',t:'🃏 덱 짜기',d:'모은 카드로 나만의 배틀 덱을 만들어요. 이제 마음껏 놀아 봐요!'}
- ];
- const st=document.createElement('style');
- st.textContent='.tourHi{position:relative}'
-  +'#tourDim{position:fixed;z-index:140;border-radius:18px;box-shadow:0 0 0 3px #ffd23f,0 0 0 9999px rgba(18,14,40,.55);pointer-events:none;display:none;opacity:0;transition:opacity .24s ease-out}'
-  +'#tourDim.on{opacity:1}'
-  +'#tourDim::after{content:"";position:absolute;inset:-7px;border:3px solid rgba(255,210,63,.85);border-radius:inherit;animation:tourRing 1.4s ease-in-out infinite;will-change:transform,opacity}'
-  +'@keyframes tourRing{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.035);opacity:.3}}'
-  +'#tourBub{position:fixed;z-index:150;width:min(300px,90vw);box-sizing:border-box;background:#fffbe8;color:#3a2f10;border:3px solid #ffd166;border-radius:16px;padding:8px 12px;box-shadow:0 4px 0 #e0a83a,0 10px 24px rgba(0,0,0,.35);font-size:14px;line-height:1.5;display:none;pointer-events:none;text-align:left;opacity:0;translate:0 6px;transition:opacity .24s ease-out,translate .24s ease-out}'
-  +'#tourBub.on{opacity:1;translate:0 0}'
-  +'#tourBub b{font-size:16px;display:block}#tourBub .tbOk{font-size:12px;color:#2a8a4a;font-weight:700}#tourBub .tbN{font-size:11px;color:#8a7430;margin-top:3px}'
-  +'#tourBub .tbf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;margin-top:3px}'
-  +'#tourBub button{pointer-events:auto;border:0;background:transparent;color:#8a7430;text-decoration:underline;font-size:12px;cursor:pointer;padding:4px 2px;white-space:nowrap}'
-  +'#tourBub button.tbMain{background:#ffd23f;color:#3a2f10;text-decoration:none;font-weight:700;font-size:13px;padding:5px 12px;border-radius:12px}'
-  +'#tourBub .tbA{position:absolute;left:50%;font-size:22px;margin-left:-11px;animation:tourBob .8s ease-in-out infinite alternate}'
-  +'@keyframes tourBob{to{transform:translateY(4px)}}';
- document.head.appendChild(st);
- const bub=document.createElement('div');bub.id='tourBub';document.body.appendChild(bub);
- const dim=document.createElement('div');dim.id='tourDim';document.body.appendChild(dim);
- // 화면에 실제로 보이는 대상만 잡아요 (다른 탭에 숨은 요소는 크기가 0이라 위치를 못 잡았어요)
+ // [id(저장 이름이라 바꾸지 말 것), 대상, 제목, 설명]
+ const GUIDE={
+  home:[
+   ['home','.hubTab','홈 탭','매일 여기서 시작해요. 아래에서 모험 · 포켓몬 · 나로 갈 수 있어요.'],
+   ['train','#tTrain','오늘의 훈련','하루에 한 번, 여기부터! 문제를 풀면 카드팩을 받아요.'],
+   ['mode','#englishModePanel','공부 모드 고르기','수학 · 영어 · 국어 중에 풀 과목을 골라요. 종합은 여러 과목을 섞어서 나와요.']],
+  adv:[
+   ['story','#scHubTile','스토리 모드','이야기를 읽고, 문제와 배틀로 위기를 이겨 내요.'],
+   ['rl','#rlHubTile','끝없는 모험','갈림길을 골라 보스까지 가요. 할 때마다 길이 달라져요.'],
+   ['rescue','[data-f="rescue"]','포켓몬 구출하기','갖고 싶은 포켓몬을 골라요. 문제를 풀수록 구출에 가까워져요.'],
+   ['wild','[data-f="endless"]','야생 포켓몬 포획','문제를 풀다 보면 야생 포켓몬이 나타나요. 잡으면 내 카드가 돼요.'],
+   ['league','[data-f="league"]','배틀 리그','내 카드로 체육관 관장에게 도전해서 배지를 모아요.'],
+   ['pvp','[data-f="pvp"]','친구 대전','방 번호를 알려 주고 친구와 카드로 겨뤄요.'],
+   ['boss','[data-f="bosscoop"]','보스전','친구와 힘을 합쳐 강한 보스 포켓몬을 쓰러뜨려요.'],
+   ['arena','#hbHubTile','아레나','여러 친구와 한꺼번에 문제를 풀며 겨뤄요.'],
+   ['arcade','#arcHubTile','오락실','쉬고 싶을 때 들러요. 마을 오락실의 미니게임을 바로 할 수 있어요.']],
+  card:[
+   ['pack','[data-f="pack"]','카드팩','눌러서 포켓몬 카드를 뽑아요.'],
+   ['dex','[data-f="dex"]','도감','모은 포켓몬을 보고, 사탕으로 진화시켜요.'],
+   ['deck','[data-f="deck"]','덱 짜기','배틀에 데려갈 카드를 골라요.'],
+   ['garden','#gardenPanel .gdHead','나의 정원','에너지를 모아 알을 부화시키면 전설 포켓몬이 태어나요.'],
+   ['trade','#tradePanel','포켓몬 교환','같은 ★끼리 친구와 한 마리씩 바꿔요.']],
+  me:[
+   ['skill','.tsPanel','트레이너 스킬','레벨이 오르면 받는 포인트로 배틀 스킬을 배워요.'],
+   ['att','[data-f="season"]','출석체크','하루에 3문제를 맞히면 도장을 찍고 보상을 받아요.'],
+   ['grow','[data-f="grow"]','나의 학습 기록','내가 얼마나 자랐는지, 무엇을 틀렸는지 볼 수 있어요.'],
+   ['ach','[data-f="ach"]','업적 메달','열심히 한 만큼 메달을 받아요. 모으면 나의 강점이 보여요.'],
+   ['tcard','[data-f="card"]','트레이너 카드','내 기록이 담긴 카드를 꾸며요.']]};
+ const NEW_MENU={arcade:1}; // 이미 게임을 해 온 학생에게도 소개할 새 메뉴
+ const ring=document.createElement('div');ring.id='guRing';const bub=document.createElement('div');bub.id='guBub';bub.setAttribute('role','status');document.body.appendChild(ring);document.body.appendChild(bub);
  const vis=e=>!!(e&&e.getClientRects().length);
- // 다른 창(타이틀 덮개 등)에 가려져 있지 않은 버튼만 안내해요
- const onTop=e=>{try{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!t&&(e.contains(t)||t.contains(e));}catch(x){return true;}};
- const find=s=>{try{const e=typeof s==='function'?s():document.querySelector(s);return vis(e)?e:null;}catch(e){return null;}};
+ const find=s=>{try{return s?[...document.querySelectorAll(s)].find(vis)||null:null;}catch(e){return null;}};
+ // 아래 탭 줄은 버튼이 있는 부분만 테두리로 감싸요
+ const rectOf=el=>{if(!el.classList.contains('hubTab'))return zRect(el);const a=[...el.children].filter(vis).map(zRect),l=Math.min(...a.map(r=>r.left)),t=Math.min(...a.map(r=>r.top));return{left:l,top:t,width:Math.max(...a.map(r=>r.left+r.width))-l,height:Math.max(...a.map(r=>r.top+r.height))-t};};
+ const seen=id=>!!S.meta.seen['g_'+id],mark=id=>{if(!seen(id)){S.meta.seen['g_'+id]=1;autoSave();}};
  const ready=()=>{try{const m=S.meta;return !!(m&&m.name&&m.starter&&m.seen&&codeValid());}catch(e){return false;}};
- const blocked=()=>{try{if(document.querySelector('.modal.on,#coach.on,#unlock.on,#pack.on,#battle.on,#raidOverlay,#raidInvitePop'))return true;const hb=document.getElementById('hb');return !!(hb&&getComputedStyle(hb).display!=='none');}catch(e){return false;}};
- function get(){try{const m=S.meta;let v=m.seen[K];
-  if(v===undefined){v=((m.train&&m.train.count>0)||(m.stats&&m.stats.opened>0)||(m.seen[OLD]||0)>7)?DONE:0;m.seen[K]=v;}
-  return v>=STEPS.length?-1:v;}catch(e){return -1;}}
- function set(v){try{S.meta.seen[K]=v;autoSave();}catch(e){}}
-  // 지금 보여 줄 대상 계산: 탭이 다르면 탭 버튼을 안내하고, 하위 화면을 둘러보는 중에는 기다려요
- function view(i){const s=STEPS[i];let t=s,redirect=false,viaHub=false,viaTab=false,viaHome=false;
-  let nd=null;try{nd=s.need?s.need():null;}catch(e){}
-  if(nd){t=Object.assign({},s,nd);redirect=!nd.keep;}
-  const onHub=S.screen==='hub';
-   if(!onHub&&!s.deep){ // 홈이 아닌 화면을 둘러보는 중이면 안내는 조용히 기다려요 (홈으로 돌아가라고 하지 않아요. 충분히 살펴보고 스스로 돌아오면 이어져요)
-    return {s,t,el:null,redirect:false};}
-  if(onHub&&t.tab&&S.hubTab!==t.tab&&!s.tabGo){ // 다른 탭에 있으면 그 탭 버튼부터
-   const n=TABN[t.tab];
-   return {s,t:{t:n[0]+'으로 가요',d:n[1]+' ('+(t.t||'')+' 안내가 거기 있어요)'},el:find(tabSel(t.tab)),redirect:true,viaTab:true};}
-  let el=find(t.sel);
-  if(!el&&!redirect&&s.hub&&onHub){el=find(s.hub);viaHub=true;t=Object.assign({},s,{t:s.hubT||s.t,d:s.hubD||s.d});}
-  return {s,t,el,redirect,viaHub,viaTab,viaHome};}
- let cur=null,miss=0,key='',scrolledFor='',lastR='',shown=false,settleUntil=0,raf=0,scrSince=0,lastScr='',idleAt=0;
- function unHi(){if(cur){cur.classList.remove('tourHi');cur=null;}bub.classList.remove('on');dim.classList.remove('on');bub.style.display='none';dim.style.display='none';key='';lastR='';shown=false;}
- // 안내를 따라 다른 화면으로 가면 새 화면은 항상 맨 위에서 시작해요
- function fixScroll(prev){const f=()=>{try{const vw=document.getElementById('view');if(vw&&S.screen!==prev&&vw.scrollTop>0)vw.scrollTop=0;}catch(e){}};setTimeout(f,60);setTimeout(f,350);}
- function adv(i,after){const prev=S.screen;set(i+1);unHi();fixScroll(prev);if(after)setTimeout(after,700);}
- // 말풍선이 들어갈 영역: 위는 상단 HUD, 아래는 하단 탭바 앞까지예요
- function bounds(){const z=ZM(),vh=innerHeight/z,hud=document.querySelector('.hud'),tb=document.querySelector('.hubTab');
-  const top=hud&&vis(hud)?(zRect(hud).top+zRect(hud).height+6):6;
-  const bot=tb&&vis(tb)?(zRect(tb).top-6):vh-6;
-  return {vh,top,bot};}
- // 대상과 말풍선이 같이 보이게 스크롤해요. 이미 잘 보이면 그대로 두고, 아니면 대상을 위쪽에 붙여서 아래에 말풍선 자리를 만들어요
- function ensureVisible(el){try{
-  if(el.closest('.hud,.hubTab'))return; // 고정 막대 안은 스크롤할 필요 없어요
-  const vw=document.getElementById('view');if(!vw)return;
-  const B=bounds(),bh=bub.offsetHeight||150;
-  const ok=()=>{const r=zRect(el);const a=r.top-B.top-16,b=B.bot-(r.top+r.height)-16;return r.top>=B.top&&r.top+r.height<=B.bot&&(a>=bh+24||b>=bh+24||r.height>(B.bot-B.top)*0.55);};
-  if(ok())return;
-  const r0=zRect(el),room=B.bot-B.top;
-  const want=(r0.height+bh+44<=room)?B.top+12:(B.top+(room-r0.height)/2); // 둘 다 들어가면 위쪽에, 아니면 가운데로
-  for(let k=0;k<4;k++){const d=zRect(el).top-want;if(Math.abs(d)<2)break;const b4=vw.scrollTop;vw.scrollTop=b4+d;if(vw.scrollTop===b4)break;}
- }catch(e){}}
- function content(i,v){const s=v.s,t=v.t;const manual=!!t.manual&&!v.redirect;
-  bub.innerHTML='<span class=tbA></span>'+(i>0&&!v.redirect?'<div class=tbOk>✅ 앞 단계 완료! 다음 차례예요</div>':'')+'<b>'+t.t+'</b>'+t.d
-   +'<div class=tbN>안내 '+(i+1)+' / '+STEPS.length+'</div>'
-   +'<div class=tbf>'+(manual?'<button type=button class=tbMain id=tourOk>확인했어요 ▶</button>':'<span style="font-size:11px;color:#8a7430">'+(v.redirect?'누르면 안내가 이어져요':'눌러 보면 넘어가요')+'</span>')
-   +'<span><button type=button id=tourNext>이 단계 넘기기</button><button type=button id=tourSkip>안내 끝내기</button></span></div>';
-  const ok=bub.querySelector('#tourOk');if(ok)ok.onclick=()=>adv(i);
-  bub.querySelector('#tourNext').onclick=()=>{set(i+1);unHi();};
-  bub.querySelector('#tourSkip').onclick=()=>{set(DONE);unHi();try{toast('안내를 끝냈어요. 홈 맨 아래 「안내 다시 보기」로 다시 볼 수 있어요');}catch(e){}};}
+ // 창이 떠 있거나 다른 화면(시작 덮개·마을 등)이 홈을 덮고 있으면 기다려요
+ const blocked=()=>{try{if(document.querySelector('.modal.on,#coach.on,#unlock.on,#pack.on,#raidOverlay,#raidInvitePop'))return true;const hb=document.getElementById('hb');return !!(hb&&getComputedStyle(hb).display!=='none');}catch(e){return false;}};
+ const covered=()=>{try{if(document.querySelector('#battle.on'))return true;const t=document.elementFromPoint(innerWidth/2,innerHeight*.42);return !!(t&&t!==document.body&&t!==document.documentElement&&!t.closest('#view,#bg,#bgImg,#bgMons,#guBub,.hubTab'));}catch(e){return false;}};
+ let cur=null,closed={},tipQ=[],hold=0,since=0,shown=false,last='',raf=0,okPlace=false;
+ // 예전부터 해 온 학생(훈련·카드팩 기록이 있거나 옛 안내를 끝낸 학생)은 새 메뉴만 소개해요
+ function init(){const m=S.meta,s=m.seen;if(s.gv)return;s.gv=1;
+  if((+s.tourStep4||0)>=7||(+s.tourStep3||0)>7||(m.train&&m.train.count>0)||(m.stats&&m.stats.opened>0))for(const k in GUIDE)GUIDE[k].forEach(x=>{if(!NEW_MENU[x[0]])s['g_'+x[0]]=1;});
+  autoSave();}
+ const nextOf=tab=>{const L=GUIDE[tab]||[],i=L.findIndex(x=>!seen(x[0])&&find(x[1]));return i<0?null:{tab,id:L[i][0],sel:L[i][1],h:L[i][2],t:L[i][3],i:i+1,n:L.length,last:!L.some((x,j)=>j>i&&!seen(x[0])&&find(x[1]))};};
+ function hide(){if(!shown&&!last)return;shown=false;last='';ring.classList.remove('on');bub.classList.remove('on');ring.style.display='none';bub.style.display='none';}
+ function bounds(){const vh=innerHeight/ZM(),hud=find('.hud'),tb=find('.hubTab');return{vh,top:hud?zRect(hud).top+zRect(hud).height+6:6,bot:tb?zRect(tb).top-8:vh-10};}
+ // 대상과 말풍선이 같이 보이게 화면을 옮겨요. 이미 잘 보이면 그대로 둬요
+ function ensure(el){try{const v=document.getElementById('view');if(!v||!v.contains(el)||el.closest('.hubTab'))return;const B=bounds(),bh=bub.offsetHeight||130,r=zRect(el),bot=r.top+r.height;
+  if(r.top>=B.top&&bot<=B.bot&&(B.bot-bot>=bh+18||r.top-B.top>=bh+18))return;
+  for(let k=0;k<3;k++){const d=zRect(el).top-(B.top+10);if(Math.abs(d)<2)break;const b4=v.scrollTop;v.scrollTop=b4+d;if(v.scrollTop===b4)break;}}catch(e){}}
+ function open(o){cur=o;okPlace=false;last='';since=performance.now();
+  if(o.id==='pack'&&!S.meta.seen.tg19){S.meta.seen.tg19=1;S.meta.packs=(S.meta.packs||0)+1;autoSave();try{sfx('win');}catch(e){}renderHub();o.t+=' 선물로 카드팩 1개를 넣어 뒀어요!';}   // 카드팩 선물은 처음 한 번만
+  bub.innerHTML=`<i class=guAr></i><div class=guH><b>${o.h}</b>${o.n?`<span>${o.i} / ${o.n}</span>`:''}</div><div class=guT>${o.t}</div><div class=guF>${o.tab?'<button type=button data-g=known>이미 알아요</button>':'<span></span>'}<button type=button class=guGo data-g=next>${o.tab&&!o.last?'다음':'알겠어요'}</button></div>`;
+  place();}
+ function place(){const o=cur;if(!o)return;const el=o.sel?find(o.sel):null;if(o.sel&&!el){hide();return;}
+  bub.style.display='block';if(!okPlace){okPlace=true;if(el)ensure(el);}
+  const B=bounds(),vw=innerWidth/ZM(),bw=bub.offsetWidth,bh=bub.offsetHeight,r=el?rectOf(el):null,key=(r?[r.left,r.top,r.width,r.height].map(Math.round).join():'-')+'|'+bh+'|'+Math.round(vw)+'|'+Math.round(B.bot);
+  if(key===last&&shown)return;last=key;let top,ar='';
+  if(!r){top=B.bot-bh-6;ring.style.display='none';}
+  else{const bot=r.top+r.height,out=bot<B.top+8||r.top>B.bot-8&&!el.closest('.hubTab');
+   if(out){bub.style.display=ring.style.display='none';shown=false;return;}   // 스크롤해서 대상이 안 보이면 잠깐 숨겨요
+   ring.style.display='block';{const x=Math.max(2,r.left-5),y=Math.max(2,r.top-5);ring.style.left=x+'px';ring.style.top=y+'px';ring.style.width=(Math.min(vw-2,r.left+r.width+5)-x)+'px';ring.style.height=(Math.min(B.vh-2,r.top+r.height+5)-y)+'px';}
+   if(B.bot-bot>=bh+16){top=bot+14;ar='up';}else if(r.top-B.top>=bh+16){top=r.top-bh-14;ar='dn';}else top=r.top+r.height/2>(B.top+B.bot)/2?B.top+4:B.bot-bh-4;}
+  const left=Math.max(10,Math.min(vw-bw-10,r?r.left+r.width/2-bw/2:(vw-bw)/2));
+  bub.style.left=left+'px';bub.style.top=Math.max(6,top)+'px';bub.dataset.ar=ar;if(r)bub.style.setProperty('--ax',Math.max(20,Math.min(bw-20,r.left+r.width/2-left))+'px');
+  if(!shown){shown=true;requestAnimationFrame(()=>{if(cur){if(cur.sel)ring.classList.add('on');bub.classList.add('on');}});}}
+ // 안내를 마치는 네 가지: next 다음 · known 이미 알아요 · item 소개 중인 메뉴를 직접 누름 · away 다른 곳을 누름
+ function end(how){const o=cur;if(!o)return;cur=null;
+  if(!o.tab){hide();S.meta.seen[o.key]=1;autoSave();return;}
+  if(how!=='away'||performance.now()-since>800)mark(o.id);                       // 눈에 들어올 틈도 없이 닫혔으면 다음에 다시 소개해요
+  if(how==='next'){const nx=nextOf(o.tab);if(nx){open(nx);return;}}
+  hide();hold=performance.now()+(how==='item'?700:0);
+  if(how==='known'){GUIDE[o.tab].forEach(x=>S.meta.seen['g_'+x[0]]=1);autoSave();}
+  if(how==='away'){closed[o.tab]=today();if(!S.meta.seen.gTell){S.meta.seen.gTell=1;autoSave();toast('안내를 닫았어요. 다음에 들어오면 이어서 알려 줄게요');}}}
+ bub.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b||!cur)return;try{sfx('tap');}catch(x){}end(b.dataset.g);});
+ let pd=null;
+ document.addEventListener('pointerdown',e=>{pd=cur&&shown&&!bub.contains(e.target)?{x:e.clientX,y:e.clientY,item:!!(cur.sel&&(find(cur.sel)||bub).contains(e.target))}:null;},true);
+ document.addEventListener('pointercancel',()=>{pd=null;},true);
+ document.addEventListener('pointerup',e=>{const q=pd;pd=null;if(q&&cur&&Math.hypot(e.clientX-q.x,e.clientY-q.y)<12)end(q.item?'item':'away');},true);   // 끌어서 화면을 넘긴 것은 누른 게 아니에요
  function tick(){try{
-  if(document.hidden)return;
-  const scrChg=S.screen!==lastScr;
-  if(scrChg){lastScr=S.screen;scrSince=performance.now();idleAt=0;}
-  if(!scrChg&&performance.now()<idleAt)return;
-  if(!ready()){unHi();return;}
-  const i=get();if(i<0){unHi();addRe();idleAt=performance.now()+2000;return;}
-  addRe();
-  if(blocked()){unHi();return;}
-  const s0=STEPS[i];
-  // 이미 끝난 일은 건너뛰어요 (전체 화면이 켜져 있음 · 이미 그 탭을 보고 있음)
-  try{if(s0.skipIf&&s0.skipIf()){set(i+1);return;}}catch(e){}
-  if(s0.tabGo&&S.screen==='hub'&&S.hubTab===s0.tabGo){set(i+1);return;}
-  // 체험용 선물(카드팩 1개): 그 탭에 도착했을 때 한 번만 지급해요 (tg19 = 예전 안내에서 쓰던 표시라, 이미 받은 학생은 또 받지 않아요)
-  if(s0.onShow&&S.screen==='hub'&&S.hubTab===s0.tab&&!S.meta.seen[s0.gift]){S.meta.seen[s0.gift]=1;try{s0.onShow();}catch(e){}return;}
-  const v=view(i),s=v.s,t=v.t,el=v.el;
-  if(!el){unHi();
-   if(s.skipOn&&s.skipOn.indexOf(S.screen)>=0){set(i+1);return;}
-   if(S.screen==='hub'&&!s.soft&&!v.redirect){if(++miss>8){miss=0;set(i+1);}}
-   return;}
-  miss=0;
-  if(cur!==el){if(cur)cur.classList.remove('tourHi');cur=el;el.classList.add('tourHi');}
-  const k=i+'|'+(v.redirect?1:0)+'|'+(v.viaHub?1:0)+'|'+(v.viaTab?1:0)+'|'+(v.viaHome?1:0)+'|'+(t.manual?1:0)+'|'+t.t;
-  const sk=i+'|'+S.screen+'|'+S.hubTab+'|'+(v.redirect?1:0)+'|'+(v.viaHub?1:0);
-  if(scrolledFor!==sk){scrolledFor=sk;
-   if(k!==key){key=k;content(i,v);}          // 말풍선 높이를 먼저 알아야 자리를 계산할 수 있어요
-   bub.style.display='block';
-   ensureVisible(el);settleUntil=performance.now()+120;shown=false;lastR='';bub.classList.remove('on');dim.classList.remove('on');}
-  if(performance.now()<settleUntil)return;
-  const r=zRect(el),rs=Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+','+Math.round(r.height);
-  if(k===key&&rs===lastR&&shown)return; // 아무것도 안 바뀌었으면 다시 그리지 않아요
-  if(k!==key){key=k;content(i,v);}
-  lastR=rs;
-  bub.style.display='block';dim.style.display='block';
-  const z=ZM(),vw=innerWidth/z,B=bounds(),vh=B.vh,bw=bub.offsetWidth,bh=bub.offsetHeight;
-  dim.style.left=(r.left-4)+'px';dim.style.top=(r.top-4)+'px';dim.style.width=(r.width+8)+'px';dim.style.height=(r.height+8)+'px';
-  const minTop=B.top,botLim=B.bot;
-  const sAbove=r.top-minTop-16,sBelow=botLim-(r.top+r.height)-16;
-  let top,arrow='';
-  if(sBelow>=bh+24){top=r.top+r.height+16;arrow='below';}               // 대상 아래(말풍선이 대상을 안 가려요)
-  else if(sAbove>=bh+24){top=r.top-bh-16;arrow='above';}                 // 대상 위
-  else if(r.height>(botLim-minTop)*0.55){top=botLim-bh-8;}               // 대상이 아주 크면 화면 아래쪽에 겹쳐서
-  else{top=(r.top+r.height/2>(minTop+botLim)/2)?minTop+4:botLim-bh-4;}   // 어느 쪽에도 안 들어가면 반대편에
-  top=Math.max(6,Math.min(botLim-bh,top));
-  let left=r.left+r.width/2-bw/2;left=Math.max(8,Math.min(vw-bw-8,left));
-  bub.style.left=left+'px';bub.style.top=top+'px';
-  const a=bub.querySelector('.tbA');if(a){a.style.display=arrow?'block':'none';a.textContent=arrow==='above'?'👇':'👆';a.style.cssText='display:'+(arrow?'block':'none')+';'+(arrow==='above'?'bottom:-30px':'top:-30px');
-   // 화살표가 대상 가운데를 가리키도록 (말풍선이 가장자리로 밀렸을 때도)
-   const cx=r.left+r.width/2-left;if(arrow)a.style.left=Math.max(18,Math.min(bw-18,cx))+'px';}
-  if(!shown){shown=true;requestAnimationFrame(()=>{dim.classList.add('on');bub.classList.add('on');});}
+  if(document.hidden)return;if(!ready()){cur=null;hide();return;}
+  init();addRe();
+  if(cur){const here=cur.tab?S.screen==='hub'&&(S.hubTab||'home')===cur.tab:S.screen===cur.scr;if(!here){cur=null;hide();return;}
+   if(blocked()||(cur.tab&&covered())){hide();return;}place();return;}
+  if(tipQ.length){tipQ=tipQ.filter(x=>x.scr===S.screen);const t=blocked()?null:tipQ.find(x=>performance.now()>x.at&&(!x.when||x.when())&&(!x.sel||find(x.sel)));if(t){tipQ=tipQ.filter(x=>x!==t);open(t);return;}}
+  if(S.screen!=='hub'||performance.now()<hold)return;const tab=S.hubTab||'home';if(closed[tab]===today())return;
+  const nx=nextOf(tab);if(nx&&!blocked()&&!covered())open(nx);
  }catch(e){}}
- function addRe(){try{if(S.screen!=='hub')return;const hc=document.getElementById('hCode');if(!hc||document.getElementById('tourRe'))return;
-  const a=document.createElement('a');a.id='tourRe';a.href='#';a.style.color='inherit';a.textContent='🔦 안내 다시 보기';
-  a.onclick=e=>{e.preventDefault();idleAt=0;set(0);try{toast('처음부터 다시 안내할게요!');}catch(x){}tick();};
-  hc.parentNode.appendChild(document.createTextNode(' · '));hc.parentNode.appendChild(a);}catch(e){}}
- document.addEventListener('click',e=>{try{if(!ready())return;const i=get();if(i<0)return;const v=view(i);
-  if(v.el&&!v.redirect&&!v.viaHub&&!v.t.manual&&v.el.contains(e.target))adv(i,v.s.after);}catch(x){}},true);
- {const vwEl=document.getElementById('view');if(vwEl)vwEl.addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;tick();});},{passive:true});}
- addEventListener('resize',()=>{lastR='';});
- setInterval(tick,250);
- window.tourReset=()=>{idleAt=0;set(0);};
+ // 처음 들어간 화면의 한 줄 도움말
+ window.tip=(key,o)=>{try{if(S.meta.seen[key]||tipQ.some(x=>x.key===key)||(cur&&cur.key===key))return;tipQ.push(Object.assign({key,scr:S.screen,at:performance.now()+500},o));}catch(e){}};
+ function addRe(){if(S.screen!=='hub')return;const hc=document.getElementById('hCode');if(!hc||document.getElementById('tourRe'))return;
+  const a=document.createElement('a');a.id='tourRe';a.href='#';a.style.color='inherit';a.textContent='안내 다시 보기';a.onclick=e=>{e.preventDefault();guideReset();toast('홈부터 다시 알려 줄게요. 다른 탭은 들어가면 나와요');};
+  hc.parentNode.appendChild(document.createTextNode(' · '));hc.parentNode.appendChild(a);}
+ window.guideReset=()=>{for(const k in GUIDE)GUIDE[k].forEach(x=>{delete S.meta.seen['g_'+x[0]];});S.meta.seen.gv=1;closed={};cur=null;hide();autoSave();};
+ {const v=document.getElementById('view');if(v)v.addEventListener('scroll',()=>{if(!cur||raf)return;raf=requestAnimationFrame(()=>{raf=0;place();});},{passive:true});}
+ addEventListener('resize',()=>{last='';});
+ setInterval(tick,300);
 })();
 </script>
 <style id="heatBattle">
