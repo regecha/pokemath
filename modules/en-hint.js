@@ -35,7 +35,7 @@
   }
  function gloss(text,l,o){
   o=o||{};const skip=new Set((o.skip||[]).map(x=>String(x).toLowerCase())),seen=new Set(),out=[];
-  words(text).forEach(w=>{const k=w.toLowerCase();if(k.length<3||STOP.has(k)||AMBIG.has(k)||skip.has(k)||seen.has(k))return;seen.add(k);const ko=lookup(k,l);if(ko){const bs=baseOf(k,l);out.push(bs&&bs!==k?B(w)+'(← '+bs+' '+ko+')':B(w)+'('+ko+')');}});
+  words(text).forEach(w=>{const k=w.toLowerCase();if(k.length<3||STOP.has(k)||AMBIG.has(k)||skip.has(k)||seen.has(k))return;seen.add(k);const ko=lookup(k,l);if(ko){const bs=baseOf(k,l);if(skip.has(bs)||(o.hideKo&&koCore(ko)===koCore(o.hideKo)))return;out.push(bs&&bs!==k?B(w)+'(← '+bs+' '+ko+')':B(w)+'('+ko+')');}});
   return out.slice(0,o.max||6);
  }
 
@@ -43,8 +43,7 @@
  const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
  const koCore=a=>String(a).replace(/\([^)]*\)/g,'').replace(/^~/,'').replace(/\s+/g,'');
  function koClue(a){const c=koCore(a);if(!c)return '';const code=c.charCodeAt(0)-0xAC00,ch=(code>=0&&code<11172)?CHO[Math.floor(code/588)]:c[0];return '첫 글자 초성 '+B(ch)+' · '+B(c.length+'글자');}
- function posName(a){const k=String(a).replace(/\([^)]*\)/g,'').trim();if(/다$/.test(k))return '동사(움직임)';if(/^~/.test(String(a).trim()))return '전치사·접속사처럼 앞뒤 말을 이어 주는 말';return '';}
- function meaningClue(ko){const pn=posName(ko);return '🧩 '+(pn?'뜻은 '+B(pn)+' 쪽이고, ':'우리말 뜻의 ')+koClue(ko);}
+ function meaningClue(ko){return '🧩 우리말 뜻의 '+koClue(ko);}
  // 한국어 문장 속에서 뜻(ans)이 나온 곳을 □로 가려요 (못 찾으면 null)
  function maskKo(k,ans){
   const core=String(ans).replace(/\([^)]*\)/g,'').replace(/^~/,'').trim();if(!core)return null;
@@ -77,14 +76,16 @@
   const toks=t.trim().split(/\s+/);
   if(/\?\s*$/.test(raw.trim()))c.push('물음표(?)가 있어요 → '+B('의문문')+': “~니? ~할까?”로 해석해요.');
   if(has(/\b(not|never|no)\b/)||/n't\b/.test(raw.toLowerCase()))c.push(B('not·n\'t·never')+'가 있어요 → '+B('부정')+': “~하지 않는다/~이 아니다”.');
-  const hasPP=toks.some(w=>PP_IRR.includes(w)||/ed$/.test(w)&&w.length>3&&!/^(need|feed|seed|speed|indeed|proceed|succeed|exceed|hundred)$/.test(w));
-  if(PPRE.test(raw.replace(/’/g,"'")))c.push(B('have/has + 과거분사')+' → '+B('현재완료')+': “~한 적이 있다 / ~해 왔다 / 막 ~했다”.');
-  else if(has(/\b(was|were|did|yesterday|ago)\b/)||has(/\blast (night|week|year|month|summer|weekend|monday|friday|sunday|saturday)\b/)||toks.some(w=>IRR_PAST.includes(w))||toks.some((w,i)=>/ed$/.test(w)&&w.length>3&&i>0&&!/^(need|feed|seed|speed|indeed|proceed|succeed|exceed|hundred|bleed|breed|weed)$/.test(w)&&!PP_IRR.includes(w)&&!ADJED.test(w)&&!/^(is|are|am|be|been|being|have|has|had|get|gets|got|was|were)$/.test(toks[i-1]||'')))c.push(B('과거')+' 신호(was/were·did·-ed·yesterday·ago)가 있어요 → “~했다”.');
-  if(has(/\bwill\b/)||has(/\bgoing to\b/)||has(/\b(tomorrow|tonight|next (week|year|month|weekend))\b/))c.push(B('will / be going to')+'는 '+B('미래')+': “~할 것이다”.');
+  if(!/\b(?:would|could|should|might|may|must|will|can)\s+(?:not\s+)?have\b/i.test(raw)&&PPRE.test(raw.replace(/’/g,"'")))c.push(B('have/has + 과거분사')+'가 있어요. 과거의 일이 지금과 어떻게 이어지는지 살펴요.');
+  else if(/\b(?:was|were|did|didn't|didn’t)\b/i.test(raw)&&!/\b(?:if|wish|as if)\b/i.test(raw))c.push(B('was/were·did')+'와 같은 과거형이 문장의 어느 부분에 쓰였는지 살펴요.');
+  if(/\bwill\b|'ll\b|\bgoing to (?!the\b|a\b|an\b|my\b|your\b|his\b|her\b|our\b|their\b)[a-z]+\b/i.test(raw))c.push('앞으로 할 일이나 예상하는 일을 나타내는 표현을 찾아요.');
+  else if(/\b(?:tomorrow|next (?:week|year|month|weekend))\b/i.test(raw))c.push('앞으로의 때를 가리키는 낱말이 있어요. 어떤 일정이나 일을 말하는지 찾아요.');
   if(!/^\s*(what|why|the (goal|point|key|problem|best|worst|main|only)|my (hobby|job|dream|favorite))\b/i.test(raw)&&!/\bgoing to\b/.test(t)&&has(/\b(am|is|are|was|were)\s+(not\s+)?(?!(?:interesting|exciting|amazing|boring|surprising|relaxing|tiring|charming|willing|something|anything|nothing|morning|evening|everything|during)\b)\w+ing\b/))c.push(B('be동사 + -ing')+'는 '+B('진행')+': “~하고 있다 / ~하는 중이다”.');
-  if(has(/\bcan\b/)||has(/\bcould\b/))c.push(B('can/could')+' → “~할 수 있다”.');
+  if(/^\s*(?:can|could) you\b/i.test(raw)&&/\?\s*$/.test(raw))c.push(B('Can/Could you …?')+'는 능력을 묻거나 행동을 부탁할 때 써요. 뒤에 오는 말을 살펴요.');
+  else if(/^\s*(?:can|could) (?:i|we)\b/i.test(raw)&&/\?\s*$/.test(raw))c.push(B('Can/Could I/we …?')+'는 상황에 따라 허락이나 가능 여부를 물어요.');
+  else if(has(/\bcan\b/)||has(/\bcould\b/))c.push(B('can/could')+'는 능력·가능성 등을 나타내요. 문맥에서 어떤 뜻인지 살펴요.');
   if(has(/\bshould\b/))c.push(B('should')+' → “~하는 것이 좋다”.');
-  if(has(/\bmust\b|\bhave to\b|\bhas to\b/))c.push(B('must / have to')+' → “~해야 한다”.');
+  if(has(/\bmust\b|\bhave to\b|\bhas to\b/))c.push('꼭 해야 하는 일인지, 확신에 찬 추측인지 문맥과 '+B('must / have to')+' 뒤 표현을 살펴요.');
   if(has(/\bmay\b|\bmight\b/))c.push(B('may/might')+' → “~일지도 모른다 / ~해도 된다”.');
   if(has(/\bwould like to\b/))c.push(B('would like to')+' → “~하고 싶다”.');
   if(has(/\b(more|less) \w+ than\b|\b\w+er than\b/))c.push(B('비교급 + than')+' → “~보다 더 …한”.');
@@ -93,7 +94,8 @@
   if(has(/\bso\b.+\bthat\b/))c.push(B('so … that')+' → “너무 …해서 ~하다”.');
   if(has(/\btoo\b.+\bto\b/))c.push(B('too … to')+' → “너무 …해서 ~할 수 없다”.');
   if(has(/\benough to\b/))c.push(B('enough to')+' → “~할 만큼 충분히 …한”.');
-  if(has(/\bif\b.+\bhad (been|\w+ed|\w+en)\b|\bwould have\b/))c.push(B('if + had + 과거분사')+' → '+B('가정법 과거완료')+': “~했었다면 …했을 텐데”.');
+  if(has(/\bas if\b/))c.push(B('as if')+'는 “마치 ~인 것처럼”이라는 뜻이에요.');
+  else if(has(/\bif\b.+\bhad (been|\w+ed|\w+en)\b|\bwould have\b/))c.push(B('if + had + 과거분사')+' → '+B('가정법 과거완료')+': “~했었다면 …했을 텐데”.');
   else if(has(/\bif\b.+\b(were|\w+ed)\b.+\bwould\b|\bif i were\b|\bwish\b/))c.push(B('if + 과거형 / wish')+' → '+B('가정법')+': 현재 사실과 반대로 “~라면 …할 텐데 / ~라면 좋을 텐데”.');
   else if(has(/\bif\b/))c.push(B('if')+' → “만약 ~라면”(조건).');
   if(has(/\b(is|are|was|were|been|being)\s+(\w+ed|made|built|written|known|taken|seen|done|given|found|held|kept|sold|told|born)\s+by\b/)||has(/\b(is|are|was|were)\s+(made|built|written|known|taken|seen|done|given|found|held|kept|sold|told|born)\b/))c.push(B('be동사 + 과거분사')+' → '+B('수동태')+': “~되다 / ~당하다”.');
@@ -106,19 +108,13 @@
   return c;
  }
  function cuesKo(k){
-  const c=[],s=String(k);
-  if(/\?\s*$/.test(s))c.push('물음표 문장이에요 → 영어는 '+B('Do/Does/Is/Are/Can')+'이나 '+B('의문사(What·Where…)')+'로 시작해요.');
-  if(/(않|못|아니|없|안 )/.test(s))c.push('“않다·아니다·없다”는 '+B('부정')+'이에요 → 보기에서 '+B('not·n\'t·no·never')+'를 찾아요.');
-  if(/(었|았|였|했|갔|왔|봤|지난|어제|전에)/.test(s)&&!/(않았|못했)/.test(s)||/(않았|못했)/.test(s))c.push('“~했다”처럼 '+B('과거')+' 표현이에요 → '+B('was/were·did·-ed·불규칙 과거형')+'(went, ate …)을 찾아요.');
-  if(/(것이다|겠|내일|다음 (주|달|해))/.test(s))c.push('“~할 것이다”는 '+B('미래')+'예요 → '+B('will / be going to')+'를 찾아요.');
-  if(/(하고 있|하는 중|고 있)/.test(s))c.push('“~하고 있다”는 '+B('진행')+'이에요 → '+B('be동사 + -ing')+'를 찾아요.');
-  if(/(적이 있|해 왔|해 본)/.test(s))c.push('“~한 적이 있다 / ~해 왔다”는 '+B('현재완료')+'예요 → '+B('have/has + 과거분사')+'.');
-  if(/(수 있|수 없)/.test(s))c.push('“~할 수 있다/없다” → '+B('can / cannot')+'.');
-  if(/(해야|한다\.?$)/.test(s)&&/해야/.test(s))c.push('“~해야 한다” → '+B('must / have to / should')+'.');
-  if(/(보다 더|보다 )/.test(s))c.push('“~보다 더 …” → '+B('비교급 + than')+'.');
-  if(/(가장|제일)/.test(s))c.push('“가장 …” → '+B('the + 최상급')+'.');
-  if(/(에 의해|되었|된다|받았|당했)/.test(s))c.push('“~되다/~당하다”는 '+B('수동태')+'(be동사 + 과거분사)예요.');
-  if(/(만약|라면)/.test(s))c.push('“만약 ~라면”은 '+B('if')+' 문장이에요.');
+  const s=String(k),c=[];
+  if(/가지고 있|갖고 있/.test(s))c.push('누가 무엇을 가지고 있는지 살펴요. 물건을 가진 상태와 지금 하는 동작은 달라요.');
+  if(/지금|내일|어제|지난|다음 주|전에|후에|동안/.test(s))c.push('우리말에서 때나 순서를 나타내는 부분을 찾고, 각 보기에서 그때와 사건이 같은지 확인해요.');
+  if(/없|않|못|아니/.test(s))c.push('없거나 하지 않은 것이 무엇인지 찾아요. 같은 대상과 상황을 말하는 보기를 비교해요.');
+  if(/라면|다면|더라면|했다면/.test(s))c.push('실제로 일어난 일과 상상한 상황을 구별해요. 각 보기의 조건과 결과가 같은지 확인해요.');
+  if(/[?？]\s*$/.test(s))c.push('누구에게 무엇을 묻고 있는지 확인하고, 보기의 질문과 비교해요.');
+  if(/보다|가장|제일/.test(s))c.push('누구 또는 무엇을 비교하고, 어느 쪽의 어떤 점을 말하는지 살펴요.');
   return c;
  }
 
@@ -145,10 +141,10 @@
   try{EN_READ.forEach(L=>L.forEach(R=>{const en=enSents(R.p),ko=String(R.k||'').replace(/\n/g,' ').split(/(?<=[.!?。])\s+/).map(x=>x.trim()).filter(Boolean);if(ko.length===en.length)en.forEach((s2,i2)=>o.push({s:s2,k:ko[i2]}));}));}catch(e){}
   return SENTS=o;
  }
- function exampleFor(w){
-  let ex=safe(()=>enExample(w));if(ex&&ex.s)return ex;
+ function exampleFor(w,ko){
+  let ex=safe(()=>enExample(w,ko));if(ex&&ex.s)return ex;
   const ww=String(w).toLowerCase().trim();if(!/^[a-z ]+$/.test(ww))return null;
-  const re=new RegExp('\\b'+reEsc(ww)+'(s|es|ed|d|ing|ly|er|est)?\\b','i');let best=null;
+  const re=new RegExp('\\b'+reEsc(ww)+'(s|es|ed|d|ing)?\\b','i');let best=null;
   allSents().forEach(t=>{if(t.s.length>=12&&t.s.length<=90&&re.test(t.s)&&(!best||t.s.length<best.s.length))best=t;});
   return best;
  }
@@ -164,13 +160,12 @@
  function hVocab(q,r,d,l){
   const ws=(typeof EN_WORDS!=='undefined')&&EN_WORDS[l-1],it=ws&&ws[r.i];if(!it)return null;
   const w=it[0],ko=it[1],L=[],lens=w.replace(/[^A-Za-z]/g,'').length;
-  const ex=exampleFor(w),fam=family(w,l);
+  const ex=exampleFor(w,ko),fam=family(w,l);
   const pat=(f,e)=>w.split('').map((c,k)=>c===' '?'·':((k===0&&f)||(k===w.length-1&&e))?c:'_').join(' ');
   const mo=morph(w);
   if(d==='ke'){
    L.push('✏️ 첫 글자 '+B(w[0])+' · 모두 '+B(lens)+'글자 → '+B(pat(true,false)));
    if(ex){const bl=blankWord(ex.s,w);if(bl){L.push('📖 예문 '+bl);L.push('→ '+ex.k);}}
-   {const g=gloss(q.ch.join(' '),l,{max:4});if(g.length)L.push('🔑 보기 단어의 뜻 '+g.join(' · '));}
    if(!ex&&fam)L.push(fam);
    if(mo)L.push('🧩 '+mo);
    if(L.length<2)L.push('👉 보기 중 첫 글자가 같은 낱말부터 살펴보고, 한국어 뜻을 영어로 소리 내어 떠올려 보세요.');
@@ -179,7 +174,7 @@
     L.push('📖 예문 '+boldWord(ex.s,w));
     const km=maskKo(ex.k,ko);
     if(km)L.push('→ '+km);
-    else{const g=gloss(ex.s,l,{skip:[w],max:4});if(g.length)L.push('🔑 다른 단어 '+g.join(' · ')+' → 문장 전체의 뜻을 짐작해 보세요.');}
+    else{const g=gloss(ex.s,l,{skip:[w],hideKo:ko,max:4});if(g.length)L.push('🔑 다른 단어 '+g.join(' · ')+' → 문장 전체의 뜻을 짐작해 보세요.');}
    }
    if(!ex&&fam)L.push(fam);
    L.push(meaningClue(ko));
@@ -188,13 +183,14 @@
    const isV='aeiou'.indexOf(q.a)>=0;
    L.push('✏️ 빠진 글자는 '+(isV?B('모음')+'(a·e·i·o·u)':B('자음'))+'이에요. 단어는 모두 '+B(lens)+'글자예요.');
    if(ex){const bl=blankWord(ex.s,w);if(bl)L.push('📖 예문 '+bl);}
-   L.push('👉 뜻이 “'+ko+'”인 영어 단어를 소리 내어 읽으면서 빠진 소리를 찾아봐요.');
+   L.push('👉 뜻이 “'+ko+'”인 단어를 떠올리고, 빈칸 앞뒤의 글자를 살펴요. 소리가 나지 않는 글자도 있어요.');
   }else if(d==='ms'){
    L.push('✏️ 첫 글자 '+B(w[0])+' · 끝 글자 '+B(w[w.length-1])+' · 모두 '+B(lens)+'글자예요.');
    const vow=(w.match(/[aeiou]/gi)||[]).join(' · ');if(vow)L.push('🔤 모음 글자의 순서는 '+B(vow));
    if(ex){const bl=blankWord(ex.s,w);if(bl)L.push('📖 예문 '+bl);}
    L.push('👉 보기는 한두 글자만 달라요. 위 단서와 순서가 다른 보기부터 지워 봐요.');
   }else if(d==='an'){
+   if(typeof EN_PAIR_CONTEXT!=='undefined'&&EN_PAIR_CONTEXT.has(w+'|'+q.a))return ['🔄 먼저 제시된 낱말의 뜻을 떠올려요.','👉 이어지는 상황을 읽고, 그 뜻에 맞는 다른 낱말을 찾아요.'];
    L.push('🔄 '+B(w)+'('+ko+')와 '+B('뜻이 정반대')+'인 낱말을 찾아요.');
    const g=gloss(q.ch.join(' '),l,{skip:[w],max:4});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
    L.push('👉 먼저 반대 뜻을 한국어로 떠올린 뒤, 보기 뜻과 비교해요.');
@@ -207,6 +203,15 @@
 
  // ---------- 문법 ----------
  function hGram(q,r,d,l){
+  // 철자 한 글자가 정답일 때 완성 단어를 보여 주면 가린 글자를 그대로 베낄 수 있다.
+  if(l===7&&d==='ek'&&r.i>=88&&r.i<=145){
+   if(r.i<=112)return ['📖 우리말을 보고 영어 낱말을 먼저 떠올려요.','👉 맨 앞 빈칸 뒤에는 어떤 글자들이 적혀 있나요? 보기를 하나씩 앞에 놓고 비교해요.'];
+   if(r.i<=125)return ['📖 우리말을 보고 영어 낱말을 먼저 떠올려요.','👉 이미 적힌 앞부분을 보고, 보기의 글자를 끝에 하나씩 붙여 보세요.'];
+   return ['📖 우리말을 보고 영어 낱말을 먼저 떠올려요.','👉 빈칸 앞뒤의 글자는 그대로 두고, 가운데에 올 모음 글자를 비교해요.'];
+  }
+  if((d==='er'||d==='ok')&&EN_GRAMMAR[l-1][r.i].intentCue)return [
+   '🔎 영어 문장만 읽지 말고, 우리말과 영어에서 누가 어떤 일을 하는지, 때·수량·긍정과 부정이 서로 맞는지 살펴요.',
+   d==='er'?'👉 영어만 보면 가능한 문장도 있어요. 뜻이나 어법이 맞지 않는 짝을 찾아요.':'👉 뜻이 맞는지 먼저 확인하고, 문장의 어순과 동사 형태도 살펴요.'];
   const raw=plain(q.e).split('\n').map(x=>x.trim()).filter(Boolean);
   const choiceSet=new Set((q.ch||[]).map(c=>plain(c).trim()));
   const groups=[{m:'',lines:[]}];
@@ -256,16 +261,15 @@
    noteLine();
    if(!L.length)L.push('👉 보기를 하나씩 우리말로 해석해 보고, 뜻이 같은 것을 고르세요.');
   }else if(d==='wo'){
-   const first=words(q.a)[0];
-   if(first)L.push('✏️ 첫 단어는 '+B(first)+' (문장의 첫 글자는 대문자로 써요)');
-   L.push('🧩 영어 기본 어순 '+B('누가(주어) → 한다(동사) → 무엇을(목적어) → 어디서·언제')+(/\?\s*$/.test(String(q.a).trim())?'. 물음표 문장은 Do/Does/Is/Are/Can이나 의문사가 맨 앞이에요.':'.'));
+   if(/\?\s*$/.test(String(q.a).trim()))L.push('❓ 물어보는 문장이에요. 무엇을 묻는지 먼저 생각하고, 보기에서 물음 표현과 주어가 어디에 놓였는지 비교해요.');
+   else L.push('🧩 우리말을 읽고, 누가 무엇을 하는지 또는 누군가에게 무엇을 하라고 하는지 살펴요.');
+   L.push('👉 먼저 한 덩어리로 읽을 말을 찾고, 앞뒤에 어떤 말이 이어지는지 보기마다 비교해요.');
    noteLine();
   }else if(d==='bl'){
    const pl=plain(q.q).split('\n').find(x=>/_{3,}/.test(x))||'',m=pl.match(/(?:([A-Za-z']+)\s+)?_{3,}(?:\s+([A-Za-z']+))?/);
-   if(m)L.push('✏️ 빈칸 바로 앞 '+B(m[1]||'(문장 처음)')+' · 바로 뒤 '+B(m[2]||'(문장 끝)')+' → 앞뒤와 자연스럽게 이어지는 말이에요.');
+   if(m&&![m[1],m[2]].some(w=>w&&w.toLowerCase()===String(q.a).toLowerCase()))L.push('✏️ 빈칸 바로 앞 '+B(m[1]||'(문장 처음)')+' · 바로 뒤 '+B(m[2]||'(문장 끝)')+' → 앞뒤와 자연스럽게 이어지는 말이에요.');
    L.push('👉 아래 한국어 뜻에서 빈칸에 해당하는 부분을 찾아보세요.');
-   const g=gloss(q.ch.join(' '),l,{max:4});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
-   cuesEn(t.s).slice(0,1).forEach(c=>L.push('🔎 '+c));
+   cuesEn(t.s).filter(c=>!leaks(c,q)).slice(0,1).forEach(c=>L.push('🔎 '+c));
    noteLine();
   }else return null;
   return L.slice(0,5);
@@ -275,14 +279,8 @@
  function qWordCue(qt){
   const s=plain(qt).trim().toLowerCase();
   if(/main idea|best title|mainly about|what is the passage about|what is this (story|text|passage) about|topic/.test(s))return B('글의 중심 생각')+'을 묻는 질문이에요. 글 전체를 한마디로 줄여 보세요(첫 문장·마지막 문장에 자주 나와요).';
-  if(/^how many/.test(s))return B('How many')+' → '+B('수(몇 개·몇 명)')+'를 묻는 질문이에요. 숫자를 찾아요.';
-  if(/^how much/.test(s))return B('How much')+' → '+B('양·가격')+'을 묻는 질문이에요.';
-  if(/^how (long|often|old|far|tall)/.test(s))return B('How long/often/old')+' → '+B('기간·횟수·나이·거리')+'를 묻는 질문이에요.';
+  const focus=enQuestionFocus(qt);if(focus)return B(focus.word)+' → '+B(focus.meaning)+' 묻는 표현이에요.';
   if(/^how/.test(s))return B('How')+' → '+B('방법·상태')+'를 묻는 질문이에요.';
-  if(/^why/.test(s))return B('Why')+' → '+B('이유')+'를 묻는 질문이에요. because나 “to + 동사”로 이유를 말해요.';
-  if(/^who|^whom|^whose/.test(s))return B('Who')+' → '+B('사람')+'을 묻는 질문이에요. 이름·직업·관계를 찾아요.';
-  if(/^when/.test(s))return B('When')+' → '+B('때')+'를 묻는 질문이에요. 시간·요일·날짜를 찾아요.';
-  if(/^where/.test(s))return B('Where')+' → '+B('장소')+'를 묻는 질문이에요.';
   if(/^which/.test(s))return B('Which')+' → '+B('여러 개 중 선택')+'을 묻는 질문이에요.';
   if(/^what/.test(s))return B('What')+' → '+B('무엇')+'을 묻는 질문이에요. 질문의 핵심 단어를 글에서 찾아요.';
   return null;
@@ -296,21 +294,16 @@
  }
  function hRead(q,r,d,l){
   const R=(typeof EN_READ!=='undefined')&&EN_READ[l-1]&&EN_READ[l-1][r.i],x=R&&R.qs&&R.qs[r.j];if(!R||!x)return null;
-  const L=[],P=sentPairs(R),sw=t=>(String(t).toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.length>=3&&!STOP.has(w));
-  const bestIdx=()=>{const aw=new Set(sw(x.a)),qw=new Set(sw(x.q));let bi=-1,bs=0;P.en.forEach((st,i)=>{let sc=0;sw(st).forEach(w=>{if(aw.has(w))sc+=3;else if(qw.has(w))sc+=1;});if(sc>bs){bs=sc;bi=i;}});return bi;};
+  const L=[],P=sentPairs(R);
   const ansKo=w=>lookup(w,l);
   if(d==='ek'){
    const cue=qWordCue(x.q);if(cue)L.push('❓ '+cue);
-   const bi=bestIdx(),main=/main idea|best title|mainly about|what is the passage about|topic/i.test(x.q);
-   if(!main&&bi>=0&&P.en.length>=2){
-    L.push('📌 글의 '+B((bi+1)+'번째 문장')+'(전체 '+P.en.length+'문장)을 다시 읽어 보세요.');
-   }
-   const g=gloss((bi>=0&&!main?P.en[bi]+' ':'')+x.q+' '+q.ch.join(' '),l,{skip:words(q.a),max:6});if(g.length)L.push('🔑 기본 뜻 '+g.join(' · '));
-   if(L.length<2)L.push('👉 질문과 같은 낱말이 나오는 문장을 글에서 찾아 밑줄을 쳐 보세요.');
+   const g=gloss(x.q+' '+q.ch.join(' '),l,{skip:words(q.a),max:6});if(g.length)L.push('🔑 기본 뜻 '+g.join(' · '));
+   if(L.length<2)L.push('👉 질문과 이어지는 부분을 찾아보세요. 같은 뜻을 다른 말로 나타낼 수도 있어요.');
   }else if(d==='mt'){
-   L.push('👀 보기 문장을 글의 문장과 하나씩 비교해요. 글에 없는 사람·장소·숫자·동작이 나오면 오답이에요.');
+   L.push('👀 보기와 글에서 누가, 언제, 무엇을 했는지 짝지어 보세요. 같은 단어가 있어도 내용은 다를 수 있어요.');
    const g=gloss(q.ch.join(' '),l,{max:6});if(g.length)L.push('🔑 보기 속 단어 '+g.join(' · '));
-   L.push('👉 글을 한 번 더 읽고, 보기에 나온 낱말이 글에 있는지 ✔ 표시해 보세요.');
+   L.push('👉 같은 뜻을 다른 말로 썼는지, 하지 않은 일을 했다고 바꾸지는 않았는지 살펴요.');
   }else if(d==='cz'){
    const pass=passageOf(q),sents=(typeof enSents==='function')?enSents(pass):[],bi=sents.findIndex(s=>/_{3,}/.test(s));
    if(bi>=0){
@@ -335,7 +328,7 @@
    L.push(meaningClue(q.a));
   }else if(d==='nw'){
    L.push('👀 글을 읽으면서 보기 낱말이 나올 때마다 ✔ 표시해요. '+Math.max(1,(q.ch||[]).length-1)+'개는 글에 그대로 나와요.');
-   const g=gloss(q.ch.join(' '),l,{max:6});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
+   L.push('🔎 뜻이 비슷한 말이 아니라, 보기에 적힌 낱말 자체가 글에 있는지 찾아요. 낱말 전체를 보고 확인해요.');
    L.push('👉 ✔가 하나도 안 붙은 낱말이 정답이에요.');
   }else return null;
   return L.slice(0,5);
@@ -353,6 +346,7 @@
   const r=q.ref||{},t=r.t||q.type,d=r.d||'ek',l=r.l||1;
   let L=null;
   try{L=({vocabulary:hVocab,grammar:hGram,translation:hTrans,reading:hRead})[t]?({vocabulary:hVocab,grammar:hGram,translation:hTrans,reading:hRead})[t](q,r,d,l):null;}catch(e){console.warn('enHint',e);L=null;}
+  if(t==='listen'||t==='dialogue'){const bank=t==='listen'?EN_LISTEN:EN_DIAL,row=bank[l-1]&&bank[l-1][r.i],item=t==='listen'?row:row&&row.qs&&row.qs[r.j],cue=item&&qWordCue(item.q);L=[cue?'❓ '+cue:null,t==='listen'?'🔊 다시 듣고 누구·언제·무엇을 묻는지에 집중해요.':'👉 대화에서 실제로 누가 어떤 말을 했는지 확인해요.'].filter(Boolean);}
   if(!L||!L.length)L=generic(q);
   L=L.filter(Boolean);
   if(L.length<2&&L[L.length-1]!==TIP&&!/^👉/.test(L[L.length-1]))L.push(TIP);

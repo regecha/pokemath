@@ -13,7 +13,19 @@ const G1Math=(()=>{
     return {a:n,ch:[n,...wrong.slice(0,3)]};
   };
   function solve(q){
-    const steps=q.g1.map(s=>s.pick?{text:s.text,eq:s.eq,choice:q.ch.slice(),ans:q.a}:{...s});
+    let source=q.g1;
+    // 저장된 오답노트의 모호한 첫 단계도 원래 문항과 정답을 유지하며 바로잡는다.
+    if((q.sk==='2i'||q.sk==='1y205')&&source[0]?.eq==='짝이 없는 것은 □개'){
+      const m=String(q.q).match(/^([\d, ]+) 중 (짝수|홀수)는 (모두 몇 개|어느 것)일까요\?$/);
+      if(m){
+        const xs=m[1].split(',').map(v=>Number(v.trim())),count=q.sk==='1y205';
+        const right=xs.filter(v=>(v%2===0)===(m[2]==='짝수'));
+        if(xs.length===4&&new Set(xs).size===4&&xs.every(v=>Number.isInteger(v)&&v>=1&&v<=20)&&
+           (count?m[3]==='모두 몇 개'&&right.length>=1&&right.length<=3&&Number(q.a)===right.length:m[3]==='어느 것'&&right.length===1&&Number(q.a)===right[0]))
+          source=paritySteps(xs,m[2],count);
+      }
+    }
+    const steps=source.map(s=>s.pick?{text:s.text,eq:s.eq,choice:q.ch.slice(),ans:q.a}:{...s});
     return {steps,pic:!!q.pic,model:!q.pic&&!!q.m,final:q.a};
   }
   const svg=(w,h,body,max=290)=>'<svg class="mdl" viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:'+max+'px">'+body+'</svg>';
@@ -57,24 +69,30 @@ const G1Math=(()=>{
     return {q:n+'개를 10개씩 묶으면 몇 묶음과 낱개 몇 개가 될까요?',a:pair(t,o),ch:[pair(t,o),pair(t+1,o),pair(t,o-1),pair(t,o+1===10?7:o+1)],
       m:blocks(t,o),e:t*10+' + '+o+' = '+n,g1:[step('막대를 세어 봐요.','10개씩 □묶음',t),step('작은 칸을 세어 봐요.','낱개 □개',o)]};
   }
+  function paritySteps(xs,name,count){
+    const example=xs[0],even=name==='짝수',n=xs.filter(v=>(v%2===0)===even).length;
+    const g1=[step('먼저 '+example+'개의 구슬을 둘씩 짝지어 보세요.','남는 구슬은 □개',example%2)];
+    const rule='남는 것이 없으면 짝수, 하나 남으면 홀수예요. ';
+    if(count)g1.push(step(rule+'네 수를 각각 살펴보고 '+name+'인 수만 세어요.',name+'인 수는 모두 □개',n));
+    else g1.push(pick(rule+'네 수 중 '+name+'를 찾아요.',name+'는 □'));
+    return g1;
+  }
   function parity(R,count){
     const even=R.i(0,1)===0,name=even?'짝수':'홀수',n=count?R.i(1,3):1;
     const draw=(ev,k)=>mix(R,Array.from({length:10},(_,i)=>i*2+(ev?2:1))).slice(0,k);
     const right=draw(even,n),xs=mix(R,right.concat(draw(!even,4-n)));
-    const rule='둘씩 짝을 지으면 '+(even?'남지 않아요.':'하나가 남아요.');
+    const rule='구슬을 둘씩 짝지어 남는 것이 없으면 짝수, 하나 남으면 홀수예요.';
     const text=xs.join(', ')+' 중 '+name;
-    const g1=[step(name+'는 '+rule,'짝이 없는 것은 □개',even?0:1)];
-    if(count)g1.push(step('각 수를 둘씩 묶어 보세요. '+name+'인 수만 세어요.',name+'는 모두 □개',n));
-    else g1.push(pick('둘씩 짝을 지어 '+name+'를 찾아요.',name+'는 □'));
+    const matched=xs.filter(v=>(v%2===0)===even);
     return {q:text+(count?'는 모두 몇 개일까요?':'는 어느 것일까요?'),...(count?num(R,n,4):{a:right[0],ch:xs}),
-      e:right.join(', ')+' → '+rule+' 따라서 '+name+(count?'는 '+n+'개예요.':'예요.'),g1};
+      e:rule+' '+(count?(name+'인 수: '+matched.join(', ')+'. 모두 '+n+'개예요.'):J(matched[0],'이가')+' '+name+'예요.'),g1:paritySteps(xs,name,count)};
   }
   function pairs(R){
     const n=R.i(1,20),a=n%2?'홀수':'짝수';
     const pic='<div style="font-size:19px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center">'+'<span style="border:1px solid #958253;border-radius:7px">🧦🧦</span>'.repeat(Math.floor(n/2))+(n%2?'🧦':'')+'</div>';
     return {q:'양말 '+n+'개를 둘씩 짝지어요. '+J(n,'은는')+' 짝수일까요, 홀수일까요?',pic,a,ch:['짝수','홀수'],
       e:'둘씩 묶으면 '+(n%2?'1개가 남아서 홀수예요.':'남지 않아서 짝수예요.'),
-      g1:[step('짝이 없는 양말을 찾아요.','남는 양말은 □개',n%2),pick('하나가 남으면 홀수, 남지 않으면 짝수예요.',J(n,'은는')+' □')]};
+      g1:[step('양말 '+n+'개를 둘씩 짝지어 보세요.','남는 양말은 □개',n%2),pick('하나가 남으면 홀수, 남지 않으면 짝수예요.',J(n,'은는')+' □')]};
   }
   function market(R){
     const cards=mix(R,[['장난감','가지'],['사과','개'],['옷','벌'],['버스','번'],['축제','회']]).slice(0,3);
@@ -84,10 +102,10 @@ const G1Math=(()=>{
       g1:[step(item+' 표지판에서 숫자를 찾아요.',item+' 표지판의 수는 □',ns[k])]};
   }
   function playground(R){
-    const k=R.i(0,2),labels=['긴 받침대','기둥','공'],ch=['상자 모양','둥근기둥 모양','공 모양'];
+    const k=R.i(0,2),ch=['상자 모양','둥근기둥 모양','공 모양'];
     const pic=svg(240,126,'<g stroke="#384454" stroke-width="2"><path fill="#ffca68" d="M18 87h191v22H18Z M18 87l12 -9h191l-12 9 M209 87l12 -9v22l-12 9"/><path fill="#83cefb" d="M52 23v51a19 6 0 0 0 38 0V23Z"/><ellipse cx="71" cy="23" rx="19" ry="6" fill="#bdeaef"/><circle cx="168" cy="55" r="25" fill="#ef9078"/><ellipse cx="160" cy="45" rx="6" ry="4" stroke="none" fill="white"/></g><rect '+['x="10" y="76" width="219" height="40"','x="44" y="9" width="54" height="76"','x="136" y="23" width="64" height="62"'][k]+' rx="6" stroke="#622cba" stroke-dasharray="5 3" stroke-width="3" fill="none"/>');
     const clue=['평평한 면으로 둘러싸여 있어요.','위와 아래는 평평하고 옆은 둥글어요.','어느 쪽으로도 잘 굴러가요.'][k];
-    return {q:'놀이터 모형에서 점선 안의 '+josa(labels[k],'은는')+' 어떤 모양일까요?',pic,a:ch[k],ch,e:clue+' '+ch[k]+'이에요.',g1:[pick(clue,'점선 안의 모양은 □')]};
+    return {q:'놀이터 모형에서 점선으로 둘러싼 부분은 어떤 모양일까요?',pic,a:ch[k],ch,e:clue+' '+ch[k]+'이에요.',g1:[pick(clue,'점선 안의 모양은 □')]};
   }
   function area(R){
     const a=R.p([4,6,8]),b=R.p([a,a-1,a+1]),ch=['가','나','넓이가 같아요'];
@@ -202,12 +220,12 @@ const G1Math=(()=>{
       if(s.choice)return '한 가지씩 확인해요. '+s.text;
       const a=Number(s.ans);
       if(a===0)return '하나도 남지 않으면 어떤 수로 나타낼까요?';
-      if(a>0&&a<10)return '이만큼이에요. '+('●'.repeat(Math.min(5,a)))+(a>5?'  '+'●'.repeat(a-5):'');
-      if(a>=10&&a<=100)return '10개씩 '+Math.floor(a/10)+'묶음과 낱개 '+a%10+'개를 수로 써 봐요.';
+      if(Number.isInteger(a)&&a>0&&a<10)return '이만큼이에요. '+('●'.repeat(Math.min(5,a)))+(a>5?'  '+'●'.repeat(a-5):'');
+      if(Number.isInteger(a)&&a>=10&&a<=100)return '10개씩 '+Math.floor(a/10)+'묶음과 낱개 '+a%10+'개를 수로 써 봐요.';
     }
     if(/바늘|시각|□시|□분/.test(eq))return '짧은바늘로 시를, 긴바늘로 분을 확인해요.';
     if(/묶음|낱개/.test(eq))return '10개씩 묶은 것과 남은 낱개를 따로 세어요.';
-    if(/짝수|홀수/.test(eq))return '둘씩 짝을 지어 하나가 남는지 살펴봐요.';
+    if(/짝수|홀수|남는 구슬|남는 양말/.test(eq))return '둘씩 짝을 지어 하나가 남는지 살펴봐요.';
     if(/□\s*−/.test(eq))return '남은 수에 뺀 수를 더하면 처음 수예요.';
     if(/−\s*□/.test(eq))return '처음 수에서 남은 수를 빼 보세요.';
     if(/−/.test(eq))return '처음 수에서 빼는 수만큼 거꾸로 세어 봐요.';

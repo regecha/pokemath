@@ -85,6 +85,7 @@
   busy: false,
   qSeq: 0,
   curQ: null,
+  lastKoReview: null, // session-only, never sent or saved
   patTtsTimer: 0,
   needNextAfterPat: false,
   claimed: {},
@@ -248,7 +249,7 @@
   const cfg = getCfgForRev();
   try {
    if (window.REV && typeof REV.pickQ === 'function') {
-    const rq = REV.pickQ(cfg);
+    const rq = REV.pickQ(cfg,{pop:true});
     if (rq) return rq;
    }
   } catch (e) {}
@@ -1244,7 +1245,7 @@
    deep: q.deep ? 1 : 0,
    iqType: q.iqType ? String(q.iqType) : '',
    type: q.type ? String(q.type) : '',
-   say: q.say ? String(q.say) : '',
+   say: q.say && (!q.en || (typeof enCanReadPrompt === 'function' && enCanReadPrompt(q))) ? String(q.say) : '',
    enAuto: (q.en && typeof enAutoOnShow === 'function' && enAutoOnShow(q)) ? 1 : 0,
    skName, fmt: (q.ko || q.en || q.iq) ? 'raw' : 'math',
    bossId: H.boss ? H.boss.id : 20890,
@@ -1452,6 +1453,7 @@
   const uid = (typeof S !== 'undefined' && S.rev && S.rev.uid) || ('stu_' + Math.random().toString(36).slice(2, 9));
 
   Object.assign(ST, {
+   lastKoReview: null,
    active: true, finished: false, raidId: raid.raidId,
    mode: 'peer', meta: Object.assign({}, raid),
    myUid: uid, pid: pt.id, sk: pt.sk, sf: pt.sf || 0,
@@ -1815,13 +1817,21 @@
   }
  }
 
- async function runRaidBlankGate(q) {
+ async function runRaidBlankGate(q, originalChoice) {
   let stSol = null;
   try { if (typeof stepSol === 'function') stSol = stepSol(q); } catch (e) {}
   if (stSol && typeof showStepSol === 'function') {
-   return await showStepSol(q, stSol, { noSkip: true, src: 'raid' });
+   return await showStepSol(q, stSol, { noSkip: true, src: 'raid', originalChoice });
   }
   return await raidFallbackBlankGate(q);
+ }
+
+ function raidKoReviewHtml(prev, current) {
+  if (!prev || !prev.ko || !current || !current.ko ||
+      prev.iid === current.iid || prev.key === current.key ||
+      String(prev.a) === String(current.a)) return '';
+  const plain = v => R_esc(String(v || '').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, ' ').trim());
+  return `<details style="margin:6px 0;text-align:left"><summary>📖 이전 국어 문제 풀이 (선택)</summary><p style="white-space:pre-wrap;margin:4px 0">${plain(prev.q)}\n내 답: ${plain(prev.choice)}\n정답: ${plain(prev.a)}\n${plain(prev.e)}</p></details>`;
  }
 
  async function loadNextStudentQuestion() {
@@ -1841,7 +1851,7 @@
 
   const head = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:800;color:#7c3aed">⚔️ 공격 문제 #${ST.ok + ST.wrong + 1}</span><span class=mut style="font-size:11.5px">정답 시 ${R_esc((ST.sk && ST.sk.n) || '스킬')} 발동!</span></div>`;
   const bodyHtml = typeof qHTML === 'function' ? qHTML(q, head) : `${head}<div class=qCard><div class=qText>${R_esc(q.q)}</div></div><div class=choices>${(q.ch || []).map((c, i) => `<button class=ch data-i="${i}">${R_esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;
-  card.innerHTML = bodyHtml + '<div class=raidQuizMsg id=raidQuizMsg></div>';
+  card.innerHTML = bodyHtml + '<div class=raidQuizMsg id=raidQuizMsg></div>' + raidKoReviewHtml(ST.lastKoReview, q);
   if (card.parentElement) card.parentElement.scrollTop = 0;
 
   try { if (window.PADX) PADX.start(card, q, null); } catch (e) {}
@@ -1863,11 +1873,13 @@
     const ok = c === q.a;
     chs.forEach(x => {
      const v = q.ch[+x.dataset.i];
+     if (q.ko && !ok) { if (x === b) x.classList.add('no'); return; }
      if (v === q.a) x.classList.add('ok');
      else if (x === b) x.classList.add('no');
      else x.classList.add('dim');
     });
 
+    if (q.ko) ST.lastKoReview = {ko:true,iid:q.iid,key:q.key,q:q.q,a:q.a,e:q.e,choice:c};
     try { if (typeof recordAnswer === 'function') recordAnswer(q, ok, ms, { choice: c }); } catch (e) {}
 
     if (ok) {
@@ -1905,7 +1917,7 @@
      }
      setTimeout(async () => {
       if (!ST.active || ST.finished || seq !== ST.qSeq) { if (seq === ST.qSeq) ST.busy = false; return; }
-      const gateRes = await runRaidBlankGate(q);
+      const gateRes = await runRaidBlankGate(q, c);
       if (seq !== ST.qSeq) return;
       if (gateRes === 'aborted' && Date.now() < ST.stunUntil) { ST.busy = false; return; }
       ST.busy = false;
@@ -2106,7 +2118,7 @@
        ST.needNextAfterPat = true;
       }
       ST.busy = true;
-      const gateRes = await runRaidBlankGate(patQ);
+      const gateRes = await runRaidBlankGate(patQ, val);
       stopRaidTts();
       restoreCurQ();
       if (!ST.active || ST.finished || gateRes === 'aborted' || Date.now() < ST.stunUntil) {
@@ -2410,7 +2422,7 @@
   clearInterval(ST.stunTimer); ST.stunTimer = 0;
   clearTimeout(ST.patAtkTimer); ST.patAtkTimer = 0;
   ST.patActive = false; ST.stunUntil = 0; ST.stunQ = null;
-  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.curQ = null;
+  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.curQ = null; ST.lastKoReview = null;
   clearStudentShieldDome();
   document.querySelectorAll('.raidBossAtkBanner').forEach(el => el.remove());
   const s1 = document.getElementById('raidSpecOv'); if (s1) s1.remove();
@@ -2512,7 +2524,7 @@
   closeRtdbNet(net, false, updP, syncNow);
   const was = ST.active;
   ST.active = false; ST.finished = false; ST.patActive = false; ST.stunUntil = 0; ST.busy = false;
-  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.stunQ = null; ST.curQ = null; ST.abortFallbackGate = null;
+  ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.stunQ = null; ST.curQ = null; ST.lastKoReview = null; ST.abortFallbackGate = null;
   if (was && !H.active) {
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();

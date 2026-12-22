@@ -128,7 +128,7 @@
  }
 
  // ---- 선생님 범위 기반 문제 출제 (선행 제한·일일 제한·사다리·기초쌓기·IQ 모두 우회) ----
- function revPickQ(cfg){
+ function revPickQ(cfg,opt={}){
   if(!cfg||!Array.isArray(cfg.subs)||!cfg.subs.length)return null;
   const sub=cfg.subs[Math.floor(rnd()*cfg.subs.length)];
   const isDeep=!!cfg.deep;
@@ -166,9 +166,15 @@
      return effCh.size?chMatch(s):false;
     });
    }
+   const topScopeHasPool=pool.length>0; // 범위가 비었을 때 기존 문제의 폴백은 유지하되 새 심화 문제를 섞지 않는다.
    if(!pool.length)pool=SK.filter(s=>s.s===sem);
    if(!pool.length)pool=SK.slice(0,10);
    if(isDeep){
+    const roll=rnd();
+    if(roll<.45&&topScopeHasPool&&!opt.pop&&typeof TopMath!=='undefined'&&!TopMath.timed()){
+     const q=TopMath.pick(pool.filter(s=>s.s===sem&&(!unSet.size||unSet.has(unitKey(s.s,s.u)))),rnd,rec);
+     if(q){rec.push(q.key);if(rec.length>20)rec.shift();balanceAns(q);q.revMode=1;return q;}
+    }
     const hasDeep=typeof DEEP_SK!=='undefined';
     const dp=hasDeep?pool.filter(s=>DEEP_SK.has(s.id)):[];
     let sd=dp;
@@ -177,7 +183,7 @@
      sd=dp.concat(SK.filter(s=>DEEP_SK.has(s.id)&&!dp.includes(s)&&ok(s)));
     }
     const up=typeof tierPool==='function'?tierPool(pool,'H'):[];
-    if(sd.length&&rnd()<.7)pool=sd;
+    if(sd.length&&roll<.7)pool=sd;
     else if(up.length)pool=up;
    }
    for(let k=0;k<16;k++){
@@ -199,17 +205,17 @@
    S.meta.enLevel=ec.lv||1;
    S.meta.enGrad={};
    S.meta.enDeep=isDeep?1:0;
-   S.enForce={types:ts.length?ts:['vocabulary','grammar','translation','reading']};
+   S.enForce={lv:ec.lv||1,types:ts.length?ts:['vocabulary','grammar','translation','reading']};
    try{const q=makeEnglishQ();if(q){if(isDeep){q.deep=1;q.tier='H';}q.revMode=1;}return q;}finally{S.meta.enLevel=prevLv;S.enForce=prevForce;S.meta.enGrad=prevGrad;S.meta.enDeep=prevDeep;}
   }
   if(sub==='korean'&&typeof makeKoreanQ==='function'){
-   const kc=cfg.ko||{},prevLv=S.meta.koLevel,prevForce=S.koForce,prevGs=S.meta.gs,prevGrad=S.meta.koGrad,prevDeep=S.meta.koDeep;
-   S.meta.koLevel=kc.lv||3;
+   const kc=cfg.ko||{},prevLv=S.meta.koLevel,prevTypeLv=S.meta.koTypeLv,prevForce=S.koForce,prevGs=S.meta.gs,prevGrad=S.meta.koGrad,prevDeep=S.meta.koDeep;
+   S.meta.koLevel=kc.lv||3;S.meta.koTypeLv={};
    S.meta.koGrad={};
    S.meta.koDeep=isDeep?1:0;
    if(kc.lv&&parseInt(String(S.meta.gs||'3-1')[0],10)>kc.lv)S.meta.gs=kc.lv+'-1';
    S.koForce=(kc.modes&&kc.modes.length)?kc.modes.slice():null;
-   try{const q=makeKoreanQ(null);if(q){if(isDeep){q.deep=1;q.tier='H';}q.revMode=1;}return q;}finally{S.meta.koLevel=prevLv;S.koForce=prevForce;S.meta.gs=prevGs;S.meta.koGrad=prevGrad;S.meta.koDeep=prevDeep;}
+   try{const q=makeKoreanQ(null,kc.lv||3);if(q){if(isDeep){q.deep=1;q.tier='H';}q.revMode=1;}return q;}finally{S.meta.koLevel=prevLv;S.meta.koTypeLv=prevTypeLv;S.koForce=prevForce;S.meta.gs=prevGs;S.meta.koGrad=prevGrad;S.meta.koDeep=prevDeep;}
   }
   return null;
  }
@@ -219,7 +225,7 @@
  pickQ=function(opt={}){
   if(S.rev&&S.rev.active&&S.rev.cfg){
    const rq=revPickQ(S.rev.cfg);
-   if(rq)return rq;
+   if(rq||(S.rev.cfg.subs||[]).includes('korean'))return rq;
   }
   return __pickQBeforeRev.apply(this,arguments);
  };
@@ -648,7 +654,7 @@
   const hasChasi=typeof chasiMetaFor==='function'||typeof CHASI_G1_META!=='undefined';
   const semList=typeof SEMS!=='undefined'?SEMS:['1-1','1-2','2-1','2-2','3-1','3-2','4-1','4-2','5-1','5-2','6-1','6-2'];
   const enModes=[['word','단어'],['grammar','문법'],['sentence','문장 해석'],['reading','독해']];
-  const koModes=[['pick','알맞은 표현'],['dict','받아쓰기'],['space','띄어쓰기'],['fix','틀린 곳 고치기'],['vocab','낱말 뜻'],['proverb','속담'],['idiom','관용 표현'],['hanja','한자어'],['read','글 읽기'],['deep','심화']];
+  const koModes=[['pick','알맞은 표현'],['dict','받아쓰기'],['space','띄어쓰기'],['fix','틀린 곳 고치기'],['grammar','문장 호응·높임'],['vocab','낱말 뜻'],['proverb','속담'],['idiom','관용 표현'],['hanja','한자어'],['read','글 읽기'],['deep','심화']];
 
   const renderCfgPanel=()=>{
    const liveRun=!!T.peer;
@@ -685,7 +691,7 @@
      <div style="margin-top:8px"><b class=mut style="font-size:12px">영어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
    }else{
     const lvBtns=[1,2,3,4,5,6].map(g=>`<button type=button class="btn sm ${cfg.ko.lv===g?'blue':'ghost'}" data-rvklv="${g}">${g}학년</button>`).join('');
-    const mBtns=koModes.map(([k,n])=>`<label class="btn sm ${cfg.ko.modes.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvkm="${k}" ${cfg.ko.modes.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
+    const mBtns=koModes.map(([k,n])=>{const ok=(KO_BANK[k]||[]).some(it=>it[0]===cfg.ko.lv),on=ok&&cfg.ko.modes.includes(k);return `<label class="btn sm ${on?'green':'ghost'}" style="cursor:${ok?'pointer':'default'}"><input type=checkbox data-rvkm="${k}" ${on?'checked':''} ${ok?'':'disabled'} style="margin-right:4px">${n}${ok?'':' (이 학년 문항 없음)'}</label>`;}).join('');
     body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">국어 학년</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${lvBtns}</div></div>
      <div style="margin-top:8px"><b class=mut style="font-size:12px">국어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
    }
@@ -755,7 +761,7 @@
     else{if(cfg.en.modes.length<=1){i.checked=true;toast('최소 1개 영역은 골라야 해요');return;}cfg.en.modes=cfg.en.modes.filter(x=>x!==k);}
     markDirty();renderCfgPanel();
    });
-   cfgEl.querySelectorAll('[data-rvklv]').forEach(b=>b.onclick=()=>{cfg.ko.lv=+b.dataset.rvklv;markDirty();renderCfgPanel();});
+   cfgEl.querySelectorAll('[data-rvklv]').forEach(b=>b.onclick=()=>{const g=+b.dataset.rvklv,available=cfg.ko.modes.filter(t=>(KO_BANK[t]||[]).some(it=>it[0]===g));if(!available.length){toast('그 학년에는 고른 영역 문제가 없어요. 다른 영역을 먼저 함께 골라 주세요.');return;}cfg.ko.lv=g;cfg.ko.modes=available;markDirty();renderCfgPanel();});
    cfgEl.querySelectorAll('[data-rvkm]').forEach(i=>i.onchange=()=>{
     const k=i.dataset.rvkm;
     if(i.checked){if(!cfg.ko.modes.includes(k))cfg.ko.modes.push(k);}
@@ -842,7 +848,7 @@
   const openRevPopPicker=(tab='pick')=>{
    const cands=[];
    for(let i=0;i<4;i++){
-    const q=revPickQ(T.cfg);
+    const q=revPickQ(T.cfg,{pop:true});
     if(q){
      const skName=(typeof SKM!=='undefined'&&SKM[q.sk]&&SKM[q.sk].n)||q.iqType||q.type||'복습 문제';
      const fmt=(q.iqType||q.type)?'raw':'math';
