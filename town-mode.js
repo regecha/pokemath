@@ -5530,6 +5530,7 @@ const __prevSettings=showSettings;
 showSettings=function(l2){
  const r=__prevSettings.apply(this,arguments);
  try{const bx=document.querySelector(l2?'#mbox2':'#mbox');if(!bx||bx.querySelector('#townSetRow'))return r;
+  if(!isTeacher())return r; // 학생에게는 바꿀 것이 없는 줄이라 보이지 않아요
   const tm=townMeta(),close=bx.querySelector('.setClose');if(!close)return r;
   const row=document.createElement('div');row.className='setRow';row.id='townSetRow';
   row.innerHTML=`<div class=setHead><b>시작 화면 🏘️</b><span class=mut style="font-size:12px">기존 로비 고정</span></div><span class=mut style="font-size:12px">접속하면 항상 기존 로비에서 시작하고, 「마을로 가기」를 누르면 내 집에서 시작해요</span>`
