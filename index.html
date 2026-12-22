@@ -8633,16 +8633,19 @@ function renderDeckKeep(){const y=$('#view').scrollTop;renderDeck(true);$('#view
 
 // ===== 카드 배틀 (하스스톤을 아이들에 맞게 줄인 규칙) =====
 // 트레이너 체력 15 · 필드 5칸 · 덱 12장 · 에너지 최대 6 · 공격할 때마다 문제(정답=제대로 공격, 오답=약하게)
+// 난이도 조절 값 (관장 체력은 승률에 거의 영향이 없어서 아래 세 가지로 맞춰요):
+//   bm = 관장의 시작 에너지(없으면 1~3, 뒤 체육관일수록 많아요) · bd = 관장의 시작 카드 수(없으면 5장) · dk = 관장 덱 수준 더하기
+//   hpAdj 는 「끝없는 모험」에서 만나는 관장의 체력 조절이에요
 const GYMS=[
  {n:'바위 체육관',ldr:'관장 강석',types:[12,8],lv:1,av:76,c:'#c8b48e',d:'바위 벽 포켓몬이 길을 막아요'},
  {n:'물결 체육관',ldr:'관장 윤슬',types:[2,5],lv:3,av:121,c:'#7fc8ff',d:'물결로 서로를 돌봐요'},
- {n:'번개 체육관',ldr:'관장 우레',types:[4,9],lv:6,av:135,c:'#ffe066',d:'나오자마자 공격해요!'},
- {n:'숲 체육관',ldr:'관장 아람',types:[3,11],lv:9,av:45,c:'#8be08b',d:'광합성과 성장으로 버텨요'},
- {n:'안개 체육관',ldr:'관장 자운',types:[7,13],lv:13,av:94,c:'#c79bff',hpAdj:-2,d:'독과 유령을 조심해요'},
- {n:'환상 체육관',ldr:'관장 별하',types:[10,17],lv:17,av:65,c:'#ffc2e6',d:'카드를 더 뽑고 회복해요'},
+ {n:'번개 체육관',ldr:'관장 우레',types:[4,9],lv:6,av:135,c:'#ffe066',bd:3,d:'나오자마자 공격해요!'},
+ {n:'숲 체육관',ldr:'관장 아람',types:[3,11],lv:9,av:45,c:'#8be08b',bm:1,bd:4,d:'광합성과 성장으로 버텨요'},
+ {n:'안개 체육관',ldr:'관장 자운',types:[7,13],lv:13,av:94,c:'#c79bff',hpAdj:-2,bm:1,bd:3,d:'독과 유령을 조심해요'},
+ {n:'환상 체육관',ldr:'관장 별하',types:[10,17],lv:17,av:65,c:'#ffc2e6',dk:1,d:'카드를 더 뽑고 회복해요'},
  {n:'불꽃 체육관',ldr:'관장 다홍',types:[1,6],lv:21,av:59,c:'#ffb37a',d:'불씨와 격투로 몰아쳐요'},
- {n:'용의 체육관',ldr:'관장 용담',types:[14,16,15],lv:25,av:149,c:'#a99bff',hpAdj:-4,d:'용의 기세와 강철 갑옷'},
- {n:'챔피언 리그',ldr:'챔피언 가온',types:null,lv:30,av:149,c:'#ffd23f',d:'모든 타입의 최강 트레이너'}];
+ {n:'용의 체육관',ldr:'관장 용담',types:[14,16,15],lv:25,av:149,c:'#a99bff',hpAdj:-4,dk:1,bm:5,d:'용의 기세와 강철 갑옷'},
+ {n:'챔피언 리그',ldr:'챔피언 가온',types:null,lv:30,av:149,c:'#ffd23f',bm:2,d:'모든 타입의 최강 트레이너'}];
 GYMS.forEach((g,i)=>g.li=i); // li = 배지 번호: 0~8 체육관·챔피언, 9~12 사천왕, 13 마스터
 // ===== 하드 모드: 사천왕 4명 + 포켓몬 마스터 =====
 // 덱이 크고(20~32장), 메가 진화를 쓰고, 마나·카드 사용을 계산하는 똑똑한 AI예요. 앞 단계를 이겨야 다음이 열려요.
@@ -9008,12 +9011,12 @@ function startBattle(gi,hi){const me=S.meta;const H=hi!=null?HARD[hi]:null;if(gi
  const g=gi>=0?GYMS[gi]:null;const diff=H?10+hi:(g?gi+1:clamp(Math.ceil(lvOf(me.xp).lv/2),1,7));
  const wildT=rint(0,17);const wild=(g||H)?null:{n:'연습 대전',ldr:'떠돌이 트레이너',types:[wildT,rint(0,17)],c:TYPE_COL[wildT]};
  const G=H||g||wild;
- B={gi,hard:H?hi:null,g:G,diff,turn:0,round:0,side:'me',me:mkPlayer(me.name,SIM.deck||me.deck,window.__sim?HERO_HP:heroHpMax(),partnerId(),false,Object.keys(me.col).map(Number),true),foe:mkPlayer(G.ldr,H?hardDeck(H):gymDeck(G,diff),H?H.hp:foeHP(diff)+(G.hpAdj||0)+(g?5+gi*2:0),H?H.av:(g?g.av:rpick(MON_IDS.filter(id=>MON[id].types.includes(wildT))))),
+ B={gi,hard:H?hi:null,g:G,diff,turn:0,round:0,side:'me',me:mkPlayer(me.name,SIM.deck||me.deck,window.__sim?HERO_HP:heroHpMax(),partnerId(),false,Object.keys(me.col).map(Number),true),foe:mkPlayer(G.ldr,H?hardDeck(H):gymDeck(G,diff+(g&&g.dk||0)),H?H.hp:foeHP(diff)+(g?5+gi*2:0),H?H.av:(g?g.av:rpick(MON_IDS.filter(id=>MON[id].types.includes(wildT))))),
   sel:-1,pick:-1,busy:false,combo:0,qn:0,qc:0,defUsed:false,over:false};
- if(g){const leaderStartMana=Math.min(3,1+Math.floor(gi/3));B.foe.maxMana=leaderStartMana;B.foe.mana=leaderStartMana;}
+ if(g){const leaderStartMana=g.bm||Math.min(3,1+Math.floor(gi/3));B.foe.maxMana=leaderStartMana;B.foe.mana=leaderStartMana;}
  if(H){B.foe.maxMana=H.hell?1:H.mana;B.foe.mana=H.hell?1:H.mana;B.ft=0;}
  if(H&&H.hg){const f=B.foe;f.owned=MON_IDS.slice();f.specials=true;f.powerUses=H.hell?5:3;f.manaLv=5;f.evoLv=5;f.studyLv=5;f.handLv=5;f.qc=0;f.mgBase=0;f.skUsed={};f.fcounter=0;}
- for(let i=0;i<3;i++)draw(B.me,true);for(let i=0;i<(H?(H.hand||5):g?5:4);i++)draw(B.foe,true);
+ for(let i=0;i<3;i++)draw(B.me,true);for(let i=0;i<(H?(H.hand||5):g?(g.bd||5):4);i++)draw(B.foe,true);
  S.screen='battle';$('#view').innerHTML='';$('#battle').classList.add('on');startBgm('battle');
  renderBattle();
  if(window.__sim)return startTurn('me');
