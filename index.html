@@ -21385,7 +21385,7 @@ function rmAdd(id,label,fn){
    ['pvp','[data-f="pvp"]','친구 대전','방 번호를 알려 주고 친구와 카드로 겨뤄요.'],
    ['boss','[data-f="bosscoop"]','보스전','친구와 힘을 합쳐 강한 보스 포켓몬을 쓰러뜨려요.'],
    ['arena','#hbHubTile','아레나','여러 친구와 한꺼번에 문제를 풀며 겨뤄요.'],
-   ['arcade','#arcHubTile','오락실','쉬고 싶을 때 들러요. 마을 오락실의 미니게임을 바로 할 수 있어요.']],
+   ['arcade','#arcHubTile','오락실','미니게임이 모여 있는 곳이에요. 문제를 하나 맞히면 한 판 할 수 있어요.']],
   card:[
    ['pack','[data-f="pack"]','카드팩','눌러서 포켓몬 카드를 뽑아요.'],
    ['dex','[data-f="dex"]','도감','모은 포켓몬을 보고, 사탕으로 진화시켜요.'],
@@ -21412,7 +21412,7 @@ function rmAdd(id,label,fn){
  let cur=null,closed={},tipQ=[],hold=0,since=0,shown=false,last='',raf=0,okPlace=false;
  // 예전부터 해 온 학생(훈련·카드팩 기록이 있거나 옛 안내를 끝낸 학생)은 새 메뉴만 소개해요
  function init(){const m=S.meta,s=m.seen;if(s.gv)return;s.gv=1;
-  if((+s.tourStep4||0)>=7||(+s.tourStep3||0)>7||(m.train&&m.train.count>0)||(m.stats&&m.stats.opened>0))for(const k in GUIDE)GUIDE[k].forEach(x=>{if(!NEW_MENU[x[0]])s['g_'+x[0]]=1;});
+  if((+s.tourStep4||0)>=7||(+s.tourStep3||0)>7||(m.train&&m.train.count>0)||(m.stats&&m.stats.opened>0)){s.gv=2;for(const k in GUIDE)GUIDE[k].forEach(x=>{if(!NEW_MENU[x[0]])s['g_'+x[0]]=1;});}
   autoSave();}
  const nextOf=tab=>{const L=GUIDE[tab]||[],i=L.findIndex(x=>!seen(x[0])&&find(x[1]));return i<0?null:{tab,id:L[i][0],sel:L[i][1],h:L[i][2],t:L[i][3],i:i+1,n:L.length,last:!L.some((x,j)=>j>i&&!seen(x[0])&&find(x[1]))};};
  function hide(){if(!shown&&!last)return;shown=false;last='';ring.classList.remove('on');bub.classList.remove('on');ring.style.display='none';bub.style.display='none';}
@@ -21423,7 +21423,7 @@ function rmAdd(id,label,fn){
   for(let k=0;k<3;k++){const d=zRect(el).top-(B.top+10);if(Math.abs(d)<2)break;const b4=v.scrollTop;v.scrollTop=b4+d;if(v.scrollTop===b4)break;}}catch(e){}}
  function open(o){cur=o;okPlace=false;last='';since=performance.now();
   if(o.id==='pack'&&!S.meta.seen.tg19){S.meta.seen.tg19=1;S.meta.packs=(S.meta.packs||0)+1;autoSave();try{sfx('win');}catch(e){}renderHub();o.t+=S.meta.packs>1?` 지금 ${S.meta.packs}개 있어요!`:' 선물로 카드팩 1개를 넣어 뒀어요!';}   // 카드팩 선물은 처음 한 번만
-  bub.innerHTML=`<i class=guAr></i><div class=guH><b>${o.h}</b>${o.n?`<span>${o.i} / ${o.n}</span>`:''}</div><div class=guT>${o.t}</div><div class=guF>${o.tab?'<button type=button data-g=known>이미 알아요</button>':'<span></span>'}<button type=button class=guGo data-g=next>${o.tab&&!o.last?'다음':'알겠어요'}</button></div>`;
+  bub.innerHTML=`<i class=guAr></i><div class=guH><b>${o.h}</b>${o.n?`<span>${NEW_MENU[o.id]&&S.meta.seen.gv===2?'새로 생겼어요':o.i+' / '+o.n}</span>`:''}</div><div class=guT>${o.t}</div><div class=guF>${o.tab&&!o.last?'<button type=button data-g=known>이미 알아요</button>':'<span></span>'}<button type=button class=guGo data-g=next>${o.tab&&!o.last?'다음':'알겠어요'}</button></div>`;
   place();}
  function place(){const o=cur;if(!o)return;const el=o.sel?find(o.sel):null;if(o.sel&&!el){hide();return;}
   bub.style.display='block';if(!okPlace){okPlace=true;if(el)ensure(el);}
@@ -21611,9 +21611,9 @@ const UPDATE_NOTICE={
 <link id="psk-css" rel="stylesheet" href="styles/psk.css">
 <script id="psk-js" src="psk.js"></script>
 <script id="town-lazy-loader">
-/* ===== 마을 모드 지연 로딩: 첫 접속에는 기존 로비만 열고, '마을로 가기'를 누를 때 town-mode.js를 불러와요 ===== */
+/* ===== 마을 모드 지연 로딩: 첫 접속에는 기존 로비만 열고, '마을로 가기'나 모험 탭의 '오락실'을 누를 때 town-mode.js를 불러와요 ===== */
 (function(){
- let loading=false,wantEnter=false,seq=0,watch=null;
+ let loading=false,wantEnter=false,seq=0,watch=null,startAt='';   // startAt: 'arcade' 면 마을 대신 오락실 방으로 바로 가요
  function stopWatch(){if(watch){clearInterval(watch);watch=null;}}
  function cancelEnter(){wantEnter=false;seq++;stopWatch();}
  function normTown(){
@@ -21630,7 +21630,10 @@ const UPDATE_NOTICE={
   if(typeof t.tAll!=='number')t.tAll=0;
   return t;
  }
+ // 모험 탭의 오락실 칸 글씨
+ window.__arcPaint=()=>{const c=document.getElementById('arcHubTile'),d=c&&c.querySelector('.td');if(!d)return;const w=loading&&startAt==='arcade';c.classList.toggle('arcLoad',w);d.textContent=w?'처음 한 번만 오락실을 불러와요…':'미니게임 7가지 · 문제 1개를 맞히면 시작해요';};
  function paintCard(){
+  window.__arcPaint();
   try{
    const c=document.getElementById('townToTown');if(!c||typeof window.townSetMode==='function')return;
    const sub=c.querySelector('.mut'),btn=c.querySelector('#townToTownB');
@@ -21657,17 +21660,17 @@ const UPDATE_NOTICE={
   loading=false;window.__townLoading=false;cancelEnter();
   if(tag&&tag.parentNode)tag.parentNode.removeChild(tag);
   paintCard();
-  try{toast('마을 화면을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
+  try{toast((startAt?'오락실을':'마을 화면을')+' 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
  }
- window.__townGo=function(){
+ window.__townGo=function(at){at=at==='arcade'?at:'';
   try{sfx('tap');}catch(e){}
   try{ac();}catch(e){}
-  if(typeof window.townSetMode==='function'){window.townSetMode('town');return;}
+  if(typeof window.townSetMode==='function'){window.townSetMode('town',at);return;}
   const m=typeof S!=='undefined'&&S&&S.meta;
   if(!m||!m.name||!m.starter)return;
   try{if(!codeValid())return;}catch(e){return;}
-  try{if(m.seen&&m.seen.tutNew&&!m.seen.tutA){toast('튜토리얼을 마친 뒤 마을에 들어갈 수 있어요');return;}}catch(e){}
-  wantEnter=true;
+  try{if(m.seen&&m.seen.tutNew&&!m.seen.tutA){toast(at?'튜토리얼을 마친 뒤 오락실에 들어갈 수 있어요':'튜토리얼을 마친 뒤 마을에 들어갈 수 있어요');return;}}catch(e){}
+  wantEnter=true;startAt=at;
   if(loading){startWatch();paintCard();return;}
   const mySeq=++seq;
   const prevTag=document.getElementById('town-mode-js');
@@ -21683,7 +21686,7 @@ const UPDATE_NOTICE={
    if(typeof window.townSetMode!=='function'){failLoad(sc);return;}
    const enter=wantEnter&&mySeq===seq&&canStayAndEnter();
    wantEnter=false;
-   if(enter){window.townSetMode('town');}
+   if(enter){window.townSetMode('town',startAt);}
    else if(typeof S!=='undefined'&&S&&S.screen==='hub'){try{renderHub();}catch(e){}}
   };
   sc.onerror=function(){failLoad(sc);};
@@ -21824,6 +21827,11 @@ html body #view[data-htab]:not([data-htab="home"]) .tileRow:has(#tTrain){display
    b.onclick=()=>{try{sfx('tap');}catch(e){}try{window.HB.open();}catch(e){console.warn(e);}};
    if(boss)boss.after(b);else tiles.appendChild(b);}
   tag(q('#hbHubTile'),'adv');
+  /* 오락실: 마을 오락실 방으로 바로 가요 (맨 아래 가로 한 줄) */
+  if(tiles&&!tiles.querySelector('#arcHubTile')){const b=document.createElement('button');b.className='tile';b.id='arcHubTile';b.type='button';
+   b.innerHTML='<span class=ti>'+I('arcade','ti')+'</span><span class=tn>오락실</span><span class=td></span>';b.onclick=()=>{if(window.__townGo)window.__townGo('arcade');};
+   tiles.appendChild(b);try{window.__arcPaint&&window.__arcPaint();}catch(e){}}
+  tag(q('#arcHubTile'),'adv');
   ['season','grow','ach','card'].forEach(k=>tag(q('[data-f='+k+']'),'me'));
   tag(q('.tsPanel'),'me');
   if(tiles)tag(tiles,'');

@@ -21,6 +21,7 @@ let TW=null;          // 지금 열려 있는 마을 상태 (닫으면 null)
 let TFRESH=0;         // 마을로 새로 들어가는 순간만 1 → 내 집에서 시작해요
 let townActive=false; // 이번 접속에서 '마을로 가기'로 들어와 있는 동안만 true (저장하지 않아요)
 let townResume=null;  // 같은 접속 중 전투·메뉴를 열었다 돌아올 때만 쓰는 임시 위치 {zone,pos}
+let townAt='';           // 'arcade' = 모험 탭의 '오락실'로 들어왔어요 → 오락실 방에서 시작하고, 나가면 모험 탭으로 돌아가요 (TW.arc)
 let townBroken=false; // 마을에서 오류가 나면 true → 이번 접속에서는 기존 로비만 써요
 
 // ===== 마을 모드: 저장 필드 (S.meta.town) =====
@@ -1258,8 +1259,9 @@ function townRevSync(){try{if(!TW||!TW.w)return;const q=s=>TW.w.querySelector(s)
  let meHit=false;try{meHit=typeof attCanClaim==='function'&&attCanClaim(S.meta);}catch(e){}
  const md=q('#townMeDot');if(md)md.style.display=meHit?'':'none';}catch(e){}}
 function townSceneUi(){townPackBadge();townRevSync();const sc=TW.scene,q=s=>TW.w.querySelector(s),show=(s,v)=>{const el=q(s);if(el)el.style.display=v?'':'none';};
- show('#townStudy',sc!=='arcade');show('#townDex',sc!=='arcade');show('#townCenter',sc!=='arcade');show('#townBag',sc!=='arcade');show('#townSkill',sc!=='arcade');show('#townExit',sc==='arcade');show('#townFurn',sc==='home'&&!TW.moveMode);
- townFirstUi();const h3=q('.tTitle h3')||q('.townBox h3');if(h3)h3.textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'?'오락실':ZNAME[ZID];t2Ui();}
+ if(sc!=='hall'&&sc!=='arcade')TW.arc=0; // 오락실에서 마을로 나왔으면 그때부터는 보통 마을이에요
+ const arc=!!TW.arc;['#townStudy','#townDex','#townCenter','#townBag','#townSkill'].forEach(s=>show(s,sc!=='arcade'&&!arc));show('#townExit',sc==='arcade'||arc);show('#townHubB',!arc);show('#townCoin',!arc);show('#townRevB',!arc||!!(S.rev&&S.rev.active));show('#townFurn',sc==='home'&&!TW.moveMode);
+ townFirstUi();const h3=q('.tTitle h3')||q('.townBox h3');if(h3)h3.textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'||sc==='hall'?'오락실':ZNAME[ZID];t2Ui();}
 function townFadeTo(fn,after){if(!TW||TW.busy)return;const cur=TW;cur.busy=true;cur.held.length=0;cur.fade.classList.add('on');tmo(()=>{let ok=false;try{ok=fn()!==false;}catch(e){console.warn('마을 화면 전환 오류',e);}finally{if(TW===cur&&cur.fade)cur.fade.classList.remove('on');tmo(()=>{if(TW!==cur)return;cur.busy=false;if(after)try{after(ok);}catch(e){}},260);}},280);}
 function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
 // 내 집에 들어갈 때 나올 문(구역·위치)을 기억해요 — 친구 마을 집터에서 들어갔으면 그 집터 문으로 나와요
@@ -1505,6 +1507,10 @@ function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>cl
 
 // ===== 마을 모드: 오락실 미니게임 "포켓몬 점프" =====
 // 내 파트너 포켓몬이 달려요. 장애물이 오면 점프(스페이스 · ↑ · A 버튼 · 화면 터치)! 점수만 저장해요 (보상과는 연결하지 않아요)
+// 모험 탭에서 바로 온 학생은 걷는 법을 모를 수 있어요 → 첫 판을 하기 전까지만 한 줄로 알려 줘요 (눌러서 닫을 필요 없어요)
+function townArcTip(){const A=townMeta().arcade,cur=TW;if(A.plays>0||A.best>0||Object.values(A.g||{}).some(v=>v>0))return;
+ const e=document.createElement('div');e.className='tArcTip';e.innerHTML=matchMedia('(pointer:coarse)').matches?'화면을 누른 채 끌면 걸어요<br>오락기 앞에서 <b>A</b>를 눌러요':'방향키로 걸어요<br>오락기 앞에서 <b>스페이스</b>를 눌러요';cur.st.appendChild(e);
+ const iv=setInterval(()=>{if(TW!==cur||cur.scene!=='hall'||modalOpen()){clearInterval(iv);e.remove();}},300);tmo(()=>{clearInterval(iv);e.remove();},15000);}
 function townEnterArcade(){townFadeTo(()=>{townSetScene('hall',HLDOOR[0],HLDOOR[1]-1,1);});}
 function townGameExit(force){if(!TW||TW.scene!=='arcade'||TW.busy)return;
  if(force){TW._arcPause=false;townFadeTo(()=>{townHallBack();});return;}
@@ -1626,7 +1632,7 @@ function townHallHint(seat,opp){const p=TW.p;if(seat){if(opp)return 'A: '+opp.na
  const fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];const s=HSOLO.find(o=>o.x===fx&&o.y===fy);if(s)return 'A: '+GMI[s.k].n;{const d=HDECO.find(d=>fx>=d.x&&fx<d.x+d.tw&&fy<=d.y&&fy>=d.y-d.up);if(d)return d.k?'A: '+GMI[d.k].n:'A: 살펴보기';}if(p.x===HLDOOR[0]&&p.y===HLDOOR[1])return 'A: 나가기';return '';}
 function townHallStep(){const p=TW.p;if(p.x===HLDOOR[0]&&p.y===HLDOOR[1]){townSnd('door');townHallExit();return;}
  const s=townHallSeat(p.x,p.y);if(s){p.dir=s.face;townSnd('chime');}}
-function townHallExit(){townFadeTo(()=>{const ab=BUILD.find(b=>b.id==='arcade')||ZB.main.find(b=>b.id==='arcade'),d=bDoor(ab);if(ZID!=='main')townZoneSwitch('main',d.x,d.y+1,0);else townSetScene('town',d.x,d.y+1,0);});}
+function townHallExit(){if(TW.arc){townFadeTo(()=>{townSetMode('hub');});return;}townFadeTo(()=>{const ab=BUILD.find(b=>b.id==='arcade')||ZB.main.find(b=>b.id==='arcade'),d=bDoor(ab);if(ZID!=='main')townZoneSwitch('main',d.x,d.y+1,0);else townSetScene('town',d.x,d.y+1,0);});}
 function townHallAction(){if(!TW||TW.busy)return true;if(TW.D.on){townAdvance();return true;}const p=TW.p;if(p.moving)return true;
  if(p.x===HLDOOR[0]&&p.y===HLDOOR[1]){townSnd('door');townHallExit();return true;}
  const seat=townHallSeat(p.x,p.y);if(seat){townHallMenu(seat);return true;}
@@ -3816,6 +3822,7 @@ function townCss(){if(document.getElementById('town-css'))return;const st=docume
 .tHud #townFullB .fsX{display:none}
 html.isfs .tHud #townFullB .fsO{display:none}
 html.isfs .tHud #townFullB .fsX{display:inline}
+.tArcTip{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:29;pointer-events:none;white-space:nowrap;text-align:center;padding:9px 16px;border-radius:12px;background:rgba(20,30,56,.9);border:1.5px solid rgba(255,220,120,.6);color:#fff;font:400 15px/1.5 'Jua','Noto Sans KR',sans-serif}.tArcTip b{font-weight:400;color:#ffd95a}
 .tMis{position:absolute;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 44px);pointer-events:none;max-width:210px;padding:7px 11px 8px;border-radius:14px;color:#fff;font:400 12px/1.35 'Jua','Noto Sans KR',sans-serif;background:rgba(36,30,66,.88);border:1px solid rgba(255,255,255,.22);box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .tMis b{display:block;font-weight:400;color:#ffe08a;font-size:11.5px}.tMis span{display:block}.tMis em{font-style:normal;color:#ffd95a}.tMis i{display:flex;gap:4px;margin-top:5px}.tMis u{flex:1;height:4px;border-radius:9px;background:rgba(255,255,255,.25)}.tMis u.on{background:#ffd95a}
 .tCtx{position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:30;display:flex;gap:6px;pointer-events:none;white-space:nowrap}
@@ -3905,7 +3912,8 @@ function townOpen(){
   let scene='town';
   // 새로 진입(fresh)하거나 임시 귀환 위치가 없을 때는 내 방에서 시작해요 — 집 앞이 아니에요
   if(fresh||!hasPos){const c=homeSpawn();scene='home';sx=c[0];sy=c[1];sd=0;}
-  TW={scene,w,st,cv,g:cv.getContext('2d'),bx:w.querySelector('#townBx'),tx:w.querySelector('#townTx'),mo:w.querySelector('#townMore'),fade:w.querySelector('#townFade'),
+  const arc=townAt==='arcade';townAt='';if(arc){scene='hall';sx=HLDOOR[0];sy=HLDOOR[1]-1;sd=1;}
+  TW={scene,arc:arc?1:0,w,st,cv,g:cv.getContext('2d'),bx:w.querySelector('#townBx'),tx:w.querySelector('#townTx'),mo:w.querySelector('#townMore'),fade:w.querySelector('#townFade'),
    p:{x:sx,y:sy,px:sx*T,py:sy*T,dir:sd,moving:false,t:0,nx:0,ny:0,par:0},held:[],pend:-1,
    D:{on:false,pages:[],pi:0,full:'',shown:0,state:'',cb:null},bub:null,busy:false,last:0,fr:0,errs:0,timers:[],s:3,vw:200,vh:150,cx:0,cy:0,parts:[],raf:0,
    objs:townObjs()};
@@ -3915,7 +3923,8 @@ function townOpen(){
   startBgmSafe();
   TW.raf=requestAnimationFrame(townLoop);
   // 처음 한 번: 침대에서 일어나는 안내
-  if(tm.intro<1)setTimeout(()=>{if(TW)townIntro();},350);
+  if(arc)townArcTip();
+  else if(tm.intro<1)setTimeout(()=>{if(TW)townIntro();},350);
   else setTimeout(()=>{if(TW)townDailyPop();},600); // 매일 첫 마을 진입: '오늘 할 일' 팝업
   townActive=true;townResume=null;
   return true;
@@ -4159,7 +4168,7 @@ function townBind(){
   ];
   M(`<h2>⚙️ 마을 도구 · 설정</h2><div style="max-height:64vh;overflow-y:auto;padding:2px"><div class=tSecH>⚡ 빠른 설정</div><div class=tCardGrid>${q1.join('')}</div><div class=tSecH>🛠️ 관리 · 안내</div><div class=tCardGrid>${q2.join('')}</div></div><div class="mbtns"><button class="btn ghost" data-a=hub>🔁 기존 로비로</button><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});
  }
- on('#townLocB',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townWorldMap();});
+ on('#townLocB',()=>{if(TW.busy||TW.D.on||TW.arc)return;townSnd('talk');townWorldMap();});
  on('#townCoin',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townInfo();});
  on('#townRevB',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');if(typeof window.showReviewJoin==='function')window.showReviewJoin();else toast('복습 기능을 불러오지 못했어요');});
  on('#townHubB',async()=>{if(TW.busy||TW.D.on)return;townSnd('talk');
@@ -4176,7 +4185,7 @@ function townBind(){
  on('#townFurn',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townFurnMenu();});
  on('#townSayB',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');t2SayMenu();});
  on('#townWait',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');t2WaitClick();});
- on('#townExit',()=>{if(TW.busy)return;townSnd('talk');townGameExit();});
+ on('#townExit',()=>{if(TW.busy)return;townSnd('talk');if(TW.scene==='hall')townHallExit();else townGameExit();});
  try{townRevSync();townPackBadge();}catch(e){}
  {const iv=setInterval(()=>{if(!TW||TW!==t||!w.isConnected){clearInterval(iv);return;}try{townRevSync();townPackBadge();}catch(e){}},2000);}
  try{t.ro=new ResizeObserver(()=>townFit());t.ro.observe(t.st);}catch(e){window.addEventListener('resize',townFit);}
@@ -5276,6 +5285,7 @@ function townLeave(fn,posKind){
   else townResume={zone:ZID,pos};
   tm.mode='hub';tm.modeVer=2;tm.pos=null;tm.zone='main';
   autoSave();}catch(e){}
+ if(TW&&TW.arc){townActive=false;townResume=null;}   // 오락실만 하러 온 경우: 다른 화면을 보고 나면 마을이 아니라 기존 로비로
  townClose();
  try{fn();}catch(e){console.warn('마을에서 기존 모드 열기 오류',e);townActive=false;townResume=null;try{townBroken=true;toast('열 수 없어서 기존 로비로 왔어요');}catch(e2){}renderHub();}}
 function townGo(kind){if(!TW||TW.busy)return;const cur=TW;cur.busy=true;cur.held.length=0;townSnd('door');cur.fade.classList.add('on');
@@ -5494,7 +5504,7 @@ function townDraw(ts){
  if(!low&&tm.fx&&SK.particles&&t.parts.length){const pc=SK.particles;g.fillStyle=pc.color;t.parts.forEach(q=>{q.x+=(pc.vx/vw)*.016*q.sp+Math.sin(ts/900+q.ph)*.0004;q.y+=(pc.vy/vh)*.016*q.sp;if(q.y>1.05){q.y=-.05;q.x=Math.random();}if(q.x>1.05)q.x=-.05;g.fillRect(Math.round(q.x*vw),Math.round(q.y*vh),pc.size,pc.size);});}
 }
 // ===== 마을 모드: 마을 ↔ 기존 로비 바꾸기 (접속 기본값은 항상 기존 로비, 마을로 가기는 항상 내 집 시작) =====
-function townSetMode(mode){
+function townSetMode(mode,at){townAt=mode==='town'&&at==='arcade'?at:'';
  const tm=townMeta();tm.mode='hub';tm.modeVer=2;tm.zone='main';tm.pos=null;
  if(mode==='town'){townActive=true;townBroken=false;townResume=null;} // 마을 버튼을 직접 눌러 다시 들어갈 때는 앞선 오류 잠금을 풀고 내 집에서 시작해요
  else{townActive=false;townResume=null;}
