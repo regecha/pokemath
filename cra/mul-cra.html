@@ -1302,6 +1302,7 @@
   @media (max-height: 680px) and (max-width: 719px) {
     .mdy-mul-root .step-key { height: 41px; }
     .mdy-mul-root .eq-focus-card { padding: 5px 10px; }
+    .mdy-mul-root .game-viewport.embed-full .mbox { max-height: calc(100dvh - 22px); }
   }
 
   /* 오개념 체험 퀵바 (현재 문제에 맞춘 자동 오답 생성) */
@@ -2728,7 +2729,7 @@ const navy = '#3a2d1c', teal = '#2e9e5b', gold = '#ffd43b', sky = '#1c64c2', gre
 const R = (x,y,w,h,f='white',st='none',rx=6,sw=1.4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${st}" stroke-width="${sw}" rx="${Math.max(0,Math.min(rx,w/2,h/2))}"/>`;
 const L = (a,b,c,d,st='#c9b995',w=1.5,dash='') => `<path d="M${a} ${b}L${c} ${d}" fill="none" stroke="${st}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const LD = (a,b,c,d,st='#c9b995',w=2,i=0,cls='draw') => `<path class="anim ${cls}" style="--i:${i}" pathLength="100" d="M${a} ${b}L${c} ${d}" fill="none" stroke="${st}" stroke-width="${w}" stroke-linecap="round"/>`;
-const X = (x,y,s,z=16,c=navy,w=800,anchor='middle') => `<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-size="${z}" font-weight="${w}" fill="${c}">${esc(s)}</text>`;
+const X = (x,y,s,z=16,c=navy,w=800,anchor='middle') => `<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-size="${Math.max(z,16)}" font-weight="${w}" fill="${c}">${esc(s)}</text>`; // 휴대폰에서도 읽히도록 그림 글자는 16 이상
 const C = (x,y,r,f,st='none') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${st}" stroke-width="1.4"/>`;
 const G = (v,i=0,cls='appear',extra='') => `<g class="anim ${cls}" style="--i:${i}${extra?';'+extra:''}">${v}</g>`;
 const svg = (v,h=245,label='풀이 그림') => `<svg class="drawing" viewBox="0 0 500 ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}">${v}</svg>`;
@@ -2807,8 +2808,8 @@ function factView(p,t,ok,mode='enter'){
       return svg(v + (isOk ? G(pill, 0, 'pop') : pill), 236, t.text);
     }
     // 하단 누적 뛰어 세기 바 (예: 7 → 14 → ... → 35 + 7 = ?)
-    const stripY = 178;
-    v += R(16, stripY, 468, 52, '#f8fafc', '#cbd5e1', 12, 1.6);
+    const stripY = 176;
+    v += R(16, stripY, 468, 60, '#f8fafc', '#cbd5e1', 12, 1.6);
     const items = [];
     if (shown <= 5) {
       for (let k = 1; k <= shown; k++) items.push({ val: k < shown || ok ? String(A*k) : '?', hi: k === shown, lbl: `${k}묶음` });
@@ -2821,10 +2822,10 @@ function factView(p,t,ok,mode='enter'){
     const sx0 = 250 - ((nIt - 1) * stepW) / 2;
     items.forEach((it, idx) => {
       const cx = sx0 + idx * stepW;
-      if (idx > 0) v += X(cx - stepW/2, stripY + 25, '→', 14, '#94a3b8', 800);
-      const pill = R(cx - 26, stripY + 10, 52, 26, it.hi ? (ok ? '#dcfce7' : '#fff3bf') : '#e6fcf5', it.hi ? (ok ? '#16a34a' : '#f59e0b') : '#96f2d7', 8, 1.6) +
-                   X(cx, stripY + 23, it.val, 15, it.hi ? (ok ? '#15803d' : plum) : navy, 800) +
-                   X(cx, stripY + 44, it.lbl, 10.5, '#64748b', 700);
+      if (idx > 0) v += X(cx - stepW/2, stripY + 19.5, '→', 14, '#94a3b8', 800);
+      const pill = R(cx - 26, stripY + 6, 52, 27, it.hi ? (ok ? '#dcfce7' : '#fff3bf') : '#e6fcf5', it.hi ? (ok ? '#16a34a' : '#f59e0b') : '#96f2d7', 8, 1.6) +
+                   X(cx, stripY + 19.5, it.val, 16, it.hi ? (ok ? '#15803d' : plum) : navy, 800) +
+                   X(cx, stripY + 46, it.lbl, 16, '#64748b', 700);
       v += (it.hi && !isOk && !ok) ? G(pill, 0, 'pulseQ') : (it.hi && isOk ? G(pill, 0, 'pop') : pill);
     });
     return svg(v, 240, t.text) + cap(`${A}개씩 ${shown}묶음까지 차근차근 누적해서 세어요.`);
@@ -2875,15 +2876,15 @@ function factView(p,t,ok,mode='enter'){
   if(t.view==='table'){
     let v='';
     for(let i=0;i<11;i++) for(let j=0;j<11;j++){
-      let x=8+i*22, y=3+j*22;
+      let x=8+i*28, y=3+j*22;
       let hot=(i===A+1&&j===B+1)||(i===B+1&&j===A+1);
       let marked=i===A+1||j===B+1;
-      let cell = R(x,y,21,21,hot?(ok?'#bbf7d0':gold):!i||!j?'#f3ead3':marked?'#ebfbee':'#ffffff',hot?(ok?'#16a34a':'#e89b00'):'#efe7d4',3,hot?1.4:0.6)+X(x+10.5,y+10.5,hot&&!ok?'?':!i&&!j?'×':!i?j-1:!j?i-1:(i-1)*(j-1),13,hot&&ok?'#15803d':navy);
+      let cell = R(x,y,27,21,hot?(ok?'#bbf7d0':gold):!i||!j?'#f3ead3':marked?'#ebfbee':'#ffffff',hot?(ok?'#16a34a':'#e89b00'):'#efe7d4',3,hot?1.4:0.6)+X(x+13.5,y+10.5,hot&&!ok?'?':!i&&!j?'×':!i?j-1:!j?i-1:(i-1)*(j-1),13,hot&&ok?'#15803d':navy);
       v += hot ? (isOk ? G(cell,0,'okGlow') : (!ok ? G(cell,0,'pulseQ') : cell)) : cell;
     }
-    const ar=(a,b,yy,col)=>a*b?rep(b,r=>rep(a,c=>C(371+(c-(a-1)/2)*11,yy+(r-(b-1)/2)*10,4.1,col))):X(373,yy,'점이 없어요.',15);
+    const ar=(a,b,yy,col)=>a*b?rep(b,r=>rep(a,c=>C(406+(c-(a-1)/2)*11,yy+(r-(b-1)/2)*10,4.1,col))):X(406,yy,'점이 없어요.',15);
     const arr1 = ar(A,B,52,teal), arr2 = ar(B,A,190,sky);
-    const eqTxt = X(374,121,`${A} × ${B}  ${ok?'=':'↔'}  ${B} × ${A}`,18,ok?'#15803d':plum,800);
+    const eqTxt = X(408,121,`${A} × ${B}  ${ok?'=':'↔'}  ${B} × ${A}`,18,ok?'#15803d':plum,800);
     return svg(v + (isOk?arr1:G(arr1,0,'pop')) + (isOk?G(eqTxt,0,'pop'):eqTxt) + (isOk?arr2:G(arr2,2,'pop')),248,t.text)+cap('곱셈표의 노란 칸과 두 점 배열을 비교해요.');
   }
   let n=t.n, gap=14;
@@ -2970,7 +2971,7 @@ function blockView(p,t,ok,mode='enter'){
     if (t.final) {
       const badge = ok
         ? G(R(155, 206, 190, 32, '#dcfce7', '#16a34a', 16, 2) + X(250, 222, `모두 더하면 ${p.num}!`, 15.5, '#15803d', 800), 0, 'pop')
-        : G(R(155, 206, 190, 32, '#fff3bf', '#f59e0b', 16, 1.8) + X(250, 222, '표 안의 곱을 모두 더해요 → ?', 13.5, plum, 800), 0, 'pulseQ');
+        : G(R(125, 206, 250, 32, '#fff3bf', '#f59e0b', 16, 1.8) + X(250, 222, '표 안의 곱을 모두 더해요 → ?', 13.5, plum, 800), 0, 'pulseQ');
       return svg(v + X(70, 36, '×', 23) + badge, 246, t.text) + cap('표 안의 모든 부분 곱을 합쳐 전체를 구해요.');
     }
     return svg(v+X(70,36,'×',23),215,t.text)+cap('가로와 세로의 자릿값이 만나는 칸을 구해요.');
@@ -3133,7 +3134,7 @@ function fracView(p,t,ok,mode='enter'){
       return isOk?el:G(el,i*1.2,'pop');
     }),236,t.text)+cap('칸이 많아 실제 모눈 대신 칸 수로 나타냈어요.');
   }
-  const side=Math.min(367/u,185/vnum), w=side*u, h=side*vnum, x=263-w/2, y=119-h/2, dx=side/a.d, dy=side/b.d;
+  const side=Math.min(367/u,162/vnum), w=side*u, h=side*vnum, x=263-w/2, y=107-h/2, dx=side/a.d, dy=side/b.d;
   v=R(x,y,w,h,'#ffffff','none',0);
   if(layer===1) v += isOk ? R(x,y,dx*a.n,h,'#8ce99a','none',0) : G(R(x,y,dx*a.n,h,'#8ce99a','none',0),0,'grow');
   if(layer===2){
@@ -3149,15 +3150,16 @@ function fracView(p,t,ok,mode='enter'){
     v+=rep(nx+1,i=>L(x+i*dx,y,x+i*dx,y+h,i%a.d?'#8c7a56':navy,i%a.d?.8:2.1))+rep(ny+1,i=>L(x,y+i*dy,x+w,y+i*dy,i%b.d?'#8c7a56':navy,i%b.d?.8:2.1));
   }
   v+=R(x,y,side,side,'none','#d9480f',1,3)+X(x+side/2,y-15,'1',15,'#d9480f')+X(x-16,y+side/2,'1',15,'#d9480f');
-  v+=R(10,6,112,21,'#fff4e6','#fd7e14',999,1.2)+X(66,16.5,'주황 테두리 = 넓이 1',10,'#d9480f',800);
-  if(layer===2) v+=R(284,6,104,21,'#f3f0ff','#9775fa',999,1.2)+X(336,16.5,'보라 = 겹친 칸',10,'#6741d9',800);
+  const key=(cx,w,txt,bg,st,c)=>R(cx-w/2,225,w,26,bg,st,13,1.3)+X(cx,238,txt,16,c,800);
+  v+=key(layer===2?165:250,176,'주황 테두리 = 넓이 1','#fff4e6','#fd7e14','#d9480f');
+  if(layer===2) v+=key(340,142,'보라 = 겹친 칸','#f3f0ff','#9775fa','#6741d9');
   if(layer===0){
-    v += ok ? G(R(164,218,172,26,'#dcfce7','#16a34a',13,1.8)+X(250,231,`1정사각형 = ${a.d*b.d}칸!`,14.5,'#15803d',800),0,'pop')
-            : G(R(164,218,172,26,'#fff3bf','#f59e0b',13,1.6)+X(250,231,`가로 ${a.d} × 세로 ${b.d} = ?칸`,14,plum,800),0,'pulseQ');
+    v += ok ? G(R(150,192,200,28,'#dcfce7','#16a34a',13,1.8)+X(250,206,`정사각형 1개 = ${a.d*b.d}칸!`,14.5,'#15803d',800),0,'pop')
+            : G(R(150,192,200,28,'#fff3bf','#f59e0b',13,1.6)+X(250,206,`가로 ${a.d} × 세로 ${b.d} = ?칸`,14,plum,800),0,'pulseQ');
   }else if(layer>0){
-    v+=X(250,232,'가로 '+a.s+(layer===2?'    ×    세로 '+b.s:''),17,navy);
+    v+=X(250,207,'가로 '+a.s+(layer===2?'    ×    세로 '+b.s:''),17,navy);
   }
-  return svg(v,250,t.text)+cap('주황 테두리 안의 넓이는 1이에요.'+(layer===2?(a.n*b.n?' 보라색이 겹친 부분이에요.':' 겹친 칸은 없어요.'):''));
+  return svg(v,254,t.text)+cap('주황 테두리 안의 넓이는 1이에요.'+(layer===2?(a.n*b.n?' 보라색이 겹친 부분이에요.':' 겹친 칸은 없어요.'):''));
 }
 
 // [V3] decView: decimal 좌→우 shiftR 방향 교정 + shift 소수점 호 draw & dotDrop!
@@ -3614,8 +3616,9 @@ function warmupView(p,t,ok,mode='enter'){
       let s=R(bx,by,bw,bh,'#fffdf7',accent,8,1.5);
       const cols=Math.min(cnt, cnt<=4?cnt:(cnt<=6?3:5));
       const rows=Math.ceil(cnt/cols);
-      const rad=Math.min(5.2,(bw-10)/(cols*2.3),(bh-8)/(rows*2.3));
-      const gapX=(bw-8)/cols, gapY=(bh-6)/rows;
+      const dh=bh-16; // 아래 16은 개수를 적는 자리
+      const rad=Math.min(5.2,(bw-10)/(cols*2.3),(dh-4)/(rows*2.3));
+      const gapX=(bw-8)/cols, gapY=(dh-2)/rows;
       for(let k=0;k<cnt;k++){
         const cx=bx+4+gapX*((k%cols)+0.5), cy=by+3+gapY*(Math.floor(k/cols)+0.5);
         s+=C(cx,cy,Math.max(2.6,rad),accent==='#16a34a'?'#22c55e':'#f59e0b','#fff',0.8);
@@ -3627,9 +3630,9 @@ function warmupView(p,t,ok,mode='enter'){
       const border=hiOk?'#16a34a':(dimWrong?'#cbd5e1':'#94a3b8');
       const bg=hiOk?'#f0fdf4':(dimWrong?'#f8fafc':'#ffffff');
       let s=R(px,py,pw,ph,bg,border,12,hiOk?2.4:1.6);
-      s+=R(px+8,py+6,78,20,hiOk?'#dcfce7':'#e7f5ff',hiOk?'#16a34a':'#339af0',999,1.2)+X(px+47,py+16,label,10.5,hiOk?'#15803d':navy,800);
+      s+=R(px+8,py+5,90,23,hiOk?'#dcfce7':'#e7f5ff',hiOk?'#16a34a':'#339af0',999,1.2)+X(px+53,py+16.5,label,16,hiOk?'#15803d':navy,800);
       if(hiOk){
-        s+=G(R(px+pw-118,py+6,110,20,'#16a34a','#15803d',999,1)+X(px+pw-63,py+16,`${A}개씩 똑같이 ✓`,10,'#fff',900),0,'pop');
+        s+=G(R(px+pw-126,py+5,122,23,'#16a34a','#15803d',999,1)+X(px+pw-65,py+16.5,`${A}개씩 똑같이 ✓`,16,'#fff',900),0,'pop');
       }
       const cols=vert?counts.length:Math.min(counts.length,counts.length<=2?2:2);
       const rows=Math.ceil(counts.length/cols);
@@ -3641,7 +3644,7 @@ function warmupView(p,t,ok,mode='enter'){
         const cx=startX+(i%cols)*(cellW+6), cy=startY+Math.floor(i/cols)*(cellH+6);
         const col=hiOk?'#16a34a':(!isCorrectPanel&&ok?'#ef4444':'#d97706');
         s+=drawMiniTray(cx,cy,cellW,cellH,cnt,col,0.06*(i+panelIdx*2));
-        if(ok)s+=X(cx+cellW/2,cy+cellH-6,`${cnt}`,9.5,hiOk?'#15803d':(cnt!==A?'#dc2626':'#64748b'),800);
+        if(ok)s+=X(cx+cellW/2,cy+cellH-9,`${cnt}`,9.5,hiOk?'#15803d':(cnt!==A?'#dc2626':'#64748b'),800);
       });
       return dimWrong?`<g opacity="0.5">${s}</g>`:s;
     };
@@ -3670,8 +3673,8 @@ function warmupView(p,t,ok,mode='enter'){
     for(let i=0;i<u;i++){
       const bx=sx+(i%cols)*(bw+8), by=80+Math.floor(i/cols)*56;
       const box=R(bx,by,bw,46,ok?'#dcfce7':'#e7f5ff',ok?'#16a34a':'#339af0',10,1.8)+
-        X(bx+bw/2,by+18,'10상자 묶음',10.5,ok?'#15803d':navy,800)+
-        X(bx+bw/2,by+35,ok?'10상자 ✓':'한 묶음',11.5,ok?'#16a34a':'#1d4ed8',900);
+        X(bx+bw/2,by+15,'10상자',16,ok?'#15803d':navy,800)+
+        X(bx+bw/2,by+33,ok?'묶음 ✓':'묶음',16,ok?'#16a34a':'#1d4ed8',900);
       v+=G(box,ok?i*0.06:0.1+i*0.08,'pop');
     }
     const bottomY=80+Math.ceil(u/cols)*56+4;
@@ -3697,7 +3700,7 @@ function warmupView(p,t,ok,mode='enter'){
     v+=ok?G(cell,0,'pop'):G(cell,0.35,'pulseQ');
     // Labels
     v+=X(gx+cw/2,gy-10,`1/${ad}`,12,'#1d4ed8',900);
-    v+=X(gx-28,gy+gh/2,`세로 ${bd}등분`,11,'#b45309',800);
+    v+=X(gx-8,gy+gh/2,`세로 ${bd}등분`,16,'#b45309',800,'end');
     v+=X(gx+gw/2,gy+gh+16,ok?`전체 1 = ${ad} × ${bd} = ${ad*bd}칸`:'전체 1은 작은 칸 몇 개일까요?',12.5,navy,800);
     if(ok){
       v+=G(R(362,gy+10,124,48,'#dcfce7','#16a34a',10,1.8)+X(424,gy+26,'작은 1칸의 크기',10,'#15803d',800)+X(424,gy+44,`1/${ad*bd} ✓`,15,'#15803d',900),0.1,'pop');
@@ -3719,13 +3722,9 @@ function warmupView(p,t,ok,mode='enter'){
     v+=pill(lx,ty,n,isTopL)+L(lx-40,93,lx+40,93,navy,2.5)+pill(lx,by,d,isBotL);
     v+=X(250,93,'×',24,navy,900);
     v+=pill(rx,ty,mn,isTopR)+L(rx-40,93,rx+40,93,navy,2.5)+pill(rx,by,e,isBotR);
-    // Connecting line between top and bot
-    const x1=isTopL?lx:rx, x2=isBotL?lx:rx;
-    v+=G(L(x1,ty+20,x2,by-20,ok?'#16a34a':'#f59e0b',2.6,'stroke-dasharray="5 4"'),0.1,'draw');
-    const mx=(x1+x2)/2+(sameSide?(side===0?-68:68):0), my=93;
-    const badge=R(mx-38,my-18,76,36,ok?'#16a34a':'#f59e0b',ok?'#15803d':'#d97706',999,1.8)+X(mx,my,ok?`÷ ${g0} ✓`:'÷ ?',14,'#fff',900);
+    const badge=R(150,176,200,30,ok?'#16a34a':'#f59e0b',ok?'#15803d':'#d97706',15,1.8)+X(250,191,ok?`두 수를 함께 ÷ ${g0} ✓`:'두 수를 함께 ÷ ?',16,'#fff',900);
     v+=ok?G(badge,0,'pop'):G(badge,0.15,'pulseQ');
-    return svg(v,186,t.text)+cap(`${top}과 ${bot}을 동시에 나눌 수 있는 공약수를 찾아 약분해요.`);
+    return svg(v,212,t.text)+cap(`${E.fixJosa?E.fixJosa(`${top}과 ${bot}을`):`${top}과 ${bot}을`} 동시에 나눌 수 있는 공약수를 찾아 약분해요.`);
   }
   if(m==='decUnitShrink'){
     const gx=135, gy=18, sz=150, cell=sz/10;
@@ -3746,7 +3745,7 @@ function warmupView(p,t,ok,mode='enter'){
     // Magnified callout on right
     v+=L(gx+cell,gy+cell/2,315,gy+46,ok?'#16a34a':'#f59e0b',1.6,'stroke-dasharray="4 3"');
     const call=R(315,gy+16,162,64,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',12,2)+
-      X(396,gy+36,ok?'겹친 작은 1칸 (1/100)':'겹친 작은 1칸',11,ok?'#15803d':'#92400e',800)+
+      X(396,gy+36,ok?'겹친 1칸 = 1/100':'겹친 작은 1칸',11,ok?'#15803d':'#92400e',800)+
       X(396,gy+58,ok?'0.1 × 0.1 = 0.01 ✓':'0.1 × 0.1 = ?',14.5,ok?'#15803d':'#b45309',900);
     v+=ok?G(call,0,'pop'):G(call,0.2,'pulseQ');
     return svg(v,196,t.text)+cap('0.1의 0.1배는 전체 100칸 중 1칸인 0.01이에요.');
