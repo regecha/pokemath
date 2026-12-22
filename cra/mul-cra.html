@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="mdy-mul-standalone">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com/">
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;800;900&display=swap" rel="stylesheet">
-<title>몬스터디 초등 곱셈 CRA V2.1 (몬스터디 UI 통일 · 교육과정 검수 반영)</title>
+<title>몬스터디 초등 곱셈 CRA V2.4</title>
 <style>
-  :root {
+  .mdy-mul-root {
     --game-sky: #3b4b6b;
     --mbox-bg: #ffffff;
     --mbox-border: #c9b995;
@@ -25,12 +25,10 @@
     --muted: #7a6d55;
     --sec: 1.8s;
   }
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    background: #3b4b6b;
-  }
+  /* 이 파일을 단독으로 열었을 때만 페이지 바탕을 바꾼다. 게임에 넣으면 적용되지 않는다. */
+  html.mdy-mul-standalone, html.mdy-mul-standalone body { margin: 0; padding: 0; height: 100%; background: #3b4b6b; }
+  /* 게임 위에 띄울 때 */
+  .mdy-mul-root.mdy-mul-overlay { position: fixed; inset: 0; z-index: var(--mdy-mul-z, 9999); overflow: auto; background: #3b4b6b; }
   .mdy-mul-root {
     min-height: 100%;
     color: #3a2d1c;
@@ -802,8 +800,8 @@
 
   /* 피드백 메시지 (.step-msg) */
   .mdy-mul-root .step-msg {
-    font-size: 12px;
-    min-height: 16px;
+    font-size: 13px;
+    min-height: 18px;
     color: #7a6d55;
     font-weight: 800;
     text-align: center;
@@ -811,7 +809,7 @@
     flex-shrink: 0;
     padding: 0 4px;
   }
-  .mdy-mul-root .step-msg.empty { display: none; }
+  .mdy-mul-root .step-msg.empty { visibility: hidden; }
   .mdy-mul-root .step-msg.err { color: #e03131; }
   .mdy-mul-root .step-msg.ok { color: #2e9e5b; }
   .mdy-mul-root .step-msg.info { color: #1c64c2; }
@@ -829,9 +827,15 @@
     border: 1.5px solid #e5dcc6;
     border-radius: 6px;
   }
-  .mdy-mul-root .step-pad.locked { opacity: 0.65; pointer-events: none; }
+  .mdy-mul-root .step-pad.locked .step-key:not(.next) { opacity: 0.38; pointer-events: none; }
+  .mdy-mul-root .step-key.ok.next {
+    background: #2e9e5b; border-color: #1f7a44; box-shadow: 0 2px 0 #186236; color: #ffffff;
+    font-size: 16px; animation: mdyFadeUp .18s ease;
+  }
+  .mdy-mul-root .step-key.ok.next:active { background: #237a47; box-shadow: 0 1px 0 #186236; }
+  .mdy-mul-root .step-pad.p3 { grid-template-columns: repeat(3, 1fr); }
   .mdy-mul-root .step-key {
-    height: 36px;
+    height: 44px;
     font-family: 'Noto Sans KR', sans-serif;
     font-size: 18px;
     font-weight: 900;
@@ -1008,6 +1012,12 @@
   }
   .mdy-mul-root .finish-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 2px; }
   .mdy-mul-root .finish-actions .nav-btn { padding: 7px 13px; font-size: 13.5px; }
+
+  .mdy-mul-root .alt-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .mdy-mul-root .alt-card { border: 1.5px solid #d4c6a3; border-radius: 6px; background: #fffdf6; padding: 7px 8px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.7; }
+  .mdy-mul-root .alt-card.used { border-color: #2e9e5b; background: #eefaf2; }
+  .mdy-mul-root .alt-card b { display: block; font-size: 12px; color: #5a4628; line-height: 1.4; margin-bottom: 3px; }
+  .mdy-mul-root .alt-ask { text-align: center; font-size: 12.5px; font-weight: 800; color: #1c64c2; }
 
   /* 4) 하단 네비게이션 바 (.mbox-foot) */
   .mdy-mul-root .mbox-foot {
@@ -1265,7 +1275,7 @@
     .mdy-mul-root .game-viewport:not(.force-mobile) .mbox-body { padding: 9px 18px 9px; gap: 7px; }
     .mdy-mul-root .game-viewport:not(.force-mobile) .eq-focus-card { padding: 9px 14px; }
     .mdy-mul-root .game-viewport:not(.force-mobile) .eq-focus-card .step-eq { font-size: 24px; }
-    .mdy-mul-root .game-viewport:not(.force-mobile) .step-key { height: 39px; font-size: 19px; }
+    .mdy-mul-root .game-viewport:not(.force-mobile) .step-key { height: 46px; font-size: 20px; }
     .mdy-mul-root .game-viewport:not(.force-mobile) .step-key.ok { font-size: 17px; }
     .mdy-mul-root .game-viewport:not(.force-mobile) .mbox-foot { padding: 8px 18px 9px; }
     .mdy-mul-root .game-viewport:not(.force-mobile) .v39-kb-hint { display: block; }
@@ -1277,12 +1287,22 @@
   .mdy-mul-root .game-viewport.force-pc .step-model svg.drawing { max-height: 225px; }
   .mdy-mul-root .game-viewport.force-pc .mbox-body { padding: 9px 18px 9px; gap: 7px; }
   .mdy-mul-root .game-viewport.force-pc .eq-focus-card .step-eq { font-size: 24px; }
-  .mdy-mul-root .game-viewport.force-pc .step-key { height: 39px; font-size: 19px; }
+  .mdy-mul-root .game-viewport.force-pc .step-key { height: 46px; font-size: 20px; }
   .mdy-mul-root .game-viewport.force-pc .step-key.ok { font-size: 17px; }
   .mdy-mul-root .game-viewport.force-pc .mbox-foot { padding: 8px 18px 9px; }
   .mdy-mul-root .game-viewport.force-pc .v39-kb-hint { display: block; }
   .mdy-mul-root .game-viewport.force-mobile .mbox { max-width: 410px; }
   .mdy-mul-root .game-viewport.force-mobile .v39-kb-hint { display: none; }
+
+  /* 세로가 짧은 화면: 스크롤 없이 [확인]까지 보이게 */
+  @media (max-height: 760px) and (min-width: 720px) {
+    .mdy-mul-root .game-viewport:not(.force-mobile) .step-model svg.drawing { max-height: 195px; }
+    .mdy-mul-root .game-viewport:not(.force-mobile) .step-key { height: 44px; }
+  }
+  @media (max-height: 680px) and (max-width: 719px) {
+    .mdy-mul-root .step-key { height: 41px; }
+    .mdy-mul-root .eq-focus-card { padding: 5px 10px; }
+  }
 
   /* 오개념 체험 퀵바 (현재 문제에 맞춘 자동 오답 생성) */
   .mdy-mul-root .mis-quick-bar {
@@ -1316,84 +1336,9 @@
 </style>
 </head>
 <body>
-<div class="mdy-mul-root" id="mdyMulRoot">
-  <div class="sim-bar" data-role="simBar">
-    <button type="button" class="sim-pill active" data-prob="3 × 4">✖️ 3×4</button>
-    <button type="button" class="sim-pill" data-prob="7 × 8">✖️ 7×8</button>
-    <button type="button" class="sim-pill" data-prob="23 × 14">📦 23×14</button>
-    <button type="button" class="sim-pill" data-prob="2/3 × 3/4">🍕 <span class="mf"><span class="mf-f"><span class="mf-n">2</span><span class="mf-d">3</span></span></span>×<span class="mf"><span class="mf-f"><span class="mf-n">3</span><span class="mf-d">4</span></span></span></button>
-    <button type="button" class="sim-pill" data-prob="1 1/2 × 2 1/3">🍕 <span class="mf"><span class="mf-w">1</span><span class="mf-f"><span class="mf-n">1</span><span class="mf-d">2</span></span></span>×<span class="mf"><span class="mf-w">2</span><span class="mf-f"><span class="mf-n">1</span><span class="mf-d">3</span></span></span></button>
-    <button type="button" class="sim-pill" data-prob="0.3 × 0.4">🔟 0.3×0.4</button>
-    <button type="button" class="sim-pill" data-prob="0.5 × 2/3">🔀 0.5×<span class="mf"><span class="mf-f"><span class="mf-n">2</span><span class="mf-d">3</span></span></span></button>
-    <button type="button" class="sim-pill" data-prob="□ × 4 = 24">❓ □×4=24</button>
-    <button type="button" class="sim-pill dyn-btn" data-role="btnDynToggle">✨ 자유 문제</button>
-    <span class="sim-sep" aria-hidden="true"></span>
-    <button type="button" class="sim-pill active" data-stage="s1">🧱 1단계</button>
-    <button type="button" class="sim-pill" data-stage="s1b">✋ 2단계</button>
-    <button type="button" class="sim-pill" data-stage="s2">📊 3단계</button>
-    <button type="button" class="sim-pill" data-stage="s3a">⚡ 4단계</button>
-    <button type="button" class="sim-pill" data-stage="s3b">✏️ 5단계</button>
-    <button type="button" class="sim-pill" data-stage="s4">🏆 6단계</button>
-    <button type="button" class="sim-pill cfg-btn" data-role="btnCfgToggle">⚙️ 설정</button>
-  </div>
-  <div class="mis-quick-bar" data-role="misQuickBar"></div>
-
-  <div class="sim-drawer" data-role="simDrawer">
-    <div class="drawer-row">
-      <span class="drawer-lbl">애니 속도</span>
-      <button type="button" class="d-btn active" data-speed="1.8">🐢 학습용 1.8초</button>
-      <button type="button" class="d-btn" data-speed="3.4">🐌 천천히 3.4초</button>
-      <button type="button" class="d-btn" data-speed="0.95">🐇 빠르게 0.95초</button>
-      <button type="button" class="d-btn" data-speed="0">⏸️ 동작 줄이기</button>
-    </div>
-    <div class="drawer-row" data-role="misRow">
-      <span class="drawer-lbl">대표 오답</span>
-    </div>
-    <div class="drawer-row">
-      <span class="drawer-lbl">화면 배치</span>
-      <button type="button" class="d-btn active" data-layout="auto">🖥️ 자동 (PC 세로집중 / 모바일)</button>
-      <button type="button" class="d-btn" data-layout="pc">💻 PC 세로집중 강제</button>
-      <button type="button" class="d-btn" data-layout="mobile">📱 모바일 뷰 강제</button>
-    </div>
-    <div class="drawer-row">
-      <span class="drawer-lbl">채점·잠금</span>
-      <button type="button" class="d-btn" data-role="btnReducedToggle">📐 기약분수 요구: 꺼짐</button>
-      <button type="button" class="d-btn" data-role="btnStudentToggle">🎓 학생 모드 (우회 차단): 꺼짐</button>
-      <button type="button" class="d-btn active" data-role="btnWarmupToggle">🌱 준비 워밍업: 켜짐</button>
-    </div>
-    <details class="drawer-guide">
-      <summary>선생님용 안내 · 2022 개정 교육과정과 사용법</summary>
-      <p>한 문제를 6번 모두 풀 필요는 없습니다. 학생에게 필요한 도움을 골라 사용하세요. 1~2단계는 모형 관찰과 조작, 3~4단계는 그림과 원리, 5~6단계는 계산 절차와 독립 풀이입니다. 노란 테두리가 진단 추천 단계입니다.</p>
-      <p>교육부 고시 제2022-33호 [별책 8] 수학과 교육과정 · 곱셈의 의미와 곱셈구구, 세 자리 수 범위의 곱셈, 분수·소수의 곱셈을 중심으로 구성했습니다. 답은 기약분수를 요구하지 않으면 값이 같은 분수와 소수도 허용합니다.</p>
-    </details>
-  </div>
-
-  <div class="custom-prob-bar" data-role="customProbBar">
-    <span style="font-weight:900;color:#ffd43b;">자유 문제</span>
-    <input type="text" class="cp-inp expr" data-role="cpExpr" value="3 × 4" placeholder="예: 1 1/2 × 2/3" autocomplete="off" />
-    <input type="text" class="cp-inp wrong" data-role="cpWrong" value="" placeholder="오답(선택)" autocomplete="off" />
-    <label class="cp-check"><input type="checkbox" data-role="cpRed">기약분수 요구</label>
-    <button type="button" class="cp-go" data-role="cpApply">적용</button>
-    <span class="cp-meta" data-role="cpMeta"></span>
-    <div class="cp-err" data-role="cpErr" role="alert" hidden></div>
-    <div class="cp-chips">
-      <div style="width:100%">
-        <button type="button" class="cp-drawer-btn" data-role="cpDrawerToggle">
-          <span data-role="cpDrawerLabel">📂 초등 곱셈 전체 예제 필터</span>
-          <span data-role="cpDrawerArrow">▴ 접기</span>
-        </button>
-        <div data-role="cpDrawerBody">
-          <div class="cp-filter-row" data-role="cpFilterRow"></div>
-          <div class="cp-case-grid" data-role="cpCaseGrid"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div data-role="mount"></div>
-</div>
-
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.2.0 | 2022 개정 수학과 교육과정
+<!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
+<div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.4.0 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -1981,7 +1926,7 @@ function buildMisconceptionStep(p,stage,diag,wrong){
   return mk(code==='F-WHOLE-DEN'
     ?`내가 쓴 ${J(wrong,'은/는')} 자연수 ${wh.n}${krJosa(wh.n,'을/를')} 분모에 곱해 오히려 더 작아졌어요! 한 조각(1/${fr.d}) 크기는 그대로 두고, 조각 수만 몇 개로 늘어날까요?`
     :`내가 쓴 ${J(wrong,'은/는')} 분자·분모에 모두 ${wh.n}${krJosa(wh.n,'을/를')} 곱해 원래와 크기가 같아요! 자연수는 분자에만 곱해요. 1/${fr.d} 조각은 모두 몇 개일까요?`,
-   `${fr.n} × ${wh.n} = □`,fr.n*wh.n,`분모 ${fr.d}는 그대로 두고 분자 ${fr.n}에 ${wh.n}을 곱해요.`,{mode:'fracWhole',fr,wh});
+   `${fr.n} × ${wh.n} = □`,fr.n*wh.n,`분모는 그대로 두고 분자 ${fr.n}에 ${wh.n}을 곱해요.`,{mode:'fracWhole',fr,wh});
  }
  // [V2.4] (대분수)×(자연수) 부분곱 오류는 학생의 생각을 살려 '나누어 곱하기'로 고친다.
  if(code==='F-MIX-PARTIAL'&&a&&b){
@@ -2317,7 +2262,7 @@ function buildStageSteps(p,stage='s1',opts={}){
      if(!misStep||misStep.mode!=='shift')put('tens',`${flip}곱하는 수를 십의 자리와 일의 자리로 나눠요.`,`${B} = □ + ${m}`,B-m,'십의 자리 숫자가 나타내는 값을 써요.','parts');
      put('tenbase','열 상자 묶음마다 한 상자씩만 꺼내요. 꺼낸 연필은 모두 몇 자루인가요?',`${A} × ${Math.floor(B/10)} = □`,rs[1].base,'다음에는 이 결과의 10배를 구할 거예요.','parts');
      put('shift','열 상자씩이므로 앞에서 구한 값의 10배를 구해요.',`${rs[1].base} × 10 = □`,rs[1].value,'각 자리의 값이 10배가 돼요.','parts');
-     if(m>0)put('units','남은 상자의 연필 수를 구해요.',`${A} × ${m} = □`,rs[0].value,'일의 자리 수만큼 따로 곱해요.','parts');
+     if(m>0&&m!==Math.floor(B/10))put('units','남은 상자의 연필 수를 구해요.',`${A} × ${m} = □`,rs[0].value,'일의 자리 수만큼 따로 곱해요.','parts');
     }else for(let i=parts.length-1;i>=0;i--){if(parts[i]>0)put('distribute',`${A}에서 ${places[i]}의 자리가 나타내는 수의 ${B}배는 얼마인가요?`,`${parts[i]} × ${B} = □`,parts[i]*B,'자릿값으로 나누어 각각 곱해요.','parts',{i})}
     end('각 부분을 합친 값을 구해요.',coach,'parts');
    }
@@ -2403,7 +2348,7 @@ function buildStageSteps(p,stage='s1',opts={}){
  if(domain==='fraction'||domain==='mix'){
   const aWhole=a.type==='whole', bWhole=b.type==='whole';
   function conversions(){
-   for(const x of [a,b])if(x.w||x.k){
+   for(const x of a.s===b.s?[a]:[a,b])if(x.w||x.k){
     if(misStep&&((misStep.mode==='fracMix'&&misStep.mx===x)||(misStep.mode==='mixScale'&&misStep.dx===x)))continue;
     put('convert',x.w?'자연수 부분까지 같은 크기의 조각으로 나누면 몇 조각인가요?':'소수를 분수로 바꿔요. 분자에 들어갈 수는 얼마인가요?',`${x.s} = □/${x.d}`,x.n,x.w?`1은 ${x.d}조각이에요. 자연수 ${x.w}의 조각 수에 남은 ${x.f}조각을 더해요.`:`소수점 아래 ${x.k}자리이므로 분모를 ${J(x.d,'으로/로')} 정해요.`,s<5?'convert':'note',{x});
    }
@@ -2446,7 +2391,6 @@ function buildStageSteps(p,stage='s1',opts={}){
    basic();
   }
   if(s===2){
-   conversions();
    for(let [x,dir] of [[a,'가로'],[b,'세로']]){
     if(x.type==='whole')continue;
     let msg=`${dir} 방향으로 ${x.s}만큼 칠해요. ${dir==='가로'?'칸':'줄'} 수를 찾아봐요.`;
@@ -2463,6 +2407,11 @@ function buildStageSteps(p,stage='s1',opts={}){
   if(quick){
    conversions();
    if(a.w&&b.w){end(`가분수로 바꾼 ${a.n}/${a.d} × ${b.n}/${b.d}을 계산하면 얼마인가요?`,'분자끼리, 분모끼리 곱해요. 먼저 약분하면 더 쉬워요.','grid',{layer:2});return finish();}
+   if((aWhole||bWhole)&&num){
+    const x=aWhole?b:a,y=aWhole?a:b,view={x,y,join:true};
+    if(!asked(`${x.n} × ${y.n} = □`))put('ribbon-count',`1/${x.d} 조각이 ${x.n}개씩 ${y.n}번이에요. 1/${x.d} 조각은 모두 몇 개인가요?`,`${x.n} × ${y.n} = □`,x.n*y.n,'한 조각의 크기는 그대로 두고, 조각의 수에 자연수를 곱해요.','ribbon',view);
+    end(`1/${x.d} 조각이 ${x.n*y.n}개이면 얼마인가요?`,`1이 되려면 1/${x.d} 조각이 몇 개 있어야 하는지 생각해요.`,'ribbon',view);return finish();
+   }
    basic();
   }
   if(s===4){
@@ -2669,7 +2618,82 @@ return Object.freeze({version:'2.4.0',stages,quickStage:'quick',fixJosa,alternat
 'use strict';
 
 const E = window.MonsterdyMultiplyEngine;
-const ROOT = document.getElementById('mdyMulRoot');
+const TEMPLATE = `<div class="sim-bar" data-role="simBar">
+    <button type="button" class="sim-pill active" data-prob="3 × 4">✖️ 3×4</button>
+    <button type="button" class="sim-pill" data-prob="7 × 8">✖️ 7×8</button>
+    <button type="button" class="sim-pill" data-prob="23 × 14">📦 23×14</button>
+    <button type="button" class="sim-pill" data-prob="2/3 × 3/4">🍕 <span class="mf"><span class="mf-f"><span class="mf-n">2</span><span class="mf-d">3</span></span></span>×<span class="mf"><span class="mf-f"><span class="mf-n">3</span><span class="mf-d">4</span></span></span></button>
+    <button type="button" class="sim-pill" data-prob="1 1/2 × 2 1/3">🍕 <span class="mf"><span class="mf-w">1</span><span class="mf-f"><span class="mf-n">1</span><span class="mf-d">2</span></span></span>×<span class="mf"><span class="mf-w">2</span><span class="mf-f"><span class="mf-n">1</span><span class="mf-d">3</span></span></span></button>
+    <button type="button" class="sim-pill" data-prob="0.3 × 0.4">🔟 0.3×0.4</button>
+    <button type="button" class="sim-pill" data-prob="0.5 × 2/3">🔀 0.5×<span class="mf"><span class="mf-f"><span class="mf-n">2</span><span class="mf-d">3</span></span></span></button>
+    <button type="button" class="sim-pill" data-prob="□ × 4 = 24">❓ □×4=24</button>
+    <button type="button" class="sim-pill dyn-btn" data-role="btnDynToggle">✨ 자유 문제</button>
+    <span class="sim-sep" aria-hidden="true"></span>
+    <button type="button" class="sim-pill active" data-stage="s1">🧱 1단계</button>
+    <button type="button" class="sim-pill" data-stage="s1b">✋ 2단계</button>
+    <button type="button" class="sim-pill" data-stage="s2">📊 3단계</button>
+    <button type="button" class="sim-pill" data-stage="s3a">⚡ 4단계</button>
+    <button type="button" class="sim-pill" data-stage="s3b">✏️ 5단계</button>
+    <button type="button" class="sim-pill" data-stage="s4">🏆 6단계</button>
+    <button type="button" class="sim-pill cfg-btn" data-role="btnCfgToggle">⚙️ 설정</button>
+  </div>
+  <div class="mis-quick-bar" data-role="misQuickBar"></div>
+
+  <div class="sim-drawer" data-role="simDrawer">
+    <div class="drawer-row">
+      <span class="drawer-lbl">애니 속도</span>
+      <button type="button" class="d-btn active" data-speed="1.8">🐢 학습용 1.8초</button>
+      <button type="button" class="d-btn" data-speed="3.4">🐌 천천히 3.4초</button>
+      <button type="button" class="d-btn" data-speed="0.95">🐇 빠르게 0.95초</button>
+      <button type="button" class="d-btn" data-speed="0">⏸️ 동작 줄이기</button>
+    </div>
+    <div class="drawer-row" data-role="misRow">
+      <span class="drawer-lbl">대표 오답</span>
+    </div>
+    <div class="drawer-row">
+      <span class="drawer-lbl">화면 배치</span>
+      <button type="button" class="d-btn active" data-layout="auto">🖥️ 자동 (PC 세로집중 / 모바일)</button>
+      <button type="button" class="d-btn" data-layout="pc">💻 PC 세로집중 강제</button>
+      <button type="button" class="d-btn" data-layout="mobile">📱 모바일 뷰 강제</button>
+    </div>
+    <div class="drawer-row">
+      <span class="drawer-lbl">채점·잠금</span>
+      <button type="button" class="d-btn" data-role="btnReducedToggle">📐 기약분수 요구: 꺼짐</button>
+      <button type="button" class="d-btn" data-role="btnStudentToggle">🎓 학생 모드 (우회 차단): 꺼짐</button>
+      <button type="button" class="d-btn active" data-role="btnWarmupToggle">🌱 준비 워밍업: 켜짐</button>
+      <button type="button" class="d-btn" data-role="btnQuickToggle">⚡ 오답 풀이: 전체 단계</button>
+    </div>
+    <details class="drawer-guide">
+      <summary>선생님용 안내 · 2022 개정 교육과정과 사용법</summary>
+      <p>한 문제를 6번 모두 풀 필요는 없습니다. 학생에게 필요한 도움을 골라 사용하세요. 1~2단계는 모형 관찰과 조작, 3~4단계는 그림과 원리, 5~6단계는 계산 절차와 독립 풀이입니다. 노란 테두리가 진단 추천 단계입니다.</p>
+      <p>교육부 고시 제2022-33호 [별책 8] 수학과 교육과정 · 곱셈의 의미와 곱셈구구, 세 자리 수 범위의 곱셈, 분수·소수의 곱셈을 중심으로 구성했습니다. 답은 기약분수를 요구하지 않으면 값이 같은 분수와 소수도 허용합니다.</p>
+    </details>
+  </div>
+
+  <div class="custom-prob-bar" data-role="customProbBar">
+    <span style="font-weight:900;color:#ffd43b;">자유 문제</span>
+    <input type="text" class="cp-inp expr" data-role="cpExpr" value="3 × 4" placeholder="예: 1 1/2 × 2/3" autocomplete="off" />
+    <input type="text" class="cp-inp wrong" data-role="cpWrong" value="" placeholder="오답(선택)" autocomplete="off" />
+    <label class="cp-check"><input type="checkbox" data-role="cpRed">기약분수 요구</label>
+    <button type="button" class="cp-go" data-role="cpApply">적용</button>
+    <span class="cp-meta" data-role="cpMeta"></span>
+    <div class="cp-err" data-role="cpErr" role="alert" hidden></div>
+    <div class="cp-chips">
+      <div style="width:100%">
+        <button type="button" class="cp-drawer-btn" data-role="cpDrawerToggle">
+          <span data-role="cpDrawerLabel">📂 초등 곱셈 전체 예제 필터</span>
+          <span data-role="cpDrawerArrow">▴ 접기</span>
+        </button>
+        <div data-role="cpDrawerBody">
+          <div class="cp-filter-row" data-role="cpFilterRow"></div>
+          <div class="cp-case-grid" data-role="cpCaseGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div data-role="mount"></div>`;
+let ROOT = document.getElementById('mdyMulRoot');
 const Q = sel => ROOT.querySelector(sel);
 const QA = sel => ROOT.querySelectorAll(sel);
 const R_EL = role => Q(`[data-role="${role}"]`);
@@ -2701,7 +2725,7 @@ function formatGoalText(str) {
    몬스터디 톤 시각 모델 SVG 렌더러 (P0/P1 전수 수정 반영)
    ============================================================ */
 const navy = '#3a2d1c', teal = '#2e9e5b', gold = '#ffd43b', sky = '#1c64c2', green = '#69db7c', plum = '#9c36b5', pale = '#eefaf2', coral = '#e03131', warmLine = '#d4c6a3';
-const R = (x,y,w,h,f='white',st='none',rx=6,sw=1.4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${st}" stroke-width="${sw}" rx="${rx}"/>`;
+const R = (x,y,w,h,f='white',st='none',rx=6,sw=1.4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${st}" stroke-width="${sw}" rx="${Math.max(0,Math.min(rx,w/2,h/2))}"/>`;
 const L = (a,b,c,d,st='#c9b995',w=1.5,dash='') => `<path d="M${a} ${b}L${c} ${d}" fill="none" stroke="${st}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const LD = (a,b,c,d,st='#c9b995',w=2,i=0,cls='draw') => `<path class="anim ${cls}" style="--i:${i}" pathLength="100" d="M${a} ${b}L${c} ${d}" fill="none" stroke="${st}" stroke-width="${w}" stroke-linecap="round"/>`;
 const X = (x,y,s,z=16,c=navy,w=800,anchor='middle') => `<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-size="${z}" font-weight="${w}" fill="${c}">${esc(s)}</text>`;
@@ -2727,10 +2751,10 @@ function baskets(p,n,opts={}){
   const cols = n <= 2 ? 2 : 3;
   const rows = Math.ceil(n / cols);
   const gapX = 144;
-  const gapY = rows >= 4 ? 62 : 74;
-  const bh = rows >= 4 ? 54 : 61;
+  const gapY = opts.maxH ? Math.min(74, opts.maxH / rows) : rows >= 4 ? 62 : 74;
+  const bh = opts.maxH ? Math.min(61, gapY - 7) : rows >= 4 ? 54 : 61;
   const totalH = (rows - 1) * gapY + bh;
-  const startY = Math.max(8, (236 - totalH) / 2);
+  const startY = opts.maxH ? Math.max(2, (opts.maxH - totalH) / 2) : Math.max(8, (236 - totalH) / 2);
   return rep(n, i => {
     const r = Math.floor(i / cols);
     const c = i % cols;
@@ -2758,7 +2782,7 @@ function factView(p,t,ok,mode='enter'){
     // 5묶음 기준 프레임 (group5 && shown >= 5)
     if (t.group5 && B > 5 && shown >= 5) {
       v += R(10, 6, 480, 14, 'rgba(13,148,136,0.10)', 'none', 7) +
-           X(250, 13, `★ 5묶음 기준점 = ${A*5}  (${A}씩 5번 묶음)`, 11.5, teal, 800);
+           X(250, 13, shown === 5 && !ok ? `★ ${A}개씩 5묶음 = ?` : `★ 5묶음 기준점 = ${A*5}  (${A}씩 5번 묶음)`, 11.5, teal, 800);
     }
     const startY = t.group5 && B > 5 && shown >= 5 ? 26 : (rows === 1 ? 54 : 18);
     for (let i = 0; i < B; i++) {
@@ -2776,6 +2800,11 @@ function factView(p,t,ok,mode='enter'){
           X(bx + bw - 14, by + 2, isNew && !ok ? '+'+A : String(A*(i+1)), 10.5, '#fff', 800);
         v += (isNew && !isOk) ? G(bEl, (i - prev) * 0.25, 'pop') : bEl;
       }
+    }
+    if (t.plain) {
+      const line = ok ? `${A}개씩 ${B}묶음 = ${t.final ? A*B : t.eq.replace('□', t.answer)}` : t.final ? `내가 쓴 ${st.wrong}에서 고쳐요 → ?` : t.eq.replace('□','?');
+      const pill = R(90, 186, 320, 38, ok ? '#dcfce7' : '#fff3bf', ok ? '#16a34a' : '#f59e0b', 19, 1.8) + X(250, 205, line, 17, ok ? '#15803d' : plum, 800);
+      return svg(v + (isOk ? G(pill, 0, 'pop') : pill), 236, t.text);
     }
     // 하단 누적 뛰어 세기 바 (예: 7 → 14 → ... → 35 + 7 = ?)
     const stripY = 178;
@@ -2897,9 +2926,10 @@ function blockView(p,t,ok,mode='enter'){
     return svg(v,239,t.text)+cap(`한 상자에 ${A}자루가 들어 있어요.`);
   }
   if(t.view==='packs'){
+    const lab=j=>{const r=work.rows[j];if(!r||!r.value||B<10)return '';return t.final||t.all||(t.j===j&&ok&&t.answer===String(r.value))?`${r.value}자루`:'';};
     for(let j=0;j<2;j++){
       let n=Math.floor(B/10**j)%10, y=15+(1-j)*112;
-      v+=R(11,y,478,101,t.j===j?'#fff3bf':'#ffffff',t.j===j?'#e8a100':warmLine,9,t.j===j?2:1.4)+X(64,y+51,j?'10상자씩':'1상자씩',16)+rep(n,i=>{
+      v+=R(11,y,478,101,t.j===j?'#fff3bf':'#ffffff',t.j===j?'#e8a100':warmLine,9,t.j===j?2:1.4)+X(64,y+(lab(j)?38:51),j?'10상자씩':'1상자씩',16)+(lab(j)?(isOk&&!t.final?G(X(64,y+66,lab(j),17,'#15803d',900),0.4,'pop'):X(64,y+66,lab(j),17,'#15803d',900)):'')+rep(n,i=>{
         let x=122+i*39;
         let el = j?R(x,y+15,35,71,pale,teal,5)+rep(10,k=>R(x+5+k%2*13,y+21+Math.floor(k/2)*12,11,10,green,teal,2,.7)):R(x,y+33,31,32,'#ffd43b','#c97a00',5)+L(x,y+42,x+31,y+42,'#c97a00');
         return isOk ? el : G(el, Math.min(i*0.24, 1.4), 'pop');
@@ -2913,13 +2943,19 @@ function blockView(p,t,ok,mode='enter'){
     return svg(v,240,t.text)+cap(`상자 1개마다 연필이 ${A}자루씩 있어요.`);
   }
   if(t.view==='area'){
-    let parts=t.parts, w=350/parts.length, h=135/work.rows.length;
+    let parts=t.parts;
+    const share=(vals,total,min)=>{ // 비율대로 나누되, 글자가 들어갈 만큼은 남긴다
+      const sum=vals.reduce((a,b)=>a+b,0)||1,small=vals.map(v=>v/sum*total<min),fixed=small.filter(Boolean).length*min,rest=vals.reduce((a,v,i)=>a+(small[i]?0:v),0)||1;
+      return vals.map((v,i)=>small[i]?min:v/rest*(total-fixed));
+    };
+    const ws=share(parts,350,parts.length>2?64:50), hs=share(work.rows.map(r=>r.digit*10**r.j),135,38);
+    const xOf=i=>125+ws.slice(i+1).reduce((a,b)=>a+b,0), yOf=j=>63+hs.slice(j+1).reduce((a,b)=>a+b,0);
     parts.forEach((n,i)=>{
-      let x=125+(parts.length-i-1)*w;
+      const w=ws[i], x=xOf(i);
       const colHot = i===t.i && !t.final;
       v+=X(x+w/2,37,n,22,colHot?'#c97a00':teal,800);
       work.rows.forEach(r=>{
-        let y=63+(work.rows.length-r.j-1)*h, hot=i===t.i&&r.j===t.j;
+        const h=hs[r.j]; let y=yOf(r.j), hot=i===t.i&&r.j===t.j;
         let cellVal=n*r.digit*10**r.j;
         let hideSingle=t.hideTotalUntilOk&&!ok&&cellVal>0;
         let seen=!hideSingle&&(cellVal===0||t.final||r.j<t.j||r.j===t.j&&(i>t.i||hot&&ok));
@@ -3114,7 +3150,7 @@ function fracView(p,t,ok,mode='enter'){
   }
   v+=R(x,y,side,side,'none','#d9480f',1,3)+X(x+side/2,y-15,'1',15,'#d9480f')+X(x-16,y+side/2,'1',15,'#d9480f');
   v+=R(10,6,112,21,'#fff4e6','#fd7e14',999,1.2)+X(66,16.5,'주황 테두리 = 넓이 1',10,'#d9480f',800);
-  if(layer===2) v+=R(386,6,104,21,'#f3f0ff','#9775fa',999,1.2)+X(438,16.5,'보라 = 겹친 칸',10,'#6741d9',800);
+  if(layer===2) v+=R(284,6,104,21,'#f3f0ff','#9775fa',999,1.2)+X(336,16.5,'보라 = 겹친 칸',10,'#6741d9',800);
   if(layer===0){
     v += ok ? G(R(164,218,172,26,'#dcfce7','#16a34a',13,1.8)+X(250,231,`1정사각형 = ${a.d*b.d}칸!`,14.5,'#15803d',800),0,'pop')
             : G(R(164,218,172,26,'#fff3bf','#f59e0b',13,1.6)+X(250,231,`가로 ${a.d} × 세로 ${b.d} = ?칸`,14,plum,800),0,'pulseQ');
@@ -3183,7 +3219,7 @@ function actionView(p,t,n,mode='enter'){
   const wrap = (el, i, cls='pop') => settled ? el : (onlyLast ? (i===n-1 ? G(el,0,cls) : el) : G(el, Math.min(i*0.25,1.2), cls));
 
   if(amode==='basket'){
-    v = baskets(p, n, {onlyLast, settled});
+    v = baskets(p, n, {onlyLast, settled, maxH: 206});
     if (n > 0 && p.A > 0) {
       const seq = Array.from({length: Math.min(n, 6)}, (_, i) => p.A * (n > 6 ? (n - 6 + i + 1) : (i + 1))).join(' → ');
       v += R(24, 212, 452, 28, '#ecfdf5', '#6ee7b7', 14, 1.5) +
@@ -3293,6 +3329,19 @@ function bars(p,t,ok,mode='enter'){
 function ribbon(p,t,ok,mode='enter'){
   let {x,y}=t, N=x.n, m=x.d, n=t.join?y.n:1, isOk = mode==='ok';
   let width=Math.max(m,N);
+  const T=N*y.n, span=Math.ceil(Math.max(T,1)/m)*m;
+  if(t.join&&N&&y.n&&span<=40){
+    const w=430/span, x0=35, many=span>24;
+    let v=X(x0,14,'한 개의 길이',14,'#7a6d55',700,'start')+rep(N,i=>R(x0+i*w,26,w-(many?.6:1.4),22,'#8ce99a',navy,2,.8));
+    v+=X(x0,72,`${y.n}개를 끝끼리 이어요`,14,'#7a6d55',700,'start');
+    v+=rep(span/m,k=>R(x0+k*m*w,88,m*w-2,13,'#ffd43b','#c97a00',2,1)+(m*w>44?X(x0+(k+.5)*m*w,94.5,k?`${k+1} m째`:'1 m',11.5,navy,800):''));
+    v+=rep(span+1,i=>L(x0+i*w,i%m?106:84,x0+i*w,i%m?112:158,i%m?'#c9b995':'#d9480f',i%m?1:1.8,i%m?'':'4 3'));
+    v+=rep(y.n,j=>{const el=rep(N,i=>R(x0+(j*N+i)*w,116,w-(many?.6:1.4),36,j%2?'#74c0fc':'#8ce99a',navy,2,.85));return isOk?el:G(el,Math.min(j*.9,6),'grow');});
+    const wh=Math.floor(T/m), rem=T%m;
+    const msg=!ok?(t.final?'주황 점선이 1 m마다 있어요. 모두 몇 m일까요?':`1/${m} m 조각이 모두 몇 개일까요?`):!t.final?`1/${m} m 조각이 ${T}개!`:!wh?`1/${m}이 ${T}개 = ${p.answer} m`:rem?`1/${m}이 ${T}개 = ${wh} m와 ${rem}/${m} m`:`1/${m}이 ${T}개 = 딱 ${wh} m!`;
+    const pill=R(75,178,350,32,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',16,1.8)+X(250,194,msg,15,ok?'#15803d':plum,800);
+    return svg(v+(isOk?G(pill,0,'pop'):pill),218,t.text);
+  }
   if(width>24||n>8) return svg(X(250,45,`한 조각에  1/${m} m  단위`,18)+(isOk?R(63,73,374,64,pale,'#8ce99a',8)+X(250,104,t.join?`${N}개씩 ${y.n}조각`:'작은 단위가 몇 개인가요?',20):G(R(63,73,374,64,pale,'#8ce99a',8)+X(250,104,t.join?`${N}개씩 ${y.n}조각`:'작은 단위가 몇 개인가요?',20),0,'pop'))+X(250,183,'조각 수가 많아 묶어서 나타냈어요.',16),213,t.text);
   let w=410/width, row=Math.min(52,163/Math.max(1,n));
   let v=X(45,14,'1 m 기준',15,navy,700,'start')+R(45,30,m*w,15,'#ffd43b','none',3)+rep(m+1,i=>L(45+i*w,27,45+i*w,48,navy,1));
@@ -3305,7 +3354,7 @@ function ribbon(p,t,ok,mode='enter'){
       let rEl = rep(N,i=>R(45+i*w,62+row*j,w-1.5,row*.79,(j%2?'#74c0fc':'#8ce99a'),navy,2,.85));
       return isOk ? rEl : G(rEl, Math.min(j*0.55, 1.8), 'grow');
     });
-    if(t.join && ok && N*n > m){
+    if(t.join && ok && t.final && N*n > m){
       const tot = N*n, wh = Math.floor(tot/m), rem = tot%m;
       const lbl = rem ? `1/${m}이 ${tot}개 = ${wh} m + ${rem}/${m} m = ${wh} ${rem}/${m} m` : `1/${m}이 ${tot}개 = 딱 ${wh} m!`;
       v += G(R(55, 194, 390, 30, '#dcfce7', '#16a34a', 15, 1.8) + X(250, 209, lbl, 14, '#15803d', 800), 0, 'pop');
@@ -3315,8 +3364,97 @@ function ribbon(p,t,ok,mode='enter'){
 }
 
 function record(t){
-  if(t.choices||!t.eq.includes('□')) return t.eq+'  →  '+t.answer;
-  return t.eq.replace('□',t.answer);
+  if(!t.eq.includes('□')) return t.choices&&!t.eq.includes(t.answer) ? t.eq+'  →  '+t.answer : t.eq;
+  return t.eq.replace(/□/g,t.answer);
+}
+
+// [V2.4] 수 모형: A개씩 B번 놓고, 자리마다 모은 다음, 10개가 되면 왼쪽 모형으로 바꾼다.
+const cubeStep = (i,h) => i>=2 ? h+4 : i===1 ? h*.3+4 : Math.min(h*.62,20)+3;
+const cube = (i,x,y,h,hot) => {
+  if(i>=3) return R(x,y,h,h,'#e5dbff',hot||'#7048e8',3,1.2)+X(x+h/2,y+h/2,'천',h*.55,'#5f3dc4',800);
+  if(i===2) return R(x,y,h,h,'#a5d8ff',hot||'#1c7ed6',2,1.2)+L(x+h/2,y,x+h/2,y+h,'#1c7ed6',.5)+L(x,y+h/2,x+h,y+h/2,'#1c7ed6',.5);
+  if(i===1){const w=h*.3;return R(x,y,w,h,'#8ce99a',hot||'#2b8a3e',1.5,1.1)+rep(9,k=>L(x,y+(k+1)*h/10,x+w,y+(k+1)*h/10,'#2b8a3e',.5));}
+  const q=Math.min(h*.62,20);return R(x,y+(h-q)/2,q,q,'#ffd43b',hot||'#c97a00',2,1.1);
+};
+function placeBlocksView(p,t,ok,mode){
+  const {A,B,work}=p, isOk=mode==='ok', ds=[...String(A)].reverse().map(Number), names=['낱개','10모형','100모형','1000모형'];
+  const all=t.all||t.final, res=work.rows[0].cols;
+  if(all&&ok){
+    // 바꾸어 놓은 결과: 왼쪽으로 옮겨 온 모형은 주황 테두리
+    const out=[...String(p.num)].reverse().map(Number), n=out.length, cw=470/n;
+    const v=rep(n,i=>{
+      const x=15+(n-1-i)*cw, h=i>=2?28:44, inc=Math.min(out[i],i<res.length?res[i].inc:0), gap=cubeStep(i,h), per=Math.max(1,Math.floor((cw-16)/gap));
+      return R(x+3,26,cw-6,112,'#fffdf7',warmLine,9,1.4)+X(x+cw/2,14,names[Math.min(i,3)],14,'#8c7a56')+
+        rep(out[i],k=>{const cx=x+10+(k%per)*gap, cy=36+Math.floor(k/per)*(h+4), from=k>=out[i]-inc;
+          const el=cube(i,cx,cy,h,from?'#e8590c':'');return isOk&&from?G(el,1+i*.6,'pop'):el;})+
+        X(x+cw/2,154,`${out[i]}개`,16,navy,800);
+    });
+    const ex=res.filter(c=>c.carry).map(c=>`${names[Math.min(c.i,3)]} ${c.t}개 → ${names[Math.min(c.i+1,3)]} ${c.carry}개`);
+    const pill=R(95,204,310,30,'#dcfce7','#16a34a',15,1.8)+X(250,219,`모두 ${p.num}`,17,'#15803d',900);
+    return svg(v+X(250,184,ex.length?ex.slice(0,2).join('  ·  '):'10개가 안 되어 바꾸지 않아도 돼요',ex.length>1?13:14.5,ex.length?'#c2410c':'#64748b',800)+(isOk?G(pill,1.6,'pop'):pill),240,t.text);
+  }
+  const n=ds.length, cols=ds.map((d,i)=>i).reverse(), lw=44, w0=(500-lw-10);
+  const rh=Math.min(48,156/B), bh=Math.min(i2(rh),40);
+  const need=ds.map((d,i)=>Math.max(d*cubeStep(i,bh)+16,84)), tot=need.reduce((a,b)=>a+b,0), wd=need.map(x=>x/tot*w0);
+  const y0=26+Math.max(0,(156-rh*B)/2);
+  let v='', x=lw;
+  for(const i of cols){
+    const w=wd[i], hot=!all&&t.i===i, dim=!all&&!hot, bw=ds[i]?Math.min(bh,fitH(i,(w-14)/ds[i])):bh, step=cubeStep(i,bw);
+    v+=R(x+2,22,w-4,164,hot?'#fff9db':'#fffdf7',hot?'#f59e0b':warmLine,8,hot?2:1.2)+X(x+w/2,11,names[Math.min(i,3)],14,hot?'#b45309':'#8c7a56');
+    const body=rep(B,j=>{
+      const sx=x+w/2-(ds[i]*step)/2;
+      const el=rep(ds[i],k=>cube(i,sx+k*step,y0+j*rh+(rh-bw)/2,bw));
+      return isOk||dim?el:G(el,Math.min(j*.5,4),'pop');
+    });
+    v+=dim?`<g opacity="0.42">${body}</g>`:body;
+    const val=ds[i]*10**i*B, done=all||hot&&ok||!hot&&i>t.i, only=ds.filter(Boolean).length===1, lbl=!ds[i]?'0':done?(only?`${ds[i]*B}개`:String(val)):hot?'?':'';
+    if(lbl) v+=(hot&&isOk?G(X(x+w/2,204,lbl,19,'#15803d',900),0,'pop'):X(x+w/2,204,lbl,19,done?'#15803d':plum,900));
+    x+=w;
+  }
+  v+=rep(B,j=>rh>=15?X(22,y0+j*rh+rh/2,`${j+1}번`,12.5,'#8c7a56',700):'');
+  if(all) v+=X(250,226,ds.filter(Boolean).length===1?'모형이 나타내는 수는 모두 얼마일까요?':'10개가 모이면 왼쪽 모형 1개로 바꾸어요. 모두 얼마일까요?',14,plum,800);
+  return svg(v,all?238:216,t.text);
+}
+const i2 = rh => Math.max(9, rh-5);
+const fitH = (i,step) => i>=2 ? step-4 : i===1 ? (step-4)/.3 : (step-3)/.62;
+
+// [V2.4] 대분수 × 자연수: 자연수 부분과 분수 부분을 나란히 모은다.
+function mixRowsView(p,t,ok,mode){
+  const {mx,wh,ask}=t, isOk=mode==='ok', n=wh.n, show=Math.min(n,6), rh=Math.min(46,146/show);
+  const unit=Math.min(130,230/mx.w), gap=6, wx=30, fx=wx+unit*mx.w+44, fw=Math.min(170,Math.max(unit,120)), cell=fw/mx.d;
+  const wc=wx+unit*mx.w/2, fc=fx+fw/2, off=(500-(fx+fw+20))/2;
+  const hotW=ask!=='frac', hotF=ask!=='whole';
+  let v=X(wc,14,'자연수 부분',14,hotW?sky:'#a89b7e')+X(fc,14,'분수 부분',14,hotF?teal:'#a89b7e');
+  v+=rep(show,j=>{
+    const y=28+j*rh, h=rh-9;
+    const left=rep(mx.w,k=>R(wx+k*unit,y,unit-3,h,'#a5d8ff','#339af0',4,1.2)+X(wx+k*unit+(unit-3)/2,y+h/2,'1',Math.min(15,h*.7),navy));
+    const right=rep(mx.d,k=>R(fx+k*cell,y,cell,h,k<mx.f?'#8ce99a':'#ffffff','#2b8a3e',0,1));
+    const l=hotW?left:`<g opacity="0.4">${left}</g>`, r=hotF?right:`<g opacity="0.4">${right}</g>`;
+    return isOk?l+r:G(l,j*.4,'grow')+G(r,j*.4+.3,'grow');
+  });
+  if(n>show) v+=X(250,28+show*rh+2,`… 모두 ${n}번`,13,'#7a6d55',700);
+  const y=188, wv=mx.w*n, fv=`${mx.f*n}/${mx.d}`;
+  const doneW=ask==='all'||ask==='whole'&&ok, doneF=ask==='all'||ask==='frac'&&ok;
+  const lab=(x,txt,done,hot)=>hot||done?(hot&&isOk&&ask!=='all'?G(X(x,y,txt,18,done?'#15803d':plum,900),0,'pop'):X(x,y,txt,18,done?'#15803d':plum,900)):'';
+  v+=lab(wc,`${mx.w} × ${n} = ${doneW?wv:'?'}`,doneW,ask==='whole')+lab(fc,`${mx.f}/${mx.d} × ${n} = ${doneF?fv:`?/${mx.d}`}`,doneF,ask==='frac');
+  if(ask==='all'){const pill=R(140-off,206,220,30,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',15,1.8)+X(250-off,221,`${wv} + ${fv} = ${ok?p.answer:'?'}`,17,ok?'#15803d':plum,900);v+=isOk?G(pill,0,'pop'):pill;}
+  return svg(`<g transform="translate(${off},0)">${v}</g>`,ask==='all'?240:206,t.text);
+}
+
+// [V2.4] 대분수 × 대분수: 네 칸 가운데 곱하지 않은 두 칸을 찾는다.
+function mixAreaView(p,t,ok,mode){
+  const {a,b}=p, isOk=mode==='ok', W=300, H=150, x0=110, y0=34;
+  const cutAt=(m,total)=>Math.min(total*.72,Math.max(total*.5,total*m.w/(m.w+m.f/m.d)));
+  const wx=cutAt(a,W), hy=cutAt(b,H), fa=`${a.f}/${a.d}`, fb=`${b.f}/${b.d}`;
+  const cell=(x,y,w,h,done,label)=>{
+    const box=R(x,y,w-3,h-3,done?'#d3f9d8':ok?'#ffe8cc':'#ffffff',done?'#2b8a3e':ok?'#e8590c':'#adb5bd',6,done||ok?2:1.4);
+    const txt=done?X(x+w/2-1,y+h/2-1,label+' ✓',14,'#15803d',800):ok?X(x+w/2-1,y+h/2-1,label,14,'#c2410c',900):'';
+    return box+(ok&&!done&&isOk?G(txt,.4,'pop'):txt);
+  };
+  const v=X(x0+wx/2,18,String(a.w),18,sky,900)+X(x0+wx+(W-wx)/2,18,fa,16,teal,900)+X(x0-22,y0+hy/2,String(b.w),18,sky,900)+X(x0-24,y0+hy+(H-hy)/2,fb,16,teal,900)+
+    cell(x0,y0,wx,hy,true,`${a.w} × ${b.w}`)+cell(x0+wx,y0,W-wx,hy,false,`${fa} × ${b.w}`)+cell(x0,y0+hy,wx,H-hy,false,`${a.w} × ${fb}`)+cell(x0+wx,y0+hy,W-wx,H-hy,true,`${fa} × ${fb}`)+
+    X(250,204,ok?'빠진 두 곳까지 한꺼번에 곱하려면 가분수로 바꾸어요.':'초록색은 곱한 곳이에요. 빠뜨린 곳을 찾아봐요.',14.5,ok?'#c2410c':'#5a4628',800);
+  return svg(v,220,t.text);
 }
 
 function misCompareView(p,t,ok,mode='enter'){
@@ -3331,7 +3469,7 @@ function misCompareView(p,t,ok,mode='enter'){
     rightSub = `${p.A}개씩 ${p.B}묶음 (곱하기)`;
   } else if (m === 'factAnchor') {
     const anc = t.anchor || 5;
-    leftBody = X(128, 106, wr, 34, coral, 900) + X(128, 138, '구구단 혼동!', 13.5, '#c92a2a', 700);
+    leftBody = X(128, 106, wr, 34, coral, 900) + X(128, 138, t.leftNote || '다시 확인해 봐요', 13.5, '#c92a2a', 700);
     leftSub = `내가 쓴 답: ${wr}`;
     rightBody = R(276, 68, 194, 42, '#fff9db', '#f59e0b', 10, 1.8) + X(373, 89, `${p.A} × ${anc} = ${ok ? p.A*anc : '?'}`, 18, ok ? '#15803d' : plum, 900) +
                 X(373, 136, `기준에서 ${p.A}씩 이어 세기`, 13.5, '#0f766e', 800);
@@ -3372,7 +3510,7 @@ function misCompareView(p,t,ok,mode='enter'){
   } else if (m === 'fracGrid' || m === 'fracNum') {
     const isNum = m === 'fracNum';
     leftBody = X(128, 92, wr, 28, coral, 900) +
-      X(128, 132, isNum ? `분자를 더했어요 (${p.a.n}+${p.b.n})` : `분모가 틀렸어요`, 13, '#c92a2a', 700);
+      X(128, 132, isNum ? `분자를 더했어요 (${p.a.n}+${p.b.n})` : t.misCode === 'F-ADD-BOTH' ? '분자끼리, 분모끼리 더했어요' : '분모를 다시 확인해요', 13, '#c92a2a', 700);
     leftSub = isNum ? '겹친 칸은 더하기가 아니에요' : '분모는 더하지 않고 곱해요';
     // 오른쪽: 미니 넓이 격자 시각화
     const gx = 325, gy = 60, gw = 96, gh = 72;
@@ -3396,7 +3534,7 @@ function misCompareView(p,t,ok,mode='enter'){
   } else if (m === 'mixScale' && t.dx) {
     const dx = t.dx;
     leftBody = X(128, 94, wr, 26, coral, 900) + X(128, 132, `소수 분모 ${dx.d} 누락!`, 13, '#c92a2a', 700);
-    leftSub = `${dx.s} ≠ ${dx.n}`;
+    leftSub = '분모를 빠뜨렸어요';
     rightBody = R(278, 70, 190, 44, '#fff9db', '#f59e0b', 10, 1.8) +
                 X(373, 92, `${dx.s} = ${ok ? dx.n : '?'}/${dx.d}`, 19, ok ? '#15803d' : plum, 900) +
                 X(373, 138, `1을 ${dx.d}등분한 수예요`, 13, '#0f766e', 800);
@@ -3417,18 +3555,18 @@ function misCompareView(p,t,ok,mode='enter'){
                 X(373, 136, '이 부분을 먼저 계산해요!', 13, '#0f766e', 800);
     rightSub = '괄호 → 곱셈·나눗셈 먼저';
   } else {
-    leftBody = X(128, 102, wr, 28, coral, 900) + X(128, 138, '다시 확인해 봐요', 13, '#c92a2a', 700);
-    leftSub = `내가 쓴 답: ${wr}`;
-    rightBody = R(276, 72, 194, 44, '#fff9db', '#f59e0b', 10, 1.8) + X(373, 94, ok ? record(t) : t.eq, 16, ok ? '#15803d' : plum, 800) +
-                X(373, 138, '바른 원리로 풀어요!', 13, '#0f766e', 800);
-    rightSub = '핵심 개념 확인';
+    leftBody = X(128, 102, wr, 28, coral, 900) + X(128, 138, (ok && t.have ? (t.mode === 'factGroups' ? `${p.A}개씩 ${t.have}묶음` : `${t.have}개씩 ${p.B}묶음`) : t.leftNote) || '다시 확인해 봐요', 14, '#c92a2a', 700);
+    leftSub = t.leftSub || `내가 쓴 답: ${wr}`;
+    rightBody = R(276, 72, 194, 44, '#fff9db', '#f59e0b', 10, 1.8) + X(373, 94, ok && !t.choices ? record(t) : t.eq.replace('□','?'), 16, ok ? '#15803d' : plum, 800) +
+                X(373, 138, t.rightNote || '바른 원리로 풀어요!', 14, '#0f766e', 800);
+    rightSub = t.rightSub || '핵심 개념 확인';
   }
   const leftCard = R(14, 18, 228, 164, '#fff5f5', '#ffa8a8', 14, 2) +
-    R(26, 28, 102, 22, '#ffe3e3', 'none', 11) + X(77, 39, '❌ 내가 쓴 답', 11.5, '#c92a2a', 800) +
-    leftBody + X(128, 198, leftSub, 12.5, '#c92a2a', 800);
+    R(24, 27, 110, 24, '#ffe3e3', 'none', 11) + X(77, 39, '❌ 내가 쓴 답', 13, '#c92a2a', 800) +
+    leftBody + X(128, 198, leftSub, 14, '#c92a2a', 800);
   const rightCard = R(258, 18, 228, 164, '#ebfbee', '#69db7c', 14, 2) +
-    R(270, 28, 92, 22, '#d3f9d8', 'none', 11) + X(316, 39, '✅ 바른 뜻', 11.5, '#15803d', 800) +
-    rightBody + X(373, 198, rightSub, 12.5, '#15803d', 800);
+    R(270, 28, 92, 22, '#d3f9d8', 'none', 11) + X(316, 39, '✅ 바른 뜻', 13, '#15803d', 800) +
+    rightBody + X(373, 198, rightSub, 14, '#15803d', 800);
   const v = (isOk ? leftCard : G(leftCard, 0, 'appear')) + (isOk ? G(rightCard, 0, 'pop') : G(rightCard, 0.8, 'pop'));
   return svg(v, 214, t.text) + cap('내가 쓴 답과 바른 뜻을 나란히 비교해 봐요.');
 }
@@ -3533,7 +3671,7 @@ function warmupView(p,t,ok,mode='enter'){
       const bx=sx+(i%cols)*(bw+8), by=80+Math.floor(i/cols)*56;
       const box=R(bx,by,bw,46,ok?'#dcfce7':'#e7f5ff',ok?'#16a34a':'#339af0',10,1.8)+
         X(bx+bw/2,by+18,'10상자 묶음',10.5,ok?'#15803d':navy,800)+
-        X(bx+bw/2,by+35,ok?'10상자 ✓':'10상자',11.5,ok?'#16a34a':'#1d4ed8',900);
+        X(bx+bw/2,by+35,ok?'10상자 ✓':'한 묶음',11.5,ok?'#16a34a':'#1d4ed8',900);
       v+=G(box,ok?i*0.06:0.1+i*0.08,'pop');
     }
     const bottomY=80+Math.ceil(u/cols)*56+4;
@@ -3560,7 +3698,7 @@ function warmupView(p,t,ok,mode='enter'){
     // Labels
     v+=X(gx+cw/2,gy-10,`1/${ad}`,12,'#1d4ed8',900);
     v+=X(gx-28,gy+gh/2,`세로 ${bd}등분`,11,'#b45309',800);
-    v+=X(gx+gw/2,gy+gh+16,`전체 1 = ${ad} × ${bd} = ${ad*bd}칸`,12.5,navy,800);
+    v+=X(gx+gw/2,gy+gh+16,ok?`전체 1 = ${ad} × ${bd} = ${ad*bd}칸`:'전체 1은 작은 칸 몇 개일까요?',12.5,navy,800);
     if(ok){
       v+=G(R(362,gy+10,124,48,'#dcfce7','#16a34a',10,1.8)+X(424,gy+26,'작은 1칸의 크기',10,'#15803d',800)+X(424,gy+44,`1/${ad*bd} ✓`,15,'#15803d',900),0.1,'pop');
     }else{
@@ -3608,7 +3746,7 @@ function warmupView(p,t,ok,mode='enter'){
     // Magnified callout on right
     v+=L(gx+cell,gy+cell/2,315,gy+46,ok?'#16a34a':'#f59e0b',1.6,'stroke-dasharray="4 3"');
     const call=R(315,gy+16,162,64,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',12,2)+
-      X(396,gy+36,'겹친 작은 1칸 (1/100)',11,ok?'#15803d':'#92400e',800)+
+      X(396,gy+36,ok?'겹친 작은 1칸 (1/100)':'겹친 작은 1칸',11,ok?'#15803d':'#92400e',800)+
       X(396,gy+58,ok?'0.1 × 0.1 = 0.01 ✓':'0.1 × 0.1 = ?',14.5,ok?'#15803d':'#b45309',900);
     v+=ok?G(call,0,'pop'):G(call,0.2,'pulseQ');
     return svg(v,196,t.text)+cap('0.1의 0.1배는 전체 100칸 중 1칸인 0.01이에요.');
@@ -3620,6 +3758,9 @@ function draw(p,t,ok,hist,n,mode='enter'){
   if(t.action) return actionView(p,t,n,mode);
   switch(t.view){
     case 'warmup': return warmupView(p,t,ok,mode);
+    case 'placeBlocks': return placeBlocksView(p,t,ok,mode);
+    case 'mixRows': return mixRowsView(p,t,ok,mode);
+    case 'mixArea': return mixAreaView(p,t,ok,mode);
     case 'misCompare': return misCompareView(p,t,ok,mode);
     case 'make': return `<div class="bigok">${formatMath(t.eq.replace('□',t.answer))}</div>`+cap('직접 만든 결과를 확인했어요.');
     case 'ribbon': return ribbon(p,t,ok,mode);
@@ -3641,6 +3782,7 @@ function explain(p){
   if(domain==='whole') return (p.flip?'두 수의 순서를 바꾸어 계산했어요. ':'')+(B>=10?`${A} × ${B%10} = ${work.rows[0].value} / ${A} × ${B-B%10} = ${work.rows[1].value} / ${work.rows[0].value} + ${work.rows[1].value} = ${num}`:`${A}의 각 자릿값에 ${B}씩 곱했어요. `+[...String(A)].map((d,i)=>d*10**(String(A).length-i-1)*B).join(' + ')+` = ${num}`);
   if(domain==='decimal') return `${a.n} × ${b.n} = ${num} / 두 수를 각각 ${a.d}배, ${b.d}배 해서 구한 곱이에요. / ${num} ÷ ${den} = ${p.scaled}`;
   if(domain==='fraction'&&b.type==='whole'&&st.stage==='s1') return `한 조각에는 1/${a.d} m 단위가 ${a.n}개 들어 있어요. / ${a.n} × ${b.n} = ${num} / 전체 길이는 ${num}/${a.d} m예요.`;
+  if(domain==='fraction'&&(a.type==='whole'||b.type==='whole')){const f=a.type==='whole'?b:a,w=a.type==='whole'?a:b;return `1/${f.d} 조각이 ${f.n}개씩 ${w.n}번 / ${f.n} × ${w.n} = ${num} / 1/${f.d} 조각이 ${num}개이므로 ${num}/${f.d}${p.answer!==num+'/'+f.d?' = '+p.answer:''}`;}
   if(domain==='fraction'||domain==='mix') return `${a.n}/${a.d} × ${b.n}/${b.d} = ${num}/${den} / 한 단위에 작은 칸이 ${den}개 있고, 겹친 부분은 ${num}칸이에요.`;
   if(domain==='box') return `전체를 같은 크기로 나누면 ${p.target} ÷ ${p.known} = ${p.answer} / ${p.qText.replace('□',p.answer)}`;
   if(domain==='equal') return `왼쪽 값은 ${p.L}, 오른쪽 값은 ${p.R}${E.krJosa(p.R,'이에요/예요')}. 두 값이 ${p.L===p.R?'같아요.':'달라요.'}`;
@@ -3681,10 +3823,11 @@ const demos = [
 
 const ui = {
   layout: 'auto',
-  speed: 1.1,
+  speed: 1.8,
   studentMode: false,
   requireReduced: false,
   enableWarmup: true,
+  quickMode: false,
   embedHidden: false,
   teacherToolsOpen: false,
   drawerOpen: false,
@@ -3744,6 +3887,9 @@ function startIdleHintTimer() {
   }, 12000);
 }
 
+// 단계 이름 (짧은 풀이는 1~6단계 밖의 별도 흐름)
+const stageLabel = s => s === E.quickStage ? '짧은 풀이' : `${E.stages.indexOf(s) + 1}단계 · ${E.names[E.stages.indexOf(s)]}`;
+
 function init(q, w = '', opts = {}) {
   clearOkTimer();
   const mergedOpts = { requireReduced: ui.requireReduced, ...opts };
@@ -3754,7 +3900,9 @@ function init(q, w = '', opts = {}) {
   const intro = E.buildReasonablenessConfrontation(p, w, d);
   let stage = mergedOpts.stage || ((mergedOpts.autoRouteStage ?? true) ? d.stage : 's1');
   if (typeof stage === 'number') stage = E.stages[stage - 1];
-  if (!E.stages.includes(stage)) stage = 's1';
+  const useQuick = mergedOpts.mode ? mergedOpts.mode === 'short' : ui.quickMode;
+  if (!mergedOpts.stage && useQuick && String(w ?? '').trim()) stage = E.quickStage;
+  if (stage !== E.quickStage && !E.stages.includes(stage)) stage = 's1';
 
   if (typeof mergedOpts.studentMode === 'boolean') ui.studentMode = mergedOpts.studentMode;
   if (typeof mergedOpts.hideSimBar === 'boolean') ui.embedHidden = mergedOpts.hideSimBar;
@@ -3770,7 +3918,7 @@ function init(q, w = '', opts = {}) {
   };
 
   st = {
-    p, stage, diag: { ...d, confrontation: intro }, wrong: wrongStr,
+    p, stage, diag: { ...d, confrontation: intro }, wrong: wrongStr, usedSplit: false,
     progress: {}, opts: mergedOpts, attempts: 0, hints: 0, assisted: 0,
     finished: false, logs: [], warmupLogs: []
   };
@@ -3797,7 +3945,7 @@ function selectStage(stage, reset = false, isInitialAuto = false) {
   ui.showDoneLog = false;
   ui.paused = false;
   ui.animKey++;
-  const suppressWarmup = Boolean(isInitialAuto && st.wrong && stage === st.diag.stage);
+  const suppressWarmup = Boolean(st.wrong && (stage === E.quickStage || (isInitialAuto && stage === st.diag.stage)));
   if (!get() || reset) {
     st.progress[stage] = {
       steps: E.buildStageSteps(st.p, stage, { ...st.opts, diag: st.diag, wrong: st.wrong, enableWarmup: ui.enableWarmup, suppressWarmup }),
@@ -3852,6 +4000,8 @@ function syncChromeUI() {
   R_EL('btnReducedToggle').textContent = `📐 기약분수 요구: ${ui.requireReduced ? '켜짐' : '꺼짐'}`;
   R_EL('btnStudentToggle').classList.toggle('active', ui.studentMode);
   R_EL('btnStudentToggle').textContent = `🎓 학생 모드 (우회 차단): ${ui.studentMode ? '켜짐' : '꺼짐'}`;
+  R_EL('btnQuickToggle').classList.toggle('active', ui.quickMode);
+  R_EL('btnQuickToggle').textContent = `⚡ 오답 풀이: ${ui.quickMode ? '짧게 (게임용)' : '전체 단계'}`;
   const wtBtn = R_EL('btnWarmupToggle');
   if (wtBtn) {
     wtBtn.classList.toggle('active', ui.enableWarmup);
@@ -3899,7 +4049,6 @@ function buildMisModalHtml() {
   const c = d.confrontation;
   const needConfront = Boolean(c);
   const canStart = gateState.done;
-  const stageIdx = E.stages.indexOf(st.stage) + 1;
 
   let confrontHtml = '';
   if (c) {
@@ -3923,8 +4072,8 @@ function buildMisModalHtml() {
   }
 
   const btnLabel = needConfront
-    ? (canStart ? `${stageIdx}단계에서 시작하기 ▶` : '위 질문에 먼저 답해 봐요')
-    : `${stageIdx}단계에서 시작하기 ▶`;
+    ? (canStart ? '같이 풀어 보기 ▶' : '위 질문에 먼저 답해 봐요')
+    : '같이 풀어 보기 ▶';
 
   return `<div class="mis-modal-backdrop" data-role="misModalBackdrop">
     <div class="mis-modal-card" role="dialog" aria-modal="true" aria-label="풀이 안내">
@@ -3939,24 +4088,17 @@ function buildMisModalHtml() {
   </div>`;
 }
 
-function buildKeypadHtml(t, locked) {
+// 정답을 확인하면 [확인] 버튼이 같은 자리에서 초록색 [다음]으로 바뀐다.
+function buildKeypadHtml(t, locked, nextLabel = '다음 →') {
   const needsExtra = t.form === 'value' && ['decimal', 'mix', 'fraction'].includes(st.p.domain);
-  const lockCls = locked ? 'locked' : '';
-  if (!needsExtra) {
-    const keys = [
-      { k: '1', l: '1' }, { k: '2', l: '2' }, { k: '3', l: '3' }, { k: '4', l: '4' },
-      { k: '5', l: '5' }, { k: '6', l: '6' }, { k: '7', l: '7' }, { k: '8', l: '8' },
-      { k: '9', l: '9' }, { k: '0', l: '0' }, { k: '⌫', l: '⌫', cls: 'fn' }, { k: 'OK', l: '확인', cls: 'ok' }
-    ];
-    return `<div class="step-pad ${lockCls}">${keys.map(x => `<button type="button" class="step-key ${x.cls || ''}" data-key="${x.k}">${x.l}</button>`).join('')}</div>`;
-  }
-  const keys = [
-    { k: '1', l: '1' }, { k: '2', l: '2' }, { k: '3', l: '3' }, { k: '⌫', l: '⌫', cls: 'fn' },
-    { k: '4', l: '4' }, { k: '5', l: '5' }, { k: '6', l: '6' }, { k: 'CLR', l: '지우기', cls: 'fn' },
-    { k: '7', l: '7' }, { k: '8', l: '8' }, { k: '9', l: '9' }, { k: '0', l: '0' },
-    { k: '.', l: '.', cls: 'fn' }, { k: '/', l: '/', cls: 'fn' }, { k: ' ', l: '띄어쓰기', cls: 'fn' }, { k: 'OK', l: '확인', cls: 'ok' }
-  ];
-  return `<div class="step-pad ${lockCls}">${keys.map(x => `<button type="button" class="step-key ${x.cls || ''}" data-key="${x.k}">${x.l}</button>`).join('')}</div>`;
+  const ok = locked ? { k: 'NEXT', l: nextLabel, cls: 'ok next', role: 'btnNextReplace' } : { k: 'OK', l: '확인', cls: 'ok' };
+  const fn = (k, l = k) => ({ k, l, cls: 'fn' });
+  const num = k => ({ k, l: k });
+  const keys = needsExtra
+    ? [num('1'), num('2'), num('3'), fn('⌫'), num('4'), num('5'), num('6'), fn('CLR', '지우기'),
+       num('7'), num('8'), num('9'), num('0'), fn('.'), fn('/'), fn(' ', '띄어쓰기'), ok]
+    : [num('1'), num('2'), num('3'), num('4'), num('5'), num('6'), num('7'), num('8'), num('9'), num('0'), fn('⌫'), ok];
+  return `<div class="step-pad ${locked ? 'locked' : ''}">${keys.map(x => `<button type="button" class="step-key ${x.cls || ''}" ${x.role ? `data-role="${x.role}"` : `data-key="${x.k}"`} ${locked && !x.role ? 'disabled' : ''}>${x.l}</button>`).join('')}</div>`;
 }
 
 function cancelDrag() {
@@ -3996,7 +4138,7 @@ function render(preserveScene = false) {
   // Save previous scene DOM if preserving animation (e.g. when clicking hint!)
   const prevScene = preserveScene ? R_EL('scene') : null;
 
-  const askText = ok ? (r.revealed ? '함께 확인했어요! 변화를 살펴보고 다음으로 넘어가요.' : '맞았어요! 그림과 식을 확인하고 넘어가요.') : t.text;
+  const askText = t.text;
   const blankPh = getBlankPlaceholder(p, t);
 
   // Equation focus card (inline placeholder for fraction/decimal format, 0 extra buttons!)
@@ -4014,7 +4156,9 @@ function render(preserveScene = false) {
 
   // [V2.3 함정 2 보완] 정답 시 입력 영역을 [다음으로 →] 버튼 1개로 교체 (자동 넘김 X, 평소 버튼 +0)
   let ctrlHtml = '';
-  if (ok) {
+  if (ok && isKeypad) {
+    ctrlHtml = buildKeypadHtml(t, true, final ? '결과 →' : '다음 →');
+  } else if (ok) {
     ctrlHtml = `<button type="button" class="next-replace-btn" data-role="btnNextReplace">${final ? '결과 보기 →' : '다음으로 →'}</button>`;
   } else if (t.choices) {
     ctrlHtml = `<div class="step-choices">${t.choices.map((ch, idx) => {
@@ -4030,7 +4174,7 @@ function render(preserveScene = false) {
   // [V2.3 함정 1·5 보완] 하이브리드 점진적 공개: 1회 오답 또는 12초 정체 시 힌트, 2회 오답 시 쉽게 보기 + 함께 확인하기
   const showHintBtn = !ok && (r.fail >= 1 || r.idleHint);
   const showCalcBtn = !ok && t.calc && r.fail >= 1 && !t.isWarmup;
-  const showEasier = !ok && stageIdx > 0 && r.fail >= 1 && !t.isWarmup;
+  const showEasier = !ok && (stageIdx > 0 || st.stage === E.quickStage) && r.fail >= 1 && !t.isWarmup;
   const showReveal = !ok && r.fail >= 2 && !t.isWarmup;
   const hasAnyHelp = showHintBtn || showCalcBtn || showEasier || showReveal;
 
@@ -4062,11 +4206,12 @@ function render(preserveScene = false) {
           <div class="spk-segs">${spkSegs}</div>
           ${progBadgeHtml}
           <span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>
+          ${overlayOpen ? '<button type="button" class="mini-back-btn" data-role="btnLater" aria-label="풀이 닫기" title="나중에 볼게요">✕</button>' : ''}
           ${showTeacherBtn ? `<button type="button" class="teacher-fab ${ui.teacherToolsOpen ? 'active' : ''}" data-role="btnTeacherTools" title="교사 도구">⚙️</button>` : ''}
         </div>
         <div class="hero-goal-row">
-          <div class="hero-goal ${ok ? 'is-over' : ''}">${formatGoalText(askText)}</div>
-          ${!ok ? '<button type="button" class="quick-hint-btn" data-role="btnQuickHint" aria-label="힌트 보기" title="힌트 보기">?</button>' : ''}
+          <div class="hero-goal">${formatGoalText(askText)}</div>
+          <button type="button" class="quick-hint-btn" data-role="btnQuickHint" aria-label="힌트 보기" title="힌트 보기" ${ok ? 'disabled style="visibility:hidden"' : ''}>?</button>
         </div>
       </div>
 
@@ -4264,6 +4409,8 @@ function bindModalHandlers() {
       render(true);
     };
   }
+  const laterBtn = R_EL('btnLater');
+  if (laterBtn) laterBtn.onclick = () => api.close();
   const prevBtn = R_EL('btnNavPrev');
   if (prevBtn) prevBtn.onclick = () => { if (r.pos > 0) { r.pos--; resetStepState(r); render(); } };
   const nextRepBtn = R_EL('btnNextReplace');
@@ -4320,7 +4467,8 @@ function bindModalHandlers() {
     if (easierBtn) {
       easierBtn.onclick = () => {
         const idx = E.stages.indexOf(st.stage);
-        if (idx > 0) selectStage(E.stages[idx - 1], false);
+        if (st.stage === E.quickStage) selectStage('s1', false);
+        else if (idx > 0) selectStage(E.stages[idx - 1], false);
       };
     }
     const revBtn = R_EL('btnReveal');
@@ -4414,34 +4562,27 @@ function updateLiveUI() {
   }
 }
 
-// [V3 UX 통일] 덧셈·뺄셈 V9.1과 동일하게 마지막 자리 입력 즉시 자동 채점 + 자동 넘김!
+// [V2.4] 채점은 [확인](또는 Enter)을 눌렀을 때만 한다.
+// 자릿수를 미리 알려 주지 않고, 312·2/31처럼 학생이 쓰려던 오답을 끝까지 받는다.
+const MAX_LEN = 12;
 function handleKeyInput(k) {
   const r = get(), t = cur();
-  if (!r || r.correct || r.okLock || r.wrongShow || st.finished || t.choices || t.action || gateState.open) return;
-  if (k === 'OK') { submitAnswer(r.typed, false); return; }
-  if (k === 'CLR') { r.typed = ''; r.blankWrong = false; updateLiveUI(); return; }
-  if (k === '⌫') { r.typed = r.typed.slice(0, -1); r.blankWrong = false; updateLiveUI(); return; }
-
-  const pureInt = isPureIntStep(t);
-  const ansStr = String(t.answer ?? '');
-  if (k === '.' && (pureInt || r.typed.includes('.'))) return;
-  if (k === '/' && (pureInt || r.typed.includes('/'))) return;
-  if (k === ' ' && (pureInt || !r.typed || r.typed.includes(' '))) return;
-  if (k === '.' && !r.typed) r.typed = '0';
-
-  const maxLen = pureInt ? ansStr.length : 16;
-  if (r.typed.length >= maxLen) return;
-  r.typed += k;
+  if (!r || r.correct || r.okLock || st.finished || t.choices || t.action || gateState.open) return;
+  if (k === 'OK') { if (!r.wrongShow) submitAnswer(r.typed, false); return; }
+  // 틀린 답은 화면에 남겨 두고, ⌫는 이어서 고치기 · 숫자는 새로 쓰기로 받는다.
+  if (r.wrongShow) { r.typed = k === '⌫' ? r.wrongShow : ''; r.wrongShow = ''; }
   r.blankWrong = false;
-  updateLiveUI();
+  if (k === 'CLR') { r.typed = ''; updateLiveUI(); return; }
+  if (k === '⌫') { r.typed = r.typed.slice(0, -1); updateLiveUI(); return; }
 
-  if (E.isStepAnswerCorrect(t, r.typed)) {
-    submitAnswer(r.typed, false);
-    return;
-  }
-  if (pureInt && r.typed.length >= ansStr.length) {
-    submitAnswer(r.typed, false);
-  }
+  const plain = t.form !== 'value' || !['decimal', 'mix', 'fraction'].includes(st.p.domain);
+  if (k === '.' && (plain || /\.\d*$/.test(r.typed) || r.typed.includes('/'))) return;
+  if (k === '/' && (plain || !r.typed || r.typed.includes('/'))) return;
+  if (k === ' ' && (plain || !r.typed || r.typed.includes(' ') || r.typed.includes('/'))) return;
+  if (k === '.' && !r.typed) r.typed = '0';
+  if (r.typed.length >= MAX_LEN) return;
+  r.typed += k;
+  updateLiveUI();
 }
 
 function submitAnswer(raw, help = false, choiceIdx = -1) {
@@ -4449,7 +4590,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
   if (!r || r.correct || r.okLock || st.finished) return;
   raw = String(raw ?? '').trim();
   if (!raw) {
-    r.msg = '답을 먼저 입력해 주세요.';
+    r.msg = '답을 먼저 쓰고 [확인]을 눌러요.';
     r.msgKind = 'err';
     r.msgRaw = false;
     updateLiveUI();
@@ -4485,7 +4626,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
     if (t.action) r.count = t.action.goal;
     r.msg = help
       ? `정답은 ${t.answer}${E.krJosa(t.answer,'이에요/예요')}! 풀이 과정을 확인하고 다음으로 넘어가요.`
-      : (t.okMsg ? t.okMsg : (t.final ? '맞았어요! 처음 식과 비교해서 값이 알맞은지 확인해요.' : '맞았어요!'));
+      : (t.okMsg ? t.okMsg : (t.final ? '맞았어요! 처음 식과 비교해서 값이 알맞은지 확인해요.' : '맞았어요! 그림에서도 확인해 봐요.'));
     r.msgKind = 'ok';
 
     // 입력 영역을 [다음으로 →] 버튼으로 교체하되, 시각 모형은 'ok' 연출 1회만 재생!
@@ -4503,7 +4644,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
   let guidance = t.hint;
   if (format === 'invalid') guidance = '입력을 확인해요. 분수에서 분모는 0이 될 수 없어요.';
   else if (format === 'reduce') guidance = '값은 같아요. 기약분수나 자연수로 다시 나타내요.';
-  else if (format === 'format') guidance = '값은 맞아요. 이 칸은 정수로 써요.';
+  else if (format === 'format') guidance = '값은 맞아요. 이 칸은 자연수로 써요.';
   else if (t.action) guidance = r.count < t.action.goal ? '조금 더 놓아 볼까요?' : '조금 덜어 볼까요?';
   else if (t.final) guidance = E.diagnoseMultiplyError(st.p, raw).message;
   else if (t.kind === 'times' && t.c?.inc && +raw === t.c.a * t.c.digit) guidance = '두 숫자의 곱은 맞아요! 오른쪽에서 올려 둔 수를 한 번 더해요.';
@@ -4514,6 +4655,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
   else updateLiveUI();
 
   clearWrongTimer();
+  if (!t.choices && !t.action) return;
   wrongTimer = setTimeout(() => {
     wrongTimer = null;
     if (get() === r && !r.correct && !r.okLock) {
@@ -4522,7 +4664,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
       r.wrongChoiceIdx = -1;
       updateLiveUI();
     }
-  }, 650);
+  }, 1100);
 }
 
 function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
@@ -4531,6 +4673,8 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
   const ex = explain(p);
   const retry = E.generateRetryProblem(p);
   const est = E.buildEstimateCheck(p);
+  const alt = E.alternateMethod(p, r.steps.some(x => x.mode === 'mixDist'));
+  const altCard = (m, used) => `<div class="alt-card ${used ? 'used' : ''}"><b>${used ? '이번에 푼 방법' : '다른 방법'} · ${esc(m.title)}</b>${m.lines.map(x => formatMath(x)).join('<br>')}</div>`;
   const summary = p.domain === 'box' ? p.qText.replace('□', p.answer)
                 : p.domain === 'equal' ? p.qText + '  →  ' + p.answer
                 : p.qText + ' = ' + p.answer;
@@ -4548,7 +4692,7 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
         <div class="spk-meta-row">
           <div class="spk-meta-left">
             <span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>
-            <span class="stage-chip-mini">${stageIdx + 1}단계 · ${stageName}</span>
+            <span class="stage-chip-mini">${stageLabel(st.stage)}</span>
           </div>
         </div>
         <div class="hero-goal is-over">${st.assisted ? '함께 풀이를 마쳤어요!' : '스스로 풀이를 마쳤어요! 🎉'}</div>
@@ -4560,12 +4704,13 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
             <div class="step-eq">${formatMath(summary)}</div>
           </div>
           <div class="finish-explain">${ex.split(' / ').map(x => formatMath(x)).join('<br>')}</div>
+          ${alt ? `<div class="alt-cards">${altCard(alt.improper, !alt.usedSplit)}${altCard(alt.split, alt.usedSplit)}</div><div class="alt-ask">두 방법의 답이 같은지 비교하고, 더 편한 방법을 골라 봐요.</div>` : ''}
           <div class="over-box">
             ${st.wrong ? `처음 쓴 답: ${formatMath(st.wrong)}<br>` : ''}
             어떤 생각을 바꾸었는지 한 문장으로 말해 볼까요?
           </div>
           <details class="finish-details">
-            <summary>내 풀이 다시 읽기 · ${esc(stageName)}</summary>
+            <summary>내 풀이 다시 읽기 · ${esc(stageLabel(st.stage))}</summary>
             <ol>${r.steps.map(s => `<li>${formatMath(s.text)}<br><strong>${formatMath(record(s))}</strong></li>`).join('')}</ol>
           </details>
           ${est ? `<details class="finish-details">
@@ -4580,10 +4725,11 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
             <div class="step-msg" data-role="estMsg" role="status" style="margin-top:5px;"></div>
           </details>` : ''}
           <div class="finish-actions">
-            <button type="button" class="nav-btn" data-role="btnAgain">이 단계 다시</button>
+            <button type="button" class="nav-btn" data-role="btnAgain">다시 풀기</button>
+            ${st.stage === E.quickStage ? '<button type="button" class="nav-btn" data-role="btnFull">그림으로 자세히</button>' : ''}
             ${st.stage !== 's4' ? '<button type="button" class="nav-btn green" data-role="btnSolo">🏆 혼자 풀기</button>' : ''}
             ${retry ? '<button type="button" class="nav-btn primary" data-role="btnRetry">✨ 비슷한 문제 도전</button>' : ''}
-            ${opts.studentMode ? '<button type="button" class="nav-btn green" data-role="btnCloseGame">게임으로 돌아가기</button>' : ''}
+            ${overlayOpen || opts.studentMode ? '<button type="button" class="nav-btn green" data-role="btnCloseGame">게임으로 돌아가기</button>' : ''}
           </div>
         </div>
       </div>
@@ -4599,16 +4745,14 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
       const okEst = E.evaluateStudentEstimate(p, R_EL('estInput').value);
       const em = R_EL('estMsg');
       em.className = 'step-msg ' + (okEst ? 'ok' : 'err');
-      em.textContent = okEst ? '좋아요! 원래 곱과 비교해 보세요.' : '제시한 어림식의 두 수를 곱해서 확인해요.';
+      em.innerHTML = okEst ? formatMath('좋아요! ' + est.range) : '제시한 어림식의 두 수를 곱해서 확인해요.';
     };
   }
   R_EL('btnAgain').onclick = () => selectStage(st.stage, true);
+  if (R_EL('btnFull')) R_EL('btnFull').onclick = () => selectStage('s1', true);
   if (R_EL('btnSolo')) R_EL('btnSolo').onclick = () => selectStage('s4', true);
   if (R_EL('btnRetry')) R_EL('btnRetry').onclick = () => init(retry, '', { ...opts, stage: 's4', compact: true });
-  if (R_EL('btnCloseGame')) R_EL('btnCloseGame').onclick = () => {
-    send('close', { expression: p.qText });
-    if (typeof opts.onClose === 'function') opts.onClose();
-  };
+  if (R_EL('btnCloseGame')) R_EL('btnCloseGame').onclick = () => api.close();
   const tfFin = R_EL('btnTeacherTools');
   if (tfFin) {
     tfFin.onclick = () => {
@@ -4658,7 +4802,7 @@ function setupChrome() {
     btn.onclick = () => {
       ui.speed = Number(btn.dataset.speed);
       ROOT.classList.toggle('quiet', !ui.speed);
-      document.documentElement.style.setProperty('--sec', ui.speed + 's');
+      ROOT.style.setProperty('--sec', ui.speed + 's');
       QA('[data-role="simDrawer"] [data-speed]').forEach(b => b.classList.toggle('active', b === btn));
       mountScene();
     };
@@ -4697,6 +4841,11 @@ function setupChrome() {
     ui.studentMode = !ui.studentMode;
     syncChromeUI();
     render(true);
+  };
+  R_EL('btnQuickToggle').onclick = () => {
+    ui.quickMode = !ui.quickMode;
+    if (st && st.wrong) init(st.p.qText, st.wrong, { autoRouteStage: true });
+    else syncChromeUI();
   };
   const wtToggle = R_EL('btnWarmupToggle');
   if (wtToggle) {
@@ -4743,32 +4892,48 @@ function setupChrome() {
   });
   renderCustomGrid();
 
-  // 키보드 지원 (okLock 중에는 중복 Enter 차단!)
-  window.addEventListener('keydown', e => {
-    if (!st || st.finished || gateState.open) return;
-    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-    const r = get(), t = cur();
-    if (r.okLock || r.correct) {
-      if (e.key === 'Enter' && Date.now() - okConfirmedAt >= 400) {
-        e.preventDefault();
-        advanceStep();
-      }
-      return;
-    }
-    if (t.choices || t.action) return;
-    if (/^[0-9./ ]$/.test(e.key)) {
-      e.preventDefault();
-      handleKeyInput(e.key);
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      handleKeyInput('⌫');
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      handleKeyInput('OK');
-    } else if (e.key === 'Escape') {
-      handleKeyInput('CLR');
-    }
-  });
+}
+
+// 키보드: 풀이 창이 열려 있을 때만 듣고, 닫으면 해제한다.
+function onKeydown(e) {
+  if (!st || !ROOT || !ROOT.isConnected || ROOT.hidden || !ROOT.getClientRects().length) return;
+  if (st.finished || gateState.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable)) return;
+  const r = get(), t = cur();
+  const take = () => { e.preventDefault(); e.stopPropagation(); };
+  if (r.okLock || r.correct) {
+    if (e.key === 'Enter') { take(); if (Date.now() - okConfirmedAt >= 400) advanceStep(); }
+    return;
+  }
+  if (t.choices || t.action) return;
+  if (/^[0-9./ ]$/.test(e.key)) { take(); handleKeyInput(e.key); }
+  else if (e.key === 'Backspace') { take(); handleKeyInput('⌫'); }
+  else if (e.key === 'Enter') { take(); handleKeyInput('OK'); }
+  else if (e.key === 'Escape') { take(); handleKeyInput('CLR'); }
+}
+let keysOn = false;
+function listenKeys(on) {
+  if (on === keysOn) return;
+  keysOn = on;
+  window[on ? 'addEventListener' : 'removeEventListener']('keydown', onKeydown, true);
+}
+
+// 화면 틀은 처음 열 때 한 번만 만든다. 페이지에 #mdyMulRoot가 없으면 게임 위에 겹쳐 띄운다.
+let built = false, overlayOpen = false;
+function ensureRoot(host) {
+  if (!ROOT) {
+    ROOT = document.createElement('div');
+    ROOT.id = 'mdyMulRoot';
+    ROOT.className = 'mdy-mul-root';
+  }
+  if (host && ROOT.parentNode !== host) host.appendChild(ROOT);
+  else if (!ROOT.isConnected) document.body.appendChild(ROOT);
+  if (!built) { ROOT.innerHTML = TEMPLATE; ROOT.style.setProperty('--sec', ui.speed + 's'); setupChrome(); built = true; }
+}
+function stopAll() {
+  clearOkTimer(); clearWrongTimer(); clearIdleHintTimer(); clearAnimPlayTimer();
+  if (ROOT) cancelDrag();
+  listenKeys(false);
 }
 
 function syncMisButtons() {
@@ -4798,9 +4963,46 @@ function renderCustomGrid() {
 
 /* 공식 외부 연동 브리지 API (V1 + V9.1 100% 호환) */
 const api = {
+  /**
+   * 틀린 문제의 풀이를 연다.
+   * opts.mode      'short'(기본, 틀린 지점 중심 5단계 이하) | 'full'(진단에 맞는 단계부터)
+   * opts.container 넣을 요소. 없으면 게임 화면 위에 겹쳐 띄운다.
+   * opts.onComplete(detail), opts.onClose(detail)
+   * 반환: 진단 결과. 읽을 수 없는 식이면 { ok:false, reason } 이고 창은 열리지 않는다.
+   */
   openWrongAnswer(expr, wrong, opts = {}) {
-    return init(expr, wrong, { studentMode: true, autoRouteStage: true, ...opts });
+    const test = E.parseMultiplyProblem(expr, opts);
+    if (!test.ok) return test;
+    ensureRoot(opts.container || null);
+    overlayOpen = !opts.container && !ROOT.hasAttribute('data-standalone');
+    ROOT.classList.toggle('mdy-mul-overlay', overlayOpen);
+    ROOT.hidden = false;
+    listenKeys(true);
+    return init(expr, wrong, { studentMode: true, autoRouteStage: true, mode: 'short', hideSimBar: true, ...opts });
   },
+  /** 풀이 창을 닫는다. 타이머와 키보드 연결도 함께 끊는다. */
+  close() {
+    if (!st) return false;
+    const { p, opts, finished } = st, detail = { expression: p.qText, finished };
+    stopAll();
+    st = null;
+    gateState = { open: false, done: true, chosenIdx: -1, isCorrect: false };
+    R_EL('mount').innerHTML = '';
+    ROOT.hidden = true;
+    overlayOpen = false;
+    window.dispatchEvent(new CustomEvent('monsterdy:mul:close', { detail }));
+    if (typeof opts.onClose === 'function') opts.onClose(detail);
+    return true;
+  },
+  /** 창을 닫고 만든 화면까지 지운다. 다시 열면 새로 만든다. */
+  destroy() {
+    api.close();
+    stopAll();
+    if (ROOT) { ROOT.innerHTML = ''; ROOT.remove(); }
+    ROOT = null;
+    built = false;
+  },
+  isOpen: () => Boolean(st),
   getActiveDiagnosis: () => st ? st.diag : null,
   canCloseIntroModal: () => gateState.done,
   getProgress: () => st ? ({
@@ -4813,7 +5015,7 @@ const api = {
     logs: st.logs.slice()
   }) : null,
   selectStage(s) {
-    if (!E.stages.includes(s) || !gateState.done) return false;
+    if (!st || !E.stages.includes(s) || !gateState.done) return false;
     selectStage(s, false);
     return true;
   }
@@ -4821,8 +5023,27 @@ const api = {
 window.MonsterdyMultiplyBridge = window.MonsterdyMulBridge = api;
 if (!window.MonsterdyCRABridge) window.MonsterdyCRABridge = api;
 
-setupChrome();
-init('3 × 4', '', { stage: 's1' });
+// 연산별 엔진 연결표. 덧셈·뺄셈, 나눗셈 엔진도 같은 표에 등록하면 서로 덮어쓰지 않는다.
+// 예) MonsterdyCRA.open('14 × 3', '312', { onClose })
+const hub = window.MonsterdyCRA = window.MonsterdyCRA || {
+  engines: [],
+  register(name, canOpen, bridge) {
+    this.engines = this.engines.filter(e => e.name !== name).concat({ name, canOpen, bridge });
+  },
+  find(expr) { return this.engines.find(e => e.canOpen(expr)) || null; },
+  open(expr, wrong, opts) {
+    const e = this.find(expr);
+    return e ? e.bridge.openWrongAnswer(expr, wrong, opts) : { ok: false, reason: '이 식을 풀 수 있는 엔진이 없어요.' };
+  }
+};
+hub.register('multiply', expr => E.parseMultiplyProblem(expr).ok, api);
+
+// 이 파일을 단독으로 열었을 때만 예시 문제로 시작한다.
+if (ROOT && ROOT.hasAttribute('data-standalone')) {
+  ensureRoot();
+  listenKeys(true);
+  init('3 × 4', '', { stage: 's1' });
+}
 })();
 </script>
 </body>

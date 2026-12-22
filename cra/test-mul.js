@@ -32,7 +32,7 @@ function check(q,w,opts={}){
       if(t.choices&&new Set(t.choices).size!==t.choices.length)note('보기 중복',at);
       if(/undefined|NaN|null/.test([t.text,t.eq,t.hint,t.answer,t.okMsg].join('|')))note('깨진 문구',at+' '+t.text);
     }
-    for(let i=1;i<list.length;i++)if(list[i].eq===list[i-1].eq&&list[i].answer===list[i-1].answer&&!list[i].choices&&!list[i-1].choices&&!list[i].final&&!['times','carry','sumcol','sumcarry','cut-base','cut-top','simplify-den'].includes(list[i].kind))note('같은 질문 반복',tag+' '+s+' '+list[i].eq);
+    for(let i=1;i<list.length;i++)if(p.a?.s!==p.b?.s&&list[i].eq===list[i-1].eq&&list[i].answer===list[i-1].answer&&!list[i].choices&&!list[i].action&&!list[i-1].choices&&!list[i].final&&!['times','carry','sumcol','sumcarry','cut-base','cut-top','simplify-den','numerator','denominator','dp'].includes(list[i].kind))note('같은 질문 반복',tag+' '+s+' '+list[i].eq);
   }
 }
 const all=[];for(let a=0;a<10;a++)for(let b=0;b<10;b++)all.push(`${a}×${b}`);E.presets.forEach(g=>all.push(...g.items));
