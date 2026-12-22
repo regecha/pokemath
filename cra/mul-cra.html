@@ -1619,9 +1619,9 @@ function diagnostic(p,raw){
    if(num&&[10,100,1000].some(x=>eq(num,x)||eq(num*x)))add('PLACE','s2','10배 또는 10분의 1씩 달라진 자리가 있는지 살펴봐요.');
   }
  }else if(p.domain==='decimal'){
-  if(num&&eq(num))add('DEC-UNIT','s1b','소수점을 떼고 계산한 값과 같아요. 원래의 단위로 돌아가 봐요.');
+  if(num&&eq(num))add('DEC-UNIT','s1b','소수점 없이 곱한 값과 같아요. 무엇이 그만큼 있는지 생각해 봐요.');
   if(num&&a.k&&b.k&&eq(num,10**Math.max(a.k,b.k)))add('DEC-ALIGN','s3a','덧셈처럼 소수점을 맞출까요? 두 단위를 곱하면 어떤 단위가 될까요?');
-  if(num)for(let i=-6;i<=6;i++)if(i&&(i>0?eq(num*10**i,den):eq(num,den*10**(-i))))add('DEC-SHIFT','s3b',`소수점 위치가 ${Math.abs(i)}칸 다른 값이에요. 두 수를 각각 몇 배 했는지 세어 봐요.`);
+  if(num)for(let i=-6;i<=6;i++)if(i&&(i>0?eq(num*10**i,den):eq(num,den*10**(-i))))add('DEC-SHIFT','s3b',`숫자는 맞지만 소수점 위치가 달라요. 곱한 뒤 한 칸의 크기가 얼마인지 살펴봐요.`);
  }else{
   // [P1 수정] MIX-SCALE을 F-DEN-KEEP보다 먼저 판정!
   if(k&&eq(num,den/10**k))add('MIX-SCALE','s1b','소수를 분수로 바꿀 때 1을 몇 등분한 수인지 살펴봐요.');
@@ -1652,6 +1652,7 @@ function diagnostic(p,raw){
 const timesPhrase=(a,b)=>b.type==='fraction'&&b.N<b.D?`${a.s}의 ${b.s}만큼`:`${a.s}의 ${b.s}배`;
 
 // [V2.4] 자릿값·크기 오개념에만 쓰는 '계산 전 어림' 질문. 알맞은 기준이 없으면 null.
+const beJosa=v=>fixJosa(v+'이에요').slice(String(v).length);
 const SIZE_CODES=new Set(['PLACE','SHIFT','CONCAT','INNER-ZERO-CONCAT','ROW-MISSING','SAME-PLACE','DEC-ALIGN','DEC-UNIT','DEC-SHIFT','LESS-ONE','MIX-SCALE','F-ADD-BOTH','F-NUM-ADD','F-DEN-ADD','F-DEN-KEEP','RECHECK']);
 function leadBounds(n){
  const e=10**(digits(n)-1),lo=Math.floor(n/e)*e;
@@ -1963,10 +1964,14 @@ function buildMisconceptionStep(p,stage,diag,wrong){
    `${a.d} × ${b.d} = □`,a.d*b.d,'분모는 더하거나 그대로 두지 않고 가로·세로 등분 수를 곱해요.',{mode:'fracGrid'});
  }
  if((code==='DEC-ALIGN'||code==='DEC-UNIT'||code==='DEC-SHIFT')&&domain==='decimal'&&num){
-  return mk(code==='DEC-ALIGN'
-    ?`내가 쓴 ${J(wrong,'은/는')} 덧셈처럼 소수점을 맞춘 값이에요! 두 수의 소수점 아래 자릿수를 합치면 모두 몇 자리일까요?`
-    :`내가 쓴 ${J(wrong,'은/는')} 소수점 위치가 달라요! 두 수의 소수점 아래 자릿수를 모두 더하면 몇 자리일까요?`,
-   `${a.k} + ${b.k} = □`,k,`${a.s}(${a.k}자리)와 ${b.s}(${b.k}자리)의 소수점 아래 자릿수를 더해요.`,{mode:'decShift'});
+  const U=dec(1,k),ua=dec(1,a.k),ub=dec(1,b.k);
+  const lead=`내가 쓴 ${J(wrong,'은/는')} ${code==='DEC-ALIGN'?'덧셈처럼 소수점을 맞춘 값이에요!':code==='DEC-UNIT'?`${a.n} × ${b.n}만 계산한 값이에요!`:'소수점 위치가 달라요!'}`;
+  if(!a.k||!b.k){
+   const c=u=>`${J(u,'이/가')} ${num}개`;
+   return mk(`${lead} ${p.qText.replace(/\s*=.*$/,'')}의 곱은 무엇이 ${num}개인 수일까요?`,p.qText,c(U),`${(a.k?a:b).s}에 어떤 단위가 몇 개 들어 있는지 떠올려요.`,{mode:'decShift',choices:shuffleChoices(p.qText+wrong,[c(U),c('1'),c(k>1?'0.1':'0.01')])});
+  }
+  if(a.n===1&&b.n===1)return mk(`${lead} 1을 가로 ${a.d}칸, 세로 ${b.d}칸으로 나누면 작은 칸은 모두 몇 칸인가요?`,`${a.d} × ${b.d} = □`,den,'가로 칸 수와 세로 칸 수를 곱해요.',{mode:'decShift'});
+  return mk(`${lead} ${ua===ub&&a.s!==b.s?`${J(a.s,'과/와')} ${J(b.s,'은/는')} 모두 ${ua} 단위예요.`:a.s===b.s?`${J(a.s,'은/는')} ${ua} 단위예요.`:`${J(a.s,'은/는')} ${ua} 단위, ${J(b.s,'은/는')} ${ub} 단위예요.`} ${ua}의 ${ub}배는 얼마인가요?`,`${ua} × ${ub} = □`,U,`${J(ua,'을/를')} 똑같이 ${b.d}칸으로 나눈 것 중 한 칸이에요.`,{mode:'decShift',form:'value'});
  }
  if(['BOX-MUL','BOX-SUB','BOX-TOTAL','BOX-ADD'].includes(code)&&domain==='box'){
   const {target:t,known:k,left}=p;
@@ -2276,73 +2281,82 @@ function buildStageSteps(p,stage='s1',opts={}){
  }
 
  if(domain==='decimal'){
-  const hasWhole=(a.k===0||b.k===0), decOp=a.k?a:b, wholeOp=a.k?b:a;
-  let rawHint=`자연수로 바꾸며 두 수를 각각 ${a.d}배, ${b.d}배 했어요. 곱은 ${den}배가 되었어요.`;
-  let safeDenHint='두 수의 분모를 각각 곱해 봐요.';
-  const scale=()=>{for(const x of [a,b])if(x.k)put('scale',`${x.s}에는 ${J(dec(1,x.k),'이/가')} 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x})};
-  const calc=(view='note')=>put('integer-product','소수점을 잠시 빼고 곱해요.',`${a.n} × ${b.n} = □`,num,num>999||a.n>99||b.n>99?'큰 수의 곱은 계산 도우미로 확인해도 좋아요.':'자연수의 곱셈 방법을 떠올려요.',view,{calc:num>999||a.n>99||b.n>99});
+  // [V2.5] 단계마다 다른 역할: 단위의 개수(s1) → 10배와 되돌리기(s1b) → 모눈·끈(s2) → 1/10배 관계(s3a) → 세로셈과 소수점 자리(s3b)
+  const hasWhole=(a.k===0||b.k===0), decOp=a.k?a:b, wholeOp=a.k?b:a, U=dec(1,k), ua=dec(1,a.k), ub=dec(1,b.k), du=dec(1,decOp.k);
+  const fixedUnit=misStep&&misStep.mode==='decShift', big=num>999||a.n>99||b.n>99;
+  const rawHint=hasWhole?`${J(decOp.s,'을/를')} ${decOp.d}배 해서 곱도 ${decOp.d}배가 되었어요. 처음 식의 곱은 그 1/${decOp.d}배예요.`:`두 수를 각각 ${a.d}배, ${b.d}배 해서 곱이 ${den}배가 되었어요. 처음 식의 곱은 그 1/${den}배예요.`;
+  const unitHint=/^10*$/.test(String(num))?`오른쪽 끝 숫자가 소수점 아래 ${k}번째 자리에 오도록 써요.`:`${U} 10개가 모이면 ${dec(10,k)}${beJosa(dec(10,k))}. ${num<den?'빈 자리에는 0을 써요.':'10개씩 묶어 생각해요.'}`;
+  const zeroTip=num&&num%10===0?' 소수점 아래 끝의 0은 지워도 크기가 같아요.':'';
+  const scale=()=>{for(const x of a.s===b.s?[a]:[a,b])if(x.k)put('scale',`${x.s}에는 ${J(dec(1,x.k),'이/가')} 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x})};
+  const calc=(view='note',text,data={})=>put('integer-product',text||`${J(a.s,'은/는')} ${J(ua,'이/가')} ${a.n}개, ${J(b.s,'은/는')} ${J(ub,'이/가')} ${b.n}개예요. 먼저 개수끼리 곱해요.`,`${a.n} × ${b.n} = □`,num,big?'큰 수의 곱은 계산 도우미로 확인해도 좋아요.':'자연수의 곱셈 방법을 떠올려요.',view,{calc:big,...data});
+  const unitDec=(view,data={})=>put('unit-dec',`${a.k?'':'두 수를 바꾸어 곱해도 곱은 같아요. '}${J(decOp.s,'은/는')} ${J(du,'이/가')} ${decOp.n}개예요. ${wholeOp.n}번 모으면 ${J(du,'은/는')} 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,`${J(du,'이/가')} 몇 개씩 몇 번인지 자연수의 곱셈으로 구해요.`,view,{calc:big,...data});
+  const unitMul=()=>{
+   if(fixedUnit)return;
+   if(a.n===1&&b.n===1)put('den',`1을 가로 ${a.d}칸, 세로 ${b.d}칸으로 나누면 작은 칸은 모두 몇 칸인가요?`,`${a.d} × ${b.d} = □`,den,'가로 칸 수와 세로 칸 수를 곱해요.','unit');
+   else put('unit-dec-mul',`이제 단위끼리 곱해요. ${ua}의 ${ub}배는 얼마인가요?`,`${ua} × ${ub} = □`,U,`${J(ua,'을/를')} 똑같이 ${b.d}칸으로 나눈 것 중 한 칸이에요.`,'unit',{form:'value'});
+  };
+  const last=(view='shift',data={})=>end(`${J(U,'이/가')} ${num}개이면 소수로 얼마인가요?`,unitHint+zeroTip,view,data);
   if(quick){
    if(!num){end('0을 곱하면 전체 양은 얼마인가요?','0을 곱하면 전체 양은 항상 0이에요.','note');return finish();}
-   if(!misStep||misStep.mode!=='decShift')for(const x of [a,b])if(x.k)put('scale',`${x.s}에는 ${dec(1,x.k)}이 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,`${dec(1,x.k)} 단위로 세어 봐요.`,'decimal',{x});
-   if(hasWhole)put('unit-dec',`${dec(1,decOp.k)}이 ${decOp.n}개씩 ${wholeOp.n}묶음이에요. ${dec(1,decOp.k)}은 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,'단위 소수의 개수를 자연수 곱셈으로 구해요.','note');else calc();
-   end(hasWhole?`${dec(1,decOp.k)}이 ${num}개이면 얼마인가요?`:`1/${den}이 ${num}개이면 소수로 얼마인가요?`,rawHint+(num<den?' 앞에 필요한 0도 써요.':''),'shift');
-   return finish();
+   if(fixedUnit){end(`숫자 계산은 맞았으니 ${J(U,'이/가')} ${num}개예요. 소수로 얼마인가요?`,unitHint+zeroTip,'shift');return finish();}
+   if(hasWhole){scale();unitDec('note');}else{calc();unitMul();}
+   last();return finish();
   }
   if(s===1){
-   // [V2.2 W4] 단위소수 축소 마이크로 워밍업 (0.1×0.1, 0.10×0.10 스포일러 및 0.0×0.30 차단)
+   // [V2.2 W4] 0.1의 0.1배 워밍업 (0.1×0.1, 0.10×0.10 스포일러 및 0.0×0.30 차단)
    if(warmupOn&&!misStep&&a.k>0&&b.k>0&&num>0&&!(a.N===1&&a.D===10&&b.N===1&&b.D===10)){
     const wPrompt=(a.k===1&&b.k===1)?'0.1의 0.1배는 얼마일까요?':'먼저 기본 단위부터 확인해요! 0.1의 0.1배는 얼마일까요?';
     addWarmup('W4','decUnitShrink',wPrompt,'0.1 × 0.1 = □',['0.01','0.1','1'],'0.01',
-     '0.1을 다시 10등분한 1칸은 0.01이에요. 소수점 아래 자릿수끼리 곱하면 단위가 더 작아져요.',
-     {okMsg:'맞아요! 0.1의 0.1배는 0.01로 단위가 작아져요. (전체 곱의 크기는 곱하는 수에 따라 달라질 수 있어요.)'});
+     '0.1을 똑같이 10칸으로 나눈 것 중 한 칸이에요. 0.1보다 클지 작을지 먼저 생각해요.',
+     {okMsg:'맞아요! 0.1을 다시 10칸으로 나눈 한 칸은 0.01이에요.'});
    }
    let x=a,y=b;
    if(!num){
     if(!misStep||misStep.mode!=='zero')choose('길이가 0 m이거나 0배만큼 준비하면 끈이 필요할까요?',p.qText,['필요해요','필요하지 않아요'],1,'길이와 배수를 각각 살펴봐요.','length',{x,y});
    }else{
     choose(`길이가 ${x.s} m인 끈의 ${y.s}배가 필요해요. 원래보다 길어질까요?`,`${x.s} × ${y.s}`,['더 짧아요','같아요','더 길어요'],cmp(y,rat(1))+1,'몇 배인지 1배와 비교해요.','length',{x,y});
-    if(hasWhole){
-     // [P2] 소수×자연수 s1: 단위소수 동수누가(0.1이 3개씩 4묶음)로 s2(10배 변환)와 차별화!
-     put('unit-dec',`${decOp.s}에는 ${dec(1,decOp.k)}이 ${decOp.n}개 들어 있어요. ${wholeOp.n}묶음이면 ${dec(1,decOp.k)}은 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,'단위 소수의 개수를 먼저 자연수로 곱해요.','decimal');
-    }else{
-     scale();calc('decimal');
-    }
+    if(hasWhole)unitDec('decimal');else calc('decimal');
+    if(hasWhole||fixedUnit||(a.k===1&&b.k===1&&warmupOn&&!misStep))last();
+    else{unitMul();last();}
+    return finish();
    }
   }
   if(s===2){
-   for(let x of [a,b])if(x.k)put('shift-factor',`${x.s}의 소수점 아래 자릿수만큼 10배 카드를 놓아 봐요.`,`${x.s} → ${x.n}`,x.k,'끝의 0도 이 표기에서는 한 자리로 세어요.','make',act(x.k,'10배','scale',{x}));
-   calc();
-   if(!misStep||misStep.mode!=='decShift')put('restore','두 수를 키운 만큼 곱의 단위를 되돌려 봐요. 10으로 나누기 카드를 옮겨요.',`${a.k} + ${b.k} = □칸`,k,rawHint,'make',act(k,'÷ 10','restore',{num}));
+   for(let x of [a,b])if(x.k)put('shift-factor',`${J(x.s,'이/가')} 자연수 ${J(x.n,'이/가')} 되도록 10배 카드를 놓아 봐요.`,`${x.s} → ${x.n}`,x.k,/0$/.test(x.s)?'끝의 0도 이 표기에서는 한 자리로 세어요.':'10배를 한 번 하면 0.1은 1이 되고, 0.01은 0.1이 돼요.','make',act(x.k,'10배','scale',{x}));
+   calc('note','자연수로 바꾼 두 수를 곱해요.');
+   put('restore',hasWhole?`${J(decOp.s,'을/를')} 10배 한 만큼 곱도 커졌어요. 처음 크기로 되돌리려면 ÷ 10 카드가 몇 장 필요할까요?`:'한 수를 10배 할 때마다 곱도 10배가 돼요. 처음 크기로 되돌리려면 ÷ 10 카드가 몇 장 필요할까요?',hasWhole?`10배 ${k}장  →  ÷ 10  □장`:`${a.k} + ${b.k} = □장`,k,'놓았던 10배 카드의 수만큼 10으로 나누어요.','make',act(k,'÷ 10','restore',{num}));
   }
   if(s===3){
-   scale();
    if(hasWhole){
-    put('unit-dec',`${dec(1,decOp.k)}이 ${decOp.n}개씩 ${wholeOp.n}묶음이에요. ${dec(1,decOp.k)}은 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,'단위 소수의 개수를 자연수 곱셈으로 구해요.','decimal');
+    const view={x:decOp,y:wholeOp,join:true};
+    scale();unitDec('ribbon',view);
+    if(num){last(num<=40?'ribbon':'shift',view);return finish();}
    }else{
-    put('unit','두 단위를 곱할 때 분모는 얼마인가요?',`1/${a.d} × 1/${b.d} = 1/□`,den,safeDenHint,'unit');
-    calc('unit');
+    put('den',`1을 가로 ${a.d}칸, 세로 ${b.d}칸으로 나누었어요. 작은 칸은 모두 몇 칸인가요?`,`${a.d} × ${b.d} = □`,den,'가로 칸 수와 세로 칸 수를 곱해요.','grid',{layer:0});
+    calc('grid',`가로 ${a.s}만큼은 ${a.n}칸, 세로 ${b.s}만큼은 ${b.n}칸이에요. 겹친 작은 칸은 모두 몇 칸인가요?`,{layer:2});
+    if(num){end(`작은 한 칸은 ${U}${beJosa(U)}. ${num}칸이면 소수로 얼마인가요?`,unitHint+zeroTip,'grid',{layer:2});return finish();}
    }
   }
-  if(s===4){
-   scale();
+  if(s===4&&num){
+   // 한 수가 1/10배가 되면 곱도 1/10배가 되는 관계
+   calc('decChain','먼저 자연수끼리 곱해요.',{row:0});
    if(hasWhole){
-    calc('decimal');
-    if(!misStep||misStep.mode!=='decShift')put('places',`${dec(1,decOp.k)} 단위로 돌아가려면 10으로 몇 번 나눌까요?`,`${num} ÷ ${den}  →  □번`,k,`${dec(1,decOp.k)}이 되려면 1을 10으로 몇 번 나누어야 하는지 떠올려요.`,'decimal');
+    put('tenth',`${J(decOp.s,'은/는')} ${decOp.n}의 몇 분의 1배인가요?`,`${decOp.s} = ${decOp.n}의 1/□배`,decOp.d,`${J(decOp.s,'을/를')} 몇 배 하면 ${J(decOp.n,'이/가')} 되는지 거꾸로 생각해요.`,'decChain',{row:1});
+    end(`곱하는 두 수 중 한 수만 1/${decOp.d}배가 되면 곱도 1/${decOp.d}배가 돼요. 곱은 얼마인가요?`,`${num}의 1/${decOp.d}배를 구해요. ${unitHint}${zeroTip}`,'decChain',{row:1});
    }else{
-    put('den','두 수를 분수로 나타내면 곱의 분모는 얼마인가요?',`${a.d} × ${b.d} = □`,den,safeDenHint,'unit');
-    if(a.k===1&&b.k===1&&!(a.N===1&&a.D===10&&b.N===1&&b.D===10)){
-     put('unit-dec-mul','단위소수끼리 곱하면 한 칸의 크기는 얼마가 될까요?','0.1 × 0.1 = □','0.01','1/10을 다시 10등분한 한 칸이에요. 1을 몇 칸으로 나눈 것인지 생각해요.','unit',{form:'value'});
-    }
-    calc('unit');
-    if(!misStep||misStep.mode!=='decShift')put('places','곱을 원래 크기로 되돌리려면 10으로 몇 번 나눌까요?',`${num} ÷ ${den}  →  □번`,k,rawHint,'decimal');
+    put('tenth',`${J(a.n,'이/가')} 1/${a.d}배인 ${J(a.s,'으로/로')} 바뀌고, ${J(b.n,'은/는')} 그대로예요. 곱은 얼마인가요?`,`${a.s} × ${b.n} = □`,dec(num,a.k),`한 수가 1/${a.d}배가 되면 곱도 1/${a.d}배가 돼요.`,'decChain',{row:1,form:'value'});
+    end(`이번에는 ${J(b.n,'이/가')} 1/${b.d}배인 ${J(b.s,'으로/로')} 바뀌었어요. 곱은 얼마인가요?`,`앞에서 구한 곱 ${dec(num,a.k)}의 1/${b.d}배를 구해요.${zeroTip}`,'decChain',{row:2});
    }
+   return finish();
   }
+  if(s===4)calc('note','먼저 자연수끼리 곱해요.');
   if(s===5){
-   if(work)vertical(work,true,true);else calc();
-   if(!misStep||misStep.mode!=='decShift')put('dp','끝의 0을 지우기 전에 소수점 아래 몇 자리를 확보할까요?',`${a.k} + ${b.k} = □`,k,'두 수의 소수점 아래 자릿수를 더해요.','decimal');
+   if(work)vertical(work,true,true);else calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
+   put('dp',hasWhole?`${J(decOp.s,'은/는')} 소수점 아래 ${decOp.k}자리 수이고 ${J(wholeOp.s,'은/는')} 자연수예요. 곱은 소수점 아래 몇 자리로 쓸까요?`:`${J(a.s,'은/는')} 소수점 아래 ${a.k}자리, ${J(b.s,'은/는')} ${b.k}자리 수예요. 곱은 소수점 아래 몇 자리로 쓸까요?`,`${a.k} + ${b.k} = □`,k,'1/10배를 한 번 할 때마다 소수점 아래 자리가 하나씩 늘어나요.'+(num&&num%10===0?' 끝의 0도 한 자리로 세어요.':''),'decimal');
+   end(`자연수의 곱 ${num}에 소수점을 찍어 처음 식의 곱을 구해요.`,rawHint+(num&&num<den?' 앞의 빈 자리에는 0을 써요.':'')+zeroTip,'shift');return finish();
   }
-  if(s===6&&!opts.compact)calc();
-  end('처음 식의 곱을 구해요.',rawHint+(num&&num<den?' 앞에 필요한 0도 써요.':''),s<6?'shift':'note');
+  if(s===6&&!opts.compact)calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
+  end(s===6?`소수점 위치를 정해 처음 식의 곱을 구해요.`:'처음 크기로 되돌리면 곱은 얼마인가요?',rawHint+(num&&num<den?' 앞의 빈 자리에는 0을 써요.':'')+zeroTip,s<6?'shift':'note');
   return finish();
  }
 
@@ -3157,12 +3171,33 @@ function fracView(p,t,ok,mode='enter'){
     v += ok ? G(R(150,192,200,28,'#dcfce7','#16a34a',13,1.8)+X(250,206,`정사각형 1개 = ${a.d*b.d}칸!`,14.5,'#15803d',800),0,'pop')
             : G(R(150,192,200,28,'#fff3bf','#f59e0b',13,1.6)+X(250,206,`가로 ${a.d} × 세로 ${b.d} = ?칸`,14,plum,800),0,'pulseQ');
   }else if(layer>0){
-    v+=X(250,207,'가로 '+a.s+(layer===2?'    ×    세로 '+b.s:''),17,navy);
+    const done=ok&&p.domain==='decimal'&&layer===2?(t.final?`${E.dec(1,p.k)}이 ${p.num}개 = ${p.answer}`:`겹친 칸 ${p.num}칸`):'';
+    v+=done?(isOk?G(X(250,207,E.fixJosa(done),18,'#15803d',900),0,'pop'):X(250,207,E.fixJosa(done),18,'#15803d',900)):X(250,207,'가로 '+a.s+(layer===2?'    ×    세로 '+b.s:''),17,navy);
   }
   return svg(v,254,t.text)+cap('주황 테두리 안의 넓이는 1이에요.'+(layer===2?(a.n*b.n?' 보라색이 겹친 부분이에요.':' 겹친 칸은 없어요.'):''));
 }
 
 // [V3] decView: decimal 좌→우 shiftR 방향 교정 + shift 소수점 호 draw & dotDrop!
+function decChainView(p,t,ok,mode='enter'){
+  const {a,b,num,k}=p, isOk=mode==='ok', whole=!a.k||!b.k, d=a.k?a:b;
+  const rows=[[a.n,b.n,String(num),0],...(whole?[]:[[a.s,b.n,E.dec(num,a.k),0]]),[a.s,b.s,E.dec(num,k),1]];
+  const links=whole?[[a.k?0:1,d.d]]:[[0,a.d],[1,b.d]], gap=rows.length>2?76:88, y0=30, cx=[92,212,392];
+  const box=(x,y,w,txt,st)=>R(x-w/2,y-20,w,40,st==='q'?'#fff3bf':st==='a'?'#dcfce7':st==='hot'?'#e7f5ff':'#fffdf7',st==='q'?'#f59e0b':st==='a'?'#16a34a':st==='hot'?'#339af0':warmLine,9,st?2:1.3)+X(x,y,String(txt),Math.min(22,190/String(txt).length*1.3),st==='q'?plum:st==='a'?'#15803d':navy,900);
+  let v='';
+  rows.forEach(([x,y,r],i)=>{
+    if(i>t.row)return;
+    const Y=y0+i*gap, now=i===t.row, side=i?links[i-1][0]:-1, asked=now&&!(whole&&i&&t.kind==='tenth');
+    const st=now?(asked?(ok?'a':'q'):'q'):'';
+    const res=box(cx[2],Y,136,now&&!(ok&&asked)?'?':r,st);
+    v+=box(cx[0],Y,100,x,side===0?'hot':'')+X(152,Y,'×',20,'#d97706')+box(cx[1],Y,100,y,side===1?'hot':'')+X(294,Y,'=',22,navy)+(now&&ok&&isOk&&asked?G(res,0,'pop'):res);
+    if(i){
+      const f=links[i-1], m=Y-gap/2, ask=whole&&t.kind==='tenth'&&!ok, lab=ask?'1/?배':`1/${f[1]}배`;
+      const arr=(X0,show,delay)=>{const el=L(X0,m-gap/2+22,X0,m+gap/2-27,coral,2.4)+`<path d="M${X0-6} ${m+gap/2-31} L${X0} ${m+gap/2-22} L${X0+6} ${m+gap/2-31}" fill="none" stroke="${coral}" stroke-width="2.4" stroke-linecap="round"/>`+X(X0+9,m-1,show,16,'#c92a2a',800,'start');return isOk?el:G(el,delay,'appear')};
+      v+=now||true?arr(cx[f[0]],lab,.1)+arr(cx[2],t.kind==='tenth'&&whole?'?':lab,.7):'';
+    }
+  });
+  return svg(v,y0+t.row*gap+34,t.text)+cap('곱하는 두 수 중 한 수가 1/10배가 되면 곱도 1/10배가 돼요.');
+}
 function decView(p,t,ok,mode='enter'){
   let {a,b,k,num}=p, v='', isOk = mode==='ok';
   if(t.view==='length'){
@@ -3193,13 +3228,13 @@ function decView(p,t,ok,mode='enter'){
       v=X(250,26,`자연수의 곱   ${num}`,19)+
         rep(n,i=>R(x+i*w-w*.44,50,w*.88,52,'#fffdf7','#d4c6a3',6)+X(x+i*w,76,text[i],Math.min(26,w*.65),navy))+
         rep(k,i=>G(R(250+(i-(k-1)/2)*70-31,122,62,44,'#e7f5ff','#74c0fc',7)+X(250+(i-(k-1)/2)*70,144,'÷ 10',15,sky),i*0.6,'pop'));
-      return svg(v,184,t.text)+cap('카드 한 장마다 소수점이 왼쪽으로 한 칸씩 옮겨가요.');
+      return svg(v,184,t.text)+cap('10으로 한 번 나눌 때마다 소수점 아래 자리가 하나씩 늘어나요.');
     }
     v=X(250,26,'자연수로 계산한 값   '+num,18)+
       rep(n,i=>R(x+i*w-w*.45,62,w*.9,64,i<n-k?'#ebfbee':'#e7f5ff',i<n-k?'#8ce99a':'#74c0fc',6)+X(x+i*w,94,text[i],Math.min(30,w*.7)))+
       rep(k,i=>`<path class="anim draw" style="--i:${i*1.2}" pathLength="100" d="M${x+(n-i-.5)*w} 138 q${-w/2} 46 ${-w} 0" fill="none" stroke="${sky}" stroke-width="2.8" stroke-linecap="round"/>`)+
       G(C(x+(n-k-.5)*w,116,5.8,coral,'#ffffff'),k*1.2+0.6,'dotDrop')+
-      X(250,198,`소수점이 왼쪽으로 ${k}칸 이동!`,18,sky);
+      X(250,198,`1/10배를 ${k}번 → 소수점 아래 ${k}자리`,18,sky);
     return svg(v,225,t.text)+cap('오른쪽 끝부터 자리를 세요. 비는 자리에는 0이 필요해요.');
   }
   let xs=t.x?[t.x]:[a,b];
@@ -3340,7 +3375,8 @@ function ribbon(p,t,ok,mode='enter'){
     v+=rep(span+1,i=>L(x0+i*w,i%m?106:84,x0+i*w,i%m?112:158,i%m?'#c9b995':'#d9480f',i%m?1:1.8,i%m?'':'4 3'));
     v+=rep(y.n,j=>{const el=rep(N,i=>R(x0+(j*N+i)*w,116,w-(many?.6:1.4),36,j%2?'#74c0fc':'#8ce99a',navy,2,.85));return isOk?el:G(el,Math.min(j*.9,6),'grow');});
     const wh=Math.floor(T/m), rem=T%m;
-    const msg=!ok?(t.final?'주황 점선이 1 m마다 있어요. 모두 몇 m일까요?':`1/${m} m 조각이 모두 몇 개일까요?`):!t.final?`1/${m} m 조각이 ${T}개!`:!wh?`1/${m}이 ${T}개 = ${p.answer} m`:rem?`1/${m}이 ${T}개 = ${wh} m와 ${rem}/${m} m`:`1/${m}이 ${T}개 = 딱 ${wh} m!`;
+    const uu=p.domain==='decimal'?E.dec(1,x.k):`1/${m}`;
+    const msg=!ok?(t.final?'주황 점선이 1 m마다 있어요. 모두 몇 m일까요?':`${uu} m 조각이 모두 몇 개일까요?`):!t.final?`${uu} m 조각이 ${T}개!`:p.domain==='decimal'?E.fixJosa(`${uu}이 ${T}개 = ${p.answer} m`):!wh?`1/${m}이 ${T}개 = ${p.answer} m`:rem?`1/${m}이 ${T}개 = ${wh} m와 ${rem}/${m} m`:`1/${m}이 ${T}개 = 딱 ${wh} m!`;
     const pill=R(75,178,350,32,ok?'#dcfce7':'#fff3bf',ok?'#16a34a':'#f59e0b',16,1.8)+X(250,194,msg,15,ok?'#15803d':plum,800);
     return svg(v+(isOk?G(pill,0,'pop'):pill),218,t.text);
   }
@@ -3542,13 +3578,13 @@ function misCompareView(p,t,ok,mode='enter'){
                 X(373, 138, `1을 ${dx.d}등분한 수예요`, 13, '#0f766e', 800);
     rightSub = '소수를 먼저 분수로 바꾸기';
   } else if (m === 'decShift') {
-    leftBody = R(36, 74, 184, 24, '#ffc9c9', '#fa5252', 6, 1.5) + X(128, 86, `내가 쓴 답: ${wr}`, 14, '#c92a2a', 900) +
-               X(128, 128, '소수점 자리가 어긋났어요!', 13, '#c92a2a', 700);
-    leftSub = `소수점 위치 오차`;
-    rightBody = R(282, 72, 182, 36, '#e7f5ff', '#339af0', 8, 1.6) + X(373, 90, `소수점 아래 ${p.a.k}+${p.b.k}=${ok?p.k:'?'}자리`, 14.5, ok?'#15803d':plum, 900) +
-                `<path class="anim draw" style="--i:0.5" pathLength="100" d="M430 132 q-55 24 -112 0" fill="none" stroke="${sky}" stroke-width="2.6" stroke-linecap="round"/>` +
-                X(373, 152, `← 왼쪽으로 ${ok?p.k:'?'}칸 이동`, 13, sky, 800);
-    rightSub = '두 수의 소수 자릿수 합치기';
+    const whole=!p.a.k||!p.b.k, ua=E.dec(1,p.a.k), ub=E.dec(1,p.b.k), U=E.dec(1,p.k), one=p.a.n===1&&p.b.n===1;
+    leftBody = X(128, 96, wr, 28, coral, 900) + X(128, 138, '숫자는 맞았어요', 16, '#c92a2a', 700);
+    leftSub = '소수점 위치가 달라요';
+    rightBody = R(284, 66, 178, 42, '#e7f5ff', '#339af0', 10, 2) +
+                X(373, 87, whole ? (ok ? `${U} 단위` : '어떤 단위일까요?') : one ? `${p.a.d} × ${p.b.d} = ${ok ? p.den + '칸' : '?칸'}` : `${ua} × ${ub} = ${ok ? U : '?'}`, 17, ok ? '#15803d' : plum, 900) +
+                X(373, 138, whole ? (ok ? t.answer : `□가 ${p.num}개`) : ok ? `한 칸은 1/${p.den}` : '한 칸의 크기는?', 16, '#0f766e', 800);
+    rightSub = whole ? '단위와 개수를 함께 보기' : '단위끼리 곱하기';
   } else if (m === 'chainOrder') {
     leftBody = X(128, 92, wr, 28, coral, 900) + X(128, 132, '계산 순서가 달라요!', 13, '#c92a2a', 700);
     leftSub = '앞에서부터 무작정 계산';
@@ -3757,6 +3793,7 @@ function draw(p,t,ok,hist,n,mode='enter'){
   if(t.action) return actionView(p,t,n,mode);
   switch(t.view){
     case 'warmup': return warmupView(p,t,ok,mode);
+    case 'decChain': return decChainView(p,t,ok,mode);
     case 'placeBlocks': return placeBlocksView(p,t,ok,mode);
     case 'mixRows': return mixRowsView(p,t,ok,mode);
     case 'mixArea': return mixAreaView(p,t,ok,mode);
@@ -3779,7 +3816,11 @@ function explain(p){
   let {domain,a,b,A,B,work,num,den}=p;
   if(domain==='fact') return B===0?'한 바구니도 놓지 않았으니 열매가 없어요.':`${A}개씩 ${B}묶음이에요. `+Array(B).fill(A).join(' + ')+` = ${num}`;
   if(domain==='whole') return (p.flip?'두 수의 순서를 바꾸어 계산했어요. ':'')+(B>=10?`${A} × ${B%10} = ${work.rows[0].value} / ${A} × ${B-B%10} = ${work.rows[1].value} / ${work.rows[0].value} + ${work.rows[1].value} = ${num}`:`${A}의 각 자릿값에 ${B}씩 곱했어요. `+[...String(A)].map((d,i)=>d*10**(String(A).length-i-1)*B).join(' + ')+` = ${num}`);
-  if(domain==='decimal') return `${a.n} × ${b.n} = ${num} / 두 수를 각각 ${a.d}배, ${b.d}배 해서 구한 곱이에요. / ${num} ÷ ${den} = ${p.scaled}`;
+  if(domain==='decimal'){
+    const U=E.dec(1,p.k), d=a.k?a:b, w=a.k?b:a;
+    if(!num) return '0을 곱하면 전체 양은 항상 0이에요.';
+    return E.fixJosa(!a.k||!b.k?`${E.dec(1,d.k)}이 ${d.n}개씩 ${w.n}번 / ${d.n} × ${w.n} = ${num} / ${U}이 ${num}개이므로 ${p.answer}`:`${a.n} × ${b.n} = ${num} / ${E.dec(1,a.k)} × ${E.dec(1,b.k)} = ${U} / ${U}이 ${num}개이므로 ${p.answer}`);
+  }
   if(domain==='fraction'&&b.type==='whole'&&st.stage==='s1') return `한 조각에는 1/${a.d} m 단위가 ${a.n}개 들어 있어요. / ${a.n} × ${b.n} = ${num} / 전체 길이는 ${num}/${a.d} m예요.`;
   if(domain==='fraction'&&(a.type==='whole'||b.type==='whole')){const f=a.type==='whole'?b:a,w=a.type==='whole'?a:b;return `1/${f.d} 조각이 ${f.n}개씩 ${w.n}번 / ${f.n} × ${w.n} = ${num} / 1/${f.d} 조각이 ${num}개이므로 ${num}/${f.d}${p.answer!==num+'/'+f.d?' = '+p.answer:''}`;}
   if(domain==='fraction'||domain==='mix') return `${a.n}/${a.d} × ${b.n}/${b.d} = ${num}/${den} / 한 단위에 작은 칸이 ${den}개 있고, 겹친 부분은 ${num}칸이에요.`;
@@ -3796,7 +3837,7 @@ const viewLabels = {
   bundleSets:'묶음과 낱개', ribbon:'리본 이어 붙이기', basket:'열매 바구니', jump:'뛰어 세기',
   table:'곱셈표와 점 배열', split:'묶음 나누기', make:'직접 만든 결과', blocks:'수 모형',
   packs:'상자 묶음', area:'자릿값 곱셈표', parts:'나누어 곱하기', vertical:'세로셈 공책',
-  cancel:'약분하기', convert:'조각 바꾸기', grid:'넓이 모형', length:'길이 비교',
+  cancel:'약분하기', convert:'조각 바꾸기', grid:'넓이 모형', decChain:'1/10배 관계', length:'길이 비교',
   decimal:'단위 바꾸기', shift:'소수점 자리 찾기', unit:'한 칸의 단위', bars:'막대로 비교하기',
   order:'계산 순서', note:'풀이 공책'
 };
