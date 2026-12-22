@@ -87,12 +87,12 @@ function stepSolG1A(q){
         const m=eTxt.match(/(\d+)시일 때 짧은바늘은 (\d+)[을를] 가리키고, 긴바늘은 (\d+)[을를] 가리켜요/);if(!m)return null;
         const h=+m[1],s=+m[2],lg=+m[3];
         if(h!==ansN||s!==h||lg!==12)return null;
-        steps=[stp('긴바늘이 12를 가리키면 정각이에요. 긴바늘이 가리키는 숫자를 먼저 읽어 봐요.','긴바늘이 가리키는 숫자는 □',12),
+        steps=[stp('시계 중심에서 긴바늘의 끝을 따라가 보세요. 끝에 있는 숫자를 읽어요.','긴바늘이 가리키는 숫자는 □',12),
                stp('짧은바늘이 가리키는 숫자가 지금 몇 시인지 알려줘요.','짧은바늘이 가리키는 숫자는 □',h)];
         pic=true;final=h;
       }else if(txt.indexOf('긴바늘')>=0){
         if(ansN!==6)return null;
-        steps=[stp('몇 시 30분일 때 긴바늘은 6을 가리켜요. 시계 그림에서 긴바늘을 찾아봐요.','긴바늘이 가리키는 숫자는 □',6)];
+        steps=[stp('시계 중심에서 더 긴 바늘을 찾아요. 그 끝이 어느 숫자를 가리키나요?','긴바늘이 가리키는 숫자는 □',6)];
         pic=true;final=6;
       }else return null;
     }
@@ -141,7 +141,7 @@ function stepSolG1A(q){
       const m=eTxt.match(/더해서 10이 되는 (\d+)[과와] (\d+)[을를] 먼저 더하면 10이에요\. 10 \+ (\d+) = (\d+)/);if(!m)return null;
       const x=+m[1],y=+m[2],z=+m[3],s=+m[4];
       if(x+y!==10||10+z!==s||s!==ansN)return null;
-      steps=[stp(J(x,'와과')+' '+J(y,'을를')+' 먼저 더하면 10이 돼요.',x+' + '+y+' = □',10),
+      steps=[stp(J(x,'와과')+' '+J(y,'을를')+' 먼저 더해 보세요. 두 수를 모으면 얼마일까요?',x+' + '+y+' = □',10),
              stp('10에 남은 수를 더해요.','10 + '+z+' = □',s)];
       model=true;final=s;
     }
@@ -394,7 +394,7 @@ function stepSolG1C(q){
       if(unit[seq.length%unit.length]!==ansS||!okChoice(ch))return null;
       return finish([
         num('처음부터 같은 모양이 되풀이돼요. 한 묶음은 몇 개인지 세어 봐요.','되풀이되는 한 묶음은 □개',unit.length),
-        pick(unit.join(' ')+' 순서가 되풀이돼요. □ 다음에 올 모양을 골라 봐요.','다음에 올 모양은 □',ansS,ch)
+        pick(unit.join(' ')+' 순서가 되풀이돼요. □ 자리에 넣을 모양을 골라 봐요.','다음에 올 모양은 □',ansS,ch)
       ],{});
     }
     // 13a — 모양 이름 알아보기: 특징 힌트 + 이름 고르기 (1단계; 쪼갤 과정 없음)
@@ -891,14 +891,14 @@ function stepSolG2C(q){
     // 19k — 알맞은 분류 기준 고르기: 1단계 힌트 + 기준 고르기 (사실상 지식 확인형)
     //   검증: 보기 4개 중 주관적인 말(예쁜·좋은·맛있는·귀여운·멋진)이 없는 것이 정답 하나뿐이어야 한다.
     if(sk==='19k'){
-      if(txt!=='다음을 분류하려고 해요. 알맞은 분류 기준은?')return null;
+      if(!['다음을 분류하려고 해요. 알맞은 분류 기준은?','보는 사람이 달라도 이 그림을 같은 결과로 나누려면 어떤 기준이 알맞을까요?'].includes(txt))return null;
       if(!okChoice(ch)||ch.length!==4)return null;
       const SUBJ=['예쁜','좋은','맛있는','귀여운','멋진'];
       const obj=ch.filter(c=>!SUBJ.some(w=>c.indexOf(w)>=0));
       if(obj.length!==1||obj[0]!==ansS)return null;
-      if(eTxt.indexOf('사람마다 생각이 다른 말은 기준이 될 수 없어요')<0)return null;
+      if(!/기준이 될 수 없어요|나눈 결과도 달라질 수 있어요/.test(eTxt))return null;
       return finish([
-        pick('누가 분류해도 결과가 같은 기준이 알맞아요. "예쁜", "좋은"처럼 사람마다 생각이 다른 말은 기준이 될 수 없어요. 그림을 보고 알맞은 기준을 골라 봐요.','알맞은 분류 기준은 □',ansS,ch)
+        pick('누구나 그림을 보고 확인할 수 있는 특징을 찾아요. 그런 특징으로 나누면 누가 해도 같은 결과가 나와요.','알맞은 분류 기준은 □',ansS,ch)
       ],{pic:true});
     }
     // 20h — 오전과 오후 구분하기: 1단계 힌트 + 오전/오후 고르기
@@ -916,7 +916,7 @@ function stepSolG2C(q){
         if(!row||row[2]!==ansS)return null;
       }
       return finish([
-        pick('밤 12시부터 낮 12시까지는 오전, 낮 12시부터 밤 12시까지는 오후예요. 이 일은 하루 중 언제 하는 일인지 생각해 골라 봐요.',m[1]+'이 '+m[2]+'라면 □',ansS,ch)
+        pick('한밤중 12시부터 낮 12시가 되기 전까지가 오전이고, 낮 12시부터 다음 한밤중 12시가 되기 전까지가 오후예요. 이 일은 하루 중 언제 하는 일인지 생각해 골라 봐요.',m[1]+'이 '+m[2]+'라면 □',ansS,ch)
       ],{});
     }
     // 20j — 며칠 뒤는 무슨 요일?: 7로 나눈 나머지(숫자) → 요일 고르기
@@ -1274,7 +1274,7 @@ function stepSolG3(q){
       if(!(ansS in SIDES))return null;
       if(!okChoice(ch))return null;
       const n=SIDES[ansS];
-      const HINT={'직각삼각형':'변이 3개이고 한 각이 직각인 도형이에요.','직사각형':'변이 4개이고 네 각이 모두 직각이에요. 가로와 세로의 길이가 달라요.','정사각형':'변이 4개이고 네 각이 모두 직각이에요. 네 변의 길이가 모두 같아요.'};
+      const HINT={'직각삼각형':'변이 3개이고 한 각이 직각인 도형이에요.','직사각형':'변이 4개이고 네 각이 모두 직각이에요. 이 그림에서는 가로와 세로의 길이가 달라요.','정사각형':'변이 4개이고 네 각이 모두 직각이에요. 네 변의 길이가 모두 같아요.'};
       return finishC([
         num('그림을 보며 변을 하나씩 세어 봐요.','이 도형은 변이 □개',n),
         pick(HINT[ansS]+' 이 도형의 이름을 골라 봐요.','이 도형의 이름은 □',ansS,ch)
@@ -1328,7 +1328,7 @@ function stepSolG3(q){
             picHi=picHi.replace('</svg>','<rect x="72" y="'+(y-15)+'" width="'+(endX+10-72)+'" height="30" rx="6" fill="none" stroke="#e8434f" stroke-width="2.5" stroke-dasharray="6 4"/></svg>');
           }
           const tied=candIdx.length;
-          const s1txt='큰 그림부터 비교해요. '+(tied>=2?'가장 '+(most?'많은':'적은')+' 줄이 '+tied+'개 있어요. 점선 네모로 표시했어요.':'가장 '+(most?'많은':'적은')+' 줄을 점선 네모로 표시했어요.')+' 네모 안의 큰 그림은 '+winBig+'개예요.';
+          const s1txt='큰 그림부터 비교해요. '+(tied>=2?'가장 '+(most?'많은':'적은')+' 줄이 '+tied+'개 있어요. 점선 네모로 표시했어요.':'가장 '+(most?'많은':'적은')+' 줄을 점선 네모로 표시했어요.')+' 네모 안의 한 줄에서 큰 그림의 수를 세어 보세요.';
           const s1eq='가장 '+(most?'많은':'적은')+' 줄의 큰 그림은 □개';
           if(tied>=2){
             const candCh=candIdx.map(i=>rowNames[i]);
@@ -1491,7 +1491,7 @@ function stepSolG3(q){
     if(sk==='21f'){
       const D={
         '정사각형':{d:'네 각이 모두 직각이고 네 변의 길이가 모두 같은 도형',t:['네 변의 길이가 모두 같아요','직각이 4개 있어요','변이 4개, 꼭짓점이 4개예요']},
-        '직사각형':{d:'네 각이 모두 직각이고 마주 보는 변의 길이만 같은(이웃한 두 변의 길이는 다른) 도형',t:['네 각이 모두 직각이에요','변이 4개, 꼭짓점이 4개예요','마주 보는 변의 길이가 같아요']},
+        '직사각형':{d:'네 각이 모두 직각인 사각형',t:['네 각이 모두 직각이에요','변이 4개, 꼭짓점이 4개예요','마주 보는 변의 길이가 같아요']},
         '직각삼각형':{d:'변이 3개이고 한 각이 직각인 도형',t:['직각이 1개 있어요','변이 3개, 꼭짓점이 3개예요']}
       };
       const SIDES={'직각삼각형':3,'직사각형':4,'정사각형':4};
@@ -1504,7 +1504,7 @@ function stepSolG3(q){
         const hint=eTxt.split(' 그래서 ')[0];
         if(!hint||hint.indexOf(D[nm].d)<0)return null;
         return finishC([
-          pick(hint+' 알맞은 설명을 골라 봐요.',nm+'에 대한 설명으로 알맞은 것은 □',ansS,ch)
+          pick('이 도형을 그려 보세요. 보기의 설명이 언제나 맞는지 변과 각을 살펴봐요.',nm+'에 대한 설명으로 알맞은 것은 □',ansS,ch)
         ],{});
       }
       const m2=txt.match(/^다음 설명에 알맞은 도형은\?(.+)$/);
@@ -1596,7 +1596,7 @@ function stepSolG3(q){
         const wd=w*d,imp=wd+n;
         if(ansS!==imp+'/'+d||!okChoice(ch))return null;
         return finishC([
-          num(J(w,'은는')+' '+J(d+'/'+d,'이가')+' 몇 개일까요?',w+' '+TIMES+' '+d+' = □',wd),
+          num(J(w,'은는')+' '+J('1/'+d,'이가')+' 몇 개일까요?',w+' '+TIMES+' '+d+' = □',wd),
           num('분자를 더해요.',wd+' + '+n+' = □',imp),
           pick('가분수로 골라 봐요.','가분수로 나타내면 □',ansS,ch)
         ],{model:!!q.m});
@@ -1741,7 +1741,7 @@ function stepSolG3(q){
       return finishC([
         num(bigU+unit+'짜리 큰 그림은 몇 개일까요?',bigU+unit+'짜리 큰 그림은 □개',big),
         num(smallU+unit+'짜리 작은 그림은 몇 개일까요?',smallU+unit+'짜리 작은 그림은 □개',small),
-        pick('큰 그림 '+big+'개, 작은 그림 '+small+'개로 나타내요. 그림으로 나타낸 것을 골라 봐요.','그림으로 나타내면 □',ansS,ch)
+        pick('앞에서 센 큰 그림과 작은 그림의 개수를 바꾸어 쓰지 않았는지 확인해요.','그림으로 나타내면 □',ansS,ch)
       ],{pic:true});
     }
     // 5r — 소수→분수 변형만 (분수→소수 변형은 기존 stepSol이 처리하므로 null)
@@ -2039,7 +2039,7 @@ function stepSolG1D(q){
       const m=txt.match(/^(.+? 모양)인 물건은 어느 것일까요\?$/);if(!m)return null;
       const kind=m[1];
       const em=eTxt.match(/^(.+?)[은는] (.+? 모양)이에요\. (.+)$/);if(!em||em[2]!==kind||em[1]!==ansS||!okChoice(ch))return null;
-      return finish([pick(em[3]+' '+J(ansS,'와과')+' 같은 모양을 골라 봐요.',kind+'인 물건은 □',ansS,ch)],ansS,{pic:true});
+      return finish([pick(em[3]+' 이 특징을 가진 물건을 골라 보세요.',kind+'인 물건은 □',ansS,ch)],ansS,{pic:true});
     }
     // 1x09 — 모양 물건 이름 맞히기: 특징 힌트 → 모양 이름 고르기 (1단계)
     if(sk==='1x09'){
@@ -2511,7 +2511,7 @@ function stepSolG1S2(q){
       const s=+m[1],gs=ansS.split(' ');if(gs.length!==3)return null;
       const cs=gs.map(g=>{if(!/^●+$/.test(g))return -1;return [...g].length;});
       if(cs.some(v=>v<1)||cs[1]-cs[0]!==s||cs[2]-cs[1]!==s||!okChoice(ch))return null;
-      return finishC([num('●가 몇씩 커지는지 세어 봐요.',cs[1]+' − '+cs[0]+' = □',s),
+      return finishC([num('처음 개수에 늘어나는 수를 더해 두 번째 묶음의 개수를 구해요.',cs[0]+' + '+s+' = □',cs[1]),
         pick("'"+s+"씩 커져요'를 모양으로 나타낸 것을 골라 봐요.",'모양으로 나타내면 □',ansS,ch)],{});
     }
     // 1y225 — 규칙을 수로 나타내기
@@ -2584,20 +2584,20 @@ function stepSolG1S2(q){
       if(m){const n=+m[1],k=+m[2];
         if(k<10){const o=n%10,s=n+k;if(o+k>=10||s!==ansN)return null;
           return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
-            num('모두 몇 개인지 더해요.',n+' + '+k+' = □',s)],s,{});}
+            num('두 수를 더해 전체 수를 구해요.',n+' + '+k+' = □',s)],s,{});}
         const o1=n%10,o2=k%10,s=n+k;
         if(o1+o2>=10||s!==ansN)return null;
         return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
-          num('모두 몇 개인지 더해요.',n+' + '+k+' = □',s)],s,{});}
+          num('두 수를 더해 전체 수를 구해요.',n+' + '+k+' = □',s)],s,{});}
       m=txt.match(/(\d+)(?:개|장) 있어요\. (\d+)(?:개|장)[을를] 친구에게 주면/);if(!m)return null;
       const n=+m[1],k=+m[2];
       if(k<10){const o=n%10,d=n-k;if(k>o||d!==ansN)return null;
         return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
-          num('몇 개가 남는지 빼요.',n+' − '+k+' = □',d)],d,{});}
+          num('남은 수를 구해요.',n+' − '+k+' = □',d)],d,{});}
       const o1=n%10,o2=k%10,d=n-k;
       if(o1<o2||d!==ansN)return null;
       return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
-        num('몇 개가 남는지 빼요.',n+' − '+k+' = □',d)],d,{});
+        num('남은 수를 구해요.',n+' − '+k+' = □',d)],d,{});
     }
     // 1y232 — 받아올림 없는 (몇십몇)+(몇): 일의 자리 합 → 전체 합
     if(sk==='1y232'){
@@ -2782,7 +2782,7 @@ function stepSolG2D(q){
     if(sk==='2x12'){
       if(txt!=='탑을 쌓으려면 아래에 놓으면 좋은 모양은 어느 것일까요?')return null;
       if(ansS!=='📦 상자')return null;
-      return finishC([pick('평평한 면이 아래에 오면 안정적으로 쌓을 수 있어요.','아래에 놓을 모양은 □',ansS,ch)]);
+      return finishC([pick('아랫면이 바닥에 닿고, 그 위에 다음 물건을 올려놓을 윗면도 평평해야 해요.','아래에 놓을 모양은 □',ansS,ch)]);
     }
     if(sk==='2x13'){
       const m=txt.match(/아래층에 (\d+)개, 가운데층에 (\d+)개, 위층에 (\d+)개를 쌓았어요/);if(!m)return null;
@@ -3122,12 +3122,12 @@ function stepSolG2S2(q){
       const m=txt.match(/곱셈표에서 (\d+)의 단을 보면, 곱은 몇씩 커질까요\?/);if(!m)return null;
       const t=+m[1];
       if(t!==ansN)return null;
-      return finishA([num(t+'의 단은 '+t+'씩 커져요.','곱은 □씩 커져요',t)],t);
+      return finishA([num('곱셈표에서 붙어 있는 두 곱의 차를 살펴봐요.','곱은 □씩 커져요',t)],t);
     }
     if(sk==='2y211'){
       if(txt!=='길이가 약 1 m인 것은 어느 것일까요?')return null;
       if(ansS!=='문 손잡이의 높이')return null;
-      return finishC([pick('문 손잡이의 높이는 약 1 m예요. 길이가 약 1 m인 것을 골라 봐요.','약 1 m인 것은 □',ansS,ch)]);
+      return finishC([pick('1 m 자를 바닥에 세운 모습을 떠올려요. 보기 중 그 높이에 가까운 것은 무엇일까요?','약 1 m인 것은 □',ansS,ch)]);
     }
     if(sk==='2y212'){
       const m=ansS.match(/^0 눈금에 맞추어 (\d+) cm$/);if(!m)return null;
@@ -3438,8 +3438,8 @@ function stepSolG3D(q){
       const a=+m[1],b=+m[2],o=a%10,t=Math.floor(a/10)*10,p1=o*b,p2=t*b;
       if(o*b>=10||(a/10|0)*b>=10)return null;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',t+' × '+b+' = □',p2),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',t+' × '+b+' = □',p2),
         num('두 곱을 더해요.',p1+' + '+p2+' = □',p1+p2)
       ],a*b);
     }
@@ -3448,8 +3448,8 @@ function stepSolG3D(q){
       const a=+m[1],b=+m[2],o=a%10,t=Math.floor(a/10)*10,p1=o*b,p2=t*b;
       if(o*b>=10||(a/10|0)*b>=10)return null;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',t+' × '+b+' = □',p2),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',t+' × '+b+' = □',p2),
         num('두 곱을 더해요.',p1+' + '+p2+' = □',p1+p2)
       ],a*b);
     }
@@ -3590,7 +3590,7 @@ function stepSolG3D(q){
       if(txt==='각의 두 변이 만나는 점을 뭐라고 할까요?'){
         if(ansS!=='꼭짓점')return null;
         return finishC([
-          pick('각의 두 변이 만나는 점은 꼭짓점이에요.','각의 두 변이 만나는 점은 □',ansS,ch)
+          pick('각을 그려 보고 두 변이 만나는 곳에 점을 찍어요. 그 점의 이름을 떠올려요.','각의 두 변이 만나는 점은 □',ansS,ch)
         ]);
       }
       const m1=txt.match(/^각 (.)(.)(.)의 꼭짓점은 어느 점일까요\?$/);
@@ -3703,9 +3703,9 @@ function stepSolG3S2(q){
       if(h*b>=10||t*b>=10||o*b>=10)return null;
       const p1=o*b,p2=t*10*b,p3=h*100*b;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',(t*10)+' × '+b+' = □',p2),
-        num('백의 자리끼리 곱해요.',(h*100)+' × '+b+' = □',p3),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',(t*10)+' × '+b+' = □',p2),
+        num('몇백에 해당하는 수에 같은 한 자리 수를 곱해요.',(h*100)+' × '+b+' = □',p3),
         num('세 곱을 모두 더해요.',p1+' + '+p2+' + '+p3+' = □',p1+p2+p3)
       ],a*b);
     }
@@ -3718,9 +3718,9 @@ function stepSolG3S2(q){
       const h=Math.floor(a/100),t=Math.floor(a/10)%10,o=a%10;
       const p1=o*b,p2=t*10*b,p3=h*100*b;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',(t*10)+' × '+b+' = □',p2),
-        num('백의 자리끼리 곱해요.',(h*100)+' × '+b+' = □',p3),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',(t*10)+' × '+b+' = □',p2),
+        num('몇백에 해당하는 수에 같은 한 자리 수를 곱해요.',(h*100)+' × '+b+' = □',p3),
         num('빈칸은 '+place+'의 자리예요. '+p+'에서 '+place+'의 자리 숫자는?',p+'에서 '+place+'의 자리 숫자는 □',digit)
       ],digit);
     }
@@ -3738,18 +3738,18 @@ function stepSolG3S2(q){
       const b=+m[1],a=+m[2];if(b>9||a<10||a>99)return null;
       const o=a%10,t=Math.floor(a/10)*10,p1=o*b,p2=t*b;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',t+' × '+b+' = □',p2),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',t+' × '+b+' = □',p2),
         num('두 곱을 더해요.',p1+' + '+p2+' = □',p1+p2)
       ],a*b);
     }
     if(sk==='3y205'){
       const m=txt.match(/한 봉지에 (\d+)개씩 들어 있는 \S+ (\d+)봉지 있어요/);if(!m)return null;
-      const a=+m[1],b=+m[2];
+      const a=Math.max(+m[1],+m[2]),b=Math.min(+m[1],+m[2]);
       const o=a%10,t=Math.floor(a/10)*10,p1=o*b,p2=t*b;
       return finishA([
-        num('일의 자리끼리 먼저 곱해요.',o+' × '+b+' = □',p1),
-        num('십의 자리끼리 곱해요.',t+' × '+b+' = □',p2),
+        num('낱개에 해당하는 수에 한 자리 수를 곱해요.',o+' × '+b+' = □',p1),
+        num('몇십에 해당하는 수에 같은 한 자리 수를 곱해요.',t+' × '+b+' = □',p2),
         num('두 곱을 더해요.',p1+' + '+p2+' = □',p1+p2)
       ],a*b);
     }
@@ -3769,8 +3769,8 @@ function stepSolG3S2(q){
       const k=a/10;if(k%b!==0)return null;
       const q1=k/b,q0=q1*10;
       return finishA([
-        num('십의 자리 수끼리 나누어요.',k+' ÷ '+b+' = □',q1),
-        num('몇십을 나누면 몫은 몇일까요?',a+' ÷ '+b+' = □',q0)
+        num('10개씩 묶은 묶음 수를 나누는 수로 나누어요.',k+' ÷ '+b+' = □',q1),
+        num('전체를 나눈 몫은 얼마일까요?',a+' ÷ '+b+' = □',q0)
       ],q0);
     }
     if(sk==='3y208'){
@@ -3779,8 +3779,8 @@ function stepSolG3S2(q){
       const k=a/10;if(k%b!==0)return null;
       const q1=k/b,q0=q1*10;
       return finishA([
-        num('십의 자리 수끼리 나누어요.',k+' ÷ '+b+' = □',q1),
-        num('한 명이 먹는 것은 몇 개일까요?',a+' ÷ '+b+' = □',q0)
+        num('10개씩 묶은 묶음 수를 나누는 수로 나누어요.',k+' ÷ '+b+' = □',q1),
+        num('한 명이 받은 것은 몇 개일까요?',a+' ÷ '+b+' = □',q0)
       ],q0);
     }
     if(sk==='3y209'){

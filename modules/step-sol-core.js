@@ -76,17 +76,17 @@ function stepSeq(q){
 function stepSolKo(q){
   try{
     if(!q||!q.ko||!q.ch||!q.ch.includes(q.a))return null;
+    if(q.koSnapshotOnly)return{steps:[{text:'저장된 원래 문제와 보기를 다시 비교해 보세요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
     const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
     const mkCh=(ans,pool)=>shuf([...new Set([ans,...pool.filter(x=>x&&String(x)!==String(ans))])].slice(0,4));
     const t=q.type;
 
-    // 1) read & deep (기존 유지)
-    if(t==='read'||t==='deep'){
-      if(!q.koClue||!Array.isArray(q.koClueW))return null;
-      return {steps:[
-        {text:t==='deep'?'먼저 문제에서 답의 근거를 찾아봐요. 질문과 이어지는 내용을 고르세요.':'먼저 글에서 답의 근거를 찾아봐요. 질문과 이어지는 내용을 고르세요.',eq:'근거: □',ans:q.koClue,choice:shuf([q.koClue,...q.koClueW])},
-        {text:(()=>{if(q.koKind==='접속 표현')return'앞뒤 문장의 관계에 알맞은 이어 주는 말을 골라 봐요.';const ex=String(q.koExplain||'').replace(/\s*②[\s\S]*$/,'').replace(/^①\s*/,'').trim();return(ex&&(!q.a||!ex.includes(q.a)))?ex:'방금 찾은 근거를 바탕으로 알맞은 답을 골라 봐요.';})(),eq:'답: □',ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+    // 사후 해설(koExplain)을 아직 풀어야 할 단계의 질문으로 재사용하지 않는다.
+    if(t==='reading'||t==='read'||t==='deep'){
+      const last={text:'질문이 요구하는 것과 글의 내용을 견주어 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()};
+      const clue=String(q.koClue||''),a=String(q.a);if(!clue||!Array.isArray(q.koClueW)||clue===a||(a.length>=2&&clue.includes(a)))return{steps:[last],final:q.a};
+      const pool=[...new Set([clue,...q.koClueW])];if(pool.length<2)return{steps:[last],final:q.a};
+      return{steps:[{text:q.koClueQ||'질문과 이어지는 단서를 먼저 골라요.',eq:'먼저 확인: □',ans:clue,choice:shuf(pool)},last],final:q.a};
     }
 
     const im=String(q.iid||'').match(/^[a-z]+(\d+)$/);
@@ -96,10 +96,10 @@ function stepSolKo(q){
     // 규칙 기반 1단계 판별 도우미 (pick / fix 공용)
     const ruleStep=(a,ws,e)=>{
       const all=[a,...ws].join(' ');
-      if((/^(안|않)/.test(a)||all.includes('않'))&&/서술어|-지 않다/.test(e)){
+      if((/^(안|않)/.test(a)||all.includes('않'))&&/서술어|지 않다/.test(e)){
         const isAn=a==='안'||a.startsWith('안');
-        const ans=isAn?'서술어 바로 앞에 붙는 부정':'‘-지 않다’처럼 ‘지’ 뒤에 쓰는 말';
-        return {text:'‘안’과 ‘않’ 중 어디에 쓰는 말인지 먼저 구별해 봐요.',eq:'기준: □',ans,choice:mkCh(ans,['서술어 바로 앞에 붙는 부정','‘-지 않다’처럼 ‘지’ 뒤에 쓰는 말','명사를 꾸며 주는 말'])};
+        const ans=isAn?'서술어 앞에 띄어 쓰는 부정 부사':'‘-지 않다’처럼 ‘지’ 뒤에 쓰는 말';
+        return {text:'‘안’과 ‘않’ 중 어디에 쓰는 말인지 먼저 구별해 봐요.',eq:'기준: □',ans,choice:mkCh(ans,['서술어 앞에 띄어 쓰는 부정 부사','‘-지 않다’처럼 ‘지’ 뒤에 쓰는 말','명사를 꾸며 주는 말'])};
       }
       if(/[되돼됬됐]/.test(all)&&/되어|‘하’|‘해’|준말/.test(e)){
         const isDwae=/[돼됐]/.test(a);
@@ -114,7 +114,7 @@ function stepSolKo(q){
         const ans=a==='대'?'남에게 들은 말을 전할 때':'내가 직접 겪은 일을 말할 때';
         return {text:'‘-대’와 ‘-데’ 중 어떤 상황인지 먼저 짚어봐요.',eq:'상황: □',ans,choice:mkCh(ans,['남에게 들은 말을 전할 때','내가 직접 겪은 일을 말할 때','앞으로 할 약속을 말할 때'])};
       }
-      if(/^(든|던)$/.test(a)||/지난 일/.test(e)){
+      if(/^(든|던)$/.test(a)){
         const ans=a==='던'?'지난 일을 떠올릴 때':'여러 가지 중 고를 때';
         return {text:'‘-던’과 ‘-든’ 중 어떤 뜻인지 먼저 확인해요.',eq:'뜻: □',ans,choice:mkCh(ans,['지난 일을 떠올릴 때','여러 가지 중 고를 때','명령이나 부탁을 할 때'])};
       }
@@ -123,18 +123,24 @@ function stepSolKo(q){
         return {text:'‘어떻게’와 ‘어떡해’ 중 어느 쓰임인지 먼저 골라 봐요.',eq:'쓰임: □',ans,choice:mkCh(ans,['‘어떤 방법으로’ (뒤 말을 꾸밈)','‘어떻게 해’의 준말 (문장 끝)','시간을 묻는 말'])};
       }
       if(/이$|히$/.test(a)&&/-하다/.test(e)){
-        const ans=a.endsWith('이')?'‘ㅅ’ 받침 뒤·부사라서 ‘이’':'‘-하다’가 붙는 말이라 대부분 ‘히’';
-        return {text:'끝소리가 ‘이’인지 ‘히’인지 규칙을 먼저 확인해요.',eq:'규칙: □',ans,choice:mkCh(ans,['‘ㅅ’ 받침 뒤·부사라서 ‘이’','‘-하다’가 붙는 말이라 대부분 ‘히’','소리 나는 대로 아무거나 씀'])};
+        const ans=a.endsWith('이')?(e.includes('겹친 말')?'같은 말이 겹친 뒤에 ‘이’':a==='깊숙이'?'끝소리가 [이]로 나는 부사':'‘ㅅ’ 받침 뒤에 ‘이’'):'이 말은 끝에 ‘히’를 씀';
+        return {text:'끝소리가 ‘이’인지 ‘히’인지 규칙을 먼저 확인해요.',eq:'규칙: □',ans,choice:mkCh(ans,['이 말은 끝에 ‘히’를 씀','끝소리와 관계없이 항상 ‘이’','끝소리와 관계없이 항상 ‘히’'])};
       }
       if(/율|률/.test(all)&&/받침/.test(e)){
         const ans=a.includes('율')?'모음이나 ‘ㄴ’ 받침 뒤라 ‘율’':'‘ㄴ’ 이외의 받침 뒤라 ‘률’';
         return {text:'‘율’과 ‘률’은 앞 글자의 받침에 따라 달라져요.',eq:'규칙: □',ans,choice:mkCh(ans,['모음이나 ‘ㄴ’ 받침 뒤라 ‘율’','‘ㄴ’ 이외의 받침 뒤라 ‘률’','항상 ‘률’만 씀'])};
       }
-      if(/사이시옷|한자어/.test(e)){
-        const ans='합성어에서 소리가 덧나거나 된소리가 날 때';
-        return {text:'사이시옷(ㅅ)은 언제 받쳐 적는지 떠올려 봐요.',eq:'원리: □',ans,choice:mkCh(ans,['합성어에서 소리가 덧나거나 된소리가 날 때','외래어를 적을 때','줄임말을 만들 때'])};
+      if(/사이시옷/.test(e)){
+        const ans=/위쪽|인사말|개수/.test(a)?'이 말에는 사이시옷을 쓰지 않음':/숫자|횟수/.test(a)?'사이시옷을 쓰는 두 음절 한자어의 예외':'이 말에는 사이시옷을 받쳐 적음';
+        return {text:'이 문장에 들어갈 낱말은 사이시옷을 어떻게 적는 경우인지 생각해 봐요.',eq:'원리: □',ans,choice:mkCh(ans,['두 낱말을 합치면 언제나 사이시옷을 씀','두 낱말을 합치면 사이시옷을 절대 쓰지 않음'])};
       }
       return null;
+    };
+
+    const sourceWord=(a,e)=>{
+      const known={'끓였어요':'끓이다','주무세요':'주무시다','오셨어요':'오다','맞혔어요':'맞히다','맞췄어요':'맞추다','부쳤어요':'부치다','붙였어요':'붙이다','멨어요':'메다','맸어요':'매다','건넜어요':'건너다','건넸어요':'건네다','썩히지':'썩히다','썩이지':'썩이다','가리키셨어요':'가리키다','가르쳐 주었어요':'가르치다','닫혀요':'닫히다','걷히고':'걷히다','이따가':''};
+      if(Object.prototype.hasOwnProperty.call(known,a))return known[a];
+      return (e.match(/‘([가-힣]+다)’/)||[])[1]||'';
     };
 
     // 2) pick (알맞은 표현)
@@ -147,17 +153,15 @@ function stepSolKo(q){
           {text:'확인한 기준을 문장에 넣어 알맞은 표현을 골라요.',eq:sent.replace('▢','□'),ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
-      // 일반 낱말/표현 pick: 문장 속 단서(빈칸 빼고 남은 핵심 어절) 확인 -> 답 고르기
-      const maskA=e.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'□');
-      const parts=sent.replace('▢','').split(/\s+/).map(s=>s.replace(/[.,!?~'"]/g,'')).filter(s=>s.length>=2);
-      const cue=parts[0]||sent.replace('▢','(빈칸)');
-      const cuePool=['문장의 앞뒤 상황·뜻','글자 수','무작위 선택'];
-      return {steps:[
-        {text:`문장 “${sent.replace('▢','(  )')}”에서 빈칸에 들어갈 말은 무엇을 보고 알 수 있을까요?`,eq:'단서: □',ans:'문장의 앞뒤 상황·뜻',choice:mkCh('문장의 앞뒤 상황·뜻',cuePool)},
-        {text:`단서(${maskA.slice(0,48)}${maskA.length>48?'…':''})를 떠올리며 빈칸에 알맞은 말을 골라요.`,eq:sent.replace('▢','□'),ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+      return {steps:[{text:'보기 하나를 넣어 문장 전체를 읽어요. 뜻이 맞는지 확인한 뒤 다른 보기도 비교해요.',eq:sent.replace('▢','□'),ans:q.a,choice:q.ch.slice()}],final:q.a};
     }
 
+    // 두 표기의 길이가 같고 바뀐 한글 음절이 정확히 하나일 때만 그 자리를 중간 단계에서 묻는다.
+    const spellingSpot=(seen,answer)=>{const v=String(seen),a=String(answer);if(!/^[가-힣]{2,}$/.test(v)||v.length!==a.length||!/^[가-힣]+$/.test(a))return null;
+      const dif=Array.from(v,(_,k)=>k).filter(k=>v[k]!==a[k]);if(dif.length!==1)return null;
+      const names=Array.from(v,(_,k)=>(k+1)+'번째 글자'),ans=names[dif[0]];
+      return{text:'‘'+v+'’에서 바른 표기와 달라지는 한 글자의 자리를 먼저 찾아요. 왼쪽부터 세어 보세요.',eq:'다른 자리: □',ans,choice:mkCh(ans,names)};
+    };
     // 3) fix (틀린 곳 고치기)
     if(t==='fix'){
       const [g,sent,wr,a,alts,e]=it;
@@ -168,18 +172,15 @@ function stepSolKo(q){
           {text:`‘${wr}’${koEulReul(wr)} 바르게 고친 표기를 골라요.`,eq:sent.replace('{}','□'),ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
-      const baseM=e.match(/‘([가-힣]+다)’/);
-      if(baseM&&baseM[1]!==a){
-        const base=baseM[1];
+      const base=sourceWord(a,e);
+      if(base&&base!==a){
         return {steps:[
-          {text:`밑줄 친 ‘${wr}’의 원래 기본형(사전에 나오는 말)은 무엇일까요?`,eq:'기본형: □',ans:base,choice:mkCh(base,['먹다','가다','보다','하다'])},
+          {text:`밑줄 친 부분을 바르게 적을 때 바탕이 되는 낱말은 무엇일까요?`,eq:'기본형: □',ans:base,choice:mkCh(base,['먹다','가다','보다','하다'])},
           {text:`기본형 ‘${base}’${koEulReul(base)} 떠올리며 바르게 고친 말을 골라요.`,eq:sent.replace('{}','□'),ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
-      return {steps:[
-        {text:`‘${wr}’${koEunNeun(wr)} 소리 나는 대로 적거나 헷갈려 잘못 쓴 말이에요. 바르게 고치려면 무엇을 살펴야 할까요?`,eq:'기준: □',ans:'원래 말의 형태와 받침',choice:mkCh('원래 말의 형태와 받침',['원래 말의 형태와 받침','소리 나는 대로 적기','글자 순서를 바꾸기'])},
-        {text:`이제 문장에 맞게 바르게 고친 표기를 골라요.`,eq:sent.replace('{}','□'),ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+      const spot=spellingSpot(wr,a),last={text:'문장의 뜻과 밑줄 친 낱말을 보며 바른 표기를 골라요.',eq:sent.replace('{}','□'),ans:q.a,choice:q.ch.slice()};
+      return{steps:spot?[spot,last]:[last],final:q.a};
     }
 
     // 4) dict (받아쓰기)
@@ -187,19 +188,15 @@ function stepSolKo(q){
       const [g,sent,a,ws,e]=it;
       const br=sent.match(/\[([^\]]+)\]/);
       const heard=br?br[1]:ws[0];
-      const baseM=e.match(/‘([가-힣]+다)’/);
-      if(baseM&&baseM[1]!==a){
-        const base=baseM[1];
+      const base=sourceWord(a,e);
+      if(base&&base!==a){
         return {steps:[
-          {text:`소리 나는 대로 적은 ‘${heard}’의 원래 기본형은 무엇일까요?`,eq:'원래 말: □',ans:base,choice:mkCh(base,['먹다','오다','크다','작다'])},
-          {text:`원래 형태(‘${base}’)의 받침을 살려 바르게 쓴 말을 골라요.`,eq:sent.replace(/\[[^\]]+\]/,'□'),ans:q.a,choice:q.ch.slice()}
+          {text:`소리로 적은 ‘${heard}’와 뜻이나 형태가 이어지는 바탕 낱말은 무엇일까요?`,eq:'원래 말: □',ans:base,choice:mkCh(base,['먹다','오다','크다','작다'])},
+          {text:`바탕 낱말의 뜻과 형태를 떠올려 바른 표기를 골라요.`,eq:sent.replace(/\[[^\]]+\]/,'□'),ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
-      const ruleAns=/받침/.test(e)?'받침을 밝혀 원래 형태대로 적기':/사이시옷/.test(e)?'사이시옷(ㅅ)을 받쳐 적기':'소리 나는 대로 쓰지 않고 원형 살리기';
-      return {steps:[
-        {text:`‘${heard}’처럼 소리 나더라도 바르게 쓰려면 어떤 원리를 따라야 할까요?`,eq:'원리: □',ans:ruleAns,choice:mkCh(ruleAns,['소리 나는 대로만 적기','받침을 모두 빼고 적기','외래어 표기법 따르기'])},
-        {text:'확인한 원리를 적용해 바르게 쓴 낱말을 골라요.',eq:sent.replace(/\[[^\]]+\]/,'□'),ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+      const spot=spellingSpot(heard,a),last={text:'[ ]에 적은 소리와 문장의 뜻을 함께 보고 바른 표기를 골라요.',eq:sent.replace(/\[[^\]]+\]/,'□'),ans:q.a,choice:q.ch.slice()};
+      return{steps:spot?[spot,last]:[last],final:q.a};
     }
 
     // 5) space (띄어쓰기)
@@ -208,13 +205,17 @@ function stepSolKo(q){
       // | 는 붙여쓰기(조사/어미), _ 는 띄어쓰기 경계
       let segAns='', segWr='', segTxt='';
       const barM=src.match(/([가-힣]+)\|([가-힣]+)/);
-      const spM=src.match(/([가-힣]+)_([가-힣]+)/);
+      const pieces=src.split(/[_~]/).map(x=>x.replace(/\|/g,'').replace(/[.,!?]$/,''));
+      const bounds=[...src.matchAll(/[_~]/g)].map(m=>m[0]);
+      let si=bounds.findIndex((v,i)=>v==='_'&&['만큼','대로','채','뿐','것','수','지','적','리','줄','번','개','명','살','권','때','데','편','째','번째','후','전','바','중','간','동안'].some(w=>pieces[i+1]===w||pieces[i+1]===w+'을'||pieces[i+1]===w+'이'));
+      if(si<0)si=bounds.indexOf('_');
+      const spM=si>=0?[null,pieces[si],pieces[si+1]]:null;
       if(spM&&/단위|수|의존|명사|않|못|잘|안|함께|따로/.test(e)){
         segAns=spM[1]+' '+spM[2]; segWr=spM[1]+spM[2];
         segTxt='서로 다른 낱말이나 수·단위 사이는 띄어 써요. 바르게 띄어 쓴 것은?';
       }else if(barM){
         segAns=barM[1]+barM[2]; segWr=barM[1]+' '+barM[2];
-        segTxt=`‘${barM[2]}’ 같은 조사는 앞말에 붙여 써요. 바르게 쓴 것은?`;
+        segTxt='이 부분은 하나의 낱말이거나 조사가 앞말에 붙은 경우예요. 바르게 쓴 것은?';
       }else if(spM){
         segAns=spM[1]+' '+spM[2]; segWr=spM[1]+spM[2];
         segTxt='낱말과 낱말 사이는 띄어 써요. 바르게 띄어 쓴 것은?';
@@ -230,68 +231,38 @@ function stepSolKo(q){
       ],final:q.a};
     }
 
-    // 6) vocab & hanja (낱말 뜻 · 한자어 낱말)
-    if(t==='vocab'||t==='hanja'){
-      const [g,mean,a,ws,ex,hj]=it;
-      const stem=a.length>=2?a.replace(/(하다|다)$/,'').slice(0,2):a;
-      let exMask=ex;
-      if(a&&exMask.includes(a))exMask=exMask.split(a).join('(___)');
-      else if(stem.length>=2&&exMask.includes(stem))exMask=exMask.replace(new RegExp(stem+'[가-힣]*','g'),'(___)');
-      const others=KO_BANK[t].filter(x=>x[2]!==a&&x[1]!==mean&&x[0]===g);
-      const altPool=(others.length>=3?others:KO_BANK[t].filter(x=>x[2]!==a&&x[1]!==mean)).slice(0,10).map(x=>x[1]);
-      const meanCh=mkCh(mean,shuf(altPool));
-      if(meanCh.length>=3){
-        return {steps:[
-          {text:exMask.includes('(___)')?`예문 “${exMask}”${hj?' (한자: '+hj+')':''}의 빈칸에 들어갈 말의 뜻풀이는 무엇일까요?`:`예문 “${exMask}”${hj?' (한자: '+hj+')':''}의 뜻을 보고, 가장 알맞은 뜻풀이를 골라요.`,eq:'뜻풀이: □',ans:mean,choice:meanCh},
-          {text:'확인한 뜻풀이에 딱 맞는 낱말을 골라요.',eq:'낱말: □',ans:q.a,choice:q.ch.slice()}
-        ],final:q.a};
-      }
-      return {steps:[
-        {text:`예문 “${exMask}”${koEulReul(exMask)} 떠올리며 뜻풀이에 맞는 낱말을 골라요.`,eq:'낱말: □',ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
-    }
-
-    // 7) proverb & idiom (속담 · 관용 표현)
-    if(t==='proverb'||t==='idiom'){
-      const [g,mean,a,ws,ex]=it;
-      const stop=new Set(['있다','없다','한다','된다','간다','온다','나다','보다','주다','되다','하다','크다','작다','많다','적다','같다','듯이','않다','안','잘','못','제','한','두','세','가는','오는','나쁜','좋은','작은','큰']);
-      const oneOk=new Set(['발','손','입','눈','귀','코','말','소','개','닭','쥐','새','물','불','땅','밤','낮','콩','팥','떡','빚','복','꿈']);
-      const kwOf=s=>{const ws=(String(s).match(/[가-힣]{1,5}/g)||[]).map(w=>w.length>=2?w.replace(/(이|가|은|는|을|를|에|에서|도|만|와|과|야|아|로|으로)$/,''):w);return ws.find(w=>(w.length>=2||oneOk.has(w))&&!stop.has(w))||ws.find(w=>w.length>=2)||String(s).split(' ')[0];};
-      const akw=kwOf(a);
-      const wkw=ws.map(kwOf).filter(k=>k&&k!==akw);
-      const kwCh=mkCh(akw,wkw);
-      if(kwCh.length>=3){
-        return {steps:[
-          {text:`‘${mean}’${koIraneun(mean)} 뜻을 빗대어 표현할 때, 주로 들어가는 핵심 낱말은 무엇일까요?`,eq:'핵심 낱말: □',ans:akw,choice:kwCh},
-          {text:`‘${akw}’${koIGa(akw)} 들어간 알맞은 ${t==='proverb'?'속담':'관용 표현'}을 골라요.`,eq:'표현: □',ans:q.a,choice:q.ch.slice()}
-        ],final:q.a};
-      }
-      return {steps:[
-        {text:`‘${mean}’${koIraneun(mean)} 상황이 잘 드러나는 표현을 골라요.`,eq:'표현: □',ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+    // 새 상황의 독립적인 단서 또는 실제 한자 구성 요소만 확인한다. 뜻풀이를 그대로 복사하는 중간 채점은 하지 않는다.
+    if(['vocab','hanja','proverb','idiom'].includes(t)){
+      const [g,mean,a,ws,ex,hj]=it,last={text:t==='hanja'?'글자의 뜻과 낱말 전체의 뜻풀이를 함께 보세요.':t==='vocab'?'뜻풀이가 나타내는 마음·행동·대상을 떠올려 낱말을 골라요.':'표면에 나온 낱말 하나만 보지 말고, 표현 전체가 이 상황에 어울리는지 비교해요.',eq:'알맞은 표현: □',ans:q.a,choice:q.ch.slice()};
+      const scenes={"발이 넓다": ["삼촌은 시장에서도 경기장에서도 인사할 친구를 만나요. 어떤 점을 알 수 있나요?", "여러 곳에 아는 사람이 있다", "걸음이 아주 빠르다", "혼자 다니기를 좋아한다"], "입이 무겁다": ["수아는 친구가 털어놓은 걱정을 다른 사람에게 말하지 않았어요. 어떤 태도인가요?", "친구의 비밀을 지킨다", "친구의 말을 못 들었다", "친구와 다투려고 한다"], "입이 가볍다": ["비밀로 해 달라는 얘기를 들은 다음 날, 민호는 반 친구들에게 그 얘기를 했어요. 무엇이 문제인가요?", "비밀을 남에게 알렸다", "큰 소리로 노래했다", "친구를 기다리게 했다"], "손이 크다": ["할머니는 손님이 더 올까 봐 음식을 넉넉하게 차렸어요. 어떤 점이 드러나나요?", "인색하지 않고 넉넉하다", "음식을 급하게 먹는다", "새로운 음식을 못 먹는다"], "귀가 얇다": ["지우는 어제는 언니 말에, 오늘은 동생 말에 마음을 바꿨어요. 무엇 때문인가요?", "남의 말에 쉽게 흔들린다", "다른 사람 말을 못 듣는다", "스스로 정한 뜻을 지킨다"], "머리를 맞대다": ["친구들이 모여 축제 안내판을 어떻게 만들지 아이디어를 냈어요. 무엇을 했나요?", "함께 의논했다", "서로 등을 돌렸다", "혼자 비밀을 지켰다"], "눈코 뜰 새 없다": ["발표 준비와 연습이 계속돼 물 한 잔 마실 틈도 없었어요. 어떤 상황인가요?", "하던 일이 끊이지 않는다", "할 일이 없어 지루하다", "편히 낮잠을 잔다"], "한눈을 팔다": ["책을 읽던 아이가 운동장 쪽만 보다가 읽던 줄을 놓쳤어요. 무엇이 달라졌나요?", "하던 일에서 주의가 벗어났다", "책을 더 자세히 보았다", "글의 의미를 설명했다"], "티끌 모아 태산": ["하루에 한 장씩 모은 색종이가 한 학기 뒤 한 상자를 채웠어요. 무엇이 달라졌나요?", "작게 모은 양이 커졌다", "많던 양이 금세 줄었다", "상자를 나누어 주었다"], "백지장도 맞들면 낫다": ["가벼운 전시판도 둘이 옮기니 훨씬 편했어요. 무엇이 도움이 되었나요?", "힘을 합한 것", "일을 미룬 것", "누가 빠른지 겨룬 것"], "우물 안 개구리": ["우리 반에서만 뛰어본 선우는 세상 누구보다 달리기를 잘한다고 생각했어요. 무엇을 놓쳤나요?", "더 넓은 세상의 모습을 모른다", "자기가 연습한 일을 잊었다", "운동 규칙이 매일 달라진다"], "원숭이도 나무에서 떨어진다": ["늘 정확한 선수도 오늘은 공을 한 번 놓쳤어요. 이 장면에서 알 수 있는 점은?", "익숙한 일에서도 실수할 수 있다", "처음부터 연습할 필요가 없다", "실력이 좋으면 실수하지 않는다"], "소 잃고 외양간 고친다": ["문이 안 잠기는 걸 알고도 두었는데 물건을 잃고 나서야 고쳤어요. 문제는 무엇인가요?", "손을 쓰는 때가 늦었다", "고치려다 물건을 망가뜨렸다", "미리 고쳐서 일이 잘됐다"], "가는 말이 고와야 오는 말이 곱다": ["지민이 공손히 부탁하자 친구도 다정하게 대답했어요. 두 말 사이에는 어떤 관계가 있나요?", "먼저 한 말이 상대의 말에 영향을 주었다", "둘 다 말없이 기다렸다", "서로 다른 곳의 이야기를 했다"], "누워서 떡 먹기": ["매일 연습한 동작이라 수빈이는 힘들이지 않고 해냈어요. 수빈이에게는 어떤 일이었나요?", "쉽게 할 수 있는 일", "아무도 못 하는 일", "무엇인지 처음 보는 일"], "세 살 버릇 여든까지 간다": ["어릴 때부터 물건을 제자리에 두던 민수는 자라서도 그렇게 해요. 무엇이 이어졌나요?", "어릴 때 들인 습관", "친구의 이름", "하루의 날씨"], "기쁘다": ["기다리던 친구가 온다는 말을 듣고 아이의 얼굴에 웃음이 번졌어요. 어떤 단서가 마음을 알려 주나요?", "웃음이 번졌다", "친구의 신발 색깔", "학교의 위치"], "절약": ["이를 닦는 동안 물을 잠갔어요. 이 행동의 목적은 무엇인가요?", "물을 헛되이 쓰지 않으려는 것", "물을 더 많이 쓰려는 것", "수도꼭지 색을 보려는 것"], "낭비": ["필요 없는 방의 불을 밤새 켜 두었어요. 어떻게 된 것인가요?", "전기를 쓸데없이 썼다", "전기를 아껴 모았다", "전깃불을 고쳤다"], "저축": ["민지는 매주 용돈 일부를 모아 두었어요. 민지가 한 일은?", "나중에 쓰려고 돈을 모았다", "용돈을 한꺼번에 다 썼다", "돈 대신 물건을 빌렸다"], "협동": ["한 명은 종이를 잡고 한 명은 테이프를 붙여서 큰 모형을 만들었어요. 무엇이 도움이 됐나요?", "역할을 나누어 함께 일한 것", "서로의 일을 가로막은 것", "먼저 끝내려고 경쟁한 것"], "노력": ["잘 안되던 줄넘기를 조금씩 연습했어요. 무엇을 보고 목표를 위한 행동이라고 할 수 있나요?", "계속 연습했다", "줄을 보자마자 내려놓았다", "평소와 같은 신발을 신었다"]},chars={"水": "물", "火": "불", "山": "산", "木": "나무", "學": "배우다", "手": "손", "人": "사람", "力": "힘", "日": "날·해", "月": "달", "心": "마음", "食": "먹다", "生": "나다·살다", "天": "하늘", "地": "땅", "海": "바다", "電": "번개·전기", "花": "꽃", "口": "입", "目": "눈", "言": "말씀", "耳": "귀", "足": "발", "雨": "비", "家": "집", "國": "나라", "文": "글", "門": "문", "車": "수레", "空": "비다", "道": "길", "自": "스스로", "長": "길다", "大": "크다", "小": "작다", "多": "많다", "同": "같다", "分": "나누다", "合": "합하다", "正": "바르다", "民": "백성", "有": "있다", "無": "없다", "公": "공평하다", "共": "함께하다", "新": "새롭다", "物": "물건", "出": "나다", "入": "들다"};
+      if(scenes[a]){const [text,right,w1,w2]=scenes[a];return {steps:[{text,eq:'상황의 단서: □',ans:right,choice:shuf([right,w1,w2])},last],final:q.a};}
+      if(t==='hanja'&&hj){const ch=[...hj].find(c=>chars[c]);if(ch){const ans=chars[ch];return{steps:[{text:'한자 '+ch+'의 대표 뜻을 골라 보세요. 이 낱말 전체의 뜻은 다음 단계에서 확인해요.',eq:'글자 뜻: □',ans,choice:mkCh(ans,['물','손','길','마음','사람','나무'])},last],final:q.a};}}
+      return{steps:[last],final:q.a};
     }
 
     // 8) grammar (문장 호응 · 높임 · 바른 피동)
     if(t==='grammar'){
       const [g,sub,sent,a,ws,e]=it;
+      // '어색한 문장' 찾기에서 바른 문장을 요구하는 반대 지시를 내리지 않는다.
+      const findWrong=/<b>(?:어색한|틀린|잘못된|바르지 않은)<\/b>/.test(sent);
       if(sub==='높임법'){
-        const ans=/사물/.test(e)?'사물은 높이지 않음':/드렸|여쭈|모시|뵈었|께 /.test(a+' '+sent)?'받는 사람·어른을 높이는 객체 높임':'동작하는 윗사람을 높이는 주체 높임';
+        const ans=a.includes('진지를 잡수셨')?'동작하는 윗사람을 높이는 주체 높임':/사물/.test(e)?'사물은 높이지 않음':/드렸|여쭈|모시|뵈었|께 /.test(a+' '+sent)?'받는 사람·어른을 높이는 객체 높임':'동작하는 윗사람을 높이는 주체 높임';
         return {steps:[
           {text:'이 문장에서 높임 표현을 쓸 때 가장 먼저 확인할 기준은 무엇일까요?',eq:'높임 기준: □',ans,choice:mkCh(ans,['동작하는 윗사람을 높이는 주체 높임','받는 사람·어른을 높이는 객체 높임','사물은 높이지 않음'])},
-          {text:'확인한 기준에 맞게 알맞은 표현을 골라요.',eq:sent.includes('▢')?sent.replace('▢','□'):'답: □',ans:q.a,choice:q.ch.slice()}
+          {text:findWrong?'보기를 하나씩 읽고, 질문에서 요구한 어색한 문장을 골라요.':'확인한 기준에 맞게 알맞은 표현을 골라요.',eq:sent.includes('▢')?sent.replace(/<[^>]+>/g,'').replace('▢','□'):'답: □',ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
       if(sub==='바른 피동'){
-        const ans='피동 표현(-이/히/리/기-)을 한 번만 쓰기';
+        const ans='피동 표현을 불필요하게 겹치지 않기';
         return {steps:[
-          {text:'‘보여지다, 쓰여지다’처럼 피동이 두 번 겹치면 어색해요. 어떤 기준을 지켜야 할까요?',eq:'기준: □',ans,choice:mkCh(ans,['피동 표현(-이/히/리/기-)을 한 번만 쓰기','무조건 ‘-어지다’를 덧붙이기','서술어를 빼고 쓰기'])},
+          {text:'‘보여지다, 쓰여지다’처럼 피동이 두 번 겹치면 어색해요. 어떤 기준을 지켜야 할까요?',eq:'기준: □',ans,choice:mkCh(ans,['피동 표현을 불필요하게 겹치지 않기','무조건 ‘-어지다’를 덧붙이기','서술어를 빼고 쓰기'])},
           {text:'이중 피동이 없는 바른 표현을 골라요.',eq:sent.replace('▢','□'),ans:q.a,choice:q.ch.slice()}
         ],final:q.a};
       }
-      const ans=/부정/.test(e)?'부정 표현과 어울리는 말 찾기':/까닭|때문/.test(e)?'‘까닭은 ~ 때문이다’ 짝 맞추기':/양보|지만/.test(e)?'‘비록 ~ -지만’ 호응 맞추기':'주어와 서술어의 짝 맞추기';
+      const ans=/추측|짐작/.test(e)?'짐작하는 말과 어울리는 표현 찾기':/만약|조건과 결과/.test(e)?'조건과 결과가 어울리는지 살피기':/부정/.test(e)?'부정 표현과 어울리는 말 찾기':/까닭|때문/.test(e)?'‘까닭은 ~ 때문이다’ 짝 맞추기':/양보|지만/.test(e)?'‘비록 ~ -지만’ 호응 맞추기':'주어와 서술어의 짝 맞추기';
       return {steps:[
         {text:'문장의 앞부분과 뒷부분이 자연스럽게 이어지려면 무엇을 확인해야 할까요?',eq:'호응 기준: □',ans,choice:mkCh(ans,['부정 표현과 어울리는 말 찾기','‘까닭은 ~ 때문이다’ 짝 맞추기','주어와 서술어의 짝 맞추기','‘비록 ~ -지만’ 호응 맞추기'])},
-        {text:'앞뒤 말의 호응이 바르게 이어지도록 골라요.',eq:sent.includes('▢')?sent.replace('▢','□'):'답: □',ans:q.a,choice:q.ch.slice()}
+        {text:findWrong?'보기를 하나씩 읽고, 질문에서 요구한 어색한 문장을 골라요.':'앞뒤 말의 호응이 바르게 이어지도록 골라요.',eq:sent.includes('▢')?sent.replace(/<[^>]+>/g,'').replace('▢','□'):'답: □',ans:q.a,choice:q.ch.slice()}
       ],final:q.a};
     }
 
@@ -300,35 +271,40 @@ function stepSolKo(q){
 }
 function koRuleOf(q){
   if(!q||!q.ko)return null;
-  const s=String(q.q||'').replace('바른 맞춤법은 어떻게 쓸까요?','')+' '+String(q.e||'')+' '+String(q.a||'');
+  if(q.koSnapshotOnly)return 'type:'+(q.type||'');
+  const type=q.type||'', match=String(q.iid||'').match(/^[a-z]+(\d+)$/), it=match&&typeof KO_BANK!=='undefined'&&KO_BANK[type]&&KO_BANK[type][+match[1]];
+  const a=String(q.a||''), e=it?String(it[it.length-1]||''):String(q.e||'').split('<br>')[0];
+  const s=a+' '+e;
   if(q.type==='grammar')return q.koSub==='높임법'?'honorific':q.koSub==='바른 피동'?'passive':'agreement';
   if(q.type==='read'&&q.koKind==='접속 표현')return 'conj';
-  if(/서술어|-지 않다/.test(s))return 'an_anh';
-  if(/‘하’|‘해’|되었다/.test(s))return 'doe_dwae';
+  if(!['pick','fix','dict','space'].includes(type))return 'type:'+type;
+  if((/^(안|않)/.test(a))&&/서술어|지 않다/.test(s))return 'an_anh';
+  if(/^[되돼됐]/.test(a)&&/‘하’|‘해’|'하'|'해'|되었다|되어/.test(e))return 'doe_dwae';
   if(/로서|로써/.test(s))return 'roseo_rosseo';
   if(/남에게 들은 말/.test(s))return 'de_dae';
-  if(/지난 일/.test(s))return 'deun_deon';
+  if(/^(던|든)$/.test(a))return 'deun_deon';
   if(/어떡해|어떻해/.test(s)||(q.ch&&q.ch.some(c=>/어떻게|어떡해/.test(c))))return 'eo_tteo';
   if(/-하다.*‘이’|‘히’/.test(s))return 'i_hi';
   if(/‘율’|‘률’/.test(s))return 'yul_ryul';
   if(/사이시옷/.test(s))return 'saisiot';
-  if(/겹받침|밟|넓|짧|삶|닭|흙|여덟|앉|읽/.test(s))return 'gyeop';
+  if(type!=='space'&&(/겹받침/.test(e)||/[밟넓짧삶닭흙앉읽]|여덟/.test(a)))return 'gyeop';
   if(/두음|두음법칙/.test(s))return 'dueum';
   if(/의존\s*명사|의존명사|띄어\s*써요.*(것|수|뿐|만큼|대로)/.test(s))return 'uijon';
-  if(/조사는 앞말에 붙여/.test(s))return 'josa_space';
+  if(type==='space'&&/조사/.test(e))return 'josa_space';
   if(/‘ㅐ’|‘ㅔ’|ㅐ와 ㅔ/.test(s))return 'ye_ae';
   return 'type:'+q.type;
 }
 function scheduleKoRuleFollowUp(q){
   try{
-    if(!q||!q.ko||q.koFollowUp||typeof KO_BANK==='undefined')return;
-    const rule=koRuleOf(q), g=koGrade(), m=S.meta;
+    if(!q||!q.ko||q.koFollowUp||q.koSnapshotOnly||typeof KO_BANK==='undefined')return;
+    const rule=koRuleOf(q),m=S.meta,from=(KO_BANK[q.type]||[])[+String(q.iid||'').slice(q.type.length)],sourceGrade=from?from[0]:koGrade();
+    const can=(t,i)=>KO_BANK[t][i][0]<=Math.min(sourceGrade,koLvFor(t,m))&&!((m.koMast&&m.koMast.g)||{})[t+i];
     const allowed=S.koForce?S.koForce:(koModesOf(m)||KO_MODE_ALL);
     const cands=[];
     for(const t of allowed){
       const arr=KO_BANK[t];if(!arr)continue;
       for(let i=0;i<arr.length;i++){
-        if(arr[i][0]>g)continue;
+        if(!can(t,i))continue;
         if(t+i===q.iid)continue;
         const cq=koBuild(t,i);if(!cq)continue;
         if(koRuleOf(cq)===rule)cands.push({type:t,idx:i,rule,parentIid:q.iid});
@@ -336,7 +312,7 @@ function scheduleKoRuleFollowUp(q){
     }
     if(!cands.length){
       const arr=KO_BANK[q.type];
-      if(arr){for(let i=0;i<arr.length;i++){if(arr[i][0]<=g&&q.type+i!==q.iid)cands.push({type:q.type,idx:i,rule,parentIid:q.iid});}}
+      if(arr&&allowed.includes(q.type)){for(let i=0;i<arr.length;i++){if(can(q.type,i)&&q.type+i!==q.iid)cands.push({type:q.type,idx:i,rule,parentIid:q.iid,sameTypeOnly:true});}}
     }
     if(cands.length){
       const pick=cands[Math.floor(rnd()*cands.length)];
@@ -396,7 +372,7 @@ function scheduleEnRuleFollowUp(q){
 function scheduleMathFollowUp(q){
   try{
     if(!q||q.ko||q.en||q.iq||q.mathFollowUp||!q.sk||typeof SKM==='undefined'||!SKM[q.sk])return;
-    S._mathFollowUp={sk:q.sk,prevKey:q.key};
+    S._mathFollowUp={sk:q.sk,prevKey:q.key,...(q.topId?{topId:q.topId}:{})};
   }catch(e){}
 }
 function koWeakRules(m=S.meta){
@@ -419,90 +395,56 @@ function stepSolEn(q){
     const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
     const mkCh=(ans,pool)=>shuf([ans,...pool.filter(x=>x&&String(x)!==String(ans))].slice(0,4));
     const plain=s=>stripTags(String(s||'')).replace(/\s+/g,' ').trim();
-    const sw=tx=>(String(tx).toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.length>=3&&!EN_STOP.has(w));
-    const hit=(w,set)=>{if(set.has(w))return true;if(w.length<4)return false;for(const s of set){if(s.length>=4&&(w.startsWith(s.slice(0,4))||s.startsWith(w.slice(0,4))))return true;}return false;};
-
-    // 1) reading & dialogue (ek, mt, nw, ct, cz)
+    // 근거 문장을 단어 겹침만으로 채점하면 요지·부정·추론 문항의 근거를 잘못 판정할 수 있어요.
     if(t==='reading'||t==='dialogue'){
-      const R=t==='reading'?(EN_READ[l-1]&&EN_READ[l-1][r.i]):(EN_DIAL[l-1]&&EN_DIAL[l-1][r.i]);
-      if(!R)return null;
-      const rawTxt=t==='reading'?R.p:R.d;
-      const sents=enSents(rawTxt);
+      // 지문을 작성하며 검증한 근거 비교만 제시한다. 자동 유추나 번역으로 답을 결정하지 않는다.
       if(d==='ek'){
-        const x=R.qs&&R.qs[r.j];if(!x)return null;
-        if(sents.length>=2){
-          const aw=new Set(sw(x.a)),qw=new Set(sw(x.q));
-          let best=null,bs=0;
-          sents.forEach(st=>{const ws=sw(st);let sc=0;ws.forEach(w=>{if(hit(w,aw))sc+=3;else if(hit(w,qw))sc+=1;});if(sc>bs){bs=sc;best=st;}});
-          if(best&&sents.filter(s=>s!==best).length>=1){
-            const wrong=sents.filter(s=>s!==best);
-            return{steps:[
-              {text:'먼저 글에서 답의 근거가 되는 문장을 찾아봐요.',eq:'근거: □',ans:best,choice:shuf([best,...wrong.slice(0,3)])},
-              {text:'찾은 근거를 바탕으로 질문에 알맞은 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}
-            ],final:q.a};
-          }
-        }
-        return{steps:[{text:'글의 핵심 내용을 떠올리며 질문에 답해 봐요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
+        const row=(t==='reading'?EN_READ:EN_DIAL)[l-1][r.i], x=row&&row.qs[r.j], c=x&&x.evidenceStep;
+        if(x&&x.a===q.a&&Array.isArray(c)&&c.length===4&&c.every(v=>typeof v==='string'&&v.trim())&&new Set(c.slice(1)).size===3)
+          return {steps:[{text:c[0],eq:'단서 확인: □',ans:c[1],choice:shuf(c.slice(1))},{text:'확인한 단서를 글이나 대화에 적용해 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
       }
-      if(d==='mt'){
-        const best=sents[0]||rawTxt;
-        if(sents.length>=2){
-          return{steps:[
-            {text:'글의 내용과 이어지는 단서를 확인하며 알맞은 답을 골라요.',eq:'일치: □',ans:q.a,choice:q.ch.slice()}
-          ],final:q.a};
-        }
-        return{steps:[{text:'글의 내용과 일치하는 문장을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
-      }
-      if(d==='nw'){
-        const inPass=q.ch.filter(c=>c!==q.a);
-        const exIn=inPass[0];
-        if(exIn){
-          return{steps:[
-            {text:'먼저 글 속에 실제로 등장한 단어를 하나 골라 확인해요.',eq:'글 속 단어: □',ans:exIn,choice:mkCh(exIn,[q.a,'zebra','rocket','castle'])},
-            {text:'이제 글에 나오지 않은 단어를 골라요.',eq:'없는 단어: □',ans:q.a,choice:q.ch.slice()}
-          ],final:q.a};
+      // 실제 지문에 있는 단어/없는 단어로만 첫 단계의 선택지를 구성한다.
+      if(t==='reading'&&d==='nw'){
+        const R=EN_READ[l-1]&&EN_READ[l-1][r.i], real=R&&new Set((R.p.toLowerCase().match(/[a-z']+/g)||[]));
+        const inPass=real&&q.ch.find(x=>x!==q.a&&real.has(String(x).toLowerCase()));
+        if(inPass){const absent=[...new Set(EN_WORDS[l-1].map(w=>w[0].toLowerCase()))].filter(x=>/^[a-z]+$/.test(x)&&!real.has(x)&&x!==String(q.a).toLowerCase()).slice(0,3);
+          if(absent.length===3)return{steps:[{text:'글 속에 실제로 나온 단어를 하나 골라 확인해요.',eq:'글 속 단어: □',ans:inPass,choice:mkCh(inPass,absent)},{text:'이제 글에 나오지 않은 단어를 골라요.',eq:'없는 단어: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
         }
       }
-      if(d==='ct'||d==='cz'){
-        const koMean=plain(q.e).split('📖')[0].trim();
-        return{steps:[
-          {text:`문맥을 보고 빈칸이나 단어의 뜻을 짚어봐요.${koMean?' ('+koMean+')':''}`,eq:'답: □',ans:q.a,choice:q.ch.slice()}
-        ],final:q.a};
+      if(d==='ek'){
+        const row=(t==='reading'?EN_READ:EN_DIAL)[l-1][r.i],item=row&&row.qs[r.j],focus=item&&enQuestionFocus(item.q);
+        if(focus){const pool=['누구인지','어디인지','언제인지','이유가 무엇인지','몇 개·몇 명인지'];return{steps:[
+          {text:'질문 첫 표현 “'+focus.word+'”는 무엇을 물어보나요?',eq:'묻는 것: □',ans:focus.meaning,choice:mkCh(focus.meaning,pool)},
+          {text:t==='dialogue'?'대화에서 누가 한 말인지 확인하고 답을 골라요.':'질문과 이어지는 내용을 글에서 찾아 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}
+        ],final:q.a};}
       }
-      return{steps:[{text:'지문을 다시 읽고 알맞은 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
+      const cue=d==='mt'?'보기 문장을 지문과 하나씩 비교해요.':d==='nw'?'보기에 있는 단어를 지문에서 하나씩 확인해요.':d==='ct'||d==='cz'?'빈칸이나 해당 낱말의 앞뒤를 읽고 문맥을 확인해요.':'지문에서 질문의 단서를 찾아 답을 골라요.';
+      return{steps:[{text:cue,eq:'답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
     }
 
     // 2) listen
     if(t==='listen'){
       const L=EN_LISTEN[l-1]&&EN_LISTEN[l-1][r.i];
       if(!L)return null;
-      const qw=/^who/i.test(L.q)?'사람(누구)':/^where/i.test(L.q)?'장소(어디)':/^when/i.test(L.q)?'때·시간(언제)':/^why/i.test(L.q)?'이유(왜)':/^how many|^how long/i.test(L.q)?'수·기간(얼마나)':'무엇·내용';
-      const cuePool=['사람(누구)','장소(어디)','때·시간(언제)','이유(왜)','수·기간(얼마나)','무엇·내용'];
-      return{steps:[
-        {text:`질문 "${L.q}" — 무엇을 묻고 있는지 먼저 확인해요.`,eq:'묻는 것: □',ans:qw,choice:mkCh(qw,cuePool)},
-        {text:`들은 내용(${L.s})을 바탕으로 답을 골라요.`,eq:'답: □',ans:q.a,choice:q.ch.slice()}
-      ],final:q.a};
+      const focus=enQuestionFocus(L.q),last={text:'소리를 다시 듣고 질문에 알맞은 답을 골라요.',eq:'답: □',ans:q.a,choice:q.ch.slice()};
+      if(!focus){
+        const goal=EN_LISTEN_DETAIL[L.q];
+        return{steps:goal?[{text:'듣기 전에 질문 “'+L.q+'”를 읽어 보세요. 어떤 내용을 들어야 할까요?',eq:'들을 내용: □',ans:goal,choice:mkCh(goal,['몇 살인지','이름이 무엇인지','어느 요일인지','얼마나 자주인지'].filter(x=>!(goal.includes('이름')&&x.includes('이름'))))},last]:[last],final:q.a};
+      }
+      return{steps:[{text:'질문 첫 표현 “'+focus.word+'”는 무엇을 물어보나요?',eq:'묻는 것: □',ans:focus.meaning,choice:mkCh(focus.meaning,['누구인지','어디인지','언제인지','이유가 무엇인지','몇 개·몇 명인지'])},last],final:q.a};
     }
 
     // 3) grammar
     if(t==='grammar'){
-      const qt=plain(q.q), et=plain(q.e);
+      if((d==='er'||d==='ok')&&EN_GRAMMAR[l-1][r.i].intentCue){
+        const mismatch=d==='er';return{steps:[{text:mismatch?'우리말과 영어를 함께 읽고, 뜻이나 어법이 맞지 않는 짝을 골라요.':'우리말과 뜻이 같고 어법이 자연스러운 영어 문장을 골라요.',eq:mismatch?'맞지 않는 짝: □':'알맞은 문장: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
+      }
       if(d==='ek'){
-        let clue=null, cluePool=['과거 시제','미래 시제','현재완료','3인칭 단수','수동태(be+p.p.)','비교급/최상급','가정/조건'];
-        if(/\byesterday\b|\blast\b|\bago\b/i.test(qt))clue='과거 시제';
-        else if(/\btomorrow\b|\bnext\b|\bwill\b/i.test(qt))clue='미래 시제';
-        else if(/\bsince\b|\bfor\b|\bever\b|\balready\b/i.test(qt))clue='현재완료';
-        else if(/\bthan\b|\bmost\b/i.test(qt))clue='비교급/최상급';
-        else if(/\bby\b/i.test(qt)&&/수동/.test(et))clue='수동태(be+p.p.)';
-        else if(/\bif\b/i.test(qt))clue='가정/조건';
-        else if(/^(He|She|It)\b/.test(qt)||/3인칭 단수/.test(et))clue='3인칭 단수';
-        if(clue){
-          return{steps:[
-            {text:'먼저 문장 속 단서를 보고 어떤 문법 규칙을 쓰는지 골라요.',eq:'문법 규칙: □',ans:clue,choice:mkCh(clue,cluePool)},
-            {text:'규칙에 맞게 빈칸에 들어갈 알맞은 표현을 골라요.',eq:'정답: □',ans:q.a,choice:q.ch.slice()}
-          ],final:q.a};
-        }
-        return{steps:[{text:'문장의 주어와 시제 단서를 살피며 빈칸을 채워요.',eq:'정답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
+        // 작성자가 해설에서 하나의 문법 규칙을 명확히 표시한 문항에만 별도 규칙 단계를 둔다.
+        const G=EN_GRAMMAR[l-1]&&EN_GRAMMAR[l-1][r.i], expl=G&&String(G.e||'');
+        const rules=[['과거 시제',/과거 시제|단순과거/],['미래 시제',/미래 시제/],['현재완료',/현재완료/],['3인칭 단수',/3인칭 단수/],['수동태(be+p.p.)',/수동태/],['비교급/최상급',/비교급|최상급/],['가정/조건',/가정법|조건절/]], found=expl&&!/아니라|아닙|아니에요|아닌|않는/.test(expl)?rules.filter(([,re])=>re.test(expl)):[];
+        if(l!==7&&found.length===1){const clue=found[0][0];return{steps:[{text:'문장 속 단서를 보고 어떤 문법 규칙을 쓰는지 골라요.',eq:'문법 규칙: □',ans:clue,choice:mkCh(clue,rules.map(([v])=>v))},{text:'규칙에 맞는 표현을 골라요.',eq:'정답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};}
+        return{steps:[{text:l===7&&r.i<146?'알파벳의 모양과 소리, 철자 규칙을 살펴보세요.':'문장의 뜻과 문법 단서를 살피며 알맞은 표현을 골라요.',eq:'정답: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
       }
       if(d==='er'){
         return{steps:[{text:'주어·동사 수 일치, 시제, 어법이 어긋난 문장을 하나씩 따져 골라요.',eq:'틀린 문장: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
@@ -511,8 +453,8 @@ function stepSolEn(q){
         return{steps:[{text:'시제·수 일치·어순이 모두 바른 문장을 골라요.',eq:'바른 문장: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
       }
       if(d==='pr'){
-        const p1=String(q.a).split('/')[0].trim();
-        const c1=[...new Set(q.ch.map(c=>String(c).split('/')[0].trim()))];
+        const p1=String(q.a).split(', ')[0].trim();
+        const c1=[...new Set(q.ch.map(c=>String(c).split(', ')[0].trim()))];
         if(p1&&c1.length>=2){
           return{steps:[
             {text:'먼저 첫 번째 문장의 빈칸에 들어갈 말을 골라요.',eq:'첫째 빈칸: □',ans:p1,choice:mkCh(p1,c1)},
@@ -535,7 +477,7 @@ function stepSolEn(q){
         const wPool=[...new Set([...q.ch.map(c=>String(c).replace(/[.!?]/g,'').split(' ')[0]),...words])].filter(Boolean);
         if(firstW&&wPool.length>=3){
           return{steps:[
-            {text:'문장의 맨 앞(주어 자리)에 올 첫 말을 먼저 골라요.',eq:'첫 말: □',ans:firstW,choice:mkCh(firstW,wPool)},
+            {text:'문장의 맨 앞에 올 첫 말을 먼저 골라요.',eq:'첫 말: □',ans:firstW,choice:mkCh(firstW,wPool)},
             {text:'단어를 뜻에 맞는 바른 어순으로 배열한 문장을 골라요.',eq:'완성 문장: □',ans:q.a,choice:q.ch.slice()}
           ],final:q.a};
         }
@@ -563,6 +505,7 @@ function stepSolEn(q){
         }
       }
       if(d==='an'){
+        if(W&&typeof EN_PAIR_CONTEXT!=='undefined'&&EN_PAIR_CONTEXT.has(W[0]+'|'+q.a))return{steps:[{text:'제시된 낱말과 비교하고, 설명한 상황에 맞는 다른 낱말을 골라요.',eq:'상황에 맞는 낱말: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
         return{steps:[{text:'제시된 단어의 뜻을 먼저 떠올린 뒤, 정반대 뜻을 가진 단어를 골라요.',eq:'반대말: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
       }
       if(d==='sp'||d==='ms'){
@@ -603,7 +546,7 @@ function stepSolDeep(q){
     if(sk==='dp11a'){
       const m=txt.match(/더하면\s*(\d+).*?빼면\s*(\d+)/); if(!m)return null;
       const s=+m[1], d=+m[2], a=(s+d)/2, b=(s-d)/2;
-      return{steps:[num(`두 수의 합에서 차를 더한 반이 큰 수예요. (${s} + ${d}) ÷ 2 = ?`,'큰 수 = □',a),pick('두 카드를 모두 골라요.','답 = □',ansS,ch)],final:ansS,pic:true};
+      return{steps:[pick('그림에서 두 카드를 골라 더해 봐요. 합이 맞는 두 카드는 어느 것일까요?',`두 수의 합이 ${s}인 두 카드 = □`,ansS,ch),num('고른 두 카드가 빼기 조건도 만족하는지 확인해요.',`${a} − ${b} = □`,d)],final:ansS,pic:true};
     }
     if(sk==='dp11b'){
       const m=eTxt.match(/위층 블록\s*(\d+)개.*아래층은 모두\s*(\d+)개/); if(!m)return null;
@@ -938,7 +881,45 @@ function stepSolIQ(q){
   }catch(e){return null;}
 }
 
+// 계산 오류를 찾는 문제에서 정답으로 지정된 식만 먼저 보여 주면 재판별이 불가능하다.
+// 실제 보기 순서대로 두 식을 계산하고 전체 보기를 다시 비교한다(원래 정답·보기 보존).
+function stepCheckExpressions(q){
+  if(!q||q.en||q.ko||q.iq||!['19h','20d','21b','21n','22h','23c','25e','25q','26o','27h','28c','28i'].includes(q.sk)||!q.ch||!/틀린 식/.test(q.q))return null;
+  // 숫자, 실제 연산 기호, 등호만 읽는다. 분수는 나눗셈의 한 피연산자다.
+  const atom='(?:[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)?(?:\\/[0-9]+)?)';
+  const num=t=>{const [a,b]=t.replace(/,/g,'').split('/');return +a/(b==null?1:+b);};
+  function read(line){
+    const pair=String(line).split('=');if(pair.length!==2)return null;
+    const lhs=pair[0].trim(),rhs=pair[1].trim(),tokens=lhs.match(new RegExp(atom+'|[+−×÷-]','g'));
+    if(!tokens||tokens.length<3||tokens.join('')!==lhs.replace(/\s+/g,''))return null;
+    const rem=rhs.match(/^([0-9,]+)\s*…\s*([0-9,]+)$/);
+    if(rem&&tokens.length===3&&tokens[1]==='÷'){
+      const a=num(tokens[0]),b=num(tokens[2]);if(!b)return null;
+      return {lhs,value:Math.floor(a/b),qrem:true,valid:num(rem[1])===Math.floor(a/b)&&num(rem[2])===a%b};
+    }
+    if(!new RegExp('^'+atom+'$').test(rhs))return null;
+    let terms=[],t=num(tokens[0]);for(let j=1;j<tokens.length;j+=2){const o=tokens[j],v=num(tokens[j+1]||'');if(o==='×')t*=v;else if(o==='÷')t/=v;else{terms.push(t);t=(o==='+'?1:-1)*v;}}
+    let exact=terms.reduce((a,b)=>a+b,t);if(!isFinite(exact)||exact<0)return null;
+    return {lhs,value:exact,valid:Math.abs(exact-num(rhs))<1e-8};
+  }
+  const rows=q.ch.map(read);if(rows.some(r=>!r)||rows.filter(r=>!r.valid).length!==1||rows[q.ch.indexOf(q.a)]?.valid!==false)return null;
+  const steps=[];for(let i=0;i<Math.min(2,rows.length);i++){
+    const r=rows[i],v=String(+r.value.toFixed(6));
+    // 분수 계산에서 소수 답안을 요구하지 않는다.
+    const f=r.lhs.match(/^(\d+)\/(\d+)\s*([+−÷])\s*(\d+)(?:\/(\d+))?$/);
+    if(f){
+      const [a,b,c,d]=[+f[1],+f[2],+f[4],+(f[5]||1)],op=f[3];
+      const den=op==='÷'?b*c:b===d?b:b*d,nom=Math.round(r.value*den);
+      if(den>0&&nom>=0&&Math.abs(nom/den-r.value)<1e-9){steps.push({text:'보기 '+(i+1)+'에서 분모를 확인하고 분자를 계산해요.',eq:r.lhs+' = □/'+den,ans:String(nom)});continue;}
+    }
+    if(Math.abs(Number(v)-r.value)<1e-9&&/^\d+(?:\.\d{1,3})?$/.test(v))steps.push({text:'보기 '+(i+1)+'의 등호 왼쪽을 계산해요. 아직 옳고 그름을 정하지 않아도 돼요.',eq:r.lhs+(r.qrem?'의 자연수 몫은 □':' = □'),ans:v});
+  }
+  if(!steps.length)return null;
+  steps.push({text:'각 식의 왼쪽을 계산해 오른쪽과 비교해요. 두 값이 서로 다른 식은 어느 것인가요?',eq:'계산이 틀린 식은 □',ans:q.a,choice:q.ch.slice()});
+  return {steps,final:q.a};
+}
 function stepSol(q){
+  const checks=q?.topId?null:stepCheckExpressions(q);if(checks)return checks;
   if(q?.g6?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g6});
   if(q?.g5?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g5});
   if(q?.g4?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g4});
@@ -1252,7 +1233,7 @@ const sumSteps=(ns,intro)=>{
     else if(sk==='2e'){if(nums.length<3)return null;let pi=-1,pj=-1;
       for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(nums[i]+nums[j]===10){pi=i;pj=j;}
       if(pi<0)return null;const z=nums[3-pi-pj];
-      steps=[stp(J(nums[pi],'와과')+' '+J(nums[pj],'을를')+' 먼저 더하면 10이 돼요.',nums[pi]+' + '+nums[pj]+' = □',10),
+      steps=[stp(J(nums[pi],'와과')+' '+J(nums[pj],'을를')+' 먼저 더해서 다음 수를 더할 준비를 해요.',nums[pi]+' + '+nums[pj]+' = □',10),
              stp('10에 남은 수를 더해요.','10 + '+z+' = □',10+z)];model=true;final=10+z;}
     else if(sk==='2f'||sk==='2s'){const e=sk==='2f'?eq1():null;let x,y;
       if(sk==='2f'){if(!e||e.op!=='+')return null;x=e.a;y=e.b;}else{if(nums.length<2)return null;x=nums[0];y=nums[1];}
@@ -2782,8 +2763,8 @@ else if(sk==='10b'){
   }
 }
 else if(sk==='10c'){
-  if(txt.includes('몇 도 돌리면')){
-    steps=[stp('점대칭도형은 대칭의 중심을 중심으로 180° 돌리면 처음 도형과 완전히 겹쳐요.','□° 돌리면 처음 도형과 완전히 겹쳐요',180)];final=180;
+  if(txt.includes('몇 도 돌리면')||txt.includes('회전각은 몇 도')){
+    steps=[stp('대칭의 중심을 사이에 둔 두 대응점은 서로 반대 방향에 있어요. 한 바퀴의 반만큼 돌리는 각을 구해요.','360 ÷ 2 = □°',180)];final=180;
   }else if(txt.includes('두 대응점 사이의 거리')){
     const m=txt.match(/각각 (\d+) cm 떨어져/);if(!m)return null;const a=+m[1];
     steps=[stp('대응점을 이은 선분은 대칭의 중심을 지나고 양쪽 거리가 같아요.',a+' + '+a+' = □',2*a)];final=2*a;
@@ -3079,7 +3060,7 @@ else if(sk==='24b'){
 else if(sk==='24c'){
   const m=txt.match(/([\d,]+)원으로 한 개에 ([\d,]+)원인 빵을 최대 몇 개까지/);if(!m)return null;
   const mm=+m[1].replace(/,/g,''),p=+m[2].replace(/,/g,''),a=Math.floor(mm/p);
-  steps=[stp('돈이 모자라면 살 수 없으니 몫의 정수 부분만 써요. 버림해요.',nf(mm)+' ÷ '+nf(p)+'의 몫은 □개',a)];final=a;
+  steps=[stp('빵 한 개의 값을 몇 번까지 낼 수 있는지 구해요.',nf(mm)+' ÷ '+nf(p)+'의 자연수 몫은 □',a)];final=a;
 }
 else if(sk==='24f'){
   const m=eTxt.match(/(\d+)의 (\d+)\/(\d+) = .* = (\d+)\(m\)를 사용했어요\. 남은 끈은 (\d+) − (\d+) = (\d+)\(m\)/);
@@ -3530,7 +3511,7 @@ else if(sk==='25ae'){
   if(!m)return null;
   const S=+m[1],a2=+m[2],a=+m[3],aB=+m[4],a3=+m[5];
   if(a!==aB||a!==a3||a*a!==a2||S/6!==a2)return null;
-  steps=[stp('정육면체의 면은 6개로 모두 합동이에요.',S+' ÷ 6 = □',a2),stp(J(a2,'은는')+' '+a+' × '+a+ieyo(a)+'. 한 모서리를 찾아봐요.','한 모서리는 □',a)];final=a;
+  steps=[stp('정육면체의 면은 6개로 모두 합동이에요.',S+' ÷ 6 = □',a2),stp('정사각형 한 면의 넓이가 '+a2+'예요. 어떤 수를 자기 자신과 곱하면 그 넓이가 될까요?','한 모서리는 □',a)];final=a;
 }
 else if(sk==='25ag'){
   const m=txt.match(/(\d+)배로 늘리면 (겉넓이|부피)는/);
@@ -3657,7 +3638,7 @@ else if(sk==='12j'){
   if(Math.abs(r2*3.14-parseFloat(A))>0.011)return null;
   const r=Math.round(Math.sqrt(r2));
   if(r*r!==r2)return null;
-  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp(J(r2,'은는')+' '+r+' × '+r+ieyo(r)+'. 반지름을 찾아봐요.','반지름은 □',r)];final=r;
+  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp('같은 수를 두 번 곱해서 '+r2+'가 되게 해요. 그 수가 반지름이에요.','반지름은 □',r)];final=r;
 }
 else if(sk==='12m'){
   if(txt.includes('옆면(직사각형)의 가로는')){
@@ -3925,7 +3906,7 @@ else if(sk==='26x'){
   const m=txt.match(/축척이 1\s*:\s*([\d,]+)인 지도에서 (\d+) cm인 거리/);
   if(!m)return null;
   const N=+m[1].replace(/,/g,''),mtr=+m[2],N100=N/100,ans=mtr*N100;
-  steps=[stp('축척 1 : '+nf(N)+'에서 1 cm는 실제로 몇 cm일까요?',nf(N)+' ÷ 100 = □',N100),stp('지도에서의 거리에 곱해요.',mtr+' × '+N100+' = □',ans)];final=ans;
+  steps=[stp('지도에서 1 cm는 실제로 '+nf(N)+' cm예요. 100 cm를 1 m로 바꾸어 몇 m인지 구해요.',nf(N)+' ÷ 100 = □',N100),stp('지도에서의 거리에 곱해요.',mtr+' × '+N100+' = □',ans)];final=ans;
 }
 else if(sk==='26y'){
   const m=txt.match(/톱니가 (\d+)개인 가 톱니바퀴와 톱니가 (\d+)개인 나 톱니바퀴가 맞물려 돌아가요\. 가 톱니바퀴가 (\d+)바퀴 도는 동안/);
@@ -4014,7 +3995,7 @@ else if(sk==='26ag'){
   if(Math.abs(r2*3.14-parseFloat(A))>0.011)return null;
   const r=Math.round(Math.sqrt(r2));
   if(r*r!==r2)return null;
-  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp(J(r2,'은는')+' '+r+' × '+r+ieyo(r)+'. 반지름을 찾아봐요.','반지름은 □',r),stp('지름은 반지름의 2배예요.',r+' × 2 = □',2*r)];final=2*r;
+  steps=[stp('원의 넓이를 3.14로 나누면 (반지름) × (반지름)이 나와요.',A+' ÷ 3.14 = □',r2),stp('같은 수를 두 번 곱해서 '+r2+'가 되게 해요. 그 수가 반지름이에요.','반지름은 □',r),stp('지름은 반지름의 2배예요.',r+' × 2 = □',2*r)];final=2*r;
 }
 else if(sk==='26ah'){
   const m=txt.match(/밑면의 반지름이 (\d+) cm, 높이가 (\d+) cm인 원기둥의 전개도에서 옆면\(직사각형\)의 넓이/);

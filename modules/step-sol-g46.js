@@ -1911,7 +1911,7 @@ function stepSolG5A2(q){
       if(!txt.includes('원의 대칭축'))return null;
       if(ansS!=='셀 수 없이 많아요'||!okChoice(ch))return null;
       return finish([
-        pick(eTxt||'원은 지름을 따라 접으면 모두 겹쳐서 대칭축이 셀 수 없이 많아요.','원의 대칭축은 □',ansS,ch)
+        pick('원의 중심을 지나도록 한 번 접어 봐요. 접는 방향을 조금 바꾸면 어떻게 될까요?','원의 대칭축은 □',ansS,ch)
       ],ansS);
     }
     // 10h — 면 이름 묻기 (C 변형만; 개수 묻기는 기존 본분기)
@@ -1923,7 +1923,7 @@ function stepSolG5A2(q){
       const em=eTxt.match(/(.+)의 마주 보는 면이 (.+)이에요/);
       if(em&&(em[1]!==f||em[2]!==ansS))return null;
       return finish([
-        pick(eTxt||'마주 보는 두 면은 서로 평행해요.',J(f,'와과')+' 평행한 면은 □',ansS,ch)
+        pick('해당 면과 모서리를 맞댄 면부터 빼 보세요. 건너편에는 어떤 면이 남나요?',J(f,'와과')+' 평행한 면은 □',ansS,ch)
       ],ansS);
     }
     // 24g — 용어·설명 묻기 (C 변형만; 숫자 변형은 기존 본분기)
@@ -1931,13 +1931,13 @@ function stepSolG5A2(q){
       if(txt.includes('어떻게 나누나요')){
         if(ansS!=='똑같이 둘로 나누어요'||!okChoice(ch))return null;
         return finish([
-          pick(eTxt||'점대칭도형에서 대칭의 중심은 대응점을 이은 선분을 똑같이 둘로 나누어요.','대칭의 중심은 대응점을 이은 선분을 □',ansS,ch)
+          pick('점을 중심으로 반 바퀴 돌릴 때, 두 대응점에서 중심까지의 거리를 비교해 보세요.','대칭의 중심은 대응점을 이은 선분을 □',ansS,ch)
         ],ansS);
       }
       if(txt.includes('무엇이라고 할까요')){
         if(ansS!=='대응점'||!okChoice(ch))return null;
         return finish([
-          pick(eTxt||'선대칭도형을 대칭축으로 접으면 서로 겹치는 점이 대응점이에요.','서로 겹치는 점은 □',ansS,ch)
+          pick('접기 전에 마주 보던 두 점이 접으면 짝을 이루어요. 짝이 된 점을 부르는 말을 골라 봐요.','서로 겹치는 점은 □',ansS,ch)
         ],ansS);
       }
       return null;
@@ -5724,7 +5724,7 @@ function stepSolG6D(q){
       const m=ansS.match(/([삼사오])각기둥/);if(!m)return null;
       const n=KN6d[m[1]];
       return finishC([
-        pick('전개도에 직사각형이 몇 개일까요?','□',n+'개',uniq([n+'개',(n+1)+'개',Math.max(1,n-1)+'개'])),
+        pick('옆면이 될 직사각형은 몇 개일까요?','□',n+'개',uniq([n+'개',(n+1)+'개',Math.max(1,n-1)+'개'])),
         pick('전개도에 밑면인 다각형은 몇 개일까요?','□','2개',['1개','2개','3개']),
         pick('접으면 어떤 각기둥이 될까요?','□',ansS,ch)
       ]);
