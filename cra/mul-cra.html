@@ -1874,7 +1874,8 @@ function parseExpr(expr,opts={}){
  if(s.includes('='))return equation(s,opts);
  s=s.replace(/\((\d+(?:\.\d+)?|(?:\d+ )?\d+\/\d+)\)/g,'$1');
  if(/[+÷()-]/.test(s)||s.split('×').length===3)return chain(s,opts);
- let pair=s.split('×').map(t=>number(t));
+ const parts=s.split('×');let pair=parts.map(t=>number(t));
+ if(parts.length===2&&pair.some(x=>x&&x.k))pair=parts.map((t,i)=>pair[i]||(/^\s*[1-9]\d{3}\s*$/.test(t)?number(t,true):null)); // 가격 × 1.2처럼 소수를 곱하는 네 자리 수
  if(pair.length!==2||!pair.every(Boolean))return fail('자연수(0 포함), 소수 셋째 자리까지 또는 분수(분모 2~100, 대분수는 2 1/3)를 넣어 주세요.');
  return product(pair[0],pair[1],opts);
 }
@@ -4568,7 +4569,7 @@ function decAreaView(p,t,ok,mode,n=0){
   v+=S+M;
   const show=el=>last?G(el,f1(last),'fadeIn'):el;
   if(ask==='areaC') v+=show(n?daChips([[size===10?daName(2,n):daName(3,n),DT[size===10?2:3]],[`남은 ${E.fixJosa('0.01이')} ${num-done}개`,PVD[0]]],rc,y,494,lx):daChips([[daName(1,num),PVD[0]]],rc,y,494,lx));
-  else if(!laid){const s=E.fixJosa(`${DT[3-k].n}이 10개이면 ${DT[4-k].n}이에요`);v+=X(f1(Math.min(Math.max(rc,lx+pvWide(s)/2),494-pvWide(s)/2)),y,s,16,DT[3-k].ink,800);}
+  else if(!laid){const s=num===10&&one?'막대를 판에 모으면 얼마일까요?':E.fixJosa(num===10?`${DT[3-k].n}이 100개이면 ${DT[5-k].n}이에요`:`${DT[3-k].n}이 10개이면 ${DT[4-k].n}이에요`);v+=X(f1(Math.min(Math.max(rc,lx+pvWide(s)/2),494-pvWide(s)/2)),y,s,16,DT[3-k].ink,800);}
   if(ask==='areaC') return svg(v,y+20,t.text);
   const cnt=[0,0,0,0];g.fin(num).forEach(f=>cnt[f.T]++);
   const have=[3,2,1,0].filter(T=>cnt[T]), names=num%10?have:[...have,3-k], parts=have.map(T=>E.dec(cnt[T]*10**(T-3+k),k));
@@ -5822,8 +5823,9 @@ function bindModalHandlers() {
 
 function getBlankPlaceholder(p, t) {
   if (!t || t.form !== 'value') return '?';
-  if (p.domain === 'decimal') return '예: 0.25';
-  if (p.domain === 'fraction' || p.domain === 'mix') return '예: 2/3, 1 2/3';
+  const a = String(t.answer ?? '');
+  if (p.domain === 'decimal') return a === '0.25' ? '예: 0.36' : '예: 0.25';
+  if (p.domain === 'fraction' || p.domain === 'mix') return /^(1 )?2\/3$/.test(a) ? '예: 3/5, 1 3/5' : '예: 2/3, 1 2/3';
   return '?';
 }
 
