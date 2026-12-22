@@ -306,8 +306,7 @@ function scheduleKoRuleFollowUp(q){
       for(let i=0;i<arr.length;i++){
         if(!can(t,i))continue;
         if(t+i===q.iid)continue;
-        const cq=koBuild(t,i);if(!cq)continue;
-        if(koRuleOf(cq)===rule)cands.push({type:t,idx:i,rule,parentIid:q.iid});
+        if(koRuleAt(t,i)===rule)cands.push({type:t,idx:i,rule,parentIid:q.iid});
       }
     }
     if(!cands.length){
@@ -350,7 +349,7 @@ function scheduleEnRuleFollowUp(q){
   try{
     if(!q||!q.en||q.enFollowUp||!q.ref||typeof enBuild0!=='function')return;
     const rule=enRuleOf(q),lv=q.ref.l,t=q.type;
-    const sz=enSize(lv,t),cands=[],fb=[];
+    const sz=enSize(lv,t),all=[];
     for(let i=0;i<sz;i++){
       const js=t==='reading'?EN_READ[lv-1][i].qs.map((_,j)=>j):t==='dialogue'?EN_DIAL[lv-1][i].qs.map((_,j)=>j):[0];
       for(const j of js){
@@ -358,15 +357,12 @@ function scheduleEnRuleFollowUp(q){
         const ds=enDirs(lv,t,i);
         const d=ds.includes(q.ref.d)?q.ref.d:ds[0];
         if(!d)continue;
-        const cand={t,i,j,d,l:lv,k:`${lv}|${t}|${i}|${j}|${d}`};
-        const b=enBuild0(lv,t,i,j,d);
-        if(!b)continue;
-        const r2=enRuleOf({en:1,type:t,q:b.q,e:b.e,ref:cand});
-        if(r2===rule)cands.push(cand);else fb.push(cand);
+        all.push({t,i,j,d,l:lv,k:`${lv}|${t}|${i}|${j}|${d}`});
       }
     }
-    const pool=cands.length?cands:fb;
-    if(pool.length)S._enFollowUp=Object.assign({},pool[Math.floor(rnd()*pool.length)],{rule,parentK:q.ref.k});
+    // 같은 규칙 문제를 먼저 찾고, 없으면 같은 유형의 다른 문제로 이어가요
+    const pick=pickFirstMatch(all,x=>enRuleAt(x)===rule)||pickFirstMatch(all,x=>enRuleAt(x)!=null);
+    if(pick)S._enFollowUp=Object.assign({},pick,{rule,parentK:q.ref.k});
   }catch(e){}
 }
 function scheduleMathFollowUp(q){

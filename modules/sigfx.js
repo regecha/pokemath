@@ -1127,11 +1127,11 @@ surf(c){const m=mk(c),{S,ax,ay,bx,by,R,sc}=m,Wc=Math.ceil((window.innerWidth||42
  add(0,tEnd,(k,p)=>{const tt=p.age;
   {const tau=cl((tt-tR)/(tHit-tR),0,1),tz=Math.pow(tau,1.35),cx0=lerp(ax,bx,tz),cy0=lerp(y0a,y1a,tz),Wn=lerp(Wd0,Wd1,tz),fade=tt>tHit?Math.max(0,1-(tt-tHit)/700):1;
    P.ga(.28*fade*Math.min(1,tt/500));P.poly([[cx0-Wn*.95,cy0],[cx0-Wn*.6,cy0+v*R*1.3],[cx0+Wn*.6,cy0+v*R*1.3],[cx0+Wn*.95,cy0],[cx0+Wn*.7,cy0-v*R*.3],[cx0-Wn*.7,cy0-v*R*.3]],'#031a40');P.ga(1);
-   const nw=P.thin?4:6,ns=P.thin?28:42;
+   const nw=P.thin?4:6;
    for(let i=1;i<=nw;i++){const t2=Math.max(0,tau-i*.07),z2=Math.pow(t2,1.35),xx=lerp(ax,bx,z2),yy=lerp(y0a,y1a,z2),w2=lerp(Wd0,Wd1,z2)*(.7+.1*i),a2=(1-i/(nw+1))*.7*fade*(tau>0?1:0);
     P.ringGlow(xx,yy+v*R*.25,w2,Math.max(2,R*.22),i%2?B[5]:B[4],a2*.9,.22);}}
   wall(tt,R*3,.88,PD,false);
-  const o=wall(tt,0,1,B,true),a=tt>tHit+tC?Math.max(0,1-(tt-tHit-tC)/500):1;
+  const ns=P.thin?28:42,o=wall(tt,0,1,B,true),a=tt>tHit+tC?Math.max(0,1-(tt-tHit-tC)/500):1;
   if(o.Hs>3){glow(o.xc0,o.top+R*.3,R*3.2,B[4],.28*a);
    for(let i=0;i<ns;i++){const ph=((tt/(480+hz(i)*300))+hz(i+3))%1,l=(hz(i+9)*2-1)*o.Wd*.95,e=Math.sqrt(Math.max(0,1-(l/o.Wd)**2)),h=o.Hs*Math.pow(e,.34),yb=o.yc0-v*R*.8*e,x=o.xc0+l+(hz(i+7)-.5)*ph*R*2.4,y=yb-h-ph*R*(1.2+hz(i+5)*1.6)+ph*ph*R*(2.6+hz(i+2)*1.8);
     if(e<.1)continue;P.ga(a*(1-ph*ph));const big=i%5===0;P.rect(x,y,1+big,1+big,i%3?B[6]:B[4]);}P.ga(1);}});
