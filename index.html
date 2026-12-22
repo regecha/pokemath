@@ -844,7 +844,7 @@ async function copyText(t,ta){try{await navigator.clipboard.writeText(t);toast('
 function buildMD(){const m=S.meta,L=lvOf(m.xp);const d=new Date();
  const days=Object.keys(m.days).sort().slice(-14).map(k=>{const v=m.days[k];return `| ${k} | ${v.n} | ${v.c} | ${v.n?Math.round(v.c/v.n*100):0}% | ${v.c?(v.ms/v.c/1000).toFixed(1):'-'}초 |`;}).join('\n');
  const sks=Object.keys(m.sk).map(id=>{const s=SKM[id];const v=m.sk[id];return s?`| ${s.s} | ${esc(s.n)} | ${'★'.repeat(v.st||0)} | ${v.c}/${v.c+v.x} |`:'';}).filter(Boolean).join('\n');
- return `# ${GAME.title} 기록 — ${m.name}\n\n> 이 파일을 게임 화면에 끌어다 놓거나 「저장 · 불러오기 → .md 불러오기」로 이어서 할 수 있어요. 맨 아래 저장 데이터 블록은 고치지 마세요.\n\n| 항목 | 값 |\n|---|---|\n| 닉네임 | ${m.name} |\n| 학년·학기 | ${semName(m.gs)} |\n| 저장 시각 | ${d.toLocaleString('ko-KR')} |\n| 트레이너 레벨 | Lv.${L.lv} (${L.title}) |\n| 푼 문제 / 맞힌 문제 | ${m.stats.q} / ${m.stats.c} |\n| 모은 카드 | ${Object.keys(m.col).length}종 |\n| 체육관 배지 | ${Object.keys(m.gyms).length}개 |\n| 도전 과제 배지 | ${ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0)}개 |\n| 나의 강점 | ${strengths(m).slice(0,2).map(x=>STR[x.k].t).join(', ')||'찾는 중'} |\n| 플레이 스타일 | ${playStyle(m).map(t=>'#'+t[0]).join(' ')||'-'} |\n\n## 최근 공부 기록\n| 날짜 | 푼 문제 | 맞힌 문제 | 정답률 | 문제당 시간 |\n|---|---|---|---|---|\n${days||'| - | - | - | - | - |'}\n\n## 개념별 별\n| 학기 | 개념 | 별 | 맞힘/전체 |\n|---|---|---|---|\n${sks||'| - | - | - | - |'}\n\n> 초등학교.\n\n## 저장 데이터\n\`\`\`json\n${mdJson(m)}\n\`\`\`\n`;}
+ return `# ${GAME.title} 기록 — ${m.name}\n\n> 이 파일을 게임 화면에 끌어다 놓거나 「저장 · 불러오기 → .md 불러오기」로 이어서 할 수 있어요. 맨 아래 저장 데이터 블록은 고치지 마세요.\n\n| 항목 | 값 |\n|---|---|\n| 닉네임 | ${m.name} |\n| 학년·학기 | ${semName(m.gs)} |\n| 저장 시각 | ${d.toLocaleString('ko-KR')} |\n| 트레이너 레벨 | Lv.${L.lv} (${L.title}) |\n| 푼 문제 / 맞힌 문제 | ${m.stats.q} / ${m.stats.c} |\n| 모은 카드 | ${Object.keys(m.col).length}종 |\n| 체육관 배지 | ${Object.keys(m.gyms).length}개 |\n| 업적 메달 | ${achSum(m)}개 |\n| 나의 강점 | ${strengths(m).slice(0,2).map(x=>STR[x.k].t).join(', ')||'찾는 중'} |\n| 플레이 스타일 | ${playStyle(m).map(t=>'#'+t[0]).join(' ')||'-'} |\n\n## 최근 공부 기록\n| 날짜 | 푼 문제 | 맞힌 문제 | 정답률 | 문제당 시간 |\n|---|---|---|---|---|\n${days||'| - | - | - | - | - |'}\n\n## 개념별 별\n| 학기 | 개념 | 별 | 맞힘/전체 |\n|---|---|---|---|\n${sks||'| - | - | - | - |'}\n\n> 초등학교.\n\n## 저장 데이터\n\`\`\`json\n${mdJson(m)}\n\`\`\`\n`;}
 async function saveMD(){const md=buildMD();const nm=(S.meta.name||'트레이너').replace(/[\\/:*?"<>|\s]/g,'');const d=new Date();
  const fn=`${GAME.file}_${nm}_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}.md`;
  if(window.showSaveFilePicker&&window.self===window.top){try{const h=await showSaveFilePicker({suggestedName:fn,types:[{description:'마크다운 기록',accept:{'text/markdown':['.md']}}]});const w=await h.createWritable();await w.write(md);await w.close();markBackup();toast('저장했어요: '+esc(h.name));return;}catch(e){if(e&&e.name==='AbortError')return;}}
@@ -13309,18 +13309,18 @@ async function pvpEnd(win){try{pvSpecHide();}catch(e){}if(B&&B.pvp){if(B.__pvDon
   <div class=mbtns>${win!==null?`<button class="btn green big" data-a=gg>${I('heart')} 좋은 경기!</button>`:''}<button class="btn gold" data-a=x>확인</button></div></div>`,
   {rcCopy:recapCopy,gg:b=>{pvpSend({t:'gg'});me.pvp.gg=(me.pvp.gg||0)+1;autoSave();toast('친구에게 "좋은 경기!"라고 인사했어요');b.disabled=true;},x:()=>{closeM();B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';setTimeout(pvpClose,1500);if(S.lvUp)levelUpFx();(window.townReturnGo||function(f){f&&f();})(function(){renderPvp();});},_close:()=>{}});}
 
-// ===== 도전 과제 · 디지털 배지 · 나의 강점 =====
-// 잘하는 것만이 아니라 '열심히 하는 것', '나만의 특징'도 찾아 주는 배지예요.
-// 배지마다 동·은·금 3단계. 정답률과 상관없는 끈기·탐험·돌봄 배지를 일부러 많이 두었어요.
-const STR={ // 강점 7가지
- effort:{n:'끈기',ic:'flame',c:'#ff8a3d',t:'끈기 트레이너',d:'틀려도 다시 일어서서 끝까지 해내요. 꾸준함은 가장 큰 힘이에요!'},
- growth:{n:'성장',ic:'up',c:'#3cc47c',t:'성장 트레이너',d:'어제의 나보다 조금씩 나아지고 있어요.'},
- accuracy:{n:'꼼꼼',ic:'check',c:'#4d9cff',t:'꼼꼼 트레이너',d:'서두르지 않고 정확하게 풀어요.'},
- speed:{n:'번개',ic:'bolt',c:'#f2b600',t:'번개 트레이너',d:'익숙한 계산은 정확하고 빠르게 떠올라요.'},
- explore:{n:'탐험',ic:'map',c:'#9a6bff',t:'탐험 트레이너',d:'여러 단원을 골고루 찾아다니며 도전해요.'},
- care:{n:'돌봄',ic:'heart',c:'#ff6f91',t:'돌봄 트레이너',d:'포켓몬을 모으고 정성껏 키워요.'},
- strategy:{n:'전략',ic:'trophy',c:'#5a6788',t:'전략 트레이너',d:'생각하며 싸우고, 질 것 같아도 끝까지 방법을 찾아요.'},
- friend:{n:'어울림',ic:'teacher',c:'#20b2aa',t:'어울림 트레이너',d:'친구와 즐겁게 겨루고, 이기든 지든 좋은 경기를 만들어요.'}};
+// ===== 업적 메달 · 나의 강점 =====
+// 잘하는 것만이 아니라 '열심히 하는 것', '나만의 특징'도 찾아 주는 메달이에요. (체육관에서 받는 '배지'와 헷갈리지 않게 업적은 '메달'이라고 불러요)
+// 메달마다 동·은·금 3단계. 1년 동안 쓰는 걸 생각해 동 = 첫 주쯤, 은 = 한 달쯤, 금 = 한 학기쯤 꾸준히 하면 닿게 잡았어요.
+const STR={ // 강점 8가지 (m = 메달 가운데 색)
+ effort:{n:'끈기',ic:'flame',c:'#ff8a3d',m:['#ff9d4d','#d9480f'],t:'끈기 트레이너',d:'틀려도 다시 일어서서 끝까지 해내요. 꾸준함은 가장 큰 힘이에요!'},
+ growth:{n:'성장',ic:'up',c:'#3cc47c',m:['#4fd08a','#157a48'],t:'성장 트레이너',d:'어제의 나보다 조금씩 나아지고 있어요.'},
+ accuracy:{n:'꼼꼼',ic:'check',c:'#4d9cff',m:['#6fb3ff','#1f5fc4'],t:'꼼꼼 트레이너',d:'서두르지 않고 정확하게 풀어요.'},
+ speed:{n:'번개',ic:'bolt',c:'#f2b600',m:['#ffc93d','#c27a00'],t:'번개 트레이너',d:'익숙한 계산은 정확하고 빠르게 떠올라요.'},
+ explore:{n:'탐험',ic:'map',c:'#9a6bff',m:['#b18cff','#5f35c9'],t:'탐험 트레이너',d:'여러 단원과 모드를 골고루 찾아다니며 도전해요.'},
+ care:{n:'돌봄',ic:'heart',c:'#ff6f91',m:['#ff8fab','#cf2f5f'],t:'돌봄 트레이너',d:'포켓몬을 모으고 정성껏 키워요.'},
+ strategy:{n:'전략',ic:'trophy',c:'#5a6788',m:['#8fa0c4','#3c4768'],t:'전략 트레이너',d:'생각하며 싸우고, 질 것 같아도 끝까지 방법을 찾아요.'},
+ friend:{n:'어울림',ic:'teacher',c:'#20b2aa',m:['#4fd0c6','#0f7d78'],t:'어울림 트레이너',d:'친구와 즐겁게 겨루고, 이기든 지든 좋은 경기를 만들어요.'}};
 const totalStars=m=>Object.values(m.sk).reduce((a,v)=>a+(v.st||0),0)+Object.values(m.enSk||{}).reduce((a,v)=>a+(v.st||0),0);
 const unitsTried=m=>{const u=new Set();for(const id in m.sk){const s=SKM[id];if(s&&(m.sk[id].c+m.sk[id].x)>0)u.add(unitKey(s.s,s.u));}for(const id in (m.enSk||{}))u.add('en'+id.split(':')[1]);return u.size;};
 const reviewDone=m=>Object.keys(m.sk).filter(id=>SKM[id]&&semIdx(SKM[id].s)<semIdx(m.gs)&&m.sk[id].c>0).length;
@@ -13328,81 +13328,114 @@ const daysOf=m=>Object.values(m.days).filter(d=>d.n>0).length;
 const weeksActive=m=>{const w={};Object.keys(m.days).forEach(k=>{if(m.days[k].n>0){const d=new Date(k);const wk=Math.floor((d-new Date(2026,0,5))/6048e5);w[wk]=(w[wk]||0)+1;}});return Object.values(w).filter(x=>x>=4).length;};
 const growBy=m=>{const h=m.hist||[];if(h.length<40&&!m.first20)return 0;const p=(m.first20||h.slice(0,20)).reduce((a,x)=>a+x,0),r=h.slice(-20).reduce((a,x)=>a+x,0);return Math.max(0,r-p);};
 const speedBy=m=>{const a=m.first20t,b=(m.thist||[]).slice(-20);if(!a||b.length<20||(m.hist||[]).slice(-20).reduce((s,x)=>s+x,0)<19)return 0;const p=a.reduce((s,x)=>s+x,0)/a.length,r=b.reduce((s,x)=>s+x,0)/b.length;return Math.max(0,Math.floor(p-r));};
+// k = 저장 이름(바꾸지 말 것), s = 강점, n = 이름, u = 무엇을 세는지, x = 세는 말, v = 지금 숫자, t = 동·은·금 기준. 메달 안 그림은 MEDAL_LINE[k]
 const ACH=[
- {k:'days',s:'effort',n:'꾸준한 발걸음',u:'공부한 날',v:m=>daysOf(m),t:[3,10,30]},
- {k:'tries',s:'effort',n:'도전왕',u:'도전한 문제(틀린 것도 세요)',v:m=>m.stats.q,t:[50,300,1000]},
- {k:'retry',s:'effort',n:'다시 일어서기',u:'틀린 문제를 다시 풀어 맞힌 수',v:m=>m.stats.retryOk||0,t:[5,30,100]},
- {k:'bounce',s:'effort',n:'오뚝이',u:'틀린 바로 다음 문제를 맞힌 수',v:m=>m.stats.bounce||0,t:[10,50,150]},
- {k:'streak',s:'effort',n:'연속 출석',u:'가장 길게 이어서 공부한 날',v:m=>m.stats.bestStreak||0,t:[3,7,21]},
- {k:'weekly',s:'effort',n:'한 주 꾸준히',u:'4일 넘게 공부한 주',v:m=>weeksActive(m),t:[1,4,12]},
- {k:'endless',s:'effort',n:'야생 포켓몬 포획',u:'야생 포켓몬 포획에서 푼 문제(누적)',v:m=>(m.endless&&m.endless.total)||0,t:[30,200,1000]},
- {k:'seasonLv',s:'effort',n:'출석 개근왕',u:'출석 도장을 찍은 날(누적)',v:m=>(m.att&&m.att.total)||0,t:[5,20,60]},
- {k:'bigday',s:'effort',n:'열공의 날',u:'하루에 30문제 넘게 도전한 날',v:m=>Object.values(m.days).filter(d=>d.n>=30).length,t:[1,5,15]},
- {k:'better',s:'growth',n:'어제의 나를 넘어',u:'어제의 나보다 더 맞히거나 더 빨랐던 훈련',v:m=>m.stats.better||0,t:[1,5,20]},
- {k:'stars',s:'growth',n:'별 모으기',u:'모은 개념 별',v:m=>totalStars(m),t:[5,25,80]},
- {k:'ubadge',s:'growth',n:'단원 정복',u:'단원 배지',v:m=>Object.keys(m.badges).length,t:[1,3,8]},
- {k:'found',s:'growth',n:'기초 쌓기',u:'아래 학년 개념을 다져 완성한 기초',v:m=>m.stats.foundDone||0,t:[1,3,10]},
- {k:'grow20',s:'growth',n:'처음보다 쑥쑥',u:'처음 20문제보다 최근 20문제에서 더 맞힌 수',v:m=>growBy(m),t:[2,4,7]},
- {k:'speedup',s:'growth',n:'점점 빨라져요',u:'처음보다 한 문제당 줄어든 시간(초)',v:m=>speedBy(m),t:[1,3,6]},
- {k:'level',s:'growth',n:'쑥쑥 레벨',u:'트레이너 레벨',v:m=>lvOf(m.xp).lv,t:[3,6,10]},
- {k:'perfect',s:'accuracy',n:'완벽한 훈련',u:'훈련 문제를 모두 맞힌 훈련',v:m=>m.stats.perfect||0,t:[1,5,15]},
- {k:'combo',s:'accuracy',n:'연속 정답',u:'가장 긴 연속 정답',v:m=>m.stats.bestCombo,t:[5,12,25]},
- {k:'master',s:'accuracy',n:'개념 달인',u:'별 5개를 모은 개념',v:m=>Object.values(m.sk).filter(v=>v.st>=5).length,t:[1,5,15]},
- {k:'careful',s:'accuracy',n:'신중한 풀이',u:'찍지 않고 하나 빼고 다 맞힌 훈련',v:m=>m.stats.careful||0,t:[1,5,20]},
- {k:'lower',s:'growth',n:'기초 다지기',u:'아래 학년 개념에서 얻은 별',v:m=>m.stats.lowerStar||0,t:[3,15,40]},
- {k:'fast',s:'speed',n:'번개 계산',u:'별 3개 넘은(익숙한) 개념을 4초 안에 맞힌 문제',v:m=>m.stats.fast||0,t:[20,100,300]},
- {k:'quick',s:'speed',n:'빠르고 완벽한 훈련',u:'모두 맞히고 한 문제 평균 6초 안의 훈련',v:m=>m.stats.quickTrain||0,t:[1,5,15]},
- {k:'units',s:'explore',n:'단원 탐험가',u:'도전해 본 단원',v:m=>unitsTried(m),t:[3,7,12]},
- {k:'practice',s:'explore',n:'골라서 연습',u:'학습 지도에서 직접 고른 연습',v:m=>m.stats.practice||0,t:[3,10,30]},
- {k:'review',s:'explore',n:'복습 탐험가',u:'지난 학기 개념을 맞힌 수',v:m=>reviewDone(m),t:[3,8,15]},
- {k:'regions',s:'explore',n:'지역 여행가',u:'포켓몬을 5마리 넘게 모은 지역',v:m=>REGIONS.filter(r=>Object.keys(m.col).filter(id=>id>=r[1]&&id<=r[2]).length>=5).length,t:[2,5,9]},
- {k:'types',s:'explore',n:'타입 박사',u:'모은 포켓몬의 타입 종류',v:m=>new Set(Object.keys(m.col).flatMap(id=>MON[id]?MON[id].types:[])).size,t:[6,12,18]},
- {k:'collect',s:'care',n:'도감 채우기',u:'모은 포켓몬',v:m=>Object.keys(m.col).length,t:[20,60,120]},
- {k:'evolve',s:'care',n:'진화 박사',u:'진화시킨 횟수',v:m=>m.stats.evolved,t:[1,5,15]},
- {k:'buddies',s:'care',n:'여러 친구와 함께',u:'함께 20문제 넘게 푼 파트너',v:m=>Object.values(m.bond||{}).filter(x=>x>=20).length,t:[2,5,10]},
- {k:'partner',s:'care',n:'단짝 키우기',u:'모은 사탕(누적)',v:m=>m.stats.candyAll||0,t:[50,300,1000]},
- {k:'shards',s:'care',n:'조각 수집가',u:'조각을 모아 완성한 카드',v:m=>m.stats.shardDone||0,t:[1,5,15]},
- {k:'crafter',s:'care',n:'별가루 장인',u:'별가루로 만든 조각·카드',v:m=>m.stats.crafted||0,t:[1,5,20]},
- {k:'bondmax',s:'care',n:'단짝',u:'한 파트너와 함께 푼 문제',v:m=>Math.max(0,...Object.values(m.bond||{})),t:[50,200,500]},
- {k:'wins',s:'strategy',n:'배틀 승리',u:'이긴 배틀',v:m=>m.battles.w,t:[1,10,30]},
- {k:'gym',s:'strategy',n:'체육관 배지',u:'체육관 배지',v:m=>Object.keys(m.gyms).length,t:[1,4,9]},
- {k:'comeback',s:'strategy',n:'대역전',u:'내 체력 5 이하에서 이긴 배틀',v:m=>m.stats.comeback||0,t:[1,3,10]},
- {k:'flawless',s:'strategy',n:'두뇌 배틀',u:'배틀 문제를 모두 맞히고 이긴 배틀',v:m=>m.stats.flawless||0,t:[1,5,15]},
- {k:'defend',s:'strategy',n:'철벽 수비',u:'막기 문제 성공',v:m=>m.stats.defOk||0,t:[5,20,50]},
- {k:'superEff',s:'strategy',n:'상성 전문가',u:'"효과가 굉장했다!" 공격',v:m=>m.stats.superEff||0,t:[5,30,100]},
- {k:'gymTry',s:'strategy',n:'다시 도전하는 용기',u:'체육관에 도전한 횟수(져도 세요)',v:m=>m.stats.gymTry||0,t:[3,10,30]},
- {k:'pvp',s:'friend',n:'친구 대전',u:'친구와 한 카드 대전',v:m=>(m.pvp&&m.pvp.n)||0,t:[1,5,20]},
- {k:'gg',s:'friend',n:'좋은 경기',u:'대전 뒤 "좋은 경기!" 인사',v:m=>(m.pvp&&m.pvp.gg)||0,t:[1,5,20]},
- {k:'foes',s:'friend',n:'여러 친구와',u:'함께 대전한 서로 다른 친구',v:m=>Object.keys((m.pvp&&m.pvp.foes)||{}).length,t:[2,5,10]},
- {k:'pvpwin',s:'friend',n:'우정의 승리',u:'친구 대전 승리',v:m=>(m.pvp&&m.pvp.w)||0,t:[1,5,15]}];
-const TIER=['','동','은','금'],TIER_C=['#ccc','#d08a4b','#b9c4d2','#ffcf3a'],TIER_C2=['#999','#8a5221','#7c8796','#c48a00'];
-function achTier(a,m){const v=a.v(m);let t=0;a.t.forEach(g=>{if(v>=g)t++;});return t;}
-// 배지 그림 (SVG) — 화면과 이미지 저장에 같이 써요
-function badgeSVG(a,tier,size=96){const st=STR[a.s];const lock=!tier;const ring=TIER_C[tier],ring2=TIER_C2[tier];const fill=lock?'#e6e1d8':st.c;
- const icon=(ICONS[lock?'lock':st.ic]||'');
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112" width="${size}" height="${size*1.12}">
-  <path d="M30 70 L22 108 L36 100 L44 110 L50 74Z" fill="${lock?'#cfc8bb':shade(st.c,.8)}"/><path d="M70 70 L78 108 L64 100 L56 110 L50 74Z" fill="${lock?'#cfc8bb':shade(st.c,.8)}"/>
-  <circle cx="50" cy="46" r="42" fill="${ring}" stroke="${ring2}" stroke-width="3"/>
-  <circle cx="50" cy="46" r="33" fill="${fill}" stroke="#fff" stroke-width="3"/>
-  <g transform="translate(29 25) scale(1.75)" opacity="${lock?.5:1}">${icon}</g>
-  ${tier?Array.from({length:tier},(_,i)=>`<path transform="translate(${50-(tier-1)*9+i*18-7} 77) scale(.6)" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.6L12 17.2l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z" fill="#fff6c9" stroke="${ring2}" stroke-width="1.6"/>`).join(''):''}
- </svg>`;}
-// 새로 얻은 배지 찾기 (자동 저장 때마다 조용히 확인)
+ {k:'days',s:'effort',n:'꾸준한 발걸음',u:'공부한 날',x:'일',v:m=>daysOf(m),t:[3,20,70]},
+ {k:'weekly',s:'effort',n:'한 주 꾸준히',u:'일주일에 4일 이상 공부한 주',x:'주',v:m=>weeksActive(m),t:[1,4,12]},
+ {k:'tries',s:'effort',n:'도전왕',u:'도전한 문제 (틀려도 인정)',x:'문제',v:m=>m.stats.q,t:[100,1000,3000]},
+ {k:'bigday',s:'effort',n:'열공의 날',u:'하루에 30문제 이상 푼 날',x:'일',v:m=>Object.values(m.days).filter(d=>d.n>=30).length,t:[1,10,40]},
+ {k:'retry',s:'effort',n:'다시 일어서기',u:'틀린 문제를 다시 풀어 맞힌 수',x:'문제',v:m=>m.stats.retryOk,t:[5,30,100]},
+ {k:'bounce',s:'effort',n:'오뚝이',u:'틀린 바로 다음에 맞힌 문제',x:'문제',v:m=>m.stats.bounce,t:[10,80,250]},
+ {k:'better',s:'growth',n:'어제의 나를 넘어',u:'어제의 나보다 더 맞히거나 더 빨랐던 훈련',x:'번',v:m=>m.stats.better,t:[1,10,30]},
+ {k:'stars',s:'growth',n:'별 모으기',u:'개념을 익혀 모은 별',x:'개',v:m=>totalStars(m),t:[10,60,200]},
+ {k:'ubadge',s:'growth',n:'단원 정복',u:'받은 단원 배지',x:'개',v:m=>Object.keys(m.badges).length,t:[1,4,10]},
+ {k:'found',s:'growth',n:'기초 쌓기',u:'아래 학년 개념을 다져 완성한 기초',x:'개',v:m=>m.stats.foundDone,t:[1,3,10]},
+ {k:'level',s:'growth',n:'쑥쑥 레벨',u:'트레이너 레벨',x:'레벨',v:m=>lvOf(m.xp).lv,t:[10,25,40]},
+ {k:'skill',s:'growth',n:'스킬 연마',u:'올린 트레이너 스킬 단계',x:'단계',v:m=>Object.values(m.trainerSkills||{}).reduce((a,x)=>a+(+x||0),0),t:[5,15,30]},
+ {k:'perfect',s:'accuracy',n:'완벽한 훈련',u:'문제를 모두 맞힌 훈련',x:'번',v:m=>m.stats.perfect,t:[1,8,25]},
+ {k:'careful',s:'accuracy',n:'신중한 풀이',u:'찍지 않고 1문제 이하로 틀린 훈련',x:'번',v:m=>m.stats.careful,t:[1,10,40]},
+ {k:'combo',s:'accuracy',n:'연속 정답',u:'가장 길게 이어서 맞힌 문제',x:'문제',v:m=>m.stats.bestCombo,t:[10,25,50]},
+ {k:'master',s:'accuracy',n:'개념 달인',u:'별 5개를 모은 개념',x:'개',v:m=>Object.values(m.sk).filter(v=>v.st>=5).length,t:[1,8,25]},
+ {k:'flawless',s:'accuracy',n:'두뇌 배틀',u:'문제를 모두 맞히고 이긴 배틀',x:'번',v:m=>m.stats.flawless,t:[1,8,25]},
+ {k:'defend',s:'accuracy',n:'철벽 수비',u:'배틀에서 맞힌 막기 문제',x:'문제',v:m=>m.stats.defOk,t:[10,60,200]},
+ {k:'fast',s:'speed',n:'번개 계산',u:'별 3개 넘게 익힌 개념을 4초 안에 맞힌 문제',x:'문제',v:m=>m.stats.fast,t:[20,150,400]},
+ {k:'quick',s:'speed',n:'빠르고 완벽하게',u:'모두 맞히고 한 문제에 평균 6초 안으로 끝낸 훈련',x:'번',v:m=>m.stats.quickTrain,t:[1,5,15]},
+ {k:'warm',s:'speed',n:'60초 워밍업',u:'60초 워밍업 한 번에 맞힌 문제',x:'문제',v:m=>Math.max(0,...Object.values(m.warmupBest||{}).map(x=>+x||0)),t:[8,14,20]},
+ {k:'units',s:'explore',n:'단원 탐험가',u:'도전해 본 단원',x:'개',v:m=>unitsTried(m),t:[3,7,12]},
+ {k:'practice',s:'explore',n:'골라서 연습',u:'학습 지도에서 직접 고른 연습',x:'번',v:m=>m.stats.practice,t:[3,10,30]},
+ {k:'review',s:'explore',n:'복습 탐험가',u:'다시 풀어 맞힌 지난 학기 개념',x:'개',v:m=>reviewDone(m),t:[3,10,30]},
+ {k:'en',s:'explore',n:'영어 탐험가',u:'맞힌 영어 문제',x:'문제',v:m=>(m.enStats||{}).c,t:[30,200,800]},
+ {k:'ko',s:'explore',n:'국어 탐험가',u:'맞힌 국어 문제',x:'문제',v:m=>(m.ko||{}).c,t:[30,200,800]},
+ {k:'story',s:'explore',n:'이야기 탐험가',u:'스토리 모드에서 끝낸 이야기',x:'편',v:m=>Object.keys((m.scenario||{}).done||{}).length,t:[2,8,17]},
+ {k:'rl',s:'explore',n:'끝없는 모험가',u:'끝없는 모험에서 깬 층',x:'층',v:m=>Math.floor((+(m.rl||{}).best||0)/(RL.steps+1)),t:[1,2,3]},
+ {k:'endless',s:'explore',n:'야생 포획왕',u:'야생에서 잡은 포켓몬',x:'마리',v:m=>(m.endless||{}).caught,t:[5,30,100]},
+ {k:'quest',s:'explore',n:'퀘스트 해결사',u:'주간 퀘스트를 모두 끝낸 주',x:'주',v:m=>m.stats.wqDone,t:[1,4,12]},
+ {k:'collect',s:'care',n:'도감 채우기',u:'도감에 모은 포켓몬',x:'마리',v:m=>Object.keys(m.col).length,t:[30,120,300]},
+ {k:'legend',s:'care',n:'전설 수집가',u:'모은 ★5 전설 포켓몬',x:'마리',v:m=>Object.keys(m.col).filter(id=>MON[id]&&MON[id].rar===5).length,t:[1,5,15]},
+ {k:'evolve',s:'care',n:'진화 박사',u:'포켓몬을 진화시킨 횟수',x:'번',v:m=>m.stats.evolved,t:[1,8,25]},
+ {k:'mega',s:'care',n:'변신 연구가',u:'연구한 메가진화·거다이맥스',x:'개',v:m=>Object.keys(m.mega||{}).length+Object.keys(m.gmax||{}).length,t:[1,3,8]},
+ {k:'garden',s:'care',n:'정원 지기',u:'정원 알에서 태어난 전설 포켓몬',x:'마리',v:m=>(m.garden||{}).born,t:[1,3,6]},
+ {k:'bondmax',s:'care',n:'단짝',u:'한 파트너와 함께 푼 문제',x:'문제',v:m=>Math.max(0,...Object.values(m.bond||{}).map(x=>+x||0)),t:[50,300,1000]},
+ {k:'buddies',s:'care',n:'여러 친구와 함께',u:'함께 20문제 이상 푼 파트너',x:'마리',v:m=>Object.values(m.bond||{}).filter(x=>x>=20).length,t:[2,5,10]},
+ {k:'rescue',s:'care',n:'구조대원',u:'미션으로 구출한 포켓몬',x:'마리',v:m=>(+(m.rescue||{}).n||0)+Object.values(m.rescueX||{}).reduce((a,r)=>a+(+(r&&r.n)||0),0),t:[1,3,8]},
+ {k:'shards',s:'care',n:'조각 수집가',u:'조각을 모아 완성한 카드',x:'장',v:m=>m.stats.shardDone,t:[1,5,20]},
+ {k:'wins',s:'strategy',n:'배틀 승리',u:'이긴 배틀',x:'번',v:m=>m.battles.w,t:[5,40,120]},
+ {k:'gym',s:'strategy',n:'체육관 제패',u:'이긴 체육관 관장',x:'명',v:m=>Object.keys(m.gyms).length,t:[1,4,9]},
+ {k:'elite',s:'strategy',n:'리그 정복자',u:'사천왕·전설·마스터 리그에서 이긴 상대',x:'명',v:m=>Object.keys(m.hard||{}).length,t:[1,5,14]},
+ {k:'gymTry',s:'strategy',n:'다시 도전하는 용기',u:'체육관에 도전한 횟수 (져도 인정)',x:'번',v:m=>m.stats.gymTry,t:[5,20,60]},
+ {k:'comeback',s:'strategy',n:'대역전',u:'내 체력이 5 이하일 때 이긴 배틀',x:'번',v:m=>m.stats.comeback,t:[1,5,15]},
+ {k:'superEff',s:'strategy',n:'상성 전문가',u:'"효과가 굉장했다!" 공격',x:'번',v:m=>m.stats.superEff,t:[10,80,300]},
+ {k:'pvp',s:'friend',n:'친구 대전',u:'친구와 카드로 겨룬 대전',x:'번',v:m=>(m.pvp||{}).n,t:[1,10,30]},
+ {k:'foes',s:'friend',n:'여러 친구와',u:'대전해 본 서로 다른 친구',x:'명',v:m=>Object.keys((m.pvp||{}).foes||{}).length,t:[2,6,12]},
+ {k:'gg',s:'friend',n:'좋은 경기',u:'대전 뒤 "좋은 경기!" 인사',x:'번',v:m=>(m.pvp||{}).gg,t:[1,10,30]},
+ {k:'boss',s:'friend',n:'힘을 합쳐',u:'친구와 함께 이긴 보스전',x:'번',v:m=>m.stats.bossWins,t:[1,8,25]},
+ {k:'arena',s:'friend',n:'아레나 도전자',u:'아레나에서 겨룬 경기 (져도 인정)',x:'번',v:m=>((m.hb||{}).rec||{}).games,t:[1,10,30]},
+ {k:'trade',s:'friend',n:'교환의 기쁨',u:'친구와 교환한 포켓몬',x:'번',v:m=>(m.trade||{}).n,t:[1,5,15]}];
+// 지난 메달: 다른 메달과 겹치거나(지역·타입·사탕·별가루…) 주말·결석, 처음부터 잘한 학생에게 불리해서 새로 주지 않아요. 이미 받은 메달은 그대로 보여 줘요
+const ACH_OLD=[
+ {k:'streak',s:'effort',n:'연속 출석',u:'가장 길게 이어서 공부한 날',x:'일',t:[3,7,21]},
+ {k:'seasonLv',s:'effort',n:'출석 개근왕',u:'출석 도장을 찍은 날',x:'일',t:[5,20,60]},
+ {k:'lower',s:'growth',n:'기초 다지기',u:'아래 학년 개념에서 얻은 별',x:'개',t:[3,15,40]},
+ {k:'grow20',s:'growth',n:'처음보다 쑥쑥',u:'처음 20문제보다 최근 20문제에서 더 맞힌 수',x:'개',t:[2,4,7]},
+ {k:'speedup',s:'growth',n:'점점 빨라져요',u:'처음보다 한 문제당 줄어든 시간',x:'초',t:[1,3,6]},
+ {k:'regions',s:'explore',n:'지역 여행가',u:'포켓몬을 5마리 넘게 모은 지역',x:'곳',t:[2,5,9]},
+ {k:'types',s:'explore',n:'타입 박사',u:'모은 포켓몬의 타입 종류',x:'가지',t:[6,12,18]},
+ {k:'partner',s:'care',n:'단짝 키우기',u:'모은 사탕',x:'개',t:[50,300,1000]},
+ {k:'crafter',s:'care',n:'별가루 장인',u:'별가루로 만든 조각·카드',x:'개',t:[1,5,20]},
+ {k:'pvpwin',s:'friend',n:'우정의 승리',u:'친구 대전 승리',x:'번',t:[1,5,15]}];
+const ACH_ALL=ACH.concat(ACH_OLD),achOf=k=>ACH_ALL.find(a=>a.k===k);
+const achLv=(m,k)=>(m.ach&&m.ach[k]&&m.ach[k].t)||0,achSum=m=>ACH.reduce((s,a)=>s+achLv(m,a.k),0);
+const TIER=['','동메달','은메달','금메달'];
+const achV=(a,m)=>{try{const v=+a.v(m);return v>0?v:0;}catch(e){return 0;}};
+function achTier(a,m){const v=achV(a,m);let t=0;a.t.forEach(g=>{if(v>=g)t++;});return t;}
+// ---- 메달 그림 (SVG): 화면·축하 창·이미지 저장·트레이너 카드에 같이 써요 ----
+// 단계마다 테두리가 달라요: 동 = 둥근 테, 은 = 구슬 테, 금 = 햇살 테 + 월계수. 아직 못 받은 메달은 회색이지만, 무슨 메달인지 선그림은 보여요
+const MEDAL_METAL=[['#fbf8f1','#ddd6c8','#b9b1a2','#958d7f'],['#ffe9d2','#e0a066','#a5632c','#6f3c16'],['#ffffff','#d3dce8','#93a1b6','#5a687e'],['#fffde0','#ffd957','#d99a08','#8a5a00']];
+const MEDAL_EDGE=(()=>{const f=v=>+v.toFixed(1),pt=(r,a)=>f(50+r*Math.cos(a))+' '+f(66+r*Math.sin(a));let sun='',beads='',leaf='';
+ for(let i=0;i<24;i++){const a=i*Math.PI/12-Math.PI/2,h=Math.PI/48;sun+=`${i?'L':'M'}${pt(46,a)}Q${pt(43.2,a+h)} ${pt(40.6,a+2*h)}Q${pt(43.2,a+3*h)} ${pt(46,a+4*h)}`;}
+ for(let i=0;i<28;i++){const a=i*Math.PI/14;beads+=`<circle cx="${f(50+41.3*Math.cos(a))}" cy="${f(66+41.3*Math.sin(a))}" r="4"/>`;}
+ for(const s of [-1,1])for(let i=0;i<6;i++){const a=Math.PI/2-s*(.34+i*.34);leaf+=`<path transform="translate(${pt(36.6,a)}) rotate(${Math.round(a*180/Math.PI+(s>0?-90:90)-s*22)})" d="M-5.6 0C-3-3.3 2.6-3.3 6 0 2.6 3.3-3 3.3-5.6 0Z"/>`;}
+ return{sun:sun+'Z',beads,leaf};})();
+let MEDAL_N=0;
+function medalSVG(a,tier,size=96){const st=STR[a.s],k=MEDAL_METAL[tier]||MEDAL_METAL[0],[c1,c2]=tier?st.m:['#efebe2','#cfc8ba'],[r1,r2]=tier?st.m:['#d9d3c7','#bdb5a7'],id='md'+(++MEDAL_N),gold=tier===3,line=(typeof MEDAL_LINE!=='undefined'&&MEDAL_LINE[a.k])||'';
+ const star=i=>`<path transform="translate(${50+(i-(tier-1)/2)*13-7.2} ${gold?96:97.5}) scale(.6)" d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z" fill="${k[0]}" stroke="${k[3]}" stroke-width="2.4" stroke-linejoin="round"/>`;
+ const grad=(n,x1,y1,x2,y2)=>`<linearGradient id="${id}${n}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${k[0]}"/><stop offset=".48" stop-color="${k[1]}"/><stop offset="1" stop-color="${k[2]}"/></linearGradient>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 114" width="${size}" height="${Math.round(size*1.14)}" class="medal">
+  <defs>${grad('a',.15,0,.8,1)}${grad('b',.8,1,.15,0)}<radialGradient id="${id}c" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
+  <path d="M27 1H49L60 31 41 37Z" fill="${r2}"/><path d="M73 1H51L40 31 59 37Z" fill="${r1}"/><path d="M60.5 1h6L52.8 35l-6.2-1.8Z" fill="#fff" opacity=".75"/><path d="M39.5 1h-6l8 22 3.1-7.9Z" fill="#fff" opacity=".5"/>
+  ${gold?`<path d="${MEDAL_EDGE.sun}" fill="url(#${id}a)" stroke="${k[3]}" stroke-width="2" stroke-linejoin="round"/>`:tier===2?`<g fill="${k[1]}" stroke="${k[3]}" stroke-width="1.6">${MEDAL_EDGE.beads}</g><circle cx="50" cy="66" r="41" fill="url(#${id}a)"/>`:`<circle cx="50" cy="66" r="42" fill="url(#${id}a)" stroke="${k[3]}" stroke-width="2"/>`}
+  <circle cx="50" cy="66" r="${gold?39.5:37.5}" fill="url(#${id}b)"/>${gold?`<g fill="${k[2]}" stroke="${k[3]}" stroke-width=".6">${MEDAL_EDGE.leaf}</g>`:''}
+  <circle cx="50" cy="66" r="${gold?31.5:33}" fill="url(#${id}c)" stroke="${k[3]}" stroke-width="1.8"/><path d="${gold?'M22 62a28 28 0 0 1 56 0c-11-9-45-9-56 0Z':'M21 62a29 28 0 0 1 58 0c-11-9-47-9-58 0Z'}" fill="#fff" opacity="${tier?.2:.35}"/>
+  <g transform="translate(${gold?'30.2 45.2) scale(1.65':'29 45) scale(1.75'})" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${tier?`<g transform="translate(.5 .9)" stroke="#000" opacity=".26">${line}</g><g stroke="#fff">${line}</g>`:`<g stroke="#a69d8d">${line}</g>`}</g>
+  ${Array.from({length:tier||0},(_,i)=>star(i)).join('')}</svg>`;}
+// 새로 받은 메달 찾기 (자동 저장 때마다 조용히 확인)
 function achCheck(){const m=S.meta;if(!m.name||window.__sim)return;let got=[];
- for(const a of ACH){const t=achTier(a,m);const cur=(m.ach[a.k]&&m.ach[a.k].t)||0;if(t>cur){const r=m.ach[a.k]||(m.ach[a.k]={t:0,d:[]});for(let k=cur+1;k<=t;k++){r.d[k-1]=today();got.push([a,k]);}r.t=t;}}
+ for(const a of ACH){const t=achTier(a,m);const cur=achLv(m,a.k);if(t>cur){const r=m.ach[a.k]||(m.ach[a.k]={t:0,d:[]});for(let k=cur+1;k<=t;k++){r.d[k-1]=today();got.push([a,k]);}r.t=t;}}
  if(!got.length)return;
  got.forEach(([a,k])=>{m.candy+=k===1?10:k===2?25:50;m.coins+=k*20;if(k===3)m.packs+=1;gainXP(k*15);});
  S.achQ=(S.achQ||[]).concat(got.map(([a,k])=>a.k+':'+k));
- const [a,k]=got[got.length-1];toast(`<span style="display:inline-flex;align-items:center;gap:6px">${badgeSVG(a,k,30)} 배지 획득! <b>${esc(a.n)} ${TIER[k]}</b>${got.length>1?` 외 ${got.length-1}개`:''}</span>`);sfx('rare');
+ const [a,k]=got[got.length-1];toast(`<span style="display:inline-flex;align-items:center;gap:6px">${medalSVG(a,k,30)} 업적 메달! <b>${esc(a.n)} ${TIER[k]}</b>${got.length>1?` 외 ${got.length-1}개`:''}</span>`);sfx('rare');
  saveLocal();if(['hub','result','grow','ach','dex','league'].includes(S.screen))setTimeout(achCelebrate,500);}
 function achCelebrate(){if(!S.achQ||!S.achQ.length)return;if(CO||modalOpen()||$('#pack').classList.contains('on')||$('#unlock').classList.contains('on')||S.screen==='battle'||S.screen==='train'||(window.CLASS_RAID&&CLASS_RAID.isActive())){clearTimeout(achCelebrate.t);achCelebrate.t=setTimeout(achCelebrate,900);return;}
- const list=S.achQ.splice(0);const items=list.map(x=>{const[k,t]=x.split(':');return[ACH.find(a=>a.k===k),+t];});const u=$('#unlock');
- const top=items.slice(0,6);
- u.innerHTML=`<h2>배지를 얻었어요!</h2><div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:560px">${top.map(([a,k])=>`<div style="text-align:center;width:120px;animation:unPop .6s">${badgeSVG(a,k,96)}<div class=jua style="font-size:16px;color:#ffe680">${esc(a.n)} ${TIER[k]}</div><div style="font-size:12px;opacity:.9">${STR[a.s].n}의 힘</div></div>`).join('')}</div>${items.length>6?`<p>외 ${items.length-6}개</p>`:''}<p style="font-size:14px">배지마다 사탕·코인을 받았어요. 금 배지는 카드팩도!</p><div class=row style="justify-content:center"><button class="btn ghost" id=unAch>배지 보러 가기</button><button class="btn gold big" id=unOk>좋아요!</button></div>`;
+ // 같은 업적을 두 단계 넘게 한 번에 받으면 가장 높은 메달만 보여 줘요
+ const best={};S.achQ.splice(0).forEach(x=>{const[k,t]=x.split(':');best[k]=Math.max(best[k]||0,+t);});
+ const items=Object.keys(best).map(k=>[achOf(k),best[k]]).filter(x=>x[0]).sort((x,y)=>y[1]-x[1]);if(!items.length)return;
+ const u=$('#unlock'),top=items.slice(0,6),gold=items.some(x=>x[1]===3);
+ u.innerHTML=`<h2>업적 메달을 받았어요!</h2><div class=mdGet>${top.map(([a,k],i)=>`<div class="mdGet1 t${k}" style="--i:${i}">${medalSVG(a,k,top.length<3?132:104)}<b class=jua>${esc(a.n)}</b><small>${esc(a.u)} ${fmt(a.t[k-1])}${a.x}</small></div>`).join('')}</div>${items.length>6?`<p>외 ${items.length-6}개</p>`:''}<p style="font-size:14px">사탕과 코인을 받았어요.${gold?' 금메달은 카드팩도 1개!':''}</p><div class=row style="justify-content:center"><button class="btn ghost" id=unAch>메달 보러 가기</button><button class="btn gold big" id=unOk>좋아요!</button></div>`;
  u.classList.add('on');sfx('level');confetti(40);
  $('#unOk').onclick=()=>{sfx('tap');u.classList.remove('on');if(S.screen==='hub')renderHub();};
  $('#unAch').onclick=()=>{sfx('tap');u.classList.remove('on');renderAch();};}
-// 나의 강점: 강점별 배지 단계 비율로 점수를 매겨요
+// 나의 강점: 강점별 메달 단계 비율로 점수를 매겨요
 function strengths(m){const sc={};for(const k in STR){const as=ACH.filter(a=>a.s===k);const got=as.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0);sc[k]=got/(as.length*3);}
  return Object.entries(sc).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,v}));}
 // 플레이 스타일: 배지와 따로, 기록의 '특징'을 찾아요
@@ -13424,30 +13457,35 @@ function strengthHTML(m,full){const st=strengths(m),tags=playStyle(m);
  const top=st.slice(0,full?3:2);
  return `${top.length?`<div style="display:flex;gap:10px;flex-wrap:wrap">${top.map(({k,v},i)=>{const s=STR[k];return `<div style="flex:1;min-width:200px;background:#fff;border:3px solid ${s.c};border-radius:16px;padding:10px;display:flex;gap:10px;align-items:center"><div style="width:46px;height:46px;border-radius:50%;background:${s.c};display:flex;align-items:center;justify-content:center;flex:none">${I(s.ic)}</div><div><div class=jua style="font-size:18px">${i===0?'최고 강점 · ':''}${s.t}</div><div style="font-size:13px;line-height:1.4">${s.d}</div></div></div>`;}).join('')}</div>`:`<p class=mut>아직 강점을 찾는 중이에요. 문제를 풀고, 카드를 모으고, 배틀을 해 보면 나만의 강점이 보여요!</p>`}
   ${tags.length?`${full?'<h3>나의 플레이 스타일</h3>':`<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${tags.map(t=>`<span class=pill title="${esc(t[1])}" style="font-size:14px">#${esc(t[0])}</span>`).join('')}</div>`}${full?`<div class=skList style="margin-top:8px">${tags.map(t=>`<div class=skRow><b>#${esc(t[0])}</b><span class=sn>${esc(t[1])}</span></div>`).join('')}</div>`:''}`:''}`;}
-// ---- 도전 과제 화면 ----
-function renderAch(){S.screen='ach';const m=S.meta;const got=ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0);
- $('#view').innerHTML=hudHTML()+`<div class=wrap>
- <div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${I('achmedal')} 나의 강점</h2><span class=hudSp></span><span class=pill>배지 ${got} / ${ACH.length*3}</span></div><p class=mut style="font-size:13px;margin:4px 0 10px">배지는 정답만이 아니라 <b>꾸준함·다시 도전·탐험·돌봄</b>에도 줘요. 나는 어떤 트레이너일까요?</p>${strengthHTML(m,true)}</div>
- ${Object.keys(STR).map(k=>{const s=STR[k];return `<div class=panel><h3 style="margin-top:0;display:flex;align-items:center;gap:6px"><span style="width:28px;height:28px;border-radius:50%;background:${s.c};display:inline-flex;align-items:center;justify-content:center">${I(s.ic)}</span>${s.n}의 힘 <span class=mut style="font-size:13px">— ${s.d}</span></h3>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">${ACH.filter(a=>a.s===k).map(a=>{const t=(m.ach[a.k]&&m.ach[a.k].t)||0;const v=a.v(m),next=a.t[t];return `<button class=tile data-ak="${a.k}" style="min-height:0;padding:10px 6px">${badgeSVG(a,t,64)}<span class=tn style="font-size:16px">${esc(a.n)}${t?' '+TIER[t]:''}</span><span class=td>${esc(a.u)}<br><b>${fmt(v)}</b>${next!=null?` / ${next}`:' · 모두 달성!'}</span>${next!=null?`<span class=xpBar style="width:90%;flex:none;height:8px"><i style="width:${clamp(v/next*100,0,100)}%"></i></span>`:''}</button>`;}).join('')}</div></div>`;}).join('')}
- <p class=nextFeat>초등학교.</p></div>`;
+// ---- 업적 메달 화면 ----
+// 조금만 더 하면 받을 수 있는 메달 (가까운 순서로 n개)
+function achNear(m,n){return ACH.map(a=>{const t=achLv(m,a.k),need=a.t[t],v=achV(a,m);return{a,t,v,need,r:need?v/need:-1};}).filter(x=>x.need!=null&&x.r<1).sort((x,y)=>y.r-x.r).slice(0,n);}
+function renderAch(){S.screen='ach';const m=S.meta,cnt=[0,0,0,0];ACH.forEach(a=>cnt[achLv(m,a.k)]++);
+ const old=ACH_OLD.filter(a=>achLv(m,a.k));const bar=r=>`<span class=xpBar><i style="width:${clamp(r*100,0,100)}%"></i></span>`;
+ const tile=a=>{const t=achLv(m,a.k),v=a.v?achV(a,m):null,next=a.t[t];return `<button class="tile mdT${t===3?' max':''}" data-ak="${a.k}">${medalSVG(a,t,72)}<span class=tn>${esc(a.n)}</span><span class=td>${esc(a.u)}</span>${v==null?`<b class=mdN>${TIER[t]}</b>`:next!=null?`<b class=mdN>${fmt(v)} <small>/ ${fmt(next)}${a.x}</small></b>${bar(v/next)}`:`<b class=mdN>${fmt(v)}${a.x}</b><small class=mdAll>모두 달성!</small>`}</button>`;};
+ $('#view').innerHTML=hudHTML()+`<div class="wrap mdWrap">
+ <div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${I('achmedal')} 업적 메달</h2><span class=hudSp></span><span class=pill>메달 ${achSum(m)} / ${ACH.length*3}</span></div>
+  <p class=mut style="font-size:13px;margin:4px 0 0">잘하는 것뿐 아니라 <b>꾸준함·다시 도전·탐험·돌봄</b>에도 메달을 줘요. 받을 때마다 사탕과 코인, 금메달은 카드팩도 함께 와요.</p>
+  <h3 class=mdH>조금만 더 하면 받아요</h3><div class=mdNear>${achNear(m,3).map(x=>`<button class=mdNr data-ak="${x.a.k}">${medalSVG(x.a,x.t+1,46)}<span class=mdNt><b class=jua>${esc(x.a.n)} ${TIER[x.t+1]}</b><small>${esc(x.a.u)} · <b>${fmt(x.v)}</b> / ${fmt(x.need)}${x.a.x}</small>${bar(x.r)}</span></button>`).join('')||'<p class=mut>모든 메달을 다 받았어요! 정말 대단해요.</p>'}</div></div>
+ <div class=panel><h3 class=mdH style="margin-top:0">나의 강점 <span class=mut style="font-size:13px">— 메달을 보면 내가 어떤 트레이너인지 보여요</span></h3>${strengthHTML(m,true)}</div>
+ ${Object.keys(STR).map(k=>{const s=STR[k];return `<div class="panel mdSec"><h3 class=mdH style="margin-top:0"><span class=mdDot style="background:${s.c}">${I(s.ic)}</span>${s.n}의 힘 <span class=mut style="font-size:13px">— ${s.d}</span></h3><div class=mdGrid>${ACH.filter(a=>a.s===k).map(tile).join('')}</div></div>`;}).join('')}
+ ${old.length?`<div class="panel mdSec"><h3 class=mdH style="margin-top:0">지난 메달 <span class=mut style="font-size:13px">— 이제 새로 주지 않는 메달이에요. 받은 기록은 그대로 남아요</span></h3><div class=mdGrid>${old.map(tile).join('')}</div></div>`:''}</div>`;
  bindHud();
- $('#view').querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{sfx('tap');showBadge(ACH.find(a=>a.k===b.dataset.ak));});}
-function showBadge(a){const m=S.meta;const r=m.ach[a.k]||{t:0,d:[]};const t=r.t;
- M(`<div style="text-align:center">${badgeSVG(a,t||0,140)}<h2 style="margin:6px 0 2px">${esc(a.n)}${t?' '+TIER[t]+' 배지':''}</h2><div class=mut>${STR[a.s].n}의 힘 · ${esc(a.u)}</div>
-  <div class=skList style="margin:12px 0;text-align:left">${a.t.map((g,i)=>`<div class=skRow>${badgeSVG(a,i<t?i+1:0,30)}<span class=sn><b>${TIER[i+1]}</b> ${esc(a.u)} ${g}${/일$|날$/.test(a.u)?'':''}</span><span class=mut style="font-size:12px">${r.d[i]?r.d[i]+' 획득':'아직'}</span></div>`).join('')}</div>
-  <div class=mbtns>${t?`<button class="btn green" data-a=png>${I('disk')} 배지 이미지 저장</button>`:''}<button class="btn gold" data-a=x>닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM(),png:()=>badgePNG(a,t)});}
-// 디지털 배지 이미지(PNG): 배지 + 이름 + 날짜 + 만든 곳
-function badgePNG(a,t){const m=S.meta;const d=(m.ach[a.k]&&m.ach[a.k].d[t-1])||today();const s=STR[a.s];
- const inner=badgeSVG(a,t,260).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
+ $('#view').querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{sfx('tap');showMedal(achOf(b.dataset.ak));});}
+function showMedal(a){const m=S.meta;const r=(m.ach&&m.ach[a.k])||{t:0,d:[]},t=r.t||0,v=a.v?achV(a,m):null;
+ M(`<div style="text-align:center"><div class="mdBig${t?' on':''}">${medalSVG(a,t,150)}</div><h2 style="margin:6px 0 2px">${esc(a.n)}${t?' '+TIER[t]:''}</h2><div class=mut>${STR[a.s].n}의 힘 · ${esc(a.u)}${v==null?'':` · 지금 <b>${fmt(v)}${a.x}</b>`}</div>
+  <div class=skList style="margin:12px 0;text-align:left">${a.t.map((g,i)=>`<div class=skRow>${medalSVG(a,i<t?i+1:0,34)}<span class=sn><b>${TIER[i+1]}</b> ${fmt(g)}${a.x}</span><span class=mut style="font-size:12px">${i<t?((r.d&&r.d[i])?r.d[i]+' 받음':'받음'):'아직'}</span></div>`).join('')}</div>
+  <div class=mbtns>${t?`<button class="btn green" data-a=png>${I('disk')} 메달 이미지 저장</button>`:''}<button class="btn gold" data-a=x>닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM(),png:()=>medalPNG(a,t)});}
+// 업적 메달 이미지(PNG): 메달 + 이름 + 날짜
+function medalPNG(a,t){const m=S.meta;const d=(m.ach[a.k]&&m.ach[a.k].d&&m.ach[a.k].d[t-1])||today();const s=STR[a.s];
+ const inner=medalSVG(a,t,260).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760"><rect width="600" height="760" rx="36" fill="#fffaf1"/><rect x="14" y="14" width="572" height="732" rx="28" fill="none" stroke="${s.c}" stroke-width="8"/>
-  <text x="300" y="80" font-size="30" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#2f5aa8">몬스터디 디지털 배지</text>
-  <g transform="translate(160 110) scale(2.8)">${inner}</g>
-  <text x="300" y="560" font-size="44" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#3a2e3f">${esc(a.n)} ${TIER[t]}</text>
-  <text x="300" y="606" font-size="24" text-anchor="middle" font-family="sans-serif" fill="${shade(s.c,.75)}" font-weight="700">${esc(s.t)} — ${esc(s.n)}의 힘</text>
-  <text x="300" y="650" font-size="26" text-anchor="middle" font-family="sans-serif" fill="#3a2e3f">${esc(m.name)} · ${d}</text>
-  <text x="300" y="712" font-size="17" text-anchor="middle" font-family="sans-serif" fill="#8a7d8f">초등학교</text></svg>`;
- const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=600;c.height=760;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>{const u=URL.createObjectURL(b);const el=document.createElement('a');el.href=u;el.download=`배지_${m.name}_${a.n}_${TIER[t]}.png`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(u);el.remove();},1500);toast('배지 이미지를 내려받았어요!');},'image/png');};
+  <text x="300" y="82" font-size="30" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#2f5aa8">몬스터디 업적 메달</text>
+  <g transform="translate(118 112) scale(3.64)">${inner}</g>
+  <text x="300" y="590" font-size="42" text-anchor="middle" font-family="sans-serif" font-weight="900" fill="#3a2e3f">${esc(a.n)} ${TIER[t]}</text>
+  <text x="300" y="632" font-size="23" text-anchor="middle" font-family="sans-serif" fill="${shade(s.c,.75)}" font-weight="700">${esc(a.u)} ${fmt(a.t[t-1])}${a.x}</text>
+  <text x="300" y="690" font-size="26" text-anchor="middle" font-family="sans-serif" fill="#3a2e3f">${esc(m.name)} · ${d}</text></svg>`;
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=600;c.height=760;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>{const u=URL.createObjectURL(b);const el=document.createElement('a');el.href=u;el.download=`업적메달_${m.name}_${a.n}_${TIER[t]}.png`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(u);el.remove();},1500);toast('메달 이미지를 내려받았어요!');},'image/png');};
  img.onerror=()=>toast('이미지를 만들지 못했어요');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
 
 // ===== 시즌 (한 학기 = 한 시즌) · 시즌 리포트(데이터 통지표) =====
@@ -13501,7 +13539,7 @@ function reportHTML(R){const L=R.learned||{};const pct=(a,b)=>b?Math.round(a/b*1
  const mk=Object.keys(R.months).sort();const mx=Math.max(10,...mk.map(k=>R.months[k].n));
  const bars=mk.length?`<svg viewBox="0 0 ${mk.length*70+20} 170" style="width:${mk.length*70+20}px;max-width:100%">${mk.map((k,i)=>{const o=R.months[k];const h=o.n/mx*120,hc=o.c/mx*120;return `<rect x="${20+i*70}" y="${140-h}" width="44" height="${h}" rx="6" fill="#ffd56b"/><rect x="${20+i*70}" y="${140-hc}" width="44" height="${hc}" rx="6" fill="#ff8a3d"/><text x="${42+i*70}" y="${134-h}" font-size="12" text-anchor="middle">${o.n}</text><text x="${42+i*70}" y="160" font-size="12" text-anchor="middle">${+k.slice(5)}월</text>`;}).join('')}</svg>`:'<p>기록 없음</p>';
  const sprite=SPR_BASE+'other/official-artwork/'+R.partner+'.png';
- const ach=R.achNew.map(([k,t])=>{const a=ACH.find(x=>x.k===k);return a?`<div class=bd>${badgeSVG(a,t,64)}<div>${esc(a.n)} ${TIER[t]}</div></div>`:'';}).join('');
+ const ach=R.achNew.map(([k,t])=>{const a=achOf(k);return a?`<div class=bd>${medalSVG(a,t,64)}<div>${esc(a.n)} ${TIER[t]}</div></div>`:'';}).join('');
  return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(R.name)} · ${esc(seasonName(R.id))} 리포트</title>
 <style>body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;background:#eaf6ff;color:#3a2e3f;margin:0;padding:20px}.page{max-width:820px;margin:0 auto;background:#fbf9f5;border:4px solid #ffcf6b;border-radius:24px;padding:24px 28px;box-shadow:0 8px 0 #f0c25a}
 h1{margin:0;font-size:28px;color:#2f5aa8}h2{font-size:19px;margin:22px 0 8px;padding:4px 12px;background:#e6ddc1;border-radius:12px;display:inline-block}.top{display:flex;gap:16px;align-items:center}.top img{width:130px;height:130px;object-fit:contain;background:radial-gradient(#fff,#e6ddc1);border-radius:50%}
@@ -13520,7 +13558,7 @@ h1{margin:0;font-size:28px;color:#2f5aa8}h2{font-size:19px;margin:22px 0 8px;pad
 <h2>단원별 숙달</h2><table><tr><th>학기</th><th>단원</th><th>개념 별</th><th>단원 배지</th></tr>${R.units.map(u=>`<tr><td>${esc(semName(u.s))}</td><td>${u.u}. ${esc(u.n)}</td><td><span class=stars>${'★'.repeat(Math.round(u.st/u.mx*5))}</span><span style="color:#ddd">${'★'.repeat(5-Math.round(u.st/u.mx*5))}</span> ${u.st}/${u.mx}</td><td>${u.badge?'이번 시즌 획득':u.had?'획득':'-'}</td></tr>`).join('')||'<tr><td colspan=4>기록 없음</td></tr>'}</table>
 ${R.found&&R.found.filter(Boolean).length?`<div class=adult>지금 기초 쌓는 중(아래 학년 개념 다지기): ${R.found.filter(Boolean).map(esc).join(', ')}</div>`:''}
 <h2>나의 강점</h2><div>${R.str.map(k=>`<span class=tag style="border-color:${STR[k].c}"><b>${STR[k].t}</b> — ${STR[k].d}</span>`).join('<br>')||'강점을 찾는 중이에요.'}</div><div style="margin-top:6px">${R.style.map(t=>`<span class=tag>#${esc(t)}</span>`).join('')}</div>
-<h2>이번 시즌에 받은 배지 (${R.achNew.length}개)</h2><div class=bds>${ach||'다음 시즌에 도전해요!'}</div>
+<h2>이번 시즌에 받은 업적 메달 (${R.achNew.length}개)</h2><div class=bds>${ach||'다음 시즌에 도전해요!'}</div>
 <h2>포켓몬 모험</h2><div class=cards><div class=c><b>${R.d.col}</b><span>새로 모은 포켓몬</span></div><div class=c><b>${R.d.evolved}</b><span>진화</span></div><div class=c><b>${R.d.gyms}</b><span>체육관 배지</span></div><div class=c><b>${R.d.wins}</b><span>배틀 승리</span></div><div class=c><b>${R.d.pvp}</b><span>친구 대전</span></div><div class=c><b>${R.d.endless}</b><span>야생 포켓몬 포획 문제</span></div></div>
 ${R.misc&&R.misc.length?`<h2>다음 시즌에 조심할 실수</h2><div>${R.misc.map(([l,n])=>`<span class=tag>${esc(l)} (${n}번)</span>`).join('')}</div>`:''}
 <h2>선생님·보호자 한마디</h2><div class=memo>여기에 적어 주세요</div>
@@ -13818,6 +13856,8 @@ const _cimg={};function cImg(src){if(_cimg[src])return _cimg[src];const im=new I
 const svgURL=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.includes('xmlns')?s:s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'));
 function symImg(sym){return ART.ic[sym]?cImg(ART.ic[sym]):null;}
 function drawPix(g,pix,x,y,size){if(!pix)return;const n=16,c=size/n;for(let i=0;i<n*n;i++){const k=pix[i];if(k&&k!=='.'){g.fillStyle=PIX_COLORS[+k];g.fillRect(Math.floor(x+(i%n)*c),Math.floor(y+Math.floor(i/n)*c),Math.ceil(c),Math.ceil(c));}}}
+// 카드에 넣는 업적 메달 그림 주소(같은 메달은 같은 주소여야 미리 불러온 그림을 다시 써요)
+const _cmd={};const cardMedal=(a,t)=>_cmd[a.k+t]||(_cmd[a.k+t]=svgURL(medalSVG(a,t,200)));
 function drawEmblem(g,e,cx,cy,r){g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=r*.12;g.shadowOffsetY=r*.06;
  shapePath(g,e.shape,cx,cy,r);g.fillStyle=e.edge;g.fill();g.restore();
  shapePath(g,e.shape,cx,cy,r*.84);g.fillStyle=e.bg;g.fill();g.lineWidth=r*.04;g.strokeStyle='rgba(255,255,255,.7)';g.stroke();
@@ -13851,8 +13891,8 @@ function renderCard(m,spec,tier){const cv=document.createElement('canvas');cv.wi
  rows.forEach(([k,v],i)=>{const x=400+(i%2)*215,y=250+Math.floor(i/2)*70;g.fillStyle=T.dark?'rgba(255,255,255,.14)':'rgba(255,255,255,.75)';cRR(g,x,y,200,58,14);g.fill();g.fillStyle=T.dark?'#e6dcff':'#8a7d8f';g.font='20px Jua';g.fillText(k,x+14,y+24);g.fillStyle=ink;g.font='30px Jua';g.fillText(v,x+14,y+52);});
  // 강점
  const st=strengths(m).slice(0,2).map(x=>STR[x.k].t);g.font='24px Jua';g.fillStyle=ink;g.fillText(st.length?'나의 강점: '+st.join(' · '):'나의 강점을 찾는 중!',400,420);
- // 고른 배지 3개
- (spec.show||[]).slice(0,3).forEach((k,i)=>{const a=ACH.find(x=>x.k===k);if(!a)return;const t=(m.ach[k]&&m.ach[k].t)||0;if(!t)return;const im=cImg(svgURL(badgeSVG(a,t,96)));const x=400+i*120;if(im.complete)g.drawImage(im,x,440,86,96);g.font='16px Jua';g.textAlign='center';g.fillStyle=ink;g.fillText(`${a.n} ${TIER[t]}`,x+43,552);g.textAlign='left';});
+ // 고른 업적 메달 3개
+ (spec.show||[]).slice(0,3).forEach((k,i)=>{const a=achOf(k);if(!a)return;const t=(m.ach[k]&&m.ach[k].t)||0;if(!t)return;const im=cImg(cardMedal(a,t));const x=400+i*120;if(im.complete)g.drawImage(im,x+2,428,84,96);g.font='16px Jua';g.textAlign='center';g.fillStyle=ink;g.fillText(a.n,x+44,543,114);g.textAlign='left';});
  // 좌삼(오른쪽 아래)
  drawStones(g,m,W-300,350,240,200);
  // 맺음말
@@ -13861,7 +13901,7 @@ function renderCard(m,spec,tier){const cv=document.createElement('canvas');cv.wi
  return cv;}
 async function cardPreload(m,spec){await Promise.race([(document.fonts?document.fonts.load('30px Jua'):Promise.resolve()).catch(()=>{}),new Promise(r=>setTimeout(r,1200))]);const ims=[];
  if(spec.emb.sym!=='pixel'&&ART.ic[spec.emb.sym])ims.push(symImg(spec.emb.sym));
- (spec.show||[]).forEach(k=>{const a=ACH.find(x=>x.k===k);const t=(m.ach[k]&&m.ach[k].t)||0;if(a&&t)ims.push(cImg(svgURL(badgeSVG(a,t,96))));});
+ (spec.show||[]).forEach(k=>{const a=achOf(k),t=achLv(m,k);if(a&&t)ims.push(cImg(cardMedal(a,t)));});
  await Promise.race([Promise.all(ims.map(im=>im.complete?1:new Promise(r=>{im.addEventListener('load',r);im.addEventListener('error',r);}))),new Promise(r=>setTimeout(r,1500))]);}
 // 300dpi 정보(pHYs)를 넣은 PNG — 인쇄 크기가 85.5×54mm로 맞게
 function crc32b(b){let crc=0xFFFFFFFF;for(let n=0;n<b.length;n++){let c=(crc^b[n])&0xFF;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc=(crc>>>8)^c;}return(crc^0xFFFFFFFF)>>>0;}
@@ -13899,7 +13939,7 @@ async function renderCardScreen(){S.screen='card';const m=S.meta;const sp=cardSp
   ${e.sym==='pixel'?`<div class=setRow style="flex-direction:column;align-items:center"><div class=seg style="margin-bottom:6px">${PIX_COLORS.map((c,i)=>`<button data-pc="${i}" style="background:${c};width:28px;height:28px;${PIXC===i?'outline:3px solid #ff5a5f':''}"></button>`).join('')}<button data-pc="-1" style="${PIXC===-1?'outline:3px solid #ff5a5f':''}">지우개</button><button id=pxClear>모두 지우기</button></div>
    <div id=pxGrid style="display:grid;grid-template-columns:repeat(16,1fr);width:min(320px,90vw);aspect-ratio:1;border:3px solid var(--line);background:repeating-conic-gradient(#f3ece0 0 25%,#fff 0 50%) 0 0/12.5% 12.5%;touch-action:none">${[...pix].map((k,i)=>`<i data-p="${i}" style="${k!=='.'?`background:${PIX_COLORS[+k]}`:''}"></i>`).join('')}</div><p class=mut style="font-size:12px">16×16 도트로 나만의 그림을 그려요. 끌어서 칠할 수 있어요.</p></div>`:''}
   <div class=setRow><b>배지 글귀 (8자)</b><input class=inp id=cdMotto maxlength=8 value="${esc(e.motto||'')}" style="max-width:220px"></div>
-  <h3>카드에 넣을 도전 과제 배지 (3개)</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${ACH.filter(a=>m.ach[a.k]&&m.ach[a.k].t).map(a=>`<button class="tile${sp.show.includes(a.k)?' on':''}" data-show="${a.k}" style="min-height:0;padding:6px;width:96px;${sp.show.includes(a.k)?'border-color:#ff5a5f;box-shadow:0 4px 0 #ff5a5f':''}">${badgeSVG(a,m.ach[a.k].t,44)}<span style="font-size:11px">${esc(a.n)}</span></button>`).join('')||'<p class=mut>배지를 얻으면 고를 수 있어요</p>'}</div></div>
+  <h3>카드에 넣을 업적 메달 (3개)</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${ACH_ALL.filter(a=>achLv(m,a.k)).map(a=>`<button class="tile${sp.show.includes(a.k)?' on':''}" data-show="${a.k}" style="min-height:0;padding:6px;width:96px;${sp.show.includes(a.k)?'border-color:#ff5a5f;box-shadow:0 4px 0 #ff5a5f':''}">${medalSVG(a,m.ach[a.k].t,48)}<span style="font-size:11px">${esc(a.n)}</span></button>`).join('')||'<p class=mut>업적 메달을 받으면 고를 수 있어요</p>'}</div></div>
  <p class=nextFeat>초등학교.</p></div>`;
  bindHud();
  const redraw=async()=>{await cardPreload(m,sp);const cv=renderCard(m,sp,T);const c=$('#cardCv');if(!c)return;c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);};
@@ -13947,7 +13987,7 @@ const FEAT=[
  {k:'season',n:'출석체크',ic:'seasoncal',how:'바로 열려요',ok:()=>true,ds:'매달 20일 누적 도장판! 하루 3문제를 맞히고 도장을 찍으면 일일 보상과 20일차 ★5 전설 포켓몬을 받아요.'},
  {k:'deck',n:'덱 짜기',ic:'deckcards',how:'배틀을 한 번 하면',ok:m=>m.battles.w+m.battles.l>0,ds:'내 카드로 배틀 덱을 직접 짜요.'},
  {k:'grow',n:'나의 학습 기록',ic:'growchart',how:'첫 훈련을 마치면',ok:m=>m.train.count>0,ds:'처음의 나와 지금의 나를 비교하고, 주간 리포트·영역 진단·오답 노트·단원 지도·공부 달력으로 내 공부를 살펴봐요.'},
- {k:'ach',n:'도전 과제',ic:'achmedal',how:'첫 훈련을 마치면',ok:m=>m.train.count>0,ds:'나만의 강점을 찾아 주는 배지! 열심히 한 만큼, 나다운 만큼 배지가 생겨요.'},
+ {k:'ach',n:'업적 메달',ic:'achmedal',how:'첫 훈련을 마치면',ok:m=>m.train.count>0,ds:'열심히 한 만큼 메달이 생겨요! 메달을 보면 나의 강점도 알 수 있어요.'},
  {k:'map',n:'학습 지도',ic:'studymap',how:'훈련을 2번 하면',ok:m=>m.train.count>=2,ds:'단원을 골라 연습하고, 개념별 별을 모아요.'},
  {k:'card',n:'트레이너 카드',ic:'tcard',how:'에너지를 5개 모으면',ok:m=>stoneList(m).length>=5,ds:'내가 꾸민 배지와 기록이 담긴 카드! 등급에 오르면 진짜 카드로 인쇄할 수 있어요.'}];
 const featOn=k=>!!S.meta.unl[k];
@@ -14051,7 +14091,7 @@ const WQ_DEFS=[
 function wqEnsure(m){const w=wgMonday();if(m.wq&&m.wq.w===w&&m.wq.q)return m.wq;m.wq={w,q:{wild:0,endless:0,arena:0,boss:0},claimed:false,doneToast:false};autoSave();return m.wq;}
 function wqTick(k){try{const m=S.meta;if(!m)return;const q=wqEnsure(m),def=WQ_DEFS.find(d=>d.k===k);if(!def)return;q.q[k]=Math.min(def.t,(q.q[k]||0)+1);if(WQ_DEFS.every(d=>(q.q[d.k]||0)>=d.t)&&!q.claimed&&!q.doneToast){q.doneToast=true;toast('🎉 주간 퀘스트를 모두 깼어요! 트레이너 방에서 카드팩 10개를 받으세요');}autoSave();}catch(e){console.warn('wqTick',e);}}
 function wqAllDone(m){const q=wqEnsure(m);return WQ_DEFS.every(d=>(q.q[d.k]||0)>=d.t);}
-function wqClaim(m){const q=wqEnsure(m);if(q.claimed||!wqAllDone(m))return;q.claimed=true;m.packs=(m.packs||0)+WQ_PACKS;autoSave();sfx('win');confetti(50);toast(`🎉 주간 퀘스트 완료! 🎴 카드팩 ${WQ_PACKS}개를 받았어요`);renderHub();}
+function wqClaim(m){const q=wqEnsure(m);if(q.claimed||!wqAllDone(m))return;q.claimed=true;m.packs=(m.packs||0)+WQ_PACKS;m.stats.wqDone=(m.stats.wqDone||0)+1;autoSave();sfx('win');confetti(50);toast(`🎉 주간 퀘스트 완료! 🎴 카드팩 ${WQ_PACKS}개를 받았어요`);renderHub();}
 function wqPanel(m){const q=wqEnsure(m);const rows=WQ_DEFS.map(d=>({d,n:q.q[d.k]||0}));const allDone=rows.every(r=>r.n>=r.d.t);const dn=rows.filter(r=>r.n>=r.d.t).length;const segs=rows.map(r=>`<i class=wgSeg><b style="width:${Math.min(100,Math.round(r.n/r.d.t*100))}%;background:${r.d.c}"></b></i>`).join('');const right=allDone?(q.claimed?'<span class="pill wgOk">달성 ✓</span>':`<button class="btn gold sm wqClaim">보상 받기!</button>`):`<span class=wgCnt>${dn}/${rows.length} 완료</span>`;const isOpen=(allDone&&!q.claimed)||window.__wqOpen===true;const inner=`<div class=wqList>${rows.map(r=>{const p=Math.min(100,Math.round(r.n/r.d.t*100));return `<div class=wqRow><div class=wqTitle><b>${r.d.ic} ${r.d.n}</b><span class="mut wqDesc">${r.d.d}</span></div><div class=wqBar><i style="width:${p}%;background:${r.d.c}"></i></div><span class=wqCnt>${r.n>=r.d.t?'✓':r.n+'/'+r.d.t}</span><button type="button" class="btn ghost sm wqGo" data-k="${r.d.k}" title="${r.d.n} 바로가기" aria-label="${r.d.n} 바로가기">→</button></div>`;}).join('')}</div><div class="wgRew wqRewOne${allDone&&!q.claimed?' rdy':''}"><span class="mut wqRewLbl">모두 완료 시</span><span class="wgChip pk">${I('pack','wgIc')||'🎴'}<b>카드팩 ${WQ_PACKS}개</b></span><span class=hudSp></span>${q.claimed?'<span class=pill>받았어요 ✓</span>':allDone?`<button class="btn gold sm wqClaim">보상 받기!</button>`:""}</div>`;return `<div class="panel wgDone${allDone?' wgAll':''}${isOpen?' open':''}" id=wqBox style="border-left:6px solid #8a5cf6"><div class=wgSum role=button tabindex=0 aria-expanded=${isOpen}><h3>⭐ 주간 퀘스트</h3><span class=wgSegs>${segs}</span>${right}<span class=wgCh aria-hidden=true>▾</span></div><div class=wgBody>${inner}</div></div>`;}
 function wqGo(k){
  if(k==='wild'&&typeof startTraining==='function')startTraining({endless:true});
@@ -14064,7 +14104,7 @@ function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return render
  try{m.unl=m.unl||{};FEAT.forEach(f=>{m.unl[f.k]=1;});}catch(e){} /* 처음부터 모든 메뉴 해금 */
  const done=trainDone(m);const gh=lastTrain();const partner=bestPartner();
  const tiles=FEAT.filter(f=>m.unl[f.k]).map(f=>{const extra=f.k==='pack'&&m.packs>0?`<span class=badgeDot>${m.packs}</span>`:(f.k==='season'&&attCanClaim(m)?`<span class=badgeDot>!</span>`:'');
-  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`이기면 ${PVP_WIN}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`배지 ${ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
+  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`이기면 ${PVP_WIN}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`메달 ${achSum(m)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
   return `<button class=tile data-f="${f.k}">${extra}${m.unlNew[f.k]?'<i class=newTag>NEW</i>':''}<span class=ti>${I(f.ic,'ti')}</span><span class=tn>${f.n}</span><span class=td>${td}</span></button>`;}).join('');
  const next=FEAT.find(f=>!m.unl[f.k]);
  $('#view').innerHTML=hudHTML()+`<div class=wrap>
@@ -14218,7 +14258,7 @@ function calTabHTML(m){
   return `<div class=panel><h3 style="margin-top:0">${I('calendar')} 공부 달력 <span class=mut style="font-size:13px">진할수록 많이 공부한 날</span></h3>
    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:420px">${['일','월','화','수','목','금','토'].map(x=>`<div class=mut style="text-align:center;font-size:12px">${x}</div>`).join('')}${cells.map(d=>{const v=m.days[today(d)];const n=v?v.n:0;const a=n?.25+.75*n/mxn:0;return `<div title="${today(d)} · ${n}문제" style="aspect-ratio:1;border-radius:8px;background:${n?`rgba(255,138,61,${a.toFixed(2)})`:'#f1e9dc'};display:flex;align-items:center;justify-content:center;font-size:11px;${today(d)===today()?'outline:3px solid #ff5a5f;':''}">${d.getDate()}</div>`;}).join('')}</div>
    <div class=row style="gap:8px;margin-top:12px"><span class=pill>${I('calendar')} 공부한 날 ${daysOf(m)}일</span><span class=pill>${I('flame')} 지금 ${streakDays()}일 연속</span><span class=pill>${I('star')} 가장 긴 연속 ${m.stats.bestStreak||0}일</span><span class=pill>${I('check')} 도전한 문제 ${fmt(m.stats.q)}개</span></div></div>`}
-function meTabHTML(m){return `<div class=panel><h3 style="margin-top:0">${I('medal')} 나의 강점</h3>${strengthHTML(m,true)}${featOn('ach')?`<div class=mbtns><button class="btn gold" id=gAch>배지 모두 보기</button></div>`:''}</div>`;}
+function meTabHTML(m){return `<div class=panel><h3 style="margin-top:0">${I('medal')} 나의 강점</h3>${strengthHTML(m,true)}${featOn('ach')?`<div class=mbtns><button class="btn gold" id=gAch>업적 메달 모두 보기</button></div>`:''}</div>`;}
 
 /* ---------- 학습 튜토리얼: 문제 · 틀리면 · 오답 노트 · 기록 보는 법 ---------- */
 function stPic(a){return '<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:34px;line-height:1.1">'+a.map((x,i)=>(i?'<span style="font-size:22px;color:#e0a000">➜</span>':'')+'<span style="text-align:center">'+x[0]+(x[1]?'<small style="display:block;font-size:12px;font-weight:700;margin-top:2px">'+x[1]+'</small>':'')+'</span>').join('')+'</div>';}
@@ -15221,7 +15261,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
   const h=m.hist||[];
   const f20=(m.first20||h.slice(0,20)).reduce((a,x)=>a+x,0),rN=h.length>=50?50:20,rC=h.slice(-rN).reduce((a,x)=>a+x,0);const trend=(h.length<40&&!m.first20)?'-':`초반 ${Math.round(f20/20*100)}% → <b>최근${rN} ${Math.round(rC/rN*100)}%</b> (${rC}/${rN})`;
   const enStr=(m.enStats&&m.enStats.q)?`${m.enStats.q}문제 · ${Math.round(m.enStats.c/m.enStats.q*100)}%`:'-';
-  const achCnt=ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0);
+  const achCnt=achSum(m);
   const strTxt=strengths(m).slice(0,2).map(x=>STR[x.k].n).join(', ')||'-';
   const stTags=playStyle(m).map(t=>'#'+t[0]).join(' ');
   const acc=m.stats.q?Math.round(m.stats.c/m.stats.q*100):0;
@@ -15247,7 +15287,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
     <div class=rvCurBox style="margin:0"><b>학기 · 레벨</b><br>${esc(semName(m.gs))} · Lv.${lvOf(m.xp).lv} <span class=mut>(${easyTxt})</span></div>
     <div class=rvCurBox style="margin:0"><b>전 과목 정답률</b><br>${m.stats.q}문제 · <b>${acc}%</b></div>
     <div class=rvCurBox style="margin:0"><b>영어 · 국어</b><br>영 ${esc(enStr)} / 국 ${esc(koStr)}</div>
-    <div class=rvCurBox style="margin:0"><b>공부한 날 · 배지</b><br>${Object.keys(m.days).length}일 · 단원 ${Object.keys(m.badges).length} / 도전 ${achCnt}</div>
+    <div class=rvCurBox style="margin:0"><b>공부한 날 · 배지 · 메달</b><br>${Object.keys(m.days).length}일 · 단원 배지 ${Object.keys(m.badges).length} · 업적 메달 ${achCnt}</div>
     <div class=rvCurBox style="margin:0"><b>초반 → 최근 추이</b><br>${trend}</div>
     <div class=rvCurBox style="margin:0"><b>풀이 시간 · 힌트 · 찍기</b><br>평균 ${avgSec} · 힌트 ${hintN}회(${hintPct}%) · 찍기 ${m.stats.guessWrong||0}회</div>
    </div>
@@ -15355,7 +15395,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
  const rows=metas.map((m,idx)=>{
   const lv=lvOf(Math.max(0,Number(m.xp)||0)).lv;
   const dx=tcDexStat(m),lg=tcLeagueStat(m),st=tcStoryStat(m);
-  const gymCnt=m.gyms?Object.keys(m.gyms).filter(k=>m.gyms[k]).length:0,achCnt=ACH.reduce((s,a)=>s+((m.ach&&m.ach[a.k]&&m.ach[a.k].t)||0),0);
+  const gymCnt=m.gyms?Object.keys(m.gyms).filter(k=>m.gyms[k]).length:0,achCnt=achSum(m);
   const rl=m.rl||{},rlBest=rl.best|0,rlRuns=rl.runs|0,rlClears=rl.clears|0;
   const hb=(m.hb&&m.hb.rec)||{},hbGames=hb.games|0,hbWins=hb.wins|0,hbBest=hb.best|0;
   const end=m.endless||{},wildCaught=end.caught|0,wildRuns=end.runs|0;
@@ -15363,7 +15403,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
   const clk='style="cursor:pointer" title="눌러서 자세히 보기"';
   return `<tr><td><b>${esc(m.name||'이름 없음')}</b></td><td>Lv.${lv}</td>`+
    `<td data-pi="${idx}" data-pk="dex" ${clk}><b style="text-decoration:underline dotted #7a94b8">${dx.species}종</b><div class=mut style="font-size:11px">5★ ${dx.own[5]} · 4★ ${dx.own[4]}</div></td>`+
-   `<td>총 <b>${gymCnt+achCnt}</b>개<div class=mut style="font-size:11px">체육관 ${gymCnt} · 도전 ${achCnt}</div></td>`+
+   `<td>총 <b>${gymCnt+achCnt}</b>개<div class=mut style="font-size:11px">배지 ${gymCnt} · 업적 메달 ${achCnt}</div></td>`+
    `<td data-pi="${idx}" data-pk="league" ${clk}><b style="text-decoration:underline dotted #7a94b8">${esc(lg.badge)}</b>${lg.sub?`<div class=mut style="font-size:11px">${esc(lg.sub)}</div>`:''}</td>`+
    `<td data-pi="${idx}" data-pk="story" ${clk}><b style="text-decoration:underline dotted #7a94b8">메인 ${st.mainDone}/${st.mainN}</b><div class=mut style="font-size:11px">외전 ${st.sideSoloDone}/${st.sideUnits.length} · 이순신 ${st.yiDone}/${st.yiN}화</div></td>`+
    `<td>최고 <b>${rlBest}층</b><div class=mut style="font-size:11px">${rlRuns}회${rlClears?' · 클리어 '+rlClears+'회':''}</div></td>`+
@@ -15371,7 +15411,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    `<td><b>${wildCaught}마리</b><div class=mut style="font-size:11px">${wildRuns}회</div></td>`+
    `<td data-pi="${idx}" data-pk="boss" ${clk}><b style="text-decoration:underline dotted #7a94b8">${bossRuns}회</b>${bossWins||shardCnt?`<div class=mut style="font-size:11px">${bossWins?`승리 ${bossWins}회`:''}${bossWins&&shardCnt?' · ':''}${shardCnt?`조각 ${shardCnt}종`:''}</div>`:''}</td></tr>`;
  }).join('');
- return `<table class=rep><tr><th>닉네임</th><th>레벨</th><th>도감</th><th>배지</th><th>배틀리그</th><th>스토리</th><th>끝없는 모험</th><th>아레나</th><th>야생</th><th>보스전</th></tr>${rows}</table>`;
+ return `<table class=rep><tr><th>닉네임</th><th>레벨</th><th>도감</th><th>배지·메달</th><th>배틀리그</th><th>스토리</th><th>끝없는 모험</th><th>아레나</th><th>야생</th><th>보스전</th></tr>${rows}</table>`;
 }
  const progPanel=()=>{const b=$('#tcProgBox');if(!b)return;b.innerHTML=tcProgHTML(metas);b.querySelectorAll('td[data-pk]').forEach(td=>td.onclick=()=>{sfx('tap');tcShowProgDetail(metas[+td.dataset.pi],td.dataset.pk);});const jb=b.querySelector('#tcProgJump');if(jb)jb.onclick=()=>{sfx('tap');tcSub='in';const mt=document.querySelector('#tcTabs [data-tt=main]');if(mt)mt.click();applySub();};};progPanel();
  const show=()=>{

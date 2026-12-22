@@ -270,7 +270,7 @@
    if(sc==='scenarioYi')return '🐢 불멸의 이순신 스토리 중';
    if(sc==='scenarioSide')return '✧ 사이드 스토리 중';
    if(sc==='scenarioMap'||sc==='scenarioSelect'||sc==='scenarioDeck'||sc==='scenarioDex')return '📖 스토리 모드 준비 중';
-   const mp={train:'📝 오늘의 훈련 문제 풀이 중',result:'📊 학습 결과 확인 중',hub:'🏠 메인 로비',league:'🏆 배틀리그 선택 중',pvp:'⚡ 대전 대기실',dex:'📖 도감 구경 중',deck:'🃏 덱 편성 중',grow:'✨ 포켓몬 성장·진화 중',map:'🗺️ 월드맵 보는 중',ach:'🏅 업적 확인 중',card:'🎴 트레이너 카드 보는 중',season:'🎪 시즌 이벤트 화면',trainerSkills:'🎓 트레이너 스킬 화면'};
+   const mp={train:'📝 오늘의 훈련 문제 풀이 중',result:'📊 학습 결과 확인 중',hub:'🏠 메인 로비',league:'🏆 배틀리그 선택 중',pvp:'⚡ 대전 대기실',dex:'📖 도감 구경 중',deck:'🃏 덱 편성 중',grow:'✨ 포켓몬 성장·진화 중',map:'🗺️ 월드맵 보는 중',ach:'🏅 업적 메달 보는 중',card:'🎴 트레이너 카드 보는 중',season:'🎪 시즌 이벤트 화면',trainerSkills:'🎓 트레이너 스킬 화면'};
    return mp[sc]||(sc||'대기 중');
   }catch(e){return (S&&S.screen)||'대기 중';}
  }

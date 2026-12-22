@@ -879,6 +879,7 @@ function t2FinishBoss(outcome,why,who){if(!B||!B.t2||B.t2.fin)return;const T=B.t
  t2Raw(d);setTimeout(()=>t2OnBossResult(d),outcome==='win'?1500:900);}
 function t2BossShards(){return (typeof T2!=='undefined'&&T2.bn===5)?2:(typeof BOSS_SHARDS!=='undefined'?BOSS_SHARDS:3);}
 function t2OnBossResult(d){if(T2.resDone)return;T2.resDone=true;t2Done();const me=S.meta,win=d.outcome==='win';const li=BC.localIndex;const qc=(d.qcs&&d.qcs[li])||0;
+ me.stats.bossRuns=(me.stats.bossRuns||0)+1;if(win)me.stats.bossWins=(me.stats.bossWins||0)+1; /* 턴제 보스전과 같은 칸에 세요 (업적 메달 '힘을 합쳐') */
  let gs=[];if(win&&d.ids&&d.ids.length){gs=d.ids.map(x=>gainBossShards(x,t2BossShards()));me.coins=(me.coins||0)+100;me.dust=(me.dust||0)+10;me.candy=(me.candy||0)+10;}
  me.candy+=qc;me.stats.candyAll=(me.stats.candyAll||0)+qc;try{gainXP(win?30:15);}catch(e){}autoSave();sfx(win?'win':'lose');if(win)confetti(60);startBgm('adventure');
  const nm=(d.ids||[]).map(x=>esc(MON[x].name)).join(' · ');
