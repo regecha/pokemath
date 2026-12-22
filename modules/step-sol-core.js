@@ -26,8 +26,8 @@
 .stepAns{color:#1a7a3a}
 .stepMsg{font-size:15px;min-height:22px;margin:4px 0 8px;color:#5a4a2a}
 .stepPad{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 4px 6px;background:#fff;border-top:2px solid #f0e0b8;z-index:2}
-.stepChoices{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 6px;background:#fff;border-top:2px solid #f0e0b8;z-index:2}
-.stepChoice{min-height:56px;font-size:19px;font-weight:800;border:2px solid #d8cfae;border-radius:12px;background:#fffdf3;cursor:pointer;padding:8px 4px;line-height:1.25}
+.stepChoices{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 4px 6px;background:#fff;border-top:2px solid #f0e0b8;z-index:2}
+.stepChoice{min-width:0;overflow-wrap:anywhere;min-height:56px;font-size:19px;font-weight:800;border:2px solid #d8cfae;border-radius:12px;background:#fffdf3;cursor:pointer;padding:8px 4px;line-height:1.25}
 .stepChoice:active{background:#ffe9bd}
 .stepChoice.wrong{border-color:#e03131;color:#e03131;background:#fff0f0}
 .stepKey{height:56px;font-size:26px;font-weight:800;border:2px solid #d8cfae;border-radius:12px;background:#fffdf3;cursor:pointer}
