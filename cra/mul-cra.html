@@ -1078,6 +1078,21 @@
   }
   @keyframes misPopIn { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
   .mdy-mul-root .mis-modal-kicker { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 17px; font-weight: 400; color: #3a2d1c; }
+  /* 이야기 문제 */
+  .mdy-mul-root .story-card, .mdy-mul-root .story-panel {
+    background: #fffdf7; border: 1.5px solid #e6d7b2; border-left: 5px solid #f0a030; border-radius: 6px;
+    padding: 8px 12px; font-size: 15.5px; font-weight: 700; line-height: 1.55; color: #3a2d1c;
+    text-align: left; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .mdy-mul-root .story-card { width: 100%; box-sizing: border-box; margin: 0 0 6px; }
+  .mdy-mul-root .story-panel { margin-top: 6px; }
+  .mdy-mul-root .story-panel[hidden] { display: none; }
+  .mdy-mul-root .story-num { color: #1c64c2; font-weight: 900; border-bottom: 2px solid #a5d8ff; }
+  .mdy-mul-root .story-btn { font-family: inherit; cursor: pointer; min-height: 30px; }
+  .mdy-mul-root .story-btn[aria-expanded="true"] { background: #fff3bf; border-color: #e8b84b; }
+  .mdy-mul-root .mis-modal-prob.story { font-size: 16px; font-weight: 700; line-height: 1.55; text-align: left; word-break: keep-all; }
+  .mdy-mul-root .story-answer { margin-top: 4px; font-size: 18px; font-weight: 900; color: #15803d; }
+  .mdy-mul-root .cp-chip.story { white-space: normal; text-align: left; line-height: 1.4; }
   .mdy-mul-root .mis-modal-prob {
     background: #fff8e8;
     border: 2px solid #f0a030;
@@ -1339,7 +1354,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.7.0 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.8.0 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -1474,7 +1489,288 @@ function chain(s,opts){
  return common('chain',t.replace(/[×+÷-]/g,' $& '),rat(z),all?'세 수의 곱셈 · 연결 활동':'5-1 · 자연수의 혼합 계산','[6수01-01] 연결',opts,{a,b,c,o,p,par,priority,right,v,z,alt,first,last,all});
 }
 
+/* ── 이야기 문제 읽기 ─────────────────────────────────────────────
+   곱셈 한 번으로 풀리는 이야기만 받는다. 뜻이 분명하지 않으면 추측하지 않고 이유와 함께 거절한다.
+   group 똑같은 묶음 · times 몇 배 · part 전체의 얼마만큼 · area 직사각형의 넓이 */
+const ST_MEASURE=['mm','cm','km','m','mL','dL','L','mg','kg','g','t','원','시간','분','초'];
+const ST_UNITS=['mm','cm','km','m','mL','dL','L','mg','kg','g','t','개월','시간','사람','바구니','꾸러미','주머니','켤레','묶음','상자','봉지','접시','송이','그루','마리','자루','모둠','조각','도막','포기','포대','다발','세트','박스','가마','뿌리','단지','칸','개','명','권','장','대','병','줄','팀','반','통','컵','캔','판','벌','쪽','번','회','층','일','주','달','년','분','초','원','점','살','팩','곳','척','채','알','손','말','단','동','모','톨','잔'];
+const ST_JOSA='(?:씩|짜리|이|가|은|는|을|를|에|에는|에서|에게|에게는|의|로|으로|이면|면|이고|이며|이나|들이|동안|마다|만큼|인|일|이니|니|이라면|라면|과|와|도|만|이에요|예요|이에요|입니다|이었어요|였어요|이서|이서는|만|가량|입|까지|부터|보다|이라고|이나|이다|분)?';
+const ST_NATIVE={두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10};
+const ST_BOX=['상자','봉지','바구니','접시','통','주머니','병','컵','팩','캔','꾸러미','박스','묶음','포대','잔','단지'];
+const ST_KEEP=/(종이|어린이|고양이|호랑이|팽이|숭이|걸이|볶이|거북이|지팡이|송이|덩이|놀이|먹이|구이|돌이|잡이|꽃이)$/;
+const hasBat=ch=>{const c=ch.charCodeAt(0);return c>=44032&&c<=55203&&(c-44032)%28>0};
+function storyClean(raw){
+ return String(raw??'').normalize('NFC')
+  .replace(/<sup>\s*(\d+)\s*<\/sup>\s*(?:&frasl;|\/|⁄)?\s*<sub>\s*(\d+)\s*<\/sub>/g,' $1/$2 ')
+  .replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\{\{(\d+)\|(\d+)\}\}/g,' $1/$2 ')
+  .replace(/㎜/g,'mm').replace(/㎝/g,'cm').replace(/㎞/g,'km').replace(/㎏/g,'kg').replace(/㎖/g,'mL').replace(/ℓ|ℒ/g,'L').replace(/㎠/g,'cm²').replace(/㎡/g,'m²')
+  .replace(/제곱\s*센티미터/g,'cm²').replace(/제곱\s*미터/g,'m²').replace(/(\d)\s*밀리리터/g,'$1 mL').replace(/(\d|몇)\s*리터/g,'$1 L').replace(/(\d|몇)\s*센티미터/g,'$1 cm').replace(/(\d|몇)\s*킬로미터/g,'$1 km').replace(/(\d|몇)\s*미터/g,'$1 m').replace(/(\d|몇)\s*킬로그램/g,'$1 kg').replace(/(\d|몇)\s*그램/g,'$1 g').replace(/(\d|몇)\s*ml\b/g,'$1 mL').replace(/(\d|몇)\s*l\b/g,'$1 L')
+  .replace(/\(\s*□\s*\)/g,'').replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(/\s*\/\s*(?=\d)/g,'/').replace(/\s+/g,' ').trim();
+}
+const isStory=s=>/[가-힣]{2}/.test(String(s??''))&&!/[×✕✖*=□]/.test(String(s??''));
+// 낱말 앞부분에서 단위를 떼어 낸다. '27자루씩' → 자루 + 씩
+function stUnit(word,known=[]){
+ for(const u of [...new Set([...known,...ST_UNITS])].sort((x,y)=>y.length-x.length)){
+  if(!u||!word.startsWith(u))continue;
+  const rest=word.slice(u.length);
+  if(/^[a-zA-Z²]/.test(rest)&&/[a-zA-Z²]$/.test(u))continue;
+  if(new RegExp('^'+ST_JOSA+'$').test(rest))return {unit:u,rest};
+ }
+ return null;
+}
+// '몇 개일까요'의 '개'. 가장 긴 단위를 고르므로 '개월'을 '개'로 읽지 않는다.
+function stAsk(word,known=[]){
+ for(const u of [...new Set([...known,...ST_UNITS])].sort((x,y)=>y.length-x.length)){
+  if(!u||!word.startsWith(u))continue;
+  if(/^(?:일까|인가|인지|이|가|을|를|예요|입|나|의|은|는|쯤|일|$)/.test(word.slice(u.length)))return u;
+ }
+ return '';
+}
+const stBare=w=>{ // 낱말 끝 조사를 뗀다
+ if(!w||ST_KEEP.test(w))return w;
+ const m=w.match(/^([가-힣]+)(이|가|은|는|을|를|의)$/);
+ if(!m)return w;
+ const b=hasBat(m[1].slice(-1));
+ return ('이은을'.includes(m[2])?b:m[2]==='의'?true:!b)?m[1]:w;
+};
+function parseStory(raw,opts={}){
+ const text=storyClean(raw),no=r=>({...fail(r),story:false});
+ if(text.length>220)return no('이야기를 조금 더 짧게 써 주세요.');
+ if(/남은|남았|남는|남을|나머지|남습|않은|않는|않고|못한|못하|빼고|제외|모자라|모자란|부족/.test(text))return no('남은 양을 구하는 이야기는 곱셈 한 번으로 풀 수 없어요.');
+ if(/낱개|(^|\s)더\s|보다|의 합|의 차|평균|둘레|부피|높이|반지름|지름|원주|삼각형|평행사변형|마름모|사다리꼴|곱셈식|나눗셈|번째|몫|거스름|잔돈|할인|싸요|비싸|싼|내렸|탔|표를/.test(text))return no('곱셈 한 번으로 풀리는 이야기만 읽을 수 있어요.');
+ const asks=[...text.matchAll(/(몇)\s*([가-힣]+|[a-zA-Z]+²?)|(얼마)/g)];
+ if(!asks.length)return no('무엇을 구하는지 찾지 못했어요. 몇 개인지 묻는 문장까지 넣어 주세요.');
+ if(asks.length>1)return no('묻는 것이 하나인 이야기만 읽을 수 있어요.');
+ const ask=asks[0],money=!!ask[3];
+ if(!money&&/씩/.test(ask[2]))return no('똑같이 나누는 이야기는 나눗셈으로 풀어요.');
+ const askAt=ask.index,qFrom=Math.max(text.lastIndexOf('. ',askAt),text.lastIndexOf('? ',askAt),text.lastIndexOf('! ',askAt))+1,askPart=text.slice(qFrom);
+
+ // 수와 단위
+ const marks=[...text.matchAll(/(?:^|[^가-힣])(한|1)\s?([가-힣]+|[a-zA-Z]+)/g)].map(m=>m[2]).filter(w=>w!=='변');
+ const oneUnits=marks.map(w=>(stUnit(w)||{}).unit||stBare(w.replace(/(에게|에서|에는|에|마다)$/,''))).filter(Boolean);
+ if(/하루|매일|날마다/.test(text))oneUnits.push('일');
+ if(/일주일|매주/.test(text))oneUnits.push('주');
+ let qs=[];
+ for(const m of text.matchAll(/((?:\d+ )?\d+\/\d+|\d+(?:\.\d+)?)(\s?)([가-힣]+|[a-zA-Z]+²?[가-힣]*)?/g)){
+  const w=m[3]||'',s=m[1],q={s,at:m.index,end:m.index+s.length,word:w,unit:'',rest:w,noun:''};
+  if(/^배(인|만큼|가|를|는|의|예요|입니다|이에요|면|이면|로|일|씩|나|쯤)?$/.test(w)){q.unit='배';q.rest=w.slice(1)}
+  else if(s.includes('/')&&/^(을|를|만큼|은|는|이|가|의)?$/.test(w))q.rest=w;
+  else if(!/^씩/.test(w)){const u=stUnit(w,oneUnits);if(!u)return no(`'${s}${m[2]}${w}'에서 단위를 알아볼 수 없어요.`);q.unit=u.unit;q.rest=u.rest}
+  const after=text.slice(m.index+m[0].length).match(/^\s(상자|봉지|바구니|접시|주머니|묶음|모둠|반|교실|학급|팀|줄|통|병)(?![가-힣]{3})/);
+  if(q.unit==='개'&&!q.rest&&after){q.noun=after[1]}
+  qs.push(q);
+ }
+ for(const m of text.matchAll(/(^|[^가-힣])(두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s([가-힣]+)/g)){
+  const u=stUnit(m[3],oneUnits);if(!u)continue;
+  const at=m.index+m[1].length;qs.push({s:String(ST_NATIVE[m[2]]),at,end:at+m[2].length,word:m[3],unit:u.unit,rest:u.rest,noun:'',native:true});
+ }
+ qs.sort((x,y)=>x.at-y.at);
+ if(qs.length>2)qs=qs.filter(q=>!(q.s==='1'&&!/^(씩|짜리)/.test(q.rest)&&qs.some(z=>z!==q&&z.unit===q.unit)));
+
+ const make=(kind,a,b,extra)=>{
+  const x=number(a.s,/^\d+\.\d+$/.test(b.s)),y=number(b.s);
+  if(!x||!y)return no('초등 곱셈에서 다루는 크기의 수만 읽을 수 있어요.');
+  const p=product(x,y,opts);if(!p.ok)return p;
+  if(opts.answer!=null&&String(opts.answer).trim()&&evaluate(p.result,storyAnswer(opts.answer))!=='ok')return no('이야기에서 읽은 식의 값이 정답과 달라서 풀이를 열지 않았어요.');
+  // '버스 한 대에 45명'의 버스처럼 세는 대상이 아닌 낱말은 쓰지 않는다.
+  if(extra.unit==='명'&&!/(학생|어린이|사람|친구|아이|관객|관람객|손님|선수|승객|회원|주민|군인|단원)$/.test(extra.item||'')||extra.item&&(extra.item===extra.noun||extra.item===b.unit))extra.item='';
+  p.story={text,kind,a:x.s,b:y.s,spans:[[a.at,a.end],[b.at,b.end]],...extra};
+  return p;
+ };
+ const people=u=>u==='사람'?'명':u,asked=q=>money?'원':people(stAsk(ask[2],q?[q]:[])),sameAsk=u=>!!u&&asked(u)===people(u);
+
+ // 넓이
+ if(/넓이/.test(askPart)&&/직사각형|정사각형/.test(text)){
+  const L='(?:의 길이)?(?:가|는|이)?\\s*$',before=q=>text.slice(0,q.at),U=['mm','cm','m','km'];
+  if(qs.length===1&&/정사각형/.test(text)&&new RegExp('한 변'+L).test(before(qs[0]))&&U.includes(qs[0].unit))qs=[qs[0],qs[0]];
+  else if(!(qs.length===2&&new RegExp('가로'+L).test(before(qs[0]))&&new RegExp('세로'+L).test(before(qs[1]))||qs.length===2&&new RegExp('세로'+L).test(before(qs[0]))&&new RegExp('가로'+L).test(before(qs[1]))))return no('가로와 세로를 모두 알려 준 넓이 문제만 읽을 수 있어요.');
+  const u=qs[0].unit;
+  if(!U.includes(u)||qs[1].unit!==u)return no('가로와 세로의 단위가 같은 이야기만 읽을 수 있어요.');
+  if(!money&&ask[2]!==u+'²'&&!new RegExp('^'+u+'²').test(text.slice(askAt).replace(/^몇\s*/,'')))return no('묻는 단위가 넓이의 단위가 아니에요.');
+  return make('area',qs[0],qs[1],{unit:u,ansUnit:u+'²',item:'타일',square:qs[0]===qs[1],first:/세로/.test(text.slice(0,qs[0].at))&&!/가로/.test(text.slice(0,qs[0].at))?'세로':'가로'});
+ }
+ if(/넓이/.test(askPart)||/가로[^로]|세로[^로]/.test(text)&&!/씩/.test(text))return no('가로와 세로를 모두 알려 준 직사각형의 넓이만 읽을 수 있어요.');
+ if(qs.length!==2)return no(qs.length<2?'이야기에서 곱할 두 수를 찾지 못했어요.':'수가 세 개 이상 나오는 이야기는 곱셈 한 번으로 풀 수 없어요.');
+ const [q1,q2]=qs,itemOf=(...ws)=>{for(const w of ws){const b=stBare(w||'');if(b&&!/^(모두|전부|이|그|것|동안|수|길이|무게|들이|값|중|한|각각|매일|하루|양|전체|총|있어요|학교|있는|든|들어|세어|묶어|뛰어)$/.test(b)&&!ST_UNITS.includes(b)&&!/(에|에게|에서|마다|씩|면|고|서|는데|요)$/.test(b))return b}return ''};
+ const topic=(askPart.match(/([가-힣]+)(?:은|는|이|가)\s(?:모두|전부|총|몇)/)||[])[0]?.split(' ')[0];
+ const prev=q=>(text.slice(0,q.at).match(/([가-힣]+)\s*$/)||[])[1];
+
+ // 몇 배
+ if(q1.unit==='배'||q2.unit==='배'){
+  const t=q1.unit==='배'?q1:q2,base=t===q1?q2:q1;
+  if(base.unit==='배'||!sameAsk(base.unit))return no('기준이 되는 양과 묻는 양의 단위가 같은 이야기만 읽을 수 있어요.');
+  // 'ㄱ은 ㄴ의 3배'에서 ㄴ의 양을 알고 ㄱ을 물을 때만 곱셈이다. 거꾸로 물으면 나눗셈이다.
+  const rel=text.slice(0,t.at).split(/[.,!?]\s*|(?<=[가-힣](?<!가지)고|데|며)\s/).pop().match(/^(.*?)(?:은|는|이|가)\s(.*?)의\s*$/),direct=/\d ?[가-힣a-zA-Z²]+(?:인 [가-힣 ]+)?의\s*$/.test(text.slice(0,t.at));
+  if(!direct){
+   if(!rel)return no('무엇의 몇 배인지 분명하지 않아요.');
+   const X=rel[1].trim().replace(/^(그리고|그런데)\s/,''),Y=rel[2].trim(),flat=s=>s.replace(/\s/g,''),from=Math.max(0,...['. ',', ','고 ','데 ','며 ','때 '].map(c=>{const i=text.lastIndexOf(c,base.at);return i<0?0:i+c.length}));
+   const clause=flat(text.slice(from,base.at)),want=flat(askPart),core=s=>flat(s).replace(/의?(길이|몸무게|무게|키|나이|수|값)$/,'');
+   if(!core(X)||!core(Y)||!clause.includes(core(Y))||core(X)!==core(Y)&&clause.includes(core(X))||want.includes(core(Y))&&!want.includes(core(X)))return no('기준이 되는 양을 거꾸로 묻는 이야기일 수 있어요. 이런 문제는 나눗셈으로 풀어요.');
+   // '두 사람이 모두'처럼 두 양을 합쳐 묻는 이야기는 곱셈 한 번으로 풀 수 없다.
+   if(!want.includes(core(X))&&!/^\s*몇/.test(askPart))return no('누구의 양을 묻는지 분명하지 않아요.');
+  }
+  return make('times',base,t,{unit:base.unit,ansUnit:base.unit,item:itemOf(topic,prev(base)),cnt:'묶음',one:'한 묶음',noun:'묶음'});
+ }
+ // 전체의 얼마만큼
+ if(q2.s.includes('/')&&!q2.unit&&(!q1.s.includes('/')||ST_MEASURE.includes(q1.unit))&&/^(을|를|만큼|은|는|이|가|의)?$/.test(q2.rest)&&q1.unit){
+  const mid=text.slice(q1.end,q2.at);
+  if(!sameAsk(q1.unit))return no('묻는 단위가 이야기의 단위와 달라요.');
+  if(/전체|처음/.test(askPart)||!(/(의|중|중에서|중의)\s*$/.test(mid)&&!/[.!?]/.test(mid)||/[.!?]\s*(그중|그 중|이 중|이중|그중에서|그중의|전체의|그[가-힣 ]*의|이[가-힣 ]*의)\s*$/.test(mid)))return no('전체의 얼마만큼인지 분명하지 않아요.');
+  const [n,d]=q2.s.split(' ').pop().split('/').map(Number);
+  if(!ST_MEASURE.includes(q1.unit)&&(+q1.s*(q2.s.includes(' ')?+q2.s.split(' ')[0]*d+n:n))%d)return no('개수가 자연수로 나누어떨어지지 않는 이야기예요.');
+  return make('part',q1,q2,{unit:q1.unit,ansUnit:q1.unit,item:itemOf((mid.match(/([가-힣]+)의\s*$/)||[])[1],prev(q1),(mid.match(/^[가-힣]*\s([가-힣]+)\s?중/)||[])[1])});
+ }
+ // 똑같은 묶음
+ const each=q=>/^(씩|짜리)/.test(q.rest)||/^\s?씩/.test(text.slice(q.end)),e1=each(q1),e2=each(q2);
+ let per=null;
+ if(e1&&e2)return no("'씩'이 두 번 나와서 무엇이 한 묶음인지 분명하지 않아요.");
+ if(e1||e2)per=e1?q1:q2;
+ else{
+  const hit=[q1,q2].filter(c=>{const o=c===q1?q2:q1;return c.unit!==o.unit&&(oneUnits.includes(c.unit)||new RegExp(c.unit+'마다').test(text)||new RegExp('(든|담긴|들어 있는|들어있는) '+c.unit).test(text))});
+  if(hit.length===1)per=hit[0]===q1?q2:q1;
+  else if(!/나누|나눠/.test(text)&&/모두|전부|총/.test(askPart)&&ST_MEASURE.includes(q1.unit)&&!ST_MEASURE.includes(q2.unit)&&q2.unit)per=q1;
+ }
+ if(!per)return no('한 묶음에 똑같이 몇씩 있는지 분명하지 않아요.');
+ const cnt=per===q1?q2:q1;
+ if(/나누|나눠/.test(text)&&!(each(per)||oneUnits.includes(cnt.unit)))return no('똑같이 나누는 이야기는 나눗셈으로 풀어요.');
+ // 두 수를 다 말한 뒤에 '한 명은 몇 개'처럼 한 묶음을 물으면 나눗셈이다.
+ const last=Math.max(q1.end,q2.end),tail=text.slice(last+cnt.word.length);
+ if(new RegExp('(한|1) ?'+cnt.unit).test(tail)||cnt.unit==='일'&&/하루/.test(tail)||/똑같이\s*(나누|나눠|자르|잘라|가르|담|갈라)/.test(text)&&!each(per))return no('똑같이 나누는 이야기는 나눗셈으로 풀어요.');
+ if(per.unit&&per.unit===cnt.unit&&!cnt.noun)return no('두 수의 단위가 같아서 묶음의 수를 찾지 못했어요.');
+ if(!cnt.unit)return no('묶음의 수를 찾지 못했어요.');
+ if(per.unit&&!sameAsk(per.unit))return no(!money&&cnt.unit&&asked(cnt.unit)===people(cnt.unit)?'묶음의 수를 묻는 이야기는 나눗셈으로 풀어요.':'묻는 단위가 이야기의 단위와 달라요.');
+ const unit=per.unit||asked('');
+ const cu=cnt.unit,g=cnt.noun?{cnt:'개 '+cnt.noun,one:'한 '+cnt.noun,noun:cnt.noun}:cu==='일'?{cnt:'일',one:'하루',noun:'날'}:cu==='명'||cu==='사람'?{cnt:'명',one:'한 명',noun:'사람'}:cu==='개월'?{cnt:'개월',one:'한 달',noun:'달'}:/^[a-zA-Z]/.test(cu)?{cnt:' '+cu,one:'1 '+cu,noun:cu}:{cnt:cu,one:'한 '+cu,noun:/^(대|개|번|권|장|마리|그루|켤레|자루|시간|분|초|주|칸|살)$/.test(cu)?'묶음':cu};
+ const nearOne=(text.match(new RegExp('([가-힣]+) (?:한|1) ?'+cu))||[])[1];
+ return make('group',per,cnt,{unit,ansUnit:unit,item:itemOf((text.slice(per.end).match(/^\s?[a-zA-Z]+의 ([가-힣]+)/)||[])[1],topic,prev(per),prev(cnt),ST_MEASURE.includes(unit)&&/^(학생|어린이|친구|사람)$/.test(nearOne)?'':nearOne),...g,box:ST_BOX.includes(g.noun)});
+}
+// '162자루', '1,827', '1 2/3 L'처럼 단위나 쉼표가 붙은 답에서 수만 남긴다.
+function storyAnswer(v){const s=storyClean(v),m=s.match(/^(-?(?:\d+ )?\d+\/\d+|-?\d+(?:\.\d+)?)\s*[가-힣a-zA-Z²]*$/);return m?m[1]:s}
+
+/* ── 이야기에 맞춘 풀이 말 ── 단계와 그림의 기본 상황(상자·연필·바구니·열매·끈)을 이야기의 낱말로 바꾼다. */
+const stKr=(v,j)=>{const pair=JOSA_PAIR[j]||({인가요:0})[j];if(!pair)return j;const c=v.slice(-1);return krJosa(/[a-zA-Z²]/.test(c)?(c==='g'?'램':'터'):v,pair)};
+const stPad=u=>/^[a-zA-Z]/.test(u)?' '+u:u;
+const ST_LEN=['mm','cm','m','km'];
+function storyWords(p){
+ const s=p.story,tile=s.kind==='area'&&['whole','fact'].includes(p.domain);
+ const person=s.unit==='명',item=tile?'타일':s.unit==='원'?(s.item?s.item+' 값':'값'):ST_LEN.includes(s.unit)&&/자동차|자전거|기차|버스|비행기|트럭|배|거북|달팽이|개미|학생|민|말$/.test(s.item||'')?'거리':s.item||(person?(/반|모둠|팀/.test(s.noun||'')?'학생':'사람'):s.unit==='마리'?'동물':s.unit==='쪽'?'책':ST_MEASURE.includes(s.unit)?'전체 양':'물건');
+ return tile?{item,unit:'개',cnt:'줄',one:'한 줄',noun:'줄',box:false}:{item,unit:s.kind==='area'?s.ansUnit:s.unit,cnt:s.kind==='times'&&ST_LEN.includes(s.unit)?'도막':s.cnt||'묶음',one:s.kind==='times'&&ST_LEN.includes(s.unit)?'한 도막':s.one||'한 묶음',noun:s.kind==='times'&&ST_LEN.includes(s.unit)?'도막':s.noun||'묶음',box:!!s.box};
+}
+function storyText(p,str){
+ if(!p?.story||str==null)return str;
+ const w=storyWords(p),d=p.domain,I='\uE001',N='\uE002',C='\uE003',U='\uE004',O='\uE005',X='\uE006';
+ let s=String(str);
+ if(w.cnt.startsWith('개 '))s=s.split(w.cnt).join(C); // 이미 바꾼 '5개 반'
+ if(d==='whole'){
+  s=s.replace(/상자 1개마다/g,O+'마다').replace(/상자를 1개씩만 꺼내면/g,'1'+C+'씩만 고르면').replace(/상자를 10개씩 묶으면/g,'10'+C+'씩 묶으면').replace(/열 상자/g,'10'+C).replace(/한 상자씩만 꺼내요/g,'1'+C+'씩만 골라요').replace(/꺼낸 /g,'고른 ').replace(/한 상자/g,O).replace(/(\d|몇 ?|□)상자/g,'$1'+C).replace(/상자/g,N).replace(/자루/g,U).replace(/연필/g,I);
+  if(!w.box)s=s.replace(/에 든 /g,'의 ').replace(/에는(.*?) 들어 있을까요/g,'에는$1일까요').replace(/따로 놓인 /g,'').replace(/준비한 /g,'').replace(new RegExp(C+'가 있어요','g'),C+'예요').replace(new RegExp(U+'가 들어 있어요','g'),U+'씩이에요');
+ }else if(d==='fact'){
+  if(!w.box)s=s.replace(/씩 들어 있어요/g,'씩 있어요');
+  s=s.replace(/놓아 둔 바구니가 없어요/g,'아직 놓지 않았어요').replace(/바구니를 놓을 때마다/g,O+'를 놓을 때마다').replace(/더한 수가 몇 개인지/g,'더한 수가 몇 \uE006인지').replace(/놓은 바구니 □개/g,'□'+C).replace(/놓은 바구니 (\d+)개를 5개와/g,'놓은 $1'+C+'를 5'+C+'와').replace(/나머지는 몇 개/g,'나머지는 몇 '+C).replace(/바구니는 몇 개/g,N+'는 몇 '+C).replace(/바구니는 (\d+)개/g,'$1'+C).replace(/빈 바구니가 (\d+)개/g,'빈 '+N+'가 $1'+C).replace(/바구니 (\d+)개/g,'$1'+C).replace(/(\d)바구니/g,'$1'+C).replace(/^5개를 먼저 묶고/g,'5'+C+'를 먼저 묶고').replace(/한 바구니/g,O).replace(/바구니/g,N).replace(/열매/g,I).replace(/한 개 이상/g,'1'+U+' 이상').replace(/(\d|몇 )개/g,'$1'+U);
+ }else{
+  const len=ST_LEN.includes(w.unit),area=p.story.kind==='area';
+  if(area)s=s.replace(/길이가 (.+?) m인 끈의 (.+?)배[가를] (?:필요해요|구해요|쓰려고 해요)\. .*$/g,(m,a,b)=>`세로가 1 ${X}이면 넓이는 ${a}${U}예요. 세로가 ${b} ${X}이면 넓이는 어떻게 될까요?`).replace(/더 짧아요/g,'더 좁아요').replace(/더 길어요/g,'더 넓어요');
+  else if(!len)s=s.replace(/길이가 (.+?) m인 끈의 (.+?)배/g,(m,a,b)=>`${a}${U}의 ${b}배`).replace(/원래 길이/g,'원래 양').replace(/원래보다 길어질까요/g,'원래보다 많아질까요').replace(/더 짧아요/g,'더 적어요').replace(/더 길어요/g,'더 많아요');
+  if(area)s=s.replace(/기준 길이/g,'세로가 1 '+X+'일 때');
+  if(area||!len)s=s.replace(/기준 길이/g,'기준이 되는 양').replace(/한 개의 길이/g,'한 번의 양').replace(/한 조각의 길이가/g,'한 조각이').replace(/(리본 )?전체의? 길이는/g,'전체는').replace(/리본|끈/g,'전체');
+  else if(/끈|리본|철사|실|테이프|줄/.test(w.item))s=s.replace(/리본|끈/g,I);
+  s=s.replace(/(^|[\s\d>(])m(?=$|[^a-zA-Z²])/g,(m,a)=>(a===' '?'':a)+U);
+ }
+ s=s.replace(/\uE006/g,d==='fact'?'개':p.story.unit);
+ const V={[I]:w.item,[N]:w.noun,[C]:w.cnt,[U]:w.unit,[O]:w.one};
+ s=s.replace(/(\d|□)?([\uE001-\uE005])(?:(이에요|예요|으로|이|가|은|는|을|를|과|와|로)(?![가-힣]))?/g,(m,n,k,j)=>{
+  const v=V[k];
+  const body=n?n+stPad(v):(k===U||k===C?stPad(v):v);
+  return body+(j?stKr(v,j):'');
+ });
+ // 시간은 물건처럼 '놓는다'고 하지 않는다.
+ if(/^(일|시간|분|초|주|개월)$/.test(w.cnt))s=s.replace(/((?:\d+|□)(?:일|시간|분|초|주|개월))[을를] 놓아 봐요/g,'$1만큼 놓아 봐요').replace(/(하루|한 시간|한 분|한 초|한 주|한 달)[을를] 놓을 때마다/g,'$1가 늘 때마다').replace(/(시간|분|달)가 늘/g,'$1이 늘').replace(/몇 일(?=인|을|이)/g,'며칠');
+ if(w.one==='한 명')s=s.replace(/한 명에(?=\s)/g,'한 명에게');
+ return s.replace(/ {2,}/g,' ');
+}
+// '1 kg에 3000원'처럼 1만큼의 값을 아는 이야기: 몇 배가 자연수가 아닐 수 있다.
+const stRate=s=>s.kind==='group'&&/^1 /.test(s.one||'');
+const intForm=v=>v.type==='whole'?{form:'integer'}:{};
+const ST_SIGN={group:'같은 양이 여러 번 있으면 곱셈으로 나타내요.',times:'몇 배를 구할 때는 곱셈으로 나타내요.',part:'전체의 얼마만큼은 전체에 그 분수를 곱해서 구해요.',area:'직사각형의 넓이는 가로와 세로를 곱해서 구해요.'};
+function storySteps(p,stage,opts,list){
+ const s=p.story,u=stPad(s.unit),A=s.a+u,q=p.qText,make=(kind,text,eq,answer,hint,data)=>({kind,text:fixJosa(text),eq,answer:String(answer),hint:fixJosa(hint),stage,view:'story',form:'value',...data});
+ const T=v=>fixJosa(storyText(p,v)),quick=stage==='quick',code=opts.diag?.code;
+ // 두 수를 더한 답은 '식 고르기'에서 바로잡으므로 비슷한 교정 단계를 겹쳐 묻지 않는다.
+ if(code==='ADD'&&(quick||stage==='s1')&&list.length>1&&list[0].kind==='mis-repair')list=list.slice(1);
+ let base=list.map(t=>{
+  const o={...t,text:T(t.text),hint:T(t.hint),eq:T(t.eq)};
+  if(t.okMsg)o.okMsg=T(t.okMsg);
+  if(t.choices){o.choices=t.choices.map(T);o.answer=T(t.answer)}
+  if(t.action)o.action={...t.action,label:t.action.mode==='basket'?storyWords(p).one:T(t.action.label)};
+  if(t.final&&s.kind==='part'&&/^\d+$/.test(p.answer)&&!ST_MEASURE.includes(s.unit))o.form='integer';
+  if(t.final&&/ = □$/.test(o.eq)){o.eq+=stPad(s.ansUnit);if(s.kind==='area'&&['whole','fact'].includes(p.domain)&&p.num)o.okMsg=`1 ${s.ansUnit} 타일이 ${p.answer}개이니까 넓이는 ${p.answer} ${s.ansUnit}예요.`}
+  return o;
+ });
+ const head=[];
+ // 전체의 몇 분의 몇: 똑같이 나눈 한 묶음을 먼저 구한다 (3-2 분수, 5-2 분수의 곱셈)
+ if(s.kind==='part'&&(quick||stage==='s1')&&p.a.type==='whole'&&p.a.n%p.b.d===0){
+  const one=p.a.n/p.b.d,n=p.b.n,d=p.b.d,view={part:true};
+  base=[];
+  if(n>1)base.push(make('part-one',`${A}${stKr(s.unit,'을')} 똑같이 ${d}부분으로 나누어요. 한 부분은 몇 ${s.unit}인가요?`,`${s.a} ÷ ${d} = □${u}`,one,`${d}에 어떤 수를 곱하면 ${s.a}이 되는지 생각해요.`,{...view,form:'integer',ask:'one'}));
+  base.push(make('final',n>1?`한 부분이 ${one}${u}${stKr(s.unit,'예요')}. ${s.b}만큼은 ${n}부분이에요. 모두 몇 ${s.unit}인가요?`:`${A}${stKr(s.unit,'을')} 똑같이 ${d}부분으로 나눈 것 중 한 부분이에요. 몇 ${s.unit}인가요?`,`${q} = □${stPad(s.ansUnit)}`,p.answer,n>1?`한 부분의 양을 ${n}번 모아요.`:`${d}에 어떤 수를 곱하면 ${s.a}이 되는지 생각해요.`,{...view,ask:'all',final:true,...(/^\d+$/.test(p.answer)?{form:'integer'}:{})}));
+ }
+ // 자연수를 묻는 칸에는 소수·분수 자판과 보기를 띄우지 않는다.
+ const [x,y]=[p.a,p.b],big=x.N*y.D>=y.N*x.D,minus=x.s===y.s?null:big?`${x.s} − ${y.s}`:`${y.s} − ${x.s}`;
+ const choices=shuffleChoices(q+':story:'+stage,[q,`${x.s} + ${y.s}`,...(minus?[minus]:[])]);
+ const want=s.kind==='area'?'넓이를':s.unit==='원'?'값을':'답을';
+ const expr=make('story-expr',(quick&&code==='ADD'?'내가 쓴 답은 두 수를 더한 값이에요. 이야기를 다시 읽어요. ':'')+`이야기의 ${want} 구하는 식은 무엇인가요?`,stRate(s)?`${s.one}에 ${A}, ${s.b}${stPad(s.cnt)}`:s.kind==='group'?`${A}씩 ${s.b}${s.cnt}`:s.kind==='times'?`${A}의 ${s.b}배`:s.kind==='part'?`${A}의 ${s.b}`:`두 변이 ${A}, ${s.b}${u}`,q,stRate(s)?`${s.one}에 해당하는 양을 ${s.b}배 하는 식을 찾아요.`:ST_SIGN[s.kind],{choices,ask:'expr'});
+ if(stage==='s1'&&(s.kind==='group'||s.kind==='times'))head.push(stRate(s)
+  ?make('story-read',`이야기를 읽어요. ${s.one}에 몇 ${s.unit}인가요?`,`${s.one}에 □${u}`,s.a,`이야기에서 ${s.one} 가까이에 있는 수를 찾아요.`,{ask:'per',...intForm(p.a)})
+  :s.kind==='group'
+  ?make('story-read',`이야기를 읽어요. 똑같이 몇 ${s.unit}씩인가요?`,`□${u}씩 ${s.b}${s.cnt}`,s.a,`'씩'이 붙었거나 ${s.one}에 해당하는 수를 찾아요.`,{ask:'per',...intForm(p.a)})
+  :make('story-read','이야기를 읽어요. 기준이 되는 양의 몇 배인가요?',`${A}의 □배`,s.b,'이야기에서 배 앞에 있는 수를 찾아요.',{ask:'cnt',...intForm(p.b)}));
+ // 짧은 풀이에서는 곱셈을 이미 바르게 고른 학생(계산에서 틀린 경우)에게 식을 다시 묻지 않는다.
+ if(stage==='s1'||stage==='s4'||quick&&base.length<5&&(!code||['EMPTY','ADD','RECHECK','CORRECT'].includes(code)))head.push(expr);
+ return [...head,...base].map((t,i)=>({...t,index:i,id:stage+'-'+i}));
+}
+function storyDiagnosis(p,raw){
+ if(!p?.story)return baseDiagnostic(p,raw);
+ const v=storyAnswer(raw),d=baseDiagnostic(p,v);
+ for(const k of ['message','hint'])if(typeof d[k]==='string')d[k]=fixJosa(storyText(p,d[k]));
+ if(p?.story?.kind!=='part'||!d.ok||d.isCorrect||p.a.type!=='whole')return d;
+ const x=number(v,true);if(!x)return d;
+ const say=(code,msg)=>{const c={code,stage:'s1',msg:fixJosa(msg)};return {...d,code,message:c.msg,hint:c.msg,recommendedStage:'s1',stage:'s1',stageNumber:1,detail:c,candidates:[c],ambiguous:false}};
+ if(p.b.n>1&&same(x,rat(p.a.n,p.b.d)))return say('PART-ONE',`똑같이 나눈 ${p.b.d}부분 중 한 부분의 양과 같아요. 몇 부분을 구해야 할까요?`);
+ if(p.b.n<p.b.d&&2*p.b.n!==p.b.d&&same(x,rat(p.a.n*(p.b.d-p.b.n),p.b.d)))return say('PART-REST','남은 양과 같아요. 이야기에서 무엇을 묻는지 다시 읽어 봐요.');
+ return d;
+}
+// 값이 1000 이상인 이야기는 몇천·몇백을 바꾼다.
+function stBig(p,rng){
+ if(p.story.square&&p.a.type==='whole'){const n=p.a.n<10?2+Math.floor(rng()*8):p.a.n<100?11+Math.floor(rng()*30):0;return n&&n!==p.a.n?`${n} × ${n}`:''}
+ if(p.a.type!=='whole'||p.a.n<1000)return '';
+ const step=p.a.n%1000?100:1000,a=step*Math.max(2,Math.min(99,Math.round(p.a.n/step)+Math.floor(rng()*5)-2));
+ return a===p.a.n?'':`${a} × ${p.b.s}`;
+}
+// 같은 이야기에 수만 바꾼 문제. 바꾼 이야기를 다시 읽어 뜻이 그대로일 때만 쓴다.
+function storyRetry(p,rng=Math.random){
+ const s=p.story,plain={...p,story:null};
+ for(let i=0;i<40;i++){
+  const q=stBig(p,rng)||retry(plain,rng);if(!q){if(p.a.type==='whole'&&p.a.n>=1000||s.square)continue;return null}
+  const [l,r]=q.split(' × '),z={ok:true,a:number(l,true),b:number(r,true),qText:q};if(!z.a||!z.b||z.a.N<=0||z.b.N<=0||s.kind!=='area'&&z.b.type==='whole'&&z.b.n<2)continue;
+  if(z.a.type!==p.a.type||z.b.type!==p.b.type||s.square&&z.a.s!==z.b.s)continue;
+  // 처음 문제가 기약분수였으면 새 문제도 기약분수로 만든다.
+  if([['a',z.a],['b',z.b]].some(([k,v])=>v.d>1&&gcd(p[k].n,p[k].d)===1&&gcd(v.n,v.d)>1))continue;
+  const at=s.spans.map((r,k)=>[...r,k?z.b.s:z.a.s]).filter((r,k,l)=>!k||r[0]!==l[0][0]).sort((x,y)=>y[0]-x[0]);
+  let t=s.text;for(const [f,e,v] of at)t=t.slice(0,f)+v+t.slice(e);
+  t=t.replace(/(\d) (?=(개|명|봉지|상자|바구니|묶음|줄|마리|권|장|병|컵|접시|송이|대)(?![가-힣]*\d))/g,'$1');
+  const n=parseStory(t);if(n.ok&&n.qText===z.qText&&n.story.kind===s.kind)return fixJosa(t);
+ }
+ return null;
+}
+
 function parseMultiplyProblem(expr,opts={}){
+ if(isStory(expr))return parseStory(expr,opts);
+ const p=parseExpr(expr,opts);
+ // 식과 이야기를 함께 받으면, 이야기에서 읽은 두 수가 식과 같을 때만 이야기를 붙인다.
+ if(p.ok&&opts.story){const q=parseStory(opts.story,opts);if(q.ok&&(q.qText===p.qText||q.qText===p.b?.s+' × '+p.a?.s))return q}
+ return p;
+}
+function parseExpr(expr,opts={}){
  if(String(expr??'').length>128)return fail('식을 조금 더 짧게 써 주세요.');
  let s=clean(expr);
  if((s.match(/=/g)||[]).length>1)return fail('등호는 한 번만 써 주세요.');
@@ -1518,7 +1814,8 @@ function rowVariants(A,d){
 }
 
 // [P1 수정] 오개념 진단 정밀화: MIX-SCALE 우선 판정 + 초등 핵심 오개념 4종 추가
-function diagnostic(p,raw){
+const diagnostic=(p,raw)=>storyDiagnosis(p,raw);
+function baseDiagnostic(p,raw){
  if(!p||!p.ok)return fail('먼저 문제를 확인해 주세요.');
  let candidates=[];
  function add(code,stage,msg,details={}){if(!candidates.some(v=>v.code===code))candidates.push({code,stage,msg:fixJosa(msg),...details})}
@@ -1688,7 +1985,15 @@ function sizeQuestion(p,raw){
 }
 
 // [P1 수정] 오개념별 1:1 정밀 타당성 직면(confrontation)
-function confrontation(p,raw,diag=diagnostic(p,raw)){
+function confrontation(p,raw,d){
+ const g=d||diagnostic(p,raw);
+ // 식을 직접 고르는 단계가 바로 이어지면, 시작 창에서 곱셈식을 먼저 보여 주지 않는다.
+ if(p?.story&&['ADD','EMPTY','RECHECK'].includes(g.code))return null;
+ const c=baseConfrontation(p,p?.story?storyAnswer(raw):raw,g);if(!c||!p?.story)return c;
+ const T=v=>v==null?v:fixJosa(storyText(p,v));
+ return {...c,text:T(c.text),why:T(c.why),choices:c.choices.map(T),answer:T(c.answer)};
+}
+function baseConfrontation(p,raw,diag=diagnostic(p,raw)){
  if(!p?.ok||['START','CORRECT','FORMAT','REDUCE'].includes(diag.code))return null;
  const ask=(text,choices,i,why)=>{text=fixJosa(text);choices=choices.map(fixJosa);const ans=choices[i];return {text,choices:shuffleChoices(p.qText+':'+diag.code+':'+text,choices),answer:ans,why:fixJosa(why)};};
  if(diag.code==='NEGATIVE')return ask('0 이상의 두 수를 곱했을 때 답이 0보다 작아질 수 있을까요?',['작아질 수 없어요','작아질 수 있어요'],0,'0 이상의 수를 모으면 결과도 0 이상이에요.');
@@ -1990,6 +2295,11 @@ function buildMisconceptionStep(p,stage,diag,wrong){
 }
 
 function buildStageSteps(p,stage='s1',opts={}){
+ const list=baseSteps(p,stage,opts);
+ if(!p?.story||!list.length)return list;
+ return storySteps(p,typeof stage==='number'?stages[stage-1]:stage,opts,list);
+}
+function baseSteps(p,stage='s1',opts={}){
  if(!p?.ok)return [];
  if(typeof stage==='number')stage=stages[stage-1];
  // 'quick' = 게임용 짧은 풀이 (틀린 지점 → 필요한 계산 → 답)
@@ -2637,6 +2947,7 @@ const groups=[
  ['소수 × 소수','0.3×0.4 0.6×0.7 1.2×0.3 1.5×1.2 2.4×3.5 0.08×0.4 0.05×0.02 0.30×0.50 0.2×0.5 0.25×0.04 3.14×1.5 0.12×0.05 1.25×0.8 2.50×0.40 0.0×0.30 0.14×0.75'],
  ['분수와 소수 연결',['1/3×0.6','0.5×2/3','1.5×3/4','2/5×0.25','1 1/2×0.4','0.75×1 1/3','0.8×5/4','0.25×4/5']],
  ['빈칸과 등호','□×4=24 7×□=42 24=□×6 □×8=0 6×□=0 3×4=2×□ □×4=3×8 3×4=4×3 6×4=3×8 5×7=6×6 4×6=24 5×8=42 36=4×9 0×8=7×0'],
+ ['이야기 문제',['한 봉지에 사탕이 7개씩 8봉지 있어요. 사탕은 모두 몇 개인가요?','한 줄에 6명씩 5줄로 섰어요. 모두 몇 명인가요?','빨간 끈은 6 cm이고, 파란 끈의 길이는 빨간 끈의 3배예요. 파란 끈은 몇 cm일까요?','한 상자에 연필이 27자루씩 6상자 있어요. 연필은 모두 몇 자루인가요?','책을 하루에 45쪽씩 12일 동안 읽었어요. 모두 몇 쪽인가요?','한 상자에 250개씩 35상자가 있어요. 모두 몇 개일까요?','색종이 36장의 3/4은 몇 장인가요?','우유가 한 컵에 1/4 L씩 들어 있어요. 3컵에는 모두 몇 L가 들어 있나요?','길이가 12 m인 끈의 2/6를 사용했어요. 사용한 끈은 몇 m일까요?','리본 2 1/3 m를 2개 쓰면 모두 몇 m일까요?','주스 한 병이 2.1 L예요. 4병이면 모두 몇 L일까요?','길이가 2.5 m인 끈의 0.6배는 몇 m인가요?','쌀 1 kg의 값이 3000원일 때, 1.8 kg의 값은 얼마일까요?','가로가 14 cm, 세로가 12 cm인 직사각형의 넓이는 몇 cm²일까요?','가로 2.1 m, 세로 0.4 m인 직사각형의 넓이는 몇 m²일까요?','가로 3/4 m, 세로 2/3 m인 직사각형의 넓이는 몇 m²인가요?']],
  ['세 수의 계산','2×3×4 5×2×7 4×(5×2) 12+3×4 (12+3)×4 8×5-6 30-4×6 4×(10-3) 24÷4×3 6×8÷4 36÷(3×2)']
 ];
 const presets=groups.map(([label,v])=>({label,items:Array.isArray(v)?v:v.split(' ')}));
@@ -2656,6 +2967,7 @@ function signature(p){
 // [P2 수정] 확장 box 및 equal O 문항(교환·보상 변형) 재도전 생성기 보강
 function retry(p,rng=Math.random){
  if(!p?.ok)return null;
+ if(p.story)return storyRetry(p,rng);
  let sig=signature(p),bag=[];
  const take=q=>{let y=parseMultiplyProblem(q);if(y.ok&&y.qText!==p.qText&&signature(y)===sig&&!bag.includes(y.qText))bag.push(y.qText)};
  if(p.domain==='box'){
@@ -2695,7 +3007,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.7.0',stages,quickStage:'quick',fixJosa,alternateMethod,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.8.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -2757,7 +3069,7 @@ const TEMPLATE = `<div class="sim-bar" data-role="simBar">
 
   <div class="custom-prob-bar" data-role="customProbBar">
     <span style="font-weight:900;color:#ffd43b;">자유 문제</span>
-    <input type="text" class="cp-inp expr" data-role="cpExpr" value="3 × 4" placeholder="예: 1 1/2 × 2/3" autocomplete="off" />
+    <input type="text" class="cp-inp expr" data-role="cpExpr" value="3 × 4" placeholder="식 또는 이야기 문제" autocomplete="off" />
     <input type="text" class="cp-inp wrong" data-role="cpWrong" value="" placeholder="오답(선택)" autocomplete="off" />
     <label class="cp-check"><input type="checkbox" data-role="cpRed">기약분수 요구</label>
     <button type="button" class="cp-go" data-role="cpApply">적용</button>
@@ -2819,7 +3131,13 @@ const G = (v,i=0,cls='appear',extra='') => `<g class="anim ${cls}" style="--i:${
 const svg = (v,h=245,label='풀이 그림') => `<svg class="drawing" viewBox="0 0 500 ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(label)}">${v}</svg>`;
 const cap = () => '';
 
-const fruit = (x,y,r=8) => C(x,y,r,'#ff7b54','#c94a28') + C(x-r*.27,y-r*.22,r*.24,'#ffd8a8') + `<ellipse cx="${x+r*.38}" cy="${y-r*.86}" rx="${r*.57}" ry="${r*.28}" transform="rotate(-27 ${x+r*.38} ${y-r*.86})" fill="#2e9e5b"/>`;
+// 이야기 문제에서는 과일이 아니면 색 점으로, 사람을 세는 이야기면 사람 모양으로 그린다.
+const fruit = (x,y,r=8) => {
+  const s=st&&st.p&&st.p.story; if(!s||/사과|귤|복숭아|오렌지|감$|토마토/.test(s.item||'')) return apple(x,y,r);
+  if(s.unit==='명') return C(x,y-r*.45,r*.5,'#ffa94d','#c96a00')+`<path d="M${x-r*.8} ${y+r}Q${x-r*.8} ${y+r*.1} ${x} ${y+r*.1}Q${x+r*.8} ${y+r*.1} ${x+r*.8} ${y+r}Z" fill="#4dabf7" stroke="#1864ab" stroke-width="1"/>`;
+  return C(x,y,r*.88,'#4dabf7','#1864ab');
+};
+const apple = (x,y,r=8) => C(x,y,r,'#ff7b54','#c94a28') + C(x-r*.27,y-r*.22,r*.24,'#ffd8a8') + `<ellipse cx="${x+r*.38}" cy="${y-r*.86}" rx="${r*.57}" ry="${r*.28}" transform="rotate(-27 ${x+r*.38} ${y-r*.86})" fill="#2e9e5b"/>`;
 
 function basket(x,y,n,w=122,h=61){
   let sx=w/122, sy=h/61;
@@ -3421,6 +3739,7 @@ function actionView(p,t,n,mode='enter'){
 function actionBar(label,n,amode){
   const verb={paint:' 칠하기',trade:'',join:' 잇기',share:' 놓기'}[amode]??' 놓기'; let unit={blocks:'번',trade:'번',join:'번',share:'번',basket:'개',paint:'칸',bar:'개',set:'상자'}[amode]??'장';
   if(label==='한 줄') unit='줄';
+  else if(st?.p?.story&&amode==='basket') unit=E.storyWords(st.p).cnt;
   return `<div class="drag-status-bar">
       <div class="rack">
         <button data-role="minus" type="button" aria-label="하나 되돌리기">− 1${unit}</button>
@@ -3481,7 +3800,7 @@ function ribbon(p,t,ok,mode='enter'){
     const w=430/span, x0=35, many=span>24;
     let v=X(x0,14,'한 개의 길이',14,'#7a6d55',700,'start')+rep(N,i=>R(x0+i*w,26,w-(many?.6:1.4),22,'#8ce99a',navy,2,.8));
     v+=X(x0,72,t.only!=null?`${cnt}번 이었어요`:`${y.n}개를 끝끼리 이어요`,14,'#7a6d55',700,'start');
-    v+=rep(span/m,k=>R(x0+k*m*w,88,m*w-2,13,'#ffd43b','#c97a00',2,1)+(m*w>44?X(x0+(k+.5)*m*w,94.5,k?`${k+1} m째`:'1 m',11.5,navy,800):''));
+    v+=rep(span/m,k=>R(x0+k*m*w,88,m*w-2,13,'#ffd43b','#c97a00',2,1)+(m*w>44+(p.story?(p.story.unit.length-1)*16:0)?X(x0+(k+.5)*m*w,94.5,k?`${k+1} m째`:'1 m',11.5,navy,800):''));
     v+=rep(span+1,i=>L(x0+i*w,i%m?106:84,x0+i*w,i%m?112:158,i%m?'#c9b995':'#d9480f',i%m?1:1.8,i%m?'':'4 3'));
     v+=rep(cnt,j=>{const el=rep(N,i=>R(x0+(j*N+i)*w,116,w-(many?.6:1.4),36,j%2?'#74c0fc':'#8ce99a',navy,2,.85));return isOk||mode==='action'&&j<cnt-1?el:G(el,mode==='action'?0:Math.min(j*.9,6),'grow');});
     if(t.only!=null)return svg(v,166,t.text);
@@ -3905,7 +4224,67 @@ function warmupView(p,t,ok,mode='enter'){
   return '';
 }
 
+/* ── 이야기 문제 그림 ── 이야기 글(수를 도드라지게)과 짧은 그림을 함께 보여 준다. */
+function storyHtml(p){
+  const s=p.story; let out='',at=0;
+  for(const [f,e] of s.spans.filter((r,i,l)=>!i||r[0]!==l[0][0]).sort((x,y)=>x[0]-y[0])){ out+=formatMath(s.text.slice(at,f))+`<b class="story-num">${formatMath(s.text.slice(f,e))}</b>`; at=e; }
+  return out+formatMath(s.text.slice(at));
+}
+const padU = u => /^[a-zA-Z]/.test(u) ? ' '+u : u;
+function storyPic(p,t,ok,mode){
+  const s=p.story, u=padU(s.unit), au=padU(s.ansUnit), isOk=mode==='ok', hide=t.ask==='per'&&!ok, hideN=t.ask==='cnt'&&!ok;
+  const val=v=>hide?'?':v+u, box=(x,y,w,h,txt,q,i)=>{const g=R(x,y,w,h,q?'#fff3bf':'#e7f5ff',q?'#e0a030':'#339af0',9,1.8)+X(x+w/2,y+h/2,txt,String(txt).length*10>w?16:19,q?'#b45309':navy,900);return isOk?g:G(g,i*.12,'pop')};
+  if(s.kind==='part'){
+    const n=p.b.n,d=p.b.d,w=440/d,one=p.a.type==='whole'&&p.a.n%d===0?String(p.a.n/d):'',showOne=t.kind!=='story-expr'&&(ok||t.ask==='all');
+    let v=X(250,16,`전체 ${s.a}${u}`,17,navy,900)+L(30,34,470,34,'#8c7a56',1.6)+L(30,28,30,40,'#8c7a56',1.6)+L(470,28,470,40,'#8c7a56',1.6);
+    const on=t.ask==='one'?1:n;
+    v+=rep(d,i=>{const hit=i<on,g=R(30+i*w,48,w-(d>12?1:3),50,hit?'#ffd43b':'#f8f5ec',hit?'#c97a00':'#d8cdb4',5,1.4)+(showOne&&one&&w>=34?X(30+i*w+w/2-1,73,one,17,hit?navy:'#8c7a56',800):'');return hit&&!isOk?G(g,.1+i*.12,'pop'):g});
+    const lab=t.ask==='one'?(ok?`한 부분은 ${one}${u}`:`똑같이 ${d}부분 중 한 부분은?`):ok&&t.ask==='all'?`${s.b}만큼은 ${p.answer}${au}`:`${s.b}만큼은 몇 ${s.unit}?`;
+    return svg(v+X(250,118,lab,18,ok?'#15803d':'#b45309',900),132,t.text);
+  }
+  if(s.kind==='area'){
+    const a=p.a.N/p.a.D,b=p.b.N/p.b.D,k=Math.min(230/a,104/b),w=Math.max(54,a*k),h=Math.max(40,b*k),x=250-w/2,y=30;
+    return svg(X(250,14,s.a+u,17,sky,900)+R(x,y,w,h,'#d3f9d8','#2b8a3e',3,2)+X(x-10,y+h/2,s.b+u,17,sky,900,'end')+X(250,y+h/2,ok&&t.final?p.answer+au:'넓이는?',w<80?16:18,'#2b8a3e',900),y+h+12,t.text);
+  }
+  const frac=p.b.type!=='whole',n=p.b.n;
+  if(s.kind==='times'||frac){
+    // 기준 막대 1개와 몇 배 막대. 1만큼의 값을 아는 이야기도 같은 그림으로 읽는다.
+    const r=p.b.N/p.b.D,big=Math.max(1,r),w=370/big,rate=s.kind==='group',l1=rate?s.one:'기준',l2=hideN?'?배':rate?s.b+padU(s.cnt):s.b+'배';
+    let v=X(14,32,l1,16,navy,800,'start')+box(100,12,w,40,val(s.a),hide,0)+X(14,86,l2,16,hideN?'#b45309':navy,800,'start');
+    if(!frac&&n<=12&&!hideN)v+=rep(n,i=>box(100+i*w,66,w-2,40,w>=34+String(s.a+u).length*8?val(s.a):'',hide,i+1));
+    else{const b2=box(100,66,hideN?370:Math.max(w*r,24),40,'?',true,1);v+=b2+(frac||hideN?'':'')+L(100+w,8,100+w,112,'#adb5bd',1.4,'4 4')}
+    return svg(v,118,t.text);
+  }
+  const show=n<=10?n:4,cols=Math.min(5,n<=10?n:5),bw=n<=10?Math.min(104,(480-(cols-1)*8)/cols):84,rows=Math.ceil((n<=10?n:5)/cols);
+  const pos=i=>{const r=Math.floor(i/cols),c=i%cols,m=n<=10?Math.min(cols,n-r*cols):5;return [250-(m*bw+(m-1)*8)/2+c*(bw+8),22+r*66]};
+  const nm=i=>/^[가-힣 ]+$/.test(s.cnt)&&s.cnt!=='일'?`${i}${s.cnt}`:s.cnt==='일'?`${i}일`:`${i}${padU(s.cnt)}`;
+  let v='';
+  for(let i=0;i<show;i++){const [x,y]=pos(i);v+=box(x,y,bw,36,val(s.a),hide,i)+X(x+bw/2,y-11,nm(i+1),16,'#7a6d55',800)}
+  if(n>10){const [x,y]=pos(4);v+=X(x+bw/2,y+18,'⋯',24,'#7a6d55',900)+X(x+bw/2,y-11,nm(n),16,'#b45309',900)}
+  return svg(v,22+rows*66-22,t.text);
+}
+const storyView=(p,t,ok,mode)=>`<div class="story-card">${storyHtml(p)}</div>`+storyPic(p,t,ok,mode);
+// 다른 그림 속 글자(상자·자루·바구니·m)를 이야기의 낱말로 바꾼다.
+const storyDraw=(p,html,t)=>(p.story.kind==='area'&&t.view==='length'?html.replace('>'+t.y.s+'배<','>세로가 '+t.y.s+' '+p.story.unit+'일 때<'):html).replace(/>([^<>]+)</g,(m,s)=>/[가-힣]| m/.test(s)?'>'+E.fixJosa(E.storyText(p,s)).replace(/([a-zA-Z]씩) 똑같이 ✓/,'$1 ✓')+'<':m);
+const storyChip=(p,t)=>t&&['story-read','story-expr'].includes(t.kind)?'':`<button type="button" class="goal-anchor story-btn" data-role="btnStory" aria-expanded="false" title="이야기 다시 읽기"><span class="goal-anchor-tag">📖 이야기</span><span>${formatMath(p.qText)}</span></button>`;
+const storyPanel=p=>`<div class="story-panel" data-role="storyPanel" hidden>${storyHtml(p)}</div>`;
+function bindStory(){
+  const b=R_EL('btnStory'),box=R_EL('storyPanel'); if(!b||!box)return;
+  b.onclick=()=>{ box.hidden=!box.hidden; b.setAttribute('aria-expanded',String(!box.hidden)); };
+}
+function explain(p){
+  const s=p.story; if(!s)return baseExplain(p);
+  const u=padU(s.unit),au=padU(s.ansUnit);
+  if(s.kind==='part'&&p.a.type==='whole'&&p.a.n%p.b.d===0){const one=p.a.n/p.b.d;return E.fixJosa(`${s.a}${u}의 1/${p.b.d}은 ${s.a} ÷ ${p.b.d} = ${one}`)+(p.b.n>1?` / ${s.b}은 ${one}의 ${p.b.n}배 → ${one} × ${p.b.n} = ${p.answer}`.replace(/(\d)은 /,(m,d)=>d+E.krJosa(d,'은/는')+' '):'')}
+  return E.fixJosa(E.storyText(p,baseExplain(p)));
+}
+
 function draw(p,t,ok,hist,n,mode='enter'){
+  if(t.view==='story') return storyView(p,t,ok,mode);
+  const html=baseDraw(p,t,ok,hist,n,mode);
+  return p.story?storyDraw(p,html,t):html;
+}
+function baseDraw(p,t,ok,hist,n,mode='enter'){
   if(t.action) return actionView(p,t,n,mode);
   switch(t.view){
     case 'warmup': return warmupView(p,t,ok,mode);
@@ -3928,7 +4307,7 @@ function draw(p,t,ok,hist,n,mode='enter'){
 }
 
 // [P1 수정] equal의 explain() 해요체 통일 ("입니다" -> "이에요/예요")
-function explain(p){
+function baseExplain(p){
   let {domain,a,b,A,B,work,num,den}=p;
   if(domain==='fact') return B===0?'한 바구니도 놓지 않았으니 열매가 없어요.':`${A}개씩 ${B}묶음이에요. `+Array(B).fill(A).join(' + ')+` = ${num}`;
   if(domain==='whole') return (p.flip?'두 수의 순서를 바꾸어 계산했어요. ':'')+(B>=10?`${A} × ${B%10} = ${work.rows[0].value} / ${A} × ${B-B%10} = ${work.rows[1].value} / ${work.rows[0].value} + ${work.rows[1].value} = ${num}`:`${A}의 각 자릿값에 ${B}씩 곱했어요. `+[...String(A)].map((d,i)=>d*10**(String(A).length-i-1)*B).join(' + ')+` = ${num}`);
@@ -3949,7 +4328,7 @@ function explain(p){
    상태 및 컨트롤러 (덧셈·뺄셈 V9.1 자동 전환 okLock + 잠금 정책 통일)
    ============================================================ */
 const viewLabels = {
-  warmup:'준비 확인', misCompare:'오개념 바로잡기', basketSum:'묶어 세기 누적',
+  story:'이야기 읽기',  warmup:'준비 확인', misCompare:'오개념 바로잡기', basketSum:'묶어 세기 누적',
   bundleSets:'묶음과 낱개', ribbon:'리본 이어 붙이기', basket:'열매 바구니', jump:'뛰어 세기',
   table:'곱셈표와 점 배열', split:'묶음 나누기', make:'직접 만든 결과', blocks:'수 모형',
   packs:'상자 묶음', area:'자릿값 곱셈표', parts:'나누어 곱하기', vertical:'세로셈 공책',
@@ -4096,7 +4475,8 @@ function init(q, w = '', opts = {}) {
   ui.showDoneLog = false;
   ui.paused = false;
 
-  R_EL('cpExpr').value = p.qText;
+  st.src = p.story ? p.story.text : p.qText;
+  R_EL('cpExpr').value = st.src;
   R_EL('cpWrong').value = st.wrong;
   R_EL('cpRed').checked = ui.requireReduced;
   R_EL('cpErr').hidden = true;
@@ -4104,7 +4484,7 @@ function init(q, w = '', opts = {}) {
   syncChromeUI();
 
   selectStage(stage, false, true);
-  send('open', { expression: p.qText, code: d.code, stage });
+  send('open', { expression: p.qText, story: p.story ? p.story.text : '', code: d.code, stage });
   return st.diag;
 }
 
@@ -4135,7 +4515,7 @@ function syncChromeUI() {
   R_EL('simBar').classList.toggle('teacher-hidden', hideTeacher);
   R_EL('simDrawer').classList.toggle('teacher-hidden', hideTeacher);
   R_EL('customProbBar').classList.toggle('teacher-hidden', hideTeacher);
-  const qNorm = st.p.qText.replace(/\s+/g, '');
+  const qNorm = st.src.replace(/\s+/g, '');
   let matchedQuick = false;
   QA('[data-role="simBar"] [data-prob]').forEach(btn => {
     const match = btn.dataset.prob.replace(/\s+/g, '') === qNorm && !ui.customOpen;
@@ -4180,7 +4560,7 @@ function syncChromeUI() {
   }
 
   const totalCount = E.presets.reduce((n, g) => n + g.items.length, 0);
-  R_EL('cpDrawerLabel').textContent = `📂 초등 곱셈 전체 예제 필터 (${totalCount}) · 현재: ${st.p.qText}`;
+  R_EL('cpDrawerLabel').textContent = `📂 초등 곱셈 전체 예제 필터 (${totalCount}) · 현재: ${st.src}`;
   QA('[data-role="cpCaseGrid"] .cp-chip').forEach(ch => {
     ch.classList.toggle('active', ch.dataset.expr.replace(/\s+/g, '') === qNorm);
   });
@@ -4204,11 +4584,11 @@ function syncChromeUI() {
           (st.wrong ? `<button type="button" class="mq-chip clear-btn" data-mq-clear="1">일반 풀이로</button>` : '');
         mqBar.querySelectorAll('[data-mq-wrong]').forEach(btn => {
           btn.onclick = () => {
-            init(st.p.qText, btn.dataset.mqWrong, { autoRouteStage: true, showIntro: true });
+            init(st.src, btn.dataset.mqWrong, { autoRouteStage: true, showIntro: true });
           };
         });
         const clr = mqBar.querySelector('[data-mq-clear]');
-        if (clr) clr.onclick = () => init(st.p.qText, '', { stage: 's1', showIntro: false });
+        if (clr) clr.onclick = () => init(st.src, '', { stage: 's1', showIntro: false });
       }
     }
   }
@@ -4249,7 +4629,7 @@ function buildMisModalHtml() {
   return `<div class="mis-modal-backdrop" data-role="misModalBackdrop">
     <div class="mis-modal-card" role="dialog" aria-modal="true" aria-label="풀이 안내">
       <div class="mis-modal-kicker">틀렸지만, 같이 풀어 봐요!</div>
-      <div class="mis-modal-prob">${formatMath(p.qText)}</div>
+      ${p.story ? `<div class="mis-modal-prob story">${storyHtml(p)}</div>` : `<div class="mis-modal-prob">${formatMath(p.qText)}</div>`}
       <div class="mis-wrong-pill">${d.isCorrect ? '확인한 답' : '내가 쓴 답'}: ${formatMath(wrong)}</div>
       <div class="mis-modal-msg">${formatMath(d.message)}</div>
       ${d.ambiguous ? '<div class="mis-ambig-note">같은 답이 나온 이유는 여러 가지일 수 있어요.</div>' : ''}
@@ -4378,7 +4758,7 @@ function render(preserveScene = false) {
           ${r.pos > 0 ? '<button type="button" class="mini-back-btn" data-role="btnNavPrev" aria-label="이전 단계로" title="이전 단계">‹</button>' : ''}
           <div class="spk-segs">${spkSegs}</div>
           ${progBadgeHtml}
-          <span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>
+          ${p.story ? storyChip(p,t) : `<span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>`}
           ${overlayOpen ? '<button type="button" class="mini-back-btn" data-role="btnLater" aria-label="풀이 닫기" title="나중에 볼게요">✕</button>' : ''}
           ${showTeacherBtn ? `<button type="button" class="teacher-fab ${ui.teacherToolsOpen ? 'active' : ''}" data-role="btnTeacherTools" title="교사 도구">⚙️</button>` : ''}
         </div>
@@ -4386,6 +4766,7 @@ function render(preserveScene = false) {
           <div class="hero-goal">${formatGoalText(askText)}</div>
           <button type="button" class="quick-hint-btn" data-role="btnQuickHint" aria-label="힌트 보기" title="힌트 보기" ${ok ? 'disabled style="visibility:hidden"' : ''}>?</button>
         </div>
+        ${p.story ? storyPanel(p) : ''}
       </div>
 
       <div class="mbox-main">
@@ -4415,6 +4796,7 @@ function render(preserveScene = false) {
   } else {
     mountScene();
   }
+  bindStory();
   bindModalHandlers();
   startIdleHintTimer();
 }
@@ -4855,6 +5237,7 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
   const summary = p.domain === 'box' ? p.qText.replace('□', p.answer)
                 : p.domain === 'equal' ? p.qText + '  →  ' + p.answer
                 : p.qText + ' = ' + p.answer;
+  const unitAns = p.story ? `${p.answer}${padU(p.story.ansUnit)}` : '';
 
   const showTeacherFin = !ui.embedHidden && !ui.studentMode;
   R_EL('mount').innerHTML = `<div class="game-viewport ${vpCls}">
@@ -4868,7 +5251,7 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
         </div>
         <div class="spk-meta-row">
           <div class="spk-meta-left">
-            <span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>
+            ${p.story ? '' : `<span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>`}
             <span class="stage-chip-mini">${stageLabel(st.stage)}</span>
           </div>
         </div>
@@ -4877,8 +5260,10 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
 
       <div class="mbox-main">
         <div class="mbox-body" style="padding-top:10px;">
+          ${p.story ? `<div class="story-card">${storyHtml(p)}</div>` : ''}
           <div class="eq-focus-card is-ok">
             <div class="step-eq">${formatMath(summary)}</div>
+            ${unitAns ? `<div class="story-answer">답: ${formatMath(unitAns)}</div>` : ''}
           </div>
           <div class="finish-explain">${ex.split(' / ').map(x => formatMath(x)).join('<br>')}</div>
           ${alt ? `<div class="alt-cards">${altCard(alt.improper, !alt.usedSplit)}${altCard(alt.split, alt.usedSplit)}</div><div class="alt-ask">두 방법의 답이 같은지 비교하고, 더 편한 방법을 골라 봐요.</div>` : ''}
@@ -4928,7 +5313,7 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
   R_EL('btnAgain').onclick = () => selectStage(st.stage, true);
   if (R_EL('btnFull')) R_EL('btnFull').onclick = () => selectStage('s1', true);
   if (R_EL('btnSolo')) R_EL('btnSolo').onclick = () => selectStage('s4', true);
-  if (R_EL('btnRetry')) R_EL('btnRetry').onclick = () => init(retry, '', { ...opts, stage: 's4', compact: true });
+  if (R_EL('btnRetry')) R_EL('btnRetry').onclick = () => init(retry, '', { ...opts, story: undefined, answer: undefined, stage: 's4', compact: true });
   if (R_EL('btnCloseGame')) R_EL('btnCloseGame').onclick = () => api.close();
   const tfFin = R_EL('btnTeacherTools');
   if (tfFin) {
@@ -5012,7 +5397,7 @@ function setupChrome() {
 
   R_EL('btnReducedToggle').onclick = () => {
     ui.requireReduced = !ui.requireReduced;
-    if (st) init(st.p.qText, st.wrong, { stage: st.stage, requireReduced: ui.requireReduced, showIntro: false });
+    if (st) init(st.src, st.wrong, { stage: st.stage, requireReduced: ui.requireReduced, showIntro: false });
   };
   R_EL('btnStudentToggle').onclick = () => {
     ui.studentMode = !ui.studentMode;
@@ -5021,7 +5406,7 @@ function setupChrome() {
   };
   R_EL('btnQuickToggle').onclick = () => {
     ui.quickMode = !ui.quickMode;
-    if (st && st.wrong) init(st.p.qText, st.wrong, { autoRouteStage: true });
+    if (st && st.wrong) init(st.src, st.wrong, { autoRouteStage: true });
     else syncChromeUI();
   };
   const wtToggle = R_EL('btnWarmupToggle');
@@ -5124,9 +5509,9 @@ function renderCustomGrid() {
   const items = ui.cpCat === 'all'
     ? E.presets.flatMap(g => g.items)
     : (E.presets[Number(ui.cpCat)]?.items || []);
-  const qNorm = st ? st.p.qText.replace(/\s+/g, '') : '';
+  const qNorm = st ? st.src.replace(/\s+/g, '') : '';
   grid.innerHTML = items.map(expr =>
-    `<button type="button" class="cp-chip ${expr.replace(/\s+/g, '') === qNorm ? 'active' : ''}" data-expr="${esc(expr)}">${formatMath(expr)}</button>`
+    `<button type="button" class="cp-chip ${/[가-힣]/.test(expr) ? 'story ' : ''}${expr.replace(/\s+/g, '') === qNorm ? 'active' : ''}" data-expr="${esc(expr)}">${formatMath(expr)}</button>`
   ).join('');
   grid.querySelectorAll('.cp-chip').forEach(ch => {
     ch.onclick = () => {
@@ -5160,7 +5545,7 @@ const api = {
   /** 풀이 창을 닫는다. 타이머와 키보드 연결도 함께 끊는다. */
   close() {
     if (!st) return false;
-    const { p, opts, finished } = st, detail = { expression: p.qText, finished };
+    const { p, opts, finished } = st, detail = { expression: p.qText, story: p.story ? p.story.text : '', finished };
     stopAll();
     st = null;
     gateState = { open: false, done: true, chosenIdx: -1, isCorrect: false };
