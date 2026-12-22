@@ -799,12 +799,11 @@ function fmtWhen(t){const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate
 function b64u(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function ub64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const b=atob(t);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 // ===== 저장코드 서명 (코드 글자를 직접 고쳐 불러오는 조작을 막아요) =====
-// 서명이 없는 예전 코드는 SAVE_UNSIGNED_UNTIL(2026-12-31 23:59, 한국 시간)까지만 불러올 수 있어요. 연장하려면 이 날짜를 바꾸세요.
-const SAVE_SIGN_KEY='pm-sv-7f3c19ab52e0d468';const SAVE_UNSIGNED_UNTIL=new Date('2026-12-31T23:59:59+09:00').getTime();
+// 서명이 맞는 코드·파일만 불러올 수 있어요.
+const SAVE_SIGN_KEY='pm-sv-7f3c19ab52e0d468';
 function __hmac(key,msg){const E=new TextEncoder();let k=E.encode(key);if(k.length>64)k=__sha256(k);const ip=new Uint8Array(64+msg.length),op=new Uint8Array(96);for(let i=0;i<64;i++){const c=k[i]||0;ip[i]=c^0x36;op[i]=c^0x5c;}ip.set(msg,64);op.set(__sha256(ip),64);return __sha256(op);}
 function saveSig(str){return b64u(__hmac(SAVE_SIGN_KEY,new TextEncoder().encode(String(str))).subarray(0,16));}
-function sigUnsignedOk(){if(Date.now()>SAVE_UNSIGNED_UNTIL)throw new Error('서명이 없는 예전 저장 코드는 더 이상 쓸 수 없어요. 선생님께 문의해 주세요');}
-function sigCheckObj(o){if(o&&o.sig!==undefined){const c=Object.assign({},o);delete c.sig;if(saveSig(JSON.stringify(c))!==o.sig)throw new Error('기록이 고쳐졌거나 깨졌어요 (서명이 달라요)');}else sigUnsignedOk();}
+function sigCheckObj(o){const c=Object.assign({},o);delete c.sig;if(!o||saveSig(JSON.stringify(c))!==o.sig)throw new Error('기록이 고쳐졌거나 깨졌어요 (서명이 달라요)');}
 function mdJson(m){const o={game:GAME.id,v:1,saved:Date.now(),meta:m,tl:(window.tradeLedgerOut?window.tradeLedgerOut():undefined)};o.sig=saveSig(JSON.stringify(o));return JSON.stringify(o);}
 // ===== 불가능한 기록 감지 (선생님 표에 ⚠로 알려 줘요. 막지는 않고 확인만 해요) =====
 function recSanity(m){const w=[];try{const num=v=>typeof v==='number'&&isFinite(v);const st=m.stats||{},q=+st.q||0,c=+st.c||0;
@@ -830,15 +829,12 @@ function recSanity(m){const w=[];try{const num=v=>typeof v==='number'&&isFinite(
 async function makeCode(){let b=new TextEncoder().encode(__J({game:GAME.id,v:1,meta:S.meta,tl:(window.tradeLedgerOut?window.tradeLedgerOut():undefined)})),tag='A';
  if(window.CompressionStream){try{b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());tag='Z';}catch(e){}}
  const p=b64u(b);return 'ljcms'+tag.toLowerCase()+':'+p+'.'+saveSig(tag+':'+p);}
-// 옛 접두어(PKMT) 코드는 SAVE_OLDPREFIX_UNTIL(2026-12-31 23:59, 한국 시간)까지만 불러올 수 있어요. 연장하려면 이 날짜를 바꾸세요.
-const SAVE_OLDPREFIX_UNTIL=new Date('2026-12-31T23:59:59+09:00').getTime();
 async function readAny(text){text=String(text||'').trim();if(!text)throw new Error('코드를 붙여 넣어 주세요');
  if(/```json/.test(text)){const m=text.match(/```json\s*([\s\S]*?)```/);const o=JSON.parse(m[1]);if(o.game!==GAME.id)throw new Error(GAME.title+' 기록이 아니에요');sigCheckObj(o);return o;}
- const m=text.replace(/\s+/g,'').match(/(ljcms|pkmt)([az]):([A-Za-z0-9_-]+)(?:\.([A-Za-z0-9_-]{22}))?/i);if(!m)throw new Error('저장 코드 모양이 아니에요 (ljcms로 시작해요)');
- if(m[1].toLowerCase()==='pkmt'&&Date.now()>SAVE_OLDPREFIX_UNTIL)throw new Error('예전 형식(PKMT) 코드는 더 이상 쓸 수 없어요. 새 코드(ljcms)로 다시 저장해 주세요');
- const tag=m[2].toUpperCase();
- if(m[4]){if(saveSig(tag+':'+m[3])!==m[4])throw new Error('코드가 고쳐졌거나 일부가 빠졌어요 (서명이 달라요)');}else sigUnsignedOk();
- let b=ub64u(m[3]);if(tag==='Z'){if(!window.DecompressionStream)throw new Error('이 브라우저는 이 코드를 읽지 못해요');b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());}
+ const m=text.replace(/\s+/g,'').match(/ljcms([az]):([A-Za-z0-9_-]+)(?:\.([A-Za-z0-9_-]{22}))?/i);if(!m)throw new Error('저장 코드 모양이 아니에요 (ljcms로 시작해요)');
+ const tag=m[1].toUpperCase();
+ if(!m[3]||saveSig(tag+':'+m[2])!==m[3])throw new Error('코드가 고쳐졌거나 일부가 빠졌어요 (서명이 달라요)');
+ let b=ub64u(m[2]);if(tag==='Z'){if(!window.DecompressionStream)throw new Error('이 브라우저는 이 코드를 읽지 못해요');b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());}
  const o=JSON.parse(new TextDecoder().decode(b));if(o.game!==GAME.id)throw new Error(GAME.title+' 코드가 아니에요');return o;}
 function applyLoaded(o,msg){S.meta=upgradeMeta(mergeMeta(o.meta));S._enFollowUp=null;S._koFollowUp=null;try{if(window.tradeLedgerMerge)window.tradeLedgerMerge(o&&o.tl);if(window.tradeReconcile)window.tradeReconcile();}catch(e){}buildCheck();saveLocal();applySafe();closeM();closeM(1);toast(msg||'불러왔어요!');goStart();}
 async function copyText(t,ta){try{await navigator.clipboard.writeText(t);toast('복사했어요! 메모장이나 채팅방에 붙여 두세요');return;}catch(e){}
@@ -11863,12 +11859,10 @@ const BC={defWait:null,defSeq:0,peer:null,conn:null,host:false,code:'',foe:null,
 function bossClose(){try{rl2OnBossClose()}catch(e){}try{bossRecoReset()}catch(e){}try{BC.conn&&BC.conn.close()}catch(e){}try{BC.peer&&BC.peer.destroy()}catch(e){}Object.assign(BC,{pendingSnap:null,fxUntil:0,pendTimer:null,defWait:null,peer:null,conn:null,foe:null,queue:[],busy:false,ready:false,processing:false,lastCaught:[],clientCaught:[],lastSeq:0,lastSeqByPlayer:{},resultHandled:false,left:false,stableJ:''});}
 function bossSend(o){try{if(BC.conn&&BC.conn.open)BC.conn.send(o)}catch(e){}}
 function renderBossCoop(keep){S.screen='bosscoop';if(!keep)bossClose();try{if(window.townReturnClear&&typeof BC!=='undefined'&&!BC.resultHandled&&!BC.left)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();
- $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>⚔️ 협동 보스전</h2><p style="line-height:1.7">친구와 힘을 합쳐 강력한 보스 포켓몬을 공략하세요. 한 명이 방을 만들고 코드를 공유하면 다른 친구가 코드로 접속합니다.</p>
- <div class="tiles cmp" style="margin-top:8px"><div class=tile><span class=ti>🌈</span><span class=tn>4성 보스 20%</span><span class=td>희귀한 보스 포켓몬</span></div><div class=tile><span class=ti>✨</span><span class=tn>5성 보스 80%</span><span class=td>최상위 보스 포켓몬</span></div></div>
- <details class=bossHow style="margin-top:12px"><summary class="btn ghost sm" style="cursor:pointer;list-style:none">📖 설명 보기 / 접기</summary><div class=explain style="margin-top:8px;font-size:14px;line-height:1.7">보스 체력은 기본의 <b>15배</b>, 공격력은 그대로이며 기본 공격은 턴마다 <b>2회</b>예요. 단, 우리 포켓몬이 <b>3마리 늘 때마다 공격이 1회씩 늘어요</b>(최대 4회). 보스 체력이 <b>절반 이하면 공격력 +1</b>, <b>25% 이하면 공격 +1회</b>로 더 강해져요. 또 <b>3번째 보스 턴마다</b> 우리 포켓몬 모두에게 <b>1 피해</b>(분노한 뒤에는 2)를 주는 전체 공격이 와요. 한 턴 전에 예고가 떠요. 10% 확률로 보스 2마리가 등장하며, 이때는 각 보스가 턴마다 1회 공격해요. 보스전에서는 쉬운 전투가 적용되지 않아요. 보스를 쓰러뜨리면 보스 1마리당 조각 3개를 획득합니다. 보스는 아직 카드가 없는 포켓몬 위주로 나와요(나와 친구 둘 다 없는 포켓몬을 가장 먼저 찾아요). 두 플레이어는 8칸의 공유 출전 필드를 함께 사용합니다. 보스는 <b>내 트레이너와 친구 트레이너 중 한 명을 골라</b> 공격해요. 한 명의 체력이 0이 되어도 남은 한 명이 쓰러진 친구의 포켓몬까지 모두 조종하며 혼자 전투를 이어가요. <b>둘 다</b> 체력이 0이 되면 전투가 끝나요.</div></details>
- <div class=row style="margin-top:14px"><button class="btn red big" id=bcHost>방 만들기</button><button class="btn blue big" id=bcJoin>코드로 접속</button></div><button class="btn ghost big" id=bcRj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button><input class="inp codeIn" id=bcCode maxlength=4 inputmode=numeric placeholder="방 코드 4자리" style="margin-top:10px">
- <p class=mut style="font-size:12.5px;margin-top:8px;line-height:1.5">🔁 <b>전투 중에 나갔다면?</b> <b>🔁 다시 들어가기</b> 버튼을 누르고 방 번호와 방장/친구를 고르면 이어서 할 수 있어요. (같은 닉네임이어야 해요 · 방장이 다시 들어올 때 방장의 손패는 새로 뽑아요)</p>
- <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요합니다. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 사용해 주세요. <a href="#" id=bcNet style="color:inherit">📶 연결 시험</a></p></div><div class=panel id=bcBox style="display:none;text-align:center"></div><div class=panel><h3>협동 규칙</h3><ul style="line-height:1.8;padding-left:20px"><li>턴 순서: 방장 → 친구 → 보스</li><li>각자 자기 손패와 덱으로 행동</li><li>8칸 공유 필드의 체력·상태·공격 횟수 동기화</li><li>문제는 행동한 플레이어가 풀고, 결과를 호스트가 판정·반영</li><li>보스 행동과 포획 결과는 호스트가 한 번만 처리해 두 화면에 전파</li></ul></div></div>`;
+ $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>⚔️ 2인 턴제 보스전</h2>
+ <ol class=bhow><li><i>1</i><span><b>방장 → 친구 → 보스</b> 순서로 차례가 돌아와요</span></li><li><i>2</i><span>카드를 내고 문제를 맞혀 보스를 공격해요</span></li><li><i>3</i><span>이기면 <b>보스 조각 ${BOSS_SHARDS}개</b>와 <b>코인 100개</b>!</span></li></ol>
+ <div class=row style="margin-top:12px"><button class="btn red big" id=bcHost>방 만들기</button><button class="btn blue big" id=bcJoin>방 들어가기</button></div><input class="inp codeIn" id=bcCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=bcRj style="width:100%;margin-top:8px">🔁 하던 보스전에 다시 들어가기</button>
+ <details class=bossHow style="margin-top:10px"><summary class="btn ghost sm" style="cursor:pointer;list-style:none">❓ 더 알아보기</summary><ul class=bmore><li>보스 체력이 <b>절반</b> 아래로 내려가면 더 세게, <b>25%</b> 아래로 내려가면 더 자주 공격해요.</li><li>우리 포켓몬이 <b>3마리</b> 늘 때마다 보스도 한 번 더 공격해요.</li><li>보스의 <b>3번째 차례마다</b> 모두가 피해를 받아요. 한 차례 전에 알려 줘요.</li><li>한 명이 쓰러져도 남은 친구가 이어서 싸울 수 있어요.</li><li>이 보스전에서는 보스를 <b>포획할 수 없어요</b>. 잡고 싶으면 다른 보스전을 골라요.</li><li>연결이 안 되나요? <a href="#" id=bcNet style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.</li></ul></details></div><div class=panel id=bcBox style="display:none;text-align:center"></div></div>`;
  bindHud();$('#bcNet').onclick=e=>{e.preventDefault();sfx('tap');showNetTest();};$('#bcHost').onclick=()=>{bossConnect(true,String(rint(1000,9999)));};$('#bcRj').onclick=()=>rjPrompt('bc',(h,c)=>bossConnect(h,c));$('#bcJoin').onclick=()=>{const c=($('#bcCode').value||'').replace(/\D/g,'');if(c.length!==4){toast('방 코드 4자리를 입력해 주세요');return;}bossConnect(false,c);};}
 function bossBox(h){const b=$('#bcBox');if(!b)return;b.style.display='block';b.innerHTML=h;{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}const c=$('#bcCancel');if(c)c.onclick=()=>{if(RL2P.slot){rl2Cancel();return;}bossClose();if(B&&B.coop){B=null;$('#battle').classList.remove('on');}(window.townReturnGo||function(f){f&&f();})(function(){renderBossCoop();});};const st=$('#bcStart');if(st)st.onclick=()=>bossStartBattleGo();}
 async function bossConnect(host,code){bossClose();BC.host=host;BC.localIndex=host?0:1;BC.code=code;bossBox(`<p>연결 준비 중…</p><button class="btn ghost" id=bcCancel>취소</button>`);
@@ -11879,7 +11873,7 @@ async function bossConnect(host,code){bossClose();BC.host=host;BC.localIndex=hos
 const BOSS_NET_VER=4;
 function bossBind(c){c.on('open',()=>{bossSend({t:'boss-hi',v:BOSS_NET_VER,tt:ttNum(),ib:(B&&B.coop&&B.t2&&B.rl2&&!B.over)?1:0,snap:(window.bossGuestSnap?bossGuestSnap():null),vit:vitBonus(),mana:Number(trainerSkillLevels().mana)||0,study:Number(trainerSkillLevels().study)||0,hand:Number(trainerSkillLevels().hand)||0,evo:Number(trainerSkillLevels().evo)||0,sk:skinSendMap(),name:S.meta.name,deck:S.meta.deck.slice(),owned:Object.keys(S.meta.col).map(Number),avatar:partnerId(),pg:(S.meta&&S.meta.pg==='f')?'f':'m'});});c.on('data',d=>{if(!d||typeof d!=='object')return;BC.lastRx=Date.now();if(BC.reconnecting)bossResumed();if(d.t==='boss-ping')return;if(typeof d.t==='string'&&d.t.indexOf('rl2-')===0){rl2Net(d);return;}
  if(((B&&B.t2&&B.rl2)||(d.t==='t2-snap'&&!BC.host&&d.state&&d.state.rl2))&&rl2T2Type(d.t)){rl2T2Rx(d);return;}
- if(d.t==='boss-hi'){try{ttReg(d.name,d.tt);}catch(e){}try{if(B&&B.t2&&B.rl2&&B.coop&&!B.coop.result&&(BC.host?!B.over:true)&&d.ib===0&&RL2P.slot)rl2ReHandshake(BC.host);}catch(e){}if(window.bossRejoinHi&&bossRejoinHi(d,c))return;if(d.v!==BOSS_NET_VER){BC.ready=false;BC.foe=null;bossBox(`<p style="color:#d9393f">친구와 게임 버전이 달라요. 둘 다 최신 파일로 열어 주세요.</p><button class="btn ghost" id=bcCancel>돌아가기</button>`);return;}BC.foe=d;BC.ready=true;if(B&&B.coop&&S.screen==='battle'){bossResumed();return;}if(RL2P.lobby){rl2Connected();return;}bossBox(`<h2>친구와 연결됐어요!</h2><p>${esc(d.name||'친구')}와 협동 보스전에 입장할 준비가 됐어요.</p><div class=explain>4성 20% · 5성 80% · 공유 필드 8칸</div>${BC.host?'<button class="btn red big" id=bcStart>보스전 시작</button>':'<p class=mut>방장이 보스전을 시작하기를 기다리는 중…</p>'}<button class="btn ghost" id=bcCancel>나가기</button>`);if(BC.host)bossSend({t:'boss-wait',name:S.meta.name});}
+ if(d.t==='boss-hi'){try{ttReg(d.name,d.tt);}catch(e){}try{if(B&&B.t2&&B.rl2&&B.coop&&!B.coop.result&&(BC.host?!B.over:true)&&d.ib===0&&RL2P.slot)rl2ReHandshake(BC.host);}catch(e){}if(window.bossRejoinHi&&bossRejoinHi(d,c))return;if(d.v!==BOSS_NET_VER){BC.ready=false;BC.foe=null;bossBox(`<p style="color:#d9393f">친구와 게임 버전이 달라요. 둘 다 최신 파일로 열어 주세요.</p><button class="btn ghost" id=bcCancel>돌아가기</button>`);return;}BC.foe=d;BC.ready=true;if(B&&B.coop&&S.screen==='battle'){bossResumed();return;}if(RL2P.lobby){rl2Connected();return;}bossBox(`<h2>친구와 연결됐어요!</h2><p>${esc(d.name||'친구')}와 협동 보스전에 입장할 준비가 됐어요.</p>${BC.host?'<button class="btn red big" id=bcStart>보스전 시작</button>':'<p class=mut>방장이 보스전을 시작하기를 기다리는 중…</p>'}<button class="btn ghost" id=bcCancel>나가기</button>`);if(BC.host)bossSend({t:'boss-wait',name:S.meta.name});}
  else if(d.t==='boss-wait'){toast(`${esc(d.name||'친구')}가 접속했어요`)}
  else if(d.t==='boss-intro'){if(!BC.host)bossIntroRecv(d);}
   else if(d.t==='boss-start'){if(!BC.host){const go=()=>bossApplySnapshot(d.state,true);if(BC.introRun){const r=BC.introRun;try{r.skip();}catch(e){}r.then(()=>setTimeout(go,0),()=>setTimeout(go,0));}else go();}}
@@ -13018,9 +13012,9 @@ async function bossAnswerDefense(d){if(!B||!B.coop)return;const q=pickQ({cyc:1})
 // ===== 친구 대전 (인터넷 연결 · 방 번호 4자리) =====
 // 두 기기가 같은 규칙으로 배틀을 돌리고, 행동(카드 내기·공격·차례 끝)만 주고받아요.
 // 연결은 WebRTC(PeerJS). 처음 연결할 때만 PeerJS 공개 서버를 거치고, 그 뒤는 기기끼리 바로 주고받아요.
-const PVP_COST=60;       // 한 판에 드는 코인 (훈련 정답 12개쯤) — 쉬는 시간 내내 하지 않도록
+const PVP_COST=100;      // 한 판에 모두가 내는 코인. 이긴 사람이 진 사람 몫까지 가져가요
 const BOSS_FEE=50; // 협동 보스전 참가비 (친구가 방장에게 내는 코인)
-const PVP_WIN=30,PVP_LOSE=10;
+const PVP_WIN=PVP_COST*2; // 진 사람은 0개
 const PVP_VER=7; // 7: 춤추새·오거폰 스킨 속성을 서로 보내 같은 속성으로 계산하는 버전 (6: 마나 연구·공부 강화·카드 보유량 패시브가 대전에도 적용)
 const PV={peer:null,conn:null,host:false,code:'',q:[],busy:false,foe:null,started:false,charged:false,tx:0,rx:0,out:[]};
 const TURN_SECRET='openrelayprojectsecret';let _turnCred=null;
@@ -13076,7 +13070,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
 function renderPvp1(){S.screen='pvp';pvpClose();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>${I('teacher')} 친구 대전</h2>
   <p style="line-height:1.6">인터넷으로 연결된 친구와 <b>내가 모으고 키운 카드</b>로 대전해요. 공격할 때마다 문제를 풀고, 상대가 내 트레이너를 직접 공격하면 <b>방어 문제 정답으로 피해를 1 줄일 수 있어요.</b> 랜덤 카드와 돌 아이템도 등장하고, 트레이너 스킬 중 <b>마나 연구</b>와 <b>공부 강화</b> 패시브도 적용돼요!</p>
-  <div class=explain style="font-size:15px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>가 들어요. 이기면 ${PVP_WIN}개, 져도 ${PVP_LOSE}개를 돌려받아요.<br>코인은 오늘의 훈련·야생 포켓몬 포획에서 문제를 맞히면 모여요. (지금 <b>${m.coins}개</b>)</div>
+  <div class=explain style="font-size:15px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>씩 내고, <b>이긴 사람이 ${PVP_WIN}개</b>를 가져가요!<br>코인은 오늘의 훈련·야생 포켓몬 포획에서 문제를 맞히면 모여요. (지금 <b>${m.coins}개</b>)</div>
   ${can?'':`<p style="color:#d9393f;margin-top:8px">코인이 ${PVP_COST-m.coins}개 모자라요. 공부해서 코인을 모아 와요!</p>`}
   <div class=row style="margin-top:12px"><button class="btn red big" id=pvHost>방 만들기</button><button class="btn blue big" id=pvJoin>방 들어가기</button></div><button class="btn ghost big" id=pvRj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
   <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=pvCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div>
@@ -13285,20 +13279,20 @@ function pvpBegin(seed){if(PV.started)return;PV.started=true;const me=S.meta,f=P
  S.screen='battle';$('#view').innerHTML='';$('#battle').classList.add('on');startBgm('battle');renderBattle();
  PV.intro=1;let fRun=null;try{fRun=fieldFaceoffIntro([{name:me.name,pg:me.pg==='f'?'f':'m',av:partnerId(),me:true}],[{name:f.name,pg:f.pg==='f'?'f':'m',av:MON[f.av]?f.av:25}],{skip:false});}catch(e){fRun=null;}
  const goFight=()=>{PV.intro=0;if(!B)return;
- banner('친구 대전!',`${esc(f.name)}와(과) 대결`,1800);
+ banner('친구 대전!',`${esc(josa(f.name,'와과'))} 대결`,1800);
  setTimeout(()=>{if(!B)return;B.pvpFirst=meFirst?'me':'foe';if(meFirst)startTurn('me');else{B.side='foe';B.turn++;B.foe.maxMana=1;B.foe.mana=1;if(B.foe.manaLv>0&&B.foe.passRng()*100<manaChance(B.foe.manaLv)){B.foe.mana+=1;B.foe.bonusMana=1;}draw(B.foe);B.busy=false;renderBattle();pvpPump();}},1600);
  try{pvpPump();}catch(e){}};
  if(fRun)fRun.then(goFight,goFight);else goFight();}
 async function pvpEnd(win){try{pvSpecHide();}catch(e){}if(B&&B.pvp){if(B.__pvDone)return;B.__pvDone=true;}try{const q=$('#bq');if(q)q.classList.remove('on');}catch(e){}startBgm('adventure');const me=S.meta;const f=PV.foe||{name:'친구'};
  if(win!==null){me.pvp=me.pvp||{n:0,w:0,l:0,gg:0,foes:{}};me.pvp.n++;if(win)me.pvp.w++;else me.pvp.l++;me.pvp.foes[f.name]=(me.pvp.foes[f.name]||0)+1;me.pvp.last=Date.now();
-  const back=win?PVP_WIN:PVP_LOSE;me.coins+=back;me.candy+=B.qc;me.stats.candyAll=(me.stats.candyAll||0)+B.qc;gainXP(win?30:15);}
+  if(win)me.coins+=PVP_WIN;me.candy+=B.qc;me.stats.candyAll=(me.stats.candyAll||0)+B.qc;gainXP(win?30:15);}
  else if(PV.charged){me.coins+=Math.round(PVP_COST/2);}
  autoSave();sfx(win?'win':'lose');if(win)confetti(60);
  const qn=B?B.qn:0,qc=B?B.qc:0;
  M(`<div style="text-align:center"><h2 style="font-size:32px">${win===null?'대전이 멈췄어요':win?'승리!':'아쉬워요!'}</h2>
   <div style="display:flex;justify-content:center;height:96px">${monImg(partnerId(),'anim')}</div>
-  <p>${esc(f.name)}와(과)의 대전 · 문제 ${qn}개 중 ${qc}개 정답</p>${win===null?'':recapHTML()}
-  ${win===null?`<p class=mut>연결이 끊겨서 코인 ${Math.round(PVP_COST/2)}개를 돌려받았어요.</p>`:`<div class=row style="justify-content:center;gap:8px"><span class=pill>${I('coin')} +${win?PVP_WIN:PVP_LOSE}</span><span class=pill>${I('candy')} +${qc}</span></div>`}
+  <p>${esc(josa(f.name,'와과'))}의 대전 · 문제 ${qn}개 중 ${qc}개 정답</p>${win===null?'':recapHTML()}
+  ${win===null?`<p class=mut>연결이 끊겨서 코인 ${Math.round(PVP_COST/2)}개를 돌려받았어요.</p>`:`<div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} +${PVP_WIN}</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>`}
   ${win!==null?`<p style="margin-top:10px">이기든 지든, 친구에게 인사해 볼까요?</p>`:''}
   <div class=mbtns>${win!==null?`<button class="btn green big" data-a=gg>${I('heart')} 좋은 경기!</button>`:''}<button class="btn gold" data-a=x>확인</button></div></div>`,
   {rcCopy:recapCopy,gg:b=>{pvpSend({t:'gg'});me.pvp.gg=(me.pvp.gg||0)+1;autoSave();toast('친구에게 "좋은 경기!"라고 인사했어요');b.disabled=true;},x:()=>{closeM();B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';setTimeout(pvpClose,1500);if(S.lvUp)levelUpFx();(window.townReturnGo||function(f){f&&f();})(function(){renderPvp();});},_close:()=>{}});}
@@ -14039,8 +14033,8 @@ const WQ_PACKS=10;
 const WQ_DEFS=[
  {k:'wild',n:'야생 포켓몬 포획',ic:'🔴',c:'#d9393f',t:3,d:'야생 포켓몬을 3마리 포획해요'},
  {k:'endless',n:'끝없는 모험 1층 클리어',ic:'🗺️',c:'#e07b1a',t:1,d:'끝없는 모험에서 1층 보스를 쓰러뜨려요'},
- {k:'arena',n:'아레나 3위 이상',ic:'🏆',c:'#7a5cd6',t:1,d:'아레나(해킹 배틀)에서 3위 안에 들어요'},
- {k:'boss',n:'보스 포켓몬 포획',ic:'👑',c:'#2f7fd6',t:1,d:'협동 보스전에서 보스 포켓몬을 1마리 포획해요'},
+ {k:'arena',n:'아레나 3위 이상',ic:'🏆',c:'#7a5cd6',t:1,d:'아레나에서 3위 안에 들어요 (🎲 랜덤 매칭도 돼요)'},
+ {k:'boss',n:'보스 포켓몬 포획',ic:'👑',c:'#2f7fd6',t:1,d:'2인 동시·3~5인 보스전에서 보스를 1마리 잡아요 (🎲 랜덤 매칭도 돼요)'},
 ];
 function wqEnsure(m){const w=wgMonday();if(m.wq&&m.wq.w===w&&m.wq.q)return m.wq;m.wq={w,q:{wild:0,endless:0,arena:0,boss:0},claimed:false,doneToast:false};autoSave();return m.wq;}
 function wqTick(k){try{const m=S.meta;if(!m)return;const q=wqEnsure(m),def=WQ_DEFS.find(d=>d.k===k);if(!def)return;q.q[k]=Math.min(def.t,(q.q[k]||0)+1);if(WQ_DEFS.every(d=>(q.q[d.k]||0)>=d.t)&&!q.claimed&&!q.doneToast){q.doneToast=true;toast('🎉 주간 퀘스트를 모두 깼어요! 트레이너 방에서 카드팩 10개를 받으세요');}autoSave();}catch(e){console.warn('wqTick',e);}}
@@ -14058,7 +14052,7 @@ function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return render
  try{m.unl=m.unl||{};FEAT.forEach(f=>{m.unl[f.k]=1;});}catch(e){} /* 처음부터 모든 메뉴 해금 */
  const done=trainDone(m);const gh=lastTrain();const partner=bestPartner();
  const tiles=FEAT.filter(f=>m.unl[f.k]).map(f=>{const extra=f.k==='pack'&&m.packs>0?`<span class=badgeDot>${m.packs}</span>`:(f.k==='season'&&attCanClaim(m)?`<span class=badgeDot>!</span>`:'');
-  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`한 판 ${PVP_COST}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`배지 ${ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
+  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`이기면 ${PVP_WIN}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`배지 ${ACH.reduce((s,a)=>s+((m.ach[a.k]&&m.ach[a.k].t)||0),0)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
   return `<button class=tile data-f="${f.k}">${extra}${m.unlNew[f.k]?'<i class=newTag>NEW</i>':''}<span class=ti>${I(f.ic,'ti')}</span><span class=tn>${f.n}</span><span class=td>${td}</span></button>`;}).join('');
  const next=FEAT.find(f=>!m.unl[f.k]);
  $('#view').innerHTML=hudHTML()+`<div class=wrap>
@@ -21089,7 +21083,7 @@ function rmChoose(P,idx,own,getTarget,st){
 function rmStartT2(mode,bn,names){
  const m=S.meta;
  if(!ensureDeck()){toast('덱이 '+deckN()+'장이어야 해요');return;}
- if(m.coins<PVP_COST){toast('코인이 '+(PVP_COST-m.coins)+'개 모자라요');return;}
+ if(mode==='pvp'&&m.coins<PVP_COST){toast('코인이 '+(PVP_COST-m.coins)+'개 모자라요');return;}
  t2Close();
  T2.mode=mode;T2.bn=bn===2?2:bn===3?3:bn===5?5:4;T2.host=true;T2.code='AI';T2.tok='';T2.turnAt=0;
  const mem=[{id:1,host:true,name:String(m.name||'').trim()||'방장',av:partnerId(),team:null,pos:null,conn:null,hi:t2MyHi()}];
@@ -21172,8 +21166,9 @@ function rmGo1v1(){
 }
 function rmGoT2(mode,bn){
  const m=S.meta;
+ if(mode==='boss'&&bossTickets()<1){toast('🎟️ 보스전 티켓이 필요해요. 문제를 맞히면 5% 확률로 나와요!');return;}
  if(!ensureDeck()){toast('덱이 '+deckN()+'장이어야 해요');return;}
- if(m.coins<PVP_COST){toast('코인이 '+(PVP_COST-m.coins)+'개 모자라요. 공부해서 코인을 모아 와요!');return;}
+ if(mode==='pvp'&&m.coins<PVP_COST){toast('코인이 '+(PVP_COST-m.coins)+'개 모자라요. 공부해서 코인을 모아 와요!');return;}
  const need=mode==='pvp'?3:(bn===2?1:bn===3?2:bn===5?4:3);
  rmMatch(mode==='pvp'?'2:2 팀 대전':(bn===2?'2인 동시 보스전':bn===3?'3인 보스전':bn===5?'5인 보스전':'4인 보스전'),need,nm=>rmStartT2(mode,bn,nm));
 }
@@ -21837,12 +21832,7 @@ html body #view[data-htab]:not([data-htab="home"]) .tileRow:has(#tTrain){display
    b.onclick=()=>{try{sfx('tap');}catch(e){}try{window.HB.open();}catch(e){console.warn(e);}};
    if(boss)boss.after(b);else tiles.appendChild(b);}
   tag(q('#hbHubTile'),'adv');
-  if(!wrap.querySelector('#rvHubTile')){const tsEl=q('.tsPanel');const rb=document.createElement('div');rb.className='panel rvBanner';rb.id='rvHubTile';rb.setAttribute('role','button');rb.tabIndex=0;
-   rb.innerHTML='<div class=tsIcBox>'+I('review','tsSvg')+'</div><div style="flex:1;min-width:0"><b class=jua style="font-size:19px">선생님 복습하기</b><div class=mut style="font-size:13px">선생님 방 번호 4자리를 입력해 참여해요</div></div><button type=button class="btn blue sm rvBanBtn">번호 입력</button>';
-   const goRev=()=>{try{sfx('tap');}catch(e){}try{window.showReviewJoin&&showReviewJoin();}catch(e){console.warn(e);}};
-   rb.onclick=goRev;rb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goRev();}};
-   if(tsEl)tsEl.after(rb);else if(tiles)tiles.before(rb);}
-  ['season','grow','ach','card'].forEach(k=>tag(q('[data-f='+k+']'),'me'));tag(q('#rvHubTile'),'me');
+  ['season','grow','ach','card'].forEach(k=>tag(q('[data-f='+k+']'),'me'));
   tag(q('.tsPanel'),'me');
   if(tiles)tag(tiles,'');
   if(tiles)delete tiles.dataset.ht;

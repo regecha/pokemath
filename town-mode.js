@@ -3282,7 +3282,7 @@ const T2_INV_NEED={boss2t:1,boss2:1,boss3:2,boss4:3,boss5:4,pvp1:1,pvp2:3,hb:99,
 const T2_INV_TITLE={boss2t:'⚔️ 2인 턴제 보스전',boss2:'⚡ 2인 동시 보스전',boss3:'👥 3인 협동 보스전',boss4:'👥 4인 협동 보스전',boss5:'👥 5인 협동 보스전',pvp1:'1:1 친구 대전',pvp2:'2:2 팀 대전',hb:'몬스터디 아레나',rl2:'2인 끝없는 모험'};
 function t2AskingNow(me){const md=document.getElementById('modal2');if(me.asking&&(!md||!md.classList.contains('on')))me.asking=false;return !!me.asking;}
 function t2InvCloseModal(me,id){const m=document.querySelector('#modal2 [data-tinv]');if(m&&(!id||m.getAttribute('data-tinv')===String(id))){try{closeM(1);}catch(e){}if(me)me.asking=false;return true;}return false;}
-function t2InvFee(kind){const k=String(kind);if(/^boss[2345]$/.test(k))return typeof BOSS_FEE==='number'?BOSS_FEE:50;if(k==='pvp1'||k==='pvp2')return typeof PVP_COST==='number'?PVP_COST:60;return 0;}
+function t2InvFee(kind){const k=String(kind);if(/^boss[2345]$/.test(k))return typeof BOSS_FEE==='number'?BOSS_FEE:50;if(k==='pvp1'||k==='pvp2')return typeof PVP_COST==='number'?PVP_COST:100;return 0;}
 function t2InvPeerName(me,pid){if(!me)return '친구';if(pid===me.pid)return(me.foe&&me.foe.name)||'친구';return(me.xs&&me.xs[pid]&&me.xs[pid].name)||'친구';}
 function t2InvPickNames(me,picks){return(picks||[]).map(pid=>pid==='HOST'?t2MyName():t2InvPeerName(me,pid));}
 function t2InvCandPids(me,excludePid){const c=[];if(excludePid)c.push('HOST');if(me.foe&&me.conn&&me.conn.open&&me.pid!==excludePid)c.push(me.pid);(me.xc||[]).forEach(x=>{if(x.hi&&x.c.open&&x.id!==excludePid)c.push(x.id);});return c;}
@@ -3652,7 +3652,7 @@ function t2PvpPick(){
  const who=T2.host?'마을 친구 모두에게':(nFr>1?'방장과 다른 친구 모두에게':'방장에게');
  TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM(),solo:()=>{closeM();townLeave(()=>{ac&&ac();NAV.pvp();});},
   p1:()=>{closeM();t2InviteStart('pvp1',1,'1:1 친구 대전');},p2:()=>{closeM();t2InviteStart('pvp2',3,'2:2 팀 대전');}};
- M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${cost}개 (지금 ${S.meta.coins}개) · ${who} 알림이 가고 선착순으로 입장해요!</p>
+ M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${cost}개씩 내고 이기면 ${cost*2}개! (지금 ${S.meta.coins}개) · ${who} 알림이 가고 선착순으로 입장해요!</p>
   <div class=wmList>
    <button class="btn ghost wmBtn" data-a=p1 ${(!can||nFr<1)?'disabled':''}><span class=wmIc>⚔️</span><span class=wmTx><b>1:1 친구 대전</b><small>${!can?'코인이 모자라요':nFr<1?'친구가 1명 이상 필요해요':'선착순 1명과 대결'}</small></span></button>
    <button class="btn ghost wmBtn" data-a=p2 ${(!can||nFr<3)?'disabled':''}><span class=wmIc>🤝</span><span class=wmTx><b>2:2 팀 대전</b><small>${!can?'코인이 모자라요':nFr<3?'지금 마을 친구 '+nFr+'명 (3명 필요)':'선착순 3명과 2:2 팀 대결'}</small></span></button>

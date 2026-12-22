@@ -16,7 +16,7 @@ const t2Active=()=>!!(typeof B!=='undefined'&&B&&B.t2);
 /* ------------------------------ 화면: 모드 선택 ------------------------------ */
 function renderPvp(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>${I('teacher')} 친구 대전</h2>
-  <p style="line-height:1.6">대전 방식을 골라요. 두 방식 모두 인터넷으로 연결되고, 한 판에 <b>코인 ${PVP_COST}개</b>가 들어요. (이기면 ${PVP_WIN}개, 져도 ${PVP_LOSE}개를 돌려받아요)</p>
+  <p style="line-height:1.6">대전 방식을 골라요. 두 방식 모두 인터넷으로 연결되고, 한 판에 <b>코인 ${PVP_COST}개</b>씩 내요. <b>이긴 사람이 ${PVP_WIN}개</b>를 가져가요!</p>
   <div class=t2modes>
    <button class="t2mode m1" id=pvM1><span class=t2mi>⚔️</span><b>1:1 대전</b><small>친구 한 명과 일대일로 겨뤄요</small></button>
    <button class="t2mode m2" id=pvM2><span class=t2mi>🤝</span><b>2:2 팀 대전</b><small>4명이 두 팀으로 나뉘어 팀마다 8칸을 함께 써요</small></button>
@@ -33,7 +33,7 @@ renderPvp1=function(){_renderPvp1.apply(this,arguments);try{const p=document.que
 function renderPvp2(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${I('teacher')} 2:2 팀 대전</h2><span class=hudSp></span><button class="btn ghost sm" id=t2Back>← 모드 선택</button></div>
   <p style="line-height:1.65;margin-top:8px">4명이 모여 <b>두 팀(2명씩)</b>으로 싸워요. 팀마다 <b>8칸 필드를 함께</b> 쓰고, 한 팀의 두 사람이 <b>동시에</b> 행동해요. 두 사람이 모두 <b>차례 끝</b>을 누르면 다음 팀의 두 사람이 동시에 시작해요. 상대 트레이너를 공격할 때는 <b>둘 중 한 명</b>을 골라요. 한 명의 체력이 0이 되어도 남은 한 명이 쓰러진 친구의 포켓몬까지 모두 조종하며 전투를 이어가요. <b>팀원 둘 다</b> 체력이 0이 되면 그 팀이 져요.</p>
-  <div class=explain style="font-size:14px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b> · 이기면 ${PVP_WIN}개, 져도 ${PVP_LOSE}개를 돌려받아요. (지금 <b>${m.coins}개</b>)</div>
+  <div class=explain style="font-size:14px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>씩 내고, <b>이긴 팀은 한 명당 ${PVP_WIN}개</b>를 가져가요! (지금 <b>${m.coins}개</b>)</div>
   ${can?'':`<p style="color:#d9393f;margin-top:8px">코인이 ${PVP_COST-m.coins}개 모자라요. 공부해서 코인을 모아 와요!</p>`}
   <div class=row style="margin-top:12px"><button class="btn red big" id=t2Host>방 만들기 (방장)</button><button class="btn blue big" id=t2Join>방 들어가기</button></div><button class="btn ghost big" id=t2Rj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
   <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=t2Code maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div>
@@ -449,6 +449,8 @@ function bossCapStart(d,idx){
   t2Raw(msg);
   try{bossCaptureGauge(msg);}catch(e){} // 방장 화면에도 게이지를 띄워요
   try{bossLog(idx,'포획 시작 → '+MON[u.id].name);}catch(e){}
+  // AI 친구는 게이지를 스스로 눌러요(GOOD, 확률 +0). 안 그러면 던질 때마다 25초를 기다렸어요
+  try{const cap=st.bossCap;(T2.members||[]).filter(m=>m.ai).forEach((m,k)=>{const ps=t2Pos(m.id);if(ps)setTimeout(()=>{try{if(B&&B.wildState&&B.wildState.bossCap===cap)bossCapGaugeResult({zone:'G'},ps.i);}catch(e){}},1200+k*500);});}catch(e){}
   t2Broadcast(true);
 }
 function bossCapGaugeResult(d,idx){
@@ -541,14 +543,14 @@ function t2OnResult(d){if(T2.resDone)return;T2.resDone=true;t2Done();const me=S.
  const win=d.win===vt;const mine=T?T.teams[vt][li]:null;const qc=mine?(mine.qc||0):0;
  const foes=(d.names&&d.names[1-vt])||[];
  me.pvp=me.pvp||{n:0,w:0,l:0,gg:0,foes:{}};me.pvp.n++;if(win)me.pvp.w++;else me.pvp.l++;foes.forEach(n=>{me.pvp.foes[n]=(me.pvp.foes[n]||0)+1;});me.pvp.last=Date.now();
- me.coins+=win?PVP_WIN:PVP_LOSE;me.candy+=qc;me.stats.candyAll=(me.stats.candyAll||0)+qc;gainXP(win?30:15);autoSave();sfx(win?'win':'lose');if(win)confetti(60);startBgm('adventure');
+ if(win)me.coins+=PVP_WIN;me.candy+=qc;me.stats.candyAll=(me.stats.candyAll||0)+qc;gainXP(win?30:15);autoSave();sfx(win?'win':'lose');if(win)confetti(60);startBgm('adventure');
  const why=d.why==='quit'?`${esc(d.who||'누군가')}님이 대전을 그만두었어요.`:'';
  const mates=(d.names&&d.names[vt])||[];
  M(`<div style="text-align:center"><h2 style="font-size:32px">${win?'승리!':'아쉬워요!'}</h2>
   <div style="display:flex;justify-content:center;height:96px">${monImg(partnerId(),'anim')}</div>
   <p><b>${mates.map(esc).join(' · ')}</b> 팀 vs <b>${foes.map(esc).join(' · ')}</b> 팀</p>${why?`<p class=mut>${why}</p>`:''}
   <p>내가 맞힌 문제 ${qc}개</p>
-  <div class=row style="justify-content:center;gap:8px"><span class=pill>${I('coin')} +${win?PVP_WIN:PVP_LOSE}</span><span class=pill>${I('candy')} +${qc}</span></div>
+  <div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} +${PVP_WIN}</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>
   <div class=mbtns><button class="btn gold" data-a=x>확인</button></div></div>`,{x:()=>t2AfterResult(),_close:()=>{}});}
 function t2AfterResult(){const md=t2Md();closeM();B=null;try{$('#battle').classList.remove('on');$('#battle').innerHTML='';}catch(e){}t2Close();if(S.lvUp)try{levelUpFx();}catch(e){}(window.townReturnGo||function(f){f&&f();})(function(){t2Home(md);});}
 
@@ -687,15 +689,15 @@ renderBossCoop=function(keep){_renderBossCoop.apply(this,arguments);try{const p=
 // 협동 보스전 모드 선택 (2인 / 3인 / 4인 / 5인)
 function renderBossMode(){S.screen='bosscoop';bossClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>⚔️ 협동 보스전</h2>
-  <p style="line-height:1.6">보스전 방식을 골라요. 모두 인터넷으로 연결돼요.</p>
+  <p style="line-height:1.6">친구와 힘을 합쳐 보스를 물리쳐요! 친구가 없으면 <b>🎲 랜덤 매칭</b>으로도 할 수 있어요.</p>
   <div class=t2modes style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-   <button class="t2mode m1" id=bmM2><span class=t2mi>⚔️</span><b>2인 턴제 보스전</b><small>친구 한 명과 번갈아 차례를 이어 가며 보스를 공략해요</small></button>
-   <button class="t2mode m3" id=bmM2s><span class=t2mi>⚡</span><b>2인 동시 보스전</b><small>둘이 동시에 행동하고, 전설 보스 한 마리에 도전해요</small></button>
-   <button class="t2mode m1" id=bmM3><span class=t2mi>👥</span><b>3인 보스전</b><small>친구 2명과 함께 전설 보스 2마리에 도전해요 · 기본 체력 40</small></button>
-   <button class="t2mode m2" id=bmM4><span class=t2mi>👥</span><b>4인 보스전</b><small>친구 3명과 함께 전설 보스 2마리에 도전해요</small></button>
-   <button class="t2mode m2" id=bmM5><span class=t2mi>👥</span><b>5인 보스전</b><small>친구 4명과 함께 전설 보스 3마리에 도전해요 · 기본 체력 25 · 12칸</small></button>
+   <button class="t2mode m1" id=bmM2><span class=t2mi>⚔️</span><b>2인 턴제 보스전</b><small>번갈아 공격 · 보스 1마리<br>🎟️ 티켓 필요 없음</small></button>
+   <button class="t2mode m3" id=bmM2s><span class=t2mi>⚡</span><b>2인 동시 보스전</b><small>같이 공격 · 보스 1마리<br>🎟️ 티켓 1장</small></button>
+   <button class="t2mode m1" id=bmM3><span class=t2mi>👥</span><b>3인 보스전</b><small>같이 공격 · 전설 보스 2마리<br>🎟️ 티켓 1장</small></button>
+   <button class="t2mode m2" id=bmM4><span class=t2mi>👥</span><b>4인 보스전</b><small>같이 공격 · 전설 보스 2마리<br>🎟️ 티켓 1장</small></button>
+   <button class="t2mode m2" id=bmM5><span class=t2mi>👥</span><b>5인 보스전</b><small>같이 공격 · 전설 보스 3마리<br>🎟️ 티켓 1장</small></button>
   </div>
-  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 모두 같은 버전의 게임 파일을 써 주세요.</p></div></div>`;
+  <p class=mut style="font-size:12.5px;margin-top:10px">내 티켓 <b>${bossTickets()}장</b> · 티켓은 문제를 맞히면 <b>5% 확률</b>로 나와요. (방장만 있으면 돼요)</p></div></div>`;
  bindHud();
  $('#bmM2').onclick=()=>{sfx('tap');renderBossCoop();};
  $('#bmM2s').onclick=()=>{sfx('tap');renderBoss4(2);};
@@ -704,15 +706,12 @@ function renderBossMode(){S.screen='bosscoop';bossClose();t2Close();try{if(windo
  $('#bmM5').onclick=()=>{sfx('tap');renderBoss4(5);};}
 function renderBoss4(n){n=n===2?2:n===3?3:n===5?5:4;S.screen='bosscoop';bossClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">${n===2?'⚡ 2인 동시 보스전':n===3?'👥 3인 협동 보스전':n===5?'👥 5인 협동 보스전':'👥 4인 협동 보스전'}</h2><span class=hudSp></span><button class="btn ghost sm" id=b4Back>← 모드 선택</button></div>
-  <p style="line-height:1.65;margin-top:8px">방장이 방을 열고 친구 <b>${n-1}명</b>이 같은 번호로 들어오면 시작해요. <b>방장은 🎟️ 보스전 티켓 1장</b>이 필요하고, <b>친구는 참가비 코인 ${BOSS_FEE}개</b>를 방장에게 내요. (내 티켓 <b>${bossTickets()}장</b>) 보스는 ${n===2?'<b>4성 20% · 5성 80%</b>로 나타나고, 10% 확률로 <b>2마리</b>가 함께 나와요.':n===5?'<b>항상 전설 포켓몬 3마리</b>예요.':'<b>항상 전설 포켓몬 2마리</b>예요.'}</p>
-  ${bossTickets()===0?`<p style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff3d6;border:2px solid #f0a35e;font-size:14px;line-height:1.6">🎟️ <b>티켓이 없어요!</b> 오늘의 훈련·야생 포획·미션 문제를 맞히면 <b>5% 확률</b>로 보스전 티켓이 나와요.</p>`:''}
-  <div class="tiles cmp" style="margin-top:8px"><div class=tile><span class=ti>✨</span><span class=tn>${n===2?'4성 20% · 5성 80%':'5성 보스 100%'}</span><span class=td>${n===2?'보스 1마리 (10%는 2마리)':'항상 전설 포켓몬'}</span></div><div class=tile><span class=ti>👹</span><span class=tn>보스 ${n===2?'1~2마리':n===5?'3마리':'2마리'}</span><span class=td>${n===2?'가끔 두 마리가 나와요':'한꺼번에 등장해요'}</span></div></div>
-  <details class=bossHow style="margin-top:10px"><summary class="btn ghost sm" style="cursor:pointer;list-style:none">📖 설명 보기 / 접기</summary><div class=explain style="margin-top:8px;font-size:14px;line-height:1.7">• ${n}명 모두 <b>동시에</b> 행동하고, 모두 <b>차례 끝</b>을 누르면 보스 차례가 돼요.<br>• ${n===2?8:n===5?12:10}칸 필드와 <b>트레이너 체력은 모두가 함께</b> 써요. 체력은 <b>${n===2?20:n===3?B3_HP:n===5?B5_HP:30}</b> + 각자의 체력증강 레벨 합(모두 5레벨이면 <b>${n===2?30:n===3?B3_HP+15:50}</b>)이에요.<br>• 트레이너 스킬은 <b>각자</b> 쓸 수 있어요.<br>${n===2?'• 보스는 <b>1마리면 2회</b>, <b>2마리면 각각 1회</b> 공격해요. 한 마리가 쓰러지면 남은 보스는 2회가 돼요. 우리 필드에 포켓몬이 <b>3마리 이상</b>이면 +1회(6마리 이상이면 +2회), 보스 체력이 <b>25% 이하</b>면 발악해서 +1회 (최대 4회). 체력이 50% 이하면 분노해서 공격력도 +1이에요.<br>':'• 보스는 <b>각각 2회</b> 공격해요. 체력이 <b>50% 이하</b>면 분노해서 공격력 +1, <b>25% 이하</b>면 발악해서 +1회, 우리 필드에 포켓몬이 <b>5마리 이상</b>이면 +1회 (최대 4회).<br>'}• 보스가 트레이너를 공격하면 <b>방어 문제가 한 명씩 돌아가며</b> 나와요. 다른 친구들은 그 친구가 고른 답을 보고, 결과가 <b>❤️ / 💔</b>로 나와요. 내 차례가 아닐 땐 <b>답이라고 생각하는 보기를 눌러 ❤️ 로 응원</b>할 수 있어요. 푸는 친구 화면에 작은 ❤️ 가 최대 ${n-1}개 떠요. ❤️는 <b>문제 시작 30초 뒤</b>에 떠요.<br>• <b>차례 끝</b>을 누르면 아직 행동 중인 친구의 <b>공격·공부 기술 문제</b>를 구경할 수 있어요. 친구가 여럿이면 <b>◀ ▶</b> 로 바꿔 볼 수 있어요. (방어 문제는 언제나 가장 먼저 보여요)<br>• 보스를 쓰러뜨리면 보스 1마리당 조각 ${n===5?2:(typeof BOSS_SHARDS!=='undefined'?BOSS_SHARDS:3)}개를 받아요.<br>• 보스 체력이 20% 이하가 되면 메가진화나 거다이맥스가 가능한 보스는 진화해요 (공격력만 올라요, 체력은 그대로). 10% 이하가 되면 포획 버튼이 떠요. 공 1개를 골라 던지면 모두에게 게이지가 떠요 (퍼펙트 1명당 +2%). 포획에 실패하면 도망갈 수 있어요 (시도할수록 확률 상승).</div></details>
-  <div class=row style="margin-top:12px"><button class="btn red big" id=b4Host>방 만들기 (방장)</button><button class="btn blue big" id=b4Join>방 들어가기</button></div><button class="btn ghost big" id=b4Rj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
-  <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=b4Code maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div>
-  <p class=mut style="font-size:12.5px;margin-top:8px;line-height:1.5">🔁 <b>전투 중에 나갔다면?</b> <b>🔁 다시 들어가기</b>를 누르고 <b>같은 닉네임</b>으로 방 번호를 넣으면 원래 자리에서 이어서 할 수 있어요. (방장이 껐다면 방장이 「방장이었어요」를 고르고, 남은 친구들은 화면을 켠 채 기다려 주세요 · 방장 손패는 새로 뽑아요)</p>
-  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. 학교 와이파이는 작동하지 않을 수 있어요. <a href="#" id=b4Net style="color:inherit">📶 연결 시험</a> · 내 덱 ${m.deck.length}장</p></div>
-  <div class=panel id=t2Box style="display:none;text-align:center"></div><div class=panel><h3>협동 규칙</h3><ul style="line-height:1.8;padding-left:20px"><li>${n}명이 한 팀 · 모두 동시에 행동</li><li>모두 <b>차례 끝</b>을 누르면 보스 차례</li><li>각자 자기 손패와 덱으로 행동</li><li>${n===2?8:n===5?12:10}칸 필드와 트레이너 체력은 모두가 함께 사용</li><li>문제는 행동한 플레이어가 풀고, 결과를 호스트가 판정·반영</li><li>보스 행동과 방어 문제(한 명씩 돌아가며)는 호스트가 한 번만 처리해 모든 화면에 전파</li></ul></div></div>`;
+  <ol class=bhow><li><i>1</i><span>${n}명이 <b>같이</b> 카드를 내고, 다 했으면 <b>차례 끝</b>을 눌러요</span></li><li><i>2</i><span>보스가 공격하면 <b>돌아가며 막기 문제</b>를 풀어요</span></li><li><i>3</i><span>보스 체력이 <b>10%</b> 아래면 <b>공을 던져</b> 잡을 수 있어요!</span></li></ol>
+  <p class=bcost>방장: 🎟️ 티켓 1장 <span class=mut>(내 티켓 ${bossTickets()}장)</span> · 친구: ${I('coin')} 코인 ${BOSS_FEE}개</p>
+  ${bossTickets()===0?`<p class=bcost style="background:#fff3d6;border-color:#f0a35e">🎟️ <b>티켓이 없어요!</b> 문제를 맞히면 <b>5% 확률</b>로 나와요.</p>`:''}
+  <div class=row style="margin-top:12px"><button class="btn red big" id=b4Host>방 만들기</button><button class="btn blue big" id=b4Join>방 들어가기</button></div><input class="inp codeIn" id=b4Code maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=b4Rj style="width:100%;margin-top:8px">🔁 하던 보스전에 다시 들어가기</button>
+  <details class=bossHow style="margin-top:10px"><summary class="btn ghost sm" style="cursor:pointer;list-style:none">❓ 더 알아보기</summary><ul class=bmore><li>보스는 ${n===2?'<b>4성이나 5성 1마리</b>예요. 가끔 2마리가 나와요.':`<b>전설 포켓몬 ${n===5?3:2}마리</b>예요.`} 이기면 1마리당 <b>조각 ${n===5?2:BOSS_SHARDS}개</b>를 받아요.</li><li><b>체력과 필드</b>는 모두가 함께 써요. 체력은 ${n===2?20:n===3?B3_HP:n===5?B5_HP:B4_HP}에 각자의 체력증강 레벨을 더해요.</li><li>보스 체력이 <b>절반</b> 아래로 내려가면 더 세게, <b>25%</b> 아래로 내려가면 더 자주 공격해요.</li><li>우리 포켓몬이 <b>${n===2?3:5}마리</b> 이상이면 보스가 한 번 더 공격해요.</li><li>포획에 실패하면 보스가 도망갈 수 있어요. 던질수록 더 잘 도망가요.</li><li>친구가 막기 문제를 풀 때 <b>답이라고 생각하는 보기</b>를 누르면 ❤️로 응원할 수 있어요.</li><li>다시 들어올 때는 <b>같은 닉네임</b>을 써야 이어서 할 수 있어요.</li><li>연결이 안 되나요? <a href="#" id=b4Net style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.</li></ul></details></div>
+  <div class=panel id=t2Box style="display:none;text-align:center"></div></div>`;
  bindHud();
  $('#b4Back').onclick=()=>{sfx('tap');renderBossMode();};
  $('#b4Net').onclick=e=>{e.preventDefault();sfx('tap');showNetTest();};
