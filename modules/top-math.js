@@ -16,6 +16,28 @@ const TopMath=(()=>{
   const x=numVal(a),y=numVal(b);return x!=null&&y!=null&&Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-9;
  };
  const anchorValid=f=>typeof SKM!=='undefined'&&SKM[f.anchor]&&SKM[f.anchor].s===f.sem&&SKM[f.anchor].u===f.unit;
+ // 보기를 크기순으로 놓았을 때 정답이 늘 가운데(또는 늘 가장 큰 수)이면 계산하지 않고 찍어서 맞힐 수 있다.
+ // 수로 답하는 문제는 절반쯤 보기 하나를 다른 수로 바꾸어 정답의 크기 자리를 섞는다. 카드나 힌트에서 골라야 하는 유형은 그대로 둔다
+ const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|4_(cards|nearcard))$/;
+ function mixRank(id,a,ch,fb,R){
+  if(ch.length<4||KEEP_CH.test(id)||R.r()>.48)return;
+  const gcd=(x,y)=>y?gcd(y,x%y):x,fr=a.includes('/'),ai=ch.indexOf(a),P=ch.map(c=>c.match(fr?/^(?:(\d+) )?(\d+)(?:\/(\d+))?$/:/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(원|°|%|일)?$/));
+  if(P.some(m=>!m))return;
+  const unit=fr?'':P[ai][3]||'';if(!fr&&P.some(m=>(m[3]||'')!==unit))return;
+  const top=m=>fr?(+m[1]||0)*(m[3]||1)+ +m[2]:+(m[1].replace(/,/g,'')+(m[2]||'')),X=P.map(m=>top(m)/(fr&&m[3]||1));
+  const up=X.filter(v=>v<X[ai]).length%2===1; // 정답보다 작은 보기가 1개나 3개면 더 큰 수를, 0개나 2개면 더 작은 수를 넣는다
+  const out=ch.map((c,i)=>i).filter(i=>i!==ai&&(up?X[i]<X[ai]:X[i]>X[ai])).pop(),rest=P.filter((m,i)=>i!==out);
+  // 남은 보기를 같은 크기의 조각 수로 바꾼다: 분수는 정답의 분모, 소수는 가장 긴 소수 자리
+  const D=fr?+P[ai][3]:10**Math.max(...rest.map(m=>(m[2]||'.').length-1)),V=rest.map(m=>fr?top(m)*D/(m[3]||1):Math.round(top(m)*D)),A=V[rest.indexOf(P[ai])],side=v=>up?v>A:v<A;
+  const gap=fr?1:V.reduce((x,v)=>gcd(x,Math.abs(v-A)),0),step=!up&&gap>=A?[1000,500,100,50,10,5,2].find(x=>x<A&&A%x===0)||1:gap; // 보기끼리의 차에 맞춘 간격(혼자만 끝자리가 달라 보이지 않게)
+  const near=[A,...V.filter(v=>side(v)&&Number.isInteger(v))],far=Math.max(2,Math.floor(A*.35/step)),max=(({'°':180,'%':100,'일':32})[unit]||Infinity)*D;
+  for(let k=0;k<24;k++){
+   const b=R.p(near),v=b+step*R.i(1,far)*(b===A?(up?1:-1):R.p([1,-1]));
+   if(v<=0||v>=max||!side(v)||V.some(x=>Math.abs(x-v)<1e-9)||(fr&&(v%D===0||gcd(v,D)!==gcd(A,D))))continue;
+   const t=fr?kit.mixed(v,D):String(+(v/D).toFixed(4)),c=(ch.some(x=>x.includes(','))?kit.co(t):t)+unit;
+   delete fb[ch[out]];ch[out]=c;fb[c]='어디에서 달라졌는지 한 단계씩 다시 확인해요.';return;
+  }
+ }
  function make(id,rng){
   const f=get(id);if(!f||!anchorValid(f)||typeof rng!=='function')return null;
   const R={i:(a,b)=>a+Math.floor(rng()*(b-a+1)),p:a=>a[Math.floor(rng()*a.length)],r:rng};
@@ -27,6 +49,7 @@ const TopMath=(()=>{
    if(ch.filter(x=>x===a).length!==1||ch.some((x,i)=>!x||ch.slice(0,i).some(y=>equivalent(x,y))))continue;
    raw.ch.forEach((c,i)=>{if(ch[i]!==a&&Object.prototype.hasOwnProperty.call(raw.feedback,String(c)))feedback[ch[i]]=clean(raw.feedback[String(c)]);});
    if(ch.some(c=>c!==a&&(!feedback[c]||typeof feedback[c]!=='string')))continue;
+   mixRank(f.id,a,ch,feedback,R);
    const steps=raw[stepKey];
    if(steps.some(z=>!z||typeof z.text!=='string'||typeof z.eq!=='string'||(z.eq.match(/□/g)||[]).length!==1||(!z.pick&&!/^-?\d+(?:\.\d+)?$/.test(String(z.ans)))))continue;
    const q={q:clean(raw.q),a,ch,e:clean(raw.e),[stepKey]:steps.map(z=>({...z,text:clean(z.text),eq:clean(z.eq),...(z.pick?{}:{ans:String(z.ans)})})),topId:f.id,topFeedback:feedback,topHints:Array.isArray(raw.hints)?raw.hints.slice(0,3).map(clean):undefined,sk:f.anchor,deep:1,tier:'H'};
