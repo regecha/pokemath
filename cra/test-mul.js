@@ -238,5 +238,20 @@ for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','29
 // 1 × B는 1을 B번 모은 양이라고 말한다
 for(const [q,w,s] of [['1×7','0','1을 7번'],['1×12','1','1을 12번'],['7×1','0','7의 1배']]){const p=P(q),t=E.buildStageSteps(p,'s1',{diag:E.diagnoseMultiplyError(p,w),wrong:w})[0];if(!t.text.includes(s))note('1의 곱을 읽는 말',q+' '+t.text)}
 
+// 두 자리 수를 곱하는 문제의 틀린 답: 몇 상자의 값인지 맞게 말하고, 내 답에서 이어 가며, 같은 것을 두 번 묻지 않는다
+{let n=0;const add=(q,k,m)=>note(k,q+' '+m);
+ for(let i=0;i<900;i++){const B=ri(10,99),A=i%3===0?ri(2,9):i%3===1?ri(10,99):ri(100,999),u=B%10,d=(B-u)/10,X=A*B,q=A<B&&i%2?`${A}×${B}`:`${B}×${A}`,p=P(q),big=p.A,small=p.B;if(small<10||small%10===0&&i%5)continue;
+  const b1=Math.floor(small/10),b0=small%10;
+  for(const w of new Set([big*b0,big*b1,big*b1*10,big*(b0+b1),X+100,X-10,X*10,''])){if(w===X||w===0)continue;const dg=E.diagnoseMultiplyError(p,String(w));for(const s of ['s1','s1b','quick']){
+   const S=E.buildStageSteps(p,s,{diag:dg,wrong:String(w),enableWarmup:true}),tag=`${q}(${w}) ${s}`;n++;
+   for(const t of S){const only=/내가 쓴 (\d+)[은는] (\d+)상자(?:만 모은 값|의 값)/.exec(t.text),part=/내가 더한 (\d+)[은는] (\d+)상자의 값/.exec(t.text),plus=/내가 쓴 (\d+)에 빠진 (\d+)[을를] 더해요/.exec(t.text),two=/(\d+)상자의 (\d+)자루와 (\d+)상자의 (\d+)자루/.exec(t.text);
+    if(only&&+only[1]!==big*only[2])add(tag,'몇 상자의 값인지 틀림',t.text);if(part&&+part[1]!==big*part[2])add(tag,'더한 값이 몇 상자인지 틀림',t.text);
+    if(plus&&(+plus[1]+ +plus[2]!==X||+t.answer!==X))add(tag,'빠진 것을 더한 값이 틀림',t.text);if(two&&(+two[2]!==big*two[1]||+two[4]!==big*two[3]||+two[2]+ +two[4]!==X))add(tag,'두 부분의 값이 틀림',t.text);
+    if(b0!==1&&/× 1 = □$/.test(t.eq))add(tag,'1을 곱하는 뻔한 물음',t.eq);if(/× 1[을를] 구한/.test(t.hint))add(tag,'1을 곱하는 뻔한 도움말',t.hint)}
+   const eqs=S.filter(t=>!t.action).map(t=>t.eq);if(new Set(eqs).size!==eqs.length)add(tag,'같은 식을 두 번 물음',eqs.join(' ¦ '));if(S.at(-1).answer!==String(X))add(tag,'마지막 답',S.at(-1).answer)}}}
+ console.log(`  두 자리 곱셈의 틀린 답 ${n}번 확인`);if(n<3000)note('두 자리 틀린 답 검사가 모자람',String(n))}
+// 똑같이 나누어 탄 이야기는 읽고, 타고 또 탄 이야기는 읽지 않는다
+for(const [q,v] of [['버스 한 대에 45명씩 탔어요. 버스 12대에는 모두 몇 명이 탔나요?',540],['45명씩 버스 12대에 나누어 탔어요. 모두 몇 명인가요?',540],['배 한 척에 8명씩 탔어요. 12척에는 모두 몇 명이 탔나요?',96],['버스에 25명이 탔어요. 12명이 탔어요. 모두 몇 명이 탔나요?',null],['버스 3대에 8명씩 탔는데 다음 정류장에서 5명이 탔어요. 모두 몇 명인가요?',null],['45명이 버스 5대에 나누어 탔어요. 한 대에 몇 명씩 탔나요?',null]]){const p=P(q);if(p.ok!==(v!=null)||v!=null&&p.A*p.B!==v)note('탄 이야기',q+' '+(p.ok?p.A+'×'+p.B:p.reason))}
+
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
