@@ -325,5 +325,5 @@ const html=(n,nm,s,o)=>{n=num(n);if(!n)return E(nm);o=o||{};return`<m-ttl n="${n
 const pic=(n,z)=>{n=num(n);z=z?1:0;return n?memo('i'+n+z,()=>{const im=piece(n,z,'l'),r=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let a=99,b=0,c=99,d=0;for(let y=0;y<im.height;y++)for(let x=0;x<im.width;x++)if(r[(y*im.width+x)*4+3]){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y);}const q=cv(b-a+1,d-c+1);cx(q).drawImage(im,-a,-c);return q;}):null;};
 const icon=(n,z)=>{const c=pic(n,z),k=num(n)+'_'+(z?1:0);return c?URLS[k]||(URLS[k]=c.toDataURL()):'';};
 const mk=(n,name,o)=>{o=o||{};const s=scene(n,name,o.z||0,o.k||2),b=brush(s,o.pad||PADP),F=FX[s.n];b.P=F.parts(s);return{...s,c:b.c,len:F.len,pop:f=>{b.clear();F.pop(f,b);},idle:f=>{b.clear();F.idle(f,b);},still:()=>{b.clear();b.g.drawImage(s.still,0,0,s.still.width,s.still.height,0,0,s.W,s.H);}};}; // 그림 하나를 장면별로 뽑아 보기(검사용)
-return{NAMES,html,icon,pic,fit,mk,num,len:n=>Math.round(FX[num(n)||1].len*1000/POPF),refit:()=>redo(),font:f=>{FF=f;VM={};KEEP.clear();}};
+return{NAMES,html,icon,pic,fit,mk,num,len:n=>Math.round(FX[num(n)||1].len*1000/POPF),refit:()=>redo(),wide:(n,nm,s)=>{n=num(n);if(!n)return 0;const F=fit(s||'l');return Math.ceil(wide(n,String(nm),F.z)*F.dot);},font:f=>{FF=f;VM={};KEEP.clear();}};
 })();
