@@ -170,11 +170,9 @@
    if(!pool.length)pool=SK.filter(s=>s.s===sem);
    if(!pool.length)pool=SK.slice(0,10);
    if(isDeep){
-    const roll=rnd();
-    if(roll<.45&&topScopeHasPool&&!opt.pop&&typeof TopMath!=='undefined'&&!TopMath.timed()){
-     const q=TopMath.pick(pool.filter(s=>s.s===sem&&(!unSet.size||unSet.has(unitKey(s.s,s.u)))),rnd,rec);
-     if(q){rec.push(q.key);if(rec.length>20)rec.shift();balanceAns(q);q.revMode=1;return q;}
-    }
+    // 심화 도전과 같은 걸음: 맞히면 최상위로, 두 번 이어서 틀리면 선생님이 고른 범위의 기본 문제로
+    const roll=rnd(),d=deepWalk(),free=topScopeHasPool&&!opt.pop&&typeof TopMath!=='undefined'&&!TopMath.timed();
+    if(free&&d.lv===1){const q=deepBase(pool,rec);if(q){q.deep=1;q.revMode=1;return q;}}
     const hasDeep=typeof DEEP_SK!=='undefined';
     const dp=hasDeep?pool.filter(s=>DEEP_SK.has(s.id)):[];
     let sd=dp;
@@ -182,8 +180,14 @@
      const ok=s=>unSet.size?unSet.has(unitKey(s.s,s.u)):s.s===sem;
      sd=dp.concat(SK.filter(s=>DEEP_SK.has(s.id)&&!dp.includes(s)&&ok(s)));
     }
+    const topPool=pool.filter(s=>s.s===sem&&(!unSet.size||unSet.has(unitKey(s.s,s.u))));
+    const last=String(rec[rec.length-1]||'').split('|')[0],etc=sd.filter(s=>s.id!==last);if(etc.length||(free&&topPool.length))sd=etc;
+    if(free&&roll<TopMath.share(topPool,sd.length,d.lv)){
+     const q=TopMath.pick(topPool,rnd,rec,d.lv,d.miss>0);
+     if(q){rec.push(q.key);if(rec.length>20)rec.shift();balanceAns(q);q.revMode=1;return q;}
+    }
     const up=typeof tierPool==='function'?tierPool(pool,'H'):[];
-    if(sd.length&&roll<.7)pool=sd;
+    if(sd.length&&(free||roll<.7))pool=sd;
     else if(up.length)pool=up;
    }
    for(let k=0;k<16;k++){

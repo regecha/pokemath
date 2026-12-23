@@ -2559,7 +2559,7 @@ else if(sk==='28g'){
   if(txt.includes('이웃한 변은')){
     const m=eTxt.match(/이웃한 두 변의 합은 (\d+) ÷ 2 = (\d+)\(cm\)이니까 (\d+) − (\d+) = (\d+)\(cm\)/);if(!m)return null;
     const N=+m[1],half=+m[2],a=+m[4],b=+m[5];
-    steps=[stp('평행사변형은 마주 보는 변의 길이가 같아요. 이웃한 두 변의 합은 둘레의 절반이에요.',N+' ÷ 2 = □',half),
+    steps=[stp('평행사변형은 마주 보는 변의 길이가 같아요. 이웃한 두 변의 합은 네 변의 합의 절반이에요.',N+' ÷ 2 = □',half),
            stp('합에서 아는 변을 빼요.',half+' − '+a+' = □',b)];final=b;
   }else if(txt.includes('마름모예요. 한 변의 길이')){
     const m=eTxt.match(/(\d+) ÷ 4 = (\d+)/);if(!m)return null;

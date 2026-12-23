@@ -274,7 +274,7 @@ function stepSolG4A(q){
     }
     // 28p — 꺾은선그래프 눈금 한 칸의 크기: 5칸 위 숫자 → ÷5
     if(sk==='28p'){
-      const em=eTxt.match(/0에서 5칸 위가 ([\d,]+)이니까 한 칸은 ([\d,]+) ÷ 5 = (\d+)(℃|cm|kg)예요/);
+      const em=eTxt.match(/0에서 5칸 위가 ([\d,]+)이니까 한 칸은 ([\d,]+) ÷ 5 = (\d+)(℃|cm|kg)(?:이에요|예요)/);
       if(!em)return null;
       const top=+em[1].replace(/,/g,''),top2=+em[2].replace(/,/g,''),pc=+em[3],unit=em[4];
       if(top!==top2||top!==pc*5||pc!==ansN)return null;

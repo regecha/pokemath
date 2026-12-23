@@ -609,7 +609,7 @@ function stepSolG2A(q){
       final=dm===0?dh:concatN(dh,dm);
     }
     else if(sk==='13p'){
-      const em=eTxt.match(/가까운 큰 눈금\((\d+)\)에서 작은 눈금 (\d+)칸을 더 가면 (.+)예요/);if(!em)return null;
+      const em=eTxt.match(/가까운 큰 눈금\((\d+)\)에서 작은 눈금 (\d+)칸을 더 가면 (.+?)예요/);if(!em)return null;
       const big=+em[1],sc=+em[2],ansTxt=em[3];
       if(ansTxt!==String(q.a))return null;
       const v=big+sc*10;

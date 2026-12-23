@@ -746,6 +746,7 @@
    if(q.ko)return languageHintLevels(koHintLines(q));
    if(q.en&&window.EN_HINT)return languageHintLevels(window.EN_HINT(q));
    if(q.topId&&typeof TopMath!=='undefined'){const hs=TopMath.hints(q);if(hs)return finishLevels(hs.map(v=>[v]),q,true);}
+   {const h=typeof SK_HINT!=='undefined'&&SK_HINT[q.sk],v=typeof h==='function'?h(ptx(q.q)):h;if(v)return finishLevels(v.map(x=>[x]),q,true);} // 유형에 꼭 맞춘 힌트 (modules/skill-hints.js)
    const sk=(typeof SKM!=='undefined'&&SKM[q.sk])||{},nm=sk.n||'';
    // 같은 단원 안에서도 '학생 수 / 빠진 비율 / 가장 큰 항목'처럼 묻는 대상이 다르다.
    // 이 안내에는 학생이 골라야 할 정답 데이터·사후 해설을 넣지 않는다.
@@ -782,7 +783,7 @@
     try{const mi=q.mis&&(q.ch||[]).map(c=>q.mis[c]).find(id=>id&&typeof ES_MIS!=='undefined'&&ES_MIS[id]);if(mi)mis=`⚠ 조심! 이런 실수가 많아요 → <b>${ES_MIS[mi].l}</b>`;}catch(e){}
    }
    if((!Ls||!Ls.length)&&!q.en&&!q.ko&&!q.iq){
-    const topic=nm+' '+stem;
+    const topic=nm+' '+stem,g=+String(sk.s||'')[0]||6;
     let approach,verify;
     if(/시각|시계|긴바늘|짧은바늘|시간/.test(topic)){
       approach='시계에서는 시와 분을 따로 보고, 걸린 시간은 시작부터 끝까지 차례로 따라가요.';verify='시각을 묻는지, 걸린 시간을 묻는지 다시 확인해요.';
@@ -791,13 +792,13 @@
     }else if(/규칙|뛰어 세|배열/.test(topic)){
       approach='바로 이웃한 두 부분을 비교해 달라지거나 되풀이되는 점을 찾아요.';verify='구한 규칙이 다른 두 부분에도 맞는지 확인해요.';
     }else if(/도형|삼각형|사각형|다면체|구의|직선|각도|대칭|모양|원주|부피|넓이|둘레/.test(topic)){
-      approach='문제에서 말한 모양을 그리거나 주어진 그림에 아는 길이, 각, 면의 조건을 표시해요.';verify='길이·넓이·부피 중 무엇을 구했는지, 도형의 이름을 묻는지 확인해요.';
+      approach=g<3?'곧은 선과 뾰족한 곳, 둥근 부분을 살펴보며 하나씩 표시해요.':'문제에서 말한 모양을 그리거나 주어진 그림에 아는 길이, 각, 면의 조건을 표시해요.';verify=g<3?'고른 모양이나 센 수가 문제에서 말한 것과 맞는지 다시 확인해요.':g<5?'길이, 각의 크기, 개수 중에서 무엇을 묻는지 다시 확인해요.':'길이·넓이·부피 중 무엇을 구했는지, 도형의 이름을 묻는지 확인해요.';
     }else if(/비율|비례|기준량|몇 배|백분율/.test(topic)){
-      approach='비교하는 양과 기준이 되는 양을 구분해요. 비교하기 전에 단위도 맞춰요.';verify='구한 비율이 두 양의 크기 관계와 맞는지 살펴봐요.';
+      approach=g<3?'몇 배는 똑같은 것을 몇 번 모은 거예요. 그림으로 그려 봐요.':'비교하는 양과 기준이 되는 양을 구분해요. 비교하기 전에 단위도 맞춰요.';verify=g<3?'어느 쪽이 몇 배인지 다시 읽어요.':'구한 비율이 두 양의 크기 관계와 맞는지 살펴봐요.';
     }else if(/분수|분모|분자|통분|약분/.test(topic)){
       approach='전체 1을 같은 크기의 조각으로 나누어 봐요. 분모는 나눈 수, 분자는 취한 조각 수예요.';verify='필요하면 그림에 표시해 크기를 비교하고, 문제에서 요구한 분수 모양도 확인해요.';
     }else if(/자리|몇십|소수점/.test(topic)){
-      approach='일의 자리나 소수점을 기준으로 각 자리 숫자를 맞춰 써 봐요.';verify='자리의 숫자와 그 숫자가 나타내는 값은 다를 수 있어요. 무엇을 묻는지 다시 읽어요.';
+      approach=/\d\.\d|소수/.test(topic)?'소수점의 자리를 맞추어 같은 자리끼리 써 봐요.':'일의 자리부터 같은 자리끼리 맞추어 써 봐요.';verify='자리의 숫자와 그 숫자가 나타내는 값은 다를 수 있어요. 무엇을 묻는지 다시 읽어요.';
     }else if(/몇 개|몇 명|몇 장|세기|수 세/.test(topic)&&q.pic){
       approach='세어야 할 것만 하나씩 짚어요. 이미 센 것은 표시해요.';verify='같은 것을 두 번 세거나 빠뜨리지 않았는지 확인해요.';
     }else if(/나눗셈|나누기|÷/.test(topic)){

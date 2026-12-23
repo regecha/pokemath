@@ -20,7 +20,7 @@ const TopMath=(()=>{
   const f=get(id);if(!f||!anchorValid(f)||typeof rng!=='function')return null;
   const R={i:(a,b)=>a+Math.floor(rng()*(b-a+1)),p:a=>a[Math.floor(rng()*a.length)],r:rng};
   const stepKey='g'+f.sem[0];
-  for(let k=0;k<10;k++){
+  for(let k=0;k<60;k++){
    let raw;try{raw=f.generate(R);}catch(err){continue;}
    if(!raw||typeof raw.q!=='string'||typeof raw.e!=='string'||raw.a==null||!Array.isArray(raw.ch)||raw.ch.length<2||raw.ch.length>4||!Array.isArray(raw[stepKey])||raw[stepKey].length<2||!raw.feedback)continue;
    const a=clean(raw.a),ch=raw.ch.map(clean),feedback={};
@@ -37,21 +37,29 @@ const TopMath=(()=>{
    const img=(q.pic||'')+(q.m||''),sig=typeof hashStr==='function'?hashStr(img).toString(36):String(img.length);
    q.key=f.anchor+'|top|'+f.id+'|'+stripTags(q.q)+'|'+sig+'|'+q.a;
    for(let i=ch.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ch[i],ch[j]]=[ch[j],ch[i]];}
+   if(ch.every(c=>/^[①-④]$/.test(c)))ch.sort(); // 그림 번호를 고르는 문제는 보기를 ①②③④ 차례로
    return q;
   }
   return null;
  }
- function eligible(pool){const ids=new Set((pool||[]).map(sk=>typeof sk==='string'?sk:sk.id));return list().filter(f=>ids.has(f.anchor)&&anchorValid(f));}
- function pick(pool,rng,recent=[]){
+ function eligible(pool){const ids=new Set((pool||[]).map(sk=>typeof sk==='string'?sk:sk.id));return list().filter(f=>!f.retired&&ids.has(f.anchor)&&anchorValid(f));} // retired: 새로 내지는 않고 예전 오답노트만 열어 준다
+ // level: 지금 걸음(2 심화, 3 최상위). 그 단계 유형을 네 배 자주 뽑고, 방금 나온 유형은 되도록 피한다
+ // only: 방금 틀렸을 때. 그 단계 유형만 내고, 없으면 null을 돌려주어 다른 심화 문제를 내게 한다
+ function pick(pool,rng,recent=[],level=0,only=false){
   const fs=eligible(pool);if(!fs.length)return null;
-  const used=new Set(recent.slice(-5).map(k=>String(k).split('|')[2]));
-  const fresh=fs.filter(f=>!used.has(f.id)),p=fresh.length?fresh:fs;
+  const last=recent.map(k=>String(k).split('|')).filter(k=>k[1]==='top').map(k=>k[2]).reverse();
+  let p=fs;for(let n=Math.min(6,fs.length-1);n>0;n--){const used=new Set(last.slice(0,n)),rest=fs.filter(f=>!used.has(f.id));if(rest.length){p=rest;break;}}
+  if(only){const prev=String(recent[recent.length-1]||'').split('|')[2];p=p.filter(f=>f.level===level);if(!p.length)p=fs.filter(f=>f.level===level&&f.id!==prev);if(!p.length)return null;}
+  const w=f=>f.level===level?4:1,all=p.reduce((s,f)=>s+w(f),0);
   for(let i=0;i<12;i++){
-   const f=p[Math.floor(rng()*p.length)],q=make(f.id,rng);
+   let r=rng()*all,f=p[p.length-1];for(const x of p){r-=w(x);if(r<0){f=x;break;}}
+   const q=make(f.id,rng);
    if(q&&(!recent.includes(q.key)||i>=10))return q;
   }
   return null;
  }
+ // 심화 도전에서 최상위 문제를 낼 비율. 함께 나올 심화 문제가 몇 종류 없는 단원에서는 같은 문제만 되풀이되지 않게 더 높인다
+ function share(pool,others,level){const n=eligible(pool).length;return n?Math.max(level===3?.8:.6,n/(n+others)):0;}
  function name(q){const f=q&&get(q.topId);return f?f.name:'';}
  function label(q){const f=q&&get(q.topId);return f?(f.level===3?'최상위 도전':'심화 도전'):'';}
  function feedback(q,c){return q&&get(q.topId)&&c!==q.a&&q.topFeedback&&Object.prototype.hasOwnProperty.call(q.topFeedback,c)?q.topFeedback[c]:'';}
@@ -69,5 +77,51 @@ const TopMath=(()=>{
   return false;
  }
  function snapshot(e){return !!(e&&e.x&&get(e.x.topId)&&e.sk===get(e.x.topId).anchor&&typeof e.k==='string'&&e.k.startsWith(e.sk+'|top|'+e.x.topId+'|'));}
- return {register,list,get,make,pick,eligible,name,label,feedback,hints,snapshot,timed};
+ // ---- 새 유형 공용 도구: 보기·풀이 단계·그림을 같은 모양으로 만든다 ----
+ const kit=(()=>{
+  const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a/gcd(a,b)*b;
+  const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i),sum=a=>a.reduce((x,y)=>x+y,0);
+  const perms=(a,k=a.length)=>k===0?[[]]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i),k-1).map(r=>[x,...r]));
+  const combos=(a,k)=>k===0?[[]]:a.flatMap((x,i)=>combos(a.slice(i+1),k-1).map(r=>[x,...r]));
+  const mix=(R,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R.i(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const some=(R,a,n)=>mix(R,a).slice(0,n);
+  const need=c=>{if(!c)throw Error('조건 다시 뽑기');};
+  const frac=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):n>d?Math.floor(n/d)+' '+n%d+'/'+d:n+'/'+d;};
+  const mixed=(n,d)=>n%d===0?String(n/d):n>d?Math.floor(n/d)+' '+n%d+'/'+d:n+'/'+d; // 약분하지 않은 대분수
+  const dec=n=>String(+(+n).toFixed(4));
+  const co=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  const jo=(w,p)=>typeof J==='function'?J(w,p):w+p[0]; // '사과','이가' → 사과가
+  const be=w=>typeof hasJong==='function'&&hasJong(String(w))?'이에요':'예요'; // 단위 뒤: 3(개)+be('개')
+  // 틀린 보기는 [값, 까닭]을 앞에서부터 3개만 쓴다. 정답과 같은 값·음수·빈 값은 저절로 빠진다.
+  const item=(q,a,bad,e,steps,pic,min=4)=>{
+   a=String(a);const ch=[a],feedback={};
+   for(const [v,why] of bad){const s=String(v);if(v==null||!s||/^-|NaN|undefined|Infinity/.test(s)||ch.some(c=>equivalent(c,s)))continue;ch.push(s);feedback[s]=why;if(ch.length===4)break;}
+   need(ch.length>=min);
+   return {q,a,ch,feedback,e,steps:steps.map(([text,eq,ans])=>ans===undefined?{text,eq,pick:true}:{text,eq,ans:String(ans)}),pic};
+  };
+  const reg=(id,sem,unit,anchor,level,name,code,hints,gen)=>register({id,sem,unit,anchor,level,name,standard:'['+code+']',generate(R){const o=gen(R);return {...o,['g'+sem[0]]:o.steps,hints};}});
+  // 그림
+  const INK='#33455e';
+  const svg=(w,h,label,body,mw)=>`<svg class="mdl" role="img" aria-label="${label}" viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${Math.min(mw||Math.min(360,Math.round(w*1.2)),Math.round(176*w/h))}px">${body}</svg>`; // 그림이 너무 길어져 보기를 밀어내지 않게 높이 176px까지
+  const tx=(x,y,t,s=13,c='#22324a',a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${s}" font-weight="700" fill="${c}">${t}</text>`;
+  const rc=(x,y,w,h,f='#fff',c=INK,sw=1.6,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${c}" stroke-width="${sw}"${r?` rx="${r}"`:''}/>`;
+  const ln=(a,b,c,d,s=INK,w=2,o='')=>`<path d="M${a} ${b}L${c} ${d}" stroke="${s}" stroke-width="${w}" fill="none"${o}/>`;
+  const ci=(x,y,r,f='none',c=INK,w=1.8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`;
+  const pg=(p,f='none',c=INK,w=2)=>`<path d="M${p.map(q=>q.map(v=>+v.toFixed(1)).join(' ')).join('L')}Z" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const frT=(x,y,n,d,s=13,c='#22324a')=>tx(x,y-4,n,s,c)+ln(x-s*.55,y,x+s*.55,y,c,1.3)+tx(x,y+s*.95,d,s,c);
+  const cards=(a,label)=>{const w=34,g=8,W=a.length*(w+g)+g;return svg(W,52,label||'수 카드 '+a.join(', '),a.map((v,i)=>rc(g+i*(w+g),6,w,40,'#fff8e1','#c98a1b',1.8,5)+tx(g+i*(w+g)+w/2,33,v,20)).join(''),Math.min(330,W*1.1));};
+  // 시계(긴바늘·짧은바늘 자리까지 정확히). flip=true이면 거울에 비친 모습, nums=false이면 숫자 없이 눈금만
+  const clock=(cx,cy,r,h,m,o={})=>{const s=o.flip?-1:1,pt=(a,l)=>[+(cx+s*l*Math.sin(a*Math.PI/180)).toFixed(1),+(cy-l*Math.cos(a*Math.PI/180)).toFixed(1)];let b=ci(cx,cy,r,'#fffdf5','#4a3b2a',2.6);
+   for(let i=0;i<12;i++){const [a,c]=pt(i*30,r-3),[d,e]=pt(i*30,r-(i%3?7:11));b+=ln(a,c,d,e,'#4a3b2a',i%3?1.3:2.4);if(o.nums!==false){const [x,y]=pt((i||12)*30,r-(i%3?15:19));b+=tx(x,y+4,i||12,r>44?12:10);}}
+   const [x1,y1]=pt((h%12)*30+m/2,r*.48),[x2,y2]=pt(m*6,r*.72);return b+ln(cx,cy,x1,y1,'#d9480f',4.5,' stroke-linecap="round"')+ln(cx,cy,x2,y2,'#1c6fb8',2.8,' stroke-linecap="round"')+ci(cx,cy,2.6,'#4a3b2a','#4a3b2a',1);};
+  // 표: rows[줄][칸], 첫 줄은 머리
+  const table=(rows,cw=52,label='표')=>{const W=rows[0].length*cw+4,H=rows.length*26+4;return svg(W,H,label,rows.map((r,i)=>r.map((v,j)=>rc(2+j*cw,2+i*26,cw,26,i===0||j===0?'#eaf2fb':'#fff','#8aa0ba',1.1)+tx(2+j*cw+cw/2,20+i*26,v,12.5)).join('')).join(''),Math.min(350,W*1.15));};
+  // 선분 p–q 옆에 글자를 놓을 때 다른 선·글자(others)와 가장 덜 겹치는 자리를 찾는다
+  const spot=(p,q,others,d=11,ts=[.5,.42,.58,.34,.66,.26,.74])=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,n=[-(q[1]-p[1])/L,(q[0]-p[0])/L];
+   const far=(z,[a,b])=>{const l=(b[0]-a[0])**2+(b[1]-a[1])**2,t=l?Math.max(0,Math.min(1,((z[0]-a[0])*(b[0]-a[0])+(z[1]-a[1])*(b[1]-a[1]))/l)):0;return Math.hypot(z[0]-a[0]-t*(b[0]-a[0]),z[1]-a[1]-t*(b[1]-a[1]));};
+   let best=null,score=-1;for(const t of ts)for(const k of [1,-1]){const z=[p[0]+(q[0]-p[0])*t+n[0]*d*k,p[1]+(q[1]-p[1])*t+n[1]*d*k],m=Math.min(d+4,...others.map(o=>far(z,o)));if(m>score+.5){score=m;best=z;}}
+   return [+best[0].toFixed(1),+(best[1]+4.5).toFixed(1)];};
+  return {gcd,lcm,range,sum,perms,combos,mix,some,need,frac,mixed,dec,co,jo,be,item,reg,svg,tx,rc,ln,ci,pg,frT,cards,clock,table,spot};
+ })();
+ return {register,list,get,make,pick,share,eligible,name,label,feedback,hints,snapshot,timed,kit};
 })();
