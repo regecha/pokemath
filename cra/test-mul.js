@@ -12,6 +12,12 @@ const josa=(t,w)=>{for(const m of String(t??'').matchAll(JO)){const has=['은','
 // 2) 힌트가 답을 그대로 말하는가 (식이나 질문에 이미 보이는 수는 제외)
 const nums=t=>String(t??'').match(/(?:\d+ )?\d+\/\d+|\d+(?:\.\d+)?/g)||[];
 const leak=(t,w)=>{if(t.choices||/÷/.test(t.hint)&&t.final||t.answer==='0'||t.answer==='1'||t.action)return;const seen=new Set([...nums(t.text),...nums(t.eq)]);if(nums(t.hint).includes(t.answer)&&!seen.has(t.answer))note('힌트에 답 노출',w+' » '+t.hint+' (답 '+t.answer+')');if(nums(t.text).includes(t.answer)&&t.final&&!t.text.includes('절반')&&!nums(t.eq).includes(t.answer))note('질문에 최종 답 노출',w+' » '+t.text)};
+// 교과서와 다르게 쓰던 말, 겹말, 괄호 뒤 조사
+const OLD=/이상|이하|초과|미만|번째 자리에 오도록|배'으로|만큼'로|\d모형|등분|기준점|구구단|영역|단위 조각|나누세요|묶음 묶음|보태|배열의 방향|기준이 되는 양의 몇 배/;
+const bat=c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?k%28:-1},fit=(v,j)=>{const b=bat(v.slice(-1));return b<0||(j==='으로'?b>0&&b!==8:j==='로'?!b||b===8:['은','을','과','이','이에요'].includes(j)===b>0)};
+const words=(x,w,code)=>{x=String(x??'');const o=x.match(OLD);if(o)note('바꾸기로 한 말',w+' » '+x);
+  if(/받아올림/.test(x)&&code!=='SUM-CARRY')note('곱셈에는 올림이라고 쓴다',w+' » '+x);
+  for(const m of x.matchAll(/([가-힣]+)\([^()]*\)(은|는|을|를|과|와|이|가)(?![가-힣])/g))if(!fit(m[1],m[2]))note('괄호 뒤 조사',w+' » '+m[0])};
 // 3) 단계의 식이 참인가 (단순한 a∘b=c 꼴만)
 const val=x=>{x=x.trim();const m=x.match(/^(?:(\d+) )?(\d+)\/(\d+)$/);return m?(+(m[1]||0))+m[2]/m[3]:+x};
 const truth=(t,w)=>{if(t.answer==='O'||t.answer==='X')return;const e=t.eq.replace('□',t.answer);const m=e.match(/^([\d./ ]+?) ([×÷+]) ([\d./ ]+?) = ([\d./ ]+)$/);if(!m)return;const [x,y,z]=[m[1],m[3],m[4]].map(val),r=m[2]==='×'?x*y:m[2]==='÷'?x/y:x+y;if(Math.abs(r-z)>1e-9)note('거짓 등식',w+' » '+e)};
@@ -22,9 +28,9 @@ const worth=x=>{const m=String(x).replace(/\s*배$/,'').split(/\s*([×+])\s*/).m
 let steps=0;
 function check(q,w,opts={}){
   const p=P(q,opts);if(!p.ok){note('해석 실패',q);return}
-  const d=E.diagnoseMultiplyError(p,w),tag=q+(w?'→'+w:'');josa(d.message,tag);
+  const d=E.diagnoseMultiplyError(p,w),tag=q+(w?'→'+w:'');josa(d.message,tag);words(d.message,tag,d.code);
   const c=E.buildReasonablenessConfrontation(p,w,d);
-  if(c){josa(c.text,tag);josa(c.why,tag);c.choices.forEach(x=>josa(x,tag));if(!c.choices.includes(c.answer)||new Set(c.choices).size!==c.choices.length)note('생각 열기 보기 오류',tag)}
+  if(c){for(const x of [c.text,c.why,...c.choices]){josa(x,tag);words(x,tag,d.code)}if(!c.choices.includes(c.answer)||new Set(c.choices).size!==c.choices.length)note('생각 열기 보기 오류',tag)}
   // 세로셈은 묶은 상태와 한 칸씩 펼친 상태를 모두 본다.
   for(const [s,unfold] of [...STAGES.map(s=>[s]),...(p.work||p.domain==='decimal'?[['s3b',['row0']],['s3b',['sum']],['s3b',['row0','row1','sum']]]:[])]){
     const list=E.buildStageSteps(p,s,{diag:d,wrong:w,unfold});
@@ -33,6 +39,8 @@ function check(q,w,opts={}){
     if(s==='quick'&&list.length>5)note('짧은 풀이 5단계 초과',tag+' '+list.length);
     for(const t of list){steps++;const at=tag+' ['+s+'/'+t.kind+']';
       josa(t.text,at);josa(t.hint,at);josa(t.okMsg,at);leak(t,at);truth(t,at);
+      for(const x of [t.text,t.hint,t.okMsg,...(t.choices||[])])words(x,at,d.code);
+      if(t.choices?.some(x=>/^[-−]\s*\d/.test(x)))note('0보다 작은 보기',at+' '+t.choices.join(' / '));
       if(!E.isStepAnswerCorrect(t,t.answer))note('정답이 거부됨',at+' '+t.answer);
       if(t.choices&&new Set(t.choices).size!==t.choices.length)note('보기 중복',at);
       if(/undefined|NaN|null/.test([t.text,t.eq,t.hint,t.answer,t.okMsg].join('|')))note('깨진 문구',at+' '+t.text);
@@ -60,9 +68,9 @@ const kinds={
  '일의 자리만 곱함':[two((t,u,b)=>u*b>9&&[`${t}${u}×${b}`,`${t}${u*b}`]),['ONES-ONLY']],
  '낱개처럼 곱해 더함':[two((t,u,b)=>[`${t}${u}×${b}`,`${t*b+u*b}`]),['TENS-AS-ONES']],
  '올린 수 먼저 더함':[two((t,u,b)=>{const c=Math.floor(u*b/10);return c&&[`${t}${u}×${b}`,`${(t+c)*b*10+u*b%10}`]}),['CARRY-FIRST']],
- '받아올림 누락':[two((t,u,b)=>u*b>9&&[`${t}${u}×${b}`,`${t*b*10+u*b%10}`]),['CARRY-MISS']],
+ '올림 누락':[two((t,u,b)=>u*b>9&&[`${t}${u}×${b}`,`${t*b*10+u*b%10}`]),['CARRY-MISS']],
  '같은 자리끼리만':[()=>{const [a,b,c,d]=[ri(1,9),ri(1,9),ri(1,9),ri(1,9)];return [`${a}${b}×${c}${d}`,`${a*c*100+b*d}`]},['SAME-PLACE']],
- '두 줄 받아올림 누락':[()=>{const A=ri(12,99),B=ri(12,99),n=d=>{const u=A%10,t=Math.floor(A/10);return t*d*10+u*d%10};if((A%10)*(B%10)<10||(A%10)*Math.floor(B/10)<10)return;return [`${A}×${B}`,`${n(B%10)+10*n(Math.floor(B/10))}`]},['CARRY-MISS']],
+ '두 줄 올림 누락':[()=>{const A=ri(12,99),B=ri(12,99),n=d=>{const u=A%10,t=Math.floor(A/10);return t*d*10+u*d%10};if((A%10)*(B%10)<10||(A%10)*Math.floor(B/10)<10)return;return [`${A}×${B}`,`${n(B%10)+10*n(Math.floor(B/10))}`]},['CARRY-MISS']],
  '십의 자리 안 밀기':[()=>{const A=ri(12,99),B=ri(12,99);return B%10&&[`${A}×${B}`,`${A*(B%10)+A*Math.floor(B/10)}`]},['SHIFT']],
  '한 줄만 계산':[()=>{const A=ri(12,99),B=ri(12,99);return B%10&&[`${A}×${B}`,`${A*(B%10)}`]},['ROW-MISSING']],
  '빈칸에 더하기':[()=>{const k=ri(2,9),r=ri(2,9);return [`□×${k}=${k*r}`,`${k*r+k}`]},['BOX-ADD']],
@@ -114,7 +122,21 @@ const YES=[['6상자에 연필이 27자루씩 들어 있어요. 연필은 모두
  ['학생 24명의 3/8이 안경을 썼습니다. 안경을 쓴 학생은 몇 명입니까?','24 × 3/8'],
  ['버스 한 대에 45명이 탈 수 있습니다. 버스 6대에는 모두 몇 명이 탈 수 있습니까?','45 × 6'],
  ['영희는 7살이고 이모의 나이는 영희 나이의 4배입니다. 이모는 몇 살입니까?','7 × 4']];
-const NO=['형의 나이는 12살이고 동생 나이의 3배예요. 동생은 몇 살인가요?',
+YES.push(['어머니의 나이는 9살인 민수 나이의 4배예요. 어머니는 몇 살인가요?','9 × 4'],
+ ['형은 우표를 13장 모았고 누나는 형의 24배를 모았어요. 누나는 우표를 몇 장 모았나요?','13 × 24'],
+ ['사과 8개의 3배는 몇 개인가요?','8 × 3'],
+ ['25 cm의 12배는 몇 cm인가요?','25 × 12'],
+ ['개미가 간 거리는 6 m이고 달팽이가 간 거리는 개미가 간 거리의 3배예요. 달팽이가 간 거리는 몇 m인가요?','6 × 3'],
+ ['학교에서 집까지의 거리는 3 km이고 도서관까지의 거리는 학교에서 집까지 거리의 2배예요. 도서관까지의 거리는 몇 km인가요?','3 × 2'],
+ ['기차표를 한 명에게 2장씩 8명에게 나누어 주려고 해요. 기차표는 모두 몇 장 필요한가요?','2 × 8'],
+ ['한 명에게 공책을 3권씩 나누어 줍니다. 27명에게 나누어 주려면 공책은 모두 몇 권 필요한가요?','3 × 27'],
+ ['한 묶음에 색종이가 24장씩 있어요. 13묶음이면 모두 몇 장인가요?','24 × 13'],
+ ['구슬을 6개씩 8번 꺼냈어요. 꺼낸 구슬은 모두 몇 개인가요?','6 × 8'],
+ ['공책 한 권에 900원이에요. 공책 7권은 모두 얼마인가요?','900 × 7'],
+ ['하루에 책을 24쪽씩 읽어요. 15일 동안 모두 몇 쪽을 읽을까요?','24 × 15']);
+const NO=[
+ '형이 가진 구슬은 12개예요. 형이 가진 구슬은 누나가 가진 구슬의 3배예요. 누나가 가진 구슬은 몇 개인가요?',
+ '개미가 간 거리는 6 m이고 개미가 간 거리는 달팽이가 간 거리의 3배예요. 달팽이가 간 거리는 몇 m인가요?','형의 나이는 12살이고 동생 나이의 3배예요. 동생은 몇 살인가요?',
  '빨간 끈은 파란 끈의 3배예요. 빨간 끈이 12 cm일 때 파란 끈은 몇 cm인가요?',
  '사과 5개와 배 3개가 있어요. 모두 몇 개인가요?',
  '구슬 20개를 4개씩 묶으면 모두 몇 묶음인가요?',
@@ -174,12 +196,17 @@ const NO=['형의 나이는 12살이고 동생 나이의 3배예요. 동생은 �
  '사과가 3개, 배가 사과보다 2배 더 많이 있습니다. 과일은 모두 몇 개입니까?',
  '한 모둠에 4명씩 6모둠이 있습니다. 한 명에게 색종이를 주려면 색종이는 모두 몇 장 필요합니까?'];
 const BASE=['상자','바구니','열매','연필','자루','끈','리본'];
+// 이야기 낱말 뒤의 조사가 맞는지, 나이·길이·값을 물건처럼 '몇 살씩 있어요'라고 하지 않는지
+const tell=(p,x,at)=>{if(!x)return;const w=E.storyWords(p);
+  for(const v of new Set([w.item,w.noun,w.cnt.trim(),w.one,w.unit]))if(/[가-힣]$/.test(v))for(const m of x.matchAll(new RegExp('(?:^|[^가-힣])'+v+'(이에요|예요|은|는|을|를|과|와|이|가)(?![가-힣])','g')))if(!fit(v,m[1]))note('이야기 낱말 뒤 조사',at+' '+x);
+  if(w.plain&&['whole','fact'].includes(p.domain)&&new RegExp('(^|[^가-힣])'+w.item+'[이가은는을를의] ').test(x))note('셀 수 없는 양을 물건처럼 말함',at+' '+x);
+  if(/몇 일(?=[인을이]|$)|들어 있어요/.test(x)&&!w.box)note('담는 그릇이 아닌 묶음',at+' '+x)};
 const story=(q,ws)=>{const p=P(q);if(!p.story){note('이야기를 읽지 못함',q+' '+p.reason);return}
   for(const w of ws){check(q,w);const d=E.diagnoseMultiplyError(p,w);
     for(const s of STAGES){const list=E.buildStageSteps(p,s,{diag:d,wrong:w}),at=q+' ['+s+']',f=list.at(-1);
       if(!f?.final||!f.eq.endsWith(p.story.ansUnit))note('이야기 답에 단위 없음',at);
       if(['s1','s4'].includes(s)&&!list.some(t=>t.kind==='story-expr'))note('식 고르기 단계 없음',at);
-      for(const t of list)for(const x of [t.text,t.hint,t.okMsg,t.eq,t.action?.label,...(t.choices||[])])for(const k of BASE)if(x&&x.includes(k)&&!q.includes(k))note('이야기와 다른 낱말',at+' '+x)}}
+      for(const t of list)for(const x of [t.text,t.hint,t.okMsg,t.eq,t.action?.label,...(t.choices||[])]){for(const k of BASE)if(x&&x.includes(k)&&!q.includes(k))note('이야기와 다른 낱말',at+' '+x);tell(p,x,at)}}}
   const r=E.generateRetryProblem(p),z=r&&P(r);if(!z?.story||z.story.kind!==p.story.kind||z.qText===p.qText)note('비슷한 이야기 이상',q+' → '+r)};
 for(const [q,e] of YES){const p=P(q);if(p.qText!==e)note('이야기 식이 다름',q+' → '+(p.qText||p.reason));else story(q,['',p.a.s,p.b.s,'9999'])}
 for(const q of NO){const p=P(q);if(p.ok||!/[가-힣]/.test(p.reason||''))note('거절해야 할 이야기',q+' → '+p.qText)}
@@ -251,6 +278,8 @@ for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','29
 {const at=new Set();for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const t=E.buildStageSteps(P(`${a}×${b}`),'s1',{enableWarmup:true}).find(t=>t.wmode==='sameGroup'),c=t?.wrongCounts||[];
  if(c.length!==b||c.reduce((x,y)=>x+y,0)!==a*b||c.filter(x=>x===a-1).length!==1||c.filter(x=>x===a+1).length!==1)note('똑같지 않은 묶음',`${a}×${b} ${c}`);if(b===6)at.add(c.indexOf(a-1))}
  if(at.size<3)note('다른 묶음의 자리가 늘 같음',[...at].join())}
+// 2배에서는 같은 덧셈을 두 번 묻지 않는다
+for(let a=2;a<=9;a++){const l=E.buildStageSteps(P(`${a}×2`),'s1',{suppressWarmup:true});if(l.length!==1)note('2배에서 같은 덧셈을 두 번 물음',`${a}×2 `+l.map(t=>t.eq).join(' ¦ '))}
 // 1 × B는 1을 B번 모은 양이라고 말한다
 for(const [q,w,s] of [['1×7','0','1을 7번'],['1×12','1','1을 12번'],['7×1','0','7의 1배']]){const p=P(q),t=E.buildStageSteps(p,'s1',{diag:E.diagnoseMultiplyError(p,w),wrong:w})[0];if(!t.text.includes(s))note('1의 곱을 읽는 말',q+' '+t.text)}
 
