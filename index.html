@@ -850,13 +850,15 @@ async function saveMD(){const md=buildMD();const nm=(S.meta.name||'트레이너'
  const blob=new Blob([md],{type:'text/markdown;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);markBackup();toast(esc(fn)+' 파일로 내려받았어요');}
 function handleFile(f){if(!f)return;const rd=new FileReader();rd.onload=async()=>{try{const o=await readAny(String(rd.result));applyLoaded(o,'파일에서 불러왔어요!');}catch(e){toast(esc(e.message||'불러오지 못했어요'));}};rd.readAsText(f,'utf-8');}
 const canNewWin=()=>EMBED&&/^https?:/.test(location.protocol);
-// 백업(저장 코드·.md 파일·기기 옮기기)을 마지막으로 한 때를 기억해서, 오래되면 홈에서 알려 줘요
-function markBackup(){try{const m=S.meta;m.bk={t:Date.now(),n:((m.bk&&m.bk.n)||0)+1};m.bkSnooze=0;saveLocal();}catch(e){}}
+// 백업(저장 코드·.md 파일·기기 옮기기)을 마지막으로 한 때를 기억해서, 오래되면 홈에서 로그인을 권해요
+// 로그인한 학생은 기록이 저절로 올라가니 알리지 않아요 (로그인 확인이 끝나기 전에도 잠깐 떴다 사라지지 않게 기다려요)
+function markBackup(){try{const m=S.meta;m.bk={t:Date.now(),n:((m.bk&&m.bk.n)||0)+1};m.bkSnooze=0;saveLocal();bkClear();}catch(e){}}
 function bkAgo(){const b=S.meta.bk;if(!b||!b.t)return null;return Math.max(0,Math.floor((Date.now()-b.t)/864e5));}
-function bkNeed(m){try{if(!codeValid()||!m.name)return false;if((m.stats&&m.stats.q||0)<40)return false;if((m.bkSnooze||0)>Date.now())return false;const a=bkAgo();return a===null||a>=7;}catch(e){return false;}}
+function bkNeed(m){try{if(CL.user||(CL.pref.use&&!CL.known))return false;if(!codeValid()||!m.name)return false;if((m.stats&&m.stats.q||0)<40)return false;if((m.bkSnooze||0)>Date.now())return false;const a=bkAgo();return a===null||a>=7;}catch(e){return false;}}
 function bkLineHTML(){const a=bkAgo();return `<div class=mut style="font-size:13px;margin:6px 0">💾 마지막 백업: <b>${a===null?'아직 없어요':a===0?'오늘':a+'일 전'}</b> <span style="font-size:12px">(저장 코드·.md 파일·기기 옮기기로 해 둔 때)</span></div>`;}
-function bkBannerHTML(m){if(!bkNeed(m))return '';const a=bkAgo();
- return `<div class="panel bkBanner"><div style="font-size:26px">💾</div><div style="flex:1"><b class=jua style="font-size:17px">기록 백업해 둘까요?</b><div class=mut style="font-size:13px">${a===null?'아직 백업한 적이 없어요.':a+'일 동안 백업하지 않았어요.'} 브라우저 데이터를 지우거나 기기가 바뀌면 기록이 사라질 수 있어요. 저장 코드를 한 번 만들어 두면 안전해요!</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn gold sm" onclick="showSaveBox(1)">지금 백업</button><button class="btn ghost sm" onclick="bkLater()">나중에</button></div></div>`;}
+function bkBannerHTML(m){if(!bkNeed(m))return '';
+ return `<div class="panel bkBanner"><div style="font-size:26px">☁️</div><div style="flex:1"><b class=jua style="font-size:17px">로그인해 두면 안전해요!</b><div class=mut style="font-size:13px">지금 기록은 이 기기에만 있어요. 로그인하면 다른 기기에서도 이어서 할 수 있어요.</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn gold sm" onclick="showSaveBox()">로그인하기</button><button class="btn ghost sm" onclick="bkLater()">나중에</button></div></div>`;}
+function bkClear(){const b=document.querySelector('.bkBanner');if(b&&!bkNeed(S.meta))b.remove();}   // 로그인하거나 백업하면 떠 있던 알림을 바로 치워요
 function bkLater(){S.meta.bkSnooze=Date.now()+3*864e5;saveLocal();sfx('tap');renderHub();}
 function quickSave(){if(!STORE_OK){showSaveBox();return;}if(saveLocal()===false){toast('⚠️ 저장하지 못했어요. 이 기기의 저장 공간이 부족할 수 있어요. <b>저장 코드</b>로 남겨 주세요');showSaveBox(1);return;}toast(`${I('check')} 저장했어요! 지금 꺼도 다음에 이어서 할 수 있어요 <button class="btn sm ghost" style="margin-left:6px;pointer-events:auto" onclick="showSaveBox(1)">저장 옮기기</button>`);}
 // ===== ☁️ 계정 저장 (Firebase) : ID·비밀번호로 로그인해서 다른 기기에서도 기록을 이어서 해요 =====
@@ -895,7 +897,7 @@ const clMyId=()=>String((CL.user&&CL.user.email)||'').replace(CLOUD_MAIL,'');
  (document.head||document.documentElement).appendChild(st);}catch(e){}})();
 
 // ---------- 상태 표시(오른쪽 위 작은 알약) ----------
-function clState(s){CL.state=s;clChipRender();}
+function clState(s){CL.state=s;clChipRender();bkClear();}
 function clChipRender(){let c=document.getElementById('cloudChip');
  if(!CL.user||clInBattle()||['train','warmup','gate'].indexOf(S.screen)>=0||document.body.classList.contains('raidOn')){if(c)c.style.display='none';return;}
  if(!c){c=document.createElement('button');c.id='cloudChip';c.type='button';c.onclick=()=>{try{showSaveBox();}catch(e){}};document.body.appendChild(c);}
@@ -937,7 +939,7 @@ async function cloudSdk(){if(CL.sdk)return CL.sdk;
  const [A,U,F]=m;const app=A.initializeApp(CLOUD_CFG);const auth=U.getAuth(app);let db;
  try{db=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});}catch(e){db=F.getFirestore(app);} // 학교망에서도 되게
  CL.sdk={A,U,F,app};CL.auth=auth;CL.db=db;
- U.onAuthStateChanged(auth,u=>{
+ U.onAuthStateChanged(auth,u=>{CL.known=true;
   if(u){if(!CL.user||CL.user.uid!==u.uid)CL.user=u;CL.pref.use=true;clSave();cloudStart(!CL.interactive);}
   else if(CL.user&&!CL.signingOut){cloudStop();}});
  return CL.sdk;}
@@ -5132,7 +5134,7 @@ function unitMasterHTML(m){m=m||S.meta;const n=masterCount(m);return n?`<b>${ttI
 .mbU .mbC div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;line-height:1.35}
 .mbU .mbC div span:last-child{flex:none;white-space:nowrap;color:#b9770e}
 .mbU .mbC div.ok span:last-child{color:#2c8a3e}
-.mbClose{position:sticky;bottom:-4px;z-index:2;margin:10px -4px -4px;padding:12px 4px 6px;background:linear-gradient(180deg,rgba(253,248,239,0),#fdf8ef 38%);display:flex;justify-content:center}
+.mbClose{position:sticky;bottom:-4px;z-index:2;margin:10px -4px -4px;padding:12px 4px 6px;background:linear-gradient(180deg,rgba(253,248,239,0),#fdf8ef 38%);box-shadow:0 14px 0 #fdf8ef;display:flex;justify-content:center}
 `;document.head.appendChild(st);})();
 function masterBoard(){try{
  const m=S.meta;if(!m||!m.gs){toast('학년·학기를 먼저 정해 주세요');return;}
@@ -8394,7 +8396,7 @@ function showCard(id){const m=MON[id],me=S.meta,own=me.col[id]||0;const kw=kwOf(
   ${m.from&&MON[m.from]?`<div class=mut style="font-size:13px">${esc(MON[m.from].name)}에서 진화해요</div>`:''}
   ${own?`<div class=row style="width:100%;align-items:center"><span class=mut style="font-size:13px">${regionOf(id)} 지역 · 함께 푼 문제 ${bondOf(id)}개</span>${partnerId()===id?`<span class=pill style="border-color:#ff5a8a">${I('heart')} 지금 파트너</span>`:`<button class="btn red sm" data-a=pt>${I('heart')} 파트너로 함께 공부</button>`}</div>`:''}
   ${own&&bondOf(id)>=SHINY_AT?`<div class=explain style="font-size:14px;width:100%;text-align:center;background:#f3ecff;border-color:#b79cf0">✨ <b>이로치</b> — 함께 ${SHINY_AT}문제를 푼 단짝만 바꿀 수 있어요<br><span class=mut style="font-size:12px">여기서 원래 색과 이로치를 자유롭게 바꿀 수 있어요. (파트너·정원·도감·전투 모두 적용)</span><div class=mbtns><button class="btn ${shinyOn(id)?'ghost':'purple'} sm" data-a=shinyTog>${shinyOn(id)?'🔄 원래 색으로 되돌리기':'✨ 이로치로 바꾸기'}</button></div></div>`:''}
-  <button class="btn ghost" data-a=x>닫기</button></div>`,acts);
+  </div><div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  tiltOn($('#mbox .card.lg'));}
 
 // ---- 도감 ----
