@@ -3958,6 +3958,7 @@
         const useH = dp >= 2 && (aH + bH >= 10) && (aT + bT < 10);
         const f1 = useH ? aH : aT, f2 = useH ? bH : bT;
         const big = Math.max(f1, f2), small = Math.min(f1, f2);
+        if (big + small < 10) return null;
         const need = 10 - big;
         if (need >= 1 && need <= 5) {
           const rem = Math.max(0, small - need);
@@ -8589,6 +8590,7 @@ function drawDragUnitStack(x, baseY, count, fill, stroke) {
 }
 
 function getDragConfig(dragType) {
+  if (mbIs(dragType)) return mbDragConfig(dragType);
   if (V52_UNIV_DRAG_TYPES.has(dragType)) return getUniversalDynDragConfig(dragType);
   if (dragType === 'dynAddSort' && DYN_CTX) {
     const { t1, o1, t2, o2 } = DYN_CTX;
@@ -9215,6 +9217,7 @@ function bindSubTakeHybridPointer(svgEl, dragType, opts) {
 }
 
 function renderDragSvg(dragType, placedSet) {
+  if (mbIs(dragType)) return mbDragSvg(dragType, placedSet);
   if (V52_UNIV_DRAG_TYPES.has(dragType)) return renderUniversalDynDragSvg(dragType, placedSet);
   if (dragType === 'subTake' || dragType === 'dynSubTake') return renderSubTakeHybridSvg(dragType, placedSet);
   if (dragType === 'dynAddCarry' && DYN_CTX) {
@@ -11408,7 +11411,7 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
     const maxAxis = Math.max(minAxis + 2, Math.ceil(maxV + 0.2));
     const axisSpan = Math.max(1, maxAxis - minAxis);
     toX = (v) => x0 + ((v - minAxis) / axisSpan) * span;
-    b += `<text x="170" y="22" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">수직선 (0.1 눈금 · 연속량 점프)</text>`;
+    b += `<text x="170" y="22" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">${opts.hops || state.prob === 'dyn' ? `수직선 (작은 눈금 한 칸은 ${axisSpan <= 5 ? '0.1' : '0.2'})` : '수직선 (0.1 눈금 · 연속량 점프)'}</text>`;
     b += `<line x1="${x0}" y1="${yLine}" x2="${x1}" y2="${yLine}" stroke="#495057" stroke-width="2.2" stroke-linecap="round"/>`;
     const totalTenths = axisSpan * 10;
     const step = totalTenths <= 50 ? 1 : 2;
@@ -11422,7 +11425,7 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
       if (isWhole) nlWholeTicks.push({ tx, lbl: String(Math.round(val)) });
     }
   } else {
-    b += `<text x="170" y="22" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">열린 수직선 (// 표시는 간격 줄임)</text>`;
+    b += `<text x="170" y="22" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">수직선 (// 표시는 사이를 줄여 그린 곳이에요)</text>`;
     b += `<line x1="${x0}" y1="${yLine}" x2="${x1}" y2="${yLine}" stroke="#495057" stroke-width="2.2" stroke-linecap="round"/>`;
     if (minV > 5) {
       b += svgAxisBreak(x0 + 14, yLine);
@@ -11473,7 +11476,12 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
 
   const splitIdx = hops.length >= 2 ? 1 : 0;
   let showCount = 0, animFrom = 99, previewIdx = -1;
-  if (isDone) {
+  const hp0 = opts.hops;
+  if (hp0) {
+    showCount = acted ? hp0.to : hp0.from;
+    animFrom = acted ? (hp0.to > hp0.from ? hp0.from : hops.length - 1) : 99;
+    previewIdx = !acted && hp0.from < hops.length ? hp0.from : -1;
+  } else if (isDone) {
     showCount = hops.length;
   } else if (isStep1) {
     if (!acted) { showCount = 0; previewIdx = 0; }
@@ -11549,7 +11557,7 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
     b += `<text x="${pCx.toFixed(1)}" y="${(py + 10.6).toFixed(1)}" font-size="8.8" font-weight="900" fill="${hp.color}" text-anchor="middle">${dLbl}</text></g>`;
 
     const isFinal = (i === hops.length - 1);
-    const vLbl = (isFinal && isDone && opts.hideAns) ? '?' : fmtNlNum(hp.to / sc, dp);
+    const vLbl = (isFinal && (isDone || hp0) && opts.hideAns) ? '?' : fmtNlNum(hp.to / sc, dp);
     const vw = Math.max(28, vLbl.length * 6.4 + 10);
     const vCx = clampX(xTo, vw / 2);
     const row = pickBotRow(vCx, vw / 2);
@@ -11579,9 +11587,9 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
     const arcY = yLine - arcH;
     b += `<path d="M ${xFrom.toFixed(1)} ${(yLine - 5).toFixed(1)} Q ${midX.toFixed(1)} ${arcY.toFixed(1)} ${xTo.toFixed(1)} ${(yLine - 5).toFixed(1)}" fill="none" stroke="${hp.color}" stroke-width="1.8" stroke-dasharray="4,3" opacity="0.65"/>`;
     const dLbl = (hp.delta >= 0 ? '+' : '−') + fmtNlNum(absD / sc, dp) + ' ?';
-    const pw = Math.max(44, dLbl.length * 6.5 + 12);
-    b += `<rect x="${(midX - pw / 2).toFixed(1)}" y="${Math.max(29, arcY - 6).toFixed(1)}" width="${pw}" height="16" rx="8" fill="#fff" stroke="${hp.color}" stroke-width="1.2" stroke-dasharray="3,2"/>`;
-    b += `<text x="${midX.toFixed(1)}" y="${(Math.max(29, arcY - 6) + 11.2).toFixed(1)}" font-size="9" font-weight="900" fill="${hp.color}" text-anchor="middle">${dLbl}</text>`;
+    const pw = Math.max(44, dLbl.length * 6.5 + 12), topY = hp0 ? pickTopY(midX, pw / 2, Math.max(29, arcY - 6)) : Math.max(29, arcY - 6);
+    b += `<rect x="${(midX - pw / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${pw}" height="16" rx="8" fill="#fff" stroke="${hp.color}" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+    b += `<text x="${midX.toFixed(1)}" y="${(topY + 11.2).toFixed(1)}" font-size="9" font-weight="900" fill="${hp.color}" text-anchor="middle">${dLbl}</text>`;
   }
 
   const signTxt = op === '+' ? '오른쪽으로' : '왼쪽으로';
@@ -11591,6 +11599,13 @@ function svgDecNumberLineStage(ai, bi, op, ansI, dp, phase, acted, opts = {}) {
     caption = opts.hideAns
       ? `${fmtNlNum(aVal, dp)}에서 ${jumpChain} 점프! 도착한 수는 얼마일까요?`
       : `${fmtNlNum(aVal, dp)}에서 ${jumpChain} 점프! 정답 = ${fmtNlNum(ansVal, dp)}`;
+  } else if (hp0) {
+    const at = i => fmtNlNum(hops[i].to / sc, dp), len = i => fmtNlNum(Math.abs(hops[i].delta) / sc, dp), a = hp0.from, z = hp0.to - 1;
+    const start = a ? at(a - 1) : fmtNlNum(aVal, dp), goal = i => i === hops.length - 1;
+    caption = acted ? (z < a || goal(z) ? '도착했어요! 어느 수에 왔을까요?' : `✨ ${start} → ${at(z)}까지 뛰었어요!`)
+      : z < a ? '도착한 곳을 찾아봐요!'
+      : z > a ? `${start}에서 ${len(a)}만큼, 이어서 ${len(z)}만큼 ${signTxt} 뛰어 봐요!`
+      : `${start}에서 ${len(a)}만큼 ${signTxt} 뛰어 봐요!`;
   } else if (!acted) {
     const nextHp = hops[Math.min(Math.max(previewIdx, 0), hops.length - 1)];
     caption = nextHp && nextHp.bridge
@@ -14703,6 +14718,672 @@ function svgDynFunlike(phase, acted) {
   return svgWrap(b);
 }
 
+/* ============================================================
+   모형 판 (자동 단계의 자연수·소수 그림)
+   예시 단계(25+26, 51−28, 1.7+1.5, 2.3−1.7)의 색·모양·움직임을 그대로 쓰되, 어떤 수가 와도 아래를 지킨다.
+   1) 모형의 수는 언제나 식과 같다. 그려진 모형 값을 모두 더하면 문제의 수가 된다. (모형마다 data-v = 값)
+   2) 받아올림·받아내림은 한 장면에 한 자리씩만 한다.
+   3) 앞 장면의 끝 모습이 그대로 다음 장면의 첫 모습이다. 살펴보기와 직접 조작이 같은 판을 쓴다.
+   4) 한 판 안에서 모형의 크기 비율은 1 : 10 : 100이다.
+   ============================================================ */
+const MB_NEW = ['#ffe066', '#e03131'], MB_OUT = ['#ffd8a8', '#e03131'];
+const mbN = v => String(Math.round(v * 100) / 100);
+function mbTheme(dec) {
+  return dec ? {
+    name: { plate: '1', rod: '0.1', cube: '0.01' },
+    zone: { plate: ['#e3fafc', '#66d9e8', '#0b7285', '#0c8599'], rod: ['#fff9db', '#ffec99', '#b06500', '#fab005'], cube: ['#fff5f5', '#ffc9c9', '#c92a2a', '#fa5252'] },
+    a: { plate: [C_DW1, S_DW1], rod: [C1O, C1OS], cube: [C_DH1, S_DH1] },
+    b: { plate: [C_DW2, S_DW2], rod: [C2O, C2OS], cube: [C_DH2, S_DH2] },
+    f: { rod: [C2O, C2OS], cube: [C_DH2, S_DH2] }, tag: '1'
+  } : {
+    name: { block: '천 모형', plate: '백 모형', rod: '십 모형', cube: '일 모형' },
+    zone: { block: ['#e7f5ff', '#a5d8ff', '#1864ab', '#339af0'], plate: ['#f3f0ff', '#d0bfff', '#5f3dc4', '#7950f2'], rod: ['#ebfbee', '#b2f2bb', '#226b32', '#40c057'], cube: ['#fff9db', '#ffec99', '#b06500', '#fab005'] },
+    a: { plate: [C_H, S_H], rod: [C1T, C1TS], cube: [C1O, C1OS] },
+    b: { plate: [C_H2, S_H2], rod: [C2T, C2TS], cube: [C2O, C2OS] },
+    f: { rod: [C_H, '#7950f2'], cube: [U1O, U1OS] }, tag: '100'
+  };
+}
+
+// 문제를 자리마다의 모형과 차례로 할 일로 바꾼다. 자리 번호 i는 큰 자리부터 0, 1, 2 …
+const MB_SPECS = new WeakMap();
+function mbSpec(p) {
+  if (MB_SPECS.has(p)) return MB_SPECS.get(p);
+  const dec = p.domain === 'decimal', add = p.op === '+', big = Math.max(p.ai, p.bi, p.ansI);
+  const vals = dec ? (p.dp === 2 ? [100, 10, 1] : [10, 1]) : [1000, 100, 10, 1].filter(v => v === 1 || big >= v);
+  const n = vals.length, dig = m => vals.map((v, i) => i ? Math.floor(m / v) % 10 : Math.floor(m / v));
+  const kinds = (dec ? ['plate', 'rod', 'cube'].slice(0, n) : ['block', 'plate', 'rod', 'cube'].slice(4 - n));
+  const a = dig(p.ai), b = dig(p.bi), T = mbTheme(dec), small = !dec && n < 3;
+  const S = { p, dec, add, n, vals, a, b, kinds, T, small, moves: [], at: [], max: [], take: [] };
+  S.name = i => small ? (kinds[i] === 'rod' ? '긴 막대' : '낱개') : T.name[kinds[i]];
+  S.place = i => dec ? ['일의 자리', '소수 첫째 자리', '소수 둘째 자리'][i] : ['천', '백', '십', '일'][4 - n + i] + '의 자리';
+  const it = (i, src, k, blk, j) => ({ i, src, k, blk, j, id: `${src}${i}_${k}`, v: vals[i] });
+  let cur;
+  if (add) {
+    const inc = vals.map(() => 0);
+    for (let i = n - 1; i > 0; i--) if (a[i] + b[i] + inc[i] >= 10) { inc[i - 1] = 1; S.moves.push({ t: 'carry', i, to: i - 1 }); }
+    S.max = vals.map((_, i) => a[i] + b[i] + inc[i]);
+    // 낱개는 늘 10칸 틀부터 채운다. 막대와 판은 10개가 넘을 때만 위 줄(10개)과 아래 줄(나머지)로 나눈다.
+    const slot = (i, j) => (kinds[i] === 'cube' ? j < 10 : S.max[i] > 10 && j < 10) ? ['t', j] : ['r', kinds[i] === 'cube' || S.max[i] > 10 ? j - 10 : j];
+    cur = vals.map((_, i) => Array.from({ length: a[i] + b[i] }, (_, j) => it(i, j < a[i] ? 'a' : 'b', j < a[i] ? j : j - a[i], ...slot(i, j))));
+    S.at.push(cur);
+    for (const m of S.moves) {
+      m.ten = cur[m.i].slice(0, 10);
+      m.made = it(m.to, 'n', 0, ...slot(m.to, cur[m.to].length));
+      cur = cur.map((L, i) => i === m.i ? L.slice(10) : i === m.to ? [...L, m.made] : L);
+      S.at.push(cur);
+    }
+  } else {
+    // 세로셈과 같은 차례로 푼다: 일의 자리부터 보고, 모자라면 바로 왼쪽에서(그 자리가 0이면 더 왼쪽부터) 하나씩 푼다.
+    const w = a.slice();
+    for (let i = n - 1; i > 0; i--) {
+      if (w[i] >= b[i]) continue;
+      let s = i - 1; while (s > 0 && w[s] === 0) s--;
+      for (let k = s; k < i; k++) { w[k]--; w[k + 1] += 10; S.moves.push({ t: 'unb', i: k, to: k + 1, why: i }); }
+    }
+    const recv = vals.map((_, i) => S.moves.some(m => m.to === i));
+    S.max = vals.map((_, i) => a[i] + (recv[i] ? 10 : 0));
+    cur = vals.map((_, i) => Array.from({ length: a[i] }, (_, k) => it(i, 'a', k, kinds[i] === 'cube' && !recv[i] ? 't' : 'r', k)));
+    S.at.push(cur);
+    for (const m of S.moves) {
+      const L = cur[m.i], own = L.filter(x => x.src === 'a');
+      m.gone = (own.length ? own : L)[(own.length || L.length) - 1];
+      m.ten = Array.from({ length: 10 }, (_, k) => it(m.to, 'f', k, kinds[m.to] === 'cube' || a[m.to] ? 't' : 'r', k));
+      cur = cur.map((X, i) => i === m.i ? X.filter(x => x !== m.gone) : i === m.to ? [...m.ten, ...X] : X);
+      S.at.push(cur);
+    }
+    // 덜어낼 모형: 예시와 같이 낱개로 남아 있던 것부터, 그다음 푼 10개의 끝에서부터
+    S.take = cur.map((L, i) => new Set([...L.filter(x => x.src === 'f'), ...L.filter(x => x.src !== 'f')].slice(L.length - b[i]).map(x => x.id)));
+  }
+  S.end = cur;
+  S.left = add ? cur : cur.map((L, i) => L.filter(x => !S.take[i].has(x.id)));
+  S.cnt = st => st.map(L => L.length);
+  MB_SPECS.set(p, S);
+  return S;
+}
+
+// 판의 크기와 자리. mode 's' = 살펴보기(누르는 장면), 'd' = 직접 조작. top = 판 위에 둘 카드의 높이
+function mbGeo(S, mode, top = 0) {
+  const n = S.n, G = { S, mode, top, z: [] }, mat = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
+  if (S.small && mode === 's') {
+    Object.assign(G, { u: 10, H: 178, base: 148, note: 167, mat: mat(6, 6, 328, 166), lab: 0 });
+    G.z = n === 1 ? [{ x: 64, y: 20, w: 212, h: 134 }] : [{ x: 18, y: 20, w: 136, h: 134 }, { x: 170, y: 20, w: 152, h: 134 }];
+    G.tx = n === 1 ? 165 : 226; G.rx = G.tx + 22; G.gx = 14; G.rodX = 24; G.rg = 14;
+  } else if (S.small) {
+    const y = 10 + top;
+    Object.assign(G, { u: 8, base: y + 118, H: y + 126 + 26, note: y + 126 + 15, lab: y + 15 });
+    G.z = n === 1 ? [{ x: 64, y, w: 212, h: 126 }] : [{ x: 14, y, w: 148, h: 126 }, { x: 178, y, w: 148, h: 126 }];
+    G.tx = n === 1 ? 158 : 230; G.rx = G.tx + 22; G.gx = 11.2; G.rodX = 24; G.rg = 14;
+    G.mat = mat(4, 4, 332, G.H - 8);
+  } else {
+    // 세 칸·네 칸: 막대 10개가 붙으면 판 하나의 크기와 똑같다
+    const over = k => S.kinds.some((x, i) => x === k && S.max[i] > 10), u = n === 4 ? 5.2 : over('plate') ? 6.4 : 7.2, y = 10 + top, h = over('plate') || over('rod') ? 182 : S.add && mode === 's' ? 164 : 124, gap = 6; // 더하기는 두 수를 위아래로 놓았다가 모으므로 높이를 맞춘다
+    Object.assign(G, { u, base: y + h - 8, H: y + h + 26, note: y + h + 15, lab: y + 15 });
+    G.mat = mat(4, 4, 332, G.H - 8);
+    const w = S.kinds.map(k => k === 'cube' ? (S.dec ? 78 : n === 4 ? 52 : 56) : k === 'rod' ? 11.8 * u + 14 : k === 'block' ? 13 * u + 12 : 0);
+    const rest = 312 - gap * (n - 1) - w.reduce((s, x) => s + x, 0), pi = S.kinds.indexOf('plate');
+    w[pi] = rest;
+    let x = 14; G.z = w.map(v => { const z = { x, y, w: v, h }; x += v + gap; return z; });
+    const ci = S.kinds.indexOf('cube');
+    if (ci >= 0) { const z = G.z[ci]; G.tx = z.x + (z.w - 5.25 * u) / 2; G.rx = G.tx + 2.9 * u; G.gx = 1.35 * u; }
+  }
+  G.i = S.kinds.reduce((o, k, i) => (o[k] = i, o), {});
+  const u = G.u, L = 10 * u;
+  // 판을 겹쳐 놓는 간격: 겹치더라도 뒤에 있는 판의 왼쪽과 위쪽 가장자리가 보인다
+  if (G.i.plate !== undefined) {
+    const z = G.z[G.i.plate], m = S.max[G.i.plate], row = Math.min(10, m), rows = m > 10 ? 2 : 1;
+    G.px = row > 1 ? Math.min(L + 6, (z.w - 14 - L) / (row - 1)) : 0;
+    G.py = G.px >= L ? 0 : Math.min(3, rows > 1 ? (z.h - 30 - 2 * L - 4) / 18 : 24 / Math.max(1, row - 1));
+    G.pm = [row, Math.max(1, m > 10 ? m - 10 : m)];
+    G.pw = z.x + 7;
+  }
+  G.pos = it => {
+    const k = S.kinds[it.i], z = G.z[it.i], t = it.blk === 't';
+    if (k === 'cube') return t ? { x: G.tx, y: G.base - u - it.j * 1.2 * u } : { x: G.rx + Math.floor(it.j / 5) * G.gx, y: G.base - u - (it.j % 5) * 1.2 * u };
+    if (k === 'rod') return S.small ? { x: G.rodX + it.j * G.rg, y: G.base - L } : { x: z.x + 7 + it.j * 1.2 * u, y: t ? z.y + 22 : G.base - L };
+    if (k === 'plate') return t ? { x: G.pw + it.j * G.px, y: z.y + 22 + it.j * G.py } : { x: G.pw + it.j * G.px, y: G.base - L - (G.pm[1] - 1 - it.j) * G.py };
+    return { x: z.x + 6, y: G.base - 13 * u };
+  };
+  return G;
+}
+
+// 모형 하나. look = [면, 선], o: v(값) cls style dash dim hatch tag thick ghost
+function mbShape(kind, x, y, u, look, o = {}) {
+  const [f, s] = look, L = 10 * u, X = mbN(x), Y = mbN(y), sw = mbN((o.thick ? 1.7 : 1.15) * Math.max(0.75, Math.min(1, u / 8))), da = o.dash ? ' stroke-dasharray="3,2"' : '';
+  const at = `${o.ghost ? ' data-ghost="1"' : ` data-v="${o.v}"`}${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''}${o.dim ? ' opacity="0.24"' : ''}`;
+  const box = (w, h, r) => `<rect x="${X}" y="${Y}" width="${mbN(w)}" height="${mbN(h)}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="${sw}"${da}/>${o.hatch ? `<rect x="${X}" y="${Y}" width="${mbN(w)}" height="${mbN(h)}" rx="${r}" fill="url(#patB)" pointer-events="none"/>` : ''}`;
+  const tag = (cx, cy, t) => { const w = t.length * 6 + 10, h = 14; return `<rect x="${mbN(cx - w / 2)}" y="${mbN(cy - h / 2)}" width="${w}" height="${h}" rx="7" fill="rgba(255,255,255,0.92)" stroke="${s}" stroke-width="1"/><text x="${mbN(cx)}" y="${mbN(cy + 3.9)}" font-size="11" font-weight="900" fill="${s}" text-anchor="middle">${t}</text>`; };
+  if (kind === 'cube') return `<g${at}>${box(u, u, mbN(u * 0.2))}</g>`;
+  if (kind === 'rod') {
+    const ln = o.plain ? '' : [1, 2, 3, 4, 6, 7, 8, 9].map(k => `M${mbN(x + 0.6)} ${mbN(y + k * u)}h${mbN(u - 1.2)}`).join('');
+    return `<g${at}>${box(u, L, mbN(u * 0.2))}${ln ? `<path d="${ln}" stroke="${s}" stroke-width="0.6" opacity="0.6"/><path d="M${mbN(x + 0.6)} ${mbN(y + 5 * u)}h${mbN(u - 1.2)}" stroke="${s}" stroke-width="1.3" opacity="0.95"/>` : ''}</g>`;
+  }
+  const v = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `M${mbN(x + k * u)} ${mbN(y + 1)}v${mbN(L - 2)}`).join(''), hz = o.plain ? '' : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `M${mbN(x + 1)} ${mbN(y + k * u)}h${mbN(L - 2)}`).join('');
+  const face = `${box(L, L, 3)}<path d="${v}" stroke="${s}" stroke-width="0.6" opacity="${o.plain ? 0.42 : 0.5}"/>${hz ? `<path d="${hz}" stroke="${s}" stroke-width="0.5" opacity="0.3"/>` : ''}`;
+  if (kind === 'plate') return `<g${at}>${face}${o.tag ? tag(x + L / 2, y + L / 2, o.tag) : ''}</g>`;
+  // 천 모형: 백 모형 10개를 쌓은 것. (x, y)는 앞면의 왼쪽 위에서 3u 올라간 곳
+  const d = 3 * u, fy = y + d, P = (q, c) => `<path d="M${q.map(([a, b]) => mbN(x + a) + ' ' + mbN(y + b)).join('L')}Z" fill="${c}" stroke="${s}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const lay = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `M${mbN(x + d * k / 10)} ${mbN(fy - d * k / 10)}h${mbN(L)}v${mbN(L)}`).join('');
+  return `<g${at}>${P([[0, d], [d, 0], [L + d, 0], [L, d]], '#fff3bf')}${P([[L, d], [L + d, 0], [L + d, L], [L, L + d]], '#ffec99')}<path d="${lay}" fill="none" stroke="${s}" stroke-width="0.6" opacity="0.5"/>${mbShape('plate', x, fy, u, look, { ghost: true, thick: o.thick, tag: '1000' }).replace(' data-ghost="1"', '')}</g>`;
+}
+function mbItem(G, it, o = {}) {
+  const S = G.S, k = S.kinds[it.i], q = o.at || G.pos(it), look = o.look || (it.src === 'n' ? MB_NEW : S.T[it.src][k]);
+  return mbShape(k, q.x, q.y, o.u || G.u, look, { v: it.v, hatch: it.src === 'b' && !S.dec && !o.look, thick: it.src === 'n', plain: S.dec && S.vals[it.i] === (k === 'plate' ? 10 : 1), ...o });
+}
+const mbText = (x, y, s, fill, o = {}) => `<text x="${mbN(x)}" y="${mbN(y)}" font-size="${o.size || 11}" font-weight="900" fill="${fill}" text-anchor="${o.anchor || 'middle'}"${o.cls ? ` class="${o.cls}"` : ''}>${s}</text>`;
+
+// 10칸 틀: 낱개는 세로로 10칸, 막대와 판은 가로로 10칸
+function mbFrame(G, i, blk, red, cls = '') {
+  const S = G.S, k = S.kinds[i], u = G.u, q = G.pos({ i, blk, j: 0 });
+  let b, cells = '', mid = '';
+  if (k === 'cube') {
+    b = [q.x - 3, q.y - 10.8 * u - 3, u + 6, 11.8 * u + 6];
+    for (let j = 0; j < 10; j++) cells += `<rect x="${mbN(q.x)}" y="${mbN(q.y - j * 1.2 * u)}" width="${u}" height="${u}" rx="1.6" fill="none" stroke="#efe6cf" stroke-width="0.8"/>`;
+    const my = q.y - 4 * 1.2 * u - 0.1 * u; mid = `<path d="M${mbN(b[0] + 1)} ${mbN(my)}h${mbN(b[2] - 2)}" stroke="${red ? '#ffa8a8' : '#e0d2b0'}" stroke-width="1.1" stroke-dasharray="2,2"/>`;
+  } else if (k === 'rod') {
+    b = [q.x - 3, q.y - 3, 11.8 * u + 6, 10 * u + 6];
+    for (let j = 0; j < 10; j++) cells += `<rect x="${mbN(q.x + j * 1.2 * u)}" y="${mbN(q.y)}" width="${u}" height="${10 * u}" rx="1.6" fill="none" stroke="#efe6cf" stroke-width="0.8"/>`;
+  } else b = [q.x - 3, q.y - 3 , 10 * u + 9 * G.px + 6, 10 * u + 9 * G.py + 6];
+  return `<g${cls ? ` class="${cls}"` : ''}><rect x="${mbN(b[0])}" y="${mbN(b[1])}" width="${mbN(b[2])}" height="${mbN(b[3])}" rx="4" fill="#fff" stroke="${red ? '#e03131' : '#d8c8a2'}" stroke-width="${red ? 2 : 1.1}"${red ? ' stroke-dasharray="4,2.5"' : ''}/>${cells}${mid}</g>`;
+}
+// 틀이 있어야 하는 자리: 10칸 틀부터 채우는 낱개, 10개가 모이는 막대
+function mbFrames(G, st, red = -1) {
+  const S = G.S; let s = '';
+  S.kinds.forEach((k, i) => {
+    if (k === 'plate' || k === 'block' || i === red) return;
+    const L = st[i], ten = L.some(x => x.blk === 't'), full = S.add && S.max[i] >= 10 && i > 0;
+    if (k === 'cube' && (S.add ? S.max[i] > 0 : ten)) s += mbFrame(G, i, 't');
+    else if (k === 'rod' && !S.small && (S.add ? full : L.filter(x => x.src === 'f').length > 0)) s += mbFrame(G, i, (S.add ? S.max[i] > 10 : ten) ? 't' : 'r');
+  });
+  return s;
+}
+const mbIn = (v, i) => Array.isArray(v) ? v.includes(i) : v === i;
+// 자리 칸. hot: 밝게 볼 칸, dz: 끌어 놓을 칸 {i, id, ok}
+function mbZones(G, o = {}) {
+  const S = G.S;
+  return G.z.map((z, i) => {
+    const c = S.T.zone[S.kinds[i]], d = o.dz && o.dz[i];
+    const hot = mbIn(o.hot, i), name = G.lab ? mbText(z.x + z.w / 2, G.lab, S.place(i), c[2], { size: S.dec && S.n === 3 && i ? 10.5 : 11 }) : '';
+    return `<rect${d ? ` class="dz-rect ${d.ok ? 'dz-ok' : ''}" data-dz="${d.id}"` : ''} x="${mbN(z.x)}" y="${z.y}" width="${mbN(z.w)}" height="${z.h}" rx="11" fill="${c[0]}" stroke="${d || hot ? c[3] : c[1]}" stroke-width="${d ? 2 : hot ? 2.4 : 1.6}"${d ? ' stroke-dasharray="5,3"' : ''}/>${name}`;
+  }).join('');
+}
+const mbWrap = (G, s, o = {}) => `<svg${o.drag ? ' class="drag-svg mb-svg"' : ' class="mb-svg"'}${o.attr || ''} viewBox="0 0 340 ${o.H || G.H}" xmlns="http://www.w3.org/2000/svg" aria-label="${o.label || '수 모형'}">${s}</svg>`;
+
+// "백 모형 8개, 십 모형 3개, 일 모형 6개", "1이 2개, 0.1이 7개" — 0개인 것은 말하지 않는다
+const mbUnit = (S, i, c) => S.dec && !i ? (c > 1 ? `전체 1 ${c}개` : '전체 1') : `${S.name(i)}${c === undefined ? '' : ` ${c}개`}`;
+const mbHas = (S, i, c) => S.dec ? `${S.name(i)}이 ${c}개` : mbUnit(S, i, c);
+function mbCount(S, cnt, brief) { const L = cnt.map((c, i) => c ? (brief ? mbHas(S, i, c).replace(' 모형', '') : mbHas(S, i, c)) : '').filter(Boolean); return L.length ? L.join(', ') : `${S.name(S.n - 1)} 0개`; }
+const mbSum = (S, i, L) => { const t = L.filter(x => x.blk === 't').length; return S.add && i > 0 && L.length >= 10 ? (L.length > 10 ? `10개 + ${L.length - 10}개` : '10개') : `${L.length}개`; };
+
+/* ── 살펴보기 장면 ── */
+// 모으기 앞: 두 수를 따로 놓는다
+function mbApart(S) {
+  const T = S.T, G = mbGeo(S, 's'); let s = G.mat; G.from = {};
+  const card = (x, y, w, h, one) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="${one ? '#f4fce3' : '#fff4e6'}" stroke="${one ? '#c0eb75' : '#ffd8a8'}" stroke-width="1.5"/>`;
+  const put = (src, d, at) => S.kinds.forEach((k, i) => { for (let j = 0; j < d[i]; j++) { const it = { i, src, k: j, id: `${src}${i}_${j}`, v: S.vals[i] }, q = at(k, i, j, d); G.from[it.id] = q; s += mbItem(G, it, { at: q, tag: k === 'plate' && j === d[i] - 1 ? T.tag : '' }); } });
+  if (S.small) {
+    const u = G.u, unit = (x, j) => ({ x: x + Math.floor(j / 5) * 14, y: G.base - u - (j % 5) * 12 });
+    [['a', 14, S.p.ai, '#2b8a3e'], ['b', 178, S.p.bi, '#099268']].forEach(([src, x, num, ink], c) => {
+      const d = S[src], only = S.n === 1 || !d[0];
+      s += card(x, 14, 148, 142, !c) + mbText(x + 74, 34, num, ink, { size: 13 });
+      put(src, d, (k, i, j) => k === 'rod' ? { x: x + 10 + j * 12, y: G.base - 100 } : unit(only ? x + (d[i] > 5 ? 62 : 69) : x + 110, j));
+    });
+    return { G, s };
+  }
+  const u = G.u, L = 10 * u, y0 = 10, h = 90, has = S.kinds.map((_, i) => S.a[i] + S.b[i] > 0);
+  // 줄마다 [수][판][막대][낱개]를 놓고, 두 줄의 같은 모형은 같은 세로줄에 맞춘다
+  const span = S.kinds.map((k, i) => { const m = Math.max(S.a[i], S.b[i]); return !has[i] ? 0 : k === 'plate' ? L + (m - 1) * Math.min(L + 4, 34 / Math.max(1, m - 1)) : k === 'rod' ? (m * 1.2 - 0.2) * u : m > 5 ? 2.35 * u : u; });
+  const used = span.filter(Boolean), gap = Math.min(26, (262 - used.reduce((a, b) => a + b, 0)) / used.length), x0 = [];
+  let x = 60 + (262 - used.reduce((a, b) => a + b, 0) - gap * (used.length - 1)) / 2;
+  span.forEach((w, i) => { x0[i] = x; if (w) x += w + gap; });
+  [['a', S.p.rawA, '#2b8a3e'], ['b', S.p.rawB, '#099268']].forEach(([src, num, ink], c) => {
+    const y = y0 + c * (h + 4), bot = y + h - 7;
+    s += card(14, y, 312, h, !c) + mbText(38, y + h / 2 + 5, num, ink, { size: String(num).length > 4 ? 13 : 15 });
+    put(src, S[src], (k, i, j, d) => k === 'plate' ? (m => ({ x: x0[i] + j * (m > 1 ? Math.min(L + 4, 34 / (m - 1)) : 0), y: bot - L - (d[i] - 1 - j) * Math.min(1, 6 / Math.max(1, d[i])) }))(Math.max(S.a[i], S.b[i])) :
+      k === 'rod' ? { x: x0[i] + j * 1.2 * u, y: bot - L } : { x: x0[i] + Math.floor(j / 5) * 1.35 * u, y: bot - u - (j % 5) * 1.2 * u });
+  });
+  return { G, s };
+}
+// 가만히 놓인 판. o: hot(밝게 볼 자리) note mark(덜어낼 모형에 표시) dimRest skip
+function mbStill(S, st, o = {}) {
+  const G = o.G || mbGeo(S, o.mode || 's'); let s = G.mat + mbZones(G, o) + mbFrames(G, st, o.red);
+  if (o.under) s += o.under(G);
+  st.forEach((L, i) => {
+    const last = S.kinds[i] === 'plate' ? L.filter(x => !(o.skip && o.skip.has(x.id))).slice(-1)[0] : null;
+    for (const it of L) { if (o.skip && o.skip.has(it.id)) continue; s += mbItem(G, it, { tag: it === last ? S.T.tag : '', dim: o.focus !== undefined && !mbIn(o.focus, i), ...(o.each ? o.each(it, G) : {}) }); }
+  });
+  if (o.over) s += o.over(G);
+  if (o.note) s += mbText(170, G.note, o.note, o.ink || '#2d2618', { size: o.size || 11, cls: o.cls });
+  if (o.sums) st.forEach((L, i) => { if (L.length) s += mbText(G.z[i].x + G.z[i].w / 2, G.note, `${o.small && S.small ? (S.kinds[i] === 'rod' ? '막대끼리 ' : '낱개 ') : ''}${mbSum(S, i, L)}!`, S.T.zone[S.kinds[i]][2], { cls: o.cls }); });
+  return mbWrap(G, s);
+}
+function mbGather(S, acted) {
+  const { G, s } = mbApart(S);
+  if (!acted) return mbWrap(G, s);
+  const st = S.at[0]; let b = G.mat + `<g class="anim-zone">${mbZones(G)}${mbFrames(G, st)}</g>`;
+  // 같은 만큼 움직이는 모형은 한 덩어리로 옮긴다
+  st.forEach(L => {
+    let key = null, buf = '';
+    const flush = () => { if (buf) b += `<g class="anim-glide" style="${key}">${buf}</g>`; buf = ''; };
+    L.forEach((it, j) => { const f = G.from[it.id], q = G.pos(it), k = `--dx:${mbN(f.x - q.x)}px;--dy:${mbN(f.y - q.y)}px`; if (k !== key) { flush(); key = k; } buf += mbItem(G, it, { tag: S.kinds[it.i] === 'plate' && j === L.length - 1 ? S.T.tag : '' }); });
+    flush();
+  });
+  if (!S.dec && mbSolo(S)) b += mbText(170, G.note, '낱개를 모두 모았어요!', '#d97706', { cls: 'anim-pop-end' });
+  else st.forEach((L, i) => { if (L.length) b += mbText(G.z[i].x + G.z[i].w / 2, G.note, `${S.small ? (S.kinds[i] === 'rod' ? '막대끼리 ' : '낱개 ') : ''}${mbSum(S, i, L)}!`, S.T.zone[S.kinds[i]][2], { cls: 'anim-pop-end' }); });
+  return mbWrap(G, b);
+}
+// 붙는 자리: 10개가 틈 없이 붙어 왼쪽 자리 모형 1개의 크기가 된다
+function mbSnug(G, i, blk) {
+  const k = G.S.kinds[i], u = G.u, q = G.pos({ i, blk, j: 0 });
+  if (k === 'cube') return { box: { x: q.x, y: q.y - 9 * u }, at: j => ({ x: q.x, y: q.y - j * u }) };
+  if (k === 'rod') return { box: { x: q.x, y: q.y }, at: j => ({ x: q.x + j * u, y: q.y }) };
+  return { box: { x: q.x, y: q.y }, at: j => ({ x: q.x + 0.3 * u * (9 - j), y: q.y + 3 * u - 0.3 * u * (9 - j) }) }; // 판 10개를 쌓으면 천 모형
+}
+const mbGo = (f, q, a = '--dx', b = '--dy') => `${a}:${mbN(f.x - q.x)}px;${b}:${mbN(f.y - q.y)}px`;
+function mbMadeTag(G, it, name) {
+  const q = G.pos(it), u = G.u, z = G.z[it.i], k = G.S.kinds[it.i], w = name.length * 9 + 12, bw = k === 'rod' ? u : k === 'block' ? 13 * u : 10 * u;
+  const side = k === 'rod' && !G.S.small && q.x + bw + 5 + w <= z.x + z.w - 2;
+  const cx = side ? q.x + bw + 5 + w / 2 : Math.max(z.x + w / 2 + 2, Math.min(z.x + z.w - w / 2 - 2, q.x + bw / 2)), y = side ? q.y + 5 * u - 7 : Math.max(z.y + (G.lab ? 20 : 2), q.y - (k === 'rod' && !G.S.small && it.blk === 'r' ? 6 : 16));
+  return `<g class="anim-pop-end"><rect x="${mbN(cx - w / 2)}" y="${mbN(y)}" width="${w}" height="14" rx="7" fill="#e03131"/>${mbText(cx, y + 10.8, name, '#fff', { size: 10.5 })}</g>`;
+}
+function mbCarry(S, m, acted, o = {}) {
+  const v = S.moves[m], one = S.name(v.i), up = S.name(v.to), blk = v.ten[0].blk, J = krJosa;
+  if (!acted) return mbStill(S, S.at[m], { ...o, red: S.kinds[v.i] === 'plate' ? undefined : v.i, under: G => mbFrame(G, v.i, blk, true), note: S.dec ? `${one} 10개를 묶어 ${mbUnit(S, v.to, 1)}${J(mbUnit(S, v.to, 1), '으로/로')} 바꿔 볼까요?` : `${one} 10개를 ${S.kinds[v.i] === 'plate' ? '쌓아서' : '붙여서'} ${up} 1개로 바꿔 볼까요?`, ink: '#e03131' });
+  const st = S.at[m + 1], G = mbGeo(S, 's'), sn = mbSnug(G, v.i, blk);
+  const ghosts = v.ten.map((it, j) => { const q = G.pos(it); return mbItem(G, it, { ghost: true, cls: 'anim-snap-cube', style: mbGo(sn.at(j), q, '--sx', '--sy') }); }).join('');
+  return mbStill(S, st, { G, red: S.kinds[v.i] === 'plate' ? undefined : v.i, under: g => S.kinds[v.i] === 'plate' ? '' : mbFrame(g, v.i, blk, false),
+    each: it => it === v.made ? { cls: 'anim-carry-rod', style: mbGo(sn.box, G.pos(it)), tag: S.kinds[it.i] === 'plate' ? S.T.tag : '' } : {},
+    over: g => ghosts + mbMadeTag(g, v.made, S.small ? '새 막대' : `새 ${up}`),
+    note: S.dec ? `${one} 10개가 ${mbUnit(S, v.to, 1)}${J(mbUnit(S, v.to, 1), '이/가')} 됐어요!` : `${one} 10개가 착 붙어 ${up} 1개로 합류했어요!`, ink: '#e03131', cls: 'anim-pop-end' });
+}
+// 왜 풀어야 하는지. have개로는 need개를 덜어낼 수 없다
+function mbWhy(S, m) {
+  const v = S.moves[m], i = v.why, have = S.at[m][i].length, need = S.b[i], nm = S.name(i), J = krJosa;
+  return { have, need, nm, via: v.to !== i, text: have ? `${nm}${J(nm, '이/가')} ${have}개뿐이라 ${need}개를 덜어낼 수 없어요!` : `${nm}${J(nm, '이/가')} 없어서 ${need}개를 덜어낼 수 없어요!` };
+}
+function mbUnb(S, m, acted, o = {}) {
+  const v = S.moves[m], from = S.name(v.i), to = S.name(v.to);
+  if (!acted) return mbStill(S, S.at[m], { ...o, each: it => it === v.gone ? { look: MB_OUT, dash: true, thick: true, tag: S.kinds[it.i] === 'plate' ? S.T.tag : '' } : {}, note: o.ask || mbWhy(S, m).text, ink: '#e03131' });
+  const st = S.at[m + 1], G = mbGeo(S, 's'), sn = mbSnug(G, v.to, v.ten[0].blk), q0 = G.pos(v.gone);
+  return mbStill(S, st, { G, each: it => { const j = v.ten.indexOf(it); return j < 0 ? {} : { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') }; },
+    over: () => mbItem(G, v.gone, { ghost: true, look: MB_OUT, thick: true, cls: 'anim-rod-dissolve', style: `--dx:${mbN(sn.box.x - q0.x)}px;--dy:${mbN(sn.box.y - q0.y)}px` }),
+    note: S.dec ? `${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${to} 10개로 풀렸어요!` : `${from} 1개가 ${to} 10개로 톡톡 풀렸어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
+}
+function mbTake(S, acted, o = {}) {
+  const gone = new Set(S.take.flatMap(x => [...x]));
+  if (!acted) return mbStill(S, S.end, { ...o, note: `${S.dec ? mbWith(S, S.b) : mbCount(S, S.b)}를 덜어내 볼까요?`, ink: '#c92a2a' });
+  const front = S.left.map(L => L[L.length - 1]);
+  return mbStill(S, S.end, { each: it => gone.has(it.id) ? { cls: 'anim-take', ghost: true } : front.includes(it) && S.kinds[it.i] === 'plate' ? { tag: S.T.tag } : {}, note: mbSolo(S) ? `다 덜어냈어요! ${S.dec ? '얼마가' : '몇 개'} 남았을까요?` : `${mbCount(S, S.cnt(S.left))}${S.dec ? '' : '가'} 남았어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
+}
+// 마지막 물음의 그림. 직접 조작에서는 학생이 덜어낸 모형이 빠진 모습 그대로 보여 준다
+function mbDone(S, mode) {
+  const own = mode === 'd' && !S.add && state.mbTaken && state.mbTaken.p === S.p ? state.mbTaken.ids : null;
+  const st = own ? S.end.map(L => L.filter(x => !own.has(x.id))) : S.left, solo = mbSolo(S);
+  return mbStill(S, st, { mode, note: solo ? (S.dec ? (S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?') : S.add ? '모두 몇 개일까요?' : '남은 것은 몇 개일까요?') : `${S.add || S.dec ? '' : '남은 '}${mbCount(S, S.cnt(S.left), S.n === 4)}${S.dec && !S.add ? ' 남았어요 → ' : ' → '}${S.add ? '모두 ' : ''}얼마일까요?`, size: S.small || S.n === 2 ? 12 : 11 });
+}
+
+/* ── 표·나누어 계산하기·세로셈 단계에서 지금 셈하는 자리의 그림 ──
+   이미 끝낸 자리는 끝낸 모습으로 두고, 지금 자리의 칸을 밝힌다. 답이 되는 수는 글로 말하지 않는다 */
+function mbCol(p, unit, phase) {
+  const S = mbSpec(p), i = Math.max(0, S.vals.indexOf(unit)), nm = S.name(i), J = krJosa, ink = S.T.zone[S.kinds[i]][2], one = i ? mbUnit(S, i - 1, 1) : '';
+  if (S.add) {
+    const k = S.moves.filter(m => m.i > i).length, mv = S.moves.findIndex(m => m.i === i);
+    if (phase === 'carry' && mv >= 0) return mbCarry(S, mv, false);
+    if (phase === 'rem' && mv >= 0) return mbStill(S, S.at[mv + 1], { hot: i, note: `${mbUnit(S, i, 10)}를 올려 보내고 남은 것을 세어 봐요!`, ink });
+    if (phase === 'rem' || phase === 'carry') return mbTens(S, phase === 'carry');
+    return mbStill(S, S.at[k], { hot: i, note: `${nm}${J(nm, '을/를')} 모두 세어 봐요!`, ink });
+  }
+  // 이 자리에 오려고 한 풀기, 이 자리의 1개를 보내는 풀기
+  const into = S.moves.findIndex(m => m.to === i), out = S.moves.findIndex(m => m.i === i);
+  if (phase === 'lend' && out >= 0) return mbUnb(S, out, false, { ask: S.dec ? `${mbHas(S, i, S.at[out][i].length)} 있어요. 1개를 풀면 몇 개 남을까요?` : `${nm} ${S.at[out][i].length}개에서 1개를 풀면 몇 개 남을까요?` });
+  if (phase === 'ten' && into >= 0) return mbStill(S, S.at[into + 1], { hot: i, note: `${one}${J(one, '을/를')} 풀면 ${nm}${J(nm, '이/가')} 몇 개일까요?`, ink });
+  if (phase === 'merge' && into >= 0) return mbStill(S, S.at[into + 1], { hot: i, note: `풀어 놓은 10개와 원래 있던 ${S.a[i]}개`, ink });
+  const k = S.moves.filter(m => m.why >= i).length, st = S.at[k].map((L, x) => x > i ? L.filter(y => !S.take[x].has(y.id)) : L);
+  return mbStill(S, st, { hot: i, note: !S.b[i] ? `${nm}${J(nm, '은/는')} 덜어내지 않아요.` : S.dec ? `${mbHas(S, i, st[i].length)} 있어요. ${S.b[i]}개를 덜어내면?` : `${nm} ${st[i].length}개에서 ${S.b[i]}개를 덜어내면?`, ink });
+}
+// 맨 앞 자리가 10개를 채웠을 때(7.6 + 7.6): 윗줄 10개가 그 왼쪽 자리로 간다. 새 모형은 만들지 않는다
+function mbTens(S, ask) {
+  const nm = S.name(0);
+  return mbStill(S, S.end, { hot: 0, under: G => mbFrame(G, 0, S.max[0] > 10 ? 't' : 'r', true), note: ask ? `${nm}${krJosa(nm, '이/가')} 10개면 십의 자리에 몇을 쓸까요?` : `10개는 십의 자리로 보내고, 남은 것을 세어 봐요!`, ink: '#e03131' });
+}
+// 자리마다 나누어 더할 때: 다 모인 판에서 그 자리만 또렷이. i를 주지 않으면 모두 합친다
+function mbPart(p, unit) {
+  const S = mbSpec(p), i = S.vals.indexOf(unit);
+  return i >= 0 ? mbStill(S, S.at[0], { focus: i, hot: i }) : mbStill(S, S.at[0], { note: `${mbCount(S, S.cnt(S.at[0]), S.n === 4)}를 모두 합치면?`, size: 11 });
+}
+// 10 만들기(9 + 8): 큰 수를 10칸 틀에 놓고, 작은 수에서 빈칸만큼 옮긴다
+function mbMake10(p, step) {
+  const S = mbSpec(p), i = S.n - 1, big = S.a[i] >= S.b[i] ? 'a' : 'b', n = Math.max(S.a[i], S.b[i]), need = 10 - n;
+  const st = S.at[0].map((L, x) => x !== i ? L : L.map(it => it.src === big ? { ...it, blk: 't', j: it.k } : step > 0 && it.k < need ? { ...it, blk: 't', j: n + it.k } : { ...it, blk: 'r', j: it.k - (step > 0 ? need : 0) }));
+  return mbStill(S, st, { note: ['10칸 틀에 빈칸이 몇 개일까요?', '틀을 채우고 남은 낱개를 세어 봐요!', '10개와 남은 낱개를 합치면?'][step], ink: '#b06500' });
+}
+// 10에서 빼기(17 − 9): 막대를 푼 10개에서 먼저 빼고, 남은 것과 원래 낱개를 합친다
+function mbFrom10(p, step) {
+  const S = mbSpec(p), i = S.n - 1, b = S.b[i], st = S.end.map((L, x) => x !== i || !step ? L : L.filter(it => it.src !== 'f' || it.k < 10 - b));
+  return mbStill(S, st, { note: step ? '남은 낱개와 원래 낱개를 합치면?' : `풀어 놓은 10개에서 ${b}개를 덜어내면?`, ink: '#b06500' });
+}
+function mbBefore(p) { const S = mbSpec(p); return mbStill(S, S.end, { note: `${S.b[S.n - 1]}개를 덜어내면 몇 개 남을까요?`, ink: '#c92a2a' }); }
+
+/* ── 직접 조작 ──
+   mbSort 놓기 · mbMove0, mbMove1 … 차례로 바꾸기(받아올림)나 풀기(받아내림) · mbTake 덜어내기 */
+const mbIs = t => /^mb/.test(t || '');
+const mbNow = () => mbSpec(DYN_CTX.p);
+// 놓기 전 카드 안의 자리. 작은 수는 두 수를 나란히, 큰 수와 소수는 위아래로 둔다
+function mbCards(S) {
+  const nums = S.add ? [['a', S.dec ? S.p.rawA : S.p.ai], ['b', S.dec ? S.p.rawB : S.p.bi]] : [['a', S.dec ? S.p.rawA : S.p.ai]], cards = [], pieces = [];
+  if (S.small) {
+    const wide = nums.length === 1, u = S.n === 1 ? 14 : 8;
+    nums.forEach(([src, num], c) => {
+      const x = c ? 178 : 14, w = wide ? 312 : 148, d = S[src]; cards.push({ src, num, x, y: 10, w, h: 94, lx: x + (wide ? 30 : 20) });
+      if (S.n === 1) { const per = wide ? 9 : 5, x0 = x + (wide ? 62 : 40); for (let j = 0; j < d[0]; j++) pieces.push({ src, i: 0, from: j, count: 1, u, at: [{ x: x0 + (j % per) * 21, y: (d[0] > per ? 38 : 50) + Math.floor(j / per) * 24 }], hit: [x0 + (j % per) * 21 - 3.5, (d[0] > per ? 38 : 50) + Math.floor(j / per) * 24 - 5, 21, 24] }); return; }
+      const x0 = x + (wide ? 70 : 38);
+      for (let j = 0; j < d[0]; j++) pieces.push({ src, i: 0, from: j, count: 1, u, at: [{ x: x0 + j * (wide ? 14 : 9.6), y: 17 }], hit: [x0 + j * (wide ? 14 : 9.6) - (wide ? 3 : 0.8), 14, wide ? 14 : 9.6, 86] });
+      if (d[1]) { const ux = wide ? 226 : x + (d[0] ? 124 : 70), rows = Math.min(5, d[1]), cols = Math.ceil(d[1] / 5), top = 97 - rows * 9.6; pieces.push({ src, i: 1, from: 0, count: d[1], u, box: [ux - 4, top - 2.5, cols * 11.2 + 5, rows * 9.6 + 5], cap: [ux + cols * 5.6 - 1.6, top - 6], at: Array.from({ length: d[1] }, (_, j) => ({ x: ux + Math.floor(j / 5) * 11.2, y: 97 - 8 - (j % 5) * 9.6 })) }); }
+    });
+    return { cards, pieces, top: 100 };
+  }
+  const u = 5, L = 50, h = 58;
+  const m = S.kinds.map((_, i) => Math.max(S.a[i], S.add ? S.b[i] : 0)), dx = n => n > 1 ? Math.min(L + 4, 36 / (n - 1)) : 0;
+  const w = S.kinds.map((k, i) => !m[i] ? 0 : (k === 'plate' ? L + (m[i] - 1) * dx(m[i]) : k === 'rod' ? (m[i] * 1.2 - 0.2) * u : m[i] > 5 ? 2.35 * u : u) + 24);
+  const used = w.filter(Boolean), sum = used.reduce((a, b) => a + b, 0), gap = Math.min(22, (258 - sum) / used.length), x0 = [];
+  let x = 62 + (258 - sum - gap * (used.length - 1)) / 2; w.forEach((v, i) => { x0[i] = x; if (v) x += v + gap; });
+  nums.forEach(([src, num], c) => {
+    const y = 10 + c * (h + 4), top = y + 4, d = S[src]; cards.push({ src, num, x: 14, y, w: 312, h, lx: 37 });
+    S.kinds.forEach((k, i) => {
+      if (!d[i]) return;
+      const at = Array.from({ length: d[i] }, (_, j) => k === 'plate' ? { x: x0[i] + j * dx(m[i]), y: top + (j ? 0 : 0) } : k === 'rod' ? { x: x0[i] + j * 1.2 * u, y: top } : { x: x0[i] + Math.floor(j / 5) * 1.35 * u, y: top + L - u - (j % 5) * 1.2 * u });
+      const pw = (k === 'plate' ? L + (d[i] - 1) * dx(m[i]) : k === 'rod' ? (d[i] * 1.2 - 0.2) * u : d[i] > 5 ? 2.35 * u : u);
+      pieces.push({ src, i, from: 0, count: d[i], u, at, box: k === 'cube' ? [x0[i] - 3, top + L - Math.min(5, d[i]) * 1.2 * u - 3, pw + 6, Math.min(5, d[i]) * 1.2 * u + 6] : [x0[i] - 3, top - 3, pw + 6, L + 6], cap: [x0[i] + pw + 6, top + L - 4, 'start'], hit: [x0[i] - 5, top - 4, pw + 32, L + 8] });
+    });
+  });
+  return { cards, pieces, top: nums.length * (h + 4) + 2 };
+}
+function mbDragConfig(t) {
+  const S = mbNow(), J = krJosa, zone = (G, i, id) => ({ id, label: S.place(i), x: G.z[i].x, y: G.z[i].y, w: G.z[i].w, h: G.z[i].h });
+  if (t === 'mbSort') {
+    const C = mbCards(S), G = mbGeo(S, 'd', C.top);
+    return { G, C, tapPut: S.n === 1, zones: G.z.map((_, i) => zone(G, i, `p${i}`)),
+      pieces: C.pieces.map(q => ({ ...q, id: `${q.src}${q.i}_${q.from}`, kind: `p${q.i}`, label: q.count > 1 || !S.small ? mbUnit(S, q.i, q.count) : S.name(q.i) })),
+      wrongHint: pc => `${mbUnit(S, pc.i)}${J(mbUnit(S, pc.i), '은/는')} [${S.place(pc.i)}] 칸에 놓아 봐요!` };
+  }
+  if (t === 'mbTake') {
+    const G = mbGeo(S, 'd'), quota = {}, nm = {}; S.b.forEach((c, i) => { if (c) quota[`p${i}`] = c; nm[`p${i}`] = S.name(i); });
+    const y = G.z[0].y + G.z[0].h + 6, h = S.small ? 72 : 64;
+    return { G, quota, quotaName: nm, tapPut: true, zones: [{ id: 'take', label: '덜어내기 칸', x: 14, y, w: 312, h }], H: y + h + 10,
+      pieces: S.end.flatMap((L, i) => L.map(it => ({ id: it.id, it, i, kind: 'take', subKind: `p${i}`, label: S.name(i), fill: '', stroke: '' }))), wrongHint: () => '아래 빨간 [덜어내기] 칸으로 빼 봐요!' };
+  }
+  const m = +t.slice(6), v = S.moves[m], G = mbGeo(S, 'd'), up = v.t === 'carry', from = S.name(v.i), to = S.name(v.to);
+  return { G, m, v, tapPut: true, zones: [zone(G, v.to, 'to')], pieces: [{ id: up ? 'ten' : 'one', kind: 'to', i: v.i, label: up ? `${from} 10개 묶음` : mbUnit(S, v.i, 1) }],
+    wrongHint: () => up ? `빨간 점선 묶음을 왼쪽 [${S.place(v.to)}] 칸으로 끌어다 놓아 봐요!` : `점선으로 표시한 ${mbUnit(S, v.i)}${J(mbUnit(S, v.i), '을/를')} 오른쪽 [${S.place(v.to)}] 칸으로 끌어다 놓아 봐요!` };
+}
+const mbHand = (x, y) => `<text x="${mbN(x)}" y="${mbN(y)}" font-size="15" text-anchor="middle" pointer-events="none">✋</text>`;
+function mbDragSvg(t, placed) {
+  const S = mbNow(), c = mbDragConfig(t), G = c.G; placed = placed || new Set();
+  const done = c.quota ? Object.entries(c.quota).every(([k, n]) => c.pieces.filter(p => p.subKind === k && placed.has(p.id)).length >= n) : c.pieces.every(p => placed.has(p.id));
+  if (t === 'mbSort') {
+    const H = G.z[0].y + G.z[0].h + 10, seen = it => c.pieces.some(q => placed.has(q.id) && q.src === it.src && q.i === it.i && it.k >= q.from && it.k < q.from + q.count);
+    let s = `<rect x="4" y="4" width="332" height="${H - 8}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
+    c.C.cards.forEach((k, j) => { s += `<rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="10" fill="${j ? '#fff8f0' : '#f8fdf0'}" stroke="${j ? '#ffe8cc' : '#d8f5a2'}" stroke-width="1.4"/>` + mbText(k.lx, k.y + k.h / 2 + 5, k.num, j ? '#099268' : '#2b8a3e', { size: String(k.num).length > 3 ? 13 : 15 }); });
+    s += mbZones(G, { dz: G.z.map((_, i) => ({ id: `p${i}`, ok: done && S.at[0][i].length > 0 })) }) + mbFrames(G, S.at[0]);
+    S.at[0].forEach((L, i) => { const on = L.filter(seen), last = on[on.length - 1]; on.forEach(it => { s += mbItem(G, it, { tag: it === last && S.kinds[i] === 'plate' ? S.T.tag : '' }); }); });
+    c.pieces.forEach(q => {
+      if (placed.has(q.id)) return;
+      const k = S.kinds[q.i], hit = q.hit || q.box, sel = state.selectedPid === q.id ? ' selected' : '';
+      s += `<g class="drag-piece${sel}" data-pid="${q.id}" data-kind="${q.kind}"><rect x="${mbN(hit[0])}" y="${mbN(hit[1])}" width="${mbN(hit[2])}" height="${mbN(hit[3])}" rx="6" fill="transparent"/>`;
+      if (q.box) s += `<rect x="${mbN(q.box[0])}" y="${mbN(q.box[1])}" width="${mbN(q.box[2])}" height="${mbN(q.box[3])}" rx="6" fill="rgba(255,212,59,0.14)" stroke="#f0a030" stroke-width="1.1" stroke-dasharray="3,2"/>`;
+      q.at.forEach((xy, j) => { s += mbItem(G, { i: q.i, src: q.src, v: S.vals[q.i] }, { at: xy, u: q.u, tag: k === 'plate' && j === q.at.length - 1 ? S.T.tag : '' }); });
+      if (q.cap) s += mbText(q.cap[0], q.cap[1], `${q.count}개`, S.T.zone[k][2], { size: 11, anchor: q.cap[2] });
+      s += '</g>';
+    });
+    return mbWrap(G, s, { drag: true, H, label: '모형을 알맞은 자리에 끌어 놓기' });
+  }
+  if (t === 'mbTake') return mbTakeSvg(S, c, placed, done);
+  const v = c.v, m = c.m, zi = G.z[v.i], zt = G.z[v.to], up = v.t === 'carry', st = S.at[done ? m + 1 : m], blk = v.ten[0].blk, plate = S.kinds[v.i] === 'plate';
+  let s = G.mat + mbZones(G, { dz: { [v.to]: { id: 'to', ok: done } } }) + mbFrames(G, st, up && !done ? v.i : -1);
+  const held = up ? new Set(v.ten.map(x => x.id)) : new Set([v.gone.id]), fresh = done ? new Set(up ? [v.made.id] : v.ten.map(x => x.id)) : new Set();
+  st.forEach((L, i) => { const on = L.filter(x => (done || !held.has(x.id)) && !fresh.has(x.id)), last = on[on.length - 1]; on.forEach(it => { s += mbItem(G, it, { tag: it === last && S.kinds[i] === 'plate' && !(done && up && i === v.to) ? S.T.tag : '' }); }); });
+  if (!done) {
+    const ax = up ? zi.x - 3 : zi.x + zi.w + 3;
+    s += `<g class="drag-piece" data-pid="${c.pieces[0].id}" data-kind="to">`;
+    if (up) {
+      s += mbFrame(G, v.i, blk, true) + v.ten.map((it, j) => mbItem(G, it, { tag: plate && j === 9 ? S.T.tag : '' })).join('');
+      const q = G.pos({ i: v.i, blk, j: 0 }), u = G.u, k = S.kinds[v.i]; s += k === 'cube' ? mbHand(q.x + u / 2, q.y - 10.8 * u - 7) : mbHand(q.x + (plate ? 5 : 5.9) * u, q.y + (plate ? 12 : 9.4) * u);
+    } else {
+      const q = G.pos(v.gone), u = G.u, k = S.kinds[v.i], bw = k === 'rod' ? u : 10 * u; s += `<rect x="${mbN(q.x - 4)}" y="${mbN(q.y - 4)}" width="${mbN(bw + 8)}" height="${mbN(10 * u + 8)}" rx="6" fill="rgba(255,216,168,0.35)" stroke="#e03131" stroke-width="1.8" stroke-dasharray="3,2"/>` + mbItem(G, v.gone, { look: MB_OUT, thick: true, tag: k === 'plate' ? S.T.tag : '' }) + mbHand(q.x + bw / 2, q.y + (k === 'rod' ? -7 : 9.4 * u));
+    }
+    s += `</g><g class="anim-arrow-${up ? 'l' : 'r'}">${mbText(ax, zi.y + zi.h / 2 + 6, up ? '⬅' : '➡', '#e03131', { size: 18 })}</g>`;
+    s += up ? mbText(170, G.note, `빨간 점선 묶음을 왼쪽 칸으로 끌어 놓아요!`, '#e03131') : mbText(170, G.note, mbWhy(S, m).text, '#e03131');
+  } else if (up) {
+    const q = G.pos(v.made), u = G.u, k = S.kinds[v.i];
+    v.ten.forEach((it, j) => { const f = k === 'cube' ? [q.x, q.y + 9 * u - 1.2 * u * j, 0, 0.2 * u * j] : k === 'rod' ? [q.x + 1.2 * u * j, q.y, -0.2 * u * j, 0] : [q.x + 0.55 * u * (9 - j), q.y + 3 * u - 0.55 * u * (9 - j), -0.25 * u * (9 - j), 0.25 * u * (9 - j)]; s += mbItem(G, it, { at: { x: f[0], y: f[1] }, ghost: true, cls: 'anim-snap-cube', style: `--sx:${mbN(f[2])}px;--sy:${mbN(f[3])}px` }); });
+    s += mbItem(G, v.made, { cls: 'anim-carry-rod', style: '--dx:0px;--dy:0px', tag: S.kinds[v.to] === 'plate' ? S.T.tag : '' }) + mbMadeTag(G, v.made, S.small ? '새 막대' : `새 ${S.name(v.to)}`);
+    s += mbText(170, G.note, S.dec ? `✨ ${S.name(v.i)} 10개가 ${mbUnit(S, v.to, 1)}${krJosa(mbUnit(S, v.to, 1), '으로/로')} 변신!` : `✨ ${S.name(v.i)} 10개가 ${S.name(v.to)} 1개로 변신!${S.small ? ` (막대 ${st[0].length}개, 낱개 ${st[1].length}개)` : ''}`, '#2b8a3e', { cls: 'anim-pop-end' });
+  } else {
+    const sn = mbSnug(G, v.to, blk);
+    s += v.ten.map((it, j) => mbItem(G, it, { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') })).join('') + mbItem(G, v.gone, { at: sn.box, ghost: true, look: MB_OUT, thick: true, cls: 'anim-rod-dissolve', style: '--dx:0px;--dy:0px' });
+    s += mbText(170, G.note, `✨ ${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${S.name(v.to)} 10개로 톡톡 풀려 모두 ${st[v.to].length}개가 됐어요!`, '#2b8a3e', { cls: 'anim-pop-end' });
+  }
+  return mbWrap(G, s, { drag: true, label: up ? '10개 묶음을 왼쪽 자리로 옮기기' : '모형 1개를 오른쪽 자리로 옮겨 10개로 풀기' });
+}
+// 덜어내기: 톡 누르면 하나, 쓸면 지나간 만큼. 덜어낸 모형은 아래 칸으로 간다
+function mbTakeSvg(S, c, placed, done) {
+  const G = c.G, z = c.zones[0], us = S.small ? 5 : 4; let s = G.mat.replace(/height="[\d.]+"/, `height="${c.H - 8}"`) + mbZones(G) + mbFrames(G, S.end);
+  const out = S.end.map(L => L.filter(x => placed.has(x.id)));
+  s += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="take" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="11" fill="#fff1f1" stroke="#fa5252" stroke-width="2" stroke-dasharray="5,3"/>`;
+  s += mbText(170, z.y + 14, done ? `✨ ${S.dec ? mbWith(S, S.b) : mbCount(S, S.b)}를 모두 덜어냈어요!` : `👇 덜어내기${S.n < 3 ? ' 칸' : ''} (${S.b.map((n, i) => n ? `${mbTab(S, i, true)} ${out[i].length}/${n}` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
+  out.forEach((L, i) => L.forEach((it, j) => {
+    const k = S.kinds[i], x = G.z[i].x + 6, y = z.y + z.h - 5, q = k === 'plate' ? { x: x + j * Math.min(10 * us + 3, (G.z[i].w - 14 - 10 * us) / Math.max(1, S.b[i] - 1)), y: y - 10 * us } : k === 'rod' ? { x: x + j * Math.min(us * 2, (G.z[i].w - 16) / 9), y: y - 10 * us } : { x: x + (S.small ? 6 : 4) + Math.floor(j / 5) * us * 1.6, y: y - us - (j % 5) * us * 1.25 };
+    s += `<g opacity="0.62">${mbItem(G, it, { at: q, u: us, tag: '' }).replace('data-v=', 'data-out=')}</g>`;
+  }));
+  s += '<g id="mbTakeAll">';
+  S.end.forEach((L, i) => {
+    const on = L.filter(x => !placed.has(x.id)), last = on[on.length - 1], left = Math.max(0, S.b[i] - out[i].length), Z = G.z[i];
+    s += `<g class="mb-lane" data-lane="${i}" data-left="${left}">`;
+    on.forEach(it => { const q = G.pos(it); s += `<g class="mb-pick" data-mbid="${it.id}" data-x="${mbN(q.x)}" data-y="${mbN(q.y)}">${mbItem(G, it, { tag: it === last && S.kinds[i] === 'plate' ? S.T.tag : '' })}</g>`; });
+    s += `<rect class="mb-lane-hit" x="${mbN(Z.x)}" y="${Z.y + 18}" width="${mbN(Z.w)}" height="${Z.h - 18}" fill="transparent"/></g>`;
+  });
+  s += `</g><g id="mbTakeTip" style="display:none;pointer-events:none"><rect width="44" height="20" rx="10" fill="#e03131" stroke="#fff" stroke-width="1.5"/><text x="22" y="14" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">−1개</text></g>`;
+  return mbWrap(G, s, { drag: true, H: c.H, attr: ' data-mb-take="1"', label: '모형을 직접 덜어내기' });
+}
+// 덜어내기 손짓: 톡 누르면 가장 가까운 모형 1개, 쓸면 지나간 모형만큼. 정한 수보다 많이는 빠지지 않는다
+function mbBindTake(svg) {
+  const S = mbNow(), tip = svg.querySelector('#mbTakeTip'), J = krJosa;
+  const at = ev => { const q = svg.createSVGPoint(), m = svg.getScreenCTM(); q.x = ev.clientX; q.y = ev.clientY; return m ? q.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+  const say = msg => { state.msg = msg; state.msgKind = 'err'; const el = document.querySelector('.step-msg'); if (el) { el.textContent = msg; el.className = 'step-msg err'; } };
+  const put = (ids, msg) => {
+    ids.forEach(id => state.dragPlaced.add(id));
+    const done = isDragStepDone('mbTake');
+    if (done) state.mbTaken = { p: S.p, ids: new Set(state.dragPlaced) };
+    state.msg = done ? '잘했어요! 아래 초록 버튼을 눌러 다음 단계로 넘어가요 🎉' : msg; state.msgKind = 'ok'; render();
+  };
+  svg.querySelectorAll('.mb-lane').forEach(g => {
+    const i = +g.dataset.lane, left = +g.dataset.left, k = S.kinds[i], nm = S.name(i), u = mbGeo(S, 'd').u, w = k === 'cube' || k === 'rod' ? u : 10 * u, h = k === 'cube' ? u : 10 * u;
+    const box = [...g.querySelectorAll('.mb-pick')].map(el => ({ el, x: +el.dataset.x, y: +el.dataset.y }));
+    const far = (b, q) => Math.hypot(Math.max(b.x - q.x, 0, q.x - b.x - w), Math.max(b.y - q.y, 0, q.y - b.y - h));
+    const shake = () => { g.classList.remove('brush-clamp-shake'); void g.getBoundingClientRect(); g.classList.add('brush-clamp-shake'); };
+    const full = () => { shake(); say(S.b[i] ? `${nm}${J(nm, '은/는')} ${S.b[i]}개를 다 덜어냈어요!` : `${nm}${J(nm, '은/는')} 덜어내지 않아요!`); };
+    const hit = g.querySelector('.mb-lane-hit'); let run = null;
+    // 겹쳐 놓인 판은 위에 있는 것부터 고른다
+    const near = q => box.reduce((b, c) => { const d = far(c, q); return !b || d < b.d || (d === b.d && k === 'plate') ? { c, d } : b; }, null);
+    hit.addEventListener('pointerdown', ev => {
+      ev.preventDefault();
+      if (!box.length || left <= 0) { full(); return; }
+      try { hit.setPointerCapture(ev.pointerId); } catch (_) {}
+      const q = at(ev), n = near(q); run = { id: ev.pointerId, last: q, from: q, moved: false, over: false, sel: [] };
+      if (n) { run.sel.push(n.c); n.c.el.classList.add('on'); }
+    });
+    hit.addEventListener('pointermove', ev => {
+      if (!run || ev.pointerId !== run.id) return;
+      const q = at(ev); if (Math.hypot(q.x - run.from.x, q.y - run.from.y) >= 6) run.moved = true;
+      if (!run.moved) return;
+      if (k === 'rod' || k === 'cube') for (let s = 1; s <= 8; s++) {
+        const p = { x: run.last.x + (q.x - run.last.x) * s / 8, y: run.last.y + (q.y - run.last.y) * s / 8 };
+        const c = box.find(b => !run.sel.includes(b) && p.x >= b.x - u * 0.2 && p.x <= b.x + w + u * 0.2 && p.y >= b.y - u * 0.1 && p.y <= b.y + h + u * 0.1);
+        if (!c) continue;
+        if (run.sel.length >= left) { if (!run.over) { run.over = true; shake(); say(`${nm}${J(nm, '은/는')} ${S.b[i]}개만 덜어내요! ${left < S.b[i] ? `이제 ${left}개만 더 빼면 돼요.` : ''}`.trim()); } break; }
+        run.sel.push(c); c.el.classList.add('on');
+      }
+      run.last = q;
+      if (tip) { tip.setAttribute('transform', `translate(${mbN(Math.max(4, Math.min(288, q.x + 12)))},${mbN(Math.max(4, q.y - 26))})`); tip.querySelector('text').textContent = `−${run.sel.length}개`; tip.style.display = 'inline'; }
+    });
+    const end = ok => ev => {
+      if (!run || ev.pointerId !== run.id) return;
+      const ids = run.sel.map(c => c.el.dataset.mbid); run.sel.forEach(c => c.el.classList.remove('on')); run = null; if (tip) tip.style.display = 'none';
+      if (ok && ids.length) put(ids, S.dec ? `${nm}${J(nm, '을/를')} ${ids.length}개 덜어냈어요!` : `${nm} ${ids.length}개를 덜어냈어요!`);
+    };
+    hit.addEventListener('pointerup', end(true)); hit.addEventListener('pointercancel', end(false));
+  });
+}
+// 몇 개째인지 알려 주는 짧은 이름: 소수는 '0.1 3/7'처럼 수가 이어져 보이지 않게 자리 이름으로 쓴다
+const mbTab = (S, i, long) => S.dec ? ['일의 자리', '소수 첫째', '소수 둘째'][i] : S.small ? mbShort(S.name(i)) : long ? S.name(i) : S.place(i)[0];
+// 끌기 아래의 상태 이름표
+function mbStatus(t) {
+  const S = mbNow(), c = mbDragConfig(t), on = f => c.pieces.filter(q => f(q) && state.dragPlaced.has(q.id)).length, pill = (cls, s) => `<span class="drag-pill ${cls}">${s}</span>`;
+  const tone = i => S.kinds[i] === 'cube' ? 'o' : 't', short = i => mbTab(S, i), brief = !S.small;
+  const L = t === 'mbSort' ? S.a.map((_, i) => { const n = c.pieces.filter(q => q.i === i).length; return n ? pill(tone(i), `${brief ? short(i) : S.place(i)} ${on(q => q.i === i)}/${n}`) : ''; })
+    : t === 'mbTake' ? S.b.map((n, i) => { if (!n) return ''; const d = on(q => q.i === i); return pill(d >= n ? 't' : 'r', `${short(i)}${brief ? '' : ' 빼기'} ${d}/${n}`); })
+    : [on(() => true) ? pill('t', '✔ 다 옮겼어요!') : pill('o', '✋ 끌어 보세요')];
+  return `<div class="drag-status-bar mb-status"><div class="mb-pills">${L.join('')}</div><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
+}
+const mbTip = t => t === 'mbTake' ? '덜어낼 모형을 톡톡 누르거나 쓸어서 빼 봐요!' : t === 'mbSort' ? '모형을 끌어 알맞은 칸에 놓아 봐요! 모형을 누른 다음 칸을 눌러도 돼요.' : '점선으로 표시한 모형을 끌어 옆 칸에 놓아 봐요! 톡 눌러도 돼요.';
+
+/* ── 물음과 단추 ── */
+// 답이 낱개뿐이면 낱개의 수가 곧 답이므로 몇 개인지 말하지 않는다
+const mbSolo = S => (S.dec ? S.left.slice(1) : S.left.slice(0, -1)).every(L => !L.length);
+const mbShort = nm => nm.replace('긴 ', '');
+function mbList(S, cnt) {
+  const L = cnt.map((c, i) => c ? `${S.small ? mbShort(S.name(i)) : S.name(i)} ${c}개` : '').filter(Boolean);
+  return L.length === 2 ? `${L[0]}와 ${L[1]}` : L.join(', ');
+}
+// 소수: "1이 1개와 0.1이 7개", 한 가지뿐이면 "0.1 7개"
+function mbWith(S, cnt) {
+  const on = cnt.map((c, i) => c ? i : -1).filter(i => i >= 0);
+  return on.length === 1 ? mbUnit(S, on[0], cnt[on[0]]) : mbCount(S, cnt).replace(', ', on.length === 2 ? '와 ' : ', ');
+}
+function mbSteps(p) {
+  const S = mbSpec(p), J = krJosa, small = S.small, K = S.kinds, cnt = S.cnt(S.left), ans = String(p.ansI);
+  const total = S.a.map((v, i) => v + (S.add ? S.b[i] : 0)), has = total.map(v => v > 0), rods = small && S.n === 2 && has[0], cubes = has[S.n - 1];
+  const kinds = S.kinds.map((_, i) => has[i] ? S.place(i)[0] : '').filter(Boolean).join('·');
+  const s1 = [], s1b = [];
+  if (S.add) {
+    const both = i => S.a[i] > 0 && S.b[i] > 0;
+    s1.push({ short: rods ? '같은 모형 모으기' : small ? '낱개 모으기' : '같은 자리 모으기',
+      text: !small ? `${kinds} 모형을 같은 자리끼리 모아 봐요!` : !rods ? '두 수의 낱개를 한곳에 모아 봐요!' : !cubes ? '긴 막대를 한곳에 모아 봐요!' : both(0) ? '긴 막대는 막대끼리, 낱개는 낱개끼리 모아 봐요!' : '긴 막대는 그대로 두고, 낱개는 낱개끼리 모아 봐요!',
+      action: small ? (rods && cubes ? '👐 같은 모형끼리 모으기' : rods ? '👐 긴 막대 모으기' : '👐 낱개 한곳에 모으기') : '👐 같은 자리끼리 모으기',
+      doneLabel: small ? (rods ? '같은 모형끼리 모았어요!' : '낱개를 한곳에 모두 모았어요!') : '같은 자리끼리 모았어요!', model: acted => mbGather(S, acted) });
+    s1b.push({ short: small && !rods ? '낱개 직접모으기' : '자리에 직접놓기',
+      text: !small ? `${kinds} 모형을 알맞은 자리로 끌어 놓아요!` : S.n === 1 ? '낱개를 톡톡 누르거나 끌어서 한곳에 모아 봐요!' : !rods ? '두 수의 낱개를 [일의 자리]로 끌어 놓아요!' : !cubes ? '긴 막대를 [십의 자리]로 끌어 놓아요!' : '긴 막대는 [십의 자리], 낱개는 [일의 자리]로 끌어 놓아요!',
+      drag: 'mbSort', doneLabel: small && !rods ? '낱개를 한곳에 모두 모았어요!' : '모형을 알맞은 자리에 직접 놓았어요!' });
+    S.moves.forEach((m, k) => {
+      const one = S.name(m.i), up = S.name(m.to), stack = K[m.i] === 'plate', how = stack ? '쌓아' : '붙여', sh = `${S.place(m.i)[0]}→${S.place(m.to)[0]}`;
+      s1.push({ short: `${sh} 10개 바꾸기`, text: `${one} 10개를 ${how} ${up} 1개로 바꿔 봐요!`, action: `✨ ${one} 10개 ${how} ${mbShort(up)} 1개로 바꾸기`, doneLabel: `${one} 10개를 ${up} 1개로 바꿨어요!`, model: acted => mbCarry(S, k, acted) });
+      s1b.push({ short: `${sh} 직접올림`, text: `[${one} 10개 묶음]을 [${S.place(m.to)}]로 끌어 받아올림해 봐요!`, drag: `mbMove${k}`, doneLabel: `${one} 10개 묶음을 ${S.place(m.to)}로 옮겨 ${up} 1개로 바꿨어요!` });
+    });
+  } else {
+    s1b.push({ short: `${p.ai} 직접놓기`,
+      text: !small ? `${kinds} 모형을 알맞은 자리로 끌어 놓아요!` : S.n === 1 ? `낱개 ${S.a[0]}개를 톡톡 누르거나 끌어서 놓아 봐요!` : !cubes ? `막대 ${S.a[0]}개를 [십의 자리]로 끌어 놓아요!` : `막대 ${S.a[0]}개는 [십의 자리], 낱개 ${S.a[1]}개는 [일의 자리]로 끌어 놓아요!`,
+      drag: 'mbSort', doneLabel: `${p.ai}${J(p.ai, '을/를')} 모형으로 직접 놓았어요!` });
+    S.moves.forEach((m, k) => {
+      const w = mbWhy(S, k), from = S.name(m.i), to = S.name(m.to), again = k > 0 && S.moves[k - 1].why === m.why, mid = S.name(m.why - 1);
+      const why = small ? (w.have ? `${w.nm} ${w.have}개에서 ${w.need}개를 못 빼요!` : `${w.nm}${J(w.nm, '이/가')} 없어서 ${w.need}개를 못 빼요!`) : w.have ? `${w.nm} ${w.have}개에서 ${w.need}개를 뺄 수 없어요!` : `${w.nm}${J(w.nm, '이/가')} 없어서 ${w.need}개를 뺄 수 없어요!`;
+      s1.push({ short: `${S.place(m.i)[0]}→${S.place(m.to)[0]} 10개 풀기`,
+        text: again ? `이제 ${from} 1개를 ${to} 10개로 풀 수 있어요!` : w.via ? `${why.replace('없어요!', '없는데').replace('없어서', '없고')} ${mid}도 없어요! 먼저 ${from} 1개를 ${to} 10개로 풀어요.` : `${why} ${from} 1개를 ${small ? '' : `${to} `}10개로 풀어요.`,
+        action: `🔓 ${mbShort(from)} 1개를 ${to} 10개로 풀기`, doneLabel: `${from} 1개를 ${to} 10개로 풀었어요!`, model: acted => mbUnb(S, k, acted) });
+      // 두 번 풀어야 하면 풀 때마다 몇 개가 됐는지 스스로 말해 본다
+      if (S.moves.length > 1) { const had = S.at[k][m.to].length; s1.push({ short: `${S.place(m.to)[0]} 10+${had}`, text: `${to}${J(to, '은/는')} 모두 몇 개가 됐을까요?`, eq: `10 + ${had} = □`, ans: String(10 + had), model: () => mbStill(S, S.at[k + 1], { hot: m.to, note: had ? `풀어 놓은 10개와 원래 있던 ${had}개` : `없던 ${to}${J(to, '이/가')} 생겼어요!`, ink: S.T.zone[K[m.to]][2] }) }); }
+      s1b.push({ short: `${mbShort(from)} 직접풀기`, text: `[${from} 1개]를 [${S.place(m.to)}]로 끌어 ${small ? '' : `${to} `}10개로 풀어 봐요!`, drag: `mbMove${k}`, doneLabel: `${from} 1개를 ${S.place(m.to)}로 옮겨 ${to} 10개로 풀었어요!` });
+    });
+    if (p.bi > 0) {
+      const w = mbList(S, S.b);
+      s1.push({ short: `${p.bi} 덜어내기`, text: `${w}를 덜어내 봐요!`, action: small ? `👉 ${w.replace('와 ', ' · ')} 덜어내기` : `👉 ${p.bi}만큼 덜어내기`, doneLabel: `${p.bi}만큼 덜어냈어요! 남은 모형을 세어 봐요.`, model: acted => mbTake(S, acted) });
+      s1b.push({ short: `${p.bi} 직접덜어내기`, text: `${w}를 [덜어내기] 칸으로 빼 봐요!`, drag: 'mbTake', doneLabel: `${w}를 직접 덜어냈어요! 남은 모형을 세어 봐요.` });
+    }
+  }
+  const solo = mbSolo(S), last = { short: S.add ? `모두 ${ans}` : `남은 수 ${ans}`,
+    text: S.add ? (solo ? '낱개는 모두 몇 개일까요?' : `${small ? cnt.map((c, i) => c ? `${S.name(i)} ${c}개` : '').filter(Boolean).join(' + ') : mbCount(S, cnt)}는 얼마일까요?`)
+      : solo ? `남은 ${S.name(S.n - 1)}${J(S.name(S.n - 1), '은/는')} 몇 개일까요?` : `남은 ${small ? cnt.map((c, i) => c ? `${mbShort(S.name(i))} ${c}개` : '').filter(Boolean).join(' + ') : mbCount(S, cnt)}는 얼마일까요?`,
+    eq: S.add ? '모두 □' : '남은 모형은 □', ans };
+  s1.push({ ...last, model: () => mbDone(S) }); s1b.push({ ...last, model: () => mbDone(S, 'd') });
+  s1b.forEach(t => { if (t.drag) t.model = (_, pl) => mbDragSvg(t.drag, pl); });
+  return { s1, s1b };
+}
+
+/* ── 소수의 물음과 단추 ──
+   모눈 보기는 모형 판, 수직선 보기는 한 번 누를 때마다 이어서 뛴다. 뛰어서 닿은 곳이 답이면 물음 앞에서 말하지 않는다.
+   모형으로 놓을 수 없는 큰 수(38 + 49.9)는 수직선으로만 보여 준다 */
+const mbDecOk = p => p.dp <= 2 && Math.max(p.ai, p.bi) < 11 * p.scale;
+const mbHops = p => computeDecNlHops(p.ai, p.bi, p.op, p.dp).length;
+function mbLine(p, t, last, acted) {
+  const H = mbHops(p), from = Math.min(t, H), to = t >= last ? H : Math.min(t + 1, H);
+  return svgDecNumberLineStage(p.ai, p.bi, p.op, p.ansI, p.dp, t > last ? 'done' : 'gather', acted, { hideAns: true, height: 178, ...(t > last ? {} : { hops: { from, to } }) });
+}
+function mbDecSteps(p, choice) {
+  const S = mbSpec(p), J = krJosa, full = i => mbUnit(S, i, 1), acts = S.moves.length + (S.add || p.bi > 0 ? 1 : 0), H = mbHops(p);
+  const used = S.a.map((v, i) => v + S.b[i] > 0 ? i : -1).filter(i => i >= 0), ans = v52DecStr(p.ansI, p.dp), cnt = S.cnt(S.left), kinds = cnt.filter(Boolean).length;
+  const line = (grid, t) => acted => state.decMode === 'line' ? mbLine(p, t, acts - 1, acted) : grid(acted);
+  const way = S.add ? '오른쪽으로' : '왼쪽으로';
+  const L = t => t === 0
+    ? { lineText: `수직선에서 ${p.rawA} 위치부터 ${way} ${p.rawB}만큼 점프해 봐요!`, lineAction: `🦘 수직선에서 ${way} 점프하기`, lineDoneLabel: acts === 1 ? `수직선에서 ${p.rawA}부터 ${way} ${p.rawB}만큼 점프했어요!` : `수직선에서 ${p.rawA}부터 ${way} 점프했어요!` }
+    : t < H ? { lineText: `수직선에서 남은 만큼 이어서 ${way} 점프해 봐요!`, lineAction: '🦘 이어서 점프하기', lineDoneLabel: t === acts - 1 ? `모두 ${p.rawB}만큼 점프했어요!` : '이어서 점프했어요!' }
+    : { lineText: '수직선에서 도착한 곳을 찾아봐요!', lineAction: '📍 도착한 곳 확인하기', lineDoneLabel: '도착한 곳을 찾았어요!' };
+  const s1 = [], s1b = [];
+  if (S.add) {
+    const zone = used.map(i => `${full(i).replace(/ 1개$/, '')}${J(S.name(i), '은/는')} [${S.place(i)}]`).join(', ');
+    s1.push({ short: '같은 자리 모으기', text: used.length > 1 ? `${used.map(i => `${S.name(i)}${J(S.name(i), '은/는')} ${S.name(i)}끼리`).join(', ')} 같은 자리로 모아 봐요!` : `${S.name(used[0])}끼리 한곳에 모아 봐요!`, action: used.length > 1 ? '👐 같은 자리끼리 모으기' : '👐 한곳에 모으기', doneLabel: used.length > 1 ? '같은 자리끼리 모았어요!' : '한곳에 모았어요!', ...L(0), model: line(a => mbGather(S, a), 0) });
+    s1b.push({ short: '자리에 직접놓기', text: used.length > 2 ? '1, 0.1, 0.01을 알맞은 자리로 끌어 놓아요!' : `${zone}로 끌어 놓아요!`, drag: 'mbSort', doneLabel: '알맞은 자리에 직접 놓았어요!' });
+    S.moves.forEach((m, k) => {
+      const a = S.name(m.i), b = full(m.to);
+      s1.push({ short: `${a} 10개→${S.name(m.to)}`, text: `${a} 10개를 묶어 ${b}${J(b, '으로/로')} 받아올림해 봐요!`, action: `✨ ${a} 10개를 ${b}${J(b, '으로/로')} 바꾸기`, doneLabel: `${a} 10개를 ${b}${J(b, '으로/로')} 바꿨어요!`, ...L(k + 1), model: line(x => mbCarry(S, k, x), k + 1) });
+      s1b.push({ short: `${a} 10개 올림`, text: `[${a} 10개 묶음]을 [${S.place(m.to)}]로 끌어 ${b}${J(b, '으로/로')} 받아올림해요!`, drag: `mbMove${k}`, doneLabel: `${a} 10개 묶음을 ${S.place(m.to)}로 옮겨 ${b}${J(b, '으로/로')} 바꿨어요!` });
+    });
+  } else {
+    S.moves.forEach((m, k) => {
+      const w = mbWhy(S, k), pick = full(m.i), to = S.name(m.to), again = k > 0 && S.moves[k - 1].why === m.why, mid = S.name(m.why - 1);
+      const why = w.have ? `${w.nm} ${w.have}개에서 ${w.need}개를 못 빼요!` : `${w.nm}${J(w.nm, '이/가')} 없어서 ${w.need}개를 못 빼요!`;
+      s1.push({ short: `${S.name(m.i)}→${to} 10개 풀기`,
+        text: again ? `이제 ${pick}${J(pick, '을/를')} ${to} 10개로 풀 수 있어요!` : w.via ? `${why} ${mid}도 없으니 먼저 ${pick}${J(pick, '을/를')} ${to} 10개로 풀어요.` : `${why} ${pick}${J(pick, '을/를')} ${to} 10개로 풀어요.`,
+        action: `✨ ${pick}${J(pick, '을/를')} ${to} 10개로 풀기`, doneLabel: `${pick}${J(pick, '을/를')} ${to} 10개로 풀었어요!`, ...L(k), model: line(x => mbUnb(S, k, x), k) });
+      s1b.push({ short: `${S.name(m.i)} 직접 풀기`, text: `[${pick}]${J(pick, '을/를')} [${S.place(m.to)}]로 끌어 ${to} 10개로 풀어요!`, drag: `mbMove${k}`, doneLabel: `${pick}${J(pick, '을/를')} ${S.place(m.to)}로 옮겨 ${to} 10개로 풀었어요!` });
+    });
+    if (p.bi > 0) {
+      const w = mbWith(S, S.b), k = S.moves.length;
+      s1.push({ short: `${p.rawB} 덜어내기`, text: `${w}를 덜어내 봐요!`.replace('전체 1를', '전체 1을'), action: `✂️ ${p.rawB} 덜어내기`, doneLabel: `${p.rawB}${J(p.rawB, '을/를')} 덜어냈어요! 남은 소수를 세어 봐요.`, ...L(k), model: line(x => mbTake(S, x), k) });
+      s1b.push({ short: `${p.rawB} 직접 빼기`, text: `${w}를 [덜어내기] 칸으로 빼 봐요!`.replace('전체 1를', '전체 1을'), drag: 'mbTake', doneLabel: `${w}를 직접 덜어냈어요! 남은 소수를 세어 봐요.`.replace('전체 1를', '전체 1을') });
+    }
+  }
+  const c = mbCount(S, cnt), last = { short: S.add ? `모두 ${ans}` : `남은 ${ans}`, eq: S.add ? '모두 □' : '남은 소수 → □', ans, choice, lineText: '수직선에서 도착한 곳은 얼마일까요?',
+    text: mbSolo(S) ? (S.add ? '모인 1은 모두 얼마일까요?' : '남은 것은 얼마일까요?') : kinds > 1 ? `${c}${S.add ? '는 소수로 얼마일까요?' : ' 남았어요. 소수로 얼마일까요?'}` : `${S.add ? '' : '남은 '}${mbWith(S, cnt)}는 소수로 얼마일까요?` };
+  s1.push({ ...last, model: line(() => mbDone(S), acts) }); s1b.push({ ...last, model: line(() => mbDone(S, 'd'), acts) });
+  s1b.forEach(t => { if (t.drag) t.model = (_, pl) => mbDragSvg(t.drag, pl); });
+  return { s1, s1b };
+}
+// 표(s2)·나누어 계산하기(s3a)·세로셈(s3b)의 그림. 엔진이 알려 준 할 일(engKind)과 자리(engCol, 오른쪽부터 0)를 보고 고른다
+function mbDecHints(p, stage, steps) {
+  const part = t => /^(소수 부분 |자연수 [\d.]+에서 소수)/.test(t.text) ? 'lend' : /합쳐/.test(t.text) ? 'join' : /자연수 부분끼리|자연수끼리/.test(t.text) ? 'one' : 'frac';
+  steps.forEach((t, idx) => { t.model = () => {
+    if (!mbDecOk(p) || state.decMode === 'line') return mbLine(p, 0, 1, false);
+    const S = mbSpec(p), k = t.engKind, i = S.n - 1 - t.engCol, at = (j, ph) => mbCol(p, S.vals[j], ph), low = S.vals.map((_, j) => j).slice(1), ink = '#0b7285';
+    if (stage === 's3a') {
+      const me = part(t), before = steps.slice(0, idx).map(part), st = S.add ? S.at[0] : before.includes('lend') ? S.end : S.at[0];
+      if (me === 'lend') return mbStill(S, st, { each: it => it === st[0][st[0].length - 1] ? { look: MB_OUT, dash: true, thick: true, tag: S.T.tag } : {}, note: '1 하나를 소수 쪽으로 보내면 소수 쪽은 얼마일까요?', ink: '#e03131' });
+      if (me === 'join') return mbStill(S, S.add ? st : S.left, { note: '자연수 부분과 소수 부분을 합치면?', ink });
+      const f = me === 'one' ? 0 : low, gone = j => !S.add && before.includes(j ? 'frac' : 'one');
+      return mbStill(S, st.map((L, j) => gone(j) ? L.filter(x => !S.take[j].has(x.id)) : L), { hot: f, focus: f, note: S.add ? '' : `${me === 'one' ? mbHas(S, 0, S.b[0]) : mbWith(S, S.b.map((v, j) => j ? v : 0))}${S.b.some((v, j) => v && (me === 'one' ? !j : j)) ? '를 덜어내면 얼마가 남을까요?' : '예요. 덜어낼 것이 없어요.'}`, ink });
+    }
+    if (k === 'dunitInit') return S.add ? (({ G, s }) => mbWrap(G, s))(mbApart(S)) : mbStill(S, S.at[0], { hot: S.n - 1, note: `${p.rawA}에서 ${S.name(S.n - 1)}은 몇 개일까요?`, ink });
+    if (k === 'pvBorrowWhy') return mbUnb(S, Math.max(0, S.moves.findIndex(m => m.why === i)), false);
+    if (k === 'dconv') return mbStill(S, S.left, { hot: low, focus: low });
+    if (i < 0) return S.add ? mbTens(S, true) : mbStill(S, S.at[0], { hot: 0, note: '10은 1이 10개예요. 여기에서 1을 풀어요.', ink });
+    if (k === 'pvRem') return at(i, 'rem');
+    if (k === 'carry') return at(i + 1, 'carry');
+    if (k === 'borrowT' || k === 'borrowZero') return at(i, 'lend');
+    if (k === 'borrowO') return at(i, 'ten');
+    if (k === 'merge') return at(i, 'merge');
+    const sum = S.add && (S.at[S.moves.filter(m => m.i > i).length][i].length >= 10);
+    return at(i, !S.add ? 'take' : k === 'digit' && sum ? 'rem' : 'sum');
+  }; });
+  return steps;
+}
+
 /* --- 5. Universal Drag Config & SVG Renderer for ALL Domains --- */
 const C_H = '#e5dbff', S_H = '#5f3dc4', C_H2 = '#d0bfff', S_H2 = '#6741d9';
 function getUniversalDynDragConfig(dragType) {
@@ -15749,7 +16430,7 @@ function dynW3JoinExpr(terms) {
   return terms.map(String).join(' + ');
 }
 
-function buildDynW3PlaceValueSteps(p, modelFn) {
+function buildDynW3PlaceValueSteps(p) {
   const { nCols, cols, aDigs, bDigs, rDigs } = dynW3ColSpec(p, 2);
   const steps = [];
   if (p.op === '+') {
@@ -15792,7 +16473,7 @@ function buildDynW3PlaceValueSteps(p, modelFn) {
         eq: isPureCarryTop ? `${cols[c].name} □` : `${expr} = □`,
         ans: String(sum),
         pvMeta,
-        model: modelFn
+        model: () => mbCol(p, cols[c].unit, 'sum')
       });
       if (prevCarry) carriesPlaced[prevCarry.toCol] = 1;
       if (cout && c > 0) {
@@ -15855,14 +16536,13 @@ function buildDynW3PlaceValueSteps(p, modelFn) {
       const text = isLeadZeroPv
         ? `${cols[c].name} ${effA} − ${db}${krJosa(db,'은/는')} 얼마일까요? 맨 앞자리의 0은 답에 쓰지 않아요!`
         : `${borrowLead}${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 계산해 봐요!`;
-      const pvPhase = cols[c].unit === 1 ? 'takeO' : (cols[c].unit === 10 ? 'takeT' : 'takeH');
       steps.push({
         short: `${cols[c].short} ${effA}−${db}`,
         text,
         eq: `${effA} − ${db} = □`,
         ans: String(diff),
         pvMeta,
-        model: () => svgDynWhole3(pvPhase, true)
+        model: () => mbCol(p, cols[c].unit, 'take')
       });
     }
     return steps;
@@ -15879,16 +16559,16 @@ function buildDynW3SplitSteps(p) {
   if (p.op === '+') {
     // Case 1: 1-digit + 1-digit < 10 (e.g. 3 + 4)
     if (!hasT) {
-      return [{ short: `${p.ai}+${p.bi}`, text: `두 수를 더해 봐요!`, eq: `${p.ai} + ${p.bi} = □`, ans: String(p.ansI), model: () => svgDynWhole3('done', true) }];
+      return [{ short: `${p.ai}+${p.bi}`, text: `두 수를 더해 봐요!`, eq: `${p.ai} + ${p.bi} = □`, ans: String(p.ansI), model: () => mbDone(mbSpec(p)) }];
     }
     // Case 2: 1-digit + 1-digit >= 10 (e.g. 3 + 9, 7 + 5) -> 2022 curriculum Make-10 (10 만들기)!
     if (p.ai < 10 && p.bi < 10 && p.ansI >= 10) {
       const big = Math.max(p.ai, p.bi), small = Math.min(p.ai, p.bi);
       const need = 10 - big, rem = small - need;
       return [
-        { short: `${big}+${need}=10`, text: `10을 만들어요! ${big}${krJosa(big,'이/가')} 10이 되려면 ${small}에서 몇을 줄까요?`, eq: `${big} + □ = 10`, ans: String(need), model: () => svgDynWhole3('gatherStatic', true) },
-        { short: `${small}−${need}=${rem}`, text: `${small}에서 ${need}${krJosa(need,'을/를')} 주고 나면 몇이 남을까요?`, eq: `${small} − ${need} = □`, ans: String(rem), model: () => svgDynWhole3('gatherStatic', true) },
-        { short: `10+${rem}=${p.ansI}`, text: `만든 10과 남은 ${rem}${krJosa(rem,'을/를')} 합치면 얼마일까요?`, eq: `10 + ${rem} = □`, ans: String(p.ansI), model: () => svgDynWhole3('regroup', true) }
+        { short: `${big}+${need}=10`, text: `10을 만들어요! ${big}${krJosa(big,'이/가')} 10이 되려면 ${small}에서 몇을 줄까요?`, eq: `${big} + □ = 10`, ans: String(need), model: () => mbMake10(p, 0) },
+        { short: `${small}−${need}=${rem}`, text: `${small}에서 ${need}${krJosa(need,'을/를')} 주고 나면 몇이 남을까요?`, eq: `${small} − ${need} = □`, ans: String(rem), model: () => mbMake10(p, 1) },
+        { short: `10+${rem}=${p.ansI}`, text: `만든 10과 남은 ${rem}${krJosa(rem,'을/를')} 합치면 얼마일까요?`, eq: `10 + ${rem} = □`, ans: String(p.ansI), model: () => mbMake10(p, 2) }
       ];
     }
     // Case 3: 2-digit / 3-digit addition -> focused static place-value split + final regroup!
@@ -15897,17 +16577,17 @@ function buildDynW3SplitSteps(p) {
     if (hasH && (aH > 0 || bH > 0)) {
       const hSum = (aH + bH) * 100;
       parts.push(hSum);
-      steps.push({ short: `${aH*100}+${bH*100}`, text: `먼저 백의 자리끼리 더해 봐요!`, eq: `${aH * 100} + ${bH * 100} = □`, ans: String(hSum), model: () => svgDynWhole3('focusH', true) });
+      steps.push({ short: `${aH*100}+${bH*100}`, text: `먼저 백의 자리끼리 더해 봐요!`, eq: `${aH * 100} + ${bH * 100} = □`, ans: String(hSum), model: () => mbPart(p, 100) });
     }
     if (aT > 0 || bT > 0) {
       const tSum = (aT + bT) * 10;
       parts.push(tSum);
-      steps.push({ short: `${aT*10}+${bT*10}`, text: hasH ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`, eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => svgDynWhole3('focusT', true) });
+      steps.push({ short: `${aT*10}+${bT*10}`, text: hasH ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`, eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => mbPart(p, 10) });
     }
     if (aO > 0 || bO > 0) {
       const oSum = aO + bO;
       parts.push(oSum);
-      steps.push({ short: `${aO}+${bO}`, text: `일의 자리끼리 더해 봐요!`, eq: `${aO} + ${bO} = □`, ans: String(oSum), model: () => svgDynWhole3('focusO', true) });
+      steps.push({ short: `${aO}+${bO}`, text: `일의 자리끼리 더해 봐요!`, eq: `${aO} + ${bO} = □`, ans: String(oSum), model: () => mbPart(p, 1) });
     }
     const mergeExpr = parts.length >= 2 ? parts.join(' + ') : `${p.ai} + ${p.bi}`;
     steps.push({
@@ -15915,20 +16595,20 @@ function buildDynW3SplitSteps(p) {
       text: p.needsCarry ? `받아올림을 반영해 구한 수들을 모두 합쳐 봐요!` : `구한 수들을 모두 합쳐 최종 답을 구해요!`,
       eq: `${mergeExpr} = □`,
       ans: String(p.ansI),
-      model: () => svgDynWhole3(p.needsCarry ? 'regroup' : 'done', true)
+      model: () => mbPart(p)
     });
     return steps;
   } else {
     // Subtraction split
     if (!hasT || (p.ai === 10 && p.bi < 10)) {
-      return [{ short: `${p.ai}−${p.bi}`, text: p.ai === 10 ? `10에서 ${p.bi}${krJosa(p.bi,'을/를')} 바로 빼 봐요!` : `두 수를 빼 봐요!`, eq: `${p.ai} − ${p.bi} = □`, ans: String(p.ansI), model: () => svgDynWhole3('done', true) }];
+      return [{ short: `${p.ai}−${p.bi}`, text: p.ai === 10 ? `10에서 ${p.bi}${krJosa(p.bi,'을/를')} 바로 빼 봐요!` : `두 수를 빼 봐요!`, eq: `${p.ai} − ${p.bi} = □`, ans: String(p.ansI), model: () => mbBefore(p) }];
     }
     // 11..18 - 1-digit with borrow (e.g. 12 - 5) -> 2022 curriculum Subtract-from-10 (10에서 빼기)!
     if (p.ai >= 11 && p.ai <= 18 && p.bi < 10 && p.needsBorrow) {
       const rem10 = 10 - p.bi, origO = p.ai - 10;
       return [
-        { short: `10−${p.bi}=${rem10}`, text: `${p.ai}${krJosa(p.ai,'을/를')} 10과 ${origO}${krJosa(origO,'으로/로')} 갈라, 먼저 10에서 ${p.bi}${krJosa(p.bi,'을/를')} 빼 봐요!`, eq: `10 − ${p.bi} = □`, ans: String(rem10), model: () => svgDynWhole3('unbundle', true) },
-        { short: `${rem10}+${origO}=${p.ansI}`, text: `남은 ${rem10}${krJosa(rem10,'과/와')} 원래 일의 자리 ${origO}${krJosa(origO,'을/를')} 합치면?`, eq: `${rem10} + ${origO} = □`, ans: String(p.ansI), model: () => svgDynWhole3('done', true) }
+        { short: `10−${p.bi}=${rem10}`, text: `${p.ai}${krJosa(p.ai,'을/를')} 10과 ${origO}${krJosa(origO,'으로/로')} 갈라, 먼저 10에서 ${p.bi}${krJosa(p.bi,'을/를')} 빼 봐요!`, eq: `10 − ${p.bi} = □`, ans: String(rem10), model: () => mbFrom10(p, 0) },
+        { short: `${rem10}+${origO}=${p.ansI}`, text: `남은 ${rem10}${krJosa(rem10,'과/와')} 원래 일의 자리 ${origO}${krJosa(origO,'을/를')} 합치면?`, eq: `${rem10} + ${origO} = □`, ans: String(p.ansI), model: () => mbFrom10(p, 1) }
       ];
     }
     const steps = [];
@@ -15955,7 +16635,7 @@ function buildDynW3SplitSteps(p) {
           text: `${cols[c].name}에서 ${eff} − ${sub}${krJosa(sub,'을/를')} 계산해 봐요!`,
           eq: `${eff} − ${sub} = □`,
           ans: String(d),
-          model: () => svgDynWhole3(p.needsBorrow ? 'unbundle' : 'take', p.needsBorrow ? true : false)
+          model: () => mbCol(p, cols[c].unit, 'take')
         });
       }
     }
@@ -15966,7 +16646,7 @@ function buildDynW3SplitSteps(p) {
       text: `남은 값들을 모두 합쳐 최종 답을 구해요!`,
       eq: `${mergeExpr} = □`,
       ans: String(p.ansI),
-      model: () => svgDynWhole3('done', true)
+      model: () => mbDone(mbSpec(p))
     });
     return steps;
   }
@@ -16090,7 +16770,7 @@ function buildDynW3PureSteps(p) {
   }
 }
 
-function buildDynW3VertSteps(p, modelFn) {
+function buildDynW3VertSteps(p) {
   const { nCols, cols, aDigs, bDigs } = dynW3ColSpec(p);
   const steps = [];
   if (p.op === '+' && p.ai < 10 && p.bi < 10 && p.ansI >= 10) {
@@ -16104,7 +16784,7 @@ function buildDynW3VertSteps(p, modelFn) {
         eq: `${p.ai} + ${p.bi} = □`,
         ans: String(p.ansI),
         vertMeta: { phase: 'sum', activeCol: 1, filledCols: [], auxCarries: {} },
-        model: modelFn
+        model: () => mbCol(p, 1, 'sum')
       },
       {
         short: `일의자리 ${oDig}`,
@@ -16113,7 +16793,7 @@ function buildDynW3VertSteps(p, modelFn) {
         eq: '일의 자리 □',
         ans: String(oDig),
         vertMeta: { phase: 'digit', activeCol: 1, filledCols: [], auxCarries: {} },
-        model: modelFn
+        model: () => mbCol(p, 1, 'rem')
       },
       {
         short: `십의자리 ${tDig}`,
@@ -16122,7 +16802,7 @@ function buildDynW3VertSteps(p, modelFn) {
         eq: '십의 자리 □',
         ans: String(tDig),
         vertMeta: { phase: 'digit', activeCol: 0, filledCols: [1], auxCarries: {} },
-        model: modelFn
+        model: () => mbCol(p, 10, 'sum')
       }
     ];
   }
@@ -16153,7 +16833,7 @@ function buildDynW3VertSteps(p, modelFn) {
           eq: `${expr} = □`,
           ans: String(sum),
           vertMeta: { phase: 'sum', activeCol: c, filledCols, auxCarries: { ...auxCarries } },
-          model: modelFn
+          model: () => mbCol(p, cols[c].unit, 'sum')
         });
         // Step B: Carry 1 to left column (c - 1) — exact v50 order: 받아올림 1 -> 현재 자리 답!
         steps.push({
@@ -16163,7 +16843,7 @@ function buildDynW3VertSteps(p, modelFn) {
           eq: '받아올림 □',
           ans: '1',
           vertMeta: { phase: 'carry', activeCol: c, carryToCol: c - 1, overflowSum: sum, filledCols, auxCarries: { ...auxCarries } },
-          model: modelFn
+          model: () => mbCol(p, cols[c].unit, 'carry')
         });
         // Step C: Remainder digit in current column c (triggers WAAPI addCarry animation!)
         auxCarries[c - 1] = 1;
@@ -16174,7 +16854,7 @@ function buildDynW3VertSteps(p, modelFn) {
           eq: `${cols[c].name} □`,
           ans: String(rem),
           vertMeta: { phase: 'rem', activeCol: c, carryToCol: c - 1, overflowSum: sum, animCarry: true, filledCols, auxCarries: { ...auxCarries } },
-          model: modelFn
+          model: () => mbCol(p, cols[c].unit, 'rem')
         });
         carryIn = 1;
       } else {
@@ -16187,7 +16867,7 @@ function buildDynW3VertSteps(p, modelFn) {
           eq: `${expr} = □`,
           ans: String(rem),
           vertMeta: { phase: 'digit', activeCol: c, filledCols, auxCarries: { ...auxCarries } },
-          model: modelFn
+          model: () => mbCol(p, cols[c].unit, 'sum')
         });
         carryIn = 0;
       }
@@ -16226,7 +16906,7 @@ function buildDynW3VertSteps(p, modelFn) {
               phase: 'borrowLeft', activeCol: src, needCol: c, animBorrow: true,
               filledCols, auxRem: { ...auxRem }, auxTen: { ...auxTen }, struck: { ...struck }
             },
-            model: () => svgDynWhole3(cols[src].unit >= 100 ? 'unbundleH' : 'unbundleT', true)
+            model: () => mbCol(p, cols[src].unit, 'lend')
           });
           auxRem[src] = remSrc;
 
@@ -16243,7 +16923,7 @@ function buildDynW3VertSteps(p, modelFn) {
                 phase: 'borrowZero', activeCol: mid, needCol: c,
                 filledCols, auxRem: { ...auxRem }, auxTen: { ...auxTen }, struck: { ...struck }
               },
-              model: () => svgDynWhole3('unbundleH', true)
+              model: () => mbCol(p, cols[mid].unit, 'lend')
             });
             workA[mid] = 9;
             auxRem[mid] = 9;
@@ -16261,7 +16941,7 @@ function buildDynW3VertSteps(p, modelFn) {
                 phase: 'borrowO', activeCol: c, fromCol: c - 1, animBorrowCarry: true,
                 filledCols, auxRem: { ...auxRem }, auxTen: { ...auxTen }, struck: { ...struck }
               },
-              model: () => svgDynWhole3(cols[c].unit === 1 ? 'unbundleT' : 'unbundleH', true)
+              model: () => mbCol(p, cols[c].unit, 'ten')
             });
             auxTen[c] = 10;
             if (origC > 0) {
@@ -16275,7 +16955,7 @@ function buildDynW3VertSteps(p, modelFn) {
                   phase: 'merge', activeCol: c, origVal: origC,
                   filledCols, auxRem: { ...auxRem }, auxTen: { ...auxTen }, struck: { ...struck }
                 },
-                model: () => svgDynWhole3(cols[c].unit === 1 ? 'unbundleT' : 'unbundleH', true)
+                model: () => mbCol(p, cols[c].unit, 'merge')
               });
             }
           } else {
@@ -16303,7 +16983,7 @@ function buildDynW3VertSteps(p, modelFn) {
           phase: 'subDigit', activeCol: c, filledCols,
           auxRem: { ...auxRem }, auxTen: { ...auxTen }, struck: { ...struck }
         },
-        model: () => svgDynWhole3(cols[c].unit === 1 ? 'takeO' : (cols[c].unit === 10 ? 'takeT' : 'takeH'), true)
+        model: () => mbCol(p, cols[c].unit, 'take')
       });
     }
     return steps;
@@ -17895,61 +18575,7 @@ function buildUniversalDynScenario(p) {
   // A) Whole numbers (3-digit or 2-digit no-regroup)
   if (p.domain === 'whole') {
     const isAdd = p.op === '+';
-    const s1Steps = isAdd ? [
-      { short: Math.max(p.ai, p.bi) < 10 ? '낱개 모으기' : '같은 자리 모으기', text: Math.max(p.ai, p.bi, p.ansI) >= 100 ? '백·십·일 모형을 같은 자리끼리 모아 봐요!' : (Math.max(p.ai, p.bi) < 10 ? '두 수의 낱개를 한곳에 모아 세어 봐요!' : '긴 막대는 막대끼리, 낱개는 낱개끼리 모아 봐요!'), action: Math.max(p.ai, p.bi) < 10 ? '👐 낱개 한곳에 모으기' : '👐 같은 모형끼리 모으기', doneLabel: Math.max(p.ai, p.bi, p.ansI) >= 100 ? '백·십·일 모형이 자리별로 모였어요!' : (Math.max(p.ai, p.bi) < 10 ? '낱개가 한곳에 모였어요! 모두 몇 개인지 세어 볼까요?' : '막대와 낱개가 자리별로 깔끔하게 모였어요!'), model: acted => svgDynWhole3('gather', acted) },
-      ...(p.needsCarry ? [{ short: '10개→윗자리', text: '10개가 넘은 자리를 묶어 왼쪽 윗자리로 받아올림해요!', action: '✨ 10개 묶어 윗자리로 올리기', doneLabel: '10개 묶음이 윗자리 1개로 받아올림됐어요!', model: acted => svgDynWhole3('regroup', acted) }] : []),
-      { short: `모두 ${p.ansI}`, text: `모인 수모형은 모두 얼마일까요?`, eq: '모두 □', ans: String(p.ansI), model: () => svgDynWhole3('done', true) }
-    ] : (() => {
-      const aH = Math.floor(p.ai / 100), aT = Math.floor((p.ai % 100) / 10), aO = p.ai % 10;
-      const bT = Math.floor((p.bi % 100) / 10), bO = p.bi % 10;
-      const needO = aO < bO;
-      const needT = (aT - (needO ? 1 : 0)) < bT && Math.max(p.ai, p.bi) >= 100;
-      const unbText = (needT && needO)
-        ? `일(${aO}−${bO})·십(${aT}−${bT})에서 뺄 수 없어요! 백 1개를 십 10개로, 그중 1개를 일 10개로 풀어 봐요.`
-        : needT
-          ? `십의 자리 ${aT}에서 ${bT}${krJosa(bT,'을/를')} 뺄 수 없어요! 백 모형 1개를 십 모형 10개로 풀어 봐요.`
-          : `일의 자리 ${aO}에서 ${bO}${krJosa(bO,'을/를')} 뺄 수 없어요! 십 모형 1개를 낱개 10개로 풀어 봐요.`;
-      const unbAct = (needT && needO)
-        ? '🔓 백 1개 → 십 10개 → 일 10개로 풀기'
-        : needT
-          ? '🔓 백 모형 1개를 십 모형 10개로 풀기'
-          : '🔓 십 막대 1개를 낱개 10개로 풀기';
-      return [
-      ...(p.needsBorrow ? (
-        (needT && needO)
-          ? [
-              { short: '백→십 10개 풀기', text: `일(${aO}−${bO})·십(${aT}−${bT})에서 뺄 수 없어요! 먼저 백 1개를 십 10개로 풀어 봐요.`, action: '🔓 1차: 백 1개를 십 10개로 풀기', doneLabel: `백 1개를 풀어 십의 자리가 ${aT + 10}개가 됐어요!`, model: acted => svgDynWhole3('unbundleH', acted) },
-              { short: `십 ${aT}+10=${aT + 10}`, text: `백 1개를 십 10개로 풀면 십의 자리는 모두 몇 개가 될까요?`, eq: `${aT} + 10 = □`, ans: String(aT + 10), model: () => svgDynWhole3('unbundleH_done', true) },
-              { short: '십→일 10개 풀기', text: `이제 부족한 일의 자리를 위해 십 막대 1개를 일 10개로 풀어 봐요!`, action: '🔓 2차: 십 1개를 일 10개로 풀기', doneLabel: `십 1개를 풀어 일의 자리가 ${10 + aO}개가 됐어요!`, model: acted => svgDynWhole3('unbundleT', acted) },
-              { short: `일 10+${aO}=${10 + aO}`, text: `십 1개를 일 10개로 풀면 일의 자리는 모두 몇 개가 될까요?`, eq: `10 + ${aO} = □`, ans: String(10 + aO), model: () => svgDynWhole3('unbundleT_done', true) }
-            ]
-          : [{ short: needT ? '백→십 10개 풀기' : '십→일 10개 풀기', text: unbText, action: unbAct, doneLabel: '윗자리 1개를 아랫자리 10개로 풀었어요! 이제 빼는 수만큼 덜어내요.', model: acted => svgDynWhole3('unbundle', acted) }]
-      ) : []),
-        { short: `${p.bi} 덜어내기`, text: Math.max(p.ai, p.bi) >= 100 ? `백·십·일 자리에서 ${p.bi}만큼 덜어내 봐요!` : (p.ai < 10 ? `낱개에서 ${p.bi}만큼 덜어내 봐요!` : `막대와 낱개에서 ${p.bi}만큼 덜어내 봐요!`), action: `👉 ${p.bi}만큼 덜어내기`, doneLabel: `${p.bi}만큼 덜어냈어요! 남은 수모형을 세어 볼까요?`, model: acted => svgDynWhole3('take', acted) },
-        { short: `남은 수 ${p.ansI}`, text: '남은 수모형은 얼마일까요?', eq: '남은 수 □', ans: String(p.ansI), model: () => svgDynWhole3('done', true) }
-      ];
-    })();
-
-    const sH = Math.floor(p.ai / 100) + (isAdd ? Math.floor(p.bi / 100) : 0);
-    const sT = Math.floor((p.ai % 100) / 10) + (isAdd ? Math.floor((p.bi % 100) / 10) : 0);
-    const sO = (p.ai % 10) + (isAdd ? (p.bi % 10) : 0);
-    const s1bSortParts = [];
-    if (sH > 0) s1bSortParts.push('백 판은 [백의 자리]');
-    if (sT > 0) s1bSortParts.push(sH > 0 ? '십 막대는 [십의 자리]' : '긴 막대는 [십의 자리]');
-    if (sO > 0) s1bSortParts.push('낱개는 [일의 자리]');
-    const s1bSortText = s1bSortParts.length === 3
-      ? '백 판 · 십 막대 · 일 낱개 모형을 알맞은 자리 칸으로 끌어 놓아요!'
-      : s1bSortParts.length === 2
-        ? `${s1bSortParts[0]}, ${s1bSortParts[1]}로 끌어 놓아요!`
-        : (sH > 0 ? '백 판을 [백의 자리] 칸으로 끌어 놓아요!' : (sT > 0 ? '긴 막대를 [십의 자리] 칸으로 끌어 놓아요!' : '낱개를 [일의 자리] 칸으로 끌어(또는 톡톡 눌러) 모아 봐요!'));
-
-    const s1bSteps = [
-      { short: sH > 0 ? '백·십·일 분류' : (sT === 0 ? '낱개 직접모으기' : (sO === 0 ? '십의 자리 놓기' : '십·일 직접분류')), text: s1bSortText, drag: 'dynW3Sort', doneLabel: sH === 0 && sT === 0 ? '낱개를 일의 자리 칸에 모두 모았어요!' : '알맞은 자릿값 칸에 직접 분류했어요!', model: (_, pl) => renderDragSvg('dynW3Sort', pl) },
-      ...(isAdd && p.needsCarry ? [{ short: '10개 직접올림', text: '[10개 묶음]을 왼쪽 [윗자리] 칸으로 끌어 받아올림해요!', drag: 'dynW3Carry', doneLabel: '10개 묶음을 윗자리로 올려 받아올림했어요!', model: (_, pl) => renderDragSvg('dynW3Carry', pl) }] : []),
-      ...(!isAdd && p.needsBorrow ? [{ short: '윗자리 직접풀기', text: '[윗자리 1개]를 오른쪽 [아랫자리] 칸으로 끌어 10개로 풀어요!', drag: 'dynW3Unbundle', doneLabel: '윗자리 1개를 아랫자리 10개로 직접 풀었어요!', model: (_, pl) => renderDragSvg('dynW3Unbundle', pl) }] : []),
-      ...(!isAdd && p.bi > 0 ? [{ short: `${p.bi} 직접덜기`, text: `${p.bi}만큼 [덜어내기] 칸으로 끌거나 톡톡 눌러 빼 봐요!`, drag: 'dynW3Take', doneLabel: `${p.bi}만큼 직접 덜어냈어요!`, model: (_, pl) => renderDragSvg('dynW3Take', pl) }] : []),
-      { short: `정답 ${p.ansI}`, text: isAdd ? '모인 수모형은 모두 얼마일까요?' : '남은 수모형은 얼마일까요?', eq: '정답 □', ans: String(p.ansI), model: () => svgDynWhole3('done', true) }
-    ];
+    const { s1: s1Steps, s1b: s1bSteps } = mbSteps(p);
 
     return {
       qSym: p.qDisplay,
@@ -17957,9 +18583,9 @@ function buildUniversalDynScenario(p) {
       ans: String(p.ansI),
       s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 직접 드래그 조작', badgeCls: 's1b', concrete: true, steps: s1bSteps },
-      s2: { badge: '📊 3단계 · 자릿값표', badgeCls: 's2', pvTable: 'dynW3', steps: buildDynW3PlaceValueSteps(p, (acted) => svgDynWhole3(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted))) },
+      s2: { badge: '📊 3단계 · 자릿값표', badgeCls: 's2', pvTable: 'dynW3', steps: buildDynW3PlaceValueSteps(p) },
       s3a: { badge: '⚡ 4단계 · 자릿값 분할', badgeCls: 's3a', steps: buildDynW3SplitSteps(p) },
-      s3b: { badge: '✏️ 5단계 · 세로셈 직접 채우기', badgeCls: 's3b', vertHero: { kind: 'dynW3' }, steps: buildDynW3VertSteps(p, (acted) => svgDynWhole3(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted))) },
+      s3b: { badge: '✏️ 5단계 · 세로셈 직접 채우기', badgeCls: 's3b', vertHero: { kind: 'dynW3' }, steps: buildDynW3VertSteps(p) },
       s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, steps: buildDynW3PureSteps(p) }
     };
   }
@@ -18005,47 +18631,12 @@ function buildUniversalDynScenario(p) {
         text: wSpec.text,
         drag: wSpec.dragType,
         doneLabel: wSpec.doneLabel,
+        lineText: wSpec.text,
+        lineDoneLabel: wSpec.doneLabel,
         model: (_, pl) => renderDragSvg(wSpec.dragType, pl)
       }];
     })();
-    const s1Steps = [
-      ...mixS1,
-      ...decWarmup,
-      ...(isAdd ? [
-      { short: '같은 자리 모으기', text: '전체 1은 1끼리, 소수 자리는 같은 자리끼리 모아 봐요!', lineText: `수직선에서 ${p.rawA} 위치부터 오른쪽으로 ${p.rawB}만큼 점프해 봐요!`, action: '👐 같은 자리 모눈끼리 모으기', lineAction: `🦘 수직선에서 ${p.rawB}만큼 오른쪽으로 점프하기`, doneLabel: '전체 1과 소수 모눈이 자리별로 모였어요!', lineDoneLabel: `수직선에서 ${p.rawA}부터 ${p.rawB}만큼 오른쪽으로 이동했어요!`, model: acted => svgDynDec('gather', acted) },
-      ...(p.needsCarry
-        ? [{ short: '10개→윗자리', text: '소수 모눈 10개를 묶어 왼쪽 윗자리 1개로 받아올림해요!', lineText: '수직선에서 자연수 눈금을 넘어 도착한 위치를 확인해 봐요!', action: '✨ 10개 묶어 윗자리로 올리기', lineAction: '📍 수직선 도착 눈금 확인하기', doneLabel: '받아올림을 마쳤어요! 모두 얼마인지 세어 볼까요?', lineDoneLabel: `수직선에서 도착한 눈금은 ${ansStr}${krJosa(ansStr,'이에요/예요')}!`, model: acted => svgDynDec('regroup', acted) }]
-        : (((p.ai % p.scale) > 0 && (p.bi % p.scale) > 0)
-          ? [{ short: '소수 모눈 합치기', text: '모인 소수 모눈을 한 판으로 합쳐 봐요!', lineText: '수직선에서 도착한 눈금 위치를 확인해 봐요!', action: '✨ 소수 모눈 한 판으로 합치기', lineAction: '📍 수직선 도착 눈금 확인하기', doneLabel: '소수 모눈이 한 판으로 합쳐졌어요! 모두 얼마인지 세어 볼까요?', lineDoneLabel: `수직선에서 도착한 눈금은 ${ansStr}${krJosa(ansStr,'이에요/예요')}!`, model: acted => svgDynDec('regroup', acted) }]
-          : [])),
-      { short: `모두 ${ansStr}`, text: '모인 소수 모형은 얼마일까요?', lineText: '수직선에서 도착한 눈금은 얼마일까요?', eq: '모두 □', ans: ansStr, choice: dChoices, model: () => svgDynDec('done', true) }
-    ] : [
-      ...(p.needsBorrow ? [(() => {
-        const col2 = p.dp >= 2, sc = p.scale;
-        const aT = col2 ? Math.floor((p.ai % sc) / Math.pow(10, p.dp - 1)) : (p.ai % sc);
-        const bT = col2 ? Math.floor((p.bi % sc) / Math.pow(10, p.dp - 1)) : (p.bi % sc);
-        const aH = col2 ? (p.ai % 10) : 0, bH = col2 ? (p.bi % 10) : 0;
-        const nH = col2 && aH < bH, nT = (aT - (nH ? 1 : 0)) < bT;
-        const dTxt = (nT && nH)
-          ? `소수 둘째(${aH}−${bH})·첫째(${aT}−${bT}) 자리가 부족해요! 자연수 1을 0.1 10개로, 0.1 1개를 0.01 10개로 풀어 봐요.`
-          : nH
-            ? `소수 둘째 자리 ${aH}에서 ${bH}${krJosa(bH,'을/를')} 뺄 수 없어요! 0.1 모눈 1칸을 0.01 모눈 10칸으로 풀어 봐요.`
-            : `소수 첫째 자리 ${aT}에서 ${bT}${krJosa(bT,'을/를')} 뺄 수 없어요! 전체 1 모눈을 0.1 모눈 10칸으로 풀어 봐요.`;
-        const dAct = (nT && nH) ? '🔓 1 → 0.1 10개 → 0.01 10개로 풀기' : (nH ? '🔓 0.1 1개를 0.01 10개로 풀기' : '🔓 자연수 1을 0.1 10개로 풀기');
-        return {
-          short: (nT && nH) ? '1→0.1→0.01 풀기' : (nH ? '0.1→0.01 풀기' : '1→0.1 10개'),
-          text: dTxt,
-          lineText: `수직선에서 ${p.rawA}부터 왼쪽으로 ${p.rawB}만큼 되돌아가기 위해 작은 눈금을 확인해 봐요!`,
-          action: dAct,
-          lineAction: '🔍 수직선 작은 눈금 확인하기',
-          doneLabel: '뺄 준비가 끝났어요!',
-          lineDoneLabel: '수직선 눈금을 확인했어요! 이제 왼쪽으로 점프해요.',
-          model: acted => svgDynDec('unbundle', acted)
-        };
-      })()] : []),
-      { short: `${p.rawB} 덜어내기`, text: `${p.rawB}만큼 모형을 덜어내 봐요!`, lineText: `수직선에서 ${p.rawA} 위치부터 왼쪽으로 ${p.rawB}만큼 점프해 덜어내 봐요!`, action: `👉 ${p.rawB}만큼 덜어내기`, lineAction: `🦘 수직선에서 ${p.rawB}만큼 왼쪽으로 점프하기`, doneLabel: `${p.rawB}만큼 덜어냈어요! 남은 소수를 세어 볼까요?`, lineDoneLabel: `수직선에서 ${p.rawA}부터 왼쪽으로 ${p.rawB}만큼 이동했어요!`, model: acted => svgDynDec('take', acted) },
-      { short: `남은 수 ${ansStr}`, text: '남은 소수 모형은 얼마일까요?', lineText: '수직선에서 도착한 눈금은 얼마일까요?', eq: '남은 수 □', ans: ansStr, choice: dChoices, model: () => svgDynDec('done', true) }
-    ])];
+    const mbD = mbDecSteps(p, dChoices), s1Steps = [...mixS1, ...decWarmup, ...mbD.s1];
 
     const mixS1b = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw} 직접변환`,
@@ -18054,17 +18645,7 @@ function buildUniversalDynScenario(p) {
       doneLabel: `${p.mixMeta.fracRaw}${krJosa(p.mixMeta.fracRaw,'을/를')} ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'으로/로')} 직접 바꿨어요!`,
       model: (_, pl) => renderDragSvg('dynMixConvert', pl)
     }] : [];
-    const s1bSteps = [
-      ...mixS1b,
-      ...(isAdd ? [
-      { short: '1·소수 분류', text: '전체 1과 소수 모눈을 알맞은 자릿값 칸으로 끌어 놓아요!', drag: 'dynDecSort', doneLabel: '전체 1과 소수 모눈을 자릿값 칸에 분류했어요!', model: (_, pl) => renderDragSvg('dynDecSort', pl) },
-      ...(p.needsCarry ? [{ short: '0.1 10개 올림', text: '[0.1 10개 묶음]을 왼쪽 [일의 자리]로 끌어 전체 1로 받아올림해요!', drag: 'dynDecCarry', doneLabel: '0.1 10개 묶음을 전체 1로 받아올림했어요!', model: (_, pl) => renderDragSvg('dynDecCarry', pl) }] : []),
-      { short: `모두 ${ansStr}`, text: '모인 소수 모형은 얼마일까요?', eq: '모두 □', ans: ansStr, choice: dChoices, model: () => svgDynDec('done', true) }
-    ] : [
-      ...(p.needsBorrow ? [{ short: '1 직접 풀기', text: '[전체 1]을 오른쪽 [소수 자리]로 끌어 0.1 10개로 풀어요!', drag: 'dynDecUnbundle', doneLabel: '전체 1을 0.1 10개로 직접 풀었어요!', model: (_, pl) => renderDragSvg('dynDecUnbundle', pl) }] : []),
-      { short: `${p.rawB} 직접덜기`, text: `${p.rawB}만큼 [덜어내기] 칸으로 끌거나 톡톡 눌러 빼 봐요!`, drag: 'dynDecTake', doneLabel: `${p.rawB}만큼 직접 덜어냈어요!`, model: (_, pl) => renderDragSvg('dynDecTake', pl) },
-      { short: `남은 수 ${ansStr}`, text: '남은 소수 모형은 얼마일까요?', eq: '남은 수 □', ans: ansStr, choice: dChoices, model: () => svgDynDec('done', true) }
-    ])];
+    const s1bSteps = [...mixS1b, ...mbD.s1b];
 
     return {
       qSym: p.qDisplay,
@@ -18072,9 +18653,9 @@ function buildUniversalDynScenario(p) {
       ans: ansStr,
       s1: { badge: p.mixMeta ? '🧱 1단계 · 분수→소수 변환 관찰' : '🧱 1단계 · 소수 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: p.mixMeta ? '✋ 2단계 · 분수→소수 직접 조작' : '✋ 2단계 · 소수 직접 드래그', badgeCls: 's1b', concrete: true, steps: s1bSteps },
-      s2: { badge: '📊 3단계 · 소수 자릿값표', badgeCls: 's2', pvTable: 'dynDec', steps: [...mixConvQuiz, ...mapEngSteps('s2', (acted) => svgDynDec(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted)))] },
-      s3a: { badge: '⚡ 4단계 · 소수 자리 분할', badgeCls: 's3a', steps: [...mixConvQuiz, ...mapEngSteps('s3a', (acted) => svgDynDec(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted)))] },
-      s3b: { badge: '✏️ 5단계 · 소수 세로셈', badgeCls: 's3b', vertHero: { kind: 'dynDec' }, steps: [...mixConvQuiz, ...mapEngSteps('s3b', (acted) => svgDynDec(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted)))] },
+      s2: { badge: '📊 3단계 · 소수 자릿값표', badgeCls: 's2', pvTable: 'dynDec', steps: [...mixConvQuiz, ...mbDecHints(p, 's2', mapEngSteps('s2'))] },
+      s3a: { badge: '⚡ 4단계 · 소수 자리 분할', badgeCls: 's3a', steps: [...mixConvQuiz, ...mbDecHints(p, 's3a', mapEngSteps('s3a'))] },
+      s3b: { badge: '✏️ 5단계 · 소수 세로셈', badgeCls: 's3b', vertHero: { kind: 'dynDec' }, steps: [...mixConvQuiz, ...mbDecHints(p, 's3b', mapEngSteps('s3b'))] },
       s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, steps: [...mixConvQuiz.map(x => ({ ...x, model: () => '' })), ...mapEngSteps('s4', () => '')] }
     };
   }
@@ -18912,6 +19493,7 @@ function isDragStepDone(dragType) {
 function defaultMsg(curStep) {
   if (curStep.drag) {
     if (isDragStepDone(curStep.drag)) return '잘했어요! 아래 초록 버튼을 눌러 다음 단계로 넘어가요 🎉';
+    if (mbIs(curStep.drag)) return mbTip(curStep.drag);
     if (curStep.drag === 'subTake') return '뺄 막대 2개와 낱개 8개를 아래로 끌어내리거나, 톡톡 눌러서 덜어내 봐요!';
     if (curStep.drag === 'dynSubTake' && DYN_CTX) return `뺄 막대 ${DYN_CTX.t2}개와 낱개 ${DYN_CTX.o2}개를 아래로 끌어내리거나, 톡톡 눌러서 덜어내 봐요!`;
     if (curStep.drag === 'fmixUnit1' || curStep.drag === 'dynFmixUnit1') return '오른쪽 단위분수 조각을 톡톡 누르거나 왼쪽 [전체 1 틀]로 끌어 채워 봐요!';
@@ -19453,6 +20035,7 @@ function updateChoiceUI() {
 }
 
 function dragStatusHtml(dragType) {
+  if (mbIs(dragType)) return mbStatus(dragType);
   const cfg = getDragConfig(dragType);
   const total = cfg.pieces.length;
   const done = cfg.pieces.filter(p => state.dragPlaced.has(p.id)).length;
@@ -19525,7 +20108,7 @@ function initDragTray(dragType) {
       if (cfg.quota) {
         const curCount = cfg.pieces.filter(p => p.subKind === piece.subKind && state.dragPlaced.has(p.id)).length;
         if (curCount >= cfg.quota[piece.subKind]) {
-          const qMap = { hPlate: '100판', chip100: '100 칩', chip10: '10 칩', chip1: '1 칩', plate: '1판', rod: '막대', unit: '낱개', whole: '자연수(1)', piece: '분수 조각', tenth: '0.1 막대', hundth: '0.01 모눈' };
+          const qMap = cfg.quotaName || { hPlate: '100판', chip100: '100 칩', chip10: '10 칩', chip1: '1 칩', plate: '1판', rod: '막대', unit: '낱개', whole: '자연수(1)', piece: '분수 조각', tenth: '0.1 막대', hundth: '0.01 모눈' };
           state.msg = `${qMap[piece.subKind] || '모형'}${krJosa(qMap[piece.subKind] || '모형','은/는')} ${cfg.quota[piece.subKind]}개만 덜어내면 돼요! 이미 다 뺐어요.`;
           state.msgKind = 'err';
           const msgEl = document.querySelector('.step-msg');
@@ -19620,7 +20203,7 @@ function initDragTray(dragType) {
 
         if (!moved) {
           el.removeAttribute('transform');
-          if ((dragType === 'dynW3Sort' && cfg.zones.length === 1) || ['subTake','dynSubTake','dynMixConvert','dynW3Carry','dynW3Unbundle','dynW3Take','dynDecCarry','dynDecUnbundle','dynDecTake','dynFaddCarry','dynFsubUnbundle','dynFsubTake','dynFunlikeEquiv','dynFunlikeDrag','funlikeDrag','dynFmixUnit1','dynFsubUnit1','dynDaddUnit1','dynDsubUnit1','fmixUnit1','fsubUnit1','fsubUnbundle','fsubTake','daddUnit1','daddCarry','dsubUnit1','dsubUnbundle','dsubTake','funlikeEquiv'].includes(dragType)) {
+          if (cfg.tapPut || (dragType === 'dynW3Sort' && cfg.zones.length === 1) || ['subTake','dynSubTake','dynMixConvert','dynW3Carry','dynW3Unbundle','dynW3Take','dynDecCarry','dynDecUnbundle','dynDecTake','dynFaddCarry','dynFsubUnbundle','dynFsubTake','dynFunlikeEquiv','dynFunlikeDrag','funlikeDrag','dynFmixUnit1','dynFsubUnit1','dynDaddUnit1','dynDsubUnit1','fmixUnit1','fsubUnit1','fsubUnbundle','fsubTake','daddUnit1','daddCarry','dsubUnit1','dsubUnbundle','dsubTake','funlikeEquiv'].includes(dragType)) {
             handleDrop(pid, cfg.zones[0]);
             return;
           }
@@ -19810,19 +20393,15 @@ function render() {
     const sl = stepObj.slot || '';
     if (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p) {
       const p = DYN_CTX.p;
-      if (p.domain === 'whole' && p.op === '+' && p.ai >= 10 && p.ai < 100 && p.bi >= 10 && p.bi < 100 && p.needsCarry) {
+      if (DYN_CTX.is2AddCarry) {
         if (sl === 'carry' || ek === 'carry') svg = svgDynAdd('c_bundle10', false);
         else svg = svgDynAdd('c_gatherBoth', false);
-      } else if (p.domain === 'whole' && p.op === '-' && p.ai >= 10 && p.ai < 100 && p.bi >= 10 && p.bi < 100 && p.needsBorrow) {
+      } else if (DYN_CTX.is2SubBorrow) {
         if (sl === 'ones' || sl === 'tens') svg = svgDynSub('c_takeBoth', false);
         else svg = svgDynSub('c_unbundle', false);
       } else if (p.domain === 'fmatch') {
         if (p.op === '+' && (ek === 'fcarryW' || sl === 'carry')) svg = svgDynFmatch('bundle', false);
         else if (p.op === '-' && (ek === 'borrowT' || ek === 'borrowO' || ek === 'merge' || sl === 'borrowT' || sl === 'borrowO' || sl === 'merge')) svg = svgDynFmatch('unbundle', false);
-        else svg = stepObj.model ? stepObj.model(false, dragPlaced) : '';
-      } else if (p.domain === 'decimal') {
-        if (p.op === '+' && (ek === 'carry' || sl === 'carry')) svg = svgDynDec('regroup', false);
-        else if (p.op === '-' && (ek === 'borrowT' || ek === 'borrowO' || ek === 'merge' || sl === 'borrowT' || sl === 'borrowO' || sl === 'merge')) svg = svgDynDec('unbundle', false);
         else svg = stepObj.model ? stepObj.model(false, dragPlaced) : '';
       } else {
         svg = stepObj.model ? stepObj.model(false, dragPlaced) : '';
@@ -19974,6 +20553,8 @@ function render() {
 
   if (curStep.drag && !state.over) {
     initDragTray(curStep.drag);
+    const mbSvg = document.querySelector('svg[data-mb-take="1"]');
+    if (mbSvg) mbBindTake(mbSvg);
     const hybridSvg = document.querySelector('svg[data-hybrid-subtake="1"]');
     if (hybridSvg) {
       bindSubTakeHybridPointer(hybridSvg, curStep.drag, {
@@ -21458,5 +22039,20 @@ document.addEventListener('click', (e) => {
 renderCpCaseGrid();
 syncCpDrawerUI();
 </script>
+<style id="mb-style">
+  /* 모형 판: 살펴보기와 직접 조작이 같은 크기로 보이게 */
+  .pinned-visual .step-model svg.mb-svg { max-height: clamp(178px, 34vh, 250px); }
+  .pinned-visual.is-drag .step-model svg.mb-svg { max-height: clamp(230px, 46vh, 340px); }
+  .pinned-visual.has-table .step-model svg.mb-svg, .vert-hint-panel .step-model svg.mb-svg { max-height: clamp(130px, 24vh, 190px); }
+  .mb-lane-hit { cursor: pointer; touch-action: none; }
+  .mb-pick.on > g > rect:first-child { stroke: #e03131; stroke-width: 2.2; fill: #ffc9c9; }
+  .mb-status { gap: 8px; }
+  .mb-pills { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+  .mb-status .drag-reset-btn { flex-shrink: 0; white-space: nowrap; }
+  /* 움직임 줄이기를 켜면 모형도 바로 끝 모습으로 */
+  @media (prefers-reduced-motion: reduce) {
+    .step-model [class*="anim-"], .drag-svg [class*="anim-"] { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  }
+</style>
 </body>
 </html>
