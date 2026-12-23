@@ -297,6 +297,8 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(const k of K){if(!/^mul[A-Z]/.test(k))note('움직임 이름에 mul이 없음',k);if(css.match(new RegExp(`(?<![\\w-])${k}(?![\\w-])`,'g')).length<2)note('쓰지 않는 움직임',k)}
  for(const m of css.matchAll(/([a-z-]+): ([^;{}]*dvh[^;{}]*);/g))if(!css.slice(0,m.index).trimEnd().endsWith(`${m[1]}: ${m[2].replaceAll('dvh','vh')};`))note('dvh 앞에 vh가 없음',m[0]);
  for(const m of css.matchAll(/([a-z-]+): ([^;{}]*\b\d+vh[^;{}]*);/g))if(!css.slice(m.index+m[0].length).trimStart().startsWith(`${m[1]}: ${m[2].replaceAll('vh','dvh')};`))note('vh 뒤에 dvh가 없음',m[0]);
+ // 뒤돌아보기 정규식은 사파리 16.4부터 읽는다. 하나라도 있으면 더 낮은 판에서는 엔진 전체가 열리지 않는다
+ for(const m of css.matchAll(/\(\?<[=!]/g))note('뒤돌아보기 정규식',css.slice(m.index-30,m.index+30));
  console.log(`  움직임 이름 ${K.length}개 확인`)}
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));

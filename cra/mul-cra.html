@@ -313,6 +313,8 @@
   .mdy-mul-root .step-choice .mf, .mdy-mul-root .mis-wrong-pill .mf, .mdy-mul-root .step-blank .mf,
   .mdy-mul-root .sim-pill .mf, .mdy-mul-root .d-btn .mf, .mdy-mul-root .cp-chip .mf { top: 0; }
   .mdy-mul-root .nw, .mdy-mul-root .pw { white-space: nowrap; }
+  /* 가운데로 맞춘 글은 줄의 길이를 고르게: 마지막 낱말만 혼자 다음 줄로 떨어지지 않게 */
+  .mdy-mul-root .mis-modal-msg, .mdy-mul-root .mis-ambig-note, .mdy-mul-root .mis-confront-btn, .mdy-mul-root .step-choice, .mdy-mul-root .step-msg { text-wrap: balance; }
   .mdy-mul-root .nw > .mf { top: -.085em; }
   .mdy-mul-root .hero-goal .mf, .mdy-mul-root .card-drag-btn .mf { top: -.16em; }
   .mdy-mul-root .goal-anchor .mf { top: -.03em; }
@@ -1835,7 +1837,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.17.0 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.17.1 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -2085,7 +2087,7 @@ function parseStory(raw,opts={}){
   const t=q1.unit==='배'?q1:q2,base=t===q1?q2:q1;
   if(base.unit==='배'||!sameAsk(base.unit))return no('기준이 되는 양과 묻는 양의 단위가 같은 이야기만 읽을 수 있어요.');
   // 'ㄱ은 ㄴ의 3배'에서 ㄴ의 양을 알고 ㄱ을 물을 때만 곱셈이다. 거꾸로 물으면 나눗셈이다.
-  const rel=text.slice(0,t.at).split(/[.,!?]\s*|(?<=[가-힣](?<!가지)고|데|며)\s/).pop().match(/^(.*?)(?:은|는|이|가)\s(.*?)의\s*$/),direct=/\d ?[가-힣a-zA-Z²]+(?:인 [가-힣 ]+)?의\s*$/.test(text.slice(0,t.at));
+  const rel=text.slice(0,t.at).replace(/(?:가지)?([가-힣]?)(고|데|며)\s/g,(m,x,e)=>e==='고'&&!x?m:m.slice(0,-1)+'. ').split(/[.,!?]\s*/).pop().match(/^(.*?)(?:은|는|이|가)\s(.*?)의\s*$/),direct=/\d ?[가-힣a-zA-Z²]+(?:인 [가-힣 ]+)?의\s*$/.test(text.slice(0,t.at));
   if(!direct){
    if(!rel)return no('무엇의 몇 배인지 분명하지 않아요.');
    const X=rel[1].trim().replace(/^(그리고|그런데)\s/,''),Y=rel[2].trim(),flat=s=>s.replace(/\s/g,''),from=Math.max(0,...['. ',', ','고 ','데 ','며 ','때 '].map(c=>{const i=text.lastIndexOf(c,base.at);return i<0?0:i+c.length}));
@@ -3865,7 +3867,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.17.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,chainScene,chainMate,sameTip,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.17.1',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,chainScene,chainMate,sameTip,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -3959,7 +3961,7 @@ const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 // 식은 줄 끝에서 갈라지지 않게 한 덩어리로 둔다. 짧으면 '= 값'까지 함께 (0.3 × 4의, 24 ÷ 4는, 24 × 10 = 240이에요). 덧셈이 길게 이어지면 곱셈끼리만 묶는다
 const [EXPR_RE, PROD_RE] = (n => ['×÷+-', '×'].map(op => new RegExp(`((?:${n}|□)(?: [${op}] (?:${n}|□))+[가-힣]*)( = (?:${n})(?![\\d./]| \\d+\\/| [×+÷-])[가-힣]*)?`, 'g')))('\\([^()]{1,12}\\)|(?:\\d+ )?\\d+\\/\\d+|\\d+(?:\\.\\d+)?');
 const keepEq = (_, a, b = '') => a.length + b.length <= 17 ? `\u0001${a}${b}\u0002` : `\u0001${a}\u0002${b}`;
-const UNIT_SRC = '(?:[kcm]?m|[km]?g|[md]?L)[²³]?(?![a-zA-Z])', UNIT_RE = new RegExp(`[\\d\u0002] (?=${UNIT_SRC}|조각|카드)|몇 (?=${UNIT_SRC}|[가-힣]{1,7}(?![가-힣]))|÷ (?=\\d+ 카드)`, 'g'); // 줄 끝에서 갈라지지 않게: 1.5 m, 0.01 조각, ÷ 10 카드, 몇 L, 몇 개인가요
+const UNIT_SRC = '(?:[kcm]?m|[km]?g|[md]?L)[²³]?(?![a-zA-Z])', UNIT_RE = new RegExp(`[\\d\u0002] (?=${UNIT_SRC}|조각|카드)|몇 (?=${UNIT_SRC}|[가-힣]{1,7}(?![가-힣]))|÷ (?=\\d+ 카드)|[일십백천]의 (?=자리)`, 'g'); // 줄 끝에서 갈라지지 않게: 1.5 m, 0.01 조각, ÷ 10 카드, 몇 L, 몇 개인가요, 십의 자리
 const FRAC_TAIL = `( (?:${UNIT_SRC}|조각)[가-힣]*|[가-힣]+)`; // 분수에 붙여 한 덩어리로 둘 말: 1/3 m를, 1/3 조각은, 1/3이
 const FRAC_RE = new RegExp(`(<span class="mf(?: [nd]b)?">(?:<span class="mf-w">[^<]*</span>)?<span class="mf-f"><span class="mf-n">[^<]*</span><span class="mf-d">[^<]*</span></span></span>)${FRAC_TAIL}`, 'g');
 const STORY_RE = new RegExp(`(<b class="story-num fr">.*?</b>)${FRAC_TAIL}`, 'g'), STORY_UNIT = new RegExp(`(<b class="story-num">[^<]*</b>) (?=${UNIT_SRC})`, 'g');
@@ -3972,7 +3974,7 @@ function formatMath(str, blankHtml) {
   out = out.replace(/(^|[^\d])(\d+|□)\/(\d+|□)/g, (_, pre, n, d) =>
     `${pre}<span class="mf${hole(n, d)}"><span class="mf-f"><span class="mf-n">${n}</span><span class="mf-d">${d}</span></span></span>`
   );
-  out = out.replace(FRAC_RE, '<span class="nw">$1$2</span>').replace(UNIT_RE, w => w[0] + '\u00a0');
+  out = out.replace(FRAC_RE, '<span class="nw">$1$2</span>').replace(UNIT_RE, w => w.slice(0, -1) + '\u00a0');
   out = out.replace(/ × /g, ' <span class="mul-op">×</span> ').replace(/ - (?=[\d(□\u0001])/g, ' − ');
   if (blankHtml !== undefined) out = out.replace(/□/g, blankHtml);
   else out = out.replace(/□/g, '<span class="step-blank">?</span>');
@@ -3980,7 +3982,7 @@ function formatMath(str, blankHtml) {
 }
 
 // 발문의 색: 수와 단위는 주황, 수학 용어는 파랑, 자리 이름은 그 자리의 색
-const GOAL_RE = /(받아올림|기약분수|약분|단위분수|소수점|자릿값|세로셈|부분 곱|분모|분자|대분수|가분수|등호)|([일십백천])의 자리|(\d+(?:\.\d+)?(?:상자|자루|바구니|묶음|조각|등분|개|번|배|칸|줄|장|곳)(?:씩)?)/g;
+const GOAL_RE = /(받아올림|기약분수|약분|단위분수|소수점|자릿값|세로셈|부분 곱|분모|분자|대분수|가분수|등호)|([일십백천])의\s자리|(\d+(?:\.\d+)?(?:상자|자루|바구니|묶음|조각|등분|개|번|배|칸|줄|장|곳)(?:씩)?)/g;
 const GOAL_AT = {일:'o',십:'t',백:'h',천:'k'};
 function formatGoalText(str) {
   return formatMath(str).replace(/(<[^>]+>)|([^<]+)/g, (m, tag, txt) => tag || txt.replace(GOAL_RE, (w, key, at) => key ? `<span class="hl-key">${w}</span>` : at ? `<span class="hl-at ${GOAL_AT[at]}">${w}</span>` : `<span class="hl-num">${w}</span>`));
