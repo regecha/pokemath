@@ -1397,8 +1397,8 @@ const FIT={top:0,h:0,z:1};
 function uiZoom(h,w){const st=S.meta.settings.zoom||'auto';if(st!=='auto')return +st||1;let z=1;if(h<560)z=Math.max(.62,h/560);if(w/z<340)z=Math.max(.55,w/340);return Math.round(z*100)/100;}
 function applyFit(top,h){const de=document.documentElement,ds=de.style;const K=window.__kb;if(K){top=K.t;h=K.h;}const z=K?K.z:uiZoom(h,innerWidth);ds.zoom=z===1?'':String(z);FIT.z=z;
  ds.setProperty('--vt',top/z+'px');ds.setProperty('--vh',h/z+'px');ds.setProperty('--z',z);
- // 대전 체력창 도트 한 칸(--hd 테두리·하트, --hs 작은 하트): 화면 점 몇 개에 딱 맞춰서 흐려지지 않게 해요
- const dp=window.devicePixelRatio||1;ds.setProperty('--hd',(dp<1.2?1:Math.round(dp*1.4))/dp/z+'px');ds.setProperty('--hs',Math.max(1,Math.round(dp))/dp/z+'px');de.classList.toggle('short',h/z<680);}
+ // 대전 체력창 도트 한 칸(--hb-hd 테두리·하트, --hb-hs 작은 하트): 화면 점 몇 개에 딱 맞춰서 흐려지지 않게 해요
+ const dp=window.devicePixelRatio||1;ds.setProperty('--hb-hd',(dp<1.2?1:Math.round(dp*1.4))/dp/z+'px');ds.setProperty('--hb-hs',Math.max(1,Math.round(dp))/dp/z+'px');de.classList.toggle('short',h/z<680);}
 const fitMode=()=>S.meta.settings.fit||'auto';
 /* 📱 모바일 키보드: 글자를 입력하려고 칸을 누르면 키보드가 올라오면서 화면이 위로 확 밀려 올라가 안 보이던 문제를 고쳐요.
    키보드가 떠 있는 동안에는 '지금 눈에 보이는 영역(visualViewport)'에 창을 딱 맞추고, 화면 크기(확대 비율)는 그대로 둬요. 키보드가 닫히면 원래대로 돌아와요. */
@@ -9163,8 +9163,15 @@ function fitUnitNames(force){const bt=document.getElementById('battle');if(!bt||
  if(document.readyState==='loading')addEventListener('DOMContentLoaded',start);else start();
  addEventListener('resize',()=>go(true));})();
 function coopOwnInfo(u,P,me){const _L=(P===me?B.coop.players:(B.coop.foeTeam||B.coop.players));let ow=Number(u.coopOwner??0);if(!Number.isInteger(ow)||ow<0||ow>3||ow>=Math.max(2,_L.length))ow=0;const nm=String((_L[ow]&&_L[ow].name)||(ow?'친구':'방장')).trim()||(ow?'친구':'방장');return {ow,nm};}
-// 휴대폰 아랫줄에서 '차례 끝'을 따로 한 줄에 둘지 (끝없는 모험은 유물 버튼이 하나 더 있어서 조금 더 일찍)
-function endRow(){return VW()<=(B&&B.rl?500:470);}
+// 휴대폰 아랫줄이 얼마나 좁은지: 0 보통, 1 좁음(버튼 여백을 줄여요), 2 아주 좁음(체력창도 한 단계 작게), 3 세 줄로 나눔. '차례 끝'은 언제나 오른쪽 자리예요
+function rowW(){return VW()-(document.documentElement.classList.contains('safe')?64:0);}
+function rowLv(){const w=rowW();return innerWidth>560?0:B&&B.coop?(w<=392?1:0):w<345?3:w<=415?2:w<=470?1:0;}
+const row2=()=>innerWidth>560&&rowW()<800; // 폴드·작은 태블릿: 휴대폰과 같은 두 줄 배치
+function rowCls(){return 'bBot'+(B.coop?'':' solo'+(B.rl?' rlB':'')+(row2()?' two':''))+['',' nr',' nr nn',' nr nn nx'][rowLv()];}
+// 전투 중에 화면을 돌리거나 크기가 바뀌면 아랫줄 모양과 이름 폭만 다시 맞춰요
+function rowSync(){try{const r=B&&!B.coop&&document.querySelector('#battle .bBot.solo');if(!r)return;const c=rowCls();if(r.className!==c)r.className=c;
+ [['#heroMe',B.me],['#heroFoe',B.foe]].forEach(([q,P])=>{const h=document.querySelector(q+' .hn');if(!h||!P)return;const t=document.createElement('div');t.innerHTML=heroTag(P);const a=t.firstElementChild,b=h.firstElementChild;if(a&&b&&(a.getAttribute('mw')!==b.getAttribute('mw')||a.style.maxWidth!==b.style.maxWidth))h.innerHTML=heroTag(P);});}catch(e){}}
+addEventListener('resize',()=>{clearTimeout(rowSync.t);rowSync.t=setTimeout(rowSync,160);});
 // 체력창 이름: 칭호가 있으면 작은 이름표로, 없으면 글자로. 휴대폰에서는 옆 칸이 밀려나지 않게 남는 자리만큼만 넓혀요
 function heroTag(P){const w=VW(),sm=innerWidth<=380,rl=!!(B&&B.rl);let mw=240;
  const wide=q=>{const t=ttFor(q.name);return t&&TTL.wide?TTL.wide(t,q.name,'b'):Array.from(String(q.name)).length*15+(t?30:0);};
@@ -9172,8 +9179,9 @@ function heroTag(P){const w=VW(),sm=innerWidth<=380,rl=!!(B&&B.rl);let mw=240;
   if(E&&E.indexOf(P)>=0){const all=w-(sm?248:266),o=E[1-E.indexOf(P)];mw=Math.max(all/2,o?all-wide(o):0);} // 2:2 상대 둘이 자리를 나눠 써요
   else if(B&&B.coop)mw=(w-140)/2;
   else if(B&&P===B.foe)mw=w-(sm?286:300)-(rl?54:0); // 끝없는 모험(rl)은 유물 버튼 자리도 남겨요
-  else mw=w-(endRow()?(rl?314:sm?288:ttFor(P.name)?286:274):rl?369:345);
-  mw=Math.max(64,Math.round(mw));}
+  else{const v=rowLv();mw=rowW()-(v===3?190:v===2?(rl?300:284):v?(ZM()>.95?318:310):345+(AUTO.on?22:0));}
+  mw=Math.max(56,Math.round(mw));}
+ else if(B&&!B.coop&&P!==B.foe)mw=Math.min(240,Math.round(rowW()-(row2()?391:rl?660:608)));
  return ttFor(P.name)?nameTag(P.name,'b',{mw}):`<span class=hnm style="max-width:${mw}px">${esc(P.name)}</span>`;}
 function renderBattle(){if(!B||window.__sim)return;try{wildSkinRoll();}catch(e){}if(window.__fpsGuard)__fpsGuard();B.trainerSkillUsed=B.trainerSkillUsed||{};const me=B.me,fo=B.foe;const my=B.side==='me'&&!B.busy&&!B.over&&(!B.coop||B.coop.active===BC.localIndex)&&!(B.t2&&t2Done1());
  const valid=targetsFor(B.sel);
@@ -9188,9 +9196,9 @@ function renderBattle(){if(!B||window.__sim)return;try{wildSkinRoll();}catch(e){
   <div class="lane${B.t2&&!B.wildMode?' coopLane':''}${B.t2&&!B.wildMode&&fo.board.length>=10?' c10':''}${B.wildMode?` wildLane wildCount${fo.board.filter(Boolean).length}`:''}${fo.gmx?' gmaxLane':''}" id=foeLane>${fo.board.map((u,i)=>B.wildMode&&!u?'':`<div class=slot data-i="${i}">${unitH(u,fo,i)}</div>`).join('')}</div>
   <div class=mid><div class=msg id=bMsg></div>${B.combo>=2?`<span class="pill cmbPill ${B.combo>=10?'t10':B.combo>=7?'t7':B.combo>=5?'t5':''}" style="--lv:${Math.min(B.combo,14)};color:#ff7a00">${I('flame')} ${B.combo}연속</span>`:''}${(!B.tut&&!B.tutReal)?`<span class=pill id=evoPill title="정답을 모으면 특수진화(메가진화·원시회귀 등)·거다이맥스를 쓸 수 있어요. 필요한 정답 수는 포켓몬 코스트에 따라 5~10개예요. 쓰면 처음부터 다시 모아요" style="color:${mgProg()>=evoPillNeed()?'#d97800':'#2f62b5'};${mgProg()>=evoPillNeed()?'border-color:#ffb100;background:#fff3d6':''}">${mgProg()>=evoPillNeed()?'✨':'🔷'} 진화 ${Math.min(Math.max(0,mgProg()),evoPillNeed())}/${evoPillNeed()}</span>`:''}${my&&B.sel>=0&&megaCan(B.me,B.sel)?`<button class="btn gold sm" id=bMega>🔷 ${evoWord(B.me.board[B.sel].id)}</button>`:''}${my&&B.sel>=0&&fuseCan(B.me,B.sel)?`<button class="btn purple sm" id=bFuse>🧬 합체</button>`:''}${my&&B.sel>=0&&gmaxCan(B.me,B.sel,1)?`<button class="btn red sm" id=bGmax>🌋 맥스</button>`:''}${my&&B.t2&&B.t2.boss&&bossCapTargets().length&&!bossCapActive()?`<button class="btn red sm" id=bCap>🔴 포획하기</button>`:''}${my&&!B.coop&&B.sel>=0&&evoLeft(B.me,B.sel)?`<button class="btn sm" id=bEvoOut style="opacity:.6">🔒 진화</button>`:''}</div>
   <div class="lane${B.coop?' coopLane':''}${B.t2&&me.board.length>=10?' c10':''}${B.t2&&me.board.length>=12?' c12':''}${me.gmx?' gmaxLane':''}" id=myLane>${me.board.map((u,i)=>`<div class="slot${B.pick>=0&&!u&&!isItemCard(me.hand[B.pick])?' can':''}" data-i="${i}">${unitH(u,me,i)}</div>`).join('')}</div>
-  ${B.coop?`<div class="bBot coopHeroes">${heroH(loc,'heroMe',B.side==='me'&&B.coop.active===BC.localIndex)}${ally?heroH(ally,'heroAlly',B.side==='me'&&B.coop.active!==BC.localIndex):''}</div>`:''}<div class="bBot${B.coop?'':(endRow()?' solo r3':' solo')+(B.rl?' rlB':'')}">${B.coop?'':heroH(me,'heroMe',false)}${mana(loc)}
+  ${B.coop?`<div class="bBot coopHeroes">${heroH(loc,'heroMe',B.side==='me'&&B.coop.active===BC.localIndex)}${ally?heroH(ally,'heroAlly',B.side==='me'&&B.coop.active!==BC.localIndex):''}</div>`:''}<div class="${rowCls()}">${B.coop?'':heroH(me,'heroMe',false)}${mana(loc)}
    <button class="btn purple sm" id=bPower ${my&&(loc.powerUses||0)>0?'':'disabled'} title="남은 사용 횟수 ${Math.max(0,loc.powerUses||0)}회: 문제를 맞히면 카드 1장">${I('book')} 공부 기술 <small style="font-size:11px">${Math.max(0,loc.powerUses||0)}회</small></button>
-   <span class=hudSp></span><span class=pill title="내 남은 덱 카드 수">${I('book')} ${loc.deck.length}</span>${(!B.coop&&!B.pvp&&!B.tut&&!B.tutReal)?`<button class="btn ${AUTO.on?'gold':'ghost'} sm" id=bAuto title="전투만 자동으로 해요. 문제는 직접 풀어요">${AUTO.on?'⏹ 자동전투 ON':'▶ 자동전투'}</button>`:''}${B.pvp?'<button class="btn ghost sm" id=bEmo title="친구에게 응원 말 보내기">💬 응원</button>':''}<button class="btn red endBtn${my&&endDone()?' endReady':''}" id=bEnd ${my?'':'disabled'}>차례 끝</button></div>
+   <span class=hudSp></span><span class=pill title="내 남은 덱 카드 수">${I('book')} ${loc.deck.length}</span>${(!B.coop&&!B.pvp&&!B.tut&&!B.tutReal)?`<button class="btn ${AUTO.on?'gold':'ghost'} sm" id=bAuto title="전투만 자동으로 해요. 문제는 직접 풀어요">${AUTO.on?'⏹ <span>자동<span class=aT>전투</span><span class=aO> ON</span></span>':'▶ <span>자동<span class=aT>전투</span></span>'}</button>`:''}${B.pvp?'<button class="btn ghost sm" id=bEmo title="친구에게 응원 말 보내기">💬 응원</button>':''}<button class="btn red endBtn${my&&endDone()?' endReady':''}" id=bEnd ${my?'':'disabled'}>차례 끝</button></div>
   <div id=bInfoSlot></div><div class="hand">${(B.coop?B.coop.players[BC.localIndex].hand:me.hand).map((id,i)=>{const handP=B.coop?B.coop.players[BC.localIndex]:me;const can=my&&B.coop&&B.coop.active!==BC.localIndex?false:my&&battleCost(id)<=handP.mana&&(isItemCard(id)||me.board.includes(null));return battleCardHTML(id,{size:'sm',noHolo:1,cls:(can?'':'cant')+(B.pick===i?' pick':'')}).replace('class="card','data-h="'+i+'" class="card');}).join('')}</div>`;
  if(!my)msg(B.t2?t2Msg():B.side==='foe'?(B.wildMode?`야생 ${wildNames().map(esc).join(' · ')}의 차례… 공격을 조심해요!`:`${esc(fo.name)}의 차례…${B.pvp?' (친구가 생각 중이에요)':''}`):'');
  else if(B.trainerSkillTarget)msg(B.trainerSkillTarget.type==='attack'?'💥 트레이너 공격: 피해를 줄 상대 포켓몬을 눌러요':'📣 응원: 공격력과 방어막을 줄 아군 포켓몬을 눌러요');
@@ -22022,11 +22030,10 @@ html body .hubTop .htLine{font-size:10.5px}
   .bBot .pill{font-size:12px}
 }
 @media(max-width:400px){
-  /* 아주 좁은 화면(배율을 많이 키웠을 때): 레벨 옆 경험치 막대를 숨기고, 차례 끝 버튼을 한 줄 전체로 */
+  /* 아주 좁은 화면(배율을 많이 키웠을 때): 레벨 옆 경험치 막대를 숨겨요 */
   .hud .lvBox .xpBar{display:none}
   .hud .lvNum{font-size:15px}
   .btn.big{font-size:13px!important;padding:10px 8px!important}
-  #bEnd{flex:1 1 100%!important;margin-left:0!important}
 }
 </style>
 <style id="tc-dock-css">
