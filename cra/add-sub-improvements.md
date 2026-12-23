@@ -35,7 +35,7 @@
 | 저울 접시에 실제 양이 올라감 | 식만 적혀 있음 | `scaleView` |
 | 등호·□ 문제도 여섯 단계를 모두 갖추고, 단계마다 보는 눈이 다름(뜻은 저울, 크기는 막대, 관계는 카드, 까닭은 변화 화살표) | 살펴보기·원리 찾기·스스로 풀기 세 단계뿐 | `changeOf`, `scaleView`, `relView`, `changeView`, `bars` |
 | 첫 화면의 글과 그림이 질문의 답을 먼저 말하지 않음 | "38을 쓰면 합이 23보다 커져요!"라고 알려 준 다음 "23보다 커야 할까요, 작아야 할까요?"를 물음 | `buildReasonablenessConfrontation`, `miniScale` |
-| 발문의 식이 줄 끝에서 갈라지지 않음 | 예시 25문제의 발문 282개 가운데 폭 390에서 5곳이 "먼저 7 / + 3을"처럼 갈라짐 | `formatMath`의 `pw` |
+| 발문의 식, 수와 단위(`1.5 m`), "몇 개인가요"가 줄 끝에서 갈라지지 않음 | 예시 25문제의 발문 282개 가운데 폭 390에서 식이 "먼저 7 / + 3을"처럼 갈라진 곳이 5곳, "몇 / 개일까요"처럼 갈라진 곳이 8곳 | `formatMath`의 `pw`, `UNIT_RE` |
 | CSS가 `.mdy-mul-root` 안에만 적용됨 | `:root`, `*`, `body`에 적용되어 게임 화면과 섞일 수 있음 | `<style>` 전체 |
 | 게임이 받을 수 있는 끝남·닫힘 신호 | `MonsterdyCRABridge.openWrongAnswer`로 열 수만 있고, 끝났다는 신호가 없음. 단계를 정해서 열거나 첫 화면을 건너뛸 수도 없음 | `MonsterdyMultiplyBridge`, `MonsterdyCRA`, `monsterdy:mul:*` |
 | 문제 목록을 통째로 돌려 보는 자동 검사 | 저장소에 없음 | `cra/test-mul.js` |
