@@ -561,8 +561,8 @@
      <div class=raidSetSec>
       <div class=raidSetLbl><span>① 보스 포켓몬 선택</span>
        <div class=tcSeg>
-        <button type=button class="btn sm ${st.cat === 'gmax' ? 'purple' : 'ghost'}" data-rcat=gmax>🌋 거다이맥스</button>
-        <button type=button class="btn sm ${st.cat === 'leg' ? 'purple' : 'ghost'}" data-rcat=leg>⭐ 전설·특수</button>
+        <button type=button class="btn sm ${st.cat === 'gmax' ? 'purple sel' : 'ghost'}" data-rcat=gmax>🌋 거다이맥스</button>
+        <button type=button class="btn sm ${st.cat === 'leg' ? 'purple sel' : 'ghost'}" data-rcat=leg>⭐ 전설·특수</button>
        </div>
       </div>
       <div class=raidSetBossGrid>
@@ -572,23 +572,23 @@
      <div class=raidSetSec>
       <div class=raidSetLbl><span>② 레이드 제한 시간 (분)</span><span class=mut style="font-size:11.5px">${st.durMin}분</span></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-       ${[3, 5, 7, 10].map(m => `<button type=button class="btn sm ${st.durMin === m ? 'blue' : 'ghost'}" data-rdur="${m}">${m}분</button>`).join('')}
+       ${[3, 5, 7, 10].map(m => `<button type=button class="btn sm ${st.durMin === m ? 'blue sel' : 'ghost'}" data-rdur="${m}">${m}분</button>`).join('')}
        <input type=number class=inp id=rdDurIn min=1 max=30 value="${st.durMin}" style="width:68px;padding:5px 8px;font-size:14px;text-align:center"> <small class=mut>분</small>
       </div>
      </div>
      <div class=raidSetSec>
       <div class=raidSetLbl><span>③ 보스 특수 패턴 (광역기 방어 문제)</span><span class=mut style="font-size:11.5px">오답 시 10초 기절</span></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
-       <button type=button class="btn sm ${st.patSec === 60 ? 'red' : 'ghost'}" data-rpat="60">⚡ 1분마다</button>
-       <button type=button class="btn sm ${st.patSec === 120 ? 'red' : 'ghost'}" data-rpat="120">⚡ 2분마다</button>
-       <button type=button class="btn sm ${st.patSec === 0 ? 'blue' : 'ghost'}" data-rpat="0">끄기</button>
+       <button type=button class="btn sm ${st.patSec === 60 ? 'red sel' : 'ghost'}" data-rpat="60">⚡ 1분마다</button>
+       <button type=button class="btn sm ${st.patSec === 120 ? 'red sel' : 'ghost'}" data-rpat="120">⚡ 2분마다</button>
+       <button type=button class="btn sm ${st.patSec === 0 ? 'blue sel' : 'ghost'}" data-rpat="0">끄기</button>
       </div>
      </div>
      <div class=raidSetSec>
       <div class=raidSetLbl><span>④ 참여 인원 & 난이도 (HP 자동 계산)</span><span class=mut style="font-size:11.5px">${stuCount ? '복습 접속 ' + stuCount + '명 감지됨' : '직접 조정 가능'}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
        <input type=number class=inp id=rdPlIn min=1 max=100 value="${st.players}" style="width:72px;padding:5px 8px;font-size:14px;text-align:center"> <span style="font-size:13px">명</span>
-       ${[['easy', '쉬움'], ['normal', '보통'], ['hard', '도전']].map(([k, n]) => `<button type=button class="btn sm ${st.diff === k ? 'green' : 'ghost'}" data-rdiff="${k}">${n}</button>`).join('')}
+       ${[['easy', '쉬움'], ['normal', '보통'], ['hard', '도전']].map(([k, n]) => `<button type=button class="btn sm ${st.diff === k ? 'green sel' : 'ghost'}" data-rdiff="${k}">${n}</button>`).join('')}
       </div>
       <div class=raidHpPreview>
        <span>선택 보스: <b>${R_esc(curBoss.name)}</b></span>

@@ -1234,13 +1234,13 @@ function townFriendGardenMenu(o){if(!TW||TW.D.on||!o)return;TW.held.length=0;
   +`${!pets.length?'<div class=gdEmptyNote style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#3f5a3a">아직 정원에 풀어놓은 포켓몬이 없어요</div>':''}`
   +`<div class=gdHatch>${incH}<span class=gdLbl>${eggTxt}</span></div></div>${bar}`
   +`<p class=mut style="text-align:center;font-size:12px;margin:8px 0 0">🐣 부화한 전설 포켓몬 ${fg.born|0}마리 · 정원 포켓몬 ${pets.length}마리</p></div>`;
- M(`<h2>🌳 ${esc(o.name)}의 포켓몬 정원</h2><div style="max-height:68vh;overflow-y:auto;text-align:left;padding:2px">${html}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,{_close:()=>closeM(),x:()=>closeM()},{wide:true});}
+ M(`<h2>🌳 ${esc(o.name)}의 포켓몬 정원</h2><div style="max-height:68vh;overflow-y:auto;text-align:left;padding:2px">${html}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,{_close:()=>closeM(),x:()=>closeM()},{wide:true});}
 function townGardenMenu(){if(!TW||TW.D.on)return;TW.held.length=0;
  if(typeof gdRefresh==='function'&&!gdRefresh._tw){const _orig=gdRefresh;gdRefresh=function(){const old=document.querySelector('#mbox #gardenPanel');if(TW&&S.screen==='town'&&old){const tmp=document.createElement('div');tmp.innerHTML=gardenPanel(S.meta);const np=tmp.firstElementChild;if(np){old.replaceWith(np);try{gdScale();}catch(e){}}return;}return _orig.apply(this,arguments);};gdRefresh._tw=1;}
  const acts={_close:()=>closeM(),x:()=>closeM()};
  let h='<p class=mut style="text-align:center">정원 정보를 불러올 수 없어요.</p>';
  try{if(typeof gardenPanel==='function')h=gardenPanel(S.meta);}catch(e){}
- M(`<h2>🌳 포켓몬 정원</h2><div style="max-height:68vh;overflow-y:auto;text-align:left;padding:2px">${h}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});
+ M(`<h2>🌳 포켓몬 정원</h2><div style="max-height:68vh;overflow-y:auto;text-align:left;padding:2px">${h}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts,{wide:true});
  setTimeout(()=>{try{if(typeof gdScale==='function')gdScale();}catch(e){}},30);}
 function townHomeObjs(){const sk=townHomeSkinNow();const out=townCurFur().filter(f=>!(sk!=='default'&&f[0]==='bed')).map(f=>{const fv=f[3]|0,d=FURN[f[0]],hh=d.h||1,sk2=(fv>=2&&FURN_SIDE[f[0]])?FURN_SIDE[f[0]]:f[0],im=townFurnSpr(sk2),lw=im.lw||16,lh=im.lh||16*hh,x=f[1]*T+8-lw/2;
  if(d.flat)return{img:im,x,y:f[2]*T+8-lh/2,base:-1};
@@ -1312,7 +1312,7 @@ function townFurnMenu(){if(!TW||TW.scene!=='home'||TW.D.on)return;const fur=town
   const sub=owned?'보유 중 · 눌러서 보기':(d.price?`🪙 ${d.price} · 바로 사기`:`🔒 도감 ${d.need}마리`);
   return `<button class="btn ghost" data-a="f_${k}" style="display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px;${owned?'':'opacity:.9'}"><img src="${TOWN_FURN[k].u}" alt="" style="width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex-shrink:0"><span style="flex:1;min-width:0;line-height:1.25"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)}</b><small class=mut style="font-size:11.5px">${sub}</small></span></button>`;
  }).join('');
- M(`<h2>🪑 가구 놓기</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">내 코인: <b>🪙 ${tm.coin.bal|0}</b> · 바라보는 <b>앞 칸</b>에 놓아요 (${fur.length-1}/${FMAX-1}개)<br>가구를 누르면 큰 그림으로 보고 방향 전환·바로 구매를 할 수 있어요</p><div class=townMenuGrid style="max-height:48vh;overflow-y:auto">${btns}</div><div class="mbtns" style="flex-wrap:wrap;gap:6px"><button class="btn green" data-a=move>🖐 위치 이동</button><button class="btn" data-a=flip>↔ 뒤집기: ${TW.flipNext?'켜짐':'꺼짐'}</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🪑 가구 놓기</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">내 코인: <b>🪙 ${tm.coin.bal|0}</b> · 바라보는 <b>앞 칸</b>에 놓아요 (${fur.length-1}/${FMAX-1}개)<br>가구를 누르면 큰 그림으로 보고 방향 전환·바로 구매를 할 수 있어요</p><div class=townMenuGrid style="max-height:48vh;overflow-y:auto">${btns}</div><div class="mbtns" style="flex-wrap:wrap;gap:6px"><button class="btn green" data-a=move>🖐 위치 이동</button><button class="btn" data-a=flip>↔ 뒤집기: ${TW.flipNext?'켜짐':'꺼짐'}</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 const jo=(n,t)=>{try{return josa(n,t);}catch(e){return n+(t==='을를'?'을(를)':'');}};
 function townFurnPlace(k){if(!TW||TW.scene!=='home')return;if(!furnOwned(k))return;const p=TW.p,fx=p.x+DX[p.dir],fy=p.y+DY[p.dir],fur=townMeta().home.fur;
  const bad=m=>{try{toast(m);sfx('wrong');}catch(e){}};
@@ -1345,7 +1345,7 @@ function townMoveBarUi(){if(!TW)return;let b=TW.w.querySelector('#townMoveBar');
 function townMoveModeSet(on){if(!TW)return;TW.moveMode=!!on;TW.selFurn=-1;TW.selInc=0;TW.drag=null;TW.held.length=0;townMoveBarUi();const fb=TW.w&&TW.w.querySelector('#townFurn');if(fb)fb.style.display=(TW.scene==='home'&&!TW.moveMode)?'':'none';}
 function townFurnAct(i){const fur=townMeta().home.fur,f=fur[i];if(!f)return;const d=FURN[f[0]];if(!d)return;if(f[0]==='bed'){townSay(['내 침대예요. 푹신푹신! 💤','잠깐 누웠더니 기운이 났어요!']);return;}if(d.flat||d.hang){townFurnTake(i);return;}
  const acts={_close:()=>closeM(),x:()=>closeM(),flip:()=>{closeM();townFurnFlip(i);},take:()=>{closeM();townFurnTake(i);}};
- M(`<h2>${d.ic} ${d.n}</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">방향을 바꾸거나 치울 수 있어요</p><div class="mbtns"><button class="btn" data-a=flip>↔ 방향 바꾸기</button><button class="btn red" data-a=take>🗑 치우기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>${d.ic} ${d.n}</h2><p class=mut style="text-align:center;font-size:13px;line-height:1.6">방향을 바꾸거나 치울 수 있어요</p><div class="mbtns"><button class="btn" data-a=flip>↔ 방향 바꾸기</button><button class="btn red" data-a=take>🗑 치우기</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 
 // ===== 마을 모드: 마당 포켓몬 (게임의 '정원 포켓몬'을 그대로 써요. 없으면 파트너 한 마리) =====
 const PETIMG={};
@@ -1491,7 +1491,7 @@ function townPlazaMenu(i){const tm=townMeta(),cur=tm.plaza.slots[i];TW.held.leng
  const acts={_close:()=>closeM(),x:()=>closeM(),p:()=>{closeM();townPick(i,'p');},t:()=>{closeM();townPick(i,'t');},f:()=>{closeM();townPick(i,'f');},clr:()=>{tm.plaza.slots[i]=null;try{autoSave();sfx('tap');}catch(e){}closeM();}};
  M(`<h2>🗿 광장 동상 자리</h2><p class=mut style="text-align:center;font-size:14px">지금: <b>${esc(townSlotName(cur))}</b><br>세우고 싶은 것을 골라요</p>
   <div class=townMenuGrid><button class="btn ghost" data-a=p>🐾 포켓몬</button><button class="btn ghost" data-a=t>🏅 칭호</button><button class="btn ghost" data-a=f style="grid-column:1/-1">🪑 가구</button></div>
-  <div class="mbtns">${cur?'<button class="btn red" data-a=clr>🧹 비우기</button>':''}<button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+  <div class="mbtns">${cur?'<button class="btn red" data-a=clr>🧹 비우기</button>':''}<button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 function furnOwned(k){const tm=townMeta();if(tm.tAll)return true;if(FURN[k].price)return !!tm.shop.own[k];const n=FURN[k].need|0;if(!n)return true;try{return Object.keys(S.meta.col||{}).length>=n;}catch(e){return false;}}
 function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>closeM(),back:()=>{closeM();townPlazaMenu(i);}};let html='',title='';
  const put=v=>{tm.plaza.slots[i]=v;try{autoSave();sfx('ok');toast('🗿 동상을 세웠어요!');}catch(e){}closeM();};
@@ -1503,7 +1503,7 @@ function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>cl
  else{title='🪑 가구 동상';html=Object.keys(FURN).filter(k=>!FURN[k].fixed).map(k=>{
    if(!furnOwned(k))return `<button class="btn ghost" disabled style="opacity:.5;font-size:13px">🔒 ${FURN[k].n}<br><small>${furnLockTxt(k)}</small></button>`;
    acts['f'+k]=()=>put(['f',k]);return `<button class="btn ghost" data-a="f${k}">${FURN[k].ic} ${FURN[k].n}</button>`;}).join('');}
- M(`<h2>${title}</h2><div class=townMenuGrid style="${kind==='p'?'grid-template-columns:repeat(3,1fr);':''}max-height:46vh;overflow-y:auto">${html}</div><div class="mbtns"><button class="btn ghost" data-a=back>← 뒤로</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>${title}</h2><div class=townMenuGrid style="${kind==='p'?'grid-template-columns:repeat(3,1fr);':''}max-height:46vh;overflow-y:auto">${html}</div><div class="mbtns"><button class="btn ghost" data-a=back>← 뒤로</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 
 // ===== 마을 모드: 오락실 미니게임 "포켓몬 점프" =====
 // 내 파트너 포켓몬이 달려요. 장애물이 오면 점프(스페이스 · ↑ · A 버튼 · 화면 터치)! 점수만 저장해요 (보상과는 연결하지 않아요)
@@ -1714,7 +1714,7 @@ function townHallMenu(seat){const opp=townHallOpp(seat);TW.held.length=0;const A
  const vs=!!opp&&TW.hmode==='vs';
  const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
   return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${GMI[k].ic}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
- M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 맞은편에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">맞은편 자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 연습!</p>'}<div class="townMenuGrid tsGrid">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 맞은편에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold sel':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">맞은편 자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 연습!</p>'}<div class="townMenuGrid tsGrid">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
 function t2Dm(peer,m){if(!peer||!t2On())return;try{if(T2.host){const c=t2PeerConn(peer);c&&c.open&&c.send({t:'town-dm',m});}else T2.conn.send({t:'town-dm',to:peer.uid,m});}catch(e){}}
 function t2DmIn(d,me,viaEnt){const sender=viaEnt||(me.host?me.foe:(d.fr?t2PeerByUid(d.fr):me.foe))||me.foe;if(!sender||!d.m||typeof d.m!=='object')return;
@@ -1980,7 +1980,7 @@ async function townLbFetch(kind,submitScore,pid,targetObj){
  }
 }
 function townLbModal(kind,cached){
- const tabs=GMK.map(k=>`<button type=button class="btn ${k===kind?'gold':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${GMI[k].ic} ${GMI[k].n}</button>`).join('');
+ const tabs=GMK.map(k=>`<button type=button class="btn ${k===kind?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${GMI[k].ic} ${GMI[k].n}</button>`).join('');
  const render=(lb)=>{
   const A=townMeta().arcade,localBest=kind==='jump'?(A.best|0):(A.g[kind]|0);
   let body='';
@@ -1998,7 +1998,7 @@ function townLbModal(kind,cached){
   }
   const acts={_close:()=>closeM(),x:()=>closeM()};
   GMK.forEach(k=>{acts['lb_'+k]=()=>{closeM();townLbModal(k,null);};});
-  M(`<h2>🏆 ${GMI[kind].ic} ${GMI[kind].n} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${body}<div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);
+  M(`<h2>🏆 ${GMI[kind].ic} ${GMI[kind].n} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  };
  if(cached&&cached.status==='ok'){render(cached);return;}
  render({status:'loading'});
@@ -2091,13 +2091,13 @@ function townRankModal(tab='score',sub='all'){
    return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:${me?'linear-gradient(90deg,#fff3c4,#ffe48a)':'rgba(120,90,40,.08)'};border:${me?'1.5px solid #d99b00':'1px solid rgba(120,90,40,.18)'}"><b style="min-width:34px;text-align:center;color:${i<3?'#b45309':'#4a5568'}">${med}</b><span style="flex:1;text-align:left;color:${me?'#78350f':'#1e293b'};font-weight:${me?800:600}">${esc(x.r.name||'트레이너')}${me?' (나)':''} <small style="font-size:11px;color:#64748b">· ${esc(x.subTxt)}</small></span><b style="color:#15803d">${x.val}</b></div>`;
   }).join('')||(tab==='acc'?'<p style="text-align:center;padding:14px 0;color:#4a5568">100문제를 초과해 푼 트레이너가 아직 없어요! 📝</p>':'<p style="text-align:center;padding:14px 0;color:#4a5568">등록된 기록이 없어요.</p>');
   const myLine=myIdx>=0?`내 순위: <b style="color:#b45309">전체 ${myIdx+1}위</b> / ${list.length}명 (<b>${list[myIdx].val}</b>)`:(tab==='acc'?'정답률 랭킹은 <b>101문제 이상</b> 풀면 등록돼요!':'순위 밖');
-  const mHtml=mainTabs.map(([k,n])=>`<button type=button class="btn ${k===tab?'gold':'ghost'}" data-a="rt_${k}" style="padding:4px 8px;font-size:12px">${n}</button>`).join('');
-  const sHtml=(tab==='solved'||tab==='acc')?`<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px">${RANK_SUBS.map(([k,n])=>`<button type=button class="btn sm ${k===sub?'blue':'ghost'}" data-a="rs_${k}" style="padding:3px 8px;font-size:11.5px">${n}</button>`).join('')}</div>`:'';
+  const mHtml=mainTabs.map(([k,n])=>`<button type=button class="btn ${k===tab?'gold sel':'ghost'}" data-a="rt_${k}" style="padding:4px 8px;font-size:12px">${n}</button>`).join('');
+  const sHtml=(tab==='solved'||tab==='acc')?`<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px">${RANK_SUBS.map(([k,n])=>`<button type=button class="btn sm ${k===sub?'blue sel':'ghost'}" data-a="rs_${k}" style="padding:3px 8px;font-size:11.5px">${n}</button>`).join('')}</div>`:'';
   const note=rc&&rc.status==='err'?'<p class=mut style="text-align:center;font-size:11px;margin:0 0 6px">⚠️ 오프라인 또는 서버 규칙 미설정 상태라 내 기록만 표시 중이에요.</p>':'';
   const acts={_close:()=>closeM(),x:()=>closeM()};
   mainTabs.forEach(([k])=>{acts['rt_'+k]=()=>{closeM();townRankModal(k,sub);};});
   RANK_SUBS.forEach(([k])=>{acts['rs_'+k]=()=>{closeM();townRankModal(tab,k);};});
-  M(`<h2>👑 몬스터디 전체 랭킹</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:6px">${mHtml}</div>${sHtml}${note}<div style="display:flex;flex-direction:column;gap:5px;max-height:40vh;overflow:auto;padding:2px">${topHtml}</div><div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#eef6ff;border:1.5px solid #7fb8f0;color:#1e3a5f;text-align:center;font-size:13px">${myLine}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);
+  M(`<h2>👑 몬스터디 전체 랭킹</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:6px">${mHtml}</div>${sHtml}${note}<div style="display:flex;flex-direction:column;gap:5px;max-height:40vh;overflow:auto;padding:2px">${topHtml}</div><div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#eef6ff;border:1.5px solid #7fb8f0;color:#1e3a5f;text-align:center;font-size:13px">${myLine}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  };
  if(TW.rankCache&&TW.rankLoadedAt&&Date.now()-TW.rankLoadedAt<30000){render(TW.rankCache);return;}
  render(TW.rankCache||{status:'ok',rows:[townRankMyData()],uid:townLbUid()});
@@ -3216,7 +3216,7 @@ function t2Say(k){if(!t2On()||!(k>=0&&k<RL2_SAY.length))return;const now=perform
  T2.myBub={t0:now,txt:RL2_SAY[k]};t2Send({t:'town-say',k});townSnd('talk');}
 function t2SayMenuOld(){if(!t2On())return;TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM()};
  const b=RL2_SAY.map((t,i)=>{acts['s'+i]=()=>{closeM();t2Say(i);};return `<button class="btn ghost" data-a="s${i}" style="font-size:14px;padding:10px 4px">${esc(t)}</button>`;}).join('');
- M(`<h2>💬 친구에게 말하기</h2><div class=townMenuGrid>${b}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>💬 친구에게 말하기</h2><div class=townMenuGrid>${b}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // 연결 시작 / 끝
 async function t2Start(host,code){
  t2Stop(false);if(!TW)return;
@@ -3648,7 +3648,7 @@ function t2Dungeon(){
   return `<button class="btn ghost wmBtn" data-a="b_${k}" ${dis?'disabled':''}><span class=wmTx><b>${nm}</b><small>${need>nFr?'지금 마을 친구 '+nFr+'명 (부족)':(k!=='boss2t'&&tk<1?'🎟️ 보스전 티켓이 없어요':ds)}</small></span></button>`;
  }).join('');
  const sub=(T2.host?'마을 친구 모두에게':'방장과 다른 친구 모두에게')+' 알림이 뜨고, 선착순으로 바로 들어가요! (내 🎟️ '+tk+'장)';
- M(`<h2>🌀 보스 던전 · 같이 갈 친구 고르기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">몇 명과 함께할지 고르면 ${sub}</p><div class=wmList>${btns}</div><div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);
+ M(`<h2>🌀 보스 던전 · 같이 갈 친구 고르기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">몇 명과 함께할지 고르면 ${sub}</p><div class=wmList>${btns}</div><div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
 }
 function t2PvpPick(){
  if(!t2On())return;
@@ -3663,7 +3663,7 @@ function t2PvpPick(){
    <button class="btn ghost wmBtn" data-a=p1 ${(!can||nFr<1)?'disabled':''}><span class=wmIc>⚔️</span><span class=wmTx><b>1:1 친구 대전</b><small>${!can?'코인이 모자라요':nFr<1?'친구가 1명 이상 필요해요':'선착순 1명과 대결'}</small></span></button>
    <button class="btn ghost wmBtn" data-a=p2 ${(!can||nFr<3)?'disabled':''}><span class=wmIc>🤝</span><span class=wmTx><b>2:2 팀 대전</b><small>${!can?'코인이 모자라요':nFr<3?'지금 마을 친구 '+nFr+'명 (3명 필요)':'선착순 3명과 2:2 팀 대결'}</small></span></button>
   </div>
-  <div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);
+  <div class="mbtns"><button class="btn ghost" data-a=solo>직접 방 열기/들어가기</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
 }
 function t2ArenaGo(){
  if(!t2On())return;
@@ -3720,7 +3720,7 @@ function townHelp(){if(!TW)return;TW.held.length=0;
  <p>🗺️ <b>지도 버튼</b> 가고 싶은 곳으로 바로 이동<br>🏥 <b>센터</b> 도감 · 카드팩 · 덱 · 구출 &nbsp; 🏫 <b>훈련소</b> 오늘의 훈련 · 학습 기록<br>➡️ <b>동쪽 길</b> 🏟️ 경기장 (리그·친구 대전·시즌) &nbsp; ⬅️ <b>서쪽 길</b> 🏛️ 기념관 · 🔭 천문대(스토리)<br>🏰 <b>왼쪽 성</b> 끝없는 모험 (친구와 함께도 가능!)<br>🌿 <b>야생 문</b> 문제 풀며 포켓몬 만나기 &nbsp; 👹 <b>보스 문</b> 보스전<br>🎮 <b>오락실</b> 포켓몬 점프 · 친구와 점수 겨루기<br>🏠 <b>내 집</b> 가구 놓기 · 마당 포켓몬 만나기<br>🗿 <b>광장</b> 동상 세우기 (포켓몬 · 칭호 · 가구)</p>
  <p>👥 <b>친구</b> 방 코드로 최대 4명 초대 · 서로의 집과 마당 구경 · 💬 정해진 말 · 이모티콘 · 🎁 수집품 선물하기</p>
  <p class=mut style="font-size:12.5px">❗ 표시는 오늘 할 일이 있다는 뜻이에요. 포켓몬을 모을수록 새 가구가 열려요.</p></div>
- <div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
+ <div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mark'))return;TW.held.length=0;
  const acts={_close:()=>closeM(),x:()=>closeM()};let body='';
  if(!T2){acts.mk=()=>{closeM();t2Start(true,String(rint(1000,9999)));};
@@ -3736,7 +3736,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
   body=`<p style="text-align:center;line-height:1.7">👥 <b>${esc(T2.foe.name)}</b>와 함께 있어요!<br><span class=mut style="font-size:13.5px">${T2.host?'내가 방장이에요. ':''}방장과 친구 누구나 보스전 · 친구 대전 · 아레나 · 2인 끝없는 모험을 열어 함께할 수 있어요.</span></p>
   ${t2CrowdLine()}<p class=mut style="text-align:center;font-size:13px;line-height:1.6">${T2.host?'이웃집 = 친구 집 · 이름 골라 들어가요':('큰 집 = '+esc(T2.foe.name)+'의 집 · 이웃집 = 내 집')} · 그 앞 울타리 = 친구 마당<br>오락실은 기다리는 동안에도 할 수 있어요 🎮</p>
   <div class=townMenuGrid><button class="btn green" data-a=sy>💬 말하기</button><button class="btn ghost" data-a=ex>연결 끊기</button></div>`;}
- M(`<span id=t2Mark></span><h2>👥 친구와 함께</h2>${body}${(!T2||t2On())?'<div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>':''}`,acts);}
+ M(`<span id=t2Mark></span><h2>👥 친구와 함께</h2>${body}${(!T2||t2On())?'<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>':''}`,acts);}
 
 // ===== 마을 모드: 소리 (효과음 설정을 따라요) =====
 const soundOn=()=>{try{return !!S.meta.settings.sound;}catch(e){return false;}};
@@ -4039,7 +4039,7 @@ function townBind(){
  function townModeMenu(){
   const cur=S.meta.questionMode||'math';
   const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','📘','영어 모드','단어·문법·해석·독해 · 난이도'],['mix','🔀','영수 모드','수학 + 영어 섞어서 · 난이도'],['korean','📖','국어 모드','맞춤법·낱말·속담·수준 선택']];
-  const btns=items.map(v=>`<button type=button class="btn ${cur===v[0]?'green':'ghost'} tCardBtn" data-a="m_${v[0]}"><span class=tCardIc>${v[1]}</span><span class=tCardTx><b>${v[2]}</b><small>${v[3]}</small></span>${cur===v[0]?'<span class=tCardTag>선택됨</span>':''}</button>`).join('');
+  const btns=items.map(v=>`<button type=button class="btn ${cur===v[0]?'green sel':'ghost'} tCardBtn" data-a="m_${v[0]}"><span class=tCardIc>${v[1]}</span><span class=tCardTx><b>${v[2]}</b><small>${v[3]}</small></span>${cur===v[0]?'<span class=tCardTag>선택됨</span>':''}</button>`).join('');
   M(`<h2>📚 학습 모드 선택</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">과목을 고르면 단원·영역·수준도 함께 바꿀 수 있어요.</p><div style="display:grid;gap:7px">${btns}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{
    m_math:()=>{closeM();if(typeof chooseMathMode==='function')chooseMathMode(true);else{S.meta.questionMode='math';try{autoSave();}catch(e){}}},
    m_english:()=>{closeM();if(typeof chooseEnglishMode==='function')chooseEnglishMode(true,'english');else{S.meta.questionMode='english';try{autoSave();}catch(e){}}},
@@ -4156,8 +4156,8 @@ function townBind(){
   };
   const q1=[
    `<button type=button class="btn ghost tCardBtn" data-a=pad><span class=tCardIc>${isKp?'⌨️':'🕹️'}</span><span class=tCardTx><b>조작 방식</b><small>누르면 ${isKp?'조이스틱':'키패드'}으로 변경</small></span><span class=tCardTag>${isKp?'키패드':'조이스틱'}</span></button>`,
-   `<button type=button class="btn ${fxOn?'green':'ghost'} tCardBtn" data-a=fx><span class=tCardIc>${fxIc}</span><span class=tCardTx><b>기후 효과</b><small>${lowfx?'저사양 모드 꺼야 켜짐':'꽃가루·눈·낙엽 표시'}</small></span><span class=tCardTag>${fxOn?'켜짐':(lowfx?'저사양':'꺼짐')}</span></button>`,
-   `<button type=button class="btn ${flOn?'green':'ghost'} tCardBtn" data-a=fl><span class=tCardIc>🐾</span><span class=tCardTx><b>파트너 동행</b><small>내 뒤를 따라다니기</small></span><span class=tCardTag>${flOn?'켜짐':'꺼짐'}</span></button>`,
+   `<button type=button class="btn ${fxOn?'green sel':'ghost'} tCardBtn" data-a=fx><span class=tCardIc>${fxIc}</span><span class=tCardTx><b>기후 효과</b><small>${lowfx?'저사양 모드 꺼야 켜짐':'꽃가루·눈·낙엽 표시'}</small></span><span class=tCardTag>${fxOn?'켜짐':(lowfx?'저사양':'꺼짐')}</span></button>`,
+   `<button type=button class="btn ${flOn?'green sel':'ghost'} tCardBtn" data-a=fl><span class=tCardIc>🐾</span><span class=tCardTx><b>파트너 동행</b><small>내 뒤를 따라다니기</small></span><span class=tCardTag>${flOn?'켜짐':'꺼짐'}</span></button>`,
    `<button type=button class="btn ghost tCardBtn" data-a=fs><span class=tCardIc>⛶</span><span class=tCardTx><b>전체 화면</b><small>넓은 화면으로 보기</small></span><span class=tCardTag>${isFs?'해제':'전체'}</span></button>`
   ];
   const q2=[
@@ -4166,7 +4166,7 @@ function townBind(){
    `<button type=button class="btn ghost tCardBtn" data-a=rel><span class=tCardIc>🔄</span><span class=tCardTx><b>그림 새로고침</b><small>안 보이는 건물 다시 읽기</small></span></button>`,
    `<button type=button class="btn ghost tCardBtn" data-a=help><span class=tCardIc>❓</span><span class=tCardTx><b>마을 안내</b><small>건물 · 조작 한눈에 보기</small></span></button>`
   ];
-  M(`<h2>⚙️ 마을 도구 · 설정</h2><div style="max-height:64vh;overflow-y:auto;padding:2px"><div class=tSecH>⚡ 빠른 설정</div><div class=tCardGrid>${q1.join('')}</div><div class=tSecH>🛠️ 관리 · 안내</div><div class=tCardGrid>${q2.join('')}</div></div><div class="mbtns"><button class="btn ghost" data-a=hub>🔁 기존 로비로</button><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});
+  M(`<h2>⚙️ 마을 도구 · 설정</h2><div style="max-height:64vh;overflow-y:auto;padding:2px"><div class=tSecH>⚡ 빠른 설정</div><div class=tCardGrid>${q1.join('')}</div><div class=tSecH>🛠️ 관리 · 안내</div><div class=tCardGrid>${q2.join('')}</div></div><div class="mbtns"><button class="btn ghost" data-a=hub>🔁 기존 로비로</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts,{wide:true});
  }
  on('#townLocB',()=>{if(TW.busy||TW.D.on||TW.arc)return;townSnd('talk');townWorldMap();});
  on('#townCoin',()=>{if(TW.busy||TW.D.on)return;townSnd('talk');townInfo();});
@@ -4295,7 +4295,7 @@ function townNpcMenu(){const t=townMeta(),P=NPCS[townNpcIdx()];if(TW){TW.qc=null
  const card=q=>{const pct=Math.round(100*q.cur/q.max),st=q.got?'<span class=tqDone>✔ 받았어요</span>':q.done?`<button class="btn gold" data-a=c${q.id} style="padding:6px 12px">🪙 ${q.rw} 받기</button>`:`<span class=mut style="font-size:13px">${q.sub||(q.cur+'/'+q.max)}</span>`;
   if(q.done&&!q.got)acts['c'+q.id]=()=>{const c=t.coin;if(c.claim.d!==today())return;if(c.claim[q.id])return;c.claim[q.id]=1;c.bal+=q.rw;c.total+=q.rw;c.qn=(c.qn|0)+1;try{autoSave();sfx('ok');toast('🪙 +'+q.rw+' 코인! 고마워요!');}catch(e){}if(TW)TW.qc=null;townCoinUi();closeM();townNpcMenu();};
   return `<div class=tqCard><div class=tqTop><b>${esc(q.txt)}</b><span class=tqRw>🪙 ${q.rw}</span></div><div class=tqBar><i style="width:${q.done?100:pct}%"></i></div><div class=tqBot>${st}</div></div>`;};
- M(`<h2>📜 ${esc(P.n)}의 일일 의뢰</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 8px">일일 퀘스트는 하루마다 바뀌어요 (주간 목표는 광장 게시판!) · 내 코인 <b>🪙 ${t.coin.bal}</b></p>${qs.map(card).join('')}<div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>📜 ${esc(P.n)}의 일일 의뢰</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 8px">일일 퀘스트는 하루마다 바뀌어요 (주간 목표는 광장 게시판!) · 내 코인 <b>🪙 ${t.coin.bal}</b></p>${qs.map(card).join('')}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 이번 주 목표 · 주간 퀘스트 (광장 게시판 · 기존 주간 목표/주간 퀘스트 팝업) ----
 function townWeeklyReady(){try{const m=S.meta;if(!m)return false;
  const gReady=typeof wgSubsFor==='function'&&wgSubsFor(m).some(sub=>{
@@ -4318,7 +4318,7 @@ function townWeeklyMenu(){if(!TW)return;TW.held.length=0;const m=S.meta;
  let goalsHtml='',questsHtml='';
  try{if(typeof wgSubsFor==='function'&&typeof wgPanelOne==='function')goalsHtml=wgSubsFor(m).map(s=>wgPanelOne(m,s,true)).join('');}catch(e){}
  try{if(typeof wqPanel==='function')questsHtml=wqPanel(m);}catch(e){}
- M(`<h2>📋 이번 주 목표 · 주간 퀘스트</h2><div class=townWeeklyPop style="max-height:66vh;overflow-y:auto;text-align:left;padding:2px">${goalsHtml}${questsHtml||''}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});
+ M(`<h2>📋 이번 주 목표 · 주간 퀘스트</h2><div class=townWeeklyPop style="max-height:66vh;overflow-y:auto;text-align:left;padding:2px">${goalsHtml}${questsHtml||''}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts,{wide:true});
  const bx=document.getElementById('mbox');if(!bx)return;
  bx.querySelectorAll('.wgGo').forEach(b=>{b.onclick=()=>{sfx('tap');closeM();townLeave(()=>{if(typeof wgTrainSub==='function')wgTrainSub(b.dataset.sub,b.dataset.k);});};});
  bx.querySelectorAll('.wgClaim').forEach(b=>{b.onclick=e=>{e.stopPropagation();if(typeof wgClaimSub==='function')wgClaimSub(m,b.dataset.sub);closeM();townWeeklyMenu();};});
@@ -4341,7 +4341,7 @@ function townShop(tab){if(!TW||TW.D.on)return;{const f=townMeta().first;if(!f.sh
  else if(tab==='ped')body=`<p class=mut style="grid-column:1/-1;text-align:center;font-size:12.5px;margin:0">광장 동상 6자리의 받침이 한꺼번에 바뀌어요</p>`+SHOP.ped.map(btn).join('');
  else if(tab==='skin')body=`<p class=mut style="grid-column:1/-1;text-align:center;font-size:12.5px;margin:0">마을 전체의 계절 모습이 바뀌어요</p>`+SHOP.skin.map(btn).join('');
  else body=`<p class=mut style="grid-column:1/-1;text-align:center;font-size:12.5px;margin:0">마을 지도의 <b>건설 예정</b> 푯말 자리에 짓고 있어요</p>`+SHOP.bld.map(btn).join('');
- M(`<h2>🛒 마을 상점</h2><div class=tsCoin>내 코인 <b>🪙 ${c.bal}</b></div><div class=tsTabs>${tabs.map(([k,n])=>`<button class="btn ghost${k===tab?' tsTabOn':''}" data-a="tab_${k}">${n}</button>`).join('')}</div><div class="townMenuGrid tsGrid">${body}</div><p class=mut style="text-align:center;font-size:12px;margin:4px 0 0">정답 2개마다 🪙1 (하루 최대 30) · 오늘의 의뢰로 더 벌 수 있어요</p><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🛒 마을 상점</h2><div class=tsCoin>내 코인 <b>🪙 ${c.bal}</b></div><div class=tsTabs>${tabs.map(([k,n])=>`<button class="btn ghost${k===tab?' tsTabOn':''}" data-a="tab_${k}">${n}</button>`).join('')}</div><div class="townMenuGrid tsGrid">${body}</div><p class=mut style="text-align:center;font-size:12px;margin:4px 0 0">정답 2개마다 🪙1 (하루 최대 30) · 오늘의 의뢰로 더 벌 수 있어요</p><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 function townShopTap(it,tab){const t=townMeta(),c=t.coin;
  if(townVisitFoe()&&(it.g==='bld'||it.g==='skin'||it.g==='ped')){try{toast('👀 친구 마을에서는 구경만 할 수 있어요');sfx('no');}catch(e){}return;} // 손님은 호스트 마을 건물·계절·받침을 못 바꿔요
  if(townHas(it.k)){ // 이미 가진 것: 꾸밈은 적용
@@ -4457,7 +4457,7 @@ function townInfo(){if(!TW||TW.D.on)return;TW.held.length=0;townCoinSync(true);c
   <p class=mut style="text-align:center;font-size:13px;margin:2px 0 4px">${nx?'다음 레벨까지 번 코인 🪙'+(nx-c.total)+' 더 · 지금까지 번 코인 🪙'+c.total:'최고 레벨이에요! 🎉'}</p>
   ${un.length?`<p class=mut style="text-align:center;font-size:12.5px;margin:0 0 6px">Lv.${lv+1}에 열려요: ${un.join(' · ')}</p>`:''}
   ${townExploreHtml()}<div class=tiH>🏅 마을 업적 ${got}/${ACH.length}</div><div class=tiGrid>${ACH.map(a=>{const on=t.ach[a.id];return `<div class="tiA${on?' on':''}"><span class=tiIc>${on?a.ic:'❔'}</span><b>${esc(a.n)}</b><small>${esc(a.d)}${on?'':' · 🪙'+a.rw}</small></div>`;}).join('')}</div>
-  <div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+  <div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 도감 손님: 도감에 포켓몬이 10마리 모일 때마다 1마리씩(최대 5) 마을을 산책해요 ----
 function townVisOk(x,y,q){if(q&&q.vill&&q.npc)return townVillFree(x,y,q);if(x<3||x>30||y<5||y>28)return false;if(q&&q.qnpc&&(Math.abs(x-NPC.x)>2||Math.abs(y-NPC.y)>2))return false;const k=y*W+x;if(q&&q.npc&&MAP.tile[k]!==0&&MAP.tile[k]!==1&&MAP.tile[k]!==6)return false;if(MAP.solid[k]||MAP.doors[k]||MAP.exits[k])return false;
  if(x>=YARD.x-1&&x<=YARD.x+YARD.w&&y>=YARD.y-1&&y<=YARD.y+YARD.h)return false;if(x>=FY.x-1&&x<=FY.x+FY.w&&y>=FY.y-1&&y<=FY.y+FY.h)return false;
@@ -4652,7 +4652,7 @@ function townBuildMenu(id){const B=BMENU[id];if(!B||!TW)return;TW.held.length=0;
   acts.go_partner=()=>{closeM();if(typeof partnerPicker==='function')partnerPicker(()=>{townFollowSync(true);try{if(typeof t2Tick==='function')t2Tick(performance.now()+999);}catch(e){}});};
   acts.go_follow=()=>{const tm=townMeta();tm.follow=(tm.follow===0)?1:0;autoSave();closeM();townFollowSync(true);try{sfx('tap');toast(tm.follow!==0?`🐾 ${pName}이(가) 뒤를 따라다녀요!`:'🐾 포켓몬 따라다니기를 껐어요');}catch(e){}try{if(typeof t2Tick==='function')t2Tick(performance.now()+999);}catch(e){}townBuildMenu('center');};
   const pImg=(typeof monImg==='function')?monImg(pid):'❤️';
-  headerHtml=`<div class=tProfCard><div class=tProfImg>${pImg}</div><div class=tProfInfo><b>파트너 · ${esc(pName)}</b><small>함께 푼 문제 ${pBond}개</small></div><div class=tProfBtns><button type=button class="btn ghost sm" data-a="go_partner">변경</button><button type=button class="btn ${flOn?'green':'ghost'} sm" data-a="go_follow">🐾 ${flOn?'동행 ON':'동행 OFF'}</button></div></div>`;
+  headerHtml=`<div class=tProfCard><div class=tProfImg>${pImg}</div><div class=tProfInfo><b>파트너 · ${esc(pName)}</b><small>함께 푼 문제 ${pBond}개</small></div><div class=tProfBtns><button type=button class="btn ghost sm" data-a="go_partner">변경</button><button type=button class="btn ${flOn?'green sel':'ghost'} sm" data-a="go_follow">🐾 ${flOn?'동행 ON':'동행 OFF'}</button></div></div>`;
  }
  const packs=(S.meta&&S.meta.packs|0)||0;
  const ownStr=(typeof ownCount==='function'&&typeof MON_IDS!=='undefined')?`${ownCount()} / ${MON_IDS.length}마리`:'모은 포켓몬 보기';
@@ -4734,7 +4734,7 @@ function townBagMenu(){if(!TW||TW.D.on)return;TW.held.length=0;townCoinSync(true
  }}catch(e){}
  let exHtml='';
  try{exHtml=townExploreHtml();}catch(e){}
- M(`<h2>🎒 내 가방</h2><div style="max-height:62vh;overflow-y:auto;padding:2px"><div class=tBagTop>${topCards}</div><div class=tBagGrid>${cards}</div>${ballsHtml}${exHtml}</div><div class="mbtns">${bt>0?'<button class="btn ghost" data-a=balls>포켓볼 자세히</button>':''}<button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});}
+ M(`<h2>🎒 내 가방</h2><div style="max-height:62vh;overflow-y:auto;padding:2px"><div class=tBagTop>${topCards}</div><div class=tBagGrid>${cards}</div>${ballsHtml}${exHtml}</div><div class="mbtns">${bt>0?'<button class="btn ghost" data-a=balls>포켓볼 자세히</button>':''}<button class="btn ghost" data-a=x>닫기</button></div>`,acts,{wide:true});}
 function townWorldMap(){if(!TW||TW.D.on||TW.scene==='arcade')return;TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM()};
  const quick=[['home','🏠','내 집'],['plaza','🗿','광장'],['school','🏫','훈련소'],['shop','🛒','상점']];
  const quickHtml=quick.map(q=>{acts['qtp_'+q[0]]=()=>{closeM();townTeleport(q[0]);};return `<button type=button class="btn ghost tQuickBtn" data-a="qtp_${q[0]}"><span>${q[1]}</span><b>${q[2]}</b></button>`;}).join('');
@@ -4742,7 +4742,7 @@ function townWorldMap(){if(!TW||TW.D.on||TW.scene==='arcade')return;TW.held.leng
  const curLoc=TW.scene==='home'?'내 집':TW.scene==='fhome'?'친구 집':(ZNAME[ZID]||ZID);
  const html=grp.map(([z,t])=>{const here=(TW.scene==='town'&&ZID===z);return `<div class="wmH${here?' twmHereH':''}">${t}${here?' <span class=tCardTag>현재 구역</span>':''}</div>`+PLACES.filter(p=>p.z===z).map(p=>{acts['tp_'+p.id]=()=>{closeM();townTeleport(p.id);};
   return `<button class="btn ghost wmBtn${here?' twmHere':''}" data-a="tp_${p.id}"><span class=wmIc>${p.ic}</span><span class=wmTx><b>${p.n}</b><small>${p.d}</small></span></button>`;}).join('');}).join('');
- M(`<h2>🗺️ 마을 지도</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">누르면 바로 이동해요 · 📍 지금 위치: <b>${esc(curLoc)}</b></p><div style="max-height:60vh;overflow-y:auto;padding:2px"><div class=tSecH>⭐ 자주 가는 곳</div><div class=tQuickRow>${quickHtml}</div><div class=twmGrid>${html}</div></div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:true});}
+ M(`<h2>🗺️ 마을 지도</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">누르면 바로 이동해요 · 📍 지금 위치: <b>${esc(curLoc)}</b></p><div style="max-height:60vh;overflow-y:auto;padding:2px"><div class=tSecH>⭐ 자주 가는 곳</div><div class=tQuickRow>${quickHtml}</div><div class=twmGrid>${html}</div></div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts,{wide:true});}
 function townTeleport(id){if(!TW||TW.busy)return;const P=PLACES.find(p=>p.id===id)||{z:'main'};let x,y;
  if(P.xy){x=P.xy[0];y=P.xy[1];}else{const b=(ZB[P.z]||[]).find(b=>b.id===id);if(!b)return;const d=bDoor(b);x=d.x;y=d.y+1;}
  townFadeTo(()=>{if(P.z!==ZID||TW.scene!=='town')townZoneSwitch(P.z,x,y,0);else townSetScene('town',x,y,0);townZoneUi();},ok=>{if(!ok)try{toast('맵 이동 중 문제가 생겨 돌아왔어요');}catch(e){}else townNearIntro();});}
@@ -4813,7 +4813,7 @@ function townCalendar(){if(!TW)return;TW.held.length=0;const c=townCalState(),ac
  const boxes=c.days.map((d,i)=>`<div class="calD${d.today?' tdy':''}${d.got?' on':''}${d.future?' fut':''}"><span>${NM[i]}</span><b>${d.got?'⭐':d.today?'?':''}</b></div>`).join('');
  const rows=Object.keys(CAL_RW).map(k=>{k=+k;const done=c.got.includes(k),ok=c.n>=k;if(ok&&!done)acts['cl'+k]=()=>townCalClaim(k);
   return `<div class="calR"><span>도장 ${k}개</span><span class=calC>🪙 ${CAL_RW[k]}</span>${done?'<em>받았어요 ✓</em>':ok?`<button class="btn gold calB" data-a=cl${k}>받기</button>`:`<em class=mut>${k-c.n}개 더</em>`}</div>`;}).join('');
- M(`<h2>📅 이번 주 출석 도장판</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">하루에 문제 ${CAL_N}개 이상 풀면 도장 1개 · 🔥 연속 ${c.streak}일</p><div class=calG>${boxes}</div><div class=calRs>${rows}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>📅 이번 주 출석 도장판</h2><p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">하루에 문제 ${CAL_N}개 이상 풀면 도장 1개 · 🔥 연속 ${c.streak}일</p><div class=calG>${boxes}</div><div class=calRs>${rows}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 Object.assign(window.townCoinApi,{cal:townCalState,calClaim:townCalClaim,calReady:townCalReady,calOpen:townCalendar});
 // ===== 마을 모드: 학습 연결 (오늘의 추천 단원 · 틀린 문제 복습 의뢰) =====
 // 기존 학습 기록(m.sk · m.wb)은 읽기만 해요. 마을에는 '오늘 추천을 눌렀는지'(t.learn.d)만 저장해요.
@@ -5194,7 +5194,7 @@ function t2VisitPick(){const L=t2Peers().filter(e=>e.fur);if(!L.length)return;
  if(L.length===1){T2.vt=L[0];townEnterFHome();return;}
  const acts={_close:()=>closeM(),x:()=>closeM()};
  const b=L.map((e,i)=>{acts['v'+i]=()=>{closeM();if(T2&&t2Peers().indexOf(e)>=0){T2.vt=e;townEnterFHome();}};return `<button class="btn ghost" data-a=v${i} style="padding:12px 6px">🏠 ${esc(e.name)}의 집</button>`;}).join('');
- TW.held.length=0;M(`<h2>🏠 누구 집에 갈까요?</h2><div class=townMenuGrid>${b}</div><div class="mbtns"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ TW.held.length=0;M(`<h2>🏠 누구 집에 갈까요?</h2><div class=townMenuGrid>${b}</div><div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 function t2VtGone(e){try{if(T2&&T2.vt===e){T2.vt=null;if(TW&&TW.scene==='fhome'){const ep=townFHomeExitPos();townSetScene('town',ep.x,ep.y,0);}}}catch(x){}}
 function t2XInfoSet(e,inf){e.fur=inf.fur;e.deco=inf.deco;e.gd=inf.gd;e.pets=inf.pets;t2XYard(e);try{if(TW&&TW.scene==='fhome'&&T2.vt===e)townHomePetsInit();}catch(x){}}
 
@@ -5203,7 +5203,7 @@ function t2PeerConn(e){if(!T2||!T2.host)return null;if(e===T2.foe)return T2.conn
 function t2PeerByUid(u){return t2Peers().find(e=>e.uid&&e.uid===u)||null;}
 function t2GT(){const g=T2&&T2.gt;return(g&&t2Peers().indexOf(g)>=0)?g:(T2&&T2.foe)||null;}
 function t2GiftWho(acts){const L=t2Peers();if(L.length<2)return '';const cur=t2GT();
- return '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 8px">'+L.map((e,i)=>{acts['gw'+i]=()=>{closeM();T2.gt=e;t2GiftMenu();};return `<button class="btn ${e===cur?'gold':'ghost'}" data-a=gw${i} style="padding:6px 10px;font-size:13px">${esc(e.name)}</button>`;}).join('')+'</div>';}
+ return '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 8px">'+L.map((e,i)=>{acts['gw'+i]=()=>{closeM();T2.gt=e;t2GiftMenu();};return `<button class="btn ${e===cur?'gold sel':'ghost'}" data-a=gw${i} style="padding:6px 10px;font-size:13px">${esc(e.name)}</button>`;}).join('')+'</div>';}
 function t2GiftSend(o){const g=t2GT();if(!g)return;
  if(T2.host){const c=t2PeerConn(g);try{c&&c.open&&c.send(o);}catch(e){}}else{try{T2.conn.send(Object.assign({to:g.uid},o));}catch(e){}}}
 function t2GiftBack(f,id){if(T2.host){const c=t2PeerConn(f);try{c&&c.open&&c.send({t:'town-gack',id});}catch(e){}}else{try{T2.conn.send({t:'town-gack',id,to:f.uid});}catch(e){}}}

@@ -194,7 +194,7 @@
   M(`<h2 style="margin:0 0 6px">📥 번호로 받기</h2><p class=mut style="font-size:14px;line-height:1.6;text-align:left">친구 화면에 나온 <b>숫자 4자리</b>를 넣으면 친구가 보낸 포켓몬이 보여요. 그 포켓몬과 바꿀 <b>${actor.teacher?'포켓몬':'내 포켓몬'} 하나</b>를 고르면 돼요.${actor.teacher?'':' (보낸 포켓몬과 <b>같은 성급</b>만 고를 수 있어요.)'} 두 기기 모두 인터넷이 필요하고, <b>학교 와이파이는 작동하지 않을 수 있어요.</b></p>
    <input class="inp codeIn" id=trRoom inputmode=numeric maxlength=4 style="width:150px;font-size:26px;text-align:center" placeholder="0000">
    <div id=trMsg class=mut style="font-size:13px;min-height:20px;margin-top:6px"></div>
-   <div class=mbtns><button class="btn blue" data-a=go>📥 연결하기</button><button class="btn ghost" data-a=back>← ${actor.teacher?'포켓몬':'내 포켓몬'} 보기</button><button class="btn gold" data-a=x>닫기</button></div>`,
+   <div class=mbtns><button class="btn blue" data-a=go>📥 연결하기</button><button class="btn ghost" data-a=back>← ${actor.teacher?'포켓몬':'내 포켓몬'} 보기</button><button class="btn ghost" data-a=x>닫기</button></div>`,
    {go:()=>{const r=(($('#trRoom')||{}).value||'').replace(/\D/g,''),msg=$('#trMsg');if(r.length!==4){if(msg)msg.textContent='숫자 4자리를 넣어 주세요';return;}trJoin(actor,r);},
     back:()=>trHome(actor.teacher),x:()=>closeM(),_close:()=>closeM()});
   setTimeout(()=>{const i=$('#trRoom');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter'){const b=$('#mbox [data-a=go]');b&&b.click();}};}},100);

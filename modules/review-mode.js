@@ -67,8 +67,8 @@
   .rvLogRow:last-child{border-bottom:none}
   .chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all;transition:background .12s,border-color .12s}
   .chasiChip small{font-size:11px;color:#8a7d63}
-  .chasiChip.on{background:#dff2dc;border-color:#3c9a5f;font-weight:700;color:#1f5132;box-shadow:inset 0 0 0 1px #3c9a5f}
-  .chasiChip.on small{color:#2f7a4a}
+  .chasiChip.on{background:#e4e7fa;border-color:#3a4691;font-weight:700;color:#262d66;box-shadow:inset 0 0 0 1px #3a4691}
+  .chasiChip.on small{color:#4a5596}
   .chasiChip.soon{opacity:.62}
   .chasiChip.all{font-weight:700;background:#fff8e1}
   .chasiChip.all.on{background:#ffeaa7;border-color:#d49b1a;color:#5c4200}
@@ -637,8 +637,8 @@
     <span class=pill style="font-size:11.5px">${sel.solved}문제 · ${acc==null?'-':acc+'%'}</span>
     <span class=hudSp></span>
     <div class=tcSeg>
-     <button type=button class="btn sm ${T.filterWrong?'ghost':'blue'}" id=rvLogAll>전체 ${(sel.logs||[]).length}</button>
-     <button type=button class="btn sm ${T.filterWrong?'blue':'ghost'}" id=rvLogWrong>오답 ${(sel.logs||[]).filter(x=>!x.ok).length}</button>
+     <button type=button class="btn sm ${T.filterWrong?'ghost':'blue sel'}" id=rvLogAll>전체 ${(sel.logs||[]).length}</button>
+     <button type=button class="btn sm ${T.filterWrong?'blue sel':'ghost'}" id=rvLogWrong>오답 ${(sel.logs||[]).filter(x=>!x.ok).length}</button>
     </div>
    </div>
    ${curHTML}
@@ -658,15 +658,15 @@
 
   const renderCfgPanel=()=>{
    const liveRun=!!T.peer;
-   const subChecks=[['math','➗ 수학'],['english','📘 영어'],['korean','📖 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
-   const subTabs=[['math','➗ 수학 설정'],['english','📘 영어 설정'],['korean','📖 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
+   const subChecks=[['math','➗ 수학'],['english','📘 영어'],['korean','📖 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green sel':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
+   const subTabs=[['math','➗ 수학 설정'],['english','📘 영어 설정'],['korean','📖 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue sel':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
 
    let body='';
    if(T.activeTab==='math'){
     const sem=cfg.math.sem||'3-1';
     const map={};SK.forEach(s=>{map[unitKey(s.s,s.u)]=1;}); // 선생님 화면은 선행 제한 없이 전 학기 단원을 보여줘요
     const ulist=((typeof UNITS!=='undefined'&&UNITS[sem])||[]).map((n,i)=>({n,u:i+1,k:unitKey(sem,i+1)})).filter(x=>map[x.k]);
-    const semBtns=semList.map(s=>`<button type=button class="btn sm ${sem===s?'blue':'ghost'}" data-rvsem="${s}">${s}</button>`).join('');
+    const semBtns=semList.map(s=>`<button type=button class="btn sm ${sem===s?'blue sel':'ghost'}" data-rvsem="${s}">${s}</button>`).join('');
     const uHTML=ulist.map(x=>{
      const on=cfg.math.units.includes(x.k);
      const ks=hasChasi?chasiUnitKeys(sem,x.u):[];
@@ -679,19 +679,19 @@
       const sub=n?(mt.kind==='review'?'단원 전체 · 유형 '+n+'개':'유형 '+n+'개'):'';
       return `<button type=button class="chasiChip${cfg.math.chasi.includes(ck)?' on':''}" data-rvck="${ck}" data-rvcu="${x.k}">${lab}${sub?'<br><small>'+sub+'</small>':''}</button>`;
      }).join('')}</div>`:'';
-     return `<div><label class="btn sm ${on?'green':'ghost'}" style="display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;cursor:pointer"><input type=checkbox data-rvu="${x.k}" ${on?'checked':''}><span><b>${x.u}. ${esc(x.n)}</b></span></label>${chHTML}</div>`;
+     return `<div><label class="btn sm ${on?'green sel':'ghost'}" style="display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;cursor:pointer"><input type=checkbox data-rvu="${x.k}" ${on?'checked':''}><span><b>${x.u}. ${esc(x.n)}</b></span></label>${chHTML}</div>`;
     }).join('');
     const chCnt=cfg.math.chasi.length;
     body=`<div style="margin:4px 0"><b class=mut style="font-size:12px">학년·학기</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${semBtns}</div></div>
      <div style="margin-top:8px"><b class=mut style="font-size:12px">단원 · 차시 <span style="font-weight:400">(미선택 시 학기 전체)</span><span id=rvChCnt${chCnt?' style="color:#2f7a4a"':''}>${chCnt?` · 차시 ${chCnt}개`:''}</span></b><div class=rvUnitGrid>${uHTML}</div></div>`;
    }else if(T.activeTab==='english'){
-    const lvBtns=(typeof enOrder==='function'?enOrder():[]).map(i=>`<button type=button class="btn sm ${cfg.en.lv===i+1?'blue':'ghost'}" data-rvelv="${i+1}">${esc(EN_LEVELS[i].n)}</button>`).join('');
-    const mBtns=enModes.map(([k,n])=>`<label class="btn sm ${cfg.en.modes.includes(k)?'green':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvem="${k}" ${cfg.en.modes.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
+    const lvBtns=(typeof enOrder==='function'?enOrder():[]).map(i=>`<button type=button class="btn sm ${cfg.en.lv===i+1?'blue sel':'ghost'}" data-rvelv="${i+1}">${esc(EN_LEVELS[i].n)}</button>`).join('');
+    const mBtns=enModes.map(([k,n])=>`<label class="btn sm ${cfg.en.modes.includes(k)?'green sel':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvem="${k}" ${cfg.en.modes.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
     body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">영어 난이도</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${lvBtns}</div></div>
      <div style="margin-top:8px"><b class=mut style="font-size:12px">영어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
    }else{
-    const lvBtns=[1,2,3,4,5,6].map(g=>`<button type=button class="btn sm ${cfg.ko.lv===g?'blue':'ghost'}" data-rvklv="${g}">${g}학년</button>`).join('');
-    const mBtns=koModes.map(([k,n])=>{const ok=(KO_BANK[k]||[]).some(it=>it[0]===cfg.ko.lv),on=ok&&cfg.ko.modes.includes(k);return `<label class="btn sm ${on?'green':'ghost'}" style="cursor:${ok?'pointer':'default'}"><input type=checkbox data-rvkm="${k}" ${on?'checked':''} ${ok?'':'disabled'} style="margin-right:4px">${n}${ok?'':' (이 학년 문항 없음)'}</label>`;}).join('');
+    const lvBtns=[1,2,3,4,5,6].map(g=>`<button type=button class="btn sm ${cfg.ko.lv===g?'blue sel':'ghost'}" data-rvklv="${g}">${g}학년</button>`).join('');
+    const mBtns=koModes.map(([k,n])=>{const ok=(KO_BANK[k]||[]).some(it=>it[0]===cfg.ko.lv),on=ok&&cfg.ko.modes.includes(k);return `<label class="btn sm ${on?'green sel':'ghost'}" style="cursor:${ok?'pointer':'default'}"><input type=checkbox data-rvkm="${k}" ${on?'checked':''} ${ok?'':'disabled'} style="margin-right:4px">${n}${ok?'':' (이 학년 문항 없음)'}</label>`;}).join('');
     body=`<div style="margin:6px 0"><b class=mut style="font-size:12px">국어 학년</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${lvBtns}</div></div>
      <div style="margin-top:8px"><b class=mut style="font-size:12px">국어 영역</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${mBtns}</div></div>`;
    }
@@ -878,8 +878,8 @@
    M(`<h2>⚡ 돌발 문제 출제${T.cfg&&T.cfg.deep?' <span class=pill style="font-size:12px;background:#fff1d6;border-color:#e67700;color:#7a2e00;vertical-align:2px">🔥 심화</span>':''}</h2>
     <p class=tcHint>1등 +100 · 정답 +10 코인</p>
     <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
-     <button type=button class="btn sm ${tab==='pick'?'blue':'ghost'}" id=rvPkTabPick>🎲 범위에서 고르기</button>
-     <button type=button class="btn sm ${tab==='custom'?'blue':'ghost'}" id=rvPkTabCst>✏️ 직접 입력해서 출제</button>
+     <button type=button class="btn sm ${tab==='pick'?'blue sel':'ghost'}" id=rvPkTabPick>🎲 범위에서 고르기</button>
+     <button type=button class="btn sm ${tab==='custom'?'blue sel':'ghost'}" id=rvPkTabCst>✏️ 직접 입력해서 출제</button>
      ${tab==='pick'?`<button type=button class="btn sm ghost" id=rvPkReroll style="margin-left:auto">🔄 다른 문제 뽑기</button>`:''}
     </div>
     <div style="max-height:52vh;overflow-y:auto">${tab==='pick'?pickCards:customHTML}</div>

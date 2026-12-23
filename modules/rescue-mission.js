@@ -137,7 +137,7 @@
  function renderRescue(){
   const sub=curSub();S.rescueSub=sub;
   S.screen='rescue';const m=S.meta,r=RS(sub),us=units(sub),tt=total(sub),has=!!(r.t&&MON[r.t]),spray=RM().spray,ps=perStar(sub);
-  const sprayBtn='<button class="btn '+(spray?'green':'ghost')+'" id=rsSpray title="켜면 문제를 풀 때 야생 포켓몬이 나타나지 않아요">🧴 회피스프레이: '+(spray?'ON':'OFF')+'</button>';
+  const sprayBtn='<button class="btn '+(spray?'green sel':'ghost')+'" id=rsSpray title="켜면 문제를 풀 때 야생 포켓몬이 나타나지 않아요">🧴 회피스프레이: '+(spray?'ON':'OFF')+'</button>';
   const head=has?
    '<div style="display:flex;gap:12px;align-items:center"><div style="width:96px;height:96px;flex:none;display:flex;align-items:center;justify-content:center">'+monImg(r.t,'front')+'</div><div style="flex:1;min-width:0"><div class=jua style="font-size:20px">'+esc(MON[r.t].name)+' <span class=mut style="font-size:14px">'+'★'.repeat(MON[r.t].rar)+'</span></div><div class=mut style="font-size:13px">'+(sub==='math'?'모든 단원 <b>'+rarOf(sub)*10+'문제</b>씩 풀면 구출해요':SUBN[sub]+' 문제 <b>'+tt.b+'문제</b>를 풀면 구출해요')+' · 지금까지 '+(r.n||0)+'마리 구출</div><div style="margin-top:6px">'+bar(tt.a,tt.b)+'<div class=mut style="font-size:12px;margin-top:2px">전체 '+tt.a+' / '+tt.b+'문제</div></div></div></div><div class=mbtns style="margin-top:8px"><button class="btn gold" id=rsPick>다른 포켓몬 고르기</button>'+sprayBtn+'</div>':
    '<div style="text-align:center;padding:8px 0"><div style="font-size:44px">🆘</div><p style="font-size:16px;line-height:1.6;margin:6px 0">구출하고 싶은 포켓몬을 한 마리 골라요!'+((r.n||0)?'<br><span class=mut style="font-size:13px">지금까지 '+r.n+'마리 구출</span>':'')+'</p><button class="btn gold big" id=rsPick>포켓몬 고르기</button><div class=mbtns style="margin-top:10px">'+sprayBtn+'</div></div>';

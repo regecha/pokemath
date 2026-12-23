@@ -1712,7 +1712,7 @@ function gdInfo(){M(`<h2>⚡ 에너지와 알 부화기</h2><div style="line-hei
   <b>에너지</b>는 <span class=newQTag style="margin-left:0">NEW</span> 표시가 붙은 처음 푸는 문제를 <b>5개</b> 맞히면 1개씩 모여요! (하루 최대 <b>10개</b>, 매일 <b>아침 8시</b> 초기화 · 정원 미션/숨은 상자에서도 획득)<br>
   <b>알</b>은 부화기가 비어 있을 때 🪙${GD_EGG_COST}코인으로 18가지 속성 중에서 골라요.<br>
   알에게 에너지를 <b>${GD_NEED}번</b> 주면 그 속성의 <b>전설 포켓몬</b>이 랜덤으로 태어나요!<br>
-  <b>정원</b>에는 파트너로 <b>${GD_BOND}문제</b> 이상 함께 푼 포켓몬을 ${GD_MAX}마리까지 풀어놓을 수 있어요.<h3 style="margin:12px 0 4px">🔷 특수진화</h3>${GD_TIPS.filter(t=>t.mg).map(gdTipRow).join('')}<h3 style="margin:12px 0 4px">🌟 전설 포켓몬을 얻는 방법</h3>${GD_TIPS.filter(t=>!t.mg).map(gdTipRow).join('')}</div><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
+  <b>정원</b>에는 파트너로 <b>${GD_BOND}문제</b> 이상 함께 푼 포켓몬을 ${GD_MAX}마리까지 풀어놓을 수 있어요.<h3 style="margin:12px 0 4px">🔷 특수진화</h3>${GD_TIPS.filter(t=>t.mg).map(gdTipRow).join('')}<h3 style="margin:12px 0 4px">🌟 전설 포켓몬을 얻는 방법</h3>${GD_TIPS.filter(t=>!t.mg).map(gdTipRow).join('')}</div><div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 function gdPick(){const m=S.meta,g=gd(m);if(g.egg)return;
  const poor=m.coins<GD_EGG_COST;
  M(`<div class=gdPk><h2>🥚 알 고르기</h2><p class=gdPkSub>고른 속성의 <b>전설 포켓몬</b>이 태어나요</p><div class="gdPkCost${poor?' low':''}"><span>🪙 ${GD_EGG_COST}</span><small>내 코인 🪙 ${m.coins}</small></div>
@@ -2641,7 +2641,7 @@ function gdDex(){const m=S.meta,g=gd(m),all=MON_IDS.filter(id=>MON[id].rar===5);
  <div class=row style="justify-content:center;gap:8px"><span class=pill>🥚 부화 ${g.born||0}번</span><span class=pill>⭐ 전설 ${ownAll}/${all.length}</span></div>
  <div class=gdDexGrid>${tiles}</div>
  ${hist.length?`<h3 style="margin-top:10px">최근 부화</h3><div class=row style="gap:6px;flex-wrap:wrap">${hist.map(h=>MON[h.id]?`<span class=pill style="display:inline-flex;align-items:center;gap:4px"><span style="width:26px;height:26px;display:inline-flex">${monImg(h.id,'front')}</span>${esc(MON[h.id].name)} <small class=mut>${esc(h.d||'')}</small></span>`:'').join('')}</div>`:''}
- <div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});}
+ <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});}
 // 오늘의 미션
 const GD_MIS=[{k:'pet',n:3,t:'포켓몬 쓰다듬기',ic:'💗'},{k:'drag',n:1,t:'포켓몬 옮겨 주기',ic:'🖐️'},{k:'snack',n:1,t:'간식 주기',ic:'🍬'}];
 function gdMisGet(g){const t=today();if(!g.mis||g.mis.d!==t)g.mis={d:t,pet:0,drag:0,snack:0,got:0};return g.mis;}
@@ -2652,7 +2652,7 @@ function gdMisModal(){const has=gdPets(S.meta).length>0,st=gdMisState();
  const rows=GD_MIS.map(x=>{const c=Math.min(x.n,st.m[x.k]),ok=c>=x.n;return `<div class="gdMisRow${ok?' done':''}"><span style="font-size:22px">${x.ic}</span><b style="flex:1">${x.t}</b><span>${ok?'✅':c+' / '+x.n}</span></div>`;}).join('');
  M(`<h2>🎯 오늘의 정원 미션</h2>${has?`${rows}<p class=mut style="font-size:13px;text-align:center;margin:6px 0">모두 마치면 <b>⚡ 에너지 1개 + 🪙 30</b>을 하루에 한 번 받아요. 매일 아침 8시에 새로 시작해요!</p>
   <div class=mbtns>${st.m.got?`<button class="btn ghost" disabled>오늘 보상은 받았어요 ✅</button>`:`<button class="btn gold big" data-a=get ${st.all?'':'disabled'}>🎁 보상 받기</button>`}<button class="btn ghost" data-a=x>닫기</button></div>`
-  :`<p style="line-height:1.7;text-align:center">정원에 포켓몬을 풀어놓으면 미션이 열려요!<br><span class=mut style="font-size:13px">정원 꾸리기(파란 공 버튼)에서 파트너 포켓몬을 골라 보세요.</span></p><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`}`,
+  :`<p style="line-height:1.7;text-align:center">정원에 포켓몬을 풀어놓으면 미션이 열려요!<br><span class=mut style="font-size:13px">정원 꾸리기(파란 공 버튼)에서 파트너 포켓몬을 골라 보세요.</span></p><div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`}`,
   {x:()=>closeM(),_close:()=>closeM(),get:()=>{const s2=gdMisState();if(!s2.all||s2.m.got)return;s2.m.got=1;s2.g.spent=(s2.g.spent||0)-1;S.meta.coins+=30;autoSave();sfx('coin');confetti(30);closeM();toast('🎁 ⚡ 에너지 +1, 🪙 +30 을 받았어요!');gdRefresh();}});}
 // 간식
 function gdSnack(){const m=S.meta,pets=gdPets(m);if(!pets.length){toast('정원에 포켓몬이 있어야 간식을 줄 수 있어요');return;}
@@ -3063,10 +3063,10 @@ function gdPlacePop(d,mine,done){const n=mine.length;let q=1;
 function gdDecor(){const m=S.meta,g=gd(m);g.dec=Array.isArray(g.dec)?g.dec:[];
  let tab='dec';
  const draw=(keep)=>{const full=g.dec.length>=GD_DEC_MAX,st=keep&&$('#mbox')?$('#mbox').scrollTop:0,own={};g.dec.forEach(d=>{const q=own[d.k]||(own[d.k]={n:0,on:0});q.n++;if(!d.h)q.on++;});
-  M(`<h2>🎨 정원 꾸미기</h2><div class=gdTabs><button class="btn ${tab==='dec'?'gold':'ghost'} sm" data-t=dec>🪴 장식</button><button class="btn ${tab==='bg'?'gold':'ghost'} sm" data-t=bg>🖼️ 배경</button></div>${tab==='bg'?gdBgPickHTML(g):`<p class=mut style="font-size:13px;text-align:center">장식을 사서 정원에 놓고, 손으로 끌어서 원하는 곳에 옮겨요. (${g.dec.length}/${GD_DEC_MAX}개 · 🪙 ${m.coins||0})</p>
+  M(`<h2>🎨 정원 꾸미기</h2><div class=gdTabs><button class="btn ${tab==='dec'?'gold sel':'ghost'} sm" data-t=dec>🪴 장식</button><button class="btn ${tab==='bg'?'gold sel':'ghost'} sm" data-t=bg>🖼️ 배경</button></div>${tab==='bg'?gdBgPickHTML(g):`<p class=mut style="font-size:13px;text-align:center">장식을 사서 정원에 놓고, 손으로 끌어서 원하는 곳에 옮겨요. (${g.dec.length}/${GD_DEC_MAX}개 · 🪙 ${m.coins||0})</p>
    <div class=gdShopGrid>${GD_DEC.map((d,i)=>(d.cat&&(!i||d.cat!==GD_DEC[i-1].cat)?`<div class=gdCat>${d.cat}</div>`:'')+`<button class="gdShopItem${own[d.k]?(own[d.k].on?' own':' keep'):''}" data-b="${i}" style="${!own[d.k]&&((m.coins||0)<d.p||full)?'opacity:.5':''}">${own[d.k]?(own[d.k].on?'<span class=gdOwn>✔ 정원에 있어요</span>':'<span class=gdOwn>보유 중</span>'):''}${own[d.k]?`<span class="gdAddB${full||(m.coins||0)<d.p?' off':''}" data-add="${i}" title="하나 더 사기 (🪙 ${d.p})">＋</span>`:''}<div class=gdShopImg>${gdDecImg(d)}</div><b>${d.n}${own[d.k]&&own[d.k].n>1?` <small>×${own[d.k].n}</small>`:''}</b><i>🪙 ${d.p}</i>${d.gc?'<em class=gdTag>🌙 밤에 빛나요</em>':GD_MOVE.has(d.k)?'<em class=gdTag>✨ 살랑살랑</em>':''}</button>`).join('')}</div>
    ${g.dec.length?`<h3 style="margin-top:10px">내 장식 <span class=mut style="font-size:12px">(🗑 팔면 절반을 돌려받아요)</span></h3><div class=gdMine>${g.dec.map((d,i)=>{const def=GD_DEC.find(x=>x.k===d.k);return def?`<button class="btn ghost sm" data-r="${i}">${def.n}${d.h?' (보관 중)':''} 🗑</button>`:'';}).join('')}</div>`:''}`}
-   <div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});
+   <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});
   const box=$('#mbox');if(keep)box.scrollTop=st;
   box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;sfx('tap');draw();});
   box.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{if(!gdBgOpen(b.dataset.bg,g.bg||'')){try{sfx('wrong');}catch(e){}toast('🔒 메인 스토리 「'+gdBgNeedName(b.dataset.bg)+'」'+(hasJong(gdBgNeedName(b.dataset.bg))?'을':'를')+' 클리어하면 열려요');return;}g.bg=b.dataset.bg;sfx('coin');gdSaveSoon(true);gdRefresh();draw(true);});

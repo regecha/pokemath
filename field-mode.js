@@ -737,7 +737,7 @@ function mount(run){
   hud.addEventListener('pointerdown',e=>e.stopPropagation());
   hud.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-h]');if(!b)return;e.stopPropagation();sfx('tap');const h=b.dataset.h,r=RUN();if(!r)return;
    if(h==='deck')rlShowDeck();else if(h==='relic')rlShowRelics();
-   else window.M('<h2>🗺️ 지도 · '+(r.floor||1)+'층</h2><p class="mut" style="text-align:center;margin:4px 0 8px">지금 '+Math.min(r.step+1,RL.steps+1)+' / '+(RL.steps+1)+'단계</p>'+rlPathHTML(r)+'<div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>',{x:()=>closeM(),_close:()=>closeM()});});
+   else window.M('<h2>🗺️ 지도 · '+(r.floor||1)+'층</h2><p class="mut" style="text-align:center;margin:4px 0 8px">지금 '+Math.min(r.step+1,RL.steps+1)+' / '+(RL.steps+1)+'단계</p>'+rlPathHTML(r)+'<div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>',{x:()=>closeM(),_close:()=>closeM()});});
  }catch(e){console.warn('gf hud',e);}
  const note=q('#view .rl-mapcard .sc-note');if(note)note.style.display='none';
  const cv=q('#gfCv'),g=cv.getContext('2d'),box=q('#gfBox'),txt=q('#gfTxt'),more=q('#gfMore'),menuEl=q('#gfMenu');

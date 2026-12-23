@@ -114,7 +114,7 @@
    <div class=trBar><input class=inp id=ftQ placeholder="이름이나 번호로 찾기" autocomplete=off><span id=ftCnt class=mut style="font-size:12px"></span></div>
    <div class=trBar style="margin-top:0">${FLT.map(([k,n])=>`<button class="fbtn${k==='all'?' on':''}" data-ff="${k}">${n}</button>`).join('')}</div>
    <div class="dexGrid trGrid" id=ftGrid></div>
-   <div class=mbtns><button class="btn ghost" data-a=rs>↺ 모두 기본으로</button><button class="btn gold" data-a=x>닫기</button></div>`,
+   <div class=mbtns><button class="btn ghost" data-a=rs>↺ 모두 기본으로</button><button class="btn ghost" data-a=x>닫기</button></div>`,
    {_close:()=>closeM(),x:()=>closeM(),rs:()=>{tsClear();try{skinApplyTypes();}catch(e){}B.me.board.forEach(u=>{if(u&&u.mg&&MEGA[u.id])u.mg=megaPickGet(u.id);if(u&&u.gm)u.gb=gmaxPickB(u.id);});renderBattle();paintDetail();paintGrid();toast('모두 기본 모습으로 되돌렸어요');}},{wide:true});
   const qi=$('#ftQ');if(qi)qi.oninput=e=>{q=e.target.value;paintGrid();};
   document.querySelectorAll('#mbox [data-ff]').forEach(b=>b.onclick=()=>{sfx('tap');flt=b.dataset.ff;document.querySelectorAll('#mbox [data-ff]').forEach(x=>x.classList.toggle('on',x===b));paintGrid();});

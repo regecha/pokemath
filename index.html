@@ -856,9 +856,9 @@ function bkAgo(){const b=S.meta.bk;if(!b||!b.t)return null;return Math.max(0,Mat
 function bkNeed(m){try{if(!codeValid()||!m.name)return false;if((m.stats&&m.stats.q||0)<40)return false;if((m.bkSnooze||0)>Date.now())return false;const a=bkAgo();return a===null||a>=7;}catch(e){return false;}}
 function bkLineHTML(){const a=bkAgo();return `<div class=mut style="font-size:13px;margin:6px 0">💾 마지막 백업: <b>${a===null?'아직 없어요':a===0?'오늘':a+'일 전'}</b> <span style="font-size:12px">(저장 코드·.md 파일·기기 옮기기로 해 둔 때)</span></div>`;}
 function bkBannerHTML(m){if(!bkNeed(m))return '';const a=bkAgo();
- return `<div class="panel bkBanner"><div style="font-size:26px">💾</div><div style="flex:1"><b class=jua style="font-size:17px">기록 백업해 둘까요?</b><div class=mut style="font-size:13px">${a===null?'아직 백업한 적이 없어요.':a+'일 동안 백업하지 않았어요.'} 브라우저 데이터를 지우거나 기기가 바뀌면 기록이 사라질 수 있어요. 저장 코드를 한 번 만들어 두면 안전해요!</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn gold sm" onclick="showSaveBox()">지금 백업</button><button class="btn ghost sm" onclick="bkLater()">나중에</button></div></div>`;}
+ return `<div class="panel bkBanner"><div style="font-size:26px">💾</div><div style="flex:1"><b class=jua style="font-size:17px">기록 백업해 둘까요?</b><div class=mut style="font-size:13px">${a===null?'아직 백업한 적이 없어요.':a+'일 동안 백업하지 않았어요.'} 브라우저 데이터를 지우거나 기기가 바뀌면 기록이 사라질 수 있어요. 저장 코드를 한 번 만들어 두면 안전해요!</div></div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn gold sm" onclick="showSaveBox(1)">지금 백업</button><button class="btn ghost sm" onclick="bkLater()">나중에</button></div></div>`;}
 function bkLater(){S.meta.bkSnooze=Date.now()+3*864e5;saveLocal();sfx('tap');renderHub();}
-function quickSave(){if(!STORE_OK){showSaveBox();return;}if(saveLocal()===false){toast('⚠️ 저장하지 못했어요. 이 기기의 저장 공간이 부족할 수 있어요. <b>저장 코드</b>로 남겨 주세요');showSaveBox();return;}toast(`${I('check')} 저장했어요! 지금 꺼도 다음에 이어서 할 수 있어요 <button class="btn sm ghost" style="margin-left:6px;pointer-events:auto" onclick="showSaveBox()">저장 옮기기</button>`);}
+function quickSave(){if(!STORE_OK){showSaveBox();return;}if(saveLocal()===false){toast('⚠️ 저장하지 못했어요. 이 기기의 저장 공간이 부족할 수 있어요. <b>저장 코드</b>로 남겨 주세요');showSaveBox(1);return;}toast(`${I('check')} 저장했어요! 지금 꺼도 다음에 이어서 할 수 있어요 <button class="btn sm ghost" style="margin-left:6px;pointer-events:auto" onclick="showSaveBox(1)">저장 옮기기</button>`);}
 // ===== ☁️ 계정 저장 (Firebase) : ID·비밀번호로 로그인해서 다른 기기에서도 기록을 이어서 해요 =====
 // 구조: 로그인(Authentication, ID는 'ID@monstudy.web.app' 처럼 바꿔서 이메일 형식으로 보내요) + 저장(Firestore)
 //   saves/{내 uid}/slots/auto   = 자동 저장 (게임이 알아서 올려요)
@@ -1223,7 +1223,9 @@ function cloudHooks(){
  addEventListener('pagehide',()=>{cloudFlush(true,'hide');});
  setInterval(()=>{if(CL.dirty&&CL.user&&CL.ready)cloudTrigger('timer',0);},CLOUD_TICK);})();
 
-function showSaveBox(){saveLocal();
+// 로그인 저장을 가장 많이 써서, 나머지 방법(저장 칸·기기 옮기기·저장 코드·파일)은 접어 둬요.
+// 펼친 채로 여는 때: 그 방법이 바로 필요한 버튼(showSaveBox(1)) · 자동 저장이 막힌 화면 · 인터넷이 없을 때
+function showSaveBox(more){saveLocal();const open=more===1||!STORE_OK||navigator.onLine===false;
  const status=STORE_OK?`<div class=saveStatus>${I('check')} <b>자동 저장 켜짐</b> — 문제를 풀거나 카드를 얻을 때마다 이 브라우저에 저장돼요.<br><span class=mut>지금: ${esc(saveSummary())}</span></div>`
   :`<div class="saveStatus bad">${I('lock')} <b>이 화면에서는 브라우저 저장이 막혀 있어요.</b><br>새로고침되면 기록이 사라지니, 아래 <b>저장 코드</b>를 꼭 만들어 두세요.</div>`;
  const slots=STORE_OK?`<h3>저장 칸 <span class=mut style="font-size:12px">(이 기기·이 브라우저에만 남아요)</span></h3>`+[1,2,3].map(i=>{const o=slotGet(i);return `<div class=slot2><div class=sl1><b>${I('disk')} 저장 칸 ${i}</b><div class=mut>${o?esc((o.name?o.name+' · ':'')+o.sum)+' · '+fmtWhen(o.t):'비어 있어요'}</div></div><div class=sl2><button class="btn sm gold" data-a="s${i}">저장</button><button class="btn sm blue" data-a="l${i}" ${o?'':'disabled'}>불러오기</button></div></div>`;}).join(''):'';
@@ -1232,10 +1234,11 @@ function showSaveBox(){saveLocal();
   share:async()=>{const c=await makeCode();$('#codeOut').value=c;try{await navigator.share({title:GAME.title+' 저장 코드',text:c});}catch(e){copyText(c,$('#codeOut'));}markBackup();},
   ld:async()=>{try{const o=await readAny($('#codeIn').value);if(S.meta.name&&!(await confirmBox('지금 기록이 코드의 기록으로 바뀌어요. 불러올까요?','불러오기','취소')))return;applyLoaded(o,'저장 코드로 불러왔어요!');}catch(e){toast(esc(e.message||'불러오지 못했어요'));}},
   mdS:()=>saveMD(),mdL:()=>$('#fileIn').click(),win:()=>{saveLocal();window.open(location.href,'_blank');},xRcv:()=>{closeM();xferReceive();},xSnd:()=>{closeM();xferSend();}};
- [1,2,3].forEach(i=>{acts['s'+i]=async()=>{const o=slotGet(i);if(o&&!(await confirmBox(`저장 칸 ${i}의 기록을 지금 기록으로 덮어쓸까요?`,'덮어쓰기','취소')))return;if(slotSave(i)){sfx('coin');toast(`저장 칸 ${i}에 저장했어요`);showSaveBox();}else toast('저장하지 못했어요');};
+ [1,2,3].forEach(i=>{acts['s'+i]=async()=>{const o=slotGet(i);if(o&&!(await confirmBox(`저장 칸 ${i}의 기록을 지금 기록으로 덮어쓸까요?`,'덮어쓰기','취소')))return;if(slotSave(i)){sfx('coin');toast(`저장 칸 ${i}에 저장했어요`);showSaveBox(1);}else toast('저장하지 못했어요');};
   acts['l'+i]=async()=>{const o=slotGet(i);if(!o)return;if(!(await confirmBox(`지금 기록 대신 저장 칸 ${i}의 기록을 불러올까요?`,'불러오기','취소')))return;applyLoaded(o,`저장 칸 ${i}을 불러왔어요!`);};});
  Object.assign(acts,cloudActs());
- M(`<h2>${I('disk')} 저장 · 불러오기</h2>${status}${bkLineHTML()}${cloudCardHTML()}${slots}
+ M(`<h2>${I('disk')} 저장 · 불러오기</h2>${status}${cloudCardHTML()}
+  <details class="bossHow svMore"${open?' open':''}><summary>🧰 <span>다른 저장 방법<small>저장 칸 · 기기 옮기기 · 저장 코드 · 파일</small></span><i class=bhO>펼치기</i><i class=bhC>접기</i></summary>${bkLineHTML()}${slots}
   <div style="margin:12px 0;padding:14px 12px;border:3px solid #7a5cff;border-radius:16px;background:linear-gradient(180deg,#f3eeff,#fff8e6);box-shadow:0 4px 0 #cdbdff">
    <h3 style="margin:0 0 4px;font-size:20px;text-align:center">📲 다른 기기로 옮기기 <span style="background:#ff5a5f;color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;vertical-align:middle">쉬워요!</span></h3>
    <p class=mut style="font-size:13px;text-align:center;margin:0 0 10px">숫자 4자리만 있으면 돼요 · 두 기기 모두 인터넷이 필요해요</p>
@@ -1257,8 +1260,9 @@ function showSaveBox(){saveLocal();
   <textarea class="inp code" id=codeIn autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="저장해 둔 코드(ljcms로 시작)나 .md 파일 내용을 여기에 붙여 넣으세요"></textarea>
   <div class=row style="margin-top:8px"><button class="btn blue" data-a=ld>코드로 불러오기</button></div>
   <h3>파일</h3><div class=row><button class="btn ghost" data-a=mdS>${I('disk')} .md 파일로 저장</button><button class="btn ghost" data-a=mdL>${I('folder')} .md 파일 불러오기</button></div>
-  ${canNewWin()?`<h3>새 창</h3><div class=row><button class="btn ghost" data-a=win>새 창에서 크게 열기</button></div>`:''}
+  ${canNewWin()?`<h3>새 창</h3><div class=row><button class="btn ghost" data-a=win>새 창에서 크게 열기</button></div>`:''}</details>
   <div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,acts,{wide:1});
+ const dt=$('#mbox .svMore');if(dt){dt.ontoggle=()=>stkClose($('#mbox'));dt.firstElementChild.onclick=()=>sfx('tap');} // 펼치면 창이 길어져서 닫기 줄을 아래에 고정
  try{cloudAfterRender();}catch(e){}}
 
 
@@ -1277,7 +1281,7 @@ async function netDiag(){
  const draw=(sum)=>{M(`<h2>🌐 연결 진단</h2><p class=mut style="font-size:13px;line-height:1.5">친구 대전·보스전·기기 간 옮기기·계정 저장이 되는지 확인해요. 학교에서 눌러 보세요. (약 10~20초)</p>
   ${rows.map(r=>`<div class=setRow><span><b>${ic(R[r[0]])} ${r[1]}</b><br><span class=mut style="font-size:12px">${r[2]}</span></span></div>`).join('')}
   ${sum?`<div class=explain style="font-size:14px;line-height:1.6;margin-top:8px">${sum}</div>`:''}
-  <div class=mbtns>${done?'<button class="btn blue" data-a=again>다시 검사</button>':''}<button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>{done=true;closeM();},_close:()=>{done=true;closeM();},again:()=>netDiag()});};
+  <div class=mbtns>${done?'<button class="btn blue" data-a=again>다시 검사</button>':''}<button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>{done=true;closeM();},_close:()=>{done=true;closeM();},again:()=>netDiag()});};
  draw();
  const to=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
  // 1) 일반 HTTPS
@@ -1322,13 +1326,13 @@ const XFER_VER=1,xferId=c=>'zwasam-xfer-'+XFER_VER+'-'+c;
 let _xfPeer=null;
 function xferStop(){try{_xfPeer&&_xfPeer.destroy();}catch(e){}_xfPeer=null;}
 async function xferReceive(){
- try{await loadPeer();}catch(e){toast(esc(e.message||'연결 도구를 불러오지 못했어요'));showSaveBox();return;}
+ try{await loadPeer();}catch(e){toast(esc(e.message||'연결 도구를 불러오지 못했어요'));showSaveBox(1);return;}
  xferStop();let tries=0,got=false,code='';
  const view=(msg)=>{M(`<h2>📥 저장 데이터 받기</h2><p class=mut style="font-size:14px;line-height:1.6">옛 기기에서 <b>저장 · 불러오기 → 보내기</b>를 누르고 아래 번호를 넣어 주세요.</p>
   <div style="font-size:54px;font-family:'Jua';letter-spacing:10px;text-align:center;margin:8px 0;color:#2f5aa8">${code||'····'}</div>
   <p class=mut id=xfMsg style="text-align:center;font-size:14px">${msg||'기다리는 중… 이 창을 열어 둔 채로 있어 주세요'}</p>
   <p class=mut style="text-align:center;font-size:12px"><b>학교 와이파이는 작동하지 않을 수 있어요.</b></p>
-  <div class=mbtns><button class="btn ghost" data-a=x>그만두기</button></div>`,{x:()=>{xferStop();closeM();showSaveBox();},_close:()=>{xferStop();closeM();}});};
+  <div class=mbtns><button class="btn ghost" data-a=x>그만두기</button></div>`,{x:()=>{xferStop();closeM();showSaveBox(1);},_close:()=>{xferStop();closeM();}});};
  const open=()=>{
   code=String(Math.floor(Math.random()*10000)).padStart(4,'0');
   let p;try{p=new Peer(xferId(code),PO());}catch(e){toast('연결을 시작하지 못했어요');return;}
@@ -1355,7 +1359,7 @@ function xferSend(){
   <input class="inp codeIn" id=xfCode inputmode=numeric maxlength=4 style="width:170px;font-size:30px;text-align:center" placeholder="0000">
   <p class=mut id=xfMsg style="text-align:center;font-size:13px;min-height:18px">${msg||''}</p>
   <p class=mut style="text-align:center;font-size:12px"><b>학교 와이파이는 작동하지 않을 수 있어요.</b></p>
-  <div class=mbtns><button class="btn blue" data-a=go>보내기</button><button class="btn ghost" data-a=x>뒤로</button></div>`,{go:()=>run(),x:()=>{xferStop();closeM();showSaveBox();},_close:()=>{xferStop();closeM();}});setTimeout(()=>{const i=$('#xfCode');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')run();};}},100);};
+  <div class=mbtns><button class="btn blue" data-a=go>보내기</button><button class="btn ghost" data-a=x>뒤로</button></div>`,{go:()=>run(),x:()=>{xferStop();closeM();showSaveBox(1);},_close:()=>{xferStop();closeM();}});setTimeout(()=>{const i=$('#xfCode');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')run();};}},100);};
  let busy=false;
  const say=t=>{const e=$('#xfMsg');if(e)e.textContent=t;};
  const run=async()=>{
@@ -5148,7 +5152,7 @@ function masterBoard(){try{
     return `<div class="${ok?'ok':''}"><span>${esc(k.n)}</span><span>${'★'.repeat(stv)}${'☆'.repeat(5-stv)}${ok?' ✔':(v.run?` · 연속 ${v.run}/3`:'')}</span></div>`;}).join('');
    return `<details class="mbU${x.done?' done':''}"${!x.done&&sem===m.gs&&x===todo[0]?' open':''}><summary><div class=mbT><span>${x.u}. ${esc(x.nm)}</span><span>${x.done?'🏅 마스터!':`별 ${x.have}/${x.max} · <b>${x.need}개</b> 더`}</span></div><div class=mbBar><i style="width:${pct}%"></i></div></summary><div class=mbC>${cs}</div></details>`;}).join('');
   return `<div class=mbSem>${g}학년 ${h}학기${sem===m.gs?' (지금)':''}</div>${rows}`;}).join('');
- M(`<h2>🏅 단원 마스터 현황</h2><div style="margin-bottom:4px">${nickHTML(m)}</div><div class=mbSum>${sum}</div><p class=mut style="font-size:12.5px;margin:4px 0 0">개념마다 같은 유형을 <b>연속 3번</b> 맞히면 별 1개, 단원의 모든 개념이 별 5개면 마스터예요. 단원을 누르면 개념별 별을 볼 수 있어요.</p>${secs}<div class=mbClose><button class="btn blue" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+ M(`<h2>🏅 단원 마스터 현황</h2><div style="margin-bottom:4px">${nickHTML(m)}</div><div class=mbSum>${sum}</div><p class=mut style="font-size:12.5px;margin:4px 0 0">개념마다 같은 유형을 <b>연속 3번</b> 맞히면 별 1개, 단원의 모든 개념이 별 5개면 마스터예요. 단원을 누르면 개념별 별을 볼 수 있어요.</p>${secs}<div class=mbClose><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
  }catch(e){console.warn('masterBoard',e);}}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#hMaster');if(b){e.preventDefault();try{sfx('tap');}catch(x){}masterBoard();}});
 const TT_REG={};
@@ -6885,7 +6889,7 @@ function showBallBag(){
  const rows=BALL_ORDER.map(k=>{const b=BALLS[k],n=ballN(k);
   const dsc=b.types?`${ballTypeNames(k)} 타입 특화 (타입이 맞으면 +10%, 아니면 +5%)`:(b.d||'');
   return `<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;text-align:left;background:${n?'#fff':'rgba(255,255,255,.55)'};border:2px solid ${n?'#ecd9a8':'#e6e0d0'};${n?'':'opacity:.6'}"><span style="flex:none;display:flex">${ballIcon(k,1)}</span><span style="flex:1;min-width:0"><b>${b.n}</b><br><small class=mut style="font-size:12px">${dsc}</small></span><b style="font-size:18px">×${n}</b></div>`;}).join('');
- M(`<h2>${I('ball')} 내 포켓볼</h2><div style="text-align:center;margin:-2px 0 8px"><span class=pill>총 ${tot}개</span></div><div style="display:grid;gap:6px;max-height:min(56vh,420px);overflow-y:auto;padding:2px">${rows}</div><p class=mut style="font-size:12px;margin:8px 0 0;text-align:center;line-height:1.5">훈련·구출 미션 같은 연습 문제를 맞히면 얻고, 야생 포켓몬 전투에서 던져 포획해요.</p><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
+ M(`<h2>${I('ball')} 내 포켓볼</h2><div style="text-align:center;margin:-2px 0 8px"><span class=pill>총 ${tot}개</span></div><div style="display:grid;gap:6px;max-height:min(56vh,420px);overflow-y:auto;padding:2px">${rows}</div><p class=mut style="font-size:12px;margin:8px 0 0;text-align:center;line-height:1.5">훈련·구출 미션 같은 연습 문제를 맞히면 얻고, 야생 포켓몬 전투에서 던져 포획해요.</p><div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 const BALL_PX=(()=>{const N=13,c=6,rows=[];for(let y=0;y<N;y++){let r='';for(let x=0;x<N;x++){const dx=x-c,dy=y-c,d=Math.sqrt(dx*dx+dy*dy);let ch='.';
  if(d<=6.4){ch=d>5.3?'o':(y<c?'c':y>c?'w':'o');
   if(d<=2.6)ch=d>1.6?'o':'w';
@@ -8241,7 +8245,7 @@ function partnerPicker(after){const m=S.meta;const allIds=Object.keys(m.col).map
  M(`<h2>${I('heart')} 함께 공부할 파트너</h2><div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;margin:4px 0 8px;border-radius:12px;background:#fff4f7;border:1.5px solid #ffb3c6"><div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">${monImg(cur,'anim')}</div><div style="text-align:left;line-height:1.35"><b style="font-size:15px">현재 파트너: ${esc(curNm)}${shinyOn(cur)?' ✨':''}</b><div style="font-size:13px;color:#b03052">함께 푼 문제 <b>${curB}개</b>${curB>=SHINY_AT?' (이로치 해금!)':` · 이로치까지 ${SHINY_AT-curB}문제`}</div></div></div><p class=mut style="font-size:13px">가진 포켓몬 누구와도 함께 공부할 수 있어요. 함께 푼 문제가 쌓이면 단짝이 돼요!<br>✨ 파트너와 함께 <b>100문제</b>를 풀면 <b>이로치</b>로 변해요! 파트너가 아니어도 <b>도감</b>에서 이로치로 바꿔 두면 정원에서도 반짝여요.${shinyOn(cur)?'<br><b style="color:#d6336c">✨ 지금 파트너는 이로치예요! 다른 포켓몬을 고르면 도감에서 고른 색으로 돌아가요.</b>':''}</p>
   ${starBarHTML(PARTNER_RAR,allIds)}
   <div class=dexGrid style="margin-top:8px;max-height:56vh;overflow-y:auto">${ids.length?'':'<p class=mut style="grid-column:1/-1;text-align:center">이 등급의 포켓몬이 아직 없어요</p>'}${ids.map(id=>`<div class="dexCell" data-pid="${id}" style="${id===cur?'border-color:#ff5a8a;border-width:3px':''}">${bondOf(id)?`<span class=n2>${bondOf(id)}</span>`:''}${monImg(id,'front','',id!==cur)}<span class=nm>${esc(MON[id].name)}${id===cur&&shinyOn(id)?' ✨':''}</span></div>`).join('')}</div>
-  <div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});
+  <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:1});
  $('#mbox').querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{sfx('tap');PARTNER_RAR=+b.dataset.star;partnerPicker(after);});
  $('#mbox').querySelectorAll('[data-pid]').forEach(c=>c.onclick=()=>{setPartner(+c.dataset.pid);closeM();if(after)after();});}
 // 카드팩: 5장. 진화 전(기본) 포켓몬이 많이 나오고, 희귀 이상 1장은 꼭. 영웅은 10팩, 전설은 40팩 안에 꼭(천장).
@@ -8390,7 +8394,7 @@ function showCard(id){const m=MON[id],me=S.meta,own=me.col[id]||0;const kw=kwOf(
   ${m.from&&MON[m.from]?`<div class=mut style="font-size:13px">${esc(MON[m.from].name)}에서 진화해요</div>`:''}
   ${own?`<div class=row style="width:100%;align-items:center"><span class=mut style="font-size:13px">${regionOf(id)} 지역 · 함께 푼 문제 ${bondOf(id)}개</span>${partnerId()===id?`<span class=pill style="border-color:#ff5a8a">${I('heart')} 지금 파트너</span>`:`<button class="btn red sm" data-a=pt>${I('heart')} 파트너로 함께 공부</button>`}</div>`:''}
   ${own&&bondOf(id)>=SHINY_AT?`<div class=explain style="font-size:14px;width:100%;text-align:center;background:#f3ecff;border-color:#b79cf0">✨ <b>이로치</b> — 함께 ${SHINY_AT}문제를 푼 단짝만 바꿀 수 있어요<br><span class=mut style="font-size:12px">여기서 원래 색과 이로치를 자유롭게 바꿀 수 있어요. (파트너·정원·도감·전투 모두 적용)</span><div class=mbtns><button class="btn ${shinyOn(id)?'ghost':'purple'} sm" data-a=shinyTog>${shinyOn(id)?'🔄 원래 색으로 되돌리기':'✨ 이로치로 바꾸기'}</button></div></div>`:''}
-  <button class="btn gold" data-a=x>닫기</button></div>`,acts);
+  <button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  tiltOn($('#mbox .card.lg'));}
 
 // ---- 도감 ----
@@ -11770,6 +11774,8 @@ const manaChance=n=>n>0?Math.min(70,20+10*n):0;
 const vitBonus=()=>Math.max(0,Math.min(5,Number(trainerSkillLevels().vit)||0));
 const heroHpMax=()=>HERO_HP+vitBonus();
 function trainerSkillUpgradeCost(nextLv){return nextLv<=2?1:nextLv<=4?2:3;}
+// '나' 탭 숫자: 지금 스킬에 쓸 수 있는 레벨 포인트 (포인트가 없거나, 모자라거나, 스킬이 모두 최대이면 0)
+function lpReady(m){const p=Number(m&&m.lp)||0;if(p<=0)return 0;const t=(m.trainerSkills)||{};return Object.keys(TRAINER_SKILL_INFO).some(k=>{const n=Number(t[k])||0;return n<5&&trainerSkillUpgradeCost(n+1)<=p;})?p:0;}
 function trainerSkillInvestedPoints(levels){return Object.values(levels).reduce((sum,n)=>{n=Math.max(0,Math.min(5,Number(n)||0));for(let i=1;i<=n;i++)sum+=trainerSkillUpgradeCost(i);return sum;},0);}
 function renderTrainerSkills(){S.screen='trainerSkills';const m=S.meta,lv=trainerSkillLevels();
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><div class=row style="align-items:center"><h2 style="margin:0">🛡️ 트레이너 스킬</h2><span class=hudSp></span><span class=pill>🔷 레벨 포인트 ${m.lp||0}</span></div><p class=mut style="font-size:13px">레벨 1~2는 각각 1포인트, 레벨 3~4는 각각 2포인트, 레벨 5는 3포인트가 필요해요. 전투에서는 일반 스킬을 종류별로 한 번씩 사용할 수 있고, 패시브 스킬은 자동으로 적용돼요. 트레이너 레벨 5, 10, 15…에 도달할 때마다 보너스 레벨 포인트 +2를 받아요.</p><div style="display:grid;gap:10px">${Object.entries(TRAINER_SKILL_INFO).map(([k,v])=>{const n=lv[k]||0,cost=n>=5?0:trainerSkillUpgradeCost(n+1);return `<div class=panel style="margin:0;border:2px solid ${n?'#b8a4f4':'var(--line)'};background:${n?'#f7f2ff':'#fff'}"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:28px;line-height:1">${v.ic}</span><div class=jua style="font-size:19px">${v.n} <span class=mut style="font-size:14px">Lv.${n}/5</span></div></div><div class=mut style="font-size:13px;line-height:1.55;margin-top:4px">${v.desc}</div>${v.eff?`<div style="font-size:13px;color:#7c55c7;margin-top:3px">현재 효과: ${v.eff(n)}</div>`:''}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px"><div><div style="color:#7c55c7;font-size:13px">${'★'.repeat(n)}${'☆'.repeat(5-n)}</div><div class=mut style="font-size:12px;margin-top:2px">${n>=5?'최대 레벨':`다음 레벨 비용: 🔷 ${cost}개`}</div></div><button class="btn ${n>=5?'ghost':'purple'} sm" data-skill-up="${k}" ${n>=5||(m.lp||0)<cost?'disabled':''}>${n>=5?'최대 레벨':`🔷 ${cost} 투자`}</button></div></div>`;}).join('')}</div><div class=mbtns><button class="btn ghost" id=tsBack>← 돌아가기</button><button class="btn red" id=tsReset ${m.coins<100?'disabled':''}>초기화 · 🪙 100코인</button></div><p class=mut style="font-size:12px">초기화하면 모든 트레이너 스킬 레벨이 0이 되고, 투자했던 레벨 포인트를 전부 돌려받아요.</p></div></div>`;
@@ -13116,7 +13122,7 @@ async function showNetTest(){
  const steps=[['lib','연결 도구 불러오기'],['srv','연결 도우미 서버 접속'],['p2p','기기끼리 직접 연결 가능성']];
  const st={lib:['…',''],srv:['',''],p2p:['','']};
  const draw=(sum)=>{const el=document.getElementById('ntBox');if(!el)return;el.innerHTML=steps.map(([k,n])=>{const [i,t]=st[k];const c=i==='✓'?'#2f9e6e':i==='✗'?'#d9393f':i==='△'?'#b8860b':'#8a7d8f';return `<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;text-align:left"><b style="min-width:22px;color:${c};font-size:18px">${i||'·'}</b><div><b>${n}</b>${t?`<br><span class=mut style="font-size:13px">${esc(t)}</span>`:''}</div></div>`;}).join('')+(sum?`<div class=explain style="margin-top:10px;font-size:14px;line-height:1.7;text-align:left">${sum}</div>`:'');};
- M(`<h2>📶 연결 시험</h2><p class=mut style="font-size:13px">이 기기에서 친구와 연결할 수 있는지 확인해요. 10~15초쯤 걸려요.</p><div id=ntBox></div><div class=mbtns><button class="btn gold" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+ M(`<h2>📶 연결 시험</h2><p class=mut style="font-size:13px">이 기기에서 친구와 연결할 수 있는지 확인해요. 10~15초쯤 걸려요.</p><div id=ntBox></div><div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
  draw();
  try{await loadPeer();st.lib=['✓','불러왔어요'];}catch(e){st.lib=['✗','연결 도구를 불러오지 못했어요. 인터넷이 막혀 있을 수 있어요.'];draw('<b>인터넷에서 연결 도구를 받아 오지 못했어요.</b> 와이파이를 확인하거나 휴대폰 데이터로 바꿔서 다시 해 보세요.');return;}
  st.srv=['…',''];draw();
@@ -13479,7 +13485,7 @@ function renderAch(){S.screen='ach';const m=S.meta,cnt=[0,0,0,0];ACH.forEach(a=>
 function showMedal(a){const m=S.meta;const r=(m.ach&&m.ach[a.k])||{t:0,d:[]},t=r.t||0,v=a.v?achV(a,m):null;
  M(`<div style="text-align:center"><div class="mdBig${t?' on':''}">${medalSVG(a,t,150)}</div><h2 style="margin:6px 0 2px">${esc(a.n)}${t?' '+TIER[t]:''}</h2><div class=mut>${STR[a.s].n}의 힘 · ${esc(a.u)}${v==null?'':` · 지금 <b>${fmt(v)}${a.x}</b>`}</div>
   <div class=skList style="margin:12px 0;text-align:left">${a.t.map((g,i)=>`<div class=skRow>${medalSVG(a,i<t?i+1:0,34)}<span class=sn><b>${TIER[i+1]}</b> ${fmt(g)}${a.x}</span><span class=mut style="font-size:12px">${i<t?((r.d&&r.d[i])?r.d[i]+' 받음':'받음'):'아직'}</span></div>`).join('')}</div>
-  <div class=mbtns>${t?`<button class="btn green" data-a=png>${I('disk')} 메달 이미지 저장</button>`:''}<button class="btn gold" data-a=x>닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM(),png:()=>medalPNG(a,t)});}
+  <div class=mbtns>${t?`<button class="btn green" data-a=png>${I('disk')} 메달 이미지 저장</button>`:''}<button class="btn ghost" data-a=x>닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM(),png:()=>medalPNG(a,t)});}
 // 업적 메달 이미지(PNG): 메달 + 이름 + 날짜
 function medalPNG(a,t){const m=S.meta;const d=(m.ach[a.k]&&m.ach[a.k].d&&m.ach[a.k].d[t-1])||today();const s=STR[a.s];
  const inner=medalSVG(a,t,260).replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
@@ -14609,7 +14615,7 @@ function showTsend(){const st=S.meta.settings;
  M(`<h2>📡 선생님께 기록 보내기</h2><p class=mut style="font-size:14px;line-height:1.6;text-align:left">선생님 화면에서 <b>학생 기록 실시간 전송 받기</b>를 열면 나오는 <b>방 번호 4자리</b>를 넣어 주세요. 닉네임과 공부 기록이 선생님께 전달돼요. (내 저장 코드와 같은 내용이에요) <b>학교 와이파이는 작동하지 않을 수 있어요.</b></p>
   <input class="inp codeIn" id=tsRoom inputmode=numeric maxlength=4 style="width:150px;font-size:26px;text-align:center" value="${esc(st.tRoom||'')}" placeholder="0000">
   <div class=setRow style="margin-top:8px"><span><b>훈련이 끝나면 자동 전송</b><br><span class=mut style="font-size:12px">켜 두면 훈련 결과가 나올 때 조용히 보내요</span></span><div class=seg><button class="${st.tAuto?'on':''}" data-v=1>켜기</button><button class="${st.tAuto?'':'on'}" data-v=0>끄기</button></div></div>
-  <div class=mbtns><button class="btn blue" data-a=send>지금 보내기</button><button class="btn gold" data-a=x>닫기</button></div>`,
+  <div class=mbtns><button class="btn blue" data-a=send>지금 보내기</button><button class="btn ghost" data-a=x>닫기</button></div>`,
   {send:async b=>{const r=($('#tsRoom').value||'').replace(/\D/g,'');st.tRoom=r;autoSave();toast('보내는 중…');await tsSend(r,false);},x:()=>{const r=($('#tsRoom').value||'').replace(/\D/g,'');st.tRoom=r;autoSave();closeM();},_close:()=>{const r=($('#tsRoom')&&$('#tsRoom').value||'').replace(/\D/g,'');st.tRoom=r;autoSave();closeM();}});
  $('#mbox').querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{st.tAuto=b.dataset.v==='1';st.tRoom=($('#tsRoom').value||'').replace(/\D/g,'');autoSave();sfx('tap');$('#mbox').querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));});}
 // ===== 선생님 선물(카드팩) 주고받기: 선생님 '운영자 모드'가 연 방의 숫자 4자리를 학생이 넣으면 받아요 (PeerJS · 기기끼리 바로 전달) =====
@@ -14642,7 +14648,7 @@ function showGift(){
  M(`<h2>🎁 선물받기</h2><p class=mut style="font-size:14px;line-height:1.6;text-align:left">선생님이 알려 준 <b>숫자 4자리</b>를 넣으면 선생님이 보낸 <b>카드팩</b>을 받을 수 있어요. 선생님 화면이 열려 있어야 하고, 두 기기 모두 인터넷이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b></p>
   <input class="inp codeIn" id=gfRoom inputmode=numeric maxlength=4 style="width:150px;font-size:26px;text-align:center" placeholder="0000">
   <div id=gfMsg class=mut style="font-size:13px;min-height:20px;margin-top:6px"></div>
-  <div class=mbtns><button class="btn blue" data-a=go>🎁 받기</button><button class="btn gold" data-a=x>닫기</button></div>`,
+  <div class=mbtns><button class="btn blue" data-a=go>🎁 받기</button><button class="btn ghost" data-a=x>닫기</button></div>`,
   {go:async b=>{const r=(($('#gfRoom')||{}).value||'').replace(/\D/g,''),msg=$('#gfMsg');
     if(r.length!==4){if(msg)msg.textContent='숫자 4자리를 넣어 주세요';return;}
     if(b)b.disabled=true;if(msg)msg.textContent='선생님께 연결하는 중…';
@@ -14779,7 +14785,7 @@ function showShortcut(){const E=pwaEnv();const acts={x:()=>closeM(),_close:()=>c
  const uf=(E.win&&!E.android&&!pwaStandalone())?`<button class="btn ghost sm" data-a=urlfile>📥 바로가기 파일 받기(.url)</button>`:'';
  M(`<h2>📲 바로가기 만들기</h2><div class=explain style="text-align:left;font-size:14px;line-height:1.7">${body}</div>${extra}
   <div class=mbtns style="margin-top:12px">${ins}${sv}${uf}<button class="btn ghost sm" data-a=copy>📋 게임 주소 복사</button></div>
-  <div class="mbtns setClose"><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+  <div class="mbtns setClose"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // 설정: 네 칸(내 기록·문제·소리·화면)으로 나눠 보여 줘요. 저장되는 이름(st.easy·st.lowfx …)은 예전과 같아요
 let SET_TAB='',SET_MORE=false;
 const SET_TABS=[['me','👤','내 기록'],['play','✏️','문제'],['snd','🔊','소리'],['scr','📱','화면']];
@@ -14812,7 +14818,7 @@ function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(
  const cl=()=>{SET_TAB='';SET_MORE=false;closeM(l2);};
  M(`<div class=setUI><h2>${I('gear')} 설정</h2><div class=setTabs>${SET_TABS.map(([k,ic,n])=>`<button class="${SET_TAB===k?'on':''}" data-tab="${k}"><i>${ic}</i>${n}</button>`).join('')}</div>
   <div class="setGrpWrap setBody">${(TAB[SET_TAB]||TAB.me)()}</div>
-  <div class="mbtns setClose"><button class="btn gold" data-a=x>닫기</button></div></div>`,
+  <div class="mbtns setClose"><button class="btn ghost" data-a=x>닫기</button></div></div>`,
   {x:cl,_close:cl,net:()=>{cl();showNetTest();},reset:async()=>{cl();
     const sl=[1,2,3].filter(i=>slotGet(i)).length;
     const ok=await confirmBox(`<b style="color:#d9393f">⚠ 초기화할까요?</b><br><span style="font-size:15px">지금 진행 중인 <b>모든 기록</b>(카드·레벨·코인·업적·설정 등)이 <b>삭제</b>돼요.<br><b>저장 칸 1~3</b>${sl?`(저장된 ${sl}칸)`:''}만 그대로 남고, 처음처럼 <b>코드 입력부터 새로 시작</b>해요.<br>삭제한 기록은 되돌릴 수 없어요.</span>`,'초기화하기','취소');
@@ -14867,15 +14873,15 @@ function floorIdx(m=S.meta){const fl=+m.gFloor||(m.gs?+m.gs[0]:1);return (fl-1)*
 function showGradePick(l2){const m=S.meta;gradeUnlockCheck();const fl=+m.gFloor||(m.gs?+m.gs[0]:1),top=gradeTopIdx(m),cur=m.gs?+m.gs[0]:0;
  const acts={x:()=>closeM(l2),_close:()=>closeM(l2),tcode:()=>{closeM(l2);renderGate(true);}};let rows='';
  for(let g=1;g<=6;g++){const lowLock=g<fl,hiLock=semIdx(`${g}-1`)>top,lock=lowLock||hiLock;
-  rows+=`<button class="btn ${g===cur?'gold':'ghost'}" style="width:100%;margin:4px 0;${lock?'opacity:.35':''}" data-a="G${g}" ${lock?'disabled':''}>${g}학년${lock?' 🔒':''}${g===cur?' ✔':''}</button>`;
+  rows+=`<button class="btn ${g===cur?'gold sel':'ghost'}" style="width:100%;margin:4px 0;${lock?'opacity:.35':''}" data-a="G${g}" ${lock?'disabled':''}>${g}학년${lock?' 🔒':''}${g===cur?' ✔':''}</button>`;
   if(!lock)acts['G'+g]=()=>{closeM(l2);showSemPick(g,l2);};}
- M(`<h2>🎓 ① 학년 고르기</h2><p class=mut style="font-size:13px;line-height:1.6;text-align:left">처음 정한 <b>${fl}학년</b>의 두 학기는 오갈 수 있어요. 그 아래 학년(🔒)으로는 내려갈 수 없고, 위 학기는 별을 모으면 열려요. 기본 학기를 바꾸려면 <b>선생님 코드</b>가 필요해요. 모은 카드와 기록은 그대로예요.</p>${gradeNext(m)}<div style="width:100%">${rows}</div><div class=mbtns><button class="btn ghost" data-a=tcode>🔑 선생님 코드로 바꾸기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🎓 ① 학년 고르기</h2><p class=mut style="font-size:13px;line-height:1.6;text-align:left">처음 정한 <b>${fl}학년</b>의 두 학기는 오갈 수 있어요. 그 아래 학년(🔒)으로는 내려갈 수 없고, 위 학기는 별을 모으면 열려요. 기본 학기를 바꾸려면 <b>선생님 코드</b>가 필요해요. 모은 카드와 기록은 그대로예요.</p>${gradeNext(m)}<div style="width:100%">${rows}</div><div class=mbtns><button class="btn ghost" data-a=tcode>🔑 선생님 코드로 바꾸기</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 function showSemPick(g,l2){const m=S.meta,top=gradeTopIdx(m);const acts={x:()=>closeM(l2),_close:()=>closeM(l2),back:()=>{closeM(l2);showGradePick(l2);}};let rows='';
  for(const s2 of [1,2]){const id=`${g}-${s2}`,lock=semIdx(id)>top||semIdx(id)<floorIdx(m),on=id===m.gs;
-  rows+=`<button class="btn ${on?'gold':'ghost'}" style="width:100%;margin:4px 0;${lock?'opacity:.35':''}" data-a="S${s2}" ${lock?'disabled':''}>${g}학년 ${s2}학기${lock?' 🔒':''}${on?' ✔':''}</button>`;
+  rows+=`<button class="btn ${on?'gold sel':'ghost'}" style="width:100%;margin:4px 0;${lock?'opacity:.35':''}" data-a="S${s2}" ${lock?'disabled':''}>${g}학년 ${s2}학기${lock?' 🔒':''}${on?' ✔':''}</button>`;
   if(!lock)acts['S'+s2]=()=>{const prev=m.gs;if(id!==prev){m.gsHist=(m.gsHist||[]).concat([{d:today(),from:prev,to:id}]).slice(-10);m.gs=id;m.code=`${g}${s2}-${CODE_CLASS}`;m.cls=CODE_CLASS;m.uMax=null;m.focus=null;sfx('ok');autoSave();toast(`${semName(id)}로 바꿨어요`);}
    closeM(l2);askUnit(()=>{if(S.screen==='hub')renderHub();},id===prev);};}
- M(`<h2>🎓 ② ${g}학년 학기 고르기</h2><div style="width:100%">${rows}</div><div class=mbtns><button class="btn ghost" data-a=back>← 학년 다시 고르기</button><button class="btn gold" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🎓 ② ${g}학년 학기 고르기</h2><div style="width:100%">${rows}</div><div class=mbtns><button class="btn ghost" data-a=back>← 학년 다시 고르기</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 function renderEntry(){return renderGate();} // 새로 시작할 땐 선생님께 받은 학년 코드가 있어야 들어올 수 있어요 (이미 코드가 저장된 사람은 codeValid()를 통과해 그대로 진행)
 // 처음 시작: 학년 → 학기 → 단원을 스스로 골라요 (정한 뒤 기본 학기를 바꾸려면 선생님 코드가 필요해요)
 let SP_G=0;
@@ -14883,7 +14889,7 @@ function renderSelfPick(){S.screen='gate';const m=S.meta;
  $('#view').innerHTML=`<div class=title><div class=panel style="width:min(460px,100%);display:flex;flex-direction:column;gap:12px;align-items:center">
   <h2 style="margin:0">🎓 내 학년·학기 고르기</h2>
   <p class=mut style="font-size:14px;text-align:center;line-height:1.6">지금 배우고 있는 <b>학년과 학기</b>를 골라요.<br>한 번 정하면 바꿀 때 <b>선생님 코드</b>가 필요해요. 별을 모으면 위 학기는 저절로 열려요!</p>
-  <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[1,2,3,4,5,6].map(g=>`<button class="btn ${SP_G===g?'gold':'ghost'}" data-g="${g}">${g}학년</button>`).join('')}</div>
+  <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[1,2,3,4,5,6].map(g=>`<button class="btn ${SP_G===g?'gold sel':'ghost'}" data-g="${g}">${g}학년</button>`).join('')}</div>
   ${SP_G?`<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px">${[1,2].map(x=>`<button class="btn blue" data-s="${x}">${SP_G}학년 ${x}학기</button>`).join('')}</div>`:'<p class=mut style="font-size:13px">학년을 먼저 눌러 주세요</p>'}
   <div class=row style="width:100%"><button class="btn ghost" id=gBack>뒤로</button><button class="btn ghost" id=gLoad>${I('disk')} 저장 불러오기</button></div>
   <button class="btn ghost sm" id=gTc>🔑 선생님 코드가 있어요</button></div></div>`;
@@ -14939,7 +14945,7 @@ function renderStarter(){S.screen='starter';$('#view').innerHTML=`<div class=wra
   {const nx=()=>{if(window.TUT_A)TUT_A.afterStarter();else renderHub();};if(m.uMax)nx();else askUnit(nx);}});}
 function askUnit(next,again){const m=S.meta;const us=UNITS[m.gs]||[];const set=v=>{m.uMax=v;m.uMaxAt=today();autoSave();closeM();next();};
  M(`<h2>${again?'진도가 나갔나요?':'지금 몇 단원을 배우고 있나요?'}</h2>${again&&m.uMax?`<p style="font-size:15px">지금은 <b>${m.uMax>=20?'전체':m.uMax+'단원까지'}</b> 문제가 나와요.</p>`:''}<p class=mut style="font-size:14px">${esc(semName(m.gs))}에서 <b>배운 단원까지만</b> 문제가 나와요. 잘 모르면 선생님께 물어보거나 '전체'를 골라요. 나중에 학습 지도에서 바꿀 수 있어요.</p>
-  <div class=menuCol style="width:100%;margin-top:8px">${us.map((n,i)=>`<button class="btn ${m.uMax===i+1?'gold':'ghost'}" data-a="u${i+1}">${i+1}단원 ${esc(n)}까지</button>`).join('')}<button class="btn blue" data-a=u99>전체</button>${again?'<button class="btn ghost" data-a=keep>그대로 할래요</button>':''}</div>`,
+  <div class=menuCol style="width:100%;margin-top:8px">${us.map((n,i)=>`<button class="btn ${m.uMax===i+1?'gold sel':'ghost'}" data-a="u${i+1}">${i+1}단원 ${esc(n)}까지</button>`).join('')}<button class="btn blue" data-a=u99>전체</button>${again?'<button class="btn ghost" data-a=keep>그대로 할래요</button>':''}</div>`,
   Object.fromEntries([...us.map((n,i)=>['u'+(i+1),()=>set(i+1)]),['u99',()=>set(99)],['keep',()=>{m.uMaxAt=today();autoSave();closeM();next();}]]));}
 
 // ---- 선생님 ----
@@ -15140,7 +15146,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    <div class=tcTitleRow>
     <h3>📥 기록 불러오기</h3><span class=hudSp></span>
     <div class=tcSeg>
-     <button type=button class="btn sm blue" id=tcInModeLive>📡 4자리</button>
+     <button type=button class="btn sm blue sel" id=tcInModeLive>📡 4자리</button>
      <button type=button class="btn sm ghost" id=tcInModeId>☁️ 아이디</button>
      <button type=button class="btn sm ghost" id=tcInModeCode>🔑 코드·파일</button>
     </div>
@@ -15230,9 +15236,9 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    if(lBox){if(m==='live')lBox.removeAttribute('hidden');else lBox.setAttribute('hidden','');}
    if(cBox){if(m==='code')cBox.removeAttribute('hidden');else cBox.setAttribute('hidden','');}
    if(iBox){if(m==='id')iBox.removeAttribute('hidden');else iBox.setAttribute('hidden','');}
-   if(bLive){bLive.classList.toggle('blue',m==='live');bLive.classList.toggle('ghost',m!=='live');}
-   if(bCode){bCode.classList.toggle('blue',m==='code');bCode.classList.toggle('ghost',m!=='code');}
-   if(bId){bId.classList.toggle('blue',m==='id');bId.classList.toggle('ghost',m!=='id');}
+   if(bLive){bLive.classList.toggle('blue',m==='live');bLive.classList.toggle('sel',m==='live');bLive.classList.toggle('ghost',m!=='live');}
+   if(bCode){bCode.classList.toggle('blue',m==='code');bCode.classList.toggle('sel',m==='code');bCode.classList.toggle('ghost',m!=='code');}
+   if(bId){bId.classList.toggle('blue',m==='id');bId.classList.toggle('sel',m==='id');bId.classList.toggle('ghost',m!=='id');}
   };
   if(bLive)bLive.onclick=()=>{sfx('tap');setInMode('live');};
   if(bCode)bCode.onclick=()=>{sfx('tap');setInMode('code');};
@@ -15304,7 +15310,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    </div>
    <div class=rvCurBox style="text-align:left;font-size:13px;margin-top:6px"><b>모드별 학습 비중</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${mdHtml}</div></div>
    <div class=rvCurBox style="text-align:left;font-size:13px;margin-top:6px;max-height:170px;overflow-y:auto"><b>최근 오답 원문 · 선택 답안</b><div style="margin-top:4px">${wLog}</div></div>
-   <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+   <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
  };
  const add=o=>{const m=upgradeMeta(mergeMeta(o.meta));const idx=metas.length;metas.push(m);const _rw=recSanity(m);if(!(+m.xp<=1e9))m.xp=Math.min(Math.max(+m.xp||0,0),1e9);for(const a of ACH){const t=achTier(a,m);if(t>((m.ach[a.k]&&m.ach[a.k].t)||0))m.ach[a.k]={t,d:[]};}const sk=Object.entries(m.sk);const weak=sk.filter(([id,v])=>SKM[id]&&v.x>=2&&v.x>=v.c/2).map(([id])=>SKM[id].n).slice(0,3);
   const last7=Object.keys(m.days).filter(k=>dayDiff(k,today())<7).reduce((s,k)=>s+m.days[k].n,0);
@@ -15361,7 +15367,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
   if(kind==='dex'){
    const d=tcDexStat(m);
    const rows=[1,2,3,4,5].map(r=>{const o=d.own[r],t=d.tot[r]||0,p=t?Math.round(o/t*100):0;return `<div class=rvCurBox style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${'★'.repeat(r)}${'☆'.repeat(5-r)} ${r}성</b><span><b>${o}</b> / ${t}마리 (${p}%)</span></div><div class=sc-progress style="margin-top:5px;height:8px"><i style="width:${p}%"></i></div></div>`;}).join('');
-   M(`<h2>📘 ${nm} 도감 상세</h2><p class=mut style="font-size:13px;margin:0 0 8px">총 <b>${d.species}종</b> 보유 (중복 포함 ${d.cards}장${d.shiny?` · 색다른 포켓몬 ${d.shiny}종`:''})</p>${rows}<div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+   M(`<h2>📘 ${nm} 도감 상세</h2><p class=mut style="font-size:13px;margin:0 0 8px">총 <b>${d.species}종</b> 보유 (중복 포함 ${d.cards}장${d.shiny?` · 색다른 포켓몬 ${d.shiny}종`:''})</p>${rows}<div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
   }else if(kind==='league'){
    const L=tcLeagueStat(m),g=m.gyms||{},h=m.hard||{},bt=m.battles||{w:0,l:0};
    const pill=(label,won,cur)=>`<span class=pill style="font-size:12px;margin:2px;${won?'background:#e8f8ef;border-color:#2f9e6e;color:#1b6e4a':cur?'background:#fff3e0;border-color:#e67e22;color:#a04000':'opacity:.55'}">${won?'✔ ':cur?'▶ ':'🔒 '}${esc(label)}</span>`;
@@ -15374,7 +15380,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
     <div class=rvCurBox style="text-align:left"><b>🏰 사천왕 & 마스터 (${L.e4Won}/5)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${e4HTML}</div></div>
     <div class=rvCurBox style="text-align:left"><b>🔥 전설 관장 리그 (${L.legWon}/9)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${legHTML}</div></div>
     <div class=rvCurBox style="text-align:left"><b>💀 마스터 (${L.hellWon}/5)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${hellHTML}</div></div>
-    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+    <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
   }else if(kind==='story'){
    const S2=tcStoryStat(m),units=typeof SC_UNITS!=='undefined'?SC_UNITS:[];
    const stTag=u=>{if(S2.done[u])return '<span style="color:#1b6e4a;font-weight:700">✔ 완료</span>';if((S2.pos[u]|0)>0)return '<span style="color:#b45309;font-weight:700">▶ 진행 중</span>';return '<span class=mut>시작 전</span>';};
@@ -15384,13 +15390,13 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
    M(`<h2>📖 ${nm} 스토리 모드 상세</h2>
     <div class=rvCurBox style="text-align:left"><b>✦ 메인 스토리 (${S2.mainDone}/${S2.mainN})</b> · <span class=mut style="font-size:12px">맹세 ${S2.vows}/6 · 도감 ${S2.scCol}/33 · 이안 ${S2.sc.ianWin?'승리':'미승리'}</span><div style="margin-top:6px">${mainRows}</div></div>
     <div class=rvCurBox style="text-align:left"><b>✧ 사이드 스토리 (외전 ${S2.sideSoloDone}/${S2.sideUnits.length} · 이순신 ${S2.yiDone}/${S2.yiN}화)</b><div style="margin-top:6px">${sideRows}</div><div style="margin-top:6px;font-size:13px"><b>🐢 불멸의 이순신</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${yiRows}</div></div></div>
-    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+    <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
   }else if(kind==='boss'){
    const st=m.stats||{},runs=st.bossRuns|0,wins=st.bossWins|0,sh=m.shard||{};
    const shList=Object.keys(sh).filter(id=>sh[id]>0&&MON[id]).map(id=>`<span class=pill style="font-size:12px;margin:2px">${esc(MON[id].name)} ${sh[id]}/${(typeof SHARD_NEED!=='undefined'&&SHARD_NEED[MON[id].rar])||5}</span>`).join('');
    M(`<h2>👹 ${nm} 협동 보스전 상세</h2>
     <div class=rvCurBox style="text-align:left;font-size:14px"><div>총 참여: <b>${runs}회</b> · 승리: <b>${wins}회</b></div><div style="margin-top:8px"><b>모으는 중인 보스 조각 (${Object.keys(sh).filter(id=>sh[id]>0).length}종)</b><div style="margin-top:4px;display:flex;flex-wrap:wrap">${shList||'<span class=mut>없음</span>'}</div></div>${!runs&&shList?'<p class=mut style="font-size:12px;margin:8px 0 0">※ 이전 버전에서 방장으로 진행한 보스전은 횟수가 저장되지 않았을 수 있어요. 이번 버전부터 방장·참여자 모두 정확히 집계됩니다.</p>':''}</div>
-    <div class=mbtns><button class="btn blue" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+    <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
   }
  }
  function tcProgHTML(metas){
@@ -16138,7 +16144,7 @@ function scShow(u,pos){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e){}re
   if(SC.hold&&SC.hold.k===key&&SC.hold.until>nowT)wait=SC.hold.until-nowT;   // 같은 장면을 다시 그려도(음악 버튼 등) 남은 시간만 기다려요
   else if(!seen&&!nav.dis&&(pg.k==='say'||pg.k==='n'||pg.k==='bg'||pg.k==='sys')){const len=String(pg.t||'').replace(/\s/g,'').length;wait=Math.max(1000,Math.min(3000,1000+(len-10)*20));SC.hold={k:key,until:nowT+wait};}}
  let hold=wait>0;
- $('#view').innerHTML=`<div class="sc-page scv scv-k-${pg.k}"><div class="scv-bar"><button class="btn ghost sm" id="scMapBtn">${u>=SC_MAIN_N?'목록':'지도'}</button><h2>${esc(SC_UNITS[u].name)}${lab?` <span>· ${esc(lab)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="scMusicBtn">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div><div class="scv-stage" id="scStage">${stage}</div><div class="scv-nav"><button class="btn ghost" id="scPrev" ${pos===0?'disabled':''}>◀ 이전</button><div class="scv-prog" title="${pct}%"><i style="width:${pct}%"></i><span>${pos+1} / ${pages.length}</span></div><button class="btn purple big${wait>0?' scWait':''}" id="scNext" ${(nav.dis||wait>0)?'disabled':''}${wait>0?` style="--w:${Math.round(wait)}ms"`:''}>${nav.label}</button></div></div>`;
+ $('#view').innerHTML=`<div class="sc-page scv scv-k-${pg.k}"><div class="scv-bar"><button class="btn ghost sm" id="scMapBtn">${u>=SC_MAIN_N?'목록':'지도'}</button><h2>${esc(SC_UNITS[u].name)}${lab?` <span>· ${esc(lab)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusicBtn">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div><div class="scv-stage" id="scStage">${stage}</div><div class="scv-nav"><button class="btn ghost" id="scPrev" ${pos===0?'disabled':''}>◀ 이전</button><div class="scv-prog" title="${pct}%"><i style="width:${pct}%"></i><span>${pos+1} / ${pages.length}</span></div><button class="btn purple big${wait>0?' scWait':''}" id="scNext" ${(nav.dis||wait>0)?'disabled':''}${wait>0?` style="--w:${Math.round(wait)}ms"`:''}>${nav.label}</button></div></div>`;
  $('#scMapBtn').onclick=()=>{sfx('tap');scBackFor(u);};
  if(pg.k==='fx')scFxRun(pg);
  try{if(u===SC_SIDE2_UNIT)scDirect(u,pos,pg);}catch(e){}
@@ -16270,7 +16276,7 @@ function scRenderMap(){
  const doneN=SC_UNITS.reduce((s,_,u)=>s+(u<SC_MAIN_N&&p.done[u]?1:0),0),prog=Math.round(doneN/SC_MAIN_N*100),own=scOwned().length;
  const started=(p.pos[cur]||0)>0&&!p.done[cur],ctaTxt=doneN===SC_MAIN_N?'이야기 다시 보기':started?`이어하기 · ${SC_UNITS[cur].name}`:cur===0&&!p.pos[0]?'▶ 이야기 시작하기':`▶ ${SC_UNITS[cur].name} 시작`;
  const cards=SC_UNITS.map((un,u)=>u<SC_MAIN_N?scCardHTML(un,u,p,cur):'').join('');
- $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 선택</button><h2>메인 스토리 · 별의 종언과 여섯 개의 맹세</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
+ $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 선택</button><h2>메인 스토리 · 별의 종언과 여섯 개의 맹세</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
  <div class="scv-card scv-mapintro"><div class="scv-mapintro-top"><div><span class="sc-tag">✦ 스토리 모드</span><h3>${esc(SC_UNITS[cur].icon)} ${esc(SC_UNITS[cur].name)}</h3><p class="sc-note">${cur>=1&&cur<=6?esc(SC_REGIONS[cur-1].theme):esc(SC_UNITS[cur].sub)}</p></div><button class="btn gold big" id="scCta">${ctaTxt}</button></div>
  <div class="sc-progress" style="margin:10px 0 8px"><i style="width:${prog}%"></i></div>
  <div class="sc-reward-list" style="margin-top:6px"><div class="sc-reward"><strong>${doneN}/${SC_MAIN_N}</strong>이야기</div><div class="sc-reward"><strong>${p.vows.length}/6</strong>여섯 개의 맹세</div><div class="sc-reward"><strong>${own}/33</strong>스토리 보유 카드</div><div class="sc-reward"><strong>${p.ianWin?'승리':'-'}</strong>이안과의 배틀</div></div>
@@ -16299,7 +16305,7 @@ function scRenderSelect(){
  const mainSt=mainDone===SC_MAIN_N?'완료':(mainDone>0||(p.pos[cur]||0)>0)?'진행 중':'시작 전';
  const sideSt=!sides.length?'준비 중':sideDone===sides.length+1?'완료':sideStarted?'진행 중':'NEW';
  const sideThumb=sides.length?scBgSVG(scUnitBgKey(sides[0]),''):scBgSVG(scUnitBgKey(0),'');
- $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">트레이너 방</button><h2>스토리 모드</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
+ $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">트레이너 방</button><h2>스토리 모드</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
  ${last>=0?`<div class="scv-card scv-mapintro"><div class="scv-mapintro-top"><div><span class="sc-tag">▶ 이어하기</span><h3>${esc(SC_UNITS[last].icon)} ${esc(SC_UNITS[last].name)}</h3><p class="sc-note">${last>=SC_MAIN_N?'사이드 스토리':'메인 스토리'} · 저장된 장면부터 이어서 봐요</p></div><button class="btn gold big" id="scResume">이어서 보기</button></div></div>`:''}
  <div class="sc-map-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
   ${card('main','MAIN STORY',mainSt,scBgSVG(scUnitBgKey(cur),''),'✦ 메인 스토리','별의 종언과 여섯 개의 맹세',`${mainDone}/${SC_MAIN_N} 이야기 · 맹세 ${p.vows.length}/6`)}
@@ -16321,7 +16327,7 @@ function scRenderSide(){
  const yiU=scYiIdx(),yiDone=yiU.filter(u=>p.done[u]).length,yiSt=yiDone===SC_YI_N?'완료':(yiU.some(u=>(p.pos[u]||0)>0||p.done[u])?'진행 중':'NEW');
  const yiCard=`<button class="sc-stage ${yiSt==='NEW'?'next':''} ${yiSt==='완료'?'done':''}" id="scYiCard"><div class="sc-stage-art"><span class="sc-stage-number">SIDE STORY</span><span class="sc-stage-status">${yiSt}</span><img class="scv-thumb" src="${scBgSVG('dawn','')}" alt="">${typeof scYiFace==='function'?scYiFace('admiral'):''}</div><div class="sc-stage-info"><b>🐢 불멸의 이순신</b><span>이순신 연대기 · 전 7화</span><small>${yiDone}/${SC_YI_N}화 완료 · ▶ 화를 골라 시작해요</small></div></button>`;
  const cards=yiCard+[...sides].sort((a,b)=>{const r=u=>/작은 믿음/.test(SC_UNITS[u].name)?0:1;return r(a)-r(b)||a-b;}).map(u=>scCardHTML(SC_UNITS[u],u,p,cur===undefined?-1:cur)).join(''); /* 순서: 불멸의 이순신 → 작은 믿음, 거대한 승리 → 8시 15분의 등대 */
- $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 선택</button><h2>사이드 스토리</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
+ $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 선택</button><h2>사이드 스토리</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
  <div class="scv-card scv-mapintro"><span class="sc-tag">✧ 외전</span><p class="sc-note" style="margin:6px 0">메인 스토리와 별개로, 언제든 골라서 즐길 수 있는 또 다른 이야기들이에요.</p><div class="sc-progress" style="margin:10px 0 8px"><i style="width:${prog}%"></i></div><div class="sc-reward-list"><div class="sc-reward"><strong>${doneN}/${sides.length+1}</strong>이야기</div></div></div>
  <div class="sc-map-grid">${cards}</div></div>`;
  $('#scHubBack').onclick=()=>{sfx('tap');scRenderSelect();};
@@ -16338,7 +16344,7 @@ function scRenderYi(){
  const cur=us.find(u=>ready(u)&&!p.done[u]);
  const card=u=>{const un=SC_UNITS[u],ok=ready(u),done=!!p.done[u],inprog=!done&&(p.pos[u]||0)>0,act=u===cur,st=done?'완료':ok?(inprog?'진행 중':'진행 가능'):(scPages(u).length&&scUnitLocked(u)?'잠김':'준비 중');
   return `<button class="sc-stage ${done?'done':''} ${act?'next':''}" data-u="${u}" ${ok?'':'disabled'}><div class="sc-stage-art"><span class="sc-stage-number">EPISODE ${String(un.yi).padStart(2,'0')}</span><span class="sc-stage-status">${st}</span><img class="scv-thumb" src="${scBgSVG('dawn','')}" alt="">${typeof scYiFace==='function'?scYiFace(un.yi):''}</div><div class="sc-stage-info"><b>${un.icon} 제${un.yi}화</b><span>${esc(un.sub)}</span><small>${done?'✓ 이야기 완료 · 다시 보기':ok?(inprog?'▶ 이어하기 가능':'▶ 시작할 수 있어요'):(scPages(u).length&&scUnitLocked(u)?'🔒 제'+(un.yi-1)+'화를 먼저 마쳐요':'🔒 곧 열려요')}</small></div></button>`;};
- $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 목록</button><h2>불멸의 이순신</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
+ $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scHubBack">← 목록</button><h2>불멸의 이순신</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>
  <div class="scv-card scv-mapintro"><span class="sc-tag">🐢 이순신 연대기</span><p class="sc-note" style="margin:6px 0">골목대장 순신이 바다를 지키는 장군이 되기까지, 역사 이야기를 포켓몬 배틀로 풀어낸 전 7화예요. 📖는 실제 역사, ✨는 게임 창작 장면이에요.</p><div class="sc-progress" style="margin:10px 0 8px"><i style="width:${prog}%"></i></div><div class="sc-reward-list"><div class="sc-reward"><strong>${doneN}/${SC_YI_N}</strong>화 완료</div></div><div class="mbtns"><button class="btn blue" id="scYiDeck">🃏 덱 편성</button></div></div>
  <div class="sc-map-grid">${us.map(card).join('')}</div>
  <div class="nextFeat">진행 상황은 자동 저장돼요. 이야기 도중에 나가도 그 장면부터 이어서 볼 수 있어요.</div></div>`;
@@ -16353,7 +16359,7 @@ function scRenderDex(){
  const regs=SC_REGIONS.map((reg,r)=>{const ids=scRegionIds(r),vow=p.vows.indexOf(r+1)>=0;return `<div class="scv-card scv-dexreg" style="--ac:${reg.accent}"><div class="row" style="align-items:center"><b class="scv-dexname">${reg.icon} ${esc(reg.name)}</b><span class="hudSp"></span><span class="sc-tag">${ids.filter(id=>p.col[id]).length}/5</span></div><div class="scv-slots">${ids.map((id,i)=>slot(id,i===4)).join('')}</div><div class="scv-dexvow ${vow?'on':''}">${vow?`「${ORD[r]} 번째 맹세: ${esc(scVowText(r+1))}」`:`${ORD[r]} 번째 맹세는 아직 새겨지지 않았어요`}</div></div></div>`;}).join('');
  $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scDexBack">← 돌아가기</button><h2>천공의 도감</h2><span class="sc-tag">${scOwned().length} / 33장</span></div><div class="scv-card"><b class="scv-dexname">✦ 처음 함께한 동료</b><div class="scv-slots three">${[252,255,258].map(id=>slot(id,false)).join('')}</div><p class="sc-note">여섯 개의 빈 페이지에는 지역에서 만난 포켓몬의 기록과 함께 깨달은 맹세가 하나씩 새겨져요.</p></div>${regs}</div>`;
  $('#scDexBack').onclick=()=>{sfx('tap');scBackTo();};
- $('#view').querySelectorAll('.scv-slot.on[data-id]').forEach(s=>s.onclick=()=>{sfx('tap');const id=+s.dataset.id;M(`<div style="text-align:center"><div style="display:flex;justify-content:center"><div style="width:190px">${cardHTML(id,{size:'lg'})}</div></div><p class="mut" style="font-size:13px;margin-top:8px">${esc(scMonName(id))}${SC_ALIAS_SHOW[id]?` (게임 카드 이름: ${esc(MON[id].name)})`:''}</p><div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM()});});
+ $('#view').querySelectorAll('.scv-slot.on[data-id]').forEach(s=>s.onclick=()=>{sfx('tap');const id=+s.dataset.id;M(`<div style="text-align:center"><div style="display:flex;justify-content:center"><div style="width:190px">${cardHTML(id,{size:'lg'})}</div></div><p class="mut" style="font-size:13px;margin-top:8px">${esc(scMonName(id))}${SC_ALIAS_SHOW[id]?` (게임 카드 이름: ${esc(MON[id].name)})`:''}</p><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div></div>`,{x:()=>closeM(),_close:()=>closeM()});});
 }
 // 스토리 덱 '자동 덱 짜기' 버튼: 자리가 모자라면 'AI' 먼저, 그다음 '짜기'가 사라져요. 화면 '가로 폭'이 바뀔 때만 다시 계산해요(감시기는 딱 하나)
 let SC_FITW=0;function scFitAuto(){try{const b=document.getElementById('scDAuto');if(!b)return;const row=b.parentNode,h=row.querySelector('h3');row.style.flexWrap='nowrap';if(h)h.style.whiteSpace='nowrap';
@@ -17700,8 +17706,8 @@ function enTypesOf(m){const s=enModesOf(m);if(s.length>=EN_MODE_ALL.length)retur
 function enModeLabel(m){const s=enModesOf(m);return s.length>=EN_MODE_ALL.length?'종합 모드':s.length===1?EN_MODE_NAME[s[0]]+' 모드':s.map(k=>EN_MODE_NAME[k]).join('·');}
 // 영역 체크박스 묶음(영어·국어 공통): 최소 1개는 체크, '종합 모드' 버튼은 모든 영역을 한 번에 체크
 function modeChecks(box,attr,all,get,set){
- const paint=()=>{const sl=get();box.querySelectorAll('input['+attr+']').forEach(i=>{const on=sl.includes(i.getAttribute(attr));i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('ghost',!on);}});
-  const a=box.querySelector('[data-a=mode_mixed]');if(a){const full=all.every(k=>sl.includes(k));a.classList.toggle('green',full);a.classList.toggle('ghost',!full);}};
+ const paint=()=>{const sl=get();box.querySelectorAll('input['+attr+']').forEach(i=>{const on=sl.includes(i.getAttribute(attr));i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('sel',on);l.classList.toggle('ghost',!on);}});
+  const a=box.querySelector('[data-a=mode_mixed]');if(a){const full=all.every(k=>sl.includes(k));a.classList.toggle('green',full);a.classList.toggle('sel',full);a.classList.toggle('ghost',!full);}};
  box.querySelectorAll('input['+attr+']').forEach(i=>i.onchange=()=>{const k=i.getAttribute(attr);let sl=get().slice();if(i.checked){if(!sl.includes(k))sl.push(k);}else sl=sl.filter(x=>x!==k);
   if(!sl.length){i.checked=true;toast('영역은 최소 1개 골라야 해요');return;}set(all.filter(x=>sl.includes(x)));paint();});
  paint();return {paint,all:()=>{set(all.slice());paint();}};}
@@ -17710,7 +17716,7 @@ function chooseEnglishMode(fromHub,target){
  target=target==='mix'?'mix':'english';
  const modes=[['word','단어 모드','영어 단어와 한국어 뜻'],['reading','독해 모드','짧은 글·대화를 읽고 내용 이해'],['grammar','문법 모드','빈칸에 알맞은 문법 표현'],['sentence','문장 해석 모드','영어 문장의 뜻 고르기·듣기']];
  const modeButtons=`<button class="btn ghost" data-a="mode_mixed" style="grid-column:1/-1;text-align:left;justify-content:flex-start;white-space:normal"><b>종합 모드</b><small style="display:block;font-size:12px;margin-left:6px">모든 영역 체크 · 단어·문법·문장 해석·독해·대화·듣기</small></button>`+modes.map(v=>modeRow('data-en',v[0],v[1],v[2])).join('');
- const levels=enOrder().map((i,pos)=>{const v=EN_LEVELS[i];return `<button class="btn ${(+S.meta.enLevel||1)===i+1?'green':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${pos+1}</span><span><b>${v.n}</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v.d}</small></span></button>`;}).join('');
+ const levels=enOrder().map((i,pos)=>{const v=EN_LEVELS[i];return `<button class="btn ${(+S.meta.enLevel||1)===i+1?'green sel':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${pos+1}</span><span><b>${v.n}</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v.d}</small></span></button>`;}).join('');
  const actions={_close:()=>{}};let chk=null;
  EN_LEVELS.forEach((v,i)=>actions['lv'+(i+1)]=async()=>{
   const ord=enOrder(),newPos=ord.indexOf(i),tl=S.meta.enTypeLv||{};
@@ -17756,7 +17762,7 @@ function chooseKoreanMode(fromHub){
  const modes=[['pick','알맞은 표현','빈칸에 알맞은 말 고르기'],['dict','받아쓰기','소리 나는 대로 → 바른 표기'],['space','띄어쓰기','바르게 띄어 쓴 문장 고르기'],['fix','틀린 곳 고치기','밑줄 친 낱말 바르게 고치기'],['grammar','문장 호응·높임','높임법 · 문장 호응 · 바른 피동'],['vocab','낱말 뜻','뜻을 보고 알맞은 낱말 고르기'],['proverb','속담','뜻을 보고 알맞은 속담 고르기'],['idiom','관용 표현','뜻을 보고 알맞은 관용 표현 고르기'],['hanja','한자어 낱말','뜻을 보고 알맞은 한자어 고르기'],['read','글 읽기','짧은 글을 읽고 답하기'],['deep','낱말·문장 심화','반대말·높임법·문단 순서 같은 심화 문제']];
  const kmin=koMin(),curLv=(+S.meta.koLevel>=kmin)?+S.meta.koLevel:0;
  const modeButtons=`<button class="btn ghost" data-a="mode_mixed" style="grid-column:1/-1;text-align:left;justify-content:flex-start;white-space:normal"><b>종합 모드</b><small style="display:block;font-size:12px;margin-left:6px">모든 영역 체크 · 맞춤법·낱말·속담·관용 표현·한자어·글 읽기·심화</small></button>`+modes.map(v=>modeRow('data-ko',v[0],v[1],v[2])).join('');
- const levels=KO_LEVELS.map((v,i)=>i+1<kmin?`<button class="btn ghost" disabled style="white-space:normal;justify-content:flex-start;text-align:left;opacity:.4;cursor:not-allowed"><span style="font-size:18px;min-width:28px">🔒</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">내 학년(${kmin}학년)보다 낮아서 고를 수 없어요</small></span></button>`:`<button class="btn ${curLv===i+1?'green':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${i+1}</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[1]}</small></span></button>`).join('')+`<button class="btn ${curLv?'ghost':'green'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv0"><span style="font-size:20px;min-width:28px">🎓</span><span><b>내 학년에 맞춰서</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">수학 학년·학기 설정을 따라가요</small></span></button>`;
+ const levels=KO_LEVELS.map((v,i)=>i+1<kmin?`<button class="btn ghost" disabled style="white-space:normal;justify-content:flex-start;text-align:left;opacity:.4;cursor:not-allowed"><span style="font-size:18px;min-width:28px">🔒</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">내 학년(${kmin}학년)보다 낮아서 고를 수 없어요</small></span></button>`:`<button class="btn ${curLv===i+1?'green sel':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${i+1}</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[1]}</small></span></button>`).join('')+`<button class="btn ${curLv?'ghost':'green sel'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv0"><span style="font-size:20px;min-width:28px">🎓</span><span><b>내 학년에 맞춰서</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">수학 학년·학기 설정을 따라가요</small></span></button>`;
  const actions={_close:()=>{}};let chk=null;
  for(let i=0;i<=6;i++)if(i===0||i>=koMin())actions['lv'+i]=async()=>{
   const newBase=i===0?koMin():i,tl=S.meta.koTypeLv||{};
@@ -17788,7 +17794,7 @@ function mixModeLabel(m=S.meta){
 function chooseMixSubjects(fromHub){
   const m=S.meta,cur=new Set(mixModesOf(m));
   const subs=[['math','➗','수학','학년·학기 수학 문제'],['english','📘','영어','단어·문법·해석·독해'],['korean','📖','국어','맞춤법·어휘·글 읽기']];
-  const rows=subs.map(v=>`<label class="btn ${cur.has(v[0])?'green':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;padding:12px 14px"><input type=checkbox data-mx="${v[0]}" ${cur.has(v[0])?'checked':''} style="width:22px;height:22px;flex:none"><span style="font-size:26px">${v[1]}</span><span><b style="font-size:17px">${v[2]}</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[3]}</small></span></label>`).join('');
+  const rows=subs.map(v=>`<label class="btn ${cur.has(v[0])?'green sel':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;padding:12px 14px"><input type=checkbox data-mx="${v[0]}" ${cur.has(v[0])?'checked':''} style="width:22px;height:22px;flex:none"><span style="font-size:26px">${v[1]}</span><span><b style="font-size:17px">${v[2]}</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[3]}</small></span></label>`).join('');
   M(`<h2>🔀 종합 모드 과목 선택</h2><p style="font-size:14px;line-height:1.6;margin-bottom:8px">함께 섞어서 풀 과목을 체크하세요. (최소 1개)</p><div style="display:grid;gap:8px">${rows}</div><div id=mxMsg style="min-height:20px;margin-top:6px;font-size:13px;color:#d33"></div><div class="mbtns"><button class="btn blue" data-a="save">저장 · 시작</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,{
     save:()=>{
       const sel=[...$('#mbox').querySelectorAll('input[data-mx]:checked')].map(i=>i.dataset.mx);
@@ -17797,12 +17803,12 @@ function chooseMixSubjects(fromHub){
     },
     cancel:()=>closeM(),_close:()=>{}
   });
-  $('#mbox').querySelectorAll('input[data-mx]').forEach(i=>i.onchange=()=>{const l=i.closest('label');if(l){l.classList.toggle('green',i.checked);l.classList.toggle('ghost',!i.checked);}});
+  $('#mbox').querySelectorAll('input[data-mx]').forEach(i=>i.onchange=()=>{const l=i.closest('label');if(l){l.classList.toggle('green',i.checked);l.classList.toggle('sel',i.checked);l.classList.toggle('ghost',!i.checked);}});
 }
 function chooseStartMode(){
  const cur=S.meta.questionMode||'math';
  const items=[['math','➗','수학 모드','학년·학기 수학 문제'],['english','📘','영어 모드','단어·문법·해석·독해'],['korean','📖','국어 모드','맞춤법 · 띄어쓰기 · 글 읽기 · 심화'],['mix','🔀','종합 모드','수학·영어·국어 중 원하는 과목을 골라 섞어 풀어요']];
- const btns=items.map(v=>`<button class="btn ${cur===v[0]?'green':'ghost'}" data-a="m_${v[0]}" style="text-align:left;justify-content:flex-start;white-space:normal;padding:14px 16px"><span style="font-size:30px;margin-right:10px">${v[1]}</span><span><b style="font-size:19px">${v[2]}</b><br><small style="font-size:13px;font-family:'Noto Sans KR'">${v[3]}</small></span></button>`).join('');
+ const btns=items.map(v=>`<button class="btn ${cur===v[0]?'green sel':'ghost'}" data-a="m_${v[0]}" style="text-align:left;justify-content:flex-start;white-space:normal;padding:14px 16px"><span style="font-size:30px;margin-right:10px">${v[1]}</span><span><b style="font-size:19px">${v[2]}</b><br><small style="font-size:13px;font-family:'Noto Sans KR'">${v[3]}</small></span></button>`).join('');
  M(`<h2>어떤 모드로 시작할까요?</h2><div style="display:grid;gap:9px;margin-top:8px">${btns}</div><div class="mbtns"><button class="btn ghost" data-a="cancel">닫기</button></div>`,{
   m_math:()=>{closeM();chooseMathMode(false);},
   m_english:()=>{closeM();chooseEnglishMode(false,'english');},
@@ -17811,7 +17817,7 @@ function chooseStartMode(){
   cancel:()=>closeM(),_close:()=>{}});}
 renderTitle=function(){__renderTitleWithScenario();const menu=$('.menuCol');if(!menu)return;const go=$('#tGo');if(go){go.innerHTML=`${I('calculator')} ${S.meta.name?'이어하기':'시작하기'}${S.meta.name?` <small style="font-size:13px">${nickHTML(S.meta)} · Lv.${lvOf(S.meta.xp).lv}</small>`:''}`;go.onclick=()=>{sfx('tap');ac();if(S.meta.name){if(['math','english','mix','korean'].indexOf(S.meta.questionMode)<0){S.meta.questionMode='math';autoSave();}goStart();}else chooseStartMode();};}const old=$('#tEnglish');if(old)old.remove();};
 const __renderHubWithEnglishScenario=renderHub;
-renderHub=function(){__renderHubWithEnglishScenario.apply(this,arguments);const wrap=$('#view .wrap');if(!wrap)return;let panel=$('#englishModePanel');if(!panel){panel=document.createElement('div');panel.id='englishModePanel';panel.className='panel';panel.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px';const tiles=wrap.querySelector('.tiles');if(tiles)wrap.insertBefore(panel,tiles);}if(panel){const qm=S.meta.questionMode||'math',isEn=qm==='english',isMix=qm==='mix',lvName=EN_LEVELS[(S.meta.enLevel||1)-1].n,tp=enModeLabel(S.meta);panel.innerHTML=`<div style="font-size:28px">${isEn?'📘':isMix?'🔀':'➗'}</div><div style="flex:1;min-width:130px"><b class="jua" style="font-size:18px">현재 모드: ${isEn?'영어 모드':isMix?'종합 모드':'수학 모드'}</b><div class="mut" style="font-size:12px">${isEn?`${lvName} · ${tp}${S.meta.enDeep?' · 🔥 심화':''}`:isMix?`${mixModeLabel(S.meta)} 섞어서`:'기존 학년·학기 수학 문제'}</div></div><div class="hModeBtns"><button class="btn ${qm==='math'?'green':'ghost'} sm" id="hMathMode"><span class="mFull">수학 모드</span><span class="mShort">수학</span></button><button class="btn ${isEn?'green':'ghost'} sm" id="hEnglishMode"><span class="mFull">${isEn?'영어 설정':'영어 모드'}</span><span class="mShort">영어</span></button><button class="btn ${isMix?'green':'ghost'} sm" id="hMixMode"><span class="mFull">${isMix?'종합 설정':'종합 모드'}</span><span class="mShort">종합</span></button></div>`;$('#hEnglishMode').onclick=()=>{sfx('tap');if(isEn||!S.meta.enLevel)chooseEnglishMode(true,'english');else{S.meta.questionMode='english';autoSave();renderHub();}};$('#hMixMode').onclick=()=>{sfx('tap');chooseMixSubjects(true);};$('#hMathMode').onclick=()=>{sfx('tap');S.meta.questionMode='math';autoSave();renderHub();};}
+renderHub=function(){__renderHubWithEnglishScenario.apply(this,arguments);const wrap=$('#view .wrap');if(!wrap)return;let panel=$('#englishModePanel');if(!panel){panel=document.createElement('div');panel.id='englishModePanel';panel.className='panel';panel.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px';const tiles=wrap.querySelector('.tiles');if(tiles)wrap.insertBefore(panel,tiles);}if(panel){const qm=S.meta.questionMode||'math',isEn=qm==='english',isMix=qm==='mix',lvName=EN_LEVELS[(S.meta.enLevel||1)-1].n,tp=enModeLabel(S.meta);panel.innerHTML=`<div style="font-size:28px">${isEn?'📘':isMix?'🔀':'➗'}</div><div style="flex:1;min-width:130px"><b class="jua" style="font-size:18px">현재 모드: ${isEn?'영어 모드':isMix?'종합 모드':'수학 모드'}</b><div class="mut" style="font-size:12px">${isEn?`${lvName} · ${tp}${S.meta.enDeep?' · 🔥 심화':''}`:isMix?`${mixModeLabel(S.meta)} 섞어서`:'기존 학년·학기 수학 문제'}</div></div><div class="hModeBtns"><button class="btn ${qm==='math'?'green sel':'ghost'} sm" id="hMathMode"><span class="mFull">수학 모드</span><span class="mShort">수학</span></button><button class="btn ${isEn?'green sel':'ghost'} sm" id="hEnglishMode"><span class="mFull">${isEn?'영어 설정':'영어 모드'}</span><span class="mShort">영어</span></button><button class="btn ${isMix?'green sel':'ghost'} sm" id="hMixMode"><span class="mFull">${isMix?'종합 설정':'종합 모드'}</span><span class="mShort">종합</span></button></div>`;$('#hEnglishMode').onclick=()=>{sfx('tap');if(isEn||!S.meta.enLevel)chooseEnglishMode(true,'english');else{S.meta.questionMode='english';autoSave();renderHub();}};$('#hMixMode').onclick=()=>{sfx('tap');chooseMixSubjects(true);};$('#hMathMode').onclick=()=>{sfx('tap');S.meta.questionMode='math';autoSave();renderHub();};}
  const train=$('#tTrain');if(train){const title=train.querySelector('.tn'),desc=train.querySelector('.td');if(title)title.textContent=S.meta.questionMode==='english'?'오늘의 영어 훈련':S.meta.questionMode==='mix'?'오늘의 종합 훈련':'오늘의 훈련';const dn=trainDone(),pk='<br><span class=tPk style="margin-top:4px">카드팩 1개 받기</span>';if(desc&&dn&&(S.meta.questionMode==='english'||S.meta.questionMode==='mix'))desc.innerHTML='오늘 훈련 완료! 한 번 더 하면 사탕을 더 받아요.';else if(desc&&S.meta.questionMode==='english')desc.innerHTML=`${trainN()}문제 · ${EN_LEVELS[(S.meta.enLevel||1)-1].n}${pk}`;else if(desc&&S.meta.questionMode==='mix')desc.innerHTML=`${trainN()}문제 · ${mixModeLabel(S.meta)} 섞어서${pk}`;else if(desc)desc.innerHTML=`${trainDone()?'오늘 훈련 완료! 한 번 더 하면 사탕을 더 받아요.':`문제 ${trainN()}개 · <span class=tPk>카드팩 1개 받기</span>`}`;}
 };
 
@@ -17820,7 +17826,7 @@ renderHub=function(){__renderHubWithEnglishScenario.apply(this,arguments);const 
 const __renderHubBeforeKo=renderHub;
 renderHub=function(){__renderHubBeforeKo.apply(this,arguments);const panel=$('#englishModePanel');if(!panel)return;const qm=S.meta.questionMode||'math',isKo=qm==='korean';
  const btns=panel.querySelector('.hModeBtns');
- if(btns&&!$('#hKoMode')){const b=document.createElement('button');b.id='hKoMode';b.className='btn sm '+(isKo?'green':'ghost');b.innerHTML='<span class="mFull">'+(isKo?'국어 설정':'국어 모드')+'</span><span class="mShort">국어</span>';b.onclick=()=>{sfx('tap');if(S.meta.questionMode==='korean'||(S.meta.koLevel===undefined&&!S.meta.koModes))chooseKoreanMode(true);else{S.meta.questionMode='korean';autoSave();renderHub();}};btns.insertBefore(b,btns.querySelector('#hMixMode'));}
+ if(btns&&!$('#hKoMode')){const b=document.createElement('button');b.id='hKoMode';b.className='btn sm '+(isKo?'green sel':'ghost');b.innerHTML='<span class="mFull">'+(isKo?'국어 설정':'국어 모드')+'</span><span class="mShort">국어</span>';b.onclick=()=>{sfx('tap');if(S.meta.questionMode==='korean'||(S.meta.koLevel===undefined&&!S.meta.koModes))chooseKoreanMode(true);else{S.meta.questionMode='korean';autoSave();renderHub();}};btns.insertBefore(b,btns.querySelector('#hMixMode'));}
  if(isKo){const ic=panel.firstElementChild;if(ic)ic.textContent='📖';const t=panel.querySelector('b.jua');if(t)t.textContent='현재 모드: 국어 모드';const d=panel.querySelector('.mut');if(d)d.textContent=koModeLabel(S.meta)+' · '+koGrade()+'학년 수준'+(S.meta.koDeep?' · 🔥 심화':'');
   const train=$('#tTrain');if(train){const tt=train.querySelector('.tn'),td=train.querySelector('.td');if(tt)tt.textContent='오늘의 국어 훈련';if(td)td.innerHTML=trainDone()?'오늘 훈련 완료! 한 번 더 하면 사탕을 더 받아요.':`${trainN()}문제 · 국어 맞춤법<br><span class=tPk style="margin-top:4px">카드팩 1개 받기</span>`;}}
 };
@@ -17847,13 +17853,13 @@ function chooseMathMode(fromHub){
  let deepOn=!!m.mathDeep;
  const chipsFor=x=>{const ks=unitChasiKeys(x);if(!ks.length)return '';
   return `<div class="chasiBox" data-ub="${x.k}" style="display:${set.has(x.k)?'grid':'none'};grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px 10px;background:#f7f3ea;border:1px solid #e3d9c2;border-top:none;border-radius:0 0 10px 10px"><button type=button class="chasiChip all" data-all="${x.k}">전체</button>${ks.map(chasiChipHTML).join('')}</div>`;};
- const rows=list.map(x=>`<div><label class="btn ${set.has(x.k)?'green':'ghost'}" data-row="${x.k}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer"><input type=checkbox data-k="${x.k}" ${set.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span><b>${x.u}. ${esc(x.n)}</b>${x.master?' <span title="별을 모두 모았어요">🏅 마스터</span>':''}<br><small style="font-size:12px;font-family:'Noto Sans KR'">개념 ${x.cnt}개 · 별 ${x.st}/${x.max}</small></span></label>${chipsFor(x)}</div>`).join('');
+ const rows=list.map(x=>`<div><label class="btn ${set.has(x.k)?'green sel':'ghost'}" data-row="${x.k}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer"><input type=checkbox data-k="${x.k}" ${set.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span><b>${x.u}. ${esc(x.n)}</b>${x.master?' <span title="별을 모두 모았어요">🏅 마스터</span>':''}<br><small style="font-size:12px;font-family:'Noto Sans KR'">개념 ${x.cnt}개 · 별 ${x.st}/${x.max}</small></span></label>${chipsFor(x)}</div>`).join('');
  const act={_close:()=>{},cancel:()=>closeM(),
   all:()=>{set=new Set(list.map(x=>x.k));paint();msg('');},
   save:()=>{const w=bad(set);if(w){msg(w);return;}m.mathUnits=[...set];if(hasChasi)m.mathChasi=[...cset].filter(k=>{const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):CHASI_G1_META[k];return mt&&set.has(unitKey(mt.sem,mt.u));});m.mathDeep=deepOn?1:0;m.mathSet=1;m.questionMode='math';m.focus=null;m.focusRe=null;autoSave();closeM();toast('수학 설정을 저장했어요');if(fromHub)renderHub();else goStart();}};
- M(`<style>.chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all}.chasiChip small{font-size:11px;color:#8a7d63}.chasiChip.on{background:#dff2dc;border-color:#3c9a5f;font-weight:700}.chasiChip.on small{color:#2f7a4a}.chasiChip.soon{opacity:.62}.chasiChip.all{font-weight:700;background:#fff8e1}.mathHow{font-size:13px;line-height:1.6;margin:0 0 8px;color:#6b5d43}.mathHow summary{cursor:pointer;font-weight:700;color:#8a6d2b}</style><h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:6px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나와요.</p><details class=mathHow><summary>자세한 규칙 보기</summary>체크한 단원 문제와 <b>아래 학년 문제</b>, <b>마스터한 🏅 단원</b> 문제가 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>📘 단원을 체크하면 아래에 차시가 나와요. 차시를 고르면 <b>그 차시 문제만</b> 나와요. 차시를 안 고르면 단원 전체 문제가 나와요.<br>🎖️ 이 학년 단원을 마스터할 때마다 닉네임 앞에 <b>칭호 번호(1~12)</b>가 붙고, 많이 모을수록 아이콘과 색이 멋져져요! (${unitMasterHTML(m)})</details><label id=muDeepRow class="btn ${deepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${deepOn?'#e67700':'#d8cdb2'};background:${deepOn?'#fff4e6':'#fff'}"><input type=checkbox id=muDeep ${deepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드 (상위권)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">고른 단원의 새 최상위 유형과 기존 심화·상위 응용이 섞여 나와요. 새 유형은 해당 개념 범위에서만 출제돼요. 심화 정답 시 기존 보너스 유지!</small></span></label><div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
+ M(`<style>.chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all}.chasiChip small{font-size:11px;color:#8a7d63}.chasiChip.on{background:#e4e7fa;border-color:#3a4691;color:#262d66;font-weight:700}.chasiChip.on small{color:#2f7a4a}.chasiChip.soon{opacity:.62}.chasiChip.all{font-weight:700;background:#fff8e1}.mathHow{font-size:13px;line-height:1.6;margin:0 0 8px;color:#6b5d43}.mathHow summary{cursor:pointer;font-weight:700;color:#8a6d2b}</style><h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:6px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나와요.</p><details class=mathHow><summary>자세한 규칙 보기</summary>체크한 단원 문제와 <b>아래 학년 문제</b>, <b>마스터한 🏅 단원</b> 문제가 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>📘 단원을 체크하면 아래에 차시가 나와요. 차시를 고르면 <b>그 차시 문제만</b> 나와요. 차시를 안 고르면 단원 전체 문제가 나와요.<br>🎖️ 이 학년 단원을 마스터할 때마다 닉네임 앞에 <b>칭호 번호(1~12)</b>가 붙고, 많이 모을수록 아이콘과 색이 멋져져요! (${unitMasterHTML(m)})</details><label id=muDeepRow class="btn ${deepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${deepOn?'#e67700':'#d8cdb2'};background:${deepOn?'#fff4e6':'#fff'}"><input type=checkbox id=muDeep ${deepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드 (상위권)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">고른 단원의 새 최상위 유형과 기존 심화·상위 응용이 섞여 나와요. 새 유형은 해당 개념 범위에서만 출제돼요. 심화 정답 시 기존 보너스 유지!</small></span></label><div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
  const bx=$('#mbox'),msg=t=>{const e=bx.querySelector('#muMsg');if(e)e.textContent=t;};
- const paint=()=>{bx.querySelectorAll('input[data-k]').forEach(i=>{const on=set.has(i.dataset.k);i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('ghost',!on);}});
+ const paint=()=>{bx.querySelectorAll('input[data-k]').forEach(i=>{const on=set.has(i.dataset.k);i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('sel',on);l.classList.toggle('ghost',!on);}});
   bx.querySelectorAll('.chasiBox').forEach(b=>{b.style.display=set.has(b.dataset.ub)?'grid':'none';});
   bx.querySelectorAll('.chasiChip[data-ck]').forEach(c=>c.classList.toggle('on',cset.has(c.dataset.ck)));
   const dr=bx.querySelector('#muDeepRow'),di=bx.querySelector('#muDeep');if(dr&&di){di.checked=deepOn;dr.style.borderColor=deepOn?'#e67700':'#d8cdb2';dr.style.background=deepOn?'#fff4e6':'#fff';}};
@@ -18542,9 +18548,9 @@ let RL_BUSY=false;
 function rlSetBg(v,idx){const run=RUN();const i=idx!=null?idx:(run?run.bg:0);SC.index=i;SC.bgKey=SC_BG_KEYS[i];SC.bgVar=v||'';scMusicStart(i);scApplyBackdrop(i,false,SC.bgKey,SC.bgVar);}
 function rlStatus(run){return `<div class="rl-status"><span class="rl-chip hp">❤️ ${run.hp}/${run.max}</span><span class="rl-chip gold">🪙 ${run.gold}</span><button class="rl-chip" id="rlDeckBtn">🃏 덱 ${run.deck.length}장</button><button class="rl-chip" id="rlRelicBtn">🏺 유물 ${run.relics.length}개</button><span class="rl-chip">🗺️ ${run.floor||1}층 ${Math.min(run.step+1,RL.steps+1)} / ${RL.steps+1}</span></div>`;}
 function rlShell(inner,opt){opt=opt||{};const run=RUN();S.screen=opt.screen||'scenarioRLNode';
- $('#view').innerHTML=`<div class="sc-page scv rl-page"><div class="scv-bar"><button class="btn ghost sm" id="rlBack">${opt.noRun?'트레이너 방':'모험 메뉴'}</button><h2>${I('endlessadv')} 끝없는 모험${run&&!opt.noRun?` <span>· ${esc(SC_REGIONS[run.bg].place)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue':'ghost'} sm" id="rlMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>${run&&!opt.noRun?rlStatus(run):''}${inner}</div>`;
+ $('#view').innerHTML=`<div class="sc-page scv rl-page"><div class="scv-bar"><button class="btn ghost sm" id="rlBack">${opt.noRun?'트레이너 방':'모험 메뉴'}</button><h2>${I('endlessadv')} 끝없는 모험${run&&!opt.noRun?` <span>· ${esc(SC_REGIONS[run.bg].place)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="rlMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>${run&&!opt.noRun?rlStatus(run):''}${inner}</div>`;
  $('#rlBack').onclick=()=>{sfx('tap');if(opt.noRun)scBackToHub();else rlRenderEntry();};
- $('#rlMusic').onclick=()=>{sfx('tap');S.meta.settings.bgm=!S.meta.settings.bgm;autoSave();startBgm();const b=$('#rlMusic');b.className='btn '+(S.meta.settings.bgm?'blue':'ghost')+' sm';b.textContent=S.meta.settings.bgm?'♪ ON':'♪ OFF';};
+ $('#rlMusic').onclick=()=>{sfx('tap');S.meta.settings.bgm=!S.meta.settings.bgm;autoSave();startBgm();const b=$('#rlMusic');b.className='btn '+(S.meta.settings.bgm?'blue sel':'ghost')+' sm';b.textContent=S.meta.settings.bgm?'♪ ON':'♪ OFF';};
  const d=$('#rlDeckBtn');if(d)d.onclick=()=>{sfx('tap');rlShowDeck();};
  const r=$('#rlRelicBtn');if(r)r.onclick=()=>{sfx('tap');rlShowRelics();};
  $('#view').scrollTop=0;}
@@ -18566,15 +18572,15 @@ function rlEvoList(kind){try{const run=RUN(),isM=kind==='mega',TB=isM?MEGA:GMAX;
   <p class="mut" style="font-size:13px;text-align:center;margin-bottom:6px">${isM?'특수진화(메가진화·원시회귀 등)':'거다이맥스·무한다이맥스'}가 가능한 포켓몬이에요. 전투에서 <b>정답을 모으면</b> 변신해요 (코스트별 5~10개${red?` · 🧬 진화 연구 Lv.${lv}: 이미 -${red}개 적용`:' · 🧬 진화 연구를 배우면 -1~-2개'}). 쓸 때마다 정답 카운트는 처음부터 다시 모아요${isM?(lv>=5?' · 진화할 때 방어막 +1':''):' · 체력 3배'}.</p>
   ${mine.length?`<h4 class="rl-h" style="margin:8px 0 6px">🃏 내 모험 덱에 있는 포켓몬 (${mine.length}마리)</h4>${grid(mine)}`:`<p class="mut" style="text-align:center;margin:8px">지금 내 덱에는 변신할 수 있는 포켓몬이 없어요. 아래 포켓몬을 덱에 모아 보세요!</p>`}
   ${rest.length?`<h4 class="rl-h" style="margin:12px 0 6px">📖 이 유물로 변신할 수 있는 모든 포켓몬 (${rest.length}마리)</h4>${grid(rest)}`:''}
-  <div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(1),_close:()=>closeM(1)},{wide:true,layer2:1});}catch(e){console.error(e);}}
+  <div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(1),_close:()=>closeM(1)},{wide:true,layer2:1});}catch(e){console.error(e);}}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-evo]');if(b){e.stopPropagation();try{sfx('tap');}catch(_){}rlEvoList(b.dataset.evo);}},true);
 const rlEvoBtns=ks=>ks.map(k=>k==='megastone'?'<button class="btn blue" data-evo="mega">💠 특수진화 가능 포켓몬 보기</button>':k==='dynaband'?'<button class="btn blue" data-evo="gmax">🔴 맥스 가능 포켓몬 보기</button>':'').join('');
 function rlShowDeck(){const run=RUN();if(!run)return;const cnt={};run.deck.forEach(id=>cnt[id]=(cnt[id]||0)+1);const u=Object.keys(cnt).map(Number).sort((a,b)=>MON[a].cost-MON[b].cost||a-b);
- M(`<h2>🃏 모험 덱 (${run.deck.length}장)</h2><p class="mut" style="font-size:13px;text-align:center;margin-bottom:8px">덱 크기에는 제한이 없어요. 카드가 다 떨어지면 덱을 다시 섞어요!</p><div class="colGrid">${u.map(id=>cardHTML(id,{size:'deck',cnt:cnt[id]})).join('')}</div><div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
+ M(`<h2>🃏 모험 덱 (${run.deck.length}장)</h2><p class="mut" style="font-size:13px;text-align:center;margin-bottom:8px">덱 크기에는 제한이 없어요. 카드가 다 떨어지면 덱을 다시 섞어요!</p><div class="colGrid">${u.map(id=>cardHTML(id,{size:'deck',cnt:cnt[id]})).join('')}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
 function rlShowRelics(){const run=RUN();if(!run)return;
- M(`<h2>🏺 내 유물 (${run.relics.length}개)</h2>${run.relics.length?`<div class="rl-relics">${run.relics.map(k=>rlRelicHTML(RL_RELICS[k],'disabled')).join('')}</div>`:'<p class="mut" style="text-align:center;margin:14px">아직 유물이 없어요. 유물 발견·상점·엘리트·사건에서 얻을 수 있어요.</p>'}<div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
+ M(`<h2>🏺 내 유물 (${run.relics.length}개)</h2>${run.relics.length?`<div class="rl-relics">${run.relics.map(k=>rlRelicHTML(RL_RELICS[k],'disabled')).join('')}</div>`:'<p class="mut" style="text-align:center;margin:14px">아직 유물이 없어요. 유물 발견·상점·엘리트·사건에서 얻을 수 있어요.</p>'}<div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
 function rlRelicDex(){const seen=rlMeta().relicSeen;const all=Object.keys(RL_RELICS).map(k=>RL_RELICS[k]).sort((a,b)=>b.r-a.r);
- M(`<h2>📖 유물 도감 (${all.filter(d=>seen[d.k]).length}/${all.length})</h2><div class="rl-relics">${all.map(d=>seen[d.k]?rlRelicHTML(d,'disabled'):`<button class="rl-relic" disabled style="--c:#bbb"><span class="ri">❔</span><b>???</b><small>${RL_RAR[d.r]}</small><span class="rd">아직 만나지 못했어요</span></button>`).join('')}</div><div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
+ M(`<h2>📖 유물 도감 (${all.filter(d=>seen[d.k]).length}/${all.length})</h2><div class="rl-relics">${all.map(d=>seen[d.k]?rlRelicHTML(d,'disabled'):`<button class="rl-relic" disabled style="--c:#bbb"><span class="ri">❔</span><b>???</b><small>${RL_RAR[d.r]}</small><span class="rd">아직 만나지 못했어요</span></button>`).join('')}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});}
 // 보상을 고르는 도중에 내 덱(속성별 마릿수)·유물을 확인하는 창이에요. 닫으면 고르던 화면으로 돌아가요.
 function rlPeekModal(back){const run=RUN();if(!run){back();return;}
  const cnt={},tc={};run.deck.forEach(id=>{cnt[id]=(cnt[id]||0)+1;((MON[id]&&MON[id].types)||[]).forEach(t=>{tc[t]=(tc[t]||0)+1;});});
@@ -19013,7 +19019,7 @@ resolveAttack=async function(A,D,si,tg,ok,cb,defReduce){
 function rlBoost(u){return (u&&B&&B.rl&&B.me&&B.me.board.indexOf(u)>=0)?rlAtkMul(u):1;}
 function rlAtkLabel(u,isFoe){const m=isFoe?1:rlBoost(u);if(m>1){const v=Math.ceil(u.atk*m);if(v>u.atk)return `<b style="color:#d9393f">${v}</b> <span style="font-size:12px;color:#1f8a52">(기본 ${u.atk} + 유물 ${v-u.atk})</span>`;}return u.atk;}
 function rlRelicInfo(k,note){const d=RL_RELICS[k];if(!d)return;
- M(`<div class="rl-pop" style="--c:${RL_RAR_C[d.r]}"><div class="rl-popic">${d.ic}</div><h2>${esc(d.n)}</h2><div class="rl-poprar">${RL_RAR[d.r]} 유물</div><p class="rl-popd">${esc(d.d)}</p>${note?`<p class="mut" style="font-size:13px;text-align:center">${note}</p>`:''}</div><div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
+ M(`<div class="rl-pop" style="--c:${RL_RAR_C[d.r]}"><div class="rl-popic">${d.ic}</div><h2>${esc(d.n)}</h2><div class="rl-poprar">${RL_RAR[d.r]} 유물</div><p class="rl-popd">${esc(d.d)}</p>${note?`<p class="mut" style="font-size:13px;text-align:center">${note}</p>`:''}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 const __rlPredDmg=predDmg;
 predDmg=function(a,d){const mul=rlBoost(a);if(mul>1){const old=a.atk;a.atk=Math.ceil(old*mul);try{return __rlPredDmg.call(this,a,d);}finally{a.atk=old;}}return __rlPredDmg.apply(this,arguments);};
 const __rlSummon=summon;
@@ -19059,7 +19065,7 @@ renderBattle=function(){__rlRenderBattle.apply(this,arguments);
   const hf=document.querySelector('#battle #heroFoe');if(fr.length&&hf){const foe=mk('foe','red',crown,`<b>${fr.length}</b>`,'관장이 가진 유물 보기 (개수)');hf.insertAdjacentElement('afterend',foe);}
   document.querySelectorAll('#battle .rl-pxbtn').forEach(b=>b.onclick=e=>{e.stopPropagation();sfx('tap');
    if(b.dataset.ract==='mine')rlShowRelics();
-   else M(`<h2>👑 관장 유물 (${fr.length}개)</h2><p class="mut" style="font-size:13px;text-align:center;margin-bottom:8px">관장 포켓몬이 강해지는 유물이에요.</p><div class="rl-relics">${fr.map(k=>rlRelicHTML(RL_RELICS[k],'disabled')).join('')}</div><div class="mbtns"><button class="btn gold" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});});}
+   else M(`<h2>👑 관장 유물 (${fr.length}개)</h2><p class="mut" style="font-size:13px;text-align:center;margin-bottom:8px">관장 포켓몬이 강해지는 유물이에요.</p><div class="rl-relics">${fr.map(k=>rlRelicHTML(RL_RELICS[k],'disabled')).join('')}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()},{wide:true});});}
   if(run&&B.me){document.querySelectorAll('#myLane .slot').forEach(sl=>{const i=+sl.dataset.i,u=B.me.board[i];if(!u)return;const mul=rlAtkMul(u);const el=sl.querySelector('.st.atk');if(!el||mul<=1)return;const v=Math.ceil(u.atk*mul);if(v>u.atk){el.textContent=v;el.style.color='#ffe36b';el.title=`기본 공격 ${u.atk} → 유물 효과로 ${v}`;if(!el.querySelector('.rl-up')){const t=document.createElement('sup');t.className='rl-up';t.textContent='▲';t.style.cssText='font-size:9px;margin-left:1px;color:#7dffb0';el.appendChild(t);}}});}}};
 const __rlEndBattle=endBattle;
 endBattle=async function(win){
@@ -21834,7 +21840,7 @@ html body #view[data-htab]:not([data-htab="home"]) .tileRow:has(#tTrain){display
   return true;}
  function bar(){
   let m;try{m=S.meta;}catch(e){m={};}
-  let dot={};try{if(m.train&&!trainDone(m))dot.home='pt';if(m.packs>0)dot.card=m.packs>99?'99+':m.packs;if(typeof attCanClaim==='function'&&attCanClaim(m))dot.me='pt';}catch(e){}
+  let dot={};try{if(m.train&&!trainDone(m))dot.home='pt';if(m.packs>0)dot.card=m.packs>99?'99+':m.packs;if(typeof attCanClaim==='function'&&attCanClaim(m))dot.me='pt';const lp=lpReady(m);if(lp>0)dot.me=lp>99?'99+':lp;}catch(e){}
   const cur=S.hubTab||'home';
   return `<nav class=hubTab role=tablist aria-label="홈 메뉴">${TABS.map(t=>`<button type=button role=tab data-tb="${t[0]}" aria-selected="${t[0]===cur}" class="${t[0]===cur?'on':''}">${t[2]==='mball'?`<img class="ic px" alt="" draggable="false" src="${MBALL}">`:I(t[2])}<span>${t[1]}</span>${dot[t[0]]?`<i class="tbDot${dot[t[0]]==='pt'?' pt':''}">${dot[t[0]]==='pt'?'':dot[t[0]]}</i>`:''}</button>`).join('')}</nav>`;}
  function show(k){const v=document.getElementById('view');if(!v)return;S.hubTab=k;v.dataset.htab=k;
@@ -21866,7 +21872,7 @@ html body #view[data-htab]:not([data-htab="home"]) .tileRow:has(#tTrain){display
  let nav=null,last='';
  function inner(){
   let m;try{m=S.meta;}catch(e){m={};}
-  const dot={};try{if(m.train&&!trainDone(m))dot.home='pt';if(m.packs>0)dot.card=m.packs>99?'99+':m.packs;if(typeof attCanClaim==='function'&&attCanClaim(m))dot.me='pt';}catch(e){}
+  const dot={};try{if(m.train&&!trainDone(m))dot.home='pt';if(m.packs>0)dot.card=m.packs>99?'99+':m.packs;if(typeof attCanClaim==='function'&&attCanClaim(m))dot.me='pt';const lp=lpReady(m);if(lp>0)dot.me=lp>99?'99+':lp;}catch(e){}
   const ball=window.__HTAB_MBALL||'';
   const cur=(S.screen==='hub')?(S.hubTab||'home'):'';
   return TABS.map(t=>`<button type=button role=tab data-tb="${t[0]}" aria-selected="${t[0]===cur}" class="${t[0]===cur?'on':''}">${t[2]==='mball'?`<img class="ic px" alt="" draggable="false" src="${ball}">`:I(t[2])}<span>${t[1]}</span>${dot[t[0]]?`<i class="tbDot${dot[t[0]]==='pt'?' pt':''}">${dot[t[0]]==='pt'?'':dot[t[0]]}</i>`:''}</button>`).join('');}
