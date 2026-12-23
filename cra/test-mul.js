@@ -1,5 +1,5 @@
-// 곱셈 엔진 전수 검사:  node cra/test-mul.js
-const E=require('./extract-engine.js')(),P=(q,o)=>E.parseMultiplyProblem(q,o);
+// 곱셈 엔진 전수 검사:  node cra/test-mul.js [엔진.html]
+const E=require('./extract-engine.js')(process.argv[2]),P=(q,o)=>E.parseMultiplyProblem(q,o);
 const STAGES=[...E.stages,E.quickStage],fails={},note=(k,m)=>{(fails[k]??={n:0,ex:[]}).n++;if(fails[k].ex.length<6)fails[k].ex.push(m)};
 // 난수는 고정 씨앗으로 만들어 언제 돌려도 같은 결과가 나온다.
 let seed=20260;const rnd=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed/4294967296},ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
@@ -15,6 +15,9 @@ const leak=(t,w)=>{if(t.choices||/÷/.test(t.hint)&&t.final||t.answer==='0'||t.a
 // 3) 단계의 식이 참인가 (단순한 a∘b=c 꼴만)
 const val=x=>{x=x.trim();const m=x.match(/^(?:(\d+) )?(\d+)\/(\d+)$/);return m?(+(m[1]||0))+m[2]/m[3]:+x};
 const truth=(t,w)=>{if(t.answer==='O'||t.answer==='X')return;const e=t.eq.replace('□',t.answer);const m=e.match(/^([\d./ ]+?) ([×÷+]) ([\d./ ]+?) = ([\d./ ]+)$/);if(!m)return;const [x,y,z]=[m[1],m[3],m[4]].map(val),r=m[2]==='×'?x*y:m[2]==='÷'?x/y:x+y;if(Math.abs(r-z)>1e-9)note('거짓 등식',w+' » '+e)};
+
+// 보기의 값: 곱셈·덧셈식과 수만 계산하고, 말로 된 보기는 null
+const worth=x=>{const m=String(x).replace(/\s*배$/,'').split(/\s*([×+])\s*/).map((v,i)=>i%2?v:val(v));if(m.some((v,i)=>i%2?0:!Number.isFinite(v)))return null;let sum=0,prod=m[0];for(let i=1;i<m.length;i+=2){if(m[i]==='×')prod*=m[i+1];else{sum+=prod;prod=m[i+1]}}return sum+prod};
 
 let steps=0;
 function check(q,w,opts={}){
@@ -33,12 +36,19 @@ function check(q,w,opts={}){
       if(!E.isStepAnswerCorrect(t,t.answer))note('정답이 거부됨',at+' '+t.answer);
       if(t.choices&&new Set(t.choices).size!==t.choices.length)note('보기 중복',at);
       if(/undefined|NaN|null/.test([t.text,t.eq,t.hint,t.answer,t.okMsg].join('|')))note('깨진 문구',at+' '+t.text);
+      if(/(^|[^\d.])1의 자리|(^|[^\d.])10의 자리/.test([t.text,t.hint,t.okMsg].join('|')))note('자리 이름',at+' '+t.text);
+      // 값이 같은 보기: 알맞은 식을 고르는데 다른 보기도 맞는 식이면 안 된다
+      if(t.choices&&/□/.test(t.eq)){const v=t.choices.map(worth),a=worth(t.answer);if(a!==null&&v.filter(x=>x!==null&&Math.abs(x-a)<1e-9).length>1)note('값이 같은 보기',at+' '+t.choices.join(' / '))}
+      // 스스로 풀기에서는 0을 곱한 줄을 따로 묻지 않는다
+      if(s==='s4'&&p.work&&!t.final&&/× 0 = □/.test(t.eq))note('0을 곱한 줄을 물음',at+' '+t.eq);
     }
-    for(let i=1;i<list.length;i++)if(p.a?.s!==p.b?.s&&list[i].eq===list[i-1].eq&&list[i].answer===list[i-1].answer&&!list[i].choices&&!list[i].action&&!list[i-1].choices&&!list[i].final&&!['times','carry','sumcol','sumcarry','cut-base','cut-top','simplify-den','numerator','denominator','dp'].includes(list[i].kind))note('같은 질문 반복',tag+' '+s+' '+list[i].eq);
+    for(let i=1;i<list.length;i++)if(p.a?.s!==p.b?.s&&list[i].eq===list[i-1].eq&&list[i].answer===list[i-1].answer&&!list[i].choices&&!list[i].action&&!list[i-1].choices&&!list[i].final&&!['times','cellmul','carry','sumcol','sumcarry','cut-base','cut-top','simplify-den','numerator','denominator','dp'].includes(list[i].kind))note('같은 질문 반복',tag+' '+s+' '+list[i].eq);
   }
 }
 const all=[];for(let a=0;a<10;a++)for(let b=0;b<10;b++)all.push(`${a}×${b}`);E.presets.forEach(g=>all.push(...g.items));
 for(const q of new Set(all)){const p=P(q);check(q,'');for(const m of E.generateMisconceptions(p))check(q,m.wrong);if(p.domain==='fact')for(let w=1;w<=81;w+=3)check(q,''+w)}
+// 0이 든 곱셈: 모든 단계가 열리고 스스로 풀기는 한 번에 묻는다
+for(const q of ['27×0','0×27','40×0','0×40','100×0','0×100','205×0','24×30','30×24','40×50','205×4','250×4','500×3','308×6','110×9']){check(q,'');const p=P(q);for(const m of E.generateMisconceptions(p))check(q,m.wrong);const n=E.buildStageSteps(p,'s4',{}).length;if(/(^|×)0(×|$)/.test(q)&&n!==1)note('0을 곱하는 스스로 풀기',q+' '+n+'단계')}
 for(let k=0;k<1500;k++){const A=ri(10,999),B=A>99||rnd()<.5?ri(2,9):ri(10,99),q=`${A}×${B}`;check(q,'');for(const m of E.generateMisconceptions(P(q)))check(q,m.wrong)}
 for(let k=0;k<500;k++){const f=()=>{const d=ri(2,9);return (rnd()<.35?ri(1,3)+' ':'')+ri(1,d-1)+'/'+d},q=rnd()<.3?`${f()}×${ri(2,9)}`:`${f()}×${f()}`;check(q,'');for(const m of E.generateMisconceptions(P(q)))check(q,m.wrong)}
 for(let k=0;k<500;k++){const f=()=>(ri(1,99)/(rnd()<.5?10:100)).toString(),q=`${f()}×${f()}`,p=P(q);if(!p.ok)continue;check(q,'');for(const m of E.generateMisconceptions(p))check(q,m.wrong)}
@@ -180,6 +190,23 @@ if(!P(T,{answer:'162자루'}).ok||!P(T,{answer:'162'}).ok||P(T,{answer:'33'}).ok
 if(!P('27×6',{story:T}).story||P('28×6',{story:T}).story)note('식과 이야기 연결 이상',T);
 if(E.diagnoseMultiplyError(P('색종이 36장의 3/4은 몇 장인가요?'),'9장').code!=='PART-ONE')note('한 부분만 구한 답을 찾지 못함','36의 3/4');
 console.log(`  이야기 ${YES.length+150}개 읽음, ${NO.length}개 거절 확인`);
+
+// 두 방법 견주기: 두 방법의 마지막 값이 모두 답과 같고, 이번에 푼 방법은 많아야 하나
+{let n=0;const last=x=>x.split(' = ').at(-1);
+ for(const q of [...new Set(E.presets.flatMap(g=>g.items))]){const p=P(q);if(!p.ok)continue;
+  for(const s of STAGES){const ws=['',...E.generateMisconceptions(p).map(m=>m.wrong)];
+   for(const w of ws){const kinds=E.buildStageSteps(p,s,{diag:E.diagnoseMultiplyError(p,w),wrong:w}).map(t=>t.kind),c=E.compareMethods(p,kinds,s==='s4');if(!c)continue;n++;
+    if(c.length!==2||c.some(m=>last(m.lines.at(-1))!==p.answer))note('두 방법의 값이 다름',q+' ['+s+'] '+JSON.stringify(c));
+    if(c.filter(m=>m.used).length>1)note('이번에 푼 방법이 둘',q+' ['+s+']');
+    if(p.domain==='fraction'&&(p.a.w||p.b.w)&&kinds.includes('convert')&&!c[0].used)note('이번에 푼 방법이 다름',q+' ['+s+'] '+w)}}}
+ console.log(`  두 방법 견주기 ${n}번 확인`)}
+// 곱셈만 있는 세 수: 고른 차례로 바꾸어도 답은 같고, 물음은 고른 두 수부터
+for(const q of ['2×3×4','5×2×7','25×4×7','125×8×9','6×0×5']){const p=P(q),r=E.reorderChain(p,true);
+ if(r.z!==p.z||r.v!==p.b*p.c||E.reorderChain(r,false).v!==p.v)note('차례 바꾸기 이상',q);
+ const l=E.buildStageSteps(r,'s1b');if(l[0].answer!=='뒤의 두 수'||l[1].answer!==String(p.b*p.c)||l.at(-1).answer!==p.answer)note('차례 바꾼 단계 이상',q);
+ const y=E.generateRetryProblem(r);if(!y||P(y).domain!=='chain')note('차례 바꾼 뒤 비슷한 문제 없음',q)
+ if(p.b*p.c!==p.z&&p.b*p.c){const w=String(p.b*p.c),d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w});if(d.code!=='STOP'||!l[0].text.includes(`${p.b} × ${p.c}까지만`)||l[0].answer!==`${p.a} × ${w}`)note('뒤의 두 수에서 멈춘 답',q+' '+w+' '+d.code+' '+l[0].text)}}
+for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).right)!==P(q)&&E.reorderChain(P(q),!P(q).right).v!==P(q).v)note('차례를 바꾸면 안 되는 식',q);
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
