@@ -15,21 +15,25 @@
 #padPop .padPaper,#padPop .padBar{pointer-events:auto} /* 연습장 틀(테두리·빈틈)은 클릭이 아래로 통과해요. 종이·메뉴줄만 받아요 */
 #padPop.on{display:flex}
 #padPop.bottom{bottom:calc(8px + var(--sb,0px))}
-#padPop .padBar{flex:0 0 auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;padding:5px 6px;background:rgba(246,231,184,calc(.2 + var(--pa,.30)*.7));border-top:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65))}
+#padPop .padBar{flex:0 0 auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;padding:5px 6px;background:rgba(246,231,184,calc(.2 + var(--pa,.05)*.7));border-top:2px solid rgba(201,162,74,calc(.35 + var(--pa,.05)*.65))}
 #padPop .padTtl{font:700 14px/1 'Jua','Noto Sans KR',sans-serif;color:#6b4e12;margin:0 4px 0 4px}
 #padPop .padBar .sp{flex:1 1 0;min-width:0}
 #padPop.dock .padBar{flex-wrap:wrap} /* 도킹(좁은 폭)에서는 메뉴줄을 두 줄로 접어요. 안 그러면 뒤쪽 버튼(지우개·되돌리기·확대·닫기)이 화면 밖으로 밀려요 */
 #padPop.dock .padBar .sp{display:none}
-#padPop .padBar button{width:34px;height:34px;padding:0;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;border:2px solid transparent;border-radius:10px;background:transparent;color:#5a4410;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#padPop .padBar button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#padPop .padBar button{width:34px;height:34px;padding:0;display:inline-flex;flex:0 1 auto;min-width:0;/* 휴대폰에서 화면을 '크게' 쓰면 줄이 넘쳐 맨 끝 물방울 버튼이 잘리던 것: 자리가 모자랄 때만 조금씩 좁아져요 */align-items:center;justify-content:center;border:2px solid transparent;border-radius:10px;background:transparent;color:#5a4410;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#padPop .padBar button svg{width:20px;height:20px;overflow:visible;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+/* 종이가 연할 때 도구 줄이 배경에 묻히지 않게 아이콘·글자에 흰 테두리(종이가 진해질수록 사라져요) */
+.padBtn svg .hl,#padPop .padTip svg .hl{display:none}
+#padPop .padBar button svg .hl{stroke:#fff;stroke-width:5.6;opacity:calc(1 - var(--pa,.05))}
+#padPop .padBar .padTtl,#padPop .padBar button.zr{text-shadow:0 0 2px rgba(255,255,255,calc(1 - var(--pa,.05))),0 0 2px rgba(255,255,255,calc(1 - var(--pa,.05))),0 0 3px rgba(255,255,255,calc(1 - var(--pa,.05)))}
 #padPop .padBar button.on{background:#fff;border-color:#c9a24a}
 #padPop .padBar button:active{transform:scale(.92)}
 #padPop .padBar button.col i{display:block;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
-#padPop .padBar button.szb i{display:block;border-radius:50%;background:currentColor;width:var(--d);height:var(--d)}
-#padPop .padBar button.zr{width:auto;min-width:44px;padding:0 6px;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;opacity:.55}
+#padPop .padBar button.szb i{display:block;border-radius:50%;background:currentColor;width:var(--d);height:var(--d);box-shadow:0 0 0 1.6px rgba(255,255,255,calc(1 - var(--pa,.05)))}
+#padPop .padBar button.zr{width:auto;flex-shrink:0;min-width:44px;padding:0 6px;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;opacity:.55}
 #padPop .padBar button.zr.on{opacity:1;background:#fff;border-color:#c9a24a}
 #padPop .padBar .sep{width:2px;height:20px;background:#c9a24a55;margin:0 2px}
-#padPop .padPaper{position:relative;flex:1 1 auto;min-height:0;background-color:rgba(255,255,255,var(--pa,.30));;background-position:-1px -1px}
+#padPop .padPaper{position:relative;flex:1 1 auto;min-height:0;background-color:rgba(255,255,255,var(--pa,.05));;background-position:-1px -1px}
 #padPop canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
 html body.padBot #view{padding-bottom:calc(var(--padH,0px) + 28px + var(--sb,0px))!important}
 html body.padBarBot #bq{bottom:var(--padBarH,0px)!important;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 8px!important}
@@ -39,22 +43,29 @@ html body.padBarBot #hbP .pb{max-height:calc(var(--vh) - var(--padBarH,0px) - 12
 @media (max-width:768px){#bq .sheet{padding:8px 10px}#bq .bqHead{margin-bottom:4px}#bq .qCard{padding:12px}#bq .qCard .padBtns{margin:-8px -2px 4px 0}#bq .qSk{margin-bottom:3px}#bq .qPic{margin-top:6px}#bq .choices{gap:8px}.modal:has(#arcGateQ){align-items:flex-start;padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + var(--sb))}.modal:has(.stepSol){padding:calc(6px + env(safe-area-inset-top,0px)) 8px calc(6px + var(--sb))}}
 #padPop .padOp{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 16px);position:absolute;left:8px;bottom:8px;z-index:4;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #c9a24a;border-radius:999px;background:#fff8e1;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;box-shadow:0 3px 10px rgba(60,40,0,.25)}
 #padPop .padOp[hidden]{display:none!important}
-#padPop.grid .padPaper{background-image:linear-gradient(rgba(150,140,100,calc(.18 + var(--pa,.30)*.3)) 1px,transparent 1px),linear-gradient(90deg,rgba(150,140,100,calc(.18 + var(--pa,.30)*.3)) 1px,transparent 1px);background-size:26px 26px}
+/* 모눈: 종이가 연할 때(30% 미만)만 줄 옆에 흰 선을 덧대서 풀밭·카드 위에서도 보여요 */
+#padPop.grid .padPaper{--gl:rgba(150,140,100,calc(.18 + var(--pa,.05)*.3));--gw:rgba(255,255,255,calc(.54 - var(--pa,.05)*1.8));background-image:linear-gradient(var(--gl) 1px,var(--gw) 1px,var(--gw) 2px,transparent 2px),linear-gradient(90deg,var(--gl) 1px,var(--gw) 1px,var(--gw) 2px,transparent 2px);background-size:26px 26px}
 #padPop .padOp .gridB{padding:4px 9px;border:2px solid #c9a24a;border-radius:999px;background:#fff;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap}
 #padPop .padOp .gridB.on{background:#ffd43b;border-color:#e67700}
-#padPop .padTip{position:absolute;right:6px;bottom:60px;z-index:5;max-width:230px;padding:9px 12px;border:2px solid #e67700;border-radius:12px;background:#fff3c4;color:#5a3a00;font:700 13px/1.45 'Jua','Noto Sans KR',sans-serif;box-shadow:0 4px 14px rgba(60,40,0,.3);cursor:pointer;animation:padTipIn .35s ease-out}
-#padPop .padTip::before{content:'';position:absolute;right:14px;bottom:-9px;border:8px solid transparent;border-bottom:0;border-top:9px solid #e67700} #padPop:not(.bottom):not(.rightBar) .padBar{order:-1;border-top:none;border-bottom:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65))} #padPop:not(.bottom):not(.rightBar) .padTip{top:10px;bottom:auto} #padPop:not(.bottom):not(.rightBar) .padTip::before{top:-9px;bottom:auto;border-top:0;border-bottom:9px solid #e67700} #padPop:not(.bottom):not(.rightBar) .padOp{right:8px;top:8px;left:auto;bottom:auto}
+/* 첫 안내 풍선: 자리는 scratch-pad.js의 placeTip()이 정해요. r=버튼 왼쪽(화살표 오른쪽), u=버튼 아래(화살표 위), --a=화살표 자리 */
+#padPop .padTip{position:absolute;z-index:6;width:max-content;box-sizing:border-box;padding:4px 12px;border:2px solid #e67700;border-radius:12px;background:#fff3c4;color:#5a3a00;font:700 14px/1.34 'Jua','Noto Sans KR',sans-serif;word-break:keep-all;box-shadow:0 4px 14px rgba(60,40,0,.3);cursor:pointer;pointer-events:auto;animation:padTipIn .35s ease-out}
+#padPop .padTip::before{content:'';position:absolute;border:8px solid transparent}
+#padPop .padTip.r::before{right:-11px;top:calc(var(--a,24px) - 10px);border-right:0;border-left:9px solid #e67700}
+#padPop .padTip.u::before{top:-11px;left:calc(var(--a,24px) - 10px);border-top:0;border-bottom:9px solid #e67700}
+#padPop .padTip i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:1px;vertical-align:-4px;box-sizing:border-box;border:1.5px solid #e67700;border-radius:6px;background:#ffd43b}
+#padPop .padTip i svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#padPop:not(.bottom):not(.rightBar) .padBar{order:-1;border-top:none;border-bottom:2px solid rgba(201,162,74,calc(.35 + var(--pa,.05)*.65))}
+#padPop:not(.bottom):not(.rightBar) .padOp{right:8px;top:8px;left:auto;bottom:auto}
 #padPop.rightBar{flex-direction:row}
 #padPop.rightBar .padPaper{min-width:0}
-#padPop.rightBar .padBar{order:0;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 5px;border-top:none;border-bottom:none;border-left:2px solid rgba(201,162,74,calc(.35 + var(--pa,.30)*.65));overflow-y:auto;overflow-x:hidden;max-height:100%}
+#padPop.rightBar .padBar{order:0;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 5px;border-top:none;border-bottom:none;border-left:2px solid rgba(201,162,74,calc(.35 + var(--pa,.05)*.65));overflow-y:auto;overflow-x:hidden;max-height:100%}
 #padPop.rightBar .padTtl{font-size:11px;margin:2px 0 4px;text-align:center;white-space:nowrap}
+#padPop.rightBar .padBar button{flex-shrink:0}
 #padPop.rightBar .padBar .sep{width:20px;height:2px;margin:2px 0}
 #padPop.rightBar .padBar .sp{flex:1 1 0;min-height:0;min-width:0}
 #padPop.rightBar .padBar button.zr{width:38px;min-width:38px;height:28px;padding:0 2px;font-size:11px}
 #padPop.rightBar .padBar button.hintB{width:38px;height:auto;min-height:34px;padding:4px 2px;flex-direction:column;gap:2px;font-size:10px}
 #padPop.rightBar .padOp{right:8px;bottom:8px;left:auto;top:auto}
-#padPop.rightBar .padTip{right:10px;bottom:10px;top:auto;left:auto}
-#padPop.rightBar .padTip::before{right:-9px;bottom:14px;top:auto;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:9px solid #e67700;border-right:0}
 #padPop .padTip b{color:#c2255c}
 #padPop .padBar button.tipPulse{border-color:#e67700;background:#ffd43b;animation:padTipPulse .8s ease-in-out infinite}
 @keyframes padTipPulse{0%,100%{box-shadow:0 0 0 0 rgba(230,119,0,.65)}50%{box-shadow:0 0 0 8px rgba(230,119,0,0)}}
@@ -68,7 +79,7 @@ html body.padBarBot #hbP .pb{max-height:calc(var(--vh) - var(--padBarH,0px) - 12
 /* ---- 힌트: 연습장 툴바 버튼 + 종이 위 메모지 ---- */
 #padPop .padBar button[hidden]{display:none!important}
 #padPop canvas.hintCv{pointer-events:none;cursor:default}
-#padPop .padBar button.hintB{width:auto;min-width:0;height:30px;padding:0 9px;gap:4px;border:2px solid #d9a521;background:#fff3c4;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;white-space:nowrap}
+#padPop .padBar button.hintB{width:auto;flex-shrink:0;min-width:0;height:30px;padding:0 9px;gap:4px;border:2px solid #d9a521;background:#fff3c4;color:#6b4e12;font:700 12px/1 'Jua','Noto Sans KR',sans-serif;white-space:nowrap}
 #padPop .padBar button.hintB i{font-style:normal;font-size:15px;line-height:1}
 #padPop .padBar button.hintB .hc{color:#c2255c}
 #padPop .padBar button.hintB.arm{background:#ffd43b;border-color:#e67700;animation:padHintArm .5s ease-in-out infinite alternate}

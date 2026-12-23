@@ -7,7 +7,7 @@
   big:'<path d="M4 9V4h5M20 15v5h-5"/><path d="M4 4l6 6M20 20l-6-6"/>',
   close:'<path d="M5 5l14 14M19 5L5 19"/>',
   drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.2 14.5a3 3 0 0 0 2.3 2.6"/>'};
- const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[n]}</svg>`;
+ const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g class=hl>${SVG[n]}</g>${SVG[n]}</svg>`; // hl: 도구 줄 아이콘의 흰 테두리(종이가 연해도 배경에 묻히지 않게)
  const COLORS=['#2b2b2b','#e53935','#1e66f5'];
  const SIZES=[{w:2.2,d:5},{w:3.6,d:9},{w:6,d:14}];
  const P={want:false,on:false,mode:'bottom',host:null,strokes:[],undone:null,cur:null,tool:'pen',color:0,size:1,big:false,penSeen:false,pid:null,hint:null};
@@ -52,13 +52,13 @@
   $('[data-clear]').onclick=clearAll;
   $('[data-big]').onclick=()=>{P.big=!P.big;layout();};
   $('[data-x]').onclick=()=>{P.want=false;keepOn(false);hide();};
-  /* 투명도: 처음엔 흰색 30% 반투명, 바꾸면 그 값으로 계속 나와요. 슬라이더로 바꾸면 이 기기에 기억해요. 글씨(펜)는 항상 또렷해요 */
-  {let a=.30;try{const v=parseFloat(localStorage.getItem('zsPadAlpha'));if(v>=.05&&v<=1)a=v;}catch(e){}
+  /* 투명도: 처음엔 5%(종이가 거의 안 보임), 바꾸면 그 값으로 계속 나와요. 슬라이더로 바꾸면 이 기기에 기억해요. 글씨(펜)는 항상 또렷해요 */
+  {let a=.05;try{const v=parseFloat(localStorage.getItem('zsPadAlpha'));if(v>=.05&&v<=1)a=v;}catch(e){}
    const opP=$('.padOp'),opR=$('[data-opr]'),opB=$('[data-op]'),pv=$('.pv');
    const setA=v=>{a=Math.max(.05,Math.min(1,v));el.style.setProperty('--pa',a);opR.value=Math.round(a*100);pv.textContent=Math.round(a*100)+'%';};
    setA(a);
    const akey=()=>P.host&&P.host.id==='raidQuizCard'?'zsPadAlphaRaid':'zsPadAlpha';
-   P.applyAlpha=()=>{const raid=akey()==='zsPadAlphaRaid';let v=raid?.05:.30;try{const x=parseFloat(localStorage.getItem(akey()));if(x>=.05&&x<=1)v=x;}catch(e){}setA(v);}; /* 학급 레이드: 기본 투명도 5% */
+   P.applyAlpha=()=>{let v=.05;try{const x=parseFloat(localStorage.getItem(akey()));if(x>=.05&&x<=1)v=x;}catch(e){}setA(v);}; /* 학급 레이드에서 바꾼 값은 따로 기억해요 */
    P.applyAlpha();
    opR.oninput=()=>setA(opR.value/100);
    opR.onchange=()=>{try{localStorage.setItem(akey(),String(a));}catch(e){}};
@@ -203,22 +203,35 @@
   ctx.globalCompositeOperation=s.er?'destination-out':'source-over';
   ctx.strokeStyle=ctx.fillStyle=s.er?'#000':s.col;ctx.lineCap='round';ctx.lineJoin='round';
  }
- function dot(s,b){ctx.beginPath();ctx.arc(b.x,b.y,Math.max(.6,b.w/2),0,6.2832);ctx.fill();}
+ /* 종이가 연해도 글씨가 배경에 묻히지 않게, 방금 그린 선 밑에만 얇은 흰 테두리(s.e)를 깔아요(이미 쓴 글씨 위로는 올라오지 않아요). 지우개는 테두리까지 지워지게 그만큼 넓혀요 */
+ const EDGE=2.6;let batch=false;
+ function under(s,w){if(s.er||batch)return;ctx.globalCompositeOperation='destination-over';ctx.strokeStyle='#fff';ctx.lineWidth=w+s.e;ctx.stroke();}
+ function dot(s,b){const r=Math.max(.6,b.w/2)+(s.er?s.e/2:0);ctx.beginPath();ctx.arc(b.x,b.y,r,0,6.2832);ctx.fill();
+  if(!s.er){ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,r+s.e/2,0,6.2832);ctx.fill();}}
+ function underAll(s){ // 전체를 다시 그릴 때(되돌리기·확대)는 한 획의 테두리를 한 번에 깔아서 가볍게 해요
+  const p=s.p;if(s.er||p.length<2)return;ctx.globalCompositeOperation='destination-over';ctx.strokeStyle='#fff';
+  let w=p[0].w;ctx.lineWidth=w+s.e;ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
+  for(let i=1;i<p.length;i++){
+   const a=p[i-1],b=p[i],x=(a.x+b.x)/2,y=(a.y+b.y)/2;ctx.quadraticCurveTo(a.x,a.y,x,y);
+   if(Math.abs(b.w-w)>.5){ctx.stroke();w=b.w;ctx.lineWidth=w+s.e;ctx.beginPath();ctx.moveTo(x,y);}
+  }
+  const l=p[p.length-1];ctx.lineTo(l.x,l.y);ctx.stroke();
+ }
  function addPt(s,i){
   const p=s.p,b=p[i];styleFor(s);
   if(i===0){dot(s,b);s.lm=b;return;}
   const a=p[i-1],mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2,w:(a.w+b.w)/2},f=s.lm||a;
-  ctx.lineWidth=mid.w;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo(a.x,a.y,mid.x,mid.y);ctx.stroke();s.lm=mid;
+  ctx.lineWidth=mid.w+(s.er?s.e:0);ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo(a.x,a.y,mid.x,mid.y);ctx.stroke();under(s,mid.w);s.lm=mid;
  }
  function endStroke(s){
   const p=s.p;if(p.length<2||!s.lm)return;const b=p[p.length-1];styleFor(s);
-  ctx.lineWidth=b.w;ctx.beginPath();ctx.moveTo(s.lm.x,s.lm.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  ctx.lineWidth=b.w+(s.er?s.e:0);ctx.beginPath();ctx.moveTo(s.lm.x,s.lm.y);ctx.lineTo(b.x,b.y);ctx.stroke();under(s,b.w);
  }
  const V={s:1,tx:0,ty:0};let rq=0,gest=null,glock=false;const touches=new Map();
  function setT(){if(ctx)ctx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.tx,dpr*V.ty);}
  function redraw(){
   if(!ctx)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);setT();
-  for(const s of P.strokes){s.lm=null;for(let i=0;i<s.p.length;i++)addPt(s,i);endStroke(s);}
+  batch=true;for(const s of P.strokes){s.lm=null;for(let i=0;i<s.p.length;i++)addPt(s,i);endStroke(s);underAll(s);}batch=false;
   ctx.globalCompositeOperation='source-over';
   drawHint();
  }
@@ -282,7 +295,7 @@
   e.preventDefault();rect=measure(e);P.pid=e.pointerId;setT();
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
   const er=P.tool==='eraser';
-  const s={er,col:COLORS[P.color],base:(er?SIZES[P.size].w*4.5:SIZES[P.size].w)/V.s,p:[],lm:null};
+  const s={er,col:COLORS[P.color],base:(er?SIZES[P.size].w*4.5:SIZES[P.size].w)/V.s,e:EDGE/V.s,p:[],lm:null};
   P.strokes.push(s);P.cur=s;P.undone=null;
   s.p.push(pt(e,s));addPt(s,0);
  }
@@ -334,14 +347,28 @@
   if(!P.strokes.length)return;P.undone=P.strokes;P.strokes=[];redraw();
  }
  // ---- 열고 닫기 ----
- /* 처음 한 번만: 투명도 버튼을 하이라이트로 알려 줘요 */
+ /* 처음 한 번만: 물방울 버튼 옆에 투명도 바꾸는 방법을 알려 줘요. 답 보기를 가리지 않게 도구 줄이 아래면 버튼 왼쪽(도구 줄 위), 위면 버튼 바로 아래에 둬요.
+    튜토리얼 중이나 힌트 메모가 떠 있을 때는 띄우지 않고, 읽을 새 없이(2.5초 안에) 사라졌으면 다음 문제에서 다시 보여 줘요(많아야 세 번) */
+ const TIPK='zsPadTip2';let tipSeen=false,tipOff=null,tipN=0;
+ function tipDone(){tipSeen=true;try{localStorage.setItem(TIPK,'1');}catch(e){}}
+ function placeTip(){
+  const t=el&&el.querySelector('.padTip'),b=el&&el.querySelector('[data-op]');if(!t||!b)return;
+  const up=!el.classList.contains('bottom')&&!el.classList.contains('rightBar'),W=el.clientWidth,H=el.clientHeight,cx=b.offsetLeft+b.offsetWidth/2,cy=b.offsetTop+b.offsetHeight/2;
+  t.classList.toggle('u',up);t.classList.toggle('r',!up);t.style.maxWidth=(up?W-12:b.offsetLeft-15)+'px';
+  const w=t.offsetWidth,h=t.offsetHeight,x=up?Math.max(6,Math.min(W-w-6,cx-w/2)):Math.max(6,b.offsetLeft-9-w),y=up?b.offsetTop+b.offsetHeight+12:Math.max(3,Math.min(H-h-3,cy-h/2));
+  t.style.left=x+'px';t.style.top=y+'px';t.style.setProperty('--a',(up?cx-x:cy-y)+'px');
+ }
  function tipOnce(){
-  try{if(localStorage.getItem('zsPadTip')==='1')return;localStorage.setItem('zsPadTip','1');}catch(e){}
-  const ob=el.querySelector('[data-op]');if(!ob||el.querySelector('.padTip'))return;
-  const t=document.createElement('div');t.className='padTip';t.innerHTML='💧 <b>투명도 버튼</b>을 눌러 연습장을<br>연하게·진하게 바꿀 수 있어요!<br><span style="font-weight:400;font-size:11px">(글씨는 항상 또렷해요 · 눌러서 닫기)</span>';
-  paper.appendChild(t);ob.classList.add('tipPulse');
-  const off=()=>{try{t.remove();}catch(e){}ob.classList.remove('tipPulse');clearTimeout(tm);};const tm=setTimeout(off,9000);
-  t.onclick=off;ob.addEventListener('click',off,{once:true});cv.addEventListener('pointerdown',off,{once:true});
+  if(tipSeen||tipOff||(P.hint&&P.hint.used)||(window.TUT_A&&TUT_A.state))return;
+  try{if(localStorage.getItem(TIPK)==='1'){tipSeen=true;return;}}catch(e){}
+  const ob=el.querySelector('[data-op]');if(!ob)return;
+  const t=document.createElement('div');t.className='padTip';t.style.cssText='right:auto;bottom:auto;width:max-content'; /* 업데이트 직후 예전 모양 파일(css)이 잠깐 남아 있어도 자리·그림이 어긋나지 않게 직접 적어 둬요 */
+  t.innerHTML=`연습장을 <b>진하게·연하게</b> 바꿀 수 있어요<br><i>${ic('drop').replace('<svg','<svg width=13 height=13 fill=none stroke=currentColor stroke-width=2.6')}</i> 버튼을 누르고 막대를 밀어 보세요!`;
+  el.appendChild(t);ob.classList.add('tipPulse');placeTip();if(++tipN>2)tipDone();
+  const seen=setTimeout(tipDone,2500),bye=setTimeout(()=>{if(tipOff)tipOff();},9000);
+  tipOff=read=>{tipOff=null;clearTimeout(seen);clearTimeout(bye);if(read)tipDone();t.remove();ob.classList.remove('tipPulse');};
+  const close=read=>{if(tipOff)tipOff(read);};
+  t.onclick=()=>close(true);ob.addEventListener('click',()=>close(true),{once:true});cv.addEventListener('pointerdown',()=>close(false),{once:true});
  }
  function show(){
   build();P._susp=false;P.on=true;el.classList.add('on');layout();sync();setTimeout(()=>{if(P.on)tipOnce();},350);
@@ -349,11 +376,12 @@
    if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard'))hide(true);
    else if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
    else if(isMob())layout();
-   else if(P._docked)layout();},400); // PC 도킹: 팝업이 열린 뒤 넓어져도(등장 애니메이션 등) 간격 8px을 따라가요 — 라이브 33d2dcf의 게이트 겹침 수정 복원
+   else if(P._docked)layout();
+   placeTip();},400); // PC 도킹: 팝업이 열린 뒤 넓어져도(등장 애니메이션 등) 간격 8px을 따라가요 — 라이브 33d2dcf의 게이트 겹침 수정 복원
  }
  function hide(reset){
   P.on=false;clearInterval(iv);iv=0;
-  if(el){const t=el.querySelector('.padTip');if(t)t.remove();const o=el.querySelector('[data-op]');if(o)o.classList.remove('tipPulse');}
+  if(tipOff)tipOff();
   if(el)el.classList.remove('on');
   document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
   if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
@@ -842,22 +870,22 @@
     if(t.k==='t'){w=tw(t.c,t.b);}
     else if(t.k==='emo')w=FS+3;
     else{const fs=FS*.84;const fw=Math.max(tw(t.n,t.b,fs),tw(t.d,t.b,fs))+8;w=fw+(t.k==='mx'?tw(t.A,t.b)+2:0)+4;t.fw=fw;t.fs=fs;}
-    if(row.x+w>W&&row.items.length&&!(t.k==='t'&&t.c===' ')){
+    if(row.x+w>W-(row.ind?6:0)&&row.items.length&&!(t.k==='t'&&t.c===' ')){
      const WD=/[A-Za-z0-9'’\-]/;
      if(t.k==='t'&&WD.test(t.c)){
       let st=row.items.length;while(st>0&&row.items[st-1].k==='t'&&WD.test(row.items[st-1].c))st--;
-      if(st>0&&st<row.items.length){const mv=row.items.splice(st);nl();mv.forEach(m2=>{m2.x=row.x+(row.ind?14:0);row.x+=m2.w;row.items.push(m2);});}
+      if(st>0&&st<row.items.length){const mv=row.items.splice(st);nl();mv.forEach(m2=>{m2.x=row.x+(row.ind?10:0);row.x+=m2.w;row.items.push(m2);});}
       else nl();
      }else nl();
     }
     if(row.items.length===0&&t.k==='t'&&t.c===' '&&row.ind)return;
-    t.w=w;t.x=row.x+(row.ind?14:0);row.x+=w;row.items.push(t);if(t.k!=='t'&&t.k!=='emo')row.fr=true;
+    t.w=w;t.x=row.x+(row.ind?10:0);row.x+=w;row.items.push(t);if(t.k!=='t'&&t.k!=='emo')row.fr=true;
    });
   });
   const HEAD=30;let H=HEAD+PAD;rows.forEach(r=>{r.h=r.fr?42:25;H+=r.h;});H+=PAD-2;
   // 2) 메모 바탕
   const bw=W+PAD*2+4;
-  g.save();g.fillStyle='rgba(255,236,140,.07)';g.strokeStyle='#e0b93b';g.lineWidth=2;
+  g.save();g.fillStyle='rgba(255,250,234,.94)'; /* 종이가 연해도 힌트 글이 또렷하게 읽히게 메모지는 진하게 */g.strokeStyle='#e0b93b';g.lineWidth=2;
   g.beginPath();if(g.roundRect)g.roundRect(BX,BY,bw,H,12);else g.rect(BX,BY,bw,H);g.fill();g.stroke();g.restore();
   // 3) 제목
   g.textBaseline='middle';let hx=BX+PAD,hy=BY+HEAD/2+3;
@@ -893,7 +921,7 @@
  // 힌트 버튼: 누르면 주의 팝업 → 확인하면 연습장을 열고 힌트를 바로 보여 줘요
  function doHint(){
   const h=P.hint;if(!h||h.used)return;
-  clearTimeout(h.t);h.used=true;h.armed=false;
+  clearTimeout(h.t);h.used=true;h.armed=false;if(tipOff)tipOff();
   h.levels=makeLevels(h.q)||[{t:'힌트',lines:makeHint(h.q)}];h.lv=1;h.nextAt=Date.now()+5000;h.lines=hintLines(h);
   try{h.cb&&h.cb();}catch(e){}
   try{sfx('tap');}catch(e){}
