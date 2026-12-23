@@ -339,5 +339,25 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(const q of ['1234×5','5×1234','1000×10','999×100'])if(!/세 자리 이하/.test(P(q).error||''))note('네 자리 수의 안내',q+' '+(P(q).error||P(q).answer));
  console.log(`  쉼표가 있는 틀린 답과 군더더기 + 0 ${n}번 확인`)}
 
+// 완료 화면의 풀이 정리와 어림: 뜻 없는 식(40 × 0 = 0, 120 + 0 = 120, 3 = 3)이 없고, 식은 모두 참이며, 끝줄에 답이 있다
+{const html=require('fs').readFileSync(process.argv[2]||require('path').join(__dirname,'mul-cra.html'),'utf8'),i=html.indexOf('function explain(p){'),j=html.indexOf('/* ====',i),pad=html.match(/^const padU ?=.*$/m)[0],st={stage:'s1'};let now=null,n=0,m=0,o=0;
+ const explain=new Function('E','get','st',`${pad}\n${html.slice(i,j)};return explain`)(E,()=>({steps:now}),st);
+ const calc=x=>{const t=x.trim().replace(/(\d+) (\d+)\/(\d+)/g,(k,w,a,b)=>+w+a/b).split(' ');let sum=0,prod=NaN,op='';for(const k of t){if(/^[×÷+-]$/.test(k)){op=k;continue}const v=val(k);if(!op)prod=v;else if(op==='×')prod*=v;else if(op==='÷')prod/=v;else{sum+=prod;prod=op==='-'?-v:v}}return sum+prod};
+ const read=(p,at)=>{const x=explain(p);n++;josa(x,at);words(x,at);if(/undefined|NaN|null/.test(x))note('풀이 정리의 깨진 말',at+' » '+x);
+  if(/(?:^|[^\d.])0 × |× 0 = |\+ 0(?![.\d])|(?:^|\/ )0 \+ (?!0)|(?:^|\/ |요\. )(\d+) = \1(?![\d./])/.test(x)&&p.num||['fact','whole','fraction'].includes(p.domain)&&/(?:^|[^\d.])1 × 1 = 1(?!\d)/.test(x))note('풀이 정리의 뜻 없는 식',at+' » '+x);
+  for(const l of x.split(' / ')){const c=l.replace(/(\d) ?(?:mm|cm|km|m|mL|L|kg|g)(?![a-zA-Z가-힣])/g,'$1').match(/[\d./]+(?: [\d./]+| [×÷+-] [\d./]+)*(?: = [\d./]+(?: [\d./]+| [×÷+-] [\d./]+)*)+/g);for(const e of c||[]){const v=e.split(' = ').map(calc);if(v.some(k=>!(Math.abs(k-v[0])<1e-6)))note('풀이 정리의 거짓 등식',at+' » '+l)}}
+  if(p.domain!=='equal'&&p.num&&!nums(x.split(' / ').at(-1).replace(/(\d) ?(?:cm|km|m|mL|L|kg|g)(?![a-zA-Z가-힣])/g,'$1')).includes(p.answer))note('풀이 정리의 끝줄에 답이 없음',at+' » '+x);return x};
+ const go=q=>{const p=P(q);if(!p.ok){note('풀이 정리: 식을 읽지 못함',q);return}for(const s of STAGES){st.stage=s;now=E.buildStageSteps(p,s,{});const x=read(p,q+' ['+s+']');
+   if(p.story){tell(p,x,q);for(const k of BASE)if(x.includes(k)&&!q.includes(k))note('풀이 정리에 이야기와 다른 낱말',q+' » '+x)}
+   // 자연수 × 분수(7 × 3/5)는 어느 단계에서나 7의 1/5을 3번 모은다. '몇 개씩 몇 번'과 식의 차례도 같다
+   if(p.domain==='fraction'&&p.a.type==='whole'&&!p.b.w&&p.a.n!==p.b.n)for(const w of ['',...(s==='quick'?E.generateMisconceptions(p).map(m=>m.wrong):[])])for(const t of E.buildStageSteps(p,s,w?{diag:E.diagnoseMultiplyError(p,w),wrong:w}:{})){m++;if(t.eq===`${p.b.n} × ${p.a.n} = □`)note('자연수 × 분수의 차례가 바뀜',`${q} ${w} [${s}] ${t.text} ${t.eq}`)}}
+  const e=E.buildEstimateCheck(p);if(!e)return;o++;const at=q+' 어림';for(const x of [e.text,e.hint,e.range]){josa(x,at);words(x,at);if(/계산하기 전/.test(x))note('다 푼 뒤에 맞지 않는 말',at+' '+x)}
+  const [x,y]=e.eq.replace(' = □','').split(' × ').map(Number),near=(v,u)=>{const k=10**Math.floor(Math.log10(v)+1e-9);return Math.abs(v-u)<=k/2+1e-9};if(Math.abs(x*y-e.answer)>1e-9||!near(p.a.N/p.a.D,x)||!near(p.b.N/p.b.D,y))note('어림한 식 이상',at+' '+e.eq+' '+e.answer);
+  const v=p.result.N/p.result.D;if(!(e.lo<v&&v<e.hi))note('어림한 범위 밖의 답',at+' '+e.lo+' '+v+' '+e.hi);const h=e.hint.split(/(?<=요\.) /);if(new Set(h).size!==h.length)note('어림 힌트가 두 번 같음',at+' '+e.hint)};
+ for(const q of new Set([...all,...YES.map(y=>y[0])]))go(q);
+ for(const a of [1,2,3,10,11,20,27,40,90,99,100,101,110,120,205,300,480,999])for(const b of [1,2,9,10,11,20,34,50,99]){go(`${a}×${b}`);if(a<100)go(`${b}×${a}`)}
+ for(let k=0;k<700;k++){const f=()=>{const d=ri(2,12),c=rnd();return (c<.2?ri(1,3)+' ':'')+ri(1,c>.85?d+5:d-1)+'/'+d},w=()=>rnd()<.15?1:ri(2,40),d=()=>k%3?(ri(1,99)/10).toFixed(1):(ri(1,399)/100).toFixed(2);go([`${w()}×${f()}`,`${f()}×${w()}`,`${f()}×${f()}`,`${w()}×${d()}`,`${d()}×${w()}`,`${d()}×${(ri(1,99)/10).toFixed(1)}`,`0.${ri(1,9)}×${f()}`][k%7])}
+ console.log(`  풀이 정리 ${n}번, 자연수 × 분수의 차례 ${m}번, 어림 ${o}번 확인`);if(n<5000||m<1500||o<300)note('풀이 정리 검사가 모자람',[n,m,o].join(' '))}
+
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
