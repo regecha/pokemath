@@ -42,6 +42,7 @@
 | 키보드로 끝까지 풀 수 있음: 숫자와 Enter, 보기는 1·2·3, 놓기는 스페이스, 되돌리기는 지우기 키. Tab은 창 안에서만 돌고, 닫으면 처음 자리로 초점이 돌아감 | 숫자·지우기·Enter만 됨. 고르기와 끌어 놓기는 키보드로 할 수 없음 | `onKeydown`, `keepTab`, `focusKey` |
 | 열려 있는 동안 쓰는 키가 게임으로 넘어가지 않고, 닫혀 있으면 아무 키도 가로채지 않음 | `document`의 키를 늘 듣고, 풀이가 열려 있는지 확인하지 않음. 누른 키가 게임에도 그대로 넘어감 | `onKeydown` |
 | 안내 창(첫 화면)에도 닫기 단추가 있음 | 질문에 답해야만 나갈 수 있음 | `buildMisModalHtml`의 `mis-x` |
+| 안내 창의 짧은 두 문장은 문장마다 줄을 바꾸고, 화면에 자리가 있으면 창을 밀지 않고 한눈에 봄 | 옮길 때 확인 | `bySentence`, `.mbox.gate` |
 | 움직임 이름이 모두 `mul`로 시작해 다른 엔진·게임과 겹치지 않음 | `misFadeIn`, `popBadge`, `shake`처럼 흔한 이름 | `@keyframes mul…` |
 | CSS가 `.mdy-mul-root` 안에만 적용됨 | `:root`, `*`, `body`에 적용되어 게임 화면과 섞일 수 있음 | `<style>` 전체 |
 | 게임이 받을 수 있는 끝남·닫힘 신호 | `MonsterdyCRABridge.openWrongAnswer`로 열 수만 있고, 끝났다는 신호가 없음. 단계를 정해서 열거나 첫 화면을 건너뛸 수도 없음 | `MonsterdyMultiplyBridge`, `MonsterdyCRA`, `monsterdy:mul:*` |
