@@ -8137,6 +8137,7 @@ function setupChrome() {
       R_EL('cpErr').hidden = false;
     } else {
       R_EL('cpErr').hidden = true;
+      showCard();
     }
   };
   R_EL('cpApply').onclick = applyCustom;
@@ -8284,6 +8285,12 @@ function syncMisButtons() {
   });
 }
 
+// 교사 도구의 예제 목록이 길어 문제 카드가 화면 아래로 밀리면, 문제를 고른 뒤 카드가 보이는 곳까지 옮긴다
+function showCard() {
+  const box = R_EL('mount').querySelector('.mbox'), r = box && box.getBoundingClientRect(), calm = !(ui.speed > 0) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (r && r.bottom > window.innerHeight) box.scrollIntoView({ block: r.height > window.innerHeight ? 'start' : 'center', behavior: calm ? 'auto' : 'smooth' });
+}
+
 function renderCustomGrid() {
   const grid = R_EL('cpCaseGrid');
   const items = ui.cpCat === 'all'
@@ -8299,6 +8306,7 @@ function renderCustomGrid() {
       R_EL('cpWrong').value = '';
       R_EL('cpErr').hidden = true;
       init(ch.dataset.expr, '', { requireReduced: R_EL('cpRed').checked, stage: st ? st.stage : 's1' });
+      showCard();
     };
   });
 }
