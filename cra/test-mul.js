@@ -208,5 +208,21 @@ for(const q of ['2×3×4','5×2×7','25×4×7','125×8×9','6×0×5']){const p=P
  if(p.b*p.c!==p.z&&p.b*p.c){const w=String(p.b*p.c),d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w});if(d.code!=='STOP'||!l[0].text.includes(`${p.b} × ${p.c}까지만`)||l[0].answer!==`${p.a} × ${w}`)note('뒤의 두 수에서 멈춘 답',q+' '+w+' '+d.code+' '+l[0].text)}}
 for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).right)!==P(q)&&E.reorderChain(P(q),!P(q).right).v!==P(q).v)note('차례를 바꾸면 안 되는 식',q);
 
+// 등호·빈칸: 구구단 범위의 모든 식에서 '수가 어떻게 바뀌었는지'의 셈이 맞는지
+{let n=0;const kinds={},op={'×':(x,k)=>x*k,'÷':(x,k)=>x/k,'+':(x,k)=>x+k,'-':(x,k)=>x-k,'':x=>x};
+ const look=(q,p)=>{const l=E.buildStageSteps(p,'s3a'),c=l.find(t=>t.chg)?.chg,last=l.at(-1);if(last.answer!==p.answer)note('원리 찾기의 마지막 답',q);if(!c)return;n++;kinds[p.domain+' '+c.type]=(kinds[p.domain+' '+c.type]||0)+1;
+  const N=p.domain==='box'?+p.answer:0,rd=a=>a.map(v=>v==='□'?N:+v),u=rd(p.sides[c.top]),d=rd(p.sides[1-c.top]);
+  if(c.links.length!==2||c.links.some(([i,j,o,k])=>op[o](u[i],k)!==d[j])||c.links[0][0]===c.links[1][0]||c.links[0][1]===c.links[1][1])note('수의 변화가 맞지 않음',q+' '+JSON.stringify(c));
+  if((c.type==='shift')!==(u[0]*u[1]!==d[0]*d[1]))note('같다·다르다와 변화의 종류가 어긋남',q+' '+c.type);
+  if(p.domain==='box'&&p.sides[1-c.top][c.links[1][1]]!=='□')note('□로 이어지는 줄이 뒤에 있지 않음',q);
+  for(const t of l){if(t.rec&&/□ =/.test(t.rec)){const [x,o,k]=t.rec.replace('□ = ','').split(' ');if(op[o](+x,+k)!==N)note('식으로 옮긴 말이 틀림',q+' '+t.rec)}
+   if(t.kind==='times'&&(c.links[t.ask][3]!==+t.answer||c.links[t.ask][2]!=='×'))note('몇 배인지 묻는 줄이 어긋남',q);
+   if(t.kind==='howChange'&&new Set(t.choices).size!==2)note('어떻게 바뀌어야 하는지 보기',q+' '+t.choices)}};
+ for(let a=1;a<=9;a++)for(let b=1;b<=9;b++)for(let c=1;c<=9;c++)for(let d=1;d<=9;d++){look(`${a}×${b}=${c}×${d}`,P(`${a}×${b}=${c}×${d}`));if(a*b===c*d)for(const q of [`□×${b}=${c}×${d}`,`${a}×□=${c}×${d}`,`${a}×${b}=□×${d}`,`${a}×${b}=${c}×□`])look(q,P(q))}
+ console.log(`  수의 변화 ${n}번 확인 ${JSON.stringify(kinds)}`)}
+// 빈칸이 있는 식의 첫 화면: 내가 쓴 수를 넣은 값과 기울기의 방향
+for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','294',1],['3×4=2×□','24',1],['24=□×6','3',-1],['□×8=0','8',1]]){const p=P(q),c=E.buildReasonablenessConfrontation(p,w);
+ if(!c?.pic||c.pic.v!==w*p.known||Math.sign(c.pic.d)!==(p.idx?s:-s)||!c.why.includes(s>0?'커요':'작아요'))note('첫 화면의 저울',q+' '+w+' '+JSON.stringify(c?.pic))}
+
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);

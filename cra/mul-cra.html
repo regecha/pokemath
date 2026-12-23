@@ -1675,10 +1675,23 @@
   .mdy-mul-root .anim.fuse { animation-name: mulFuse; animation-duration: calc(var(--sec) * .62); }
   /* 분수 조각: 원의 가운데(0,0)를 중심으로 돌고 커진다 */
   .mdy-mul-root .anim.pz { transform-box: view-box; transform-origin: 0 0; }
+  /* 양팔저울: --tilt가 양수면 오른쪽이 내려간다. 틀린 수를 넣으면 --tilt만 바뀌어 그만큼 기운다 */
+  .mdy-mul-root .sc > .sc-b, .mdy-mul-root .sc > .sc-l, .mdy-mul-root .sc > .sc-r { transition: transform calc(var(--sec) * .5) cubic-bezier(.3,1.5,.5,1); transform-box: view-box; transform-origin: 250px 150px; }
+  .mdy-mul-root .sc > .sc-b { transform: rotate(calc(var(--tilt, 0) * 5.5deg)); }
+  .mdy-mul-root .sc > .sc-l { transform: translateY(calc(var(--tilt, 0) * -11.7px)); }
+  .mdy-mul-root .sc > .sc-r { transform: translateY(calc(var(--tilt, 0) * 11.7px)); }
+  .mdy-mul-root .anim.swayR, .mdy-mul-root .anim.wobR { transform-box: view-box; transform-origin: 250px 150px; }
+  .mdy-mul-root .anim.swayR, .mdy-mul-root .anim.swayY, .mdy-mul-root .anim.wobR, .mdy-mul-root .anim.wobY { animation-duration: calc(var(--sec) * 1.5); animation-timing-function: ease-in-out; }
+  .mdy-mul-root .anim.swayR { animation-name: mulSwayR; }
+  .mdy-mul-root .anim.swayY { animation-name: mulSwayY; }
+  .mdy-mul-root .anim.wobR { animation-name: mulWobR; }
+  .mdy-mul-root .anim.wobY { animation-name: mulWobY; }
+  .mdy-mul-root .anim.scOut { animation-name: mulSlideOut; animation-duration: calc(var(--sec) * .3); animation-timing-function: ease-in; }
   /* 1000모형이 처음 생기는 장면은 조금 천천히 */
   .mdy-mul-root .anim.slow { animation-duration: calc(var(--sec) * 1.05); }
   .mdy-mul-root .anim.gather.slow, .mdy-mul-root .anim.fuse.slow { animation-duration: calc(var(--sec) * .84); }
   .mdy-mul-root.quiet .anim.ghost { display: none; }
+  .mdy-mul-root.quiet .sc > g { transition: none; }
   .mdy-mul-root .paused .anim { animation-play-state: paused !important; }
   .mdy-mul-root.quiet .anim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
 
@@ -1751,6 +1764,35 @@
     from { transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)) scale(var(--fs, 1), var(--fsy, var(--fs, 1))); }
     to { transform: none; }
   }
+  @keyframes mulSwayR {
+    0% { transform: rotate(calc(var(--a, 0) * 5.5deg)); }
+    34% { transform: rotate(calc(var(--a, 0) * -1.7deg)); }
+    60% { transform: rotate(calc(var(--a, 0) * .8deg)); }
+    82% { transform: rotate(calc(var(--a, 0) * -.3deg)); }
+    100% { transform: none; }
+  }
+  @keyframes mulSwayY {
+    0% { transform: translateY(calc(var(--a, 0) * var(--d, 1) * 11.7px)); }
+    34% { transform: translateY(calc(var(--a, 0) * var(--d, 1) * -3.6px)); }
+    60% { transform: translateY(calc(var(--a, 0) * var(--d, 1) * 1.7px)); }
+    82% { transform: translateY(calc(var(--a, 0) * var(--d, 1) * -.6px)); }
+    100% { transform: none; }
+  }
+  @keyframes mulWobR {
+    0%, 100% { transform: none; }
+    20% { transform: rotate(2.2deg); }
+    45% { transform: rotate(-1.5deg); }
+    68% { transform: rotate(.7deg); }
+    86% { transform: rotate(-.25deg); }
+  }
+  @keyframes mulWobY {
+    0%, 100% { transform: none; }
+    20% { transform: translateY(calc(var(--d, 1) * 4.7px)); }
+    45% { transform: translateY(calc(var(--d, 1) * -3.2px)); }
+    68% { transform: translateY(calc(var(--d, 1) * 1.5px)); }
+    86% { transform: translateY(calc(var(--d, 1) * -.5px)); }
+  }
+  @keyframes mulSlideOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
   @keyframes mulBlockDrop {
     0% { opacity: 0; transform: translateY(-16px); }
     62% { opacity: 1; transform: translateY(1.5px); }
@@ -1803,6 +1845,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .mdy-mul-root .anim.ghost { display: none; }
+    .mdy-mul-root .sc > g { transition: none; }
     .mdy-mul-root .cur-box, .mdy-mul-root .active-in, .mdy-mul-root .v-ov-box, .mdy-mul-root .pt-now, .mdy-mul-root .pt-over { animation: none; }
     .mdy-mul-root .anim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
   }
@@ -1909,7 +1952,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.13.1 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.14.0 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -2556,7 +2599,13 @@ function baseConfrontation(p,raw,diag=diagnostic(p,raw)){
  if(!p?.ok||['START','CORRECT','FORMAT','REDUCE'].includes(diag.code))return null;
  const ask=(text,choices,i,why)=>{text=fixJosa(text);choices=choices.map(fixJosa);const ans=choices[i];return {text,choices:shuffleChoices(p.qText+':'+diag.code+':'+text,choices),answer:ans,why:fixJosa(why)};};
  if(diag.code==='NEGATIVE')return ask('0 이상의 두 수를 곱했을 때 답이 0보다 작아질 수 있을까요?',['작아질 수 없어요','작아질 수 있어요'],0,'0 이상의 수를 모으면 결과도 0 이상이에요.');
- if(p.domain==='equal'||p.domain==='box')return ask('등호가 있으면 두 쪽은 어떤 관계여야 할까요?',['양쪽의 값이 같아요','두 쪽을 더해야 해요'],0,'서로 다른 식으로 나타내도 값은 같아야 해요.');
+ if(p.domain==='equal'||p.domain==='box'){
+  const Q=w=>ask('등호가 있으면 두 쪽은 어떤 관계여야 할까요?',['양쪽의 값이 같아요','두 쪽을 더해야 해요'],0,w), plain='서로 다른 식으로 나타내도 값은 같아야 해요.';
+  if(p.domain==='equal')return {...Q(plain),pic:{sides:['왼쪽 값','오른쪽 값'],d:0,m:1}}; // 이 식이 맞는지는 풀면서 알아본다
+  const w=number(raw,true);if(!w||w.D!==1||w.N<0||w.N>9999||w.N*p.known===p.target)return Q(plain);
+  const mine=p.sides[p.idx].map(x=>x==='□'?w.N:x).join(' × '),rest=p.other.join(' × '),v=w.N*p.known,d=v-p.target; // 내가 쓴 수를 넣으면 저울이 어떻게 되는지
+  return {...Q(`${J(w.N,'을/를')} 넣으면 ${mine} = ${v}${krJosa(v,'이라/라')} ${rest}보다 ${d>0?'커요':'작아요'}. 양쪽의 값이 같아야 해요.`),pic:{sides:p.idx?[rest,mine]:[mine,rest],mine:p.idx,v,d:p.idx?d:-d,m:Math.max(v,p.target)}};
+ }
  if(p.domain==='chain'){
   if(p.all)return ask('곱셈만 있는 세 수의 식은 어떻게 계산할 수 있을까요?',['어느 두 수를 먼저 곱해도 같아요','가장 큰 수부터 더해요'],0,'곱셈만 있으면 편한 두 수부터 먼저 곱해도 결과가 같아요.');
   return ask('계산할 부분을 정할 때 가장 먼저 확인하는 것은 무엇인가요?',['가장 큰 수','괄호가 있는지'],1,'괄호 안을 먼저 계산해요. 괄호가 없으면 곱셈과 나눗셈을 덧셈과 뺄셈보다 먼저 해요.');
@@ -2750,7 +2799,7 @@ function buildMisconceptionStep(p,stage,diag,wrong){
  });
  if(code==='ADD'&&a&&b&&a.type==='whole'&&b.type==='whole'&&b.n>0){
   return mk(`내가 쓴 ${J(wrong,'은/는')} ${A} + ${B}로 더한 값이에요! ${A} × ${B}는 ${J(A,'을/를')} 몇 번 모아야 할까요?`,
-   `${A} + ${B} ≠ ${A} × ${B}  →  ${A}씩 □번`,B,`덧셈(${A}+${B})이 아니라 ${A}개씩 ${B}묶음을 모아요.`,{mode:'add'});
+   `${A} × ${B}  →  ${A}씩 □번`,B,`덧셈(${A}+${B})이 아니라 ${A}개씩 ${B}묶음을 모아요.`,{mode:'add'});
  }
  // [V2.4] 내가 쓴 수의 뜻부터 찾고, 모자라거나 남는 묶음만 고친다 (49 = 7 × 7 → 한 묶음 더).
  if((code==='GROUP-ONE'||code==='GROUP-OFF')&&domain==='fact'&&wv&&wv.D===1&&wv.N>0&&wv.N%a.n===0){
@@ -2865,7 +2914,7 @@ function buildMisconceptionStep(p,stage,diag,wrong){
  }
  if(['BOX-MUL','BOX-SUB','BOX-TOTAL','BOX-ADD'].includes(code)&&domain==='box'){
   const {target:t,known:k,left}=p;
-  return mk(`${wrong}을 빈칸에 넣으면 ${k*wv.N}이 되어 ${t}과 달라요! ${left?`전체 ${t}을 똑같이 ${k}묶음으로 나누면 한 묶음은 얼마인가요?`:`전체 ${t} 안에 ${k}이 몇 번 들어갈까요?`}`,
+  return mk(`${wrong}을 넣으면 곱이 ${t}보다 ${k*wv.N>t?'커요':'작아요'}. ${left?`전체 ${t}을 똑같이 ${k}묶음으로 나누면 한 묶음은 얼마인가요?`:`전체 ${t} 안에 ${k}이 몇 번 들어갈까요?`}`,
    `${t} ÷ ${k} = □`,p.answer,`${k}에 어떤 수를 곱하면 ${t}이 될지 생각해요.`,{mode:'boxDiv'});
  }
  if(code==='STOP'&&domain==='chain'){
@@ -2876,6 +2925,24 @@ function buildMisconceptionStep(p,stage,diag,wrong){
   return mk(`내가 쓴 ${J(wrong,'은/는')} 계산 순서가 달라요! 이 식에서 먼저 계산해야 할 ${p.first.join(' ')}의 값은 얼마인가요?`,
    `${p.first.join(' ')} = □`,p.v,'괄호 → 곱셈·나눗셈 → 덧셈·뺄셈 순서로 계산해요.',{mode:'chainOrder'});
  }
+ return null;
+}
+
+// 두 곱셈식에서 수가 어떻게 바뀌었는지: 자리만 바꿈(swap) / 한 수는 나누고 다른 수는 곱함(ratio) / 한 수는 늘고 다른 수는 그만큼 줆(shift)
+// links는 [위의 자리, 아래의 자리, 기호, 수]. □가 있는 식은 아래에 두고, □로 이어지는 줄을 뒤에 둔다
+function changeOf(p){
+ if(!['equal','box'].includes(p?.domain)||p.sides.some(a=>a.length!==2))return null;
+ const box=p.domain==='box',top=box?1-p.idx:0,read=a=>a.map(v=>v==='□'?p.result.N:+v),[u,d]=[read(p.sides[top]),read(p.sides[1-top])],hole=box?p.sides[1-top].indexOf('□'):-1;
+ if([...u,...d].some(v=>!v))return null;
+ const mk=(type,links)=>({type,top,links:box&&links[0][1]===hole?links.reverse():links});
+ if(u[0]===d[1]&&u[1]===d[0]&&u[0]!==u[1])return mk('swap',[[0,1,''],[1,0,'']]);
+ for(const j of [0,1]){
+  const [x,y,z,w]=[u[0],d[j],u[1],d[1-j]];
+  if(x>y&&x%y===0&&y*w===x*z&&w%z===0)return mk('ratio',[[0,j,'÷',x/y],[1,1-j,'×',x/y]]);
+  if(y>x&&y%x===0&&y*w===x*z&&z%w===0)return mk('ratio',[[1,1-j,'÷',y/x],[0,j,'×',y/x]]);
+ }
+ const e=d[0]-u[0];
+ if(!box&&e&&Math.abs(e)<=3&&d[1]-u[1]===-e)return mk('shift',[[0,0,e>0?'+':'-',Math.abs(e)],[1,1,e>0?'-':'+',Math.abs(e)]]);
  return null;
 }
 
@@ -3594,7 +3661,9 @@ function baseSteps(p,stage='s1',opts={}){
    if(other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
    choose('빈칸을 구하는 데 알맞은 계산은 무엇인가요?',p.qText,[`${t} ÷ ${x}`,`${t} + ${x}`],0,'전체와 이미 알고 있는 한 수를 이용해요.','bars');
   }
-  if(s&&s<=3&&other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
+  const chg=s===4&&!misStep?changeOf(p):null; // 원리 찾기에서는 두 식의 수를 견주어 본다
+  if(s&&(s<=3||s===4&&!chg)&&other.length>1&&!(s===4&&misStep))put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.','bars');
+  if(s===5&&!misStep&&other.length>1)put('target','빈칸이 없는 쪽의 전체는 얼마인가요?',other.join(' × ')+' = □',t,'등호 양쪽의 값은 같아야 해요.');
   if(s===1&&!misStep){
    if(t===0)choose(`어떤 수에 ${x}${krJosa(x,'을/를')} 곱해야 0이 될까요?`,p.qText,['0을 곱해야 해요','1을 곱해야 해요'],0,'0이 아닌 수에 0을 곱해야 곱이 0이 돼요.','bars');
    else put('divide-s1',left?`전체 ${t}${krJosa(t,'을/를')} 똑같이 ${x}묶음으로 나누면 한 묶음은 얼마인가요?`:`전체 ${t} 안에 ${x}${krJosa(x,'이/가')} 몇 번 들어갈까요?`,`${t} ÷ ${x} = □`,p.answer,`${x}에 어떤 수를 곱하면 ${J(t,'이/가')} 될지 막대를 보며 생각해요.`,'bars');
@@ -3605,9 +3674,14 @@ function baseSteps(p,stage='s1',opts={}){
    else put('fill','전체가 되도록 같은 길이의 막대를 놓아 봐요.',left?`□ × ${x} = ${t}`:`${x} × □ = ${t}`,p.answer,'놓은 막대 길이의 합을 전체와 비교해요.','make',act(p.result.N,x+'씩','bar',{x,t}));
   }
   if(s===2&&p.result.N>10)put('split-division','전체를 같은 크기로 나누어 빈칸을 구해요.',`${t} ÷ ${x} = □`,p.answer,'곱하는 수와 전체를 확인해요.','bars');
-  if((s===3||s===4)&&(!misStep||misStep.mode!=='boxDiv'))choose('빈칸을 구하는 데 알맞은 계산은 무엇인가요?',p.qText,[`${t} ÷ ${x}`,`${t} + ${x}`],0,'전체와 이미 알고 있는 한 수를 이용해요.','bars');
+  if(chg){
+   const [[i,j,o,k],[m]]=chg.links,u=p.sides[chg.top].map(Number),low=p.sides[1-chg.top];
+   if(chg.type==='swap')choose(`${J(u[i],'은/는')} 자리만 바뀌었어요. 양쪽이 같으려면 ${J(u[m],'을/를')} 어떻게 해야 할까요?`,p.qText,['자리만 바꿔요',`${u[i]}만큼 늘려요`],0,'곱셈에서는 두 수의 순서를 바꾸어 곱해도 곱이 같아요.','change',{chg,rec:'순서를 바꾸어도 곱은 같아요'});
+   else{const say=(o,k)=>o==='×'?`${k}배로 늘려요`:k===2?'절반으로 줄여요':`${J(k,'으로/로')} 나눠요`,back=o==='×'?'÷':'×',fact=o==='×'?`${u[i]}의 ${k}배가 ${J(low[j],'이에요/예요')}`:k===2?`${u[i]}의 절반이 ${J(low[j],'이에요/예요')}`:`${u[i]} ÷ ${k} = ${J(low[j],'이에요/예요')}`;
+    put('howChange',`${fact}. 양쪽이 같으려면 ${J(u[m],'을/를')} 어떻게 해야 할까요?`,p.qText,say(back,k),o==='×'?'한 수가 커지면 다른 수는 그만큼 작아져야 두 곱이 같아요.':'한 수가 작아지면 다른 수는 그만큼 커져야 두 곱이 같아요.','change',{chg,ask:1,rec:`□ = ${u[m]} ${back} ${k}`,choices:shuffleChoices(p.qText+':how',[say(back,k),say(o,k)])});}
+  }else if((s===3||s===4)&&(!misStep||misStep.mode!=='boxDiv'))choose('빈칸을 구하는 데 알맞은 계산은 무엇인가요?',p.qText,[`${t} ÷ ${x}`,`${t} + ${x}`],0,'전체와 이미 알고 있는 한 수를 이용해요.',s===4?'rel':'bars');
   if(s===5)put('divide',left?`전체를 똑같이 ${x}묶음으로 나눠요.`:'전체에 한 묶음의 수가 몇 번 들어가나요?',`${t} ÷ ${x} = □`,p.answer,`${x}에 어떤 수를 곱하면 ${J(t,'이/가')} 될지 생각해요.`);
-  end(s===2&&p.result.N&&p.result.N<=10?(share?`${J(t,'을/를')} ${x}묶음에 똑같이 나누었어요. 한 묶음의 수가 빈칸의 수예요. 얼마인가요?`:`${x}씩 놓아 ${J(t,'이/가')} 되었어요. 놓은 횟수가 빈칸의 수예요. 얼마인가요?`):'빈칸에 알맞은 수를 넣어 양쪽을 같게 만들어요.','넣은 수를 곱해서 등호 양쪽이 같은지 확인해요.',s<=3?'bars':'note',s===2&&p.result.N&&p.result.N<=10?{parts:share?+x:p.result.N}:{});
+  end(s===2&&p.result.N&&p.result.N<=10?(share?`${J(t,'을/를')} ${x}묶음에 똑같이 나누었어요. 한 묶음의 수가 빈칸의 수예요. 얼마인가요?`:`${x}씩 놓아 ${J(t,'이/가')} 되었어요. 놓은 횟수가 빈칸의 수예요. 얼마인가요?`):'빈칸에 알맞은 수를 넣어 양쪽을 같게 만들어요.','넣은 수를 곱해서 등호 양쪽이 같은지 확인해요.',s<=1?'scale':s<=3?'bars':chg?'change':s===4?'rel':'note',{...(chg?{chg}:{}),...(s===2&&p.result.N&&p.result.N<=10?{parts:share?+x:p.result.N}:{}),okMsg:`맞았어요! ${p.qText.replace('□',p.answer)}. 양쪽의 값이 같아요.`});
   return finish();
  }
 
@@ -3619,18 +3693,27 @@ function baseSteps(p,stage='s1',opts={}){
   const isComm=bothPairs&&L===R&&l1===r2&&l2===r1&&l1!==l2;
   const isComp=bothPairs&&L===R&&!isComm&&l1>0&&r1>0&&((l1===r1*2&&r2===l2*2)||(r1===l1*2&&l2===r2*2)||(l1===r2*2&&r1===l2*2)||(r2===l1*2&&l2===r1*2));
 
-  if((s===3||s===4||quick)&&isComm){
-   choose('두 수의 순서만 바뀌었어요. 직접 계산하지 않아도 양쪽의 곱은 어떨까요?',p.qText,['같아요','달라요'],0,'곱셈에서는 두 수의 순서를 바꾸어 곱해도 곱이 같아요.','bars');
+  const chg=s===4?changeOf(p):null, V=s<=1?'scale':s<4?'bars':'note'; // 뜻은 저울로, 크기는 막대로, 까닭은 수의 변화로 본다
+  if(chg?.type==='ratio'){
+   const [[i,j,,k],[m,n]]=chg.links,u=sides[0],d=sides[1],down=k===2?`${u[i]}의 절반이 ${J(d[j],'이에요/예요')}`:`${u[i]} ÷ ${k} = ${J(d[j],'이에요/예요')}`;
+   put('times',`${down}. 그럼 ${u[m]}의 몇 배가 ${d[n]}인가요?`,`${u[m]} × □ = ${d[n]}`,k,`${J(u[m],'을/를')} 몇 번 더해야 ${J(d[n],'이/가')} 될지 생각해요.`,'change',{chg,ask:1});
+   choose(k===2?'한 수는 절반이 되고 다른 수는 2배가 되었어요. 두 곱은 어떨까요?':`한 수는 ${J(k,'으로/로')} 나누고 다른 수는 ${k}배 했어요. 두 곱은 어떨까요?`,p.qText,['같아요','달라요'],0,`한 수를 ${k===2?'반으로 줄이고':`${J(k,'으로/로')} 나누고`} 다른 수를 ${k}배로 늘리면 곱은 변하지 않아요.`,'change',{chg,same:true});
+  }else if(chg?.type==='shift'){
+   const [[i,,o,k],[m,,o2]]=chg.links,u=sides[0],w=o=>o==='+'?'커지고':'작아지고',e=o=>o==='+'?'커졌어요':'작아졌어요';
+   choose(`${J(u[i],'은/는')} ${k} ${w(o)}, ${J(u[m],'은/는')} ${k} ${e(o2)}. 두 곱도 같을까요?`,p.qText,['곱을 구해서 확인해요','더한 값이 같으니 곱도 같아요'],0,`더한 값은 ${+u[0]+ +u[1]}로 같아요. 곱도 같은지는 계산해 봐야 알 수 있어요.`,'change',{chg,rec:'곱은 구해서 확인해요'});
+   for(const h of [0,1])put('side',`${h?'오른':'왼'}쪽은 얼마인가요?`,sides[h].join(' × ')+' = □',h?R:L,'양쪽 식을 따로 살펴봐요.','note',{h});
+  }else if((s===3||s===4||quick)&&isComm){
+   choose(s===4?'두 수의 순서만 바뀌었어요. 직접 계산하지 않아도 양쪽의 곱은 어떨까요?':'두 수의 순서만 바뀌었어요. 막대를 보면 양쪽의 곱은 어떨까요?',p.qText,['같아요','달라요'],0,'곱셈에서는 두 수의 순서를 바꾸어 곱해도 곱이 같아요.',s===4?'change':'bars',s===4?{chg,same:true}:{});
   }else if((s===3||s===4||quick)&&isComp){
    choose('한쪽 수가 절반이 되고 다른 수가 2배가 되었어요. 두 곱은 어떨까요?',p.qText,['같아요','달라요'],0,'한 수를 반으로 줄이고 다른 수를 2배로 늘리면 전체 곱은 변하지 않아요.','bars',{compVisual:true});
   }else{
    for(let h=0;h<2&&s!==6;h++){
     let v=h?R:L,side=sides[h];
     if(s===2&&side.length===2&&+side[1]<=9)put('copies',`${h?'오른':'왼'}쪽 식에서 묶음 수만큼 카드를 놓아 봐요.`,`${side[0]}개씩 □묶음`,+side[1],'뒤의 수가 묶음 수예요.','make',act(+side[1],side[0]+'개씩','pack'));
-    if(side.length>1)put('side',`${h?'오른':'왼'}쪽은 얼마인가요?`,side.join(' × ')+' = □',v,'양쪽 식을 따로 살펴봐요.',s<4?'bars':'note',{h});
+    if(side.length>1)put('side',`${h?'오른':'왼'}쪽은 얼마인가요?`,side.join(' × ')+' = □',v,'양쪽 식을 따로 살펴봐요.',V,{h});
    }
   }
-  end('양쪽의 값이 같으면 O, 다르면 X를 골라요.','등호는 두 양의 값이 같다는 뜻이에요.',s<4?'bars':'note',{choices:['O','X']});
+  end((s===1?'받침을 빼면 저울은 어떻게 될까요? ':'')+'양쪽의 값이 같으면 O, 다르면 X를 골라요.','등호는 두 양의 값이 같다는 뜻이에요.',V,{choices:['O','X'],okMsg:L===R?`맞았어요! 양쪽 모두 ${L}${V==='scale'?`${krJosa(L,'이라/라')} 저울이 기울지 않아요.`:`${krJosa(L,'으로/로')} 값이 같아요.`}`:`맞았어요! 왼쪽은 ${L}, 오른쪽은 ${R}${krJosa(R,'이라/라')} ${V==='scale'?'저울이 기울어요.':'값이 달라요.'}`});
   return finish();
  }
 
@@ -3729,7 +3812,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.13.1',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.14.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -4487,8 +4570,126 @@ function bars(p,t,ok,mode='enter'){
   return svg(v,y1+h+8,t.text)+cap('전체를 같은 크기로 나누어 봐요.');
 }
 
+/* ── 양팔저울 ── 등호의 왼쪽과 오른쪽을 접시에 올린다. 답하기 전에는 받침이 저울을 괴고 있어 어느 쪽으로 기우는지 알 수 없다.
+   □가 있는 식은 □에 넣은 수만큼 움직인다: 틀린 수를 넣으면 그만큼 기울고, 알맞은 수를 넣으면 수평이 된다 */
+const SC_B={f:'#a5d8ff',s:'#339af0',ink:'#1864ab'}, SC_G={f:'#8ce99a',s:'#2f9e44',ink:'#1b5e2c'};
+const scTilt=(d,m)=>d?f1(Math.sign(d)*Math.max(.55,Math.min(1,Math.abs(d)/Math.max(1,m)*2)))*1:0; // 오른쪽이 무거우면 양수
+const scBox=(x,y,w,h,r=4)=>`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${r}" fill="#fffdf7" stroke="#a99a72" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+// 저울의 틀: 접시(왼쪽 128, 오른쪽 372)와 저울대, 받침점. from은 움직이기 시작할 때의 기울기(null이면 멈춘 그림)
+const scMark=(s,k)=>{const [f,l,c]=k==='ok'?['#dcfce7','#16a34a','#15803d']:k==='ask'?[ASKF,ASKL,ASK]:k==='bad'?['#fff0f0','#e03131','#c92a2a']:['#fffdf7','#b9ab86','#a99a72'];return s.length>1?R(210,132,80,36,f,l,18,2)+X(250,150.5,s,18,c,900):C(250,150,18,f,l)+X(250,150.5,s,s==='?'?21:25,c,900).replace('<text ','<text data-ask="" ');};
+function scFrame(piles,o){
+  const P0=126, yb=150, play=o.from!=null, a=play?f1(o.from):0;
+  const dish=x=>`<path d="M${x-96} ${P0}h192q-3 10.500-20 10.500h-152q-17 0-20-10.500z" fill="#fff1cf" stroke="#b98a3e" stroke-width="1.8" stroke-linejoin="round"/>`+R(x-4.5,P0+11,9,yb-P0-13,'#e9c98f','#b98a3e',2,1.4);
+  const move=(cls,el,d)=>`<g class="${cls}">${play?G(el,o.at||0,+a?'sway'+(d?'Y':'R'):'wob'+(d?'Y':'R'),`--a:${a};--d:${d||1}`):el}</g>`;
+  const posts=[128,372].map(x=>R(x-14,yb+6,28,38,'#efe2c0','#b09a73',3,1.6)+L(x-14,yb+18,x+14,yb+18,'#cdb98d',1.4)+L(x-14,yb+31,x+14,yb+31,'#cdb98d',1.4)).join('');
+  return `<path d="M60 194H440" stroke="#d4c6a3" stroke-width="2.4" stroke-linecap="round"/><path d="M250 ${yb}L223 194H277Z" fill="#f1d9a8" stroke="#b98a3e" stroke-width="1.8" stroke-linejoin="round"/>`+
+    (o.posts==='on'?posts:o.posts==='out'?G(posts,0,'ghost scOut'):'')+move('sc-b',R(119,yb-4.5,262,9,'#e0b36c','#9c6b26',4.5,1.6),0)+move('sc-l',piles[0]+dish(128),-1)+move('sc-r',piles[1]+dish(372),1)+o.mark;
+}
+// 추: 모형으로 쌓기에 큰 수나, 첫 화면의 작은 저울에 쓴다
+const scWeight=(cx,s,c,z=18,dash=false)=>{const w=Math.max(74,ftLen(s,z)+30), h=z>18?50:42, y=125;return `<path d="M${cx-10} ${y-h}a10 9 0 1 1 20 0" fill="none" stroke="${dash?'#a99a72':c.s}" stroke-width="3.4"/><path d="M${f1(cx-w/2+9)} ${y-h}h${f1(w-18)}l9 ${h}h${f1(-w)}z" fill="${dash?'#fffdf7':c.f}" stroke="${dash?'#a99a72':c.s}" stroke-width="1.8" stroke-linejoin="round"${dash?' stroke-dasharray="5 4"':''}/>`+X(cx,y-h/2+.5,s,z,dash?'#7a6d55':c.ink,900);};
+const SC_X={f:'#ffe3e3',s:'#e03131',ink:'#c92a2a'};
+// 첫 화면의 작은 저울: 고르기 전에는 받침이 괴고 있고, 고르면 내가 쓴 수를 넣은 쪽으로 기운다
+function miniScale(z,done){
+  const T1=done?scTilt(z.d,z.m):0, box=z.mine!=null, say=z.sides.map((x,i)=>{const w=done&&box&&i===z.mine?`${x} = ${z.v}`:x;return ftLen(w,25)>180?x:w;}), col=i=>box?i===z.mine?SC_X:SC_B:i?SC_G:SC_B;
+  const v=scFrame(say.map((x,i)=>scWeight(i?372:128,x,col(i),ftLen(x,25)>180?21:25)),{posts:done?'out':'on',from:done?-T1:null,at:1,mark:done?G(z.d?scMark('달라요','bad'):scMark('=','ok'),10,'pop'):scMark('?','ask')});
+  return `<div class="mis-size"><svg viewBox="0 49 500 149" role="img" aria-label="${esc(`저울의 왼쪽은 ${say[0]}, 오른쪽은 ${say[1]}`)}"><g class="sc" style="--tilt:${T1}">${v}</g></svg></div>`;
+}
+const scCubes=(x,n,c,u)=>rep(n,k=>R(f1(x),f1(126-(k+1)*u),f1(u-.9),f1(u-.9),c.f,c.s,2.4,1.1))+`<path d="${Array.from({length:n},(_,k)=>`M${f1(x+u*.24)} ${f1(126-(k+1)*u+u*.24)}h${f1(u*.42)}`).join('')}" stroke="#ffffff" stroke-width="${f1(u*.13)}" opacity=".85" stroke-linecap="round"/>`;
+// □에 틀린 수를 넣었을 때 접시에 올라가는 양. 접시에 다 못 올릴 만큼 많으면 추로 바꾼다
+const scTried=(ds,n)=>{const [cx,u,K,left]=ds.split('|').map(Number), col=left?K:n, hi=left?n:K, W=col*u+(col-1)*4;
+  if(!col||!hi) return '';
+  return u<7.6||hi*u>98||W>184?scWeight(cx,left?`${n} × ${K}`:`${K} × ${n}`,SC_X):rep(col,q=>scCubes(cx-W/2+q*(u+4),hi,SC_X,u));};
+function scaleView(p,t,ok,mode='enter'){
+  const {isOk}=pvWhen(mode), enter=mode==='enter', box=p.domain==='box', fin=!!t.final, N=box&&p.result.D===1?p.result.N:0, T=+p.target, K=+p.known, before=get()?.steps?.slice(0,get().pos)||[];
+  const xs=[128,372], P0=126, vals=box?(p.idx?[T,ok?T:0]:[ok?T:0,T]):[p.L,p.R], CL=box?(p.idx?[SC_B,SC_G]:[SC_G,SC_B]):[SC_B,SC_G];
+  // 접시에 올릴 모형: 'a × b'는 a개씩 b묶음, 수 하나는 5개씩 두 줄(10개)로 나누어 쌓는다
+  const groups=p.sides.map(a=>{
+    if(a.length===1){const n=+a[0], r=n%10;return [...Array.from({length:Math.floor(n/10)},()=>[5,5]),...(r?[r>5?[5,r-5]:[r]]:[])];}
+    const [m,k]=a.map(v=>v==='□'?N:+v);return Array.from({length:m?k:0},()=>[m]);
+  });
+  const gap=4, flat=groups.map(g=>g.flat()), u=Math.min(16,...groups.map((g,i)=>g.length?Math.min(78/Math.max(...flat[i]),(178-gap*(g.length-1))/flat[i].length):16)), heavy=u<7.6;
+  const cubes=(x,n,c)=>scCubes(x,n,c,u);
+  const pile=i=>{
+    const a=p.sides[i], c=CL[i], cx=xs[i], open=box&&i===p.idx&&!ok, fall=enter&&t.kind==='side'&&+t.h===i||isOk&&box&&i===p.idx;
+    if(heavy) return a.length===1&&!+a[0]?'':scWeight(cx,a.map(v=>v==='□'&&ok?N:v).join(' × '),c,18,open);
+    if(open){
+      if(p.left){const w=Math.max(12,Math.min(18,u)), g=K>1?Math.min(10,(170-K*w)/(K-1)):0, W=K*w+(K-1)*g;return rep(K,q=>scBox(cx-W/2+q*(w+g),P0-46,w,45.5));}
+      const h=Math.max(26,K*u), W=u+8+92;return cubes(cx-W/2,K,c)+scBox(cx-W/2+u+8,P0-h,92,h-.5,6)+X(f1(cx-W/2+u+54),f1(P0-h/2),'몇 묶음?',16,'#7a6d55',800);
+    }
+    const g=groups[i], W=flat[i].length*u+(g.length-1)*gap;let x=cx-W/2;
+    return g.map((cols,q)=>{let o='';for(const n of cols){o+=cubes(x,n,c);x+=u;}x+=gap;return fall?G(o,f1(q*Math.min(.9,7/g.length)),'drop'):o;}).join('');
+  };
+  // 이름표: 묻는 값은 파란 칸, 구한 값은 흰 칸
+  const cell=(x,w,ask,val)=>ask?askBox(x,3,w,28,val,{ok,isOk,z:18,fit:Math.floor((w-10)/11)}):R(f1(x),4,f1(w),26,'#ffffff','#cfc4a6',7,1.3)+X(f1(x+w/2),17.5,val,18,navy,900);
+  const head=i=>{
+    const a=p.sides[i], cx=xs[i];
+    if(box&&i===p.idx){
+      const k=p.left?`× ${K}`:`${K} ×`, kw=ftLen(k,18), bw=60, pw=52, x=cx-(bw+7+kw+7+pw)/2, xb=p.left?x:x+kw+7, xk=p.left?x+bw+7:x, xp=x+bw+7+kw+7;
+      return X(f1(xk),17.5,k,18,'#6b5839',900,'start')+cell(xb,bw,true,N)+(ok?X(f1(xp),17.5,`= ${T}`,18,'#15803d',900,'start'):X(f1(xp),17.5,'',18,'#c92a2a',900,'start').replace('<text ','<text data-prod="1" '));
+    }
+    if(a.length===1) return X(cx,17.5,a[0],20,navy,900);
+    const ask=t.kind==='side'&&+t.h===i, known=ask||fin&&ok||before.some(q=>box?q.kind==='target'||q.mode==='boxDiv':q.kind==='side'&&+q.h===i), e=a.join(' × ')+(known?' =':''), w=ftLen(e,18), bw=56;
+    return known?X(f1(cx-(w+7+bw)/2),17.5,e,18,'#6b5839',900,'start')+cell(cx-(w+7+bw)/2+w+7,bw,ask,box?T:vals[i]):X(cx,17.5,e,18,'#6b5839',900);
+  };
+  const T1=fin&&ok||box?scTilt(vals[1]-vals[0],Math.max(...vals)):0, T0=box?scTilt(p.idx?-T:T,T):0, held=!box&&!(fin&&ok); // 답하기 전의 기울기
+  const m=fin&&ok?scMark(vals[0]===vals[1]?'=':'달라요','ok'):box?scMark('='):fin?scMark('?','ask'):scMark('?');
+  const put=i=>box&&!ok&&i===p.idx?`<g data-scp="${xs[i]}|${f1(u)}|${K}|${p.left?1:0}">${pile(i)}</g>`:pile(i), v=scFrame([put(0),put(1)],{posts:held?'on':isOk&&fin&&!box?'out':'',from:isOk&&fin?T0-T1:enter&&box?-T1:null,at:isOk&&box?5:2,mark:isOk&&fin?G(m,box?16:12,'pop'):m});
+  return svg(`<g class="sc" style="--tilt:${T1}"${box&&!ok?` data-sc="${K}|${T}|${p.idx?1:-1}|${T1}"`:''}>${v}</g>${head(0)}${head(1)}`,198,t.text);
+}
+
+/* ── 관계로 바꾸기 ── □ × 4 = 24를 24 ÷ 4 = □로. 같은 수끼리 선으로 이어 자리가 어떻게 바뀌는지 본다 */
+const RL_T={f:'#fff3bf',s:'#e0a030',ink:'#8c5a00'}, RL_K={f:'#eee5ff',s:'#9775fa',ink:'#5f3dc4'};
+const ruLine=(x1,y1,x2,y2,c,play,i,dash='')=>{ // 위에서 아래로 휘어 내려가는 화살표. 흰 테두리를 둘러 겹쳐도 따라갈 수 있다
+  const d=`M${f1(x1)} ${y1}C${f1(x1)} ${y1+30} ${f1(x2)} ${y2-36} ${f1(x2)} ${y2-7}`, ln=`<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="8"/>${play&&!dash?`<path class="anim draw" style="--i:${i}" pathLength="100" d="${d}" fill="none" stroke="${c}" stroke-width="3"/>`:`<path d="${d}" fill="none" stroke="${c}" stroke-width="3"${dash?` stroke-dasharray="${dash}"`:''}/>`}`;
+  const tip=`<path d="M${f1(x2)} ${y2-1}l-6.500-9.500h13z" fill="${c}"/>`;return ln+(play?G(tip,i+3,'fadeIn'):tip);
+};
+function relView(p,t,ok,mode='enter'){
+  const {isOk}=pvWhen(mode), play=mode==='enter'&&!t.final, fin=!!t.final, x=[92,250,408], y1=28, y2=132, h=42, w=98, N=p.result.N;
+  const T={v:p.target,c:RL_T,s:p.other.length>1?`전체 ${p.other.join(' × ')}`:'전체'}, K={v:p.known,c:RL_K,s:p.left?'묶음 수':'한 묶음'}, Q={s:p.left?'한 묶음':'묶음 수'}, part=p.left?[Q,K]:[K,Q];
+  const top=p.idx?[T,...part]:[...part,T], ops=p.idx?['=','×']:['×','='], low=[T,K,Q], OR='#e8590c';
+  const box=(cx,y,q)=>q!==Q?R(cx-w/2,y,w,h,q.c.f,q.c.s,9,2)+X(cx,y+h/2+.5,q.v,24,q.c.ink,900):fin?askBox(cx-w/2,y,w,h,N,{ok,isOk,z:23,fit:5,at:y===y1?0:1.5}):scBox(cx-w/2,y,w,h,9)+X(cx,y+h/2+.5,'□',24,'#7a6d55',900);
+  const op=(cx,y,s)=>X(cx,y+h/2+.5,s,26,s==='='?navy:OR,900), ink=q=>q===Q?'#4f7fe8':q.c.s;
+  let v=low.map((q,j)=>[q,top.indexOf(q),j]).sort((a,b)=>(a[0]===Q)-(b[0]===Q)).map(([q,i,j],k)=>ruLine(x[i],y1+h+2,x[j],y2,ink(q),play,k*2,q===Q?'6 5':'')).join('');
+  v+=top.map((q,i)=>(i===2&&q.s.length>3?X(434,13,q.s,16,'#6b5839',800,'end'):X(x[i],13,q.s,16,'#6b5839',800))+box(x[i],y1,q)).join('')+ops.map((s,i)=>op(171+i*158,y1,s)).join('');
+  v+=low.map((q,i)=>box(x[i],y2,q)+X(x[i],y2+h+16,q.s.replace(/ \d.*/,''),16,'#6b5839',800)).join('')+op(329,y2,'=');
+  const cy=y2+h/2, askOp=!fin, sign=ok?C(171,cy,18,'#dcfce7','#16a34a')+X(171,cy+.5,'÷',26,'#15803d',900):C(171,cy,21,'#2563eb33')+C(171,cy,18,ASKF,ASKL)+X(171,cy+.5,'?',21,ASK,900);
+  v+=askOp?(isOk?G(sign,0,'pop'):sign):op(171,y2,'÷');
+  return svg(v,y2+h+28,t.text);
+}
+
+/* ── 수의 변화 화살표 ── 한쪽 식의 수가 다른 쪽 식에서 어떻게 바뀌었는지 잇는다 */
+function changeView(p,t,ok,mode='enter'){
+  const g=t.chg, {isOk}=pvWhen(mode), first=!(get()?.steps||[]).slice(0,get()?.pos||0).some(q=>q.view==='change'), play=mode==='enter'&&first, fin=!!t.final, N=p.domain==='box'?p.result.N:0;
+  const x=[172,308], y=[10,130], h=42, w=74, CO=[SC_B,RL_K], rows=[p.sides[g.top],p.sides[1-g.top]], cross=g.links[0][0]!==g.links[0][1], x2=410, ym=(y[0]+y[1]+h)/2;
+  let v='', pills='';
+  g.links.forEach(([i,j,o,k],n)=>{
+    const c=CO[i], s=o?`${o==='-'?'−':o} ${k}`:'', x1=x[i], x3=x[j], a=y[0]+h+2, b=y[1], q=cross?.22:.5, px=x1+(x3-x1)*q*q*(3-2*q), py=cross?a+19:(a+b)/2-3;
+    v+=ruLine(x1,a,x3,b,c.s,play,n*2.5);
+    if(!s) return;
+    const hot=t.kind==='times'&&n===t.ask||t.kind==='howChange'&&n===t.ask;
+    let e;
+    if(hot&&t.kind==='times') e=R(f1(px-37),f1(py-17),74,34,'#fffdf7','#cfc4a6',17,1.4)+X(f1(px-20),f1(py),'×',20,'#e8590c',900)+askBox(px-8,py-14,38,28,t.answer,{ok,isOk,z:18,fit:2});
+    else if(hot) e=ok?R(f1(px-29),f1(py-15),58,30,'#dcfce7','#16a34a',15,1.8)+X(f1(px),f1(py+.5),s,18,'#15803d',900):`<rect x="${f1(px-32.5)}" y="${f1(py-18.5)}" width="65" height="37" rx="18" fill="#2563eb" opacity=".2"/>`+R(f1(px-29),f1(py-15),58,30,ASKF,ASKL,15,2)+X(f1(px),f1(py+.5),'?',19,ASK,900);
+    else e=R(f1(px-29),f1(py-15),58,30,'#fffdf7',c.s,15,1.8)+X(f1(px),f1(py+.5),s,18,c.ink,900);
+    pills+=hot&&isOk&&t.kind!=='times'?G(e,0,'pop'):play?G(e,2+n*2.5,'pop'):e;
+  });
+  rows.forEach((a,r)=>{
+    const name=(r?1-g.top:g.top)?'오른쪽':'왼쪽';
+    v+=X(18,y[r]+h/2+.5,name,17,navy,900,'start')+X(240,y[r]+h/2+.5,'×',24,'#e8590c',900);
+    a.forEach((q,i)=>{const src=r?g.links.find(l=>l[1]===i)[0]:i, c=CO[src];v+=q!=='□'?R(x[i]-w/2,y[r],w,h,c.f,c.s,9,2)+X(x[i],y[r]+h/2+.5,q,24,c.ink,900):fin?askBox(x[i]-w/2,y[r],w,h,N,{ok,isOk,z:23,fit:4}):scBox(x[i]-w/2,y[r],w,h,9)+X(x[i],y[r]+h/2+.5,'□',24,'#7a6d55',900);});
+  });
+  if(!g.links[0][2]){const e=R(188,ym-15,104,30,'#fff3bf','#e0a030',15,1.6)+X(240,ym+.5,'순서만 바뀜',16,'#8c5a00',900);pills+=play?G(e,6,'pop'):e;}
+  // 오른쪽 끝: 두 곱을 견준다
+  const br=x2-26, asks=t.kind==='meaning'&&!!t.same, won=ok&&(asks||fin);
+  v+=`<path d="M${br-24} ${y[0]+h/2}H${br+4}Q${x2} ${y[0]+h/2} ${x2} ${y[0]+h/2+22}V${y[1]+h/2-22}Q${x2} ${y[1]+h/2} ${br+4} ${y[1]+h/2}H${br-24}" fill="none" stroke="#cbbf9f" stroke-width="2.4" stroke-linecap="round"/>`;
+  const mk=won?C(x2,ym,18,'#dcfce7','#16a34a')+X(x2,ym+.5,'=',25,'#15803d',900):asks?C(x2,ym,21,'#2563eb33')+C(x2,ym,18,ASKF,ASKL)+X(x2,ym+.5,'?',21,ASK,900):C(x2,ym,18,'#fffdf7','#cbbf9f')+X(x2,ym+.5,fin||t.kind==='howChange'?'=':'?',fin||t.kind==='howChange'?25:20,'#a99a72',900).replace('<text ','<text data-ask="" ');
+  v+=(isOk&&won?G(mk,0,'pop'):mk)+X(x2+26,ym+.5,won?'같아요':'두 곱',17,won?'#15803d':'#6b5839',900,'start');
+  return svg(v+pills,y[1]+h+8,t.text);
+}
+
 const NBSQ='<span class="nb-sq"></span>';
 function record(t){
+  if(t.rec) return t.rec;
   if(t.choices&&t.eq.includes('□')&&/÷|[가-힣]{3,}/.test(t.answer)) return /÷/.test(t.answer)?`□ = ${t.answer}`:`${t.eq}  →  ${t.answer}`;
   if(!t.eq.includes('□')) return t.choices&&!t.eq.includes(t.answer) ? t.eq+'  →  '+t.answer : t.eq;
   return t.eq.replace(/□/g,t.answer);
@@ -5926,11 +6127,18 @@ function misCompareView(p,t,ok,mode='enter'){
                 X(373, 136, `↖ 왼쪽 자리로 +${ok ? t.c.carry : '?'}`, 16, ok ? '#15803d' : ASK, 900);
     rightSub = '10씩 묶어 받아올림';
   } else if (m === 'boxDiv') {
-    leftBody = X(128, 96, `${wr} × ${p.known}`, 19, coral, 800) + X(128, 128, `≠ ${p.target}`, 22, '#c92a2a', 900);
-    leftSub = '빈칸에 넣으면 안 맞아요';
-    rightBody = R(276, 74, 194, 24, '#a5d8ff', '#339af0', 6) + X(373, 86, `전체 ${p.target}`, 13.5, navy, 800) +
-                X(373, 128, `${p.target} ÷ ${p.known} = ${ok ? p.answer : '?'}`, 18, ok ? '#15803d' : ASK, 900);
-    rightSub = '전체를 똑같이 나누기';
+    const T = p.target, K = p.known, V = +wr * K, wide = Math.max(T, V, 1), len = (v, w) => f1(v ? Math.max(5, v / wide * w) : 0), N = +p.answer;
+    leftBody = X(128, 72, `${p.sides[p.idx].map(x => x === '□' ? wr : x).join(' × ')} = ${V}`, 19, '#c92a2a', 900) +
+      X(28, 98, `전체 ${T}`, 16, '#1864ab', 800, 'start') + (T ? R(28, 109, len(T, 200), 17, '#a5d8ff', '#339af0', 4, 1.6) : '') +
+      X(28, 139, `내 답을 넣으면 ${V}`, 16, '#c92a2a', 800, 'start') + `<rect x="28" y="150" width="${len(V, 200)}" height="17" rx="4" fill="#ffc9c9" stroke="#e03131" stroke-width="1.6" stroke-dasharray="5 3.5"/>`;
+    leftSub = `${T}보다 ${V > T ? '커요' : '작아요'}`;
+    // 전체 막대 아래에 똑같은 묶음을 놓는다. □가 묶음 수일 때는 한 묶음만 보여 주고 몇 번인지 묻는다
+    const n = p.left ? K : N, bw = 196, cut = T && n <= 12 ? n : 1, cw = bw / cut, one = p.left ? (ok ? N : '□') : K, x0 = 275;
+    rightBody = (T ? R(x0, 58, bw, 27, '#a5d8ff', '#339af0', 5, 1.6) : `<rect x="${x0}" y="58" width="${bw}" height="27" rx="5" fill="#fffdf7" stroke="#339af0" stroke-width="1.6" stroke-dasharray="6 5"/>`) + X(373, 72, `전체 ${T}`, 16, '#1864ab', 800);
+    if (T && p.left || ok && T) rightBody += rep(cut, i => R(f1(x0 + i * cw + 1), 92, f1(cw - 2), 27, '#d3f9d8', '#2f9e44', 4, 1.6) + (cw > pvWide(String(one)) + 5 ? X(f1(x0 + (i + .5) * cw), 106, one, 16, '#1b5e2c', 900) : ''));
+    else if (T) { const w = Math.max(24, Math.min(bw / 2, K / T * bw)); rightBody += R(x0 + 1, 92, f1(w), 27, '#d3f9d8', '#2f9e44', 4, 1.6) + X(f1(x0 + 1 + w / 2), 106, K, 16, '#1b5e2c', 900) + scBox(x0 + w + 5, 92, bw - w - 6, 27, 4) + X(f1(x0 + w + 5 + (bw - w - 6) / 2), 106, '몇 번?', 16, '#6b5839', 800); }
+    rightBody += fqPill(373, 135, `${T} ÷ ${K} = ${ok ? p.answer : '?'}`, ok, 19, 150);
+    rightSub = p.left ? `똑같이 ${K}묶음으로 나누기` : `${K}씩 몇 번 들어가는지`;
   } else if (m === 'decShift') {
     const whole=!p.a.k||!p.b.k, ua=E.dec(1,p.a.k), ub=E.dec(1,p.b.k), U=E.dec(1,p.k), one=p.a.n===1&&p.b.n===1;
     leftBody = X(128, 96, wr, 28, coral, 900) + X(128, 138, '숫자는 맞았어요', 16, '#c92a2a', 700);
@@ -6169,6 +6377,9 @@ function baseDraw(p,t,ok,hist,n,mode='enter'){
     case 'cancel': return cancelView(p,t,ok,mode);
     case 'decimal': case 'shift': case 'unit': case 'length': return decView(p,t,ok,mode);
     case 'bars': return bars(p,t,ok,mode);
+    case 'scale': return scaleView(p,t,ok,mode);
+    case 'rel': return relView(p,t,ok,mode);
+    case 'change': return changeView(p,t,ok,mode);
     case 'order': return orderView(p,t,ok,mode);
     default: return noteView(p,t,ok,hist,mode);
   }
@@ -6489,7 +6700,7 @@ function buildMisModalHtml() {
       : '';
     confrontHtml = `<div class="mis-confront-box">
       <span class="mis-confront-badge">생각 열기</span>
-      ${c.size ? sizeBars(c.size, wrong, gateState.chosenIdx >= 0) : ''}
+      ${c.size ? sizeBars(c.size, wrong, gateState.chosenIdx >= 0) : c.pic ? miniScale(c.pic, gateState.chosenIdx >= 0) : ''}
       <div class="mis-confront-q">${formatMath(c.text)}</div>
       <div class="mis-confront-btns${c.choices.every(x => ftLen(x, 14.5) < 122) ? ' two' : ''}">${btns}</div>
       ${fb}
@@ -7142,6 +7353,13 @@ function paintLive() {
     const [cx, y, z, min, h] = g.dataset.pill.split('|').map(Number), typed = v.trim() + (v.endsWith('/') ? '?' : '');
     g.innerHTML = fqIn(cx, y, v ? g.dataset.ps.replace(LIVE_Q, '$1' + typed) : g.dataset.ps, false, z, min, h, !!r.wrongShow);
   });
+  // 저울: 확인한 수가 틀렸으면 그 수를 넣은 곱을 보여 주고, 그만큼 기울인다
+  QA('[data-role="scene"] [data-sc]').forEach(g => {
+    const [k, T, d, base] = g.dataset.sc.split('|').map(Number), n = /^\d{1,3}$/.test(r.wrongShow || '') ? +r.wrongShow * k : -1, pr = g.parentNode.querySelector('[data-prod]'), pl = g.querySelector('[data-scp]');
+    g.style.setProperty('--tilt', n < 0 ? base : scTilt(d * (n - T), Math.max(n, T)));
+    if (pr) pr.textContent = n < 0 ? '' : `= ${n}`;
+    if (pl) { pl._empty ??= pl.innerHTML; const h = n < 0 ? pl._empty : scTried(pl.dataset.scp, +r.wrongShow); if (pl._now !== h) pl.innerHTML = pl._now = h; }
+  });
   QA('[data-role="scene"] [data-live]').forEach(el => {
     el.classList.toggle('has', !!v);
     el.classList.toggle('bad', !!r.wrongShow);
@@ -7284,6 +7502,10 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
   else if (format === 'reduce') guidance = '값은 같아요. 기약분수나 자연수로 다시 나타내요.';
   else if (format === 'format') guidance = '값은 맞아요. 이 칸은 자연수로 써요.';
   else if (t.action) guidance = r.count < t.action.goal ? '조금 더 놓아 볼까요?' : '조금 덜어 볼까요?';
+  else if (t.view === 'scale' && st.p.domain === 'box' && /^\d{1,3}$/.test(raw)) {
+    const n = +raw * st.p.known, rest = st.p.other.join(' × ');
+    guidance = `${st.p.sides[st.p.idx].map(x => x === '□' ? +raw : x).join(' × ')} = ${n}${E.krJosa(n, '이라/라')} ${rest}보다 ${n > st.p.target ? '커요' : '작아요'}.`;
+  }
   else if (t.final) guidance = E.diagnoseMultiplyError(st.p, raw).message;
   else if (t.kind === 'times' && t.c?.inc && +raw === t.c.a * t.c.digit) guidance = '두 숫자의 곱은 맞아요! 오른쪽에서 올려 둔 수를 한 번 더해요.';
   r.msg = guidance;
