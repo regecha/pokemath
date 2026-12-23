@@ -1497,7 +1497,7 @@ function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>cl
  if(kind==='p'){title='🐾 포켓몬 동상';const ids=Object.keys(S.meta.col||{}).map(Number).filter(id=>MON[id]).sort((a,b)=>a-b);
   html=ids.length?ids.map(id=>{acts['p'+id]=()=>put(['p',id]);return `<button class="btn ghost" data-a="p${id}" style="font-size:13px;padding:8px 4px">${esc(MON[id].name)}</button>`;}).join(''):'<p class=mut style="grid-column:1/-1;text-align:center">아직 만난 포켓몬이 없어요</p>';}
  else if(kind==='t'){title='🏅 칭호 동상';
-  for(let k=1;k<=12;k++)if(ttHas(S.meta,k)){acts['t'+k]=()=>put(['t',k]);html+=`<button class="btn ghost" data-a="t${k}" style="padding:9px 4px;overflow:visible">${ttHTML(k,TT_NAMES[k],'s')}</button>`;}
+  for(let k=1;k<=12;k++)if(window.ttHas&&ttHas(S.meta,k)){acts['t'+k]=()=>put(['t',k]);html+=`<button class="btn ghost" data-a="t${k}" style="padding:9px 4px;overflow:visible">${ttHTML(k,TT_NAMES[k],'s')}</button>`;}
   if(!html)html='<p class=mut style="grid-column:1/-1;text-align:center">아직 받은 칭호가 없어요.<br>홈의 <b>현황</b>에서 받는 방법을 볼 수 있어요!</p>';}
  else{title='🪑 가구 동상';html=Object.keys(FURN).filter(k=>!FURN[k].fixed).map(k=>{
    if(!furnOwned(k))return `<button class="btn ghost" disabled style="opacity:.5;font-size:13px">🔒 ${FURN[k].n}<br><small>${furnLockTxt(k)}</small></button>`;
