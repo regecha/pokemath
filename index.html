@@ -9244,7 +9244,7 @@ function bindBattle(){const me=B.me;
  $('#battle').querySelectorAll('.hand .card').forEach(c=>c.onclick=()=>{if(B.busy||B.side!=='me'||(B.coop&&B.coop.active!==BC.localIndex)){
    /* 내 차례가 아닐 때(상대 공격 중·연출 중)에도 손패 카드를 누르면 설명 창만 볼 수 있어요 */
    const i0=+c.dataset.h,v0=(B.coop?B.coop.players[BC.localIndex].hand:me.hand)[i0];if(v0&&!B.over&&!B.itemTargetMode&&!B.moonTargetMode){sfx('tap');if(isItemCard(v0))showItemInfo(v0,{can:false});else if(isRandomMonCard(v0))toast(`${v0.name}: ${v0.desc}`);else showInfo(v0,{can:false});}return;}
-  const i=+c.dataset.h,v=(B.coop?B.coop.players[BC.localIndex].hand:me.hand)[i];
+  const i=+c.dataset.h,v=(B.coop?B.coop.players[BC.localIndex].hand:me.hand)[i];if(v==null)return; /* 방금 낸 카드 자리(화면이 다시 그려지기 전)는 무시해요 */
   if(B.itemTargetMode){if(i===B.itemTargetMode.hand){B.itemTargetMode=null;B.pick=-1;renderBattle();toast('전기의 돌 사용을 취소했어요');}else toast('먼저 전기의 돌을 사용할 포켓몬을 골라 주세요');return;}
   if(B.moonTargetMode){if(i===B.moonTargetMode.hand){B.moonTargetMode=null;B.pick=-1;renderBattle();toast('달의 돌 사용을 취소했어요');}else toast('먼저 달의 돌로 기절시킬 상대 포켓몬을 골라 주세요');return;}
   closeInfo();const hasSlot=me.board.includes(null),can=battleCost(v)<=me.mana&&(isItemCard(v)||hasSlot);
