@@ -333,9 +333,10 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  console.log(`  움직임 이름 ${K.length}개 확인`)}
 // 틀린 답에 쉼표가 있어도(12,000) 없을 때와 같은 풀이가 나오고, 더할 낱개가 없으면 식에 + 0을 쓰지 않는다
 {let n=0;const seq=(p,w,s)=>{const d=E.diagnoseMultiplyError(p,w),c=E.buildReasonablenessConfrontation(p,w,d);return JSON.stringify([d.code,d.message,c&&[c.answer,c.choices],E.buildStageSteps(p,s,{diag:d,wrong:w}).map(t=>[t.text,t.eq,t.hint,t.answer])]).replace(/(\d),(?=\d{3}\b)/g,'$1');};
- for(const [q,w] of [['120×10','12,000'],['300×4','12,000'],['40×30','12,000'],['274×6','16,440'],['1200×9','1,200'],['25×48','12,000'],['0.3×4000','12,000'],['500×20','1,000']]){const p=P(q);if(!p.ok){note('쉼표 검사 식을 읽지 못함',q);continue;}
+ for(const [q,w] of [['120×10','12,000'],['300×4','12,000'],['40×30','12,000'],['274×6','16,440'],['600×20','1,200'],['25×48','12,000'],['0.3×4000','12,000'],['500×20','1,000']]){const p=P(q);if(!p.ok){note('쉼표 검사 식을 읽지 못함',q);continue;}
   for(const s of ['quick','s1','s2','s3a']){n++;if(seq(p,w,s)!==seq(p,w.replace(',',''),s))note('쉼표가 있는 틀린 답의 풀이가 다름',`${q} ${w} ${s}`);}}
  for(let a=10;a<=990;a+=a<100?1:10)for(const b of [3,7,20,40]){const p=P(`${a}×${b}`);for(const s of ['s1','s1b','s2','s3a','s3b'])for(const t of E.buildStageSteps(p,s,{})){n++;if(/□ \+ 0(?![.\d])/.test(t.eq))note('식에 군더더기 + 0',`${a}×${b} ${s}: ${t.eq}`);}}
+ for(const q of ['1234×5','5×1234','1000×10','999×100'])if(!/세 자리 이하/.test(P(q).error||''))note('네 자리 수의 안내',q+' '+(P(q).error||P(q).answer));
  console.log(`  쉼표가 있는 틀린 답과 군더더기 + 0 ${n}번 확인`)}
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));

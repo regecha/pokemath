@@ -2311,6 +2311,7 @@ function parseExpr(expr,opts={}){
  if(/[+÷()-]/.test(s)||s.split('×').length===3)return chain(s,opts);
  const parts=s.split('×');let pair=parts.map(t=>number(t));
  if(parts.length===2&&pair.some(x=>x&&x.k))pair=parts.map((t,i)=>pair[i]||(/^\s*[1-9]\d{3}\s*$/.test(t)?number(t,true):null)); // 가격 × 1.2처럼 소수를 곱하는 네 자리 수
+ if(pair.length===2&&parts.every(t=>/^\s*\d+\s*$/.test(t))&&parts.some(t=>/^\s*[1-9]\d{3}/.test(t)))return fail('자연수는 한 수가 세 자리 이하, 다른 수가 두 자리 이하인 곱셈을 넣어 주세요.');
  if(pair.length!==2||!pair.every(Boolean))return fail('자연수(0 포함), 소수 셋째 자리까지 또는 분수(분모 2~100, 대분수는 2 1/3)를 넣어 주세요.');
  return product(pair[0],pair[1],opts);
 }
