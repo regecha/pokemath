@@ -1952,7 +1952,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.14.0 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.15.0 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -2817,8 +2817,9 @@ function buildMisconceptionStep(p,stage,diag,wrong){
    `${A} × ${anchor} = □`,A*anchor,`${A}씩 ${anchor}번 묶어 세어 기준을 잡아요.`,{mode:'factAnchor',anchor,leftNote:nf?`${nf[0]} × ${nf[1]}의 값이에요`:code==='TOO-SMALL'?'너무 작아요':'조금 어긋났어요'});
  }
  if(code==='ONE'&&a&&b){
-  const base=b.N===b.D?a:b;
-  return mk(`${base.s}의 1배는 ${base.s}을 한 번만큼 가진 양이에요. 얼마일까요?`,`${p.qText} = □`,p.answer,'어떤 수의 1배는 크기가 변하지 않아요.',{form:'value',leftNote:'1배인데 달라졌어요',rightNote:'1배 = 그대로',rightSub:'크기가 변하지 않아요'});
+  const base=b.N===b.D?a:b, ones=base===b&&a.type==='whole'&&b.type==='whole';
+  if(ones)return mk(`${a.s} × ${J(b.s,'은/는')} 1을 ${b.s}번 모은 양이에요. 얼마일까요?`,`${p.qText} = □`,p.answer,'1을 여러 번 더하면 더한 횟수와 같아요.',{form:'value',mode:'one',leftNote:'1씩 모은 수와 달라요'});
+  return mk(`${base.s}의 1배는 ${base.s}을 한 번만큼 가진 양이에요. 얼마일까요?`,`${p.qText} = □`,p.answer,'어떤 수의 1배는 크기가 변하지 않아요.',{form:'value',...(a.type==='whole'&&b.type==='whole'?{mode:'one'}:{}),leftNote:'1배인데 달라졌어요',rightNote:'1배 = 그대로',rightSub:'크기가 변하지 않아요'});
  }
  if(code==='ZERO'){
   if(domain==='decimal')return mk(a.n?`${J(a.s,'을/를')} 1번 모으면 ${a.s}지만, 지금은 0배예요! 모두 얼마일까요?`:`0은 몇 배를 해도 늘어나지 않아요! 0의 ${b.s}배는 얼마일까요?`,`${p.qText} = □`,0,'0을 곱하면 곱은 항상 0이에요.',{mode:'zero'});
@@ -2992,11 +2993,11 @@ function baseSteps(p,stage='s1',opts={}){
 
  // [V2.4] 7 × 8 = 49 처럼 묶음 수(또는 한 묶음의 수)가 다른 오답: 차이만큼만 더하거나 뺀다.
  function factDiff(){
-  const g=misStep.mode==='factGroups',w=+misStep.wrong,need=g?B:A,have=misStep.have,gap=Math.abs(need-have),unit=g?A:B,d=gap*unit,more=need>have;
-  if(have===need*2){end(`${have}${g?'묶음':'개씩'}의 절반이 ${need}${g?'묶음':'개씩'}이에요. ${w}의 절반, 곧 ${A}의 ${B}배는 얼마인가요?`,`${w}을 똑같이 둘로 나누어요.`,'basketSum',{shown:B,prev:B-1,plain:true});return;}
-  const word=g?`${gap}묶음`:`한 묶음에 ${gap}개씩`;
-  if(gap>1)put('gap',`${need}${g?'묶음':'개씩'}이 되려면 ${word}을 ${more?'더해야':'빼야'} 해요. ${word}은 모두 몇 개인가요?`,`${g?`${A} × ${gap}`:`${gap} × ${B}`} = □`,d,g?`${A}씩 ${gap}번이에요.`:`${gap}개씩 ${B}묶음이에요.`,'basketSum',{shown:B,prev:B-1,plain:true});
-  end(`${w}에서 ${gap>1?`${d}만큼 ${more?'더해요':'빼요'}`:g?`한 묶음(${A}개)을 ${more?'더해요':'빼요'}`:`묶음마다 1개씩, 모두 ${d}개를 ${more?'더해요':'빼요'}`}. ${A}의 ${B}배는 얼마인가요?`,`${w} ${more?'+':'-'} ${d}를 계산해요.`,'basketSum',{shown:B,prev:B-1,plain:true});
+  const g=misStep.mode==='factGroups',w=+misStep.wrong,need=g?B:A,have=misStep.have,gap=Math.abs(need-have),unit=g?A:B,d=gap*unit,more=need>have,fix={g,have,need,w};
+  if(have===need*2){end(`${have}${g?'묶음':'개씩'}의 절반이 ${need}${g?'묶음':'개씩'}이에요. ${w}의 절반, 곧 ${A}의 ${B}배는 얼마인가요?`,`${w}을 똑같이 둘로 나누어요.`,'basketSum',{fix});return;}
+  const word=`${gap}묶음`;
+  if(gap>1)put('gap',g?`${need}묶음이 되려면 ${word}을 ${more?'더해야':'빼야'} 해요. ${word}은 모두 몇 개인가요?`:`${need}개씩이 되려면 묶음마다 ${gap}개씩 ${more?'더해야':'빼야'} 해요. ${more?'더할':'뺄'} 열매는 모두 몇 개인가요?`,`${g?`${A} × ${gap}`:`${gap} × ${B}`} = □`,d,g?`${A}씩 ${gap}번이에요.`:`${gap}개씩 ${B}묶음이에요.`,'basketSum',{fix});
+  end(`${w}${more?'에':'에서'} ${gap>1?`${J(d,'을/를')} ${more?'더해요':'빼요'}`:g?`한 묶음(${A}개)을 ${more?'더해요':'빼요'}`:`묶음마다 1개씩, 모두 ${d}개를 ${more?'더해요':'빼요'}`}. ${A}의 ${B}배는 얼마인가요?`,`${w} ${more?'+':'-'} ${d}를 계산해요.`,'basketSum',{fix});
  }
  // [V2.4] 대분수 × 자연수를 자연수 부분과 분수 부분으로 나누어 곱하는 경로 (부분곱 오류를 고칠 때만)
  function mixDist(){
@@ -3031,7 +3032,7 @@ function baseSteps(p,stage='s1',opts={}){
     const verticalStack=B>=5;
     const ansIdx=(A*7+B*13)%2;
     const wChoices=verticalStack?['위쪽 그림','아래쪽 그림']:['왼쪽 그림','오른쪽 그림'];
-    const wrongCounts=[A-1,A+1,...Array(B-2).fill(A)];
+    const wrongCounts=Array(B).fill(A), less=A%B; wrongCounts[less]--; wrongCounts[(less+1+(A+B)%(B-1))%B]++; // 다른 두 묶음의 자리는 문제마다 바뀐다
     addWarmup('W1','sameGroup','곱셈식으로 나타낼 수 있는 그림은 어느 쪽일까요?',`${A} × ${B}`,wChoices,wChoices[ansIdx],
      `곱셈식은 모든 묶음에 들어 있는 개수가 똑같을 때만 쓸 수 있어요. 한 묶음에 ${A}개씩 똑같이 들어 있는 그림을 찾아요.`,
      {noShuffle:true,ansIdx,verticalStack,wrongCounts,okMsg:`맞아요! 모든 묶음에 ${A}개씩 똑같이 들어 있어야 ${A} × ${B}로 나타낼 수 있어요.`});
@@ -3071,7 +3072,7 @@ function baseSteps(p,stage='s1',opts={}){
   if(s===2){
    put('make',B?`한 바구니에 열매가 ${A}개씩 있어요. 바구니 ${B}개를 놓아 봐요.`:'0배는 바구니를 하나도 놓지 않는다는 뜻이에요. 그대로 확인해 봐요.','놓은 바구니 □개',B,B?'바구니를 놓을 때마다 열매가 몇 개씩 늘어나는지 살펴봐요.':'바구니를 놓지 않고 [확인]을 눌러요.','make',act(B,'바구니','basket'));
    // 방금 놓은 바구니를 식으로 옮기는 다리: 같은 수를 더하기 → 곱하기, 5묶음과 나머지
-   if(A>0&&B>=2&&B<=5)put('repeat',`바구니를 놓을 때마다 ${J(A,'을/를')} 더했어요. ${J(A,'을/를')} 몇 번 더했나요?`,`${Array(B).fill(A).join(' + ')} = ${A} × □`,B,'더한 수가 몇 개인지 세어 봐요.','basketSum',{shown:B,prev:B-1,plain:true});
+   if(A>0&&B>=2&&B<=5)put('repeat',`바구니를 놓을 때마다 ${J(A,'을/를')} 더했어요. ${J(A,'을/를')} 몇 번 더했나요?`,`${Array(B).fill(A).join(' + ')} = ${A} × □`,B,'더한 수가 몇 개인지 세어 봐요.','basketSum',{shown:B,prev:B-1});
    if(A>0&&B>5)put('five',`놓은 바구니 ${B}개를 5개와 나머지로 나누어 세어 봐요. 나머지는 몇 개인가요?`,`${B} = 5 + □`,B-5,'5개를 먼저 묶고 남은 바구니를 세어요.','basketSum',{shown:5,prev:4,group5:true,known:true});
    if(A>0&&B>=2)end(B>5?`바구니 5개에 ${A*5}개예요. ${A*5}에서 ${A}씩 ${B-5}번 더 세면 모두 몇 개일까요?`:`놓은 바구니 ${B}개의 열매는 모두 몇 개일까요?`,`${A*(B-1)}에서 ${A}만큼 더 뛰어 세어요.`,'basketSum',{shown:B,prev:B-1,group5:B>5});
    else finalFact('basket');
@@ -3812,7 +3813,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.14.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.15.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -3950,106 +3951,93 @@ const fruit = (x,y,r=8) => {
 };
 const apple = (x,y,r=8) => C(x,y,r,'#ff7b54','#c94a28') + C(x-r*.27,y-r*.22,r*.24,'#ffd8a8') + `<ellipse cx="${x+r*.38}" cy="${y-r*.86}" rx="${r*.57}" ry="${r*.28}" transform="rotate(-27 ${x+r*.38} ${y-r*.86})" fill="#2e9e5b"/>`;
 
-function basket(x,y,n,w=122,h=61){
-  let sx=w/122, sy=h/61;
-  return `<g transform="translate(${x},${y}) scale(${sx},${sy})">` +
-    R(0,0,122,61,'#fff2cd','#e0a030',12) +
-    R(5,6,112,48,'#fffdf7','#ebd49c',9) +
-    rep(n, i => fruit(61 + (i%5 - (Math.min(5, n - 5*Math.floor(i/5)) - 1)/2)*19, n<6 ? 31 : 20 + Math.floor(i/5)*20, 8)) +
-    (n ? '' : X(61,31,'비었어요',15,'#8c6544')) + '</g>';
+/* ── 묶음 그림 ── 한 묶음 = 쟁반 하나. 열매는 덧셈·뺄셈 엔진의 '5와 나머지'처럼 다섯 개씩 줄지어 놓아 한눈에 센다.
+   묶음은 늘 한 줄에 나란히 놓고, 5묶음부터는 쟁반을 세워 열매를 크게 유지한다 */
+const TRC={'':['#ffffff','#cdbf9c',navy,1.4],ask:[ASKF,ASKL,ASK,2],ok:['#dcfce7','#16a34a','#15803d',2],know:['#ffffff','#2e9e5b','#1a7a3a',1.6],bad:['#fff0f0','#e03131','#c92a2a',1.7],add:['#2563eb','#2563eb','#ffffff',1.4],off:['#e03131','#e03131','#ffffff',1.4]};
+const trRow=(n,m,per=5,cut=5)=>{ // 쟁반 n개의 자리. m은 한 쟁반에 들어가는 가장 큰 수, per개씩 한 줄, cut번째 뒤에 틈
+  const tall=n>5||n===5&&m>5, brk=n>5||cut!==5&&cut<n?9:0, line=Math.max(1,Math.min(per,m)), more=Math.max(1,Math.ceil(m/per)), c=tall?more:line, r=tall?line:more, gap=n>7?5:n>4?7:n>3?10:18, w=Math.min([0,190,170,140][n]||111,(476-brk-(n-1)*gap)/n), s=Math.min((w-14)/c,(tall?90:62)/r,32), h=Math.max(56,r*s+15), x0=250-(n*w+(n-1)*gap+brk)/2, x=i=>x0+i*(w+gap)+(i>=cut?brk:0);
+  return {n,m,w,h,s,x,mid:i=>x(i)+w/2,end:i=>x(i)+w,at:(i,k,y)=>{const a=k%line,b=Math.floor(k/line);return [f1(x(i)+w/2+((tall?b:a)-(c-1)/2)*s),f1(y+h/2+((tall?a:b)-(r-1)/2)*s+s*.03),f1(Math.min(14,s*.44))];}};
+};
+const trBox=(x,y,w,h,k='')=>k==='slot'?`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="11" fill="#fbf8ef" stroke="#cdbf9c" stroke-width="1.6" stroke-dasharray="5 5"/>`:
+  R(f1(x),f1(y),f1(w),f1(h),k==='new'?'#cfe3ff':'#f4d49a',k==='new'?ASKL:'#b9853c',11,k==='new'?2.2:1.5)+(k==='new'||st?.p?.story?'':`<rect x="${f1(x+2.7)}" y="${f1(y+2.7)}" width="${f1(w-5.4)}" height="${f1(h-5.4)}" rx="8.6" fill="none" stroke="#d6a055" stroke-width="2.6" stroke-dasharray="4.6 3.4"/>`)+R(f1(x+5.2),f1(y+5.2),f1(w-10.4),f1(h-10.4),'#fffdf7',k==='new'?'#9cc3fb':'#dcb878',7,1);
+const trCross=(x,y,r,w=2.6)=>L(f1(x-r),f1(y-r),f1(x+r),f1(y+r),coral,w)+L(f1(x+r),f1(y-r),f1(x-r),f1(y+r),coral,w);
+// 쟁반 하나: keep개까지는 그대로, 나머지는 extra(new 더할 것, off 뺄 것, half 절반)
+const trTray=(q,i,y,n,k='',keep=n,extra='')=>trBox(q.x(i),y,q.w,q.h,k)+(k==='slot'?'':rep(n,j=>{const [x,cy,r]=q.at(i,j,y);return j<keep?fruit(x,cy,r):extra==='new'?C(x,cy,f1(r+1.6),'#dbeafe',ASKL)+fruit(x,cy,f1(r*.8)):`<g opacity=".34">${fruit(x,cy,r)}</g>`+(extra==='off'?trCross(x,cy,r*.72,2.4):'');}));
+const trTag=(cx,y,s,k='',min=0,h=25)=>{const c=TRC[k], w=Math.max(min,pvWide(String(s))+15), x=Math.max(5,Math.min(495-w,cx-w/2));return R(f1(x),f1(y),f1(w),h,c[0],c[1],h>22?8:9,c[3])+X(f1(x+w/2),f1(y+h/2),s,16,c[2],k?900:800);};
+const trTop=n=>n<4?16:n<6?42:52; // 오른쪽 위 구석은 [다시 보기] 단추의 자리(가장 작은 화면에서 x 451, y 41까지)라 비워 둔다
+const trTab=(q,i,y,s,k='add')=>trTag(y<52?Math.min(q.mid(i),449-(pvWide(s)+15)/2):q.mid(i),y-14.5,s,k,0,20);
+const trBand=(q,i,j,y1,y2,k)=>{const c={know:['#eefaf2','#8fd3ad'],ask:['#eff6ff','#7fb0f8'],bad:['#fff5f5','#ffb3b3'],rest:['#eff6ff','#7fb0f8']}[k], g=Math.min(4,(q.n>1?q.x(1)-q.end(0):8)/2-.6);return R(f1(q.x(i)-g),f1(y1),f1(q.end(j)-q.x(i)+2*g),f1(y2-y1),c[0],c[1],13,1.6);};
+const trArrow=(x1,x2,y)=>L(f1(x1),y,f1(x2-4),y,'#b3a57f',2)+`<path d="M${f1(x2)} ${y}l-8 -4.6v9.2z" fill="#b3a57f"/>`;
+
+// 바구니 놓기: 놓을 때마다 한 묶음이 늘고, 그 아래에 지금까지의 수가 적힌다
+function trayPut(p,n,goal,{onlyLast,settled},top=16){
+  const {A}=p, base=trRow(Math.max(1,goal),A), q=trRow(Math.max(1,goal,n),A), y=top+(base.h-q.h)/2, py=top+base.h+7, H=py+(A?52:30);
+  if(!n) return [R(72,14,356,f1(H-28),'#fffdf7','#dfd4b8',12)+X(250,f1(H/2),'놓아 둔 바구니가 없어요.',19,'#7a6d55'),H];
+  const pw=Math.min(q.w,72), v=rep(n,i=>{
+    const last=n===goal&&n>1&&i===n-1, el=trTray(q,i,y,A)+(A?trTag(q.mid(i),py,last?'?':A*(i+1),last?'ask':'',pw)+X(f1(q.mid(i)),py+37,`${i+1}묶음`,16,'#6b5839',700):X(f1(q.mid(i)),py+10,'0개',16,'#6b5839',800))+(A&&i&&q.w-pw+q.x(1)-q.end(0)>24?trArrow(q.mid(i-1)+pw/2+5,q.mid(i)-pw/2-5,py+12.5):'');
+    return settled||onlyLast&&i<n-1?el:G(el,onlyLast?0:i*1.2,'pop');
+  });
+  return [v,H]; // 마지막 합은 다음 식에서 스스로 구한다
 }
 
-// [V3] baskets: onlyLast(조작 시 마지막 바구니만 pop) & settled(정답 시 기존 바구니 깜빡임 방지)
-function baskets(p,n,opts={}){
-  if(!n) return R(72,74,356,100,'#fffdf7','#dfd4b8',12) + X(250,124,'놓아 둔 바구니가 없어요.',19,'#7a6d55');
-  const cols = n <= 2 ? 2 : 3;
-  const rows = Math.ceil(n / cols);
-  const gapX = 144;
-  const gapY = opts.maxH ? Math.min(74, opts.maxH / rows) : rows >= 4 ? 62 : 74;
-  const bh = opts.maxH ? Math.min(61, gapY - 7) : rows >= 4 ? 54 : 61;
-  const totalH = (rows - 1) * gapY + bh;
-  const startY = opts.maxH ? Math.max(2, (opts.maxH - totalH) / 2) : Math.max(8, (236 - totalH) / 2);
-  return rep(n, i => {
-    const r = Math.floor(i / cols);
-    const c = i % cols;
-    const rowCols = Math.min(cols, n - r * cols);
-    const startX = 250 - ((rowCols - 1) * gapX + 122) / 2;
-    const item = basket(startX + c * gapX, startY + r * gapY, p.A, 122, bh);
-    if (opts.settled) return item;
-    if (opts.onlyLast) return i === n - 1 ? G(item, 0, 'pop') : item;
-    return G(item, Math.min(i * 0.32, 1.8), 'pop');
+function trayView(p,t,ok,mode='enter'){
+  const {A,B}=p, isOk=mode==='ok', five=B>5, K=t.kind, q=trRow(B,A), y=trTop(B), py=y+q.h+7, shown=Math.min(B,Math.max(1,t.shown||B)), from=K==='final'&&t.stage==='s1b'&&five?5:t.prev??shown-1, pw=Math.min(q.w,72), roomy=q.w-pw+(B>1?q.x(1)-q.end(0):0)>24;
+  const ask=ok?'ok':'ask', pop=(el,i=0)=>isOk?G(el,i,'pop'):el, sum=K==='anchor5', cnt=K==='five', each=K==='repeat', low=py+48;
+  let v='';
+  // 5묶음을 한 덩어리로: 이미 구한 5묶음은 초록, 지금 구하는 덩어리는 파랑
+  if(five&&t.group5&&shown>=5) v+=trBand(q,0,4,cnt?y-9:13,cnt?py+2:low,sum?ok?'know':'ask':'know')+(sum?pop(trTag((q.x(0)+q.end(4))/2,1,`5묶음 ${ok?A*5:'?'}`,ask)):trTag((q.x(0)+q.end(4))/2,cnt?py+6:1,cnt?`5${trUnit(p)}`:`5묶음 ${A*5}`,'know',cnt?90:0));
+  if(cnt) v+=trBand(q,5,B-1,y-9,py+2,ok?'know':'rest')+pop(trTag((q.x(5)+q.end(B-1))/2,py+6,`나머지 ${ok?B-5:'?'}${trUnit(p)}`,ask));
+  v+=rep(B,i=>{
+    const on=i<shown||cnt, fresh=on&&i>0&&i>=from&&!cnt&&!each, el=trTray(q,i,y,A,on?fresh&&!ok?'new':'':'slot')+(fresh?trTab(q,i,y,'+'+A):'');
+    return fresh&&!isOk?G(el,(i-from)*Math.min(3,14/(B-from)),'pop'):el; // 한 묶음씩 차례로
   });
+  if(cnt) return svg(v,py+38,t.text);
+  if(sum) v+=[[0,1],[2,4]].map(([i,j])=>{const c=(q.x(i)+q.end(j))/2;return trTag(c,py,A*(j-i+1),'',q.end(j)-q.x(i))+X(f1(c),py+37,`${j-i+1}묶음`,16,'#6b5839',900);}).join('')+X(f1((q.end(1)+q.x(2))/2),py+37,'+',18,'#6b5839',900);
+  else for(let i=0;i<shown;i++){
+    const now=!each&&i===shown-1, el=trTag(q.mid(i),py,each?A:now&&!ok?'?':A*(i+1),now?ask:'',pw);
+    v+=(now?pop(el):el)+(!i?'':each?X(f1((q.end(i-1)+q.x(i))/2),py+12.5,'+',19,'#6b5839',900):roomy?trArrow(q.mid(i-1)+pw/2+5,q.mid(i)-pw/2-5,py+12.5):'');
+  }
+  if(each) return svg(v,py+32,t.text);
+  v+=rep(B,i=>sum&&i<5?'':X(f1(q.mid(i)),py+37,`${i+1}묶음`,16,i<shown?'#6b5839':'#b0a27d',i===shown-1?900:700));
+  return svg(v,py+52,t.text);
 }
+/* 틀린 답 고치기: 내가 센 묶음(분홍 띠)에 모자란 만큼 더하거나 남는 만큼 뺀다. 그림의 수와 글의 수가 늘 같다 */
+function trayFix(p,t,ok,mode='enter'){
+  const {A,B}=p, {g,have,need,w}=t.fix, isOk=mode==='ok', gap=Math.abs(need-have), more=need>have, fin=!!t.final, half=have===need*2, d=gap*(g?A:B), N=g?Math.max(have,need):B, m=g?A:Math.max(have,need);
+  const q=trRow(N,m,!g&&half?need:5,g?Math.min(have,need):5), y=N>5?52:42, py=y+q.h+9, ask=ok?'ok':'ask', show=s=>ok?t.answer:s, pop=(el,i=0)=>isOk?G(el,i,'pop'):el, on=(el,i,c='pop')=>mode==='enter'?G(el,i,c):el, span=(i,j)=>[(q.x(i)+q.end(j))/2,q.end(j)-q.x(i)];
+  const tag=(i,j,yy,s,k,wide)=>{const [c,len]=span(i,j), w=pvWide(String(s))+15;return trTag(yy<40?Math.min(c,449-w/2):c,yy,s,k,wide?len:0);};
+  const mine=g?have-1:B-1; let v=trBand(q,0,mine,13,y+q.h+(g?5:7),'bad')+tag(0,mine,1,`내가 쓴 ${w}`,'bad');
+  if(g){
+    const slow=Math.min(3,14/gap); // 더할 묶음과 뺄 묶음은 하나씩 차례로
+    v+=rep(N,i=>{
+      const lost=i>=need, add=i>=have; // 뺄 묶음, 더할 묶음
+      if(add) return on(trTray(q,i,y,A,ok&&fin?'':'new')+(gap===1?trTab(q,i,y,'+'+A):''),(i-have)*slow);
+      if(!lost) return trTray(q,i,y,A);
+      const el=`<g opacity=".36">${trTray(q,i,y,A)}</g>`;
+      return half?el:el+on(trCross(q.mid(i),y+q.h/2,Math.min(q.w,q.h)*.32,4.5),(i-need)*slow+4);
+    });
+    const a=Math.min(have,need), z=N-1; // a..z: 더하거나 뺄 묶음
+    if(!fin) return svg(v+pop(tag(a,z,py,`${gap}묶음 ${show('?')}`,ask,true)),py+33,t.text);
+    if(more&&gap>1) v+=tag(a,z,1,'+ '+d,'add');
+    v+=pop(tag(0,need-1,py,`${need}묶음 ${show('?')}`,ask,true));
+    if(!more) v+=half?tag(need,z,py,`${need}묶음`,'',true):tag(need,z,py,'− '+d,'off',true);
+    return svg(v,py+33,t.text);
+  }
+  const keep=Math.min(have,need);
+  v+=rep(B,i=>on(trTray(q,i,y,m,'',keep,half?'half':more?'new':'off')+(half?'':trTab(q,i,y,(more?'+':'−')+gap,more?'add':'off')),i*1.1,'appear'));
+  const line=!fin?`${gap}개씩 ${B}묶음 ${show('?')}`:half?`${w}의 절반 ${show('?')}`:`${w} ${more?'+':'−'} ${d} = ${show('?')}`;
+  return svg(v+pop(trTag(250,py+4,line,ask,190,30)),py+42,t.text);
+}
+const trOne=(cx,cy,n,k='')=>{const q=trRow(3,n);return `<g transform="translate(${f1(cx-q.mid(1))},${f1(cy-q.h/2)})">${trTray(q,1,0,n,k)}</g>`;};
+const trUnit=p=>p.story?E.storyWords(p).cnt:'개';
 
 function factView(p,t,ok,mode='enter'){
   let {A,B}=p, isOk = mode==='ok';
-  if(t.view==='basketSum'){
-    const known5=ok; if(t.known) ok=true;
-    const shown = Math.min(B, Math.max(1, t.shown || B));
-    const prev = Math.min(shown - 1, Math.max(0, t.prev ?? (shown - 1)));
-    const cols = B <= 4 ? B : (B <= 6 ? 3 : (B <= 8 ? 4 : 5));
-    const rows = Math.ceil(B / cols);
-    const bw = cols >= 5 ? 86 : (cols === 4 ? 104 : 118);
-    const bh = rows >= 2 ? 52 : 60;
-    const gapX = cols >= 5 ? 94 : (cols === 4 ? 114 : 134);
-    const gapY = 66;
-    let v = '';
-    // 5묶음 기준 프레임 (group5 && shown >= 5)
-    if (t.group5 && B > 5 && shown >= 5) {
-      v += R(70, 4, 360, 24, 'rgba(13,148,136,0.10)', 'none', 12) +
-           X(250, 16, shown === 5 && !ok ? `★ ${A}개씩 5묶음 = ?` : `★ 5묶음 기준점 = ${A*5}  (${A}씩 5번 묶음)`, 11.5, teal, 800);
-    }
-    const startY = t.group5 && B > 5 && shown >= 5 ? 46 : (rows === 1 ? 54 : 18);
-    for (let i = 0; i < B; i++) {
-      const r = Math.floor(i / cols), c = i % cols;
-      const rowCols = Math.min(cols, B - r * cols);
-      const startX = 250 - ((rowCols - 1) * gapX + bw) / 2;
-      const bx = startX + c * gapX, by = startY + r * gapY;
-      const active = i < shown;
-      const isNew = i >= prev && i < shown;
-      if (!active) {
-        const rest = t.kind==='five';
-        v += R(bx, by, bw, bh, rest?'#eff6ff':'#f8f5ec', rest?ASKL:'#d8cdb4', 10, rest?2:1.4) + X(bx + bw/2, by + bh/2, `${i+1}묶음`, 12, rest?ASK:'#a89b7e', rest?900:700);
-      } else {
-        const bEl = basket(bx, by, A, bw, bh) +
-          R(bx - 4, by - 14, 36, 20, isNew ? (ok ? '#16a34a' : ASKL) : '#0d9488', '#fff', 9, 1.5) +
-          X(bx + 14, by - 4, isNew && !ok ? '+'+A : String(A*(i+1)), 10.5, '#fff', 800);
-        v += (isNew && !isOk) ? G(bEl, (i - prev) * 0.25, 'pop') : bEl;
-      }
-    }
-    if (t.plain) {
-      const line = ok ? `${A}개씩 ${B}묶음 = ${t.final ? A*B : t.eq.replace('□', t.answer)}` : t.final ? `내가 쓴 ${st.wrong}에서 고쳐요 → ?` : t.eq.replace('□','?');
-      const pill = R(90, 186, 320, 38, ok ? '#dcfce7' : ASKF, ok ? '#16a34a' : ASKL, 19, 1.8) + X(250, 205, line, 17, ok ? '#15803d' : ASK, 800);
-      return svg(v + (isOk ? G(pill, 0, 'pop') : pill), 236, t.text);
-    }
-    if (t.kind==='five') { const done=known5, e=fqPill(250, 190, `나머지 ${done?B-5:'?'}개`, done, 19, 170); return svg(v+(isOk?G(e,0,'pop'):e), 226, t.text); }
-    // 하단 누적 뛰어 세기 바 (예: 7 → 14 → ... → 35 + 7 = ?)
-    const stripY = 176;
-    v += R(16, stripY, 468, 60, '#f8fafc', '#cbd5e1', 12, 1.6);
-    const items = [];
-    if (shown <= 5) {
-      for (let k = 1; k <= shown; k++) items.push({ val: k < shown || ok ? String(A*k) : '?', hi: k === shown, lbl: `${k}묶음` });
-    } else {
-      items.push({ val: String(A*5), hi: false, lbl: '5묶음' });
-      for (let k = 6; k <= shown; k++) items.push({ val: k < shown || ok ? String(A*k) : '?', hi: k === shown, lbl: `${k}묶음` });
-    }
-    const nIt = items.length;
-    const stepW = Math.min(86, 420 / Math.max(1, nIt));
-    const sx0 = 250 - ((nIt - 1) * stepW) / 2;
-    items.forEach((it, idx) => {
-      const cx = sx0 + idx * stepW;
-      if (idx > 0) v += X(cx - stepW/2, stripY + 19.5, '→', 14, '#94a3b8', 800);
-      const pill = R(cx - 26, stripY + 6, 52, 27, it.hi ? (ok ? '#dcfce7' : ASKF) : '#e6fcf5', it.hi ? (ok ? '#16a34a' : ASKL) : '#96f2d7', 8, 1.6) +
-                   X(cx, stripY + 19.5, it.val, 16, it.hi ? (ok ? '#15803d' : ASK) : navy, 800) +
-                   X(cx, stripY + 46, it.lbl, 16, '#64748b', 700);
-      v += (it.hi && !isOk && !ok) ? G(pill, 0, 'pulseQ') : (it.hi && isOk ? G(pill, 0, 'pop') : pill);
-    });
-    return svg(v, 240, t.text) + cap(`${A}개씩 ${shown}묶음까지 차근차근 누적해서 세어요.`);
-  }
+  if(t.view==='basketSum') return (t.fix?trayFix:trayView)(p,t,ok,mode);
   if(t.view==='basket'){
-    if(!B) return fewBoxes(A,B,t,ok,mode,'바구니','개')+cap('바구니가 하나도 없어요.');
-    const v=baskets(p,B,{settled:isOk}), ask=!t.choices, H=ask&&B>6?282:242, y=B>6?246:B>3?202:196;
-    return svg(v+(ask?askBox(194,y,112,32,`${A*B}개`,{ok,isOk,fit:6})+(ok?'':X(320,y+16,'개',16,'#6b5839',800)):''),H,t.text)+cap(`${A}개씩 ${B}묶음`);
+    if(!B) return fewBoxes(A,B,t,ok,mode,'바구니','개');
+    const [v,h]=trayPut(p,B,0,{settled:isOk},trTop(B)-(B>5?10:0));
+    return svg(v+(t.choices?'':askBox(194,h+4,112,32,`${A*B}개`,{ok,isOk,fit:6})+(ok?'':X(320,h+20,'개',16,'#6b5839',800))),h+(t.choices?0:44),t.text);
   }
   if(t.view==='jump'){
     let n=Math.max(1,B), w=414/n;
@@ -4077,7 +4065,7 @@ function factView(p,t,ok,mode='enter'){
     });
     else if(B>0) content+=C(40,158,8,teal)+X(250,62,'0씩 뛰면 같은 자리에 머물러요.',17,'#7a5b12',800)+fqPill(250,88,`${B}번 뛰면 ${ok?0:'?'}`,ok,19,170);
     if (B === 0) content += C(40,158,8,teal)+X(250,62,'한 번도 뛰지 않아요.',17,'#7a5b12',800)+fqPill(250,88,`0번 뛰면 ${ok?0:'?'}`,ok,19,170);
-    return svg(content,228,t.text)+cap(`${A}씩 ${t.at||0}번 뛰어 세어요.`);
+    return svg(`<g transform="translate(0,-42)">${content}</g>`,168,t.text);
   }
   if(t.view==='table'){
     let v='';
@@ -4088,18 +4076,18 @@ function factView(p,t,ok,mode='enter'){
       let cell = R(x,y,27,21,hot?(ok?'#bbf7d0':gold):!i||!j?'#f3ead3':marked?'#ebfbee':'#ffffff',hot?(ok?'#16a34a':'#e89b00'):'#efe7d4',3,hot?1.4:0.6)+X(x+13.5,y+10.5,hot&&!ok?'?':!i&&!j?'×':!i?j-1:!j?i-1:(i-1)*(j-1),13,hot&&ok?'#15803d':navy);
       v += hot ? (isOk ? G(cell,0,'okGlow') : (!ok ? G(cell,0,'pulseQ') : cell)) : cell;
     }
-    const ar=(a,b,yy,col)=>a*b?rep(b,r=>rep(a,c=>C(406+(c-(a-1)/2)*11,yy+(r-(b-1)/2)*10,4.1,col))):X(406,yy,'점이 없어요.',15);
-    const arr1 = ar(A,B,52,teal), arr2 = ar(B,A,190,sky);
-    const eqTxt = X(408,121,`${A} × ${B}  ${ok?'=':'↔'}  ${B} × ${A}`,18,ok?'#15803d':ASK,800);
+    const pt=Math.min(17,100/Math.max(A,B,1)), ar=(a,b,yy,col)=>a*b?rep(b,r=>rep(a,c=>C(f1(396+(c-(a-1)/2)*pt),f1(yy+(r-(b-1)/2)*pt),f1(pt*.4),col))):X(396,yy,'점이 없어요.',15);
+    const arr1 = ar(A,B,55,teal), arr2 = ar(B,A,187,sky);
+    const eqTxt = X(396,121,`${A} × ${B}  ${ok?'=':'↔'}  ${B} × ${A}`,18,ok?'#15803d':ASK,800);
     return svg(v + (isOk?arr1:G(arr1,0,'pop')) + (isOk?G(eqTxt,0,'pop'):eqTxt) + (isOk?arr2:G(arr2,2,'pop')),248,t.text)+cap('곱셈표의 노란 칸과 두 점 배열을 비교해요.');
   }
   // 묶음을 두 부분으로 나눈 그림: 부분마다 답 칸이 있고, 마지막에 두 부분을 더한다
-  const n=t.n, rh=B>7?21:23, gap=16, fin=t.kind==='final', y0=n===1?21:16, cy=j=>y0+j*rh+(j>=n?gap:0), H=cy(B-1)+14, splitY=y0+(n-.5)*rh+gap/2, w=Math.min(31,250/A), S=[PVN[1],PVN[0]];
-  let v=S.map((q,k)=>{const a=k?n:0, m=k?B-n:n;return R(22,f1(cy(a)-rh/2+1),352,f1(m*rh-2),q.bg,q.edge,8,1.4);}).join('');
-  v+=rep(B,j=>{const el=rep(A,i=>fruit(190+(i-(A-1)/2)*w,cy(j),Math.min(8.5,w*.36)))+R(32,cy(j)-8,9,16,S[j<n?0:1].s,'none',3);return isOk||mode!=='enter'?el:G(el,Math.min(j*.28,1.5),j<n?'splitUp':'splitDown');});
+  const n=t.n, rh=B>7?21:B>5?23:27, gap=17, fin=t.kind==='final', y0=8+rh/2, cy=j=>y0+j*rh+(j>=n?gap:0), H=cy(B-1)+rh/2+5, S=[PVN[1],PVN[0]], brk=A>5?8:0, w=Math.min(rh*1.28,(296-brk)/A), fr=Math.min(12,rh*.37,w*.44), W=A*w+brk+14, x0=175-W/2;
+  let v=S.map((q,k)=>{const a=k?n:0, m=k?B-n:n;return R(16,f1(cy(a)-rh/2-4),318,f1(m*rh+8),q.bg,q.edge,10,1.5);}).join('');
+  v+=rep(B,j=>{const q=S[j<n?0:1], el=R(f1(x0),f1(cy(j)-rh/2+1.4),f1(W),f1(rh-2.8),'#fffdf7',q.edge,(rh-2.8)/2,1.3)+rep(A,i=>fruit(f1(x0+7+(i+.5)*w+(i>4?brk:0)),f1(cy(j)+fr*.07),f1(fr)));return isOk||mode!=='enter'?el:G(el,Math.min(j*.28,1.5),j<n?'splitUp':'splitDown');});
   [[0,n],[n,B-n]].forEach(([a,m],k)=>{
     const q=S[k], yy=(cy(a)+cy(a+m-1))/2, val=A*m, asked=!fin&&(k?t.kind==='rest':t.kind==='part'), known=fin||k===0&&t.kind==='rest';
-    v+=X(368,f1(yy),`${m}묶음`,16,q.ink,900,'end')+(asked?askBox(382,yy-15,70,30,val,{ok,isOk,z:19}):R(382,f1(yy-14),70,28,'#ffffff',known?'#cfc4a6':'#e6dfc9',7,1.3)+X(417,f1(yy),known?val:'·',19,known?navy:'#c9bfa5',900));
+    v+=X(389,f1(yy),`${m}묶음`,16,q.ink,900,'end')+(asked?askBox(400,yy-15,78,30,val,{ok,isOk,z:19}):R(400,f1(yy-14),78,28,'#ffffff',known?'#cfc4a6':'#e6dfc9',7,1.3)+X(439,f1(yy),known?val:'·',19,known?navy:'#c9bfa5',900));
   });
   if(!fin) return svg(v,f1(H+6),t.text);
   v+=X(196,f1(H+22),`${A*n} + ${A*(B-n)} =`,19,navy,900,'end')+askBox(208,H+7,84,30,p.num,{ok,isOk,z:19});
@@ -4445,16 +4433,7 @@ function actionView(p,t,n,mode='enter'){
   const settled = mode === 'ok';
   const wrap = (el, i, cls='pop') => settled ? el : (onlyLast ? (i===n-1 ? G(el,0,cls) : el) : G(el, Math.min(i*0.25,1.2), cls));
 
-  if(amode==='basket'){
-    v = baskets(p, n, {onlyLast, settled, maxH: 206});
-    if (n > 0 && p.A > 0) {
-      const hide = n > 1 && n === t.action.goal; // 마지막 합은 다음 식에서 스스로 구한다
-      const seq = Array.from({length: Math.min(n, 6)}, (_, i) => { const q = n > 6 ? n - 6 + i + 1 : i + 1; return hide && q === n ? '?' : p.A * q; }).join(' → ');
-      v += R(24, 212, 452, 28, '#ecfdf5', '#6ee7b7', 14, 1.5) +
-           X(250, 226, `${n > 6 ? '… → ' : ''}${seq}${hide ? '' : `  (모두 ${p.A * n}개)`}`, 13.5, '#047857', 800);
-    }
-    h = 248;
-  }
+  if(amode==='basket') [v,h]=trayPut(p,n,t.action.goal,{onlyLast,settled});
   if(amode==='trade') return '<div class="target" data-role="target">'+tradeBlocksView(p,{...t,traded:n},settled,mode)+'</div>'+actionBar(label,n,amode);
   if(amode==='blocks') return placeBlocksView(p,t,settled,mode,n).replace(/^/,'<div class="target" data-role="target">')+'</div>'+actionBar(label,n,amode);
   if(/^area/.test(amode)) return '<div class="target" data-role="target">'+decAreaView(p,t,settled,mode,n)+'</div>'+actionBar(label,n,amode);
@@ -6086,34 +6065,56 @@ function mcFrac(p,t,ok){
   if(t.misCode==='F-INVERT') return [mine('분수를 뒤집었어요'),'뒤집으면 나눗셈이에요',FT(RX,84,t.eq,22,navy,900)+ask(140,ok?t.answer:'무엇을 구할까요?'),'그대로 곱해요'];
   return null;
 }
+/* 자연수 곱셈의 '내가 쓴 답'과 '바른 뜻': 한 줄 = 한 묶음. 두 그림을 같은 크기로 그려 무엇이 다른지 바로 보인다 */
+const mcRows=(X0,rows,per,maxR,maxP,o={})=>{ // o.row·o.col: 이 줄·이 열부터 다른 곳, o.hot: 그 색, o.dim: 이 줄부터 흐리게
+  const rh=Math.min(20,114/maxR), g=maxP>5?5:0, w=Math.min(rh*1.24,(186-g)/maxP), r=Math.min(rh*.38,w*.43), x0=X0+(200-maxP*w-g-10)/2, y0=59+(114-(o.mid?rows:maxR)*rh)/2, W=per*w+(per>5?g:0)+10, red=o.hot==='off';
+  return rep(rows,j=>{
+    const hot=j>=(o.row??99), y=y0+j*rh, el=R(f1(x0),f1(y+1),f1(W),f1(rh-2),hot?red?'#ffe3e3':'#dbeafe':'#ffffff',hot?red?'#e03131':ASKL:'#d8c79d',(rh-2)/2,hot?1.8:1.2)+rep(per,i=>{
+      const x=f1(x0+5+(i+.5)*w+(i>4?g:0)), cy=f1(y+rh/2+r*.07), diff=i>=(o.col??99);
+      return diff?red?`<g opacity=".34">${fruit(x,cy,f1(r))}</g>`+trCross(x,cy,r*.75,2.2):C(x,cy,f1(r+1.4),'#dbeafe',ASKL)+fruit(x,cy,f1(r*.8)):fruit(x,cy,f1(r));
+    });
+    return j>=(o.dim??99)?`<g opacity=".26">${el}</g>`:el;
+  });
+};
+const mcBars=(x,B,s)=>{const n=B>5?4:B, h=B>5?22:Math.min(26,108/B-3), y0=116-((n+(B>5?.8:0))*(h+3)-3)/2;return rep(n,i=>{const y=y0+(i+(B>5&&i===3?.8:0))*(h+3);return R(x,f1(y),150,f1(h),'#d0ebff','#339af0',5,1.4)+(h>17?X(x+75,f1(y+h/2),s,16,'#1864ab',900):'');})+(B>5?X(x+75,f1(y0+3*(h+3)+h*.36),'⋮',18,'#1864ab',900):'');};
+function mcPile(p,t,ok){
+  const {A,B}=p, m=t.mode, wr=String(t.wrong||''), fact=p.domain==='fact', ask=(s,x=373)=>fqPill(x,187,s,ok,17,150), num=why=>FT(128,103,wr,30,coral,900)+X(128,146,why,16,'#c92a2a',800);
+  if(m==='factGroups'){const h=t.have, R0=Math.max(h,B);return [mcRows(28,h,A,R0,A,ok&&h>B?{row:B,hot:'off'}:{}),ask(`${A}개씩 ${ok?h:'?'}묶음`,128),mcRows(272,B,A,R0,A,ok&&h<B?{row:h}:{}),`${A}개씩 ${B}묶음`];}
+  if(m==='factEach'){const h=t.have, P0=Math.max(h,A);return [mcRows(28,B,h,B,P0,ok&&h>A?{col:A,hot:'off'}:{}),ask(`${ok?h:'?'}개씩 ${B}묶음`,128),mcRows(272,B,A,B,P0,ok&&h<A?{col:h}:{}),`${A}개씩 ${B}묶음`];}
+  if(m==='factAnchor') return [num(t.leftNote||'다시 세어 봐요'),'',mcRows(272,B,A,B,A,{dim:t.anchor}),ask(`${A}개씩 ${t.anchor}묶음 ${ok?A*t.anchor:'?'}`)];
+  if(m==='add'){
+    const box=(x,n)=>{const h=n>5?56:40, y=112-h/2, c=Math.min(5,Math.max(A,B)), w=c*14.6+13;return trBox(x-w/2,y,w,h)+rep(n,i=>fruit(f1(x+(i%5-(c-1)/2)*14.6),f1(112+(Math.floor(i/5)-(n>5?.5:0))*17),6.4));}, L0=Math.max(26,Math.min(174,A/(A+B)*200));
+    const left=fact?box(74,A)+X(128,112,'+',22,coral,900)+box(182,B):R(28,92,f1(L0),36,'#d0ebff','#339af0',6,1.6)+X(f1(28+L0/2),110,A,18,'#1864ab',900)+R(f1(28+L0),92,f1(200-L0),36,'#ffe3e3','#e03131',6,1.6)+X(f1(128+L0/2),110,B,18,'#c92a2a',900);
+    return [left,`${A} + ${B} = ${wr}`,fact?mcRows(272,B,A,B,A):mcBars(298,B,A),ask(`${A}씩 ${ok?B:'?'}번`)];
+  }
+  if(m==='zero'){
+    const few=(cx,n)=>{const w=Math.min(30,(196-(n-1)*4)/n);return rep(n,i=>trBox(cx-(n*w+(n-1)*4)/2+i*(w+4),96,w,34));}, say=s=>trBox(68,86,120,54)+X(128,113,s,20,navy,900);
+    if(!A&&!B) return [num('열매가 없어요'),'',X(373,116,'바구니도 열매도 없어요',16,'#6b5839',800),ask(`모두 ${ok?0:'?'}개`)];
+    if(!B) return [A<10?trOne(128,112,A):say(`${A}개`),`1묶음이면 ${A}개`,trBox(313,86,120,54,'slot')+X(373,113,'바구니 0개',16,'#8a7a55',800),ask(`0묶음이면 ${ok?0:'?'}개`)];
+    const row=cx=>B<10?few(cx,B):trBox(cx-60,86,120,54)+X(cx,113,`빈 바구니 ${B}개`,16,'#6b5839',800);
+    return [row(128),+wr===B?E.fixJosa(`${B}은 바구니의 수예요`):'빈 바구니만 있어요',row(373),ask(`0개씩 ${B}묶음 ${ok?0:'?'}개`)];
+  }
+  if(m==='one'){
+    const big=A>9||B>9;
+    return [num(t.leftNote),'',big?(B===1?trBox(313,86,120,54)+X(373,113,`${A}개`,20,navy,900):mcBars(298,B,1)):mcRows(272,B,A,Math.max(B,5),Math.max(A,3),{mid:1}),ask(`${A}개씩 ${B}묶음 ${ok?A*B:'?'}`)];
+  }
+  return null;
+}
 function misCompareView(p,t,ok,mode='enter'){
   const isOk = mode==='ok';
   const wr = String(t.wrong || '');
   let leftBody = '', rightBody = '', leftSub = '', rightSub = '';
   const m = t.mode || 'generic';
   const fr = mcFrac(p,t,ok);
+  const pile = ['fact', 'whole'].includes(p.domain) && mcPile(p, t, ok);
   if (fr) [leftBody, leftSub, rightBody, rightSub] = fr;
-  else if (m === 'add') {
-    leftBody = rep(Math.min(p.A, 6), i => fruit(52 + i*20, 88, 6.5)) + X(128, 114, '+', 18, coral, 900) + rep(Math.min(p.B, 6), i => fruit(52 + i*20, 140, 6.5));
-    leftSub = `${p.A} + ${p.B} = ${wr} (더하기)`;
-    rightBody = rep(Math.min(p.B, 4), r => R(274, 58 + r*28, 198, 22, '#fff9db', '#f0a030', 6) + rep(Math.min(p.A, 7), c => fruit(292 + c*22, 69 + r*28, 5.5)));
-    rightSub = `${p.A}개씩 ${p.B}묶음 (곱하기)`;
-  } else if (m === 'factAnchor') {
-    const anc = t.anchor || 5;
-    leftBody = X(128, 106, wr, 34, coral, 900) + X(128, 138, t.leftNote || '다시 확인해 봐요', 13.5, '#c92a2a', 700);
-    leftSub = `내가 쓴 답: ${wr}`;
-    rightBody = R(276, 68, 194, 42, ASKF, ASKL, 10, 1.8) + X(373, 89, `${p.A} × ${anc} = ${ok ? p.A*anc : '?'}`, 18, ok ? '#15803d' : ASK, 900) +
-                X(373, 136, `기준에서 ${p.A}씩 이어 세기`, 13.5, '#0f766e', 800);
-    rightSub = `${anc}묶음 기준점부터 쌓기`;
-  } else if (m === 'zero') {
+  else if (pile) [leftBody, leftSub, rightBody, rightSub] = pile;
+  else if (m === 'zero') {
     const nzTxt = (p.a && p.a.n) ? p.a.s : ((p.b && p.b.n) ? p.b.s : '0');
-    const isIntZero = (p.domain === 'fact' || p.domain === 'whole') && Number.isFinite(p.A) && Number.isFinite(p.B);
-    leftBody = isIntZero
-      ? basket(67, 74, Math.min(9, Math.max(1, p.A || p.B || 1)), 122, 58)
-      : R(48, 74, 160, 58, ASKF, ASKL, 12, 2) + FT(128, 103, `${nzTxt} × 1 = ${nzTxt}`, 17, navy, 900);
-    leftSub = isIntZero ? `1묶음이면 ${nzTxt}개` : isF(nzTxt) ? '1배이면 그대로예요' : `1배이면 ${nzTxt}`;
-    rightBody = R(312, 74, 122, 58, '#fffdf7', '#86efac', 12, 2) + X(373, 103, !ok ? '?' : isIntZero ? '0개!' : '0!', 22, ok ? '#15803d' : ASK, 900);
-    rightSub = !ok ? (isIntZero ? '0묶음이면 ?개' : p.a.n ? '0배이면 ?' : '0의 몇 배는 ?') : isIntZero ? `0을 곱하면 0개` : `0을 곱하면 항상 0`;
+    leftBody = R(48, 74, 160, 58, ASKF, ASKL, 12, 2) + FT(128, 103, `${nzTxt} × 1 = ${nzTxt}`, 17, navy, 900);
+    leftSub = isF(nzTxt) ? '1배이면 그대로예요' : `1배이면 ${nzTxt}`;
+    rightBody = R(312, 74, 122, 58, '#fffdf7', '#86efac', 12, 2) + X(373, 103, ok ? '0!' : '?', 22, ok ? '#15803d' : ASK, 900);
+    rightSub = !ok ? (p.a.n ? '0배이면 ?' : '0의 몇 배는 ?') : '0을 곱하면 항상 0';
   } else if (m === 'shift' && p.work) {
     const u = p.work.rows[0].value, tb = p.work.rows[1].base, tv = p.work.rows[1].value;
     leftBody = X(128, 86, `${u} + ${tb}`, 19, coral, 800) + X(128, 118, `= ${wr}`, 24, '#c92a2a', 900) + X(128, 146, '자리를 안 밀었어요!', 12.5, '#c92a2a', 700);
@@ -6156,7 +6157,7 @@ function misCompareView(p,t,ok,mode='enter'){
                 X(373, 136, '이 부분을 먼저 계산해요!', 13, '#0f766e', 800);
     rightSub = '괄호 → 곱셈·나눗셈 먼저';
   } else {
-    leftBody = FT(128, 97, wr, 28, coral, 900) + X(128, 146, (ok && t.have ? (t.mode === 'factGroups' ? `${p.A}개씩 ${t.have}묶음` : `${t.have}개씩 ${p.B}묶음`) : t.leftNote) || '다시 확인해 봐요', 14, '#c92a2a', 700);
+    leftBody = FT(128, 97, wr, 28, coral, 900) + X(128, 146, t.leftNote || '다시 확인해 봐요', 14, '#c92a2a', 700);
     leftSub = t.leftSub || (isF(wr) ? '내가 쓴 답이에요' : `내가 쓴 답: ${wr}`);
     rightBody = R(276, 72, 194, 44, ASKF, ASKL, 10, 1.8) + FT(373, 94, ok && !t.choices ? record(t) : t.eq.replace('□','?'), 16, ok ? '#15803d' : ASK, 800) +
                 X(373, 142, t.rightNote || '바른 원리로 풀어요!', 14, '#0f766e', 800);
@@ -6164,12 +6165,12 @@ function misCompareView(p,t,ok,mode='enter'){
   }
   const leftCard = R(14, 18, 228, 164, '#fff5f5', '#ffa8a8', 14, 2) +
     R(24, 27, 110, 24, '#ffe3e3', 'none', 11) + X(77, 39, '❌ 내가 쓴 답', 13, '#c92a2a', 800) +
-    leftBody + X(128, 198, leftSub, 14, '#c92a2a', 800);
+    (pile ? X(232, 39, pile[1] ? wr : '', 20, '#c92a2a', 900, 'end') : '') + leftBody + (/^</.test(leftSub) ? leftSub : X(128, pile ? 202 : 198, leftSub, 14, '#c92a2a', 800));
   const rightCard = R(258, 18, 228, 164, '#ebfbee', '#69db7c', 14, 2) +
     R(270, 28, 92, 22, '#d3f9d8', 'none', 11) + X(316, 39, '✅ 바른 뜻', 13, '#15803d', 800) +
-    rightBody + X(373, 198, rightSub, 14, '#15803d', 800);
+    (pile ? X(370, 39, `${p.A} × ${p.B}`, 18, '#15803d', 900, 'start') : '') + rightBody + (/^</.test(rightSub) ? rightSub : X(373, pile ? 202 : 198, rightSub, 14, '#15803d', 800));
   const v = (isOk ? leftCard : G(leftCard, 0, 'appear')) + (isOk ? G(rightCard, 0, 'pop') : G(rightCard, 0.8, 'pop'));
-  return svg(v, 214, t.text) + cap('내가 쓴 답과 바른 뜻을 나란히 비교해 봐요.');
+  return svg(v, pile ? 222 : 214, t.text) + cap('내가 쓴 답과 바른 뜻을 나란히 비교해 봐요.');
 }
 
 function orderView(p,t,ok,mode='enter'){
@@ -6199,58 +6200,23 @@ function orderView(p,t,ok,mode='enter'){
 
 
 function warmupView(p,t,ok,mode='enter'){
-  const m=t.wmode;
+  const m=t.wmode, isOk=mode==='ok';
   if(m==='sameGroup'){
-    const {A,B}=p, ansIdx=t.ansIdx, vert=t.verticalStack, wc=t.wrongCounts;
-    const drawMiniTray=(bx,by,bw,bh,cnt,accent,delay)=>{
-      let s=R(bx,by,bw,bh,'#fffdf7',accent,8,1.5);
-      const cols=Math.min(cnt, cnt<=4?cnt:(cnt<=6?3:5));
-      const rows=Math.ceil(cnt/cols);
-      const dh=bh-16; // 아래 16은 개수를 적는 자리
-      const rad=Math.min(5.2,(bw-10)/(cols*2.3),(dh-4)/(rows*2.3));
-      const gapX=(bw-8)/cols, gapY=(dh-2)/rows;
-      for(let k=0;k<cnt;k++){
-        const cx=bx+4+gapX*((k%cols)+0.5), cy=by+3+gapY*(Math.floor(k/cols)+0.5);
-        s+=C(cx,cy,Math.max(2.6,rad),accent==='#16a34a'?'#22c55e':'#f59e0b','#fff',0.8);
-      }
-      return mode==='enter'?G(s,delay,'pop'):s;
-    };
-    const drawPanel=(px,py,pw,ph,label,counts,isCorrectPanel,panelIdx)=>{
-      const hiOk=ok&&isCorrectPanel, dimWrong=ok&&!isCorrectPanel;
-      const border=hiOk?'#16a34a':(dimWrong?'#cbd5e1':'#94a3b8');
-      const bg=hiOk?'#f0fdf4':(dimWrong?'#f8fafc':'#ffffff');
-      let s=R(px,py,pw,ph,bg,border,12,hiOk?2.4:1.6);
-      s+=R(px+8,py+5,90,23,hiOk?'#dcfce7':'#e7f5ff',hiOk?'#16a34a':'#339af0',999,1.2)+X(px+53,py+16.5,label,16,hiOk?'#15803d':navy,800);
-      if(hiOk){
-        const mx=vert?px+168:px+pw/2, my=vert?py+16.5:py+ph-17;
-        s+=G(R(mx-62,my-11.5,124,23,'#16a34a','#15803d',999,1)+X(mx,my,`${A}개씩 똑같이 ✓`,16,'#fff',900),0,'pop');
-      }
-      const cols=vert?counts.length:Math.min(counts.length,counts.length<=2?2:2);
-      const rows=Math.ceil(counts.length/cols);
-      const innerW=pw-16, innerH=ph-(vert?36:62);
-      const cellW=Math.min(62,(innerW-(cols-1)*6)/cols), cellH=Math.min(46,(innerH-(rows-1)*6)/rows);
-      const startX=px+(pw-(cols*cellW+(cols-1)*6))/2;
-      const startY=py+31+(innerH-(rows*cellH+(rows-1)*6))/2;
-      counts.forEach((cnt,i)=>{
-        const cx=startX+(i%cols)*(cellW+6), cy=startY+Math.floor(i/cols)*(cellH+6);
-        const col=hiOk?'#16a34a':(!isCorrectPanel&&ok?'#ef4444':'#d97706');
-        s+=drawMiniTray(cx,cy,cellW,cellH,cnt,col,0.06*(i+panelIdx*2));
-        if(ok)s+=X(cx+cellW/2,cy+cellH-9,`${cnt}`,9.5,hiOk?'#15803d':(cnt!==A?'#dc2626':'#64748b'),800);
+    // 두 그림 모두 쟁반을 한 줄에 놓는다. 이름은 오른쪽(위·아래로 놓을 때)이나 위쪽(나란히 놓을 때)에
+    const {A,B}=p, vert=t.verticalStack, same=Array(B).fill(A), sets=t.ansIdx?[t.wrongCounts,same]:[same,t.wrongCounts], top=A+1, two=top>5;
+    const W=vert?410:216, gap=B>7?4:6, w=Math.min(vert?72:64,(W-(B-1)*gap)/B), s0=Math.min((w-10)/(two?2:1),80/Math.min(5,top),24), h=Math.min(5,top)*s0+13, ph=vert?h+26:h+60, H=vert?ph*2+22:ph+16;
+    const panel=(cs,k)=>{
+      const right=k===t.ansIdx, good=ok&&right, bad=ok&&!right, px=vert?10:k?256:10, py=8+(vert?k*(ph+8):0), x0=vert?18+(W-B*w-(B-1)*gap)/2:px+(234-B*w-(B-1)*gap)/2, ty=vert?py+17:py+48;
+      let v=R(px,f1(py),vert?480:234,f1(ph),good?'#eefaf2':bad?'#fff5f5':'#ffffff',good?'#16a34a':bad?'#ffa8a8':'#cdbf9c',13,good?2.4:1.6);
+      const c=good?['#dcfce7','#16a34a','#15803d']:['#eff6ff','#7fb0f8',ASK];
+      v+=vert?R(px+423,f1(py+ph/2-22),50,48,c[0],c[1],10,1.4)+X(px+448,f1(py+ph/2-8),k?'아래쪽':'위쪽',16,c[2],900)+X(px+448,f1(py+ph/2+12),'그림',16,c[2],900):trTag(px+117,py+6,k?'오른쪽 그림':'왼쪽 그림',good?'ok':'',100,24);
+      return v+rep(B,i=>{
+        const x=x0+i*(w+gap), odd=bad&&cs[i]!==A, one=Math.min(5,top), el=trBox(x,ty,w,h)+rep(cs[i],j=>{const a=j%5,b=Math.floor(j/5);return fruit(f1(x+w/2+(b-(two?.5:0))*s0),f1(ty+h/2+(a-(one-1)/2)*s0+s0*.03),f1(Math.min(11,s0*.43)));});
+        const n=ok?trTag(x+w/2,ty-14.5,cs[i],good?'know':odd?'off':'',0,20):'';
+        return (mode==='enter'?G(el,.12*i+k*.4,'pop'):el)+(n&&isOk?G(n,.12*i,'pop'):n);
       });
-      return dimWrong?`<g opacity="0.5">${s}</g>`:s;
     };
-    const eqCounts=Array(B).fill(A);
-    const leftCounts=ansIdx===0?eqCounts:wc, rightCounts=ansIdx===1?eqCounts:wc;
-    let v='';
-    if(vert){
-      v+=drawPanel(14,10,472,102,'위쪽 그림',leftCounts,ansIdx===0,0);
-      v+=drawPanel(14,122,472,102,'아래쪽 그림',rightCounts,ansIdx===1,1);
-      return svg(v,234,t.text)+cap('모든 묶음의 개수가 똑같은 그림만 곱셈식으로 나타낼 수 있어요.');
-    }else{
-      v+=drawPanel(12,10,232,178,'왼쪽 그림',leftCounts,ansIdx===0,0);
-      v+=drawPanel(256,10,232,178,'오른쪽 그림',rightCounts,ansIdx===1,1);
-      return svg(v,198,t.text)+cap('모든 묶음의 개수가 똑같은 그림만 곱셈식으로 나타낼 수 있어요.');
-    }
+    return svg(sets.map(panel).join(''),f1(H),t.text);
   }
   if(m==='tensMeaning'){
     const {A,B}=p, u=t.u, ones=B%10;

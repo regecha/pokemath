@@ -224,5 +224,19 @@ for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).r
 for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','294',1],['3×4=2×□','24',1],['24=□×6','3',-1],['□×8=0','8',1]]){const p=P(q),c=E.buildReasonablenessConfrontation(p,w);
  if(!c?.pic||c.pic.v!==w*p.known||Math.sign(c.pic.d)!==(p.idx?s:-s)||!c.why.includes(s>0?'커요':'작아요'))note('첫 화면의 저울',q+' '+w+' '+JSON.stringify(c?.pic))}
 
+// 구구단에서 묶음 수나 한 묶음의 수를 잘못 센 답: 그림에 넘기는 수와 글의 더하기·빼기가 맞고, 고치면 바른 답이 된다
+{let n=0;for(let a=1;a<=9;a++)for(let b=1;b<=9;b++){const p=P(`${a}×${b}`);for(let w=1;w<=90;w++){if(w===a*b)continue;for(const s of ['s1','quick']){
+ const S=E.buildStageSteps(p,s,{diag:E.diagnoseMultiplyError(p,String(w)),wrong:String(w)});for(const t of S){if(!t.fix)continue;n++;const {g,have,need,w:v}=t.fix,q=`${a}×${b}(${w}) ${s} ${t.text}`,d=Math.abs(need-have)*(g?a:b),more=need>have,half=have===need*2;
+  if(v!==w||need!==(g?b:a)||(g?a*have:have*b)!==w)note('고치기 그림의 묶음 수',q+' '+JSON.stringify(t.fix));
+  if(w+(more?d:-d)!==a*b||+t.answer!==(t.final?a*b:d))note('고친 값',q+' '+t.answer);
+  if(half?!/절반/.test(t.text):/더(해|할)/.test(t.text)!==more||/[빼뺄]/.test(t.text)===more)note('더하기와 빼기가 어긋난 말',q)}}}}
+ console.log(`  구구단 고치기 그림 ${n}번 확인`);if(n<1000)note('고치기 그림이 나오지 않음',String(n))}
+// 똑같은 묶음 찾기: 다른 묶음은 하나 많고 하나 적으며, 자리가 문제마다 바뀐다
+{const at=new Set();for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const t=E.buildStageSteps(P(`${a}×${b}`),'s1',{enableWarmup:true}).find(t=>t.wmode==='sameGroup'),c=t?.wrongCounts||[];
+ if(c.length!==b||c.reduce((x,y)=>x+y,0)!==a*b||c.filter(x=>x===a-1).length!==1||c.filter(x=>x===a+1).length!==1)note('똑같지 않은 묶음',`${a}×${b} ${c}`);if(b===6)at.add(c.indexOf(a-1))}
+ if(at.size<3)note('다른 묶음의 자리가 늘 같음',[...at].join())}
+// 1 × B는 1을 B번 모은 양이라고 말한다
+for(const [q,w,s] of [['1×7','0','1을 7번'],['1×12','1','1을 12번'],['7×1','0','7의 1배']]){const p=P(q),t=E.buildStageSteps(p,'s1',{diag:E.diagnoseMultiplyError(p,w),wrong:w})[0];if(!t.text.includes(s))note('1의 곱을 읽는 말',q+' '+t.text)}
+
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
