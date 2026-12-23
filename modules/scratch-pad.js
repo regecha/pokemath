@@ -248,9 +248,14 @@
  }
  function resetView(){V.s=1;V.tx=0;V.ty=0;applyView();}
  // 화면 배율(zoom)·브라우저 차이와 상관없이 맞도록, 실제로 눌리는 캔버스 영역을 직접 재서 좌표를 환산해요.
+ // 연습장 자리·크기가 그대로면 한 번 잰 값을 다시 써요(획마다 재면 느린 태블릿에서 무거워요).
+ let mKey='',mVal=null;
  function measure(e){
-  const W=innerWidth,H=innerHeight,cx=Math.min(W-1,Math.max(0,Math.round(e.clientX))),cy=Math.min(H-1,Math.max(0,Math.round(e.clientY)));
-  const hit=(x,y)=>document.elementFromPoint(x,y)===cv;
+  const W=innerWidth,H=innerHeight,q=cv.getBoundingClientRect(),key=[q.left,q.top,q.width,q.height,W,H].join();
+  if(mVal&&mKey===key)return mVal;
+  const cx=Math.min(W-1,Math.max(0,Math.round(e.clientX))),cy=Math.min(H-1,Math.max(0,Math.round(e.clientY)));
+  /* 캔버스 위에 다른 것(다음 힌트 단추·투명도 막대·안내 풍선·전체화면 단추)이 떠 있어도 그 밑의 캔버스까지 봐요. 안 그러면 캔버스 크기를 짧게 재서 글씨가 손가락과 어긋난 자리에 써져요 */
+  const hit=(x,y)=>{const t=document.elementFromPoint(x,y);return t===cv||!!(t&&document.elementsFromPoint&&document.elementsFromPoint(x,y).includes(cv));};
   const edge=(inX,fixed,horiz,lo,hi,dir)=>{ // inX: 캔버스 안쪽 점, lo~hi: 바깥쪽 한계. 경계에 가장 가까운 안쪽 좌표를 찾아요
    let a=inX,b=dir>0?hi:lo;const t=v=>horiz?hit(v,fixed):hit(fixed,v);
    if(t(b))return b;
@@ -258,7 +263,9 @@
    return a;};
   let x0=edge(cx,cy,true,0,W-1,-1),x1=edge(cx,cy,true,0,W-1,1),y0=edge(cy,cx,false,0,H-1,-1),y1=edge(cy,cx,false,0,H-1,1);
   if(!hit(cx,cy)||x1<=x0||y1<=y0){const r=cv.getBoundingClientRect();return{x0:r.left,y0:r.top,kx:cv.clientWidth/(r.width||1),ky:cv.clientHeight/(r.height||1)};}
-  return{x0,y0,kx:cv.clientWidth/(x1-x0+1),ky:cv.clientHeight/(y1-y0+1)};
+  const v={x0,y0,kx:cv.clientWidth/(x1-x0+1),ky:cv.clientHeight/(y1-y0+1)};
+  if(Math.min(cx-x0,x1-cx,cy-y0,y1-cy)>20){mKey=key;mVal=v;} /* 둥근 모서리 근처에서 잰 값은 조금 짧을 수 있어서 기억하지 않아요 */
+  return v;
  }
  function pt(e,s){
   let w=s.base;
