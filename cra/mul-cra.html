@@ -1842,7 +1842,7 @@
 <body>
 <!-- data-standalone: 이 파일을 단독으로 볼 때 예시 문제로 시작 -->
 <div class="mdy-mul-root" id="mdyMulRoot" data-standalone></div>
-<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.18.0 | 2022 개정 수학과 교육과정
+<script>/*! 몬스터디 · 초등 곱셈 CRA | 2.18.1 | 2022 개정 수학과 교육과정
  * 계산·분기·진단·발문 전용 순수 UMD 모듈 (DOM, 네트워크, 외부 라이브러리 불필요).
  * V1.1 전수 검수 반영: 최고자리 받아올림, 2022 교육과정 정합성, 오개념 4종 추가,
  * MIX-SCALE 우선 판정, 타당성 직면 1:1 정밀 분기, 수직 약분, 상한 검증, 조사·문체 통일.
@@ -3903,7 +3903,7 @@ function retry(p,rng=Math.random){
 function buildMultiplyCraSteps(p,d,opts={}){let stage=opts.stage||d?.recommendedStage||'s1';return {stage,steps:buildStageSteps(p,stage,{...opts,diag:d,wrong:opts.wrong??''}),diagnosis:d}}
 function solve(expr,raw,opts={}){let p=parseMultiplyProblem(expr,opts);if(!p.ok)return p;let diag=diagnostic(p,raw);return {ok:true,parsed:p,...buildMultiplyCraSteps(p,diag,{...opts,wrong:raw}),intro:confrontation(p,raw,diag)}}
 
-return Object.freeze({version:'2.18.0',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,chainScene,chainMate,sameTip,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
+return Object.freeze({version:'2.18.1',parseStory,storyAnswer,storyText,storyWords,isStory,stages,quickStage:'quick',fixJosa,alternateMethod,compareMethods,reorderChain,chainScene,chainMate,sameTip,names,places,presets,parseMultiplyProblem,parseMulProblem:parseMultiplyProblem,parseNumber:number,diagnoseMultiplyError:diagnostic,diagnoseMulError:diagnostic,generateMisconceptions,buildMultiplyCraSteps,buildStageSteps,buildEstimateCheck:estimate,evaluateStudentEstimate:(p,r)=>!!estimate(p)&&evaluate(estimate(p).answer,r)==='ok',buildReasonablenessConfrontation:confrontation,checkAnswer,isStepAnswerCorrect,evaluate,generateRetryProblem:retry,signature,solve,columns,krJosa,dec,gcd,mixed,str,compare:cmp,getStage2DragSpec:p=>buildStageSteps(p,'s1b').filter(v=>v.action).map(v=>v.action)});
 });
 </script>
 <script>
@@ -5514,8 +5514,9 @@ function decPlaceView(p,t,ok,mode,n=0){
   const {isOk,fresh}=pvWhen(mode), m=t.action?.mode||'', x=t.x||t.action?.x, ds=String(m==='restore'?t.action.num:x?x.n:p.num), D=ds.length;
   const e0=m==='scale'?n-x.k:m==='restore'?-n:x?-x.k:-p.k; // 맨 오른쪽 숫자의 자리
   const far=m==='scale'?Math.max(n,x.k):m==='restore'?0:x?0:0, hi=Math.max(0,m==='scale'?D-1-x.k+far:m==='restore'?D-1:D-1+e0), lo=m==='scale'?-x.k:m==='restore'?-Math.max(n,p.k):e0;
-  const cols=hi-lo+1, w=Math.min(86,(cols>8?486:468)/cols), X0=250-cols*w/2, cx=e=>X0+(hi-e+.5)*w, nm=e=>e<0?E.dec(1,-e):String(10**e), blank=!m&&!x&&!ok;
-  let v='';
+  const cols=hi-lo+1, nm=e=>e<0?E.dec(1,-e):String(10**e), blank=!m&&!x&&!ok;
+  let v='', w=Math.min(86,(cols>8?486:468)/cols), X0=250-cols*w/2;const cx=e=>X0+(hi-e+.5)*w, over=()=>cx(lo)+Math.min(w-4,pvWide(nm(lo))+20)/2-449;
+  if(over()>0){X0=Math.max(8,X0-over());if(over()>0){X0=8;w=443/cols;}} // 오른쪽 위 구석은 [다시 보기] 단추의 자리
   for(let e=hi;e>=lo;e--){const c=dpCol(e),cw=Math.min(w-4,pvWide(nm(e))+20);v+=R(f1(cx(e)-cw/2),8,f1(cw),24,c.chip,c.s,12,1.2)+(ftLen(nm(e))>cw-7?X(f1(cx(e)),20.5,nm(e),16,c.ink,900).replace('<text ',`<text textLength="${f1(cw-7)}" lengthAdjust="spacingAndGlyphs" `):X(f1(cx(e)),20.5,nm(e),16,c.ink,900))+R(f1(cx(e)-w/2+3),38,f1(w-6),52,'#fffdf7',c.edge,7,1.6);}
   const top=D-1+e0, tail=!m&&!x&&ok?ds.length-ds.replace(/0+$/,'').length:0; // tail: 지워도 되는 끝의 0
   for(let e=Math.max(top,0);e>=Math.min(e0,m?0:e0);e--){
@@ -5810,9 +5811,9 @@ function pzText(p,t,ok,mode){
 /* 12의 2/3: 1을 똑같이 나누어 놓고, 필요한 묶음만 고른다 */
 function pzShareView(p,t,ok,mode,n=0){
   const a=p.a.n, {n:f,d}=p.b, per=a/d, act=t.action?.mode||'', share=act==='pzShare', pick=act==='pzPick', {isOk,again,still,fresh}=pvWhen(mode), laid=share?n:per, on=share?0:pick?n:f;
-  const cols=d<=5?d:Math.ceil(d/2), rows=Math.ceil(d/cols), bw=Math.min(150,(486-(cols-1)*8)/cols), top=share?40:4, bh=((share?150:176)-(rows-1)*8)/rows-(share?4:0), head=26;let s=0,kc=1;
+  const cols=d<=5?d:Math.ceil(d/2), rows=Math.ceil(d/cols), bw=Math.min(150,((share?486:434)-(cols-1)*8)/cols), mid=share?250:Math.min(250,449-(cols*bw+(cols-1)*8)/2), top=share?40:4, bh=((share?150:176)-(rows-1)*8)/rows-(share?4:0), head=26;let s=0,kc=1;
   for(let k=1;k<=per;k++){const z=Math.min((bw-12-(k-1)*4)/k,(bh-head-6-(Math.ceil(per/k)-1)*4)/Math.ceil(per/k),46);if(z>s+.3){s=z;kc=k;}}
-  const box=i=>{const r=Math.floor(i/cols), m=Math.min(cols,d-r*cols);return {x:250-(m*bw+(m-1)*8)/2+(i%cols)*(bw+8),y:top+r*(bh+8)};};
+  const box=i=>{const r=Math.floor(i/cols), m=Math.min(cols,d-r*cols);return {x:mid-(m*bw+(m-1)*8)/2+(i%cols)*(bw+8),y:top+r*(bh+8)};};
   const at=(i,k)=>{const b=box(i), rr=Math.ceil(per/kc), m=Math.min(kc,per-Math.floor(k/kc)*kc);return {x:b.x+bw/2+((k%kc)-(m-1)/2)*(s+4),y:b.y+head+(bh-head)/2+(Math.floor(k/kc)-(rr-1)/2)*(s+4)-1,s};};
   const two=a>24, pr=two?Math.ceil(a/2):a, s0=Math.min(two?17:30,480/pr-3), src=i=>({x:250-(pr*(s0+3)-3)/2+s0/2+i%pr*(s0+3),y:two?10+Math.floor(i/pr)*19:19,s:s0}), disc=z=>PZ.pie.whole(z,1,F1);
   let v='', S='';
@@ -5825,8 +5826,8 @@ function pzShareView(p,t,ok,mode,n=0){
   v+=S;
   const y=top+rows*(bh+8)+2;let el;
   if(share) el=fqTags([[`${d}묶음에 ${n?`${n}개씩 놓았어요`:'똑같이 나누어요'}`,F1],[`남은 1은 ${a-n*d}개`,FU]],250,y+21);
-  else if(pick) el=fqTags([[n?`${a}의 ${n}/${d}`:`한 묶음은 ${a}의 1/${d}`,FU]],250,y+21);
-  else{el=fqPill(250,y,ok?(f>1?`${per} × ${f} = ${p.answer}`:`${a}의 1/${d} = ${p.answer}`):f>1?`${per}개씩 ${f}묶음 = ?`:`${a}의 1/${d} = ?`,ok);if(isOk)el=G(el,0,'pop');}
+  else if(pick) el=fqTags([[n?`${a}의 ${n}/${d}`:`한 묶음은 ${a}의 1/${d}`,FU]],mid,y+21);
+  else{el=fqPill(mid,y,ok?(f>1?`${per} × ${f} = ${p.answer}`:`${a}의 1/${d} = ${p.answer}`):f>1?`${per}개씩 ${f}묶음 = ?`:`${a}의 1/${d} = ?`,ok);if(isOk)el=G(el,0,'pop');}
   return svg(v+el,y+45,t.text);
 }
 
@@ -5835,7 +5836,9 @@ const FA={f:'#e9fac8',s:'#5c940d',ink:'#3b5d08',chip:'#f4fce3'}, FB={f:'#ebe3ff'
 const faQ=p=>pvKeep(`R${p.a.s}x${p.b.s}`,()=>{
   const {a,b,num,den}=p, U=Math.max(1,Math.ceil(a.n/a.d)), V=Math.max(1,Math.ceil(b.n/b.d)), N=Math.max(1,Math.ceil(num/den)), lead=ftLen(b.s)+22, H=150, gap=42, tab=Math.max(158,58+2*Math.max(ftLen('1을 나눈')+8,ftLen(`${Math.max(den,num)}칸`,17)+16));let best=null; // tab: 옆에 놓을 표의 너비
   for(let c=1;c<=N;c++){const r=Math.ceil(N/c), z=Math.min(H/V,(H-(r-1)*7)/r,(492-lead-gap-(c-1)*7)/(U+c),(492-lead-gap-tab)/U);if(!best||z>best.z+.5)best={z,c,r};}
-  const {z,c,r}=best, y00=isF(a.s)?46:28, x0=lead+Math.max(0,Math.min(26,(492-lead-gap-U*z-c*z-(c-1)*7)/3,500-lead-gap-U*z-tab)), y0=y00+(H-V*z)/2, rl=x0+U*z+gap, rx=rl+(492-rl-c*z-(c-1)*7)/2, ry=y00+(H-r*z-(r-1)*7)/2;
+  const {z,c,r}=best, y00=isF(a.s)?46:28, y0=y00+(H-V*z)/2, ry=y00+(H-r*z-(r-1)*7)/2, wr=c*z+(c-1)*7;
+  let x0=lead+Math.max(0,Math.min(26,(492-lead-gap-U*z-wr)/3,500-lead-gap-U*z-tab)), rl=x0+U*z+gap, rx=rl+(492-rl-wr)/2;
+  if(ry<44&&rx+wr>449){x0-=Math.min(x0-lead,Math.max(0,rl-20-449+wr));rl=x0+U*z+gap;rx=Math.max(rl-20,Math.min(rx,449-wr));} // 오른쪽 위 구석은 [다시 보기] 단추의 자리
   const D=a.d,Q=b.d,fine=D>24||Q>24, wa=Math.floor(a.n/D), af=a.n%D, wb=Math.floor(b.n/Q), bf=b.n%Q, full=Math.floor(num/den), rem=num%den, g=rem?E.gcd(rem,den):1, gx=E.gcd(g,D), gy=g/gx; // 묶음 하나는 가로 gx칸, 세로 gy칸
   const sq=i=>({x:rx+(i%c)*(z+7),y:ry+Math.floor(i/c)*(z+7)}), grp=[]; // grp: 남은 칸이 놓일 자리(묶음 차례)
   for(let i=0;i<rem;i++){const G0=Math.floor(i/g), k=i%g, cols=D/gx, row=Math.floor(G0/cols), col=G0%cols;grp.push([col*gx+Math.floor(k/gy),row*gy+k%gy]);}
