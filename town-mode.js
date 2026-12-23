@@ -1476,13 +1476,12 @@ function townStatueImg(id){let c=STAT[id];if(c)return c;const im=townPetImg(id);
  return STAT[id]=c;}
 function townSlotName(v){if(!v)return '비어 있어요';
  if(v[0]==='p')return '🐾 '+((MON[v[1]]&&MON[v[1]].name)||'포켓몬');
- if(v[0]==='t')return (TITLE_ICONS[v[1]]||'🏅')+' 칭호 '+v[1];
+ if(v[0]==='t')return '🏅 '+(TT_NAMES[v[1]]||'칭호');
  if(v[0]==='f')return FURN[v[1]].ic+' '+FURN[v[1]].n;return '';}
 function townDrawStatue(g,v,X,Y,low){ // X,Y = 자리 칸의 왼쪽 위
  if(!v)return;
  if(v[0]==='p'){const c=townStatueImg(v[1]);if(c){g.imageSmoothingEnabled=true;g.drawImage(c,X-2,Y-13,20,20);g.imageSmoothingEnabled=false;}}
- else if(v[0]==='t'){g.fillStyle='#2d2236';g.fillRect(X+2,Y-9,12,12);g.fillStyle='#ffd23f';g.fillRect(X+3,Y-8,10,10);g.fillStyle='#fff3b0';g.fillRect(X+3,Y-8,10,2);
-  g.font='9px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(TITLE_ICONS[v[1]]||'🏅',X+8,Y-2);}
+ else if(v[0]==='t'){const c=window.TTL&&TTL.pic(v[1],1);if(c)g.drawImage(c,X+8-(c.width>>1),Y+5-c.height);} // 칭호 문양 (도트 크기 그대로)
  else if(v[0]==='f'){const im=townFurnSpr(v[1]),sc=.75,w=im.lw||im.width,h=im.lh||im.height,him=im.lw?townHiRes(im):im;g.drawImage(him,X+8-w*sc/2,Y+5-h*sc,w*sc,h*sc);}}
 // 건물 위 느낌표: 오늘 안 푼 문제가 있으면 야생 문, 열지 않은 카드팩이 있으면 센터에 표시해요 (기존 학습 기록·카드팩 값만 읽어요)
 function townBadges(){const m=S.meta,r={};if(ZID!=='main')return{wild:false,center:false,npc:false};try{const dr=(m.days||{})[today()];r.wild=!dr||!dr.n;}catch(e){r.wild=false;}try{r.center=(m.packs|0)>0;}catch(e){r.center=false;}r.npc=townQuestReady();r.school=townSchoolBadge();return r;}
@@ -1497,9 +1496,9 @@ function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>cl
  const put=v=>{tm.plaza.slots[i]=v;try{autoSave();sfx('ok');toast('🗿 동상을 세웠어요!');}catch(e){}closeM();};
  if(kind==='p'){title='🐾 포켓몬 동상';const ids=Object.keys(S.meta.col||{}).map(Number).filter(id=>MON[id]).sort((a,b)=>a-b);
   html=ids.length?ids.map(id=>{acts['p'+id]=()=>put(['p',id]);return `<button class="btn ghost" data-a="p${id}" style="font-size:13px;padding:8px 4px">${esc(MON[id].name)}</button>`;}).join(''):'<p class=mut style="grid-column:1/-1;text-align:center">아직 만난 포켓몬이 없어요</p>';}
- else if(kind==='t'){title='🏅 칭호 동상';let n=0;try{n=masterCount(S.meta);}catch(e){}
-  for(let k=1;k<=n;k++){acts['t'+k]=()=>put(['t',k]);html+=`<button class="btn ghost" data-a="t${k}">${TITLE_ICONS[k]} 칭호 ${k}</button>`;}
-  if(!n)html='<p class=mut style="grid-column:1/-1;text-align:center">아직 칭호가 없어요.<br>단원을 마스터하면 생겨요!</p>';}
+ else if(kind==='t'){title='🏅 칭호 동상';
+  for(let k=1;k<=12;k++)if(ttHas(S.meta,k)){acts['t'+k]=()=>put(['t',k]);html+=`<button class="btn ghost" data-a="t${k}" style="padding:9px 4px;overflow:visible">${ttHTML(k,TT_NAMES[k],'s')}</button>`;}
+  if(!html)html='<p class=mut style="grid-column:1/-1;text-align:center">아직 받은 칭호가 없어요.<br>홈의 <b>현황</b>에서 받는 방법을 볼 수 있어요!</p>';}
  else{title='🪑 가구 동상';html=Object.keys(FURN).filter(k=>!FURN[k].fixed).map(k=>{
    if(!furnOwned(k))return `<button class="btn ghost" disabled style="opacity:.5;font-size:13px">🔒 ${FURN[k].n}<br><small>${furnLockTxt(k)}</small></button>`;
    acts['f'+k]=()=>put(['f',k]);return `<button class="btn ghost" data-a="f${k}">${FURN[k].ic} ${FURN[k].n}</button>`;}).join('');}

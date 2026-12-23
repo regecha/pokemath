@@ -48,7 +48,7 @@ function renderPvp2(){S.screen='pvp';pvpClose();t2Close();try{if(window.townRetu
  $('#t2Rj').onclick=()=>rjPrompt('t2',(h,c)=>h?t2Host(undefined,undefined,c):t2Join(c,undefined,undefined,true));
  $('#t2Join').onclick=()=>{const c=($('#t2Code').value||'').replace(/\D/g,'');if(c.length!==4){toast('방 번호 4자리를 입력해 주세요');return;}sfx('tap');t2Join(c,undefined,undefined,!can);};}
 
-function t2Box(h){const b=$('#t2Box');if(!b)return;roomShow(b,h);{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}
+function t2Box(h){const b=$('#t2Box');if(!b)return;roomShow(b,h);b.querySelectorAll('.t2seat m-ttl').forEach(e=>{const w=e.closest('.t2seat').clientWidth-4;if(w>40)e.setAttribute('mw',w);});{const t=b.querySelector('#netTest');if(t)t.onclick=()=>{sfx('tap');showNetTest();};}
  const c=b.querySelector('#t2Cancel');if(c)c.onclick=()=>{sfx('tap');t2Leave();};}
 const t2Pre=()=>T2.mode==='boss'?(T2.bn===2?'pkteam2c-v':T2.bn===3?'pkteam2d-v':T2.bn===5?'pkteam2e-v':'pkteam2b-v'):'pkteam2-v';
 const t2N=()=>T2.mode==='boss'?(T2.bn===2?2:T2.bn===3?3:T2.bn===5?5:4):4;
@@ -205,10 +205,12 @@ function t2GuestRx(d){if(!d||typeof d!=='object')return;T2.lastRx=Date.now();if(
 
 /* ------------------------------ 로비 화면(팀 정하기) ------------------------------ */
 const t2Scr=()=>S.screen==='pvp'||S.screen==='bosscoop';
+// 대기실 이름: 칭호를 단 친구는 이름 대신 칭호로 보여요 (자리 너비에 맞춰 줄어들어요)
+const t2Nm=n=>`<span class="t2nm${ttFor(n)?' hasT':''}">${nameTag(n)}</span>`;
 function t2DrawLobby(){if(!t2Scr()||T2.started||!$('#t2Box'))return;const L=T2.lobby;if(!L){return;}
  if(T2.mode==='boss')return t2DrawBossLobby();
  const ms=L.members,me=ms.find(m=>m.id===L.you)||{};const at=(t,p)=>ms.find(m=>m.team===t&&m.pos===p);
- const seat=(t,p)=>{const o=at(t,p);if(o){const mine=o.id===L.you;return `<button class="t2seat ${t?'tb':'ta'} full${mine?' mine':''}" data-t="${t}" data-p="${p}" ${mine?'':'disabled'}><span class=t2av>${monImg(o.av,'front')}</span><span class=t2nm>${nameTag(o.name)}</span><small>${o.host?'방장 · ':''}${mine?'나 (눌러서 빠지기)':'준비 완료'}</small></button>`;}
+ const seat=(t,p)=>{const o=at(t,p);if(o){const mine=o.id===L.you;return `<button class="t2seat ${t?'tb':'ta'} full${mine?' mine':''}" data-t="${t}" data-p="${p}" ${mine?'':'disabled'}><span class=t2av>${monImg(o.av,'front')}</span>${t2Nm(o.name)}<small>${o.host?'방장 · ':''}${mine?'나 (눌러서 빠지기)':'준비 완료'}</small></button>`;}
   return `<button class="t2seat ${t?'tb':'ta'} empty" data-t="${t}" data-p="${p}"><span class=t2plus>＋</span><span class=t2nm>빈자리</span><small>눌러서 앉기</small></button>`;};
  const wait=ms.filter(m=>m.team==null);const seated=ms.filter(m=>m.team!=null).length;
  const host=T2.host;const can=host&&t2CanStart();
@@ -559,7 +561,7 @@ const t2hc=P=>(P.hand&&P.hand.length)||P.hc||0,t2dc=P=>(P.deck&&P.deck.length)||
 function t2Done1(){return !!(B&&B.t2&&B.t2.done[B.t2.vt][BC.localIndex]);}
 function t2TopHTML(valid,me){if(B.t2.boss)return t2BossTop();const E=B.coop.foeTeam;const sel=me.board[B.sel];
  const dmg=(valid.hero&&sel)?Math.max(1,Math.ceil(sel.atk*rlBoost(sel))+(B.combo>=2?1:0)+quakeB(sel)+dragonMod(sel)):0;
- const h=(P,id)=>`<div class="hero t2h${valid.hero?' tgt':''}" id=${id}>${dmg?`<div class=tbadge style="top:calc(100% + 2px);left:4px;transform:none;flex-direction:column;align-items:flex-start;z-index:50"><b class=dmgp>-${dmg}</b><b class=dmgp style="color:#2f62b5">방어 성공 시 -${Math.max(0,dmg-1)}</b></div>`:''}<div class=av style="background:${B.g.c}">${heroImgV(P,true)}</div><div><div class=hn>${nameTag(P.name)}${P.t2done?' ✔':''}</div><div class=hhp>${I('heart')}${P.hp}</div></div></div>`;
+ const h=(P,id)=>`<div class="hero t2h${ttFor(P.name)?' wT':''}${valid.hero?' tgt':''}" id=${id}>${dmg?`<div class=tbadge style="top:calc(100% + 2px);left:4px;transform:none;flex-direction:column;align-items:flex-start;z-index:50"><b class=dmgp>-${dmg}</b><b class=dmgp style="color:#2f62b5">방어 성공 시 -${Math.max(0,dmg-1)}</b></div>`:''}<div class=av style="background:${B.g.c}">${heroImgV(P,true)}</div><div><div class=hn>${heroTag(P)}${P.t2done?' ✔':''}</div><div class=hhp>${I('heart')}${P.hp}</div></div></div>`;
  return `${h(E[0],'heroFoe')}${h(E[1],'heroFoeB')}<span class=hudSp></span><span class=pill title="상대 팀이 손에 든 카드 수">${I('cards')} ${t2hc(E[0])+t2hc(E[1])}</span>`;}
 function t2Msg(){if(!B||!B.t2)return '';if(B.t2.boss&&B.side==='foe')return '보스의 차례… 공격을 조심해요!';if(B.side==='foe'){const E=B.coop.foeTeam;return `상대 팀(${E.map(p=>esc(p.name)).join(' · ')})이 행동하는 중이에요…`;}
  if(t2Done1()){if(B.t2.boss){const w=B.coop.players.filter((p,i)=>!B.t2.done[0][i]).map(p=>esc(p.name));return `차례를 마쳤어요. ${w.join(' · ')}님을 기다리는 중…`;}const al=B.coop.players[1-BC.localIndex];return `차례를 마쳤어요. ${esc(al?al.name:'팀원')}님을 기다리는 중…`;}return '';}
@@ -720,7 +722,7 @@ function renderBoss4(n){n=n===2?2:n===3?3:n===5?5:4;S.screen='bosscoop';bossClos
  $('#b4Join').onclick=()=>{const c=($('#b4Code').value||'').replace(/\D/g,'');if(c.length!==4){toast('방 번호 4자리를 입력해 주세요');return;}sfx('tap');t2Join(c,'boss',n);};}
 
 function t2DrawBossLobby(){const N=t2N(),L=T2.lobby,ms=L.members,host=T2.host,can=host&&ms.length===N;
- const slots=Array.from({length:N},(_,i)=>i).map(i=>{const o=ms[i];return o?`<div class="t2seat ta full${o.id===L.you?' mine':''}"><span class=t2av>${monImg(o.av,'front')}</span><span class=t2nm>${nameTag(o.name)}</span><small>${o.host?'방장':o.id===L.you?'나':'준비 완료'}</small></div>`:`<div class="t2seat ta empty"><span class=t2plus>＋</span><span class=t2nm>기다리는 중</span><small>친구가 들어오면 채워져요</small></div>`;}).join('');
+ const slots=Array.from({length:N},(_,i)=>i).map(i=>{const o=ms[i];return o?`<div class="t2seat ta full${o.id===L.you?' mine':''}"><span class=t2av>${monImg(o.av,'front')}</span>${t2Nm(o.name)}<small>${o.host?'방장':o.id===L.you?'나':'준비 완료'}</small></div>`:`<div class="t2seat ta empty"><span class=t2plus>＋</span><span class=t2nm>기다리는 중</span><small>친구가 들어오면 채워져요</small></div>`;}).join('');
  t2Box(`<h3 style="margin:0 0 4px">${host?'친구에게 이 방 번호를 알려 주세요':'방 '+esc(T2.code)+'에 들어왔어요'}</h3>
   ${host?`<div class=tcode style="font-size:46px;margin:2px 0">${T2.code}</div>`:''}
   <p class=mut style="margin:2px 0 8px">모인 사람 ${ms.length}/${N}명</p>
