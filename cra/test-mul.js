@@ -203,10 +203,26 @@ console.log(`  이야기 ${YES.length+150}개 읽음, ${NO.length}개 거절 확
 // 곱셈만 있는 세 수: 고른 차례로 바꾸어도 답은 같고, 물음은 고른 두 수부터
 for(const q of ['2×3×4','5×2×7','25×4×7','125×8×9','6×0×5']){const p=P(q),r=E.reorderChain(p,true);
  if(r.z!==p.z||r.v!==p.b*p.c||E.reorderChain(r,false).v!==p.v)note('차례 바꾸기 이상',q);
- const l=E.buildStageSteps(r,'s1b');if(l[0].answer!=='뒤의 두 수'||l[1].answer!==String(p.b*p.c)||l.at(-1).answer!==p.answer)note('차례 바꾼 단계 이상',q);
+ const l=E.buildStageSteps(r,'s2');if(l[0].answer!=='뒤의 두 수'||l[1].answer!==String(p.b*p.c)||l.at(-1).answer!==p.answer)note('차례 바꾼 단계 이상',q);
  const y=E.generateRetryProblem(r);if(!y||P(y).domain!=='chain')note('차례 바꾼 뒤 비슷한 문제 없음',q)
  if(p.b*p.c!==p.z&&p.b*p.c){const w=String(p.b*p.c),d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w});if(d.code!=='STOP'||!l[0].text.includes(`${p.b} × ${p.c}까지만`)||l[0].answer!==`${p.a} × ${w}`)note('뒤의 두 수에서 멈춘 답',q+' '+w+' '+d.code+' '+l[0].text)}}
 for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).right)!==P(q)&&E.reorderChain(P(q),!P(q).right).v!==P(q).v)note('차례를 바꾸면 안 되는 식',q);
+
+// 세 수의 식: 그림의 수와 물음이 식과 맞는지, 단계마다 하는 일이 다른지, 다른 순서로 계산한 답을 그 뜻으로 견주는지
+{let n=0,hand=0,pair=0;const OP={'+':(x,y)=>x+y,'-':(x,y)=>x-y,'×':(x,y)=>x*y,'÷':(x,y)=>x/y},seen=new Set();
+ for(const o of '+-×÷')for(const u of '+-×÷')for(const f of ['','L','R'])for(let k=0;k<60;k++){
+  const [a,b,c]=k%4===3?[ri(1,200),ri(1,20),ri(1,24)]:[ri(1,40),ri(1,9),ri(1,9)],q=f==='L'?`(${a} ${o} ${b}) ${u} ${c}`:f==='R'?`${a} ${o} (${b} ${u} ${c})`:`${a} ${o} ${b} ${u} ${c}`,p=P(q);if(!p.ok)continue;
+  const sc=E.chainScene(p),mate=E.chainMate(p),tag=s=>q+' ['+s+']',L=Object.fromEntries(STAGES.map(s=>[s,E.buildStageSteps(p,s,{})]));n++;
+  if(sc){seen.add(sc.key);if(sc.v!==p.v)note('그림의 첫 계산',q+' '+sc.v+' '+p.v);const m=q.match(/\d+/g);if(![a,b,c].every(x=>sc.set.includes(String(x))||sc.fin.includes(String(x))||sc.put.includes(String(x))))note('장면에 식의 수가 빠짐',q+' '+sc.set);
+   for(const x of [sc.set,sc.mid,sc.fin,sc.put,sc.say,sc.why])if(x&&/undefined|NaN|null/.test(x))note('장면의 깨진 말',q+' '+x);for(const x of [sc.set,sc.mid,sc.fin,sc.put,sc.why])josa(x,q);
+   const go=L.s1b.find(t=>t.action);hand++;if(!go||go.action.goal+(go.action.pre||0)!==sc.goal||go.answer!==String(go.action.goal))note('놓기 활동이 없음',tag('s1b'));else if(go.action.goal>10)note('너무 많이 놓게 함',tag('s1b'))}
+  for(const [i,x] of STAGES.entries())for(const y of STAGES.slice(i+1)){if([x,y].includes('quick')||!sc)continue;const g=s=>L[s].map(t=>t.text+t.eq).join('|');if(g(x)===g(y))note('두 단계의 물음이 같음',q+' '+x+' '+y)}
+  for(const s of STAGES)for(const t of L[s])if(!t.choices&&!t.action&&!t.final){const e=t.eq.replace('□','').match(/^(\d+) (.) (\d+) = $/);if(!e||OP[e[2]](+e[1],+e[3])!==+t.answer)note('중간 계산',tag(s)+' '+t.eq+' '+t.answer)}
+  if(mate){pair++;if(mate.z===p.z||[mate.a,mate.b,mate.c].join()!==[a,b,c].join()||!!mate.right===!!p.right)note('견줄 식',q+' '+mate.qText);
+   const w=String(mate.z),d=E.diagnoseMultiplyError(p,w);if(d.code==='ORDER'){const Q=E.buildReasonablenessConfrontation(p,w,d);if(!Q.choices.includes(sc.say)||Q.answer!==sc.say)note('식의 뜻을 묻지 않음',q+' '+Q.text);const l=E.buildStageSteps(p,'quick',{diag:d,wrong:w});if(l.length!==2||l[0].answer!==String(p.v))note('순서 고치기',q+' '+l.length)}
+   const t=L.s3a.find(t=>t.kind==='pair');if(t&&(t.answer!==t.choices[t.ansIdx]||t.mate.qText!==mate.qText))note('그림 고르기',q)}
+  const why=L.s3a.find(t=>t.why);if(!p.all&&(!why||why.choices.length!==2||/괄호/.test(why.answer)!==!!p.par))note('먼저 계산하는 까닭',q+' '+why?.answer)}
+ console.log(`  세 수의 식 ${n}개 확인(놓기 ${hand}, 견줄 식 ${pair}, 모양 ${seen.size}가지)`);if(seen.size!==14)note('그리지 못하는 모양',[...seen].join())}
 
 // 등호·빈칸: 구구단 범위의 모든 식에서 '수가 어떻게 바뀌었는지'의 셈이 맞는지
 {let n=0;const kinds={},op={'×':(x,k)=>x*k,'÷':(x,k)=>x/k,'+':(x,k)=>x+k,'-':(x,k)=>x-k,'':x=>x};
@@ -252,6 +268,36 @@ for(const [q,w,s] of [['1×7','0','1을 7번'],['1×12','1','1을 12번'],['7×1
  console.log(`  두 자리 곱셈의 틀린 답 ${n}번 확인`);if(n<3000)note('두 자리 틀린 답 검사가 모자람',String(n))}
 // 똑같이 나누어 탄 이야기는 읽고, 타고 또 탄 이야기는 읽지 않는다
 for(const [q,v] of [['버스 한 대에 45명씩 탔어요. 버스 12대에는 모두 몇 명이 탔나요?',540],['45명씩 버스 12대에 나누어 탔어요. 모두 몇 명인가요?',540],['배 한 척에 8명씩 탔어요. 12척에는 모두 몇 명이 탔나요?',96],['버스에 25명이 탔어요. 12명이 탔어요. 모두 몇 명이 탔나요?',null],['버스 3대에 8명씩 탔는데 다음 정류장에서 5명이 탔어요. 모두 몇 명인가요?',null],['45명이 버스 5대에 나누어 탔어요. 한 대에 몇 명씩 탔나요?',null]]){const p=P(q);if(p.ok!==(v!=null)||v!=null&&p.A*p.B!==v)note('탄 이야기',q+' '+(p.ok?p.A+'×'+p.B:p.reason))}
+
+// 값은 맞고 꼴만 다른 분수 답: 틀렸다고 하지 않고, 쓴 답에서 이어 한 번만 묻는다. 약분하는 원리 찾기는 8단계를 넘지 않는다
+{let n=0,most=0;const g=(a,b)=>b?g(b,a%b):a,bad=/undefined|NaN|null/;
+ for(let k=0;k<900;k++){
+  const f=()=>{const d=ri(2,9);return (rnd()<.3?ri(1,3)+' ':'')+ri(1,d-1)+'/'+d},q=k%4===0?`${f()}×${ri(2,9)}`:k%4===1?`${ri(2,12)}×${f()}`:k%4===2&&k%3===0?`0.${ri(1,9)}×${f()}`:`${f()}×${f()}`;
+  for(const requireReduced of [true,false]){
+   const p=P(q,{requireReduced});if(!p.ok||!p.num)continue;const {N,D}=p.result,V=Math.floor(N/D);
+   for(const w of ['',...E.generateMisconceptions(p).map(m=>m.wrong)]){const l=E.buildStageSteps(p,'s3a',{diag:E.diagnoseMultiplyError(p,w),wrong:w});most=Math.max(most,l.length);if(l.length>8)note('원리 찾기 8단계 초과',q+' '+w+' '+l.length)}
+   const ways=[];if(requireReduced&&p.den>1&&g(p.num,p.den)>1)ways.push([`${p.num}/${p.den}`,'reduce']);if(D>1&&V>=2)ways.push([`${V-1} ${N-(V-1)*D}/${D}`,requireReduced?'reduce':'over']);
+   for(const [w,kind] of ways){n++;const at=q+' '+w,over=/ /.test(w),d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w}),s=l[0],tip=E.sameTip(w,over);
+    if(d.code!=='REDUCE'||!['reduce','over'].includes(E.evaluate(p.result,w,requireReduced)))note('값이 같은 답을 틀렸다고 함',at+' '+d.code+' '+E.evaluate(p.result,w,requireReduced)+' '+kind);
+    if(l.length!==1||s.wrote!==w||!s.final||!s.eq.endsWith(` = ${w} = □`)||!E.isStepAnswerCorrect(s,p.answer))note('쓴 답에서 이어 가지 않음',at+' '+JSON.stringify(l.map(t=>t.eq)));
+    if(E.buildReasonablenessConfrontation(p,w,d))note('맞은 값에 시작 질문을 함',at);
+    if(tip.length!==2||tip[0]===tip[1])note('이어 쓰기 안내가 두 번 같음',at+' '+tip);
+    for(const x of [s.text,s.hint,d.message,...tip]){josa(x,at);if(!x||bad.test(x))note('이어 쓰기 안내의 깨진 말',at+' '+x);if(nums(x.replaceAll(w,'')).includes(p.answer)&&!w.split(/[ /]/).includes(p.answer))note('이어 쓰기 안내가 답을 말함',at+' '+x+' (답 '+p.answer+')')}}}}
+ console.log(`  값이 같은 답 이어 쓰기 ${n}번 확인, 분수 원리 찾기 가장 긴 것 ${most}단계`);if(n<600)note('이어 쓰기 검사가 모자람',String(n))}
+// 두 수를 이어 쓴 답(3 × 4 → 34): 뜻을 묻고, 이야기에서는 식을 고르기 전에 곱셈식을 보이지 않는다
+for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const p=P(`${a}×${b}`),w=`${a}${b}`,d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w}),c=E.buildReasonablenessConfrontation(p,w,d);
+ if(d.code!=='JOIN'||!l[0].text.includes('이어 쓴')||l[0].answer!==String(b)||c?.answer!==`${a}씩 ${b}번 모으기`)note('이어 쓴 답',`${a}×${b} ${d.code} ${l[0].text}`);josa(d.message,w);josa(l[0].text,w);josa(l[0].hint,w);c?.choices.forEach(x=>josa(x,w));
+ const S=P(`한 상자에 공책이 ${a}권씩 ${b}상자 있어요. 모두 몇 권인가요?`),e=E.diagnoseMultiplyError(S,w);if(!S.ok||e.code!=='JOIN'||/×/.test(e.message)||E.buildReasonablenessConfrontation(S,w,e)||E.buildStageSteps(S,'quick',{diag:e,wrong:w})[0].kind!=='story-expr')note('이야기에서 이어 쓴 답',`${a} ${b} ${e.code} ${e.message}`)}
+// 세 수의 식에서 정답과 1, 2만 다른 답: 순서를 묻지 않고 계산을 다시 보게 한다
+for(const [q,w,near] of [['8+3×4','19',1],['24÷4×3','17',1],['5×(3+4)','36',1],['8+3×4','35',0],['8+3×4','44',0],['2+3×1','6',0],['2×3×4','25',1]]){const p=P(q),d=E.diagnoseMultiplyError(p,w);if(!!d.detail.near!==!!near||near&&(E.buildReasonablenessConfrontation(p,w,d)||!/거의/.test(d.message)))note('거의 맞은 세 수의 식',q+' '+w+' '+d.code+' '+d.message)}
+// 말로 고른 답은 '읽기 어려운 답'이 아니라 크기를 어림하는 말로 받는다
+for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1 1/2','3/4보다 작다'],['27×6','두 자리 수']]){const d=E.diagnoseMultiplyError(P(q),w);if(d.code!=='SIZE-WORD')note('말로 고른 답',q+' '+w+' '+d.code)}
+// 화면: 움직임 이름은 다른 엔진·게임과 겹치지 않게 mul로 시작하고, dvh를 모르는 브라우저에는 vh를 먼저 준다
+{const css=require('fs').readFileSync(process.argv[2]||require('path').join(__dirname,'mul-cra.html'),'utf8'),K=[...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m=>m[1]);
+ for(const k of K){if(!/^mul[A-Z]/.test(k))note('움직임 이름에 mul이 없음',k);if(css.match(new RegExp(`(?<![\\w-])${k}(?![\\w-])`,'g')).length<2)note('쓰지 않는 움직임',k)}
+ for(const m of css.matchAll(/([a-z-]+): ([^;{}]*dvh[^;{}]*);/g))if(!css.slice(0,m.index).trimEnd().endsWith(`${m[1]}: ${m[2].replaceAll('dvh','vh')};`))note('dvh 앞에 vh가 없음',m[0]);
+ for(const m of css.matchAll(/([a-z-]+): ([^;{}]*\b\d+vh[^;{}]*);/g))if(!css.slice(m.index+m[0].length).trimStart().startsWith(`${m[1]}: ${m[2].replaceAll('vh','dvh')};`))note('vh 뒤에 dvh가 없음',m[0]);
+ console.log(`  움직임 이름 ${K.length}개 확인`)}
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
