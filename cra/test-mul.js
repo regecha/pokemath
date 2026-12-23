@@ -328,7 +328,15 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(const m of css.matchAll(/([a-z-]+): ([^;{}]*\b\d+vh[^;{}]*);/g))if(!css.slice(m.index+m[0].length).trimStart().startsWith(`${m[1]}: ${m[2].replaceAll('vh','dvh')};`))note('vh 뒤에 dvh가 없음',m[0]);
  // 뒤돌아보기 정규식은 사파리 16.4부터 읽는다. 하나라도 있으면 더 낮은 판에서는 엔진 전체가 열리지 않는다
  for(const m of css.matchAll(/\(\?<[=!]/g))note('뒤돌아보기 정규식',css.slice(m.index-30,m.index+30));
+ // 화면에서 틀린 답을 수로 바꿀 때는 쉼표까지 읽는 wrNum만 쓴다 (Number('12,000')은 NaN)
+ for(const m of css.matchAll(/\b(?:Number|parseFloat|parseInt)\((?:String\()?(?:wr|wrong|wrongStr|(?:t|st|ctx)\.wrong)\b/g))note('쉼표가 있는 틀린 답을 읽지 못함',css.slice(m.index-30,m.index+40));
  console.log(`  움직임 이름 ${K.length}개 확인`)}
+// 틀린 답에 쉼표가 있어도(12,000) 없을 때와 같은 풀이가 나오고, 더할 낱개가 없으면 식에 + 0을 쓰지 않는다
+{let n=0;const seq=(p,w,s)=>{const d=E.diagnoseMultiplyError(p,w),c=E.buildReasonablenessConfrontation(p,w,d);return JSON.stringify([d.code,d.message,c&&[c.answer,c.choices],E.buildStageSteps(p,s,{diag:d,wrong:w}).map(t=>[t.text,t.eq,t.hint,t.answer])]).replace(/(\d),(?=\d{3}\b)/g,'$1');};
+ for(const [q,w] of [['120×10','12,000'],['300×4','12,000'],['40×30','12,000'],['274×6','16,440'],['1200×9','1,200'],['25×48','12,000'],['0.3×4000','12,000'],['500×20','1,000']]){const p=P(q);if(!p.ok){note('쉼표 검사 식을 읽지 못함',q);continue;}
+  for(const s of ['quick','s1','s2','s3a']){n++;if(seq(p,w,s)!==seq(p,w.replace(',',''),s))note('쉼표가 있는 틀린 답의 풀이가 다름',`${q} ${w} ${s}`);}}
+ for(let a=10;a<=990;a+=a<100?1:10)for(const b of [3,7,20,40]){const p=P(`${a}×${b}`);for(const s of ['s1','s1b','s2','s3a','s3b'])for(const t of E.buildStageSteps(p,s,{})){n++;if(/□ \+ 0(?![.\d])/.test(t.eq))note('식에 군더더기 + 0',`${a}×${b} ${s}: ${t.eq}`);}}
+ console.log(`  쉼표가 있는 틀린 답과 군더더기 + 0 ${n}번 확인`)}
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);
