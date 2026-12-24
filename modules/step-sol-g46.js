@@ -2895,7 +2895,7 @@ function stepSolG5BC(q){
       const eqQ='다음 중 일어날 가능성을 수로 나타내면 '+target+'인 것은 □';
       if(F===null){
         // 폴백: 파싱 안 되는 사건은 힌트+선택 1단계
-        return finish([pick('가능성은 해당하는 경우의 수 ÷ 전체 경우의 수예요. 각 사건의 가능성을 따져 보고 골라 봐요.',eqQ,ansS,ch)],ansS);
+        return finish([pick('하나도 없으면 0, 꼭 절반이면 1/2, 모두 해당하면 1이에요. 보기마다 따져 봐요.',eqQ,ansS,ch)],ansS);
       }
       let okT=false;
       if(target==='1')okT=F===T;

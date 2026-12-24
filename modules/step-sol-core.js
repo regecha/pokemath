@@ -2829,14 +2829,14 @@ else if(sk==='10l'){
   if(!hit)return null;
   const [f,t]=hit;
   if(t===null){
-    if(f===0){steps=[stp('해당하는 경우가 하나도 없어요.','해당하는 경우의 수는 □',0)];final=0;}
+    if(f===0){steps=[stp('해당하는 경우가 하나도 없어요.','해당하는 경우는 □가지',0)];final=0;}
     else{steps=[stp('모든 경우가 해당해요.','가능성은 □',1)];final=1;}
   }else if(f===t){
     steps=[stp('모든 경우가 해당해요.','가능성은 □',1)];final=1;
   }else{
     const g=gcd(f,t),f2=f/g,t2=t/g;
-    steps=[stp('해당하는 경우를 세어 봐요.','해당하는 경우의 수는 □',f),
-           stp('전체 경우를 세어 봐요.','전체 경우의 수는 □',t)];
+    steps=[stp('해당하는 경우를 세어 봐요.','해당하는 경우는 □가지',f),
+           stp('전체 경우를 세어 봐요.','전체 경우는 □가지',t)];
     if(g>1)steps.push(stp('분자와 분모를 '+g+'로 나눠 약분해요.','약분하면 분자는 □',f2),
                       stp('약분하면 분모도 '+g+'로 나눈 수가 돼요.','분모는 □',t2));
     final=concatNum(f2,t2);
