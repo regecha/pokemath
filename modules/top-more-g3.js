@@ -83,7 +83,7 @@ reg('top3_decimalcard','3-1',6,'21x',3,'수 카드로 만든 소수의 개수','
  const c=some(R,range(1,9),4),all=c.flatMap(x=>c.filter(y=>y!==x).map(y=>x*10+y)).sort((x,y)=>x-y),s=c.slice().sort((x,y)=>x-y),lo=s[R.i(0,1)]*10+R.i(1,9),hi=s[R.i(2,3)]*10+R.i(1,9);need(!all.includes(lo)&&!all.includes(hi));const ok=all.filter(v=>v>lo&&v<hi),a=ok.length,f=v=>(v/10).toFixed(1);need(a>=4&&a<=9&&all[0]<lo&&all[all.length-1]>hi);
  const l=Math.floor(lo/10),h=Math.floor(hi/10),mid=all.filter(v=>Math.floor(v/10)>l&&Math.floor(v/10)<h).length;
  return item(`수 카드 4장 중에서 2장을 골라 소수 ■.▲를 만들어요. ${f(lo)}보다 크고 ${f(hi)}보다 작은 소수는 모두 몇 개일까요?`,a,[
-  [mid,'자연수 부분만 비교했어요. 자연수 부분이 같은 소수도 살펴보세요.'],[a-1,'조건에 맞는 소수를 빠짐없이 적었는지 확인해요.'],[a+1,'조건에 맞지 않는 소수까지 세었어요.'],[all.filter(v=>v>lo).length,`${f(lo)}보다 큰 소수를 모두 세었어요.`],[a+2,'조건에 맞지 않는 소수까지 세었어요.']],
+  [mid||null,'자연수 부분만 비교했어요. 자연수 부분이 같은 소수도 살펴보세요.'],[a-1,'조건에 맞는 소수를 빠짐없이 적었는지 확인해요.'],[a+1,'조건에 맞지 않는 소수까지 세었어요.'],[all.filter(v=>v>lo).length,`${f(lo)}보다 큰 소수를 모두 세었어요.`],[a+2,'조건에 맞지 않는 소수까지 세었어요.']],
   `조건에 맞는 소수는 ${ok.map(f).join(', ')}이므로 모두 ${a}개예요.`,
   [[`${f(lo)}보다 큰 소수를 모두 세어요.`,`${f(lo)}보다 큰 소수는 □개`,all.filter(v=>v>lo).length],[`그중 ${f(hi)}보다 큰 소수를 세어요.`,`${f(hi)}보다 큰 소수는 □개`,all.filter(v=>v>hi).length],['두 조건에 모두 맞는 소수만 남겨요.','조건에 맞는 소수는 □개']],cards(c));});
 

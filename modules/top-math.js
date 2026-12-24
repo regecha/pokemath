@@ -19,7 +19,7 @@ const TopMath=(()=>{
  // 보기를 크기순으로 놓았을 때 정답이 늘 가운데(또는 늘 가장 큰 수)이면 계산하지 않고 찍어서 맞힐 수 있다.
  // 수로 답하는 문제는 절반쯤 보기 하나를 다른 수로 바꾸어 정답의 크기 자리를 섞는다. 카드나 힌트에서 골라야 하는 유형은 그대로 둔다
  const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|3_decorder|4_(cards|nearcard|tenscale))$/;
- function mixRank(id,a,ch,fb,R){
+ function mixRank(id,a,ch,fb,R,most){ // most: 이 문제에서 나올 수 있는 가장 큰 값(점수 100, 표의 끝 수 등)
   if(ch.length<4||KEEP_CH.test(id)||R.r()>.48)return;
   const gcd=(x,y)=>y?gcd(y,x%y):x,fr=a.includes('/'),ai=ch.indexOf(a),P=ch.map(c=>c.match(fr?/^(?:(\d+) )?(\d+)(?:\/(\d+))?$/:/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(원|°|%|일)?$/));
   if(P.some(m=>!m))return;
@@ -31,7 +31,7 @@ const TopMath=(()=>{
   const D=fr?+P[ai][3]:10**Math.max(...rest.map(m=>(m[2]||'.').length-1)),V=rest.map(m=>fr?top(m)*D/(m[3]||1):Math.round(top(m)*D)),A=V[rest.indexOf(P[ai])],side=v=>up?v>A:v<A;
   const imp=fr&&!ch.some(c=>c.includes(' '))&&P.some(m=>+m[2]>+m[3]); // 보기가 모두 가분수이면 새 보기도 가분수로
   const gap=fr?1:V.reduce((x,v)=>gcd(x,Math.abs(v-A)),0),step=!up&&gap>=A?[1000,500,100,50,10,5,2].find(x=>x<A&&A%x===0)||1:gap; // 보기끼리의 차에 맞춘 간격(혼자만 끝자리가 달라 보이지 않게)
-  const near=[A,...V.filter(v=>side(v)&&Number.isInteger(v))],far=Math.max(2,Math.floor(A*.35/step)),max=(({'°':180,'%':100,'일':32})[unit]||Infinity)*D;
+  const near=[A,...V.filter(v=>side(v)&&Number.isInteger(v))],far=Math.max(2,Math.floor(A*.35/step)),max=(most?most+.01:({'°':180,'%':100,'일':32})[unit]||Infinity)*D;
   for(let k=0;k<24;k++){
    const b=R.p(near),v=b+step*R.i(1,far)*(b===A?(up?1:-1):R.p([1,-1]));
    if(v<=0||v>=max||(v===1&&D===1&&A>3)||!side(v)||V.some(x=>Math.abs(x-v)<1e-9)||(fr&&(v%D===0||gcd(v,D)!==gcd(A,D))))continue;
@@ -50,7 +50,7 @@ const TopMath=(()=>{
    if(ch.filter(x=>x===a).length!==1||ch.some((x,i)=>!x||ch.slice(0,i).some(y=>equivalent(x,y))))continue;
    raw.ch.forEach((c,i)=>{if(ch[i]!==a&&Object.prototype.hasOwnProperty.call(raw.feedback,String(c)))feedback[ch[i]]=clean(raw.feedback[String(c)]);});
    if(ch.some(c=>c!==a&&(!feedback[c]||typeof feedback[c]!=='string')))continue;
-   mixRank(f.id,a,ch,feedback,R);
+   mixRank(f.id,a,ch,feedback,R,raw.most);
    const steps=raw[stepKey];
    if(steps.some(z=>!z||typeof z.text!=='string'||typeof z.eq!=='string'||(z.eq.match(/□/g)||[]).length!==1||(!z.pick&&!/^-?\d+(?:\.\d+)?$/.test(String(z.ans)))))continue;
    const q={q:clean(raw.q),a,ch,e:clean(raw.e),[stepKey]:steps.map(z=>({...z,text:clean(z.text),eq:clean(z.eq),...(z.pick?{}:{ans:String(z.ans)})})),topId:f.id,topFeedback:feedback,topHints:Array.isArray(raw.hints)?raw.hints.slice(0,3).map(clean):undefined,sk:f.anchor,deep:1,tier:'H'};
