@@ -18,7 +18,7 @@ const TopMath=(()=>{
  const anchorValid=f=>typeof SKM!=='undefined'&&SKM[f.anchor]&&SKM[f.anchor].s===f.sem&&SKM[f.anchor].u===f.unit;
  // 보기를 크기순으로 놓았을 때 정답이 늘 가운데(또는 늘 가장 큰 수)이면 계산하지 않고 찍어서 맞힐 수 있다.
  // 수로 답하는 문제는 절반쯤 보기 하나를 다른 수로 바꾸어 정답의 크기 자리를 섞는다. 카드나 힌트에서 골라야 하는 유형은 그대로 둔다
- const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|3_decorder|4_(cards|nearcard|tenscale))$/;
+ const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|3_decorder|4_(cards|nearcard|tenscale|nearmultiple))$/;
  function mixRank(id,a,ch,fb,R,most){ // most: 이 문제에서 나올 수 있는 가장 큰 값(점수 100, 표의 끝 수 등)
   if(ch.length<4||KEEP_CH.test(id)||R.r()>.48)return;
   const gcd=(x,y)=>y?gcd(y,x%y):x,fr=a.includes('/'),ai=ch.indexOf(a),P=ch.map(c=>c.match(fr?/^(?:(\d+) )?(\d+)(?:\/(\d+))?$/:/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(원|°|%|일)?$/));
