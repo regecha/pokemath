@@ -20121,6 +20121,8 @@ html.lowfx .bmstage .bsil{display:none}
 #trainBuddy .tb-f::before{content:"";position:absolute;left:2%;right:2%;bottom:0;height:30px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(214,178,122,.95),rgba(214,178,122,.55) 70%,transparent 72%);}
 #trainBuddy .tb-mon{position:absolute;left:14%;bottom:8px;width:96px;height:96px;transform-origin:50% 100%}
 #trainBuddy .tb-mon img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(60,40,10,.25))}
+/* 포켓몬 그림은 모두 왼쪽(또는 앞)을 보고 있어서, 오른쪽 표적을 보고 스킬을 쓰게 좌우로 뒤집어요 (그림에 숨쉬기 움직임이 붙기도 해서, 그림이 아니라 감싼 칸을 뒤집어요) */
+#trainBuddy .tb-face{width:100%;height:100%;transform:scaleX(-1)}
 #trainBuddy .tb-mon::after{content:"";position:absolute;left:14%;right:14%;bottom:-5px;height:9px;background:rgba(60,40,10,.22);border-radius:50%;z-index:-1}
 #trainBuddy .tb-mon.in{animation:tbIn .7s cubic-bezier(.3,1.5,.5,1)}
 #trainBuddy .tb-mon.atk{animation:tbLunge .62s ease-out}
@@ -20179,7 +20181,7 @@ let st=null;
 function pickMon(){const col=Object.keys(S.meta.col||{}).map(Number).filter(id=>MON[id]);if(!col.length)return partnerId();let pid=0;try{pid=partnerId();}catch(e){}const o=col.filter(id=>id!==pid);return rpick(o.length?o:col);}
 function mk(cls,vars,host){const d=document.createElement('i');d.className=cls;Object.keys(vars).forEach(k=>d.style.setProperty(k,vars[k]));host.appendChild(d);setTimeout(()=>d.remove(),1800);return d;}
 function build(){if(st)return;const el=document.createElement('div');el.id='trainBuddy';const id=pickMon();
- el.innerHTML=`<div class="tb-f"><div class="tb-tgt">${TGT}</div><div class="tb-mon in">${monImg(id,'anim')}</div></div>`;document.body.appendChild(el);
+ el.innerHTML=`<div class="tb-f"><div class="tb-tgt">${TGT}</div><div class="tb-mon in"><div class="tb-face">${monImg(id,'anim')}</div></div></div>`;document.body.appendChild(el);
  st={el,id,f:el.firstChild,mon:el.querySelector('.tb-mon'),tgt:el.querySelector('.tb-tgt')};}
 function destroy(){if(st){st.el.remove();st=null;}}
 function sync(){const has=!!document.querySelector('#view .qWrap .buddy');if(has)build();else destroy();}
