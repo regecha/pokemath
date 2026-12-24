@@ -14,7 +14,7 @@ const counts={},add개=(k,n=1)=>{counts[k]=(counts[k]||0)+n};
 const report=(c,f)=>{
   const kinds=Object.keys(c).filter(k=>k.startsWith('식 ')).map(k=>`${k.slice(2)} ${c[k]}`).join(', ');
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
-  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
+  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장, 자릿값표 ${c.표}개${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
   const K=Object.keys(f);if(!K.length)console.log('문제 없음');
@@ -83,7 +83,12 @@ const covered=svg=>{const t=String(svg),R=[...t.matchAll(/<g data-v="[\d.]+"[^>]
 const PLACES=p=>p.domain==='whole'?[1000,100,10,1]:p.domain==='decimal'?(p.dp===2?[100,10,1]:[10,1]):[p.commonDen,1];
 const regroups=(A,B,add,V)=>{let n=0,c=0;for(let i=V.length-1;i>0;i--){const size=V[i-1]/V[i],x=Math.floor(A/V[i])%size,y=Math.floor(B/V[i])%size;c=add?(x+y+c>=size?1:0):(x-c<y?1:0);n+=c}return n};
 const exp10=(n,vals)=>{const c={};vals.forEach((v,i)=>{const k=i?Math.floor(n/v)%Math.round(vals[i-1]/v):Math.floor(n/v);if(k)c[v]=k});return c};
-const seenKinds={};let cases=0,scenes=0,noModel=0;
+// 자릿값표(3단계)를 칸마다의 수로 읽는다: unit 자리의 크기, aux 위에 작게 적은 수, a·b 두 수, res 답, struck 줄을 그은 칸
+const tableOf=html=>{const T=(String(html).match(/<table class="pv-table"[\s\S]*?<\/table>/)||[''])[0];if(!/pv-same/.test(html)||!T)return null;
+  const cells=x=>[...x.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].slice(1).map(m=>m[1]),num=c=>{const d=c.replace(/<span class="pv-val-sub[^"]*">\([^<]*\)<\/span>/g,'').replace(/<[^>]*>/g,'').replace(/[^\d]/g,'');return d===''?null:+d};
+  const rows=[...T.matchAll(/<tr(?: class="([^"]*)")?>([\s\S]*?)<\/tr>/g)].filter(m=>/<td/.test(m[2])&&!/pv-model-row|pv-note-row/.test(m[1]||'')).map(m=>[m[1]||'',cells(m[2])]),of=k=>(rows.find(r=>r[0]===k)||[0,[]])[1],body=rows.filter(r=>!r[0]).map(r=>r[1]);
+  return{unit:[...T.matchAll(/pv-th-unit">\(([\d.]+)\)/g)].map(m=>+m[1]),aux:of('pv-aux-row').map(num),a:body[0].map(num),b:body[1].map(num),res:of('pv-res-row').map(num),struck:body[0].map(c=>/pv-strike/.test(c))}};
+const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0;
 for(const [q,w] of CASES){
   let r;clear();try{r=U.build(q,w)}catch(e){note('단계를 만들지 못함',`${q}: ${e.message}`);continue}
   const p=r.p;if(!p||!r.sc){note('단계를 만들지 못함',q);continue}
@@ -124,12 +129,18 @@ for(const [q,w] of CASES){
         if(!U.isDragStepDone(t.drag))note('다 놓아도 끝나지 않음',`${q} ${t.drag}`);
         if(t.drag==='mbTake'){if(!near(a.sum,END)||!near(a.out,B))note('덜어낸 모형이 식과 다름',`${q}: 남은 것 ${a.sum}, 덜어낸 것 ${a.out}`);S.mbTaken={p,ids:new Set(put)}}});
       if(swaps!==need)note('받아올림·받아내림 조작 수가 다름',`${q}: ${swaps}번 (필요 ${need}번)`);S.mbTaken=null}
+    // 자릿값표: 두 수가 제 자리 칸에 있고, 위에 작게 적은 수(받아올림한 1, 받아내리고 남은 수)까지 셈하면 자리마다 답이 되는가
+    if(r.allowed.includes('s2')&&!frac){clear();S.prob='dyn';S.stage='s2';S.cur=r.sc.s2.steps.length;S.over=true;const t=tableOf(U.screen());tables++;const k=p.scale||1,sum=L=>L.reduce((s,x,j)=>s+(x||0)*t.unit[j]*k,0);
+      if(!t)note('자릿값표가 없음',q);
+      else{const top=t.a.map((x,j)=>t.struck[j]?t.aux[j]||0:x);
+        if(!near(sum(top),A)||!near(sum(t.b),B)||!near(sum(t.res),END))note('자릿값표의 수가 식과 다름',`${q}: ${JSON.stringify(t)}`);
+        else if(t.unit.some((_,j)=>add?t.a[j]===null&&t.b[j]===null?false:((t.aux[j]||0)+(t.a[j]||0)+(t.b[j]||0)-(t.res[j]||0))%10:(top[j]||0)-(t.b[j]||0)!==(t.res[j]||0)))note('자릿값표의 자리 셈이 맞지 않음',`${q}: ${JSON.stringify(t)}`)}}
     // 표·식 전개·세로셈의 그림
     for(const s of ['s2','s3a','s3b'])if(r.allowed.includes(s)&&!twoDigit){clear();S.prob='dyn';S.stage=s;r.sc[s].steps.forEach((t,i)=>{S.cur=i;const x=draw(t,false),a=tally(x);if(!x)return;if(!a.any){if(!/기약분수|소수로|분수로 바꾸/.test(t.text))noModel++;return}
       const ok=add?[A+B]:[A,END,A+B];if(frac&&S.stage)ok.push(A+B);const part=!add&&a.sum<A&&a.sum>=END;if(!ok.some(v=>near(v,a.sum))&&!part)note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} ${t.text}: ${a.sum}`)})}
   }
 }
-add개('식',cases);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);
+add개('식',cases);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);add개('표',tables);
 
 // 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두
 for(const [q] of CASES){const r=U.build(q,''),p=r.p;if(!p)continue;const at=r.allowed.join(' '),want=p.domain==='whole3term'?(Math.max(p.ai,p.bi,p.ci)<10?'s1 s3a s4':'s1 s2 s3a s3b s4'):p.domain==='whole'&&p.ai&&p.bi&&p.ansI&&Math.max(p.ai,p.bi)<20&&p.bi<10&&(p.op==='-'||p.ai<10)?((p.op==='+'?p.ansI<=10:p.ai<=10)?'s1 s1b s2 s4':'s1 s1b s2 s3a s3b s4'):at;
@@ -151,7 +162,7 @@ const JOSA={은:1,는:0,이:1,가:0,을:1,를:0,과:1,와:0,으로:2,로:3};
 const josaBad=t=>{const R=[];for(const m of t.matchAll(/(\{\{[^}]*\}\}|\d+(?:\.\d+)?|[가-힣]*(?:자리|낱개|분모|분자|막대|조각|모형|부분|자연수|가분수|대분수|소수|올림|내림))(\([^()]*\))?(은|는|이|가|을|를|과|와|으로|로)(?=[\s,.!?]|$)/g)){const e=endOf(m[1]),j=JOSA[m[3]];if(e===null)continue;const ok=j===2?e&&e!==8:j===3?!e||e===8:j===1?!!e:!e;if(!ok)R.push(m[0])}return R};
 // 식의 양쪽을 셈한다. 셈할 수 없는 꼴이면 null
 const numOf=x=>{let t=String(x).replace(/\{\{([^}]*)\}\}/g,(_,q)=>{const a=q.split('|').map(v=>`(${v})`);return a.length===3?`(${a[0]}+${a[1]}/${a[2]})`:`(${a[0]}/${a[1]})`}).replace(/(\([^가-힣=→]*\)|\d+(?:\.\d+)?)이 ([^가-힣]*?)개/g,'$1*($2)').replace(/개|조각/g,'').replace(/−/g,'-').replace(/×/g,'*');if(!/^[\d\s().+\-*/]+$/.test(t))return null;try{return Function(`return(${t})`)()}catch{return null}};
-const unit개=x=>x.replace(/(\{\{[^}]*\}\}|\b1)이 (\d+)개 ([+−]) (\d+)개 = (\d+)개/,(_,u,a,o,b,c)=>`${a}개 ${o} ${b}개 = ${c}개`);
+const unit개=x=>x.replace(/(\{\{[^}]*\}\}|\b\d+(?:\.\d+)?)이 (\d+)개 ([+−]) (\d+)개 = (\d+)개/,(_,u,a,o,b,c)=>`${a}개 ${o} ${b}개 = ${c}개`);
 // 식이 글 안에 통째로 있는가. '일의 자리 1'이 '일의 자리 10 − 9'에 걸리지 않게 뒤에 숫자가 이어지면 뺀다
 const hasEq=(t,e)=>{for(let k=t.indexOf(e);k>=0;k=t.indexOf(e,k+1))if(!/[\d.]/.test(t[k+e.length]||''))return true;return false};
 // 글에 나오는 자연수들
