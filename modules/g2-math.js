@@ -5,7 +5,7 @@ const G2Math=(()=>{
  const svg=(w,h,s,max=300)=>'<svg class="mdl" viewBox="0 0 '+w+' '+h+'" style="width:100%;max-width:'+max+'px">'+s+'</svg>';
  const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
  const table=(rows)=>'<table class="ptab g2table">'+rows.map((r,i)=>'<tr>'+r.map((x,j)=>i&&j?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</table>';
- const solve=q=>({steps:q.g2.map(s=>s.pick?{text:s.text,eq:s.eq,choice:q.ch.slice(),ans:q.a}:{...s}),pic:!!q.pic,model:!q.pic&&!!q.m,final:q.a});
+ const solve=q=>({steps:q.g2.map(s=>s.pick?{text:s.text,eq:s.eq,choice:q.ch.slice(),ans:q.a}:{...s}),pic:!!q.pic,model:!!q.m&&(!q.pic||!!q.stepM),final:q.a});
  // 100판과 10막대, 낱개의 각 칸은 같은 크기다.
  function blocks(h,t,o,change=0){
    const w=Math.max(116,Math.min(3,h)*56,t*8+54);
@@ -165,6 +165,25 @@ const G2Math=(()=>{
      e:'끝 눈금에서 시작 눈금을 빼요. '+end+' − '+start+' = '+n+' (cm)',
      g2:[S('왼쪽 끝의 눈금을 읽어요.','시작 눈금은 □',start),S('오른쪽 끝의 눈금을 읽어요.','끝 눈금은 □',end),P('두 눈금 사이의 칸 수를 구해요.','알맞은 식은 □')]};
  }
+ // 클립이나 지우개로 잰 횟수 세기, 잰 횟수로 어느 막대가 더 긴지 알기. cm를 배우기 전이라 횟수만 쓴다.
+ function unitLength(R){
+   if(R.r()<.5){
+     const n=R.i(3,8),w=28,L=n*w,name=R.p(['클립','지우개']),by=name==='클립'?'클립으로':'지우개로';
+     const one=name==='클립'
+       ?i=>'<path d="M'+(27+i*w)+' 43h-12a6.4 6.4 0 0 0 0 12.8h14.6a5 5 0 0 0 0 -10h-13a3.2 3.2 0 0 0 0 6.4h9.4" fill="none" stroke="#3a78b5" stroke-width="1.9" stroke-linecap="round"/>'
+       :i=>'<rect x="'+(8.8+i*w)+'" y="42" width="'+(w-1.6)+'" height="16" rx="2.5" fill="#fff" stroke="#46586b" stroke-width="1.6"/><rect x="'+(8+i*w+w*.32)+'" y="42" width="'+w*.36+'" height="16" fill="#7fb8ea" stroke="#46586b" stroke-width="1.6"/>';
+     const pic=svg(L+16,62,'<path d="M8 12h'+(L-18)+'l18 9l-18 9H8Z" fill="#ffc83d" stroke="#6b4b12" stroke-width="1.8" stroke-linejoin="round"/><path d="M'+(L-10)+' 12l18 9l-18 9Z" fill="#f6dcb4" stroke="#6b4b12" stroke-width="1.8" stroke-linejoin="round"/><path d="M'+(L+1.5)+' 17.8l6.5 3.2l-6.5 3.2Z" fill="#3b2f2a"/><path d="M8 21h'+(L-18)+'" stroke="#e09f1f" stroke-width="1.6"/>'+seq(n,one),Math.round((L+16)*1.25));
+     return {q:'연필의 길이는 '+by+' 몇 번일까요?',pic,...choicesNum(n,R.p([[n-1,n+1,n+2],[n-2,n-1,n+1],[n+1,n+2,n+3],[n-1,n-2,n+2]]),null,v=>v+'번'),
+       e:'연필의 한쪽 끝에서 다른 쪽 끝까지 '+J(name,'이가')+' '+n+'개 놓여 있어요. '+by+' '+n+'번이에요.',
+       g2:[S('연필의 한쪽 끝에서 다른 쪽 끝까지 놓인 '+J(name,'을를')+' 세어요.',J(name,'은는')+' □개',n),P('놓은 개수가 잰 횟수예요.','연필의 길이는 '+by+' □')]};
+   }
+   const cs=mix(R,[['빨간','#ea6a62'],['파란','#5b9be0'],['노란','#f5c544']]),ns=mix(R,[3,4,5,6,7,8,9]).slice(0,3),long=R.r()<.5;
+   const v=long?Math.min(...ns):Math.max(...ns),a=cs[ns.indexOf(v)][0]+' 막대';
+   const m=svg(256,92,cs.map((c,k)=>'<text x="17" y="'+(21+k*30)+'" font-size="13" text-anchor="middle" fill="#2b241c">'+c[0]+'</text>'+seq(ns[k],i=>'<rect x="'+(37+i*184/ns[k])+'" y="'+(6+k*30)+'" width="'+184/ns[k]+'" height="20" fill="'+c[1]+'" stroke="#4a3b2a" stroke-width="1.4"/>')+'<text x="239" y="'+(21+k*30)+'" font-size="13" text-anchor="middle" fill="#2b241c">'+ns[k]+'번</text>').join(''));
+   return {q:'책상의 긴 쪽을 세 가지 막대로 재었어요. 가장 '+(long?'긴':'짧은')+' 막대는 어느 것일까요?',pic:table([['막대',...cs.map(c=>c[0])],['잰 횟수',...ns.map(x=>x+'번')]]),m,stepM:true,a,ch:cs.map(c=>c[0]+' 막대'),
+     e:'같은 책상을 잴 때 막대가 '+(long?'길수록 잰 횟수가 적어요. ':'짧을수록 잰 횟수가 많아요. ')+J(a,'이가')+' '+v+'번으로 가장 '+(long?'적으니까 가장 긴':'많으니까 가장 짧은')+' 막대예요.',
+     g2:[S('잰 횟수를 비교해요.',ns.join(', ')+' 중 가장 '+(long?'작은':'큰')+' 수는 □',v),P(long?'막대가 길면 몇 번만 재어도 끝나요.':'막대가 짧으면 여러 번 재어야 해요.','가장 '+(long?'긴':'짧은')+' 막대는 □')]};
+ }
  function bundles(R,unit,askCount,picture){
    const h=R.i(1,9),n=h*unit;
    const pic='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center">'+('<b style="border:1px solid #50819d;background:#e1f2ff;color:#193757;padding:5px;border-radius:6px">'+unit+'</b>').repeat(h)+'</div>';
@@ -257,5 +276,5 @@ const G2Math=(()=>{
    return {q:(mul?'곱셈표':'덧셈표')+'에서 □에 들어갈 수는?',pic:table(rows),...num(n,n+1,n-1,n+(mul?a:2)),e:a+' '+op+' '+b+' = '+n,
      g2:[S('빈칸이 있는 가로줄의 맨 왼쪽을 봐요.','왼쪽의 수는 □',a),S('빈칸이 있는 세로줄의 맨 위를 봐요.','위쪽의 수는 □',b),S('표의 왼쪽 위 기호를 확인해요.',a+' '+op+' '+b+' = □',n)]};
  }
- return {measure,shirts,colors,repeatCount,grid,prepare,solve,blocks,place,readBlocks,modelOp,addition,stack,grouping,clock,readClock,before,elapsed,calendar,survey,missing,classify,useData,align,bundles,estimate,length,breakTen};
+ return {unitLength,measure,shirts,colors,repeatCount,grid,prepare,solve,blocks,place,readBlocks,modelOp,addition,stack,grouping,clock,readClock,before,elapsed,calendar,survey,missing,classify,useData,align,bundles,estimate,length,breakTen};
 })();
