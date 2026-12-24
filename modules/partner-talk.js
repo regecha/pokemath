@@ -1151,7 +1151,7 @@ window.PTALK=(()=>{
  return {
   /* 훈련 시작: 첫 문제가 나올 때 건넬 인사 */
   start(o={}){quiet();said={};note='';const n=o.rx&&o.rx.names&&o.rx.names.length?`‘${o.rx.names.join('·')}’`:'';
-   note=o.first?'맞히면 ‘사탕’이 생겨! 틀려도 괜찮아!':o.wrong?'놓쳤던 녀석들이야! 이번엔 잡자!':o.rescue?'친구를 구하러 가자!':o.endless?'킁킁, 풀숲에서 냄새가 나!':n?(o.rx.mode==='hard'?`오늘은 ${n} 쉬운 것부터 잡자!`:`오늘은 ${n} 잡으러 가자!`):'';
+   note=o.first?'맞히면 ‘사탕’이 생겨! 틀려도 괜찮아!':o.wrong?'놓쳤던 녀석들이야! 이번엔 잡자!':o.rescue?'친구를 구하러 가자!':o.endless?'킁킁, 풀숲에서 냄새가 나!':n?`${n.length>14?'':'오늘은 '}${n} ${o.rx.mode==='hard'?'쉬운 것부터 잡자!':'잡으러 가자!'}`:'';
    noteMs=o.first?6000:3200;say('cue',note||'문제 잡으러 가자!');},
   /* 새 문제가 나올 때 */
   ask(q,o={}){quiet();const me=turn,t=lineFor(q,o),show=()=>{if(me!==turn)return;if(t)said[t]=(said[t]||0)+1;say(t?'cue':'calm',t);};
