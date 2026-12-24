@@ -6,6 +6,9 @@
 window.PTALK=(()=>{
  const T={},put=(ids,v)=>ids.split(' ').forEach(k=>{T[k]=v;});
  const ALL='‘모두’ 몇인지 묻는 거야!',LEFT='‘남은’ 수를 묻는 거야!',TIMESADD='‘몇 배’는 그만큼 여러 번 더하는 거야!';
+ /* (여러 자리)×(한 자리): 진짜로 올림이 있을 때만 '올린 수'를 말해요 */
+ const MUL=s=>{const m=s.match(/(\d+)\s*×\s*(\d+)/)||s.match(/(\d+)[가-힣]*씩\D*(\d+)/);let c=0,up=!m;if(m){const [a,b]=+m[2]>9?[m[2],+m[1]]:[m[1],+m[2]];[...a].reverse().forEach((d,i)=>{c=Math.floor((d*b+c)/10);if(c&&i<a.length-1)up=true;});if(!up&&a%10===0)return '끝에 있는 0을 빼먹지 마!';}
+  return up?'올린 수를 까먹지 말고 더해!':'자리마다 빠짐없이 곱해야 해!';};
  /* 크기를 비교하는 문제: 묻는 말을 콕 집어 줘요 */
  const CMP=s=>{const m=s.match(/(가장|더) (?:키가 )?(많이|적게|[가-힣]{1,3})/);
   return !m?'':/많이|적게/.test(m[2])?`‘${m[0]}’ 담는 그릇이야!`:`‘${m[0]}’ ${/키가/.test(m[0])?'쪽이야':'걸 찾는 거야'}!`;};
@@ -93,7 +96,7 @@ window.PTALK=(()=>{
  put('1y225','첫 수 말고, 몇씩 커지는지 봐!');
  put('13d','뾰족한 곳이 있는지 봐!');
  put('13f',s=>/곧은 선은/.test(s)?'뾰족한 곳 말고 ‘곧은 선’이야!':'곧은 선 말고 ‘뾰족한 곳’이야!');
- put('13g','짧은바늘 말고 ‘긴바늘’이야!');
+ put('13g',s=>/짧은바늘은/.test(s)?'긴바늘 말고 ‘짧은바늘’이야!':'짧은바늘 말고 ‘긴바늘’이야!');
  put('18a','열, 스물, 서른… 차례로 세어 봐!');
  put('18d 19a 20a',s=>`‘가장 ${/가장 큰/.test(s)?'큰':'작은'}’ 수야! 카드는 한 번씩만!`);
  put('18g 18i',s=>/가르면/.test(s)?'가른 두 수를 모으면 처음 수야!':/남은/.test(s)?'10은 벌써 만들었어! 남은 수만 더해!':'끝까지 말고, 묻는 데까지만 해!');
@@ -213,7 +216,7 @@ window.PTALK=(()=>{
  put('5b','빌려준 1이 있는지 자리마다 봐!');
  put('5c','빼는 게 아니야! 똑같이 나눠야 해!');
  put('3x21','외우던 곱셈구구를 거꾸로 떠올려 봐!');
- put('5d 5o 21l','올린 수를 까먹지 말고 더해!');
+ put('5d 5o 21l',MUL);
  put('5e',s=>/km/.test(s)?'1 km는 100 m가 아니야!':'1 cm는 100 mm가 아니야!');
  put('5f 3x11','1분은 100초가 아니야!');
  put('5g','색칠 안 한 칸도 세어야 ‘전체’야!');
@@ -227,7 +230,7 @@ window.PTALK=(()=>{
  put('3zShare','전체를 ‘무엇으로’ 나누는지 봐!');
  put('5n 3x08','끝에 있는 0을 빼먹지 마!');
  put('3x07','두 수를 더하면 안 돼! 묶음으로 세!');
- put('5p 3x12','60이 되면 올라가! 100이 아니야!');
+ put('5p 3x12',s=>/ [−-] /.test(s)?'빌려 오면 60이야! 100이 아니야!':'60이 되면 올라가! 100이 아니야!');
  put('5r','10칸 중에 한 칸이 0.1이야!');
  put('13u','양쪽 끝이 계속 뻗어 나가는지 봐!');
  put('13v','시작하는 점부터 읽어야 해!');
@@ -270,7 +273,7 @@ window.PTALK=(()=>{
  put('3zEstimate','정확한 값 말고 ‘어림한’ 값이야!');
  put('3zProduct','‘첫 번째 수만’ 바꿔야 해!');
  /* ── 3학년 2학기 ── */
- put('6a 6i','올린 수를 까먹지 말고 더해!');
+ put('6a 6i',MUL);
  put('6b 3y204','십의 자리 수도 꼭 곱해야 해!');
  put('6c 7f','나머지는 나누는 수보다 작아야 해!');
  put('7o',s=>/나머지/.test(s)?'나머지는 나누는 수보다 작아야 해!':'곱해서 다시 확인해 봐!');
@@ -372,7 +375,7 @@ window.PTALK=(()=>{
  put('27i 4x10','정확한 값 말고 ‘어림한’ 값이야!');
  put('27j','맨 앞 두 자리부터 나눠지는지 봐!');
  put('27k','식으로 쓰면 어떤 수가 어디에 있어?');
- put('27p 4x15','한 칸이 1명이 아니야! 조심해!');
+ put('27p 4x15',s=>{const m=s.match(/한 칸이 1명일 때 (\S+?)의 막대/);return m?`표에서 ‘${m[1]}’ 칸을 찾아봐!`:'한 칸이 1명이 아니야! 조심해!';});
  put('27q',s=>{const m=s.match(/의 (\d)배/);return m?`그 수의 ‘${m[1]}배’인 걸 찾는 거야!`:'';});
  put('27r','보기를 하나씩 그래프랑 맞춰 봐!');
  put('27s','늘 똑같이 바뀌는지 꼭 살펴봐!');
@@ -401,7 +404,7 @@ window.PTALK=(()=>{
  put('7u',s=>/정삼각형/.test(s)?'세 각이 모두 똑같은 삼각형이야!':'크기가 같은 각이 두 개야!');
  put('7v 14m','한 각만 보지 말고 제일 큰 각을 봐!');
  put('8g 4y203','분수끼리 못 빼면 자연수에서 1을 빌려!');
- put('8h 4y202','1을 빌려줬으면 자연수는 줄어야 해!');
+ put('8h 4y202',s=>/^1 −|(^|\D)1(판|개|장|L|m|kg)[이가] 있/.test(s)?'1은 분자랑 분모가 같은 분수야!':'1을 빌려줬으면 자연수는 줄어야 해!');
  put('8i','1이 넘으면 자연수로 올려!');
  const LEFTQ=s=>/몇 (?:cm|m|km)일/.test(s)?'‘남은’ 길이를 묻는 거야!':/몇 (?:L|mL|kg|g)일/.test(s)?'‘남은’ 양을 묻는 거야!':LEFT;
  put('8j',s=>/모두/.test(s)?ALL:LEFTQ(s));
@@ -499,7 +502,7 @@ window.PTALK=(()=>{
  put('9c','네 변을 모두 더했는지 봐!');
  put('9d',s=>/직사각형/.test(s)?'가로도 두 개, 세로도 두 개야!':'안쪽 말고 ‘테두리’ 길이야!');
  put('9e','테두리 말고 ‘안쪽’ 넓이야!');
- put('9f','비스듬한 변 말고 ‘높이’를 봐!');
+ put('9f','둘레 말고 ‘넓이’를 묻는 거야!');
  put('9g 9h 5x12','마지막에 반으로 나누는 걸 잊지 마!');
  put('9i 5x13','윗변이랑 아랫변, 둘 다 써야 해!');
  put('9j','1 m²는 100 cm²가 아니야!');
@@ -794,7 +797,7 @@ window.PTALK=(()=>{
  put('top1_dart','화살을 모두 썼는지 세어 봐!');
  put('top1_equalplates','두 접시가 ‘똑같아야’ 해!');
  put('top2_regroup','10이 10개 모이면 100이야!');
- put('top2_cluecount','0이 들어가는 수도 있어!');
+ put('top2_cluecount',s=>/합이 1\d/.test(s)?'한 자리에는 9까지만 들어가!':'0이 들어가는 수도 있어!');
  put('top2_skipreturn','먼저 ‘어떤 수’로 돌아가야 해!');
  put('top2_cutpieces','조각 수 말고 ‘변의 수’야!');
  put('top2_threefriends','두 번 나온 친구가 누구인지 봐!');
@@ -816,7 +819,7 @@ window.PTALK=(()=>{
  put('top2_mirrorclock','거울에서는 왼쪽, 오른쪽이 바뀌어!');
  put('top2_handturn',s=>/바퀴 반/.test(s)?'‘반 바퀴’도 잊으면 안 돼!':'낮 12시를 지나는지 잘 봐!');
  put('top2_graphspace','가장 많은 것에 칸을 맞춰야 해!');
- put('top2_twovotes','한 명이 ○를 두 개씩 그렸어!');
+ put('top2_twovotes','한 명이 ○를 하나만 그린 게 아니야!');
  put('top2_seatnumber','앞줄 맨 끝 번호에서 이어서 세!');
  put('top2_repeatcount','마지막에 남은 부분도 세어야 해!');
  put('top2_tabletear','옆이야, 아래야? 얼마씩 커지는지 봐!');
@@ -920,7 +923,7 @@ window.PTALK=(()=>{
  put('top4_ponddepth','젖은 부분이 양쪽에 하나씩 있어!');
  put('top4_samewire top4_wirepolygon','철사 길이는 바뀌지 않아!');
  put('top4_emptybottle','줄어든 무게는 ‘절반’의 무게야!');
- put('top4_stairs','다시 되돌아간 만큼은 빼야 해!');
+ put('top4_stairs',(s,q)=>/위로 올라감/.test(q&&q.pic||'')?'다시 올라간 만큼은 빼야 해!':'옆으로 간 길이는 거리가 아니야!');
  put('top4_restgraph','선이 평평하면 쉬고 있는 거야!');
  put('top3_span','★을 안 지나는 선분은 빼야 해!');
  put('top3_between','양쪽 끝 분수는 빼고 그 ‘사이’만!');
@@ -955,7 +958,7 @@ window.PTALK=(()=>{
  put('top5_estcount','양쪽 끝 수가 들어가는지 먼저 봐!');
  put('top5_pointsym','반대편에도 똑같은 변이 있어!');
  put('top5_decshift',s=>`잘못 적은 수 말고 ‘${/작아졌/.test(s)?'작아진':'커진'} 만큼’이야!`);
- put('top5_cuboidedge',s=>/보이는/.test(s)?'‘보이는’ 모서리만 세는 거야!':'‘안 보이는’ 모서리도 세어야 해!');
+ put('top5_cuboidedge',s=>/보이지 않는/.test(s)?'‘안 보이는’ 모서리만 세는 거야!':/보이는/.test(s)?'‘보이는’ 모서리만 세는 거야!':'‘안 보이는’ 모서리도 세어야 해!');
  put('top5_diceopp',s=>/뺀 나머지/.test(s)?'맨 위에 보이는 면도 잊지 마!':'맨 위에 보이는 면은 빼야 해!');
  put('top5_newop','괄호 안부터 하고 한 번 더 넣어!');
  put('top5_lostparen',s=>`두 값의 ‘${/합은/.test(s)?'합':'차'}’까지 구해야 끝이야!`);
@@ -999,7 +1002,7 @@ window.PTALK=(()=>{
  put('top6_prismnet','맞닿은 선은 둘레가 아니야!');
  put('top6_prismpyrm','밑면의 변이 몇 개인지부터 알아내!');
  put('top6_jointframe','각기둥이랑 각뿔, 둘 다 세어야 해!');
- put('top6_decquot',s=>`잘못 적은 몫 말고 두 몫의 ‘${/합이/.test(s)?'합이':'차'}’야!`);
+ put('top6_decquot',s=>`잘못 적은 몫 말고 두 몫의 ${/합이/.test(s)?'‘합’이야':'‘차’야'}!`);
  put('top6_profit','할인은 ‘정한 가격’에서 하는 거야!');
  put('top6_saltwater',s=>{const a=/설탕/.test(s)?'설탕':'소금';return /넣어 모두/.test(s)?`${a}${a==='소금'?'을':'을'} 넣으면 ${a}물도 늘어나!`:`물이 ${/끓/.test(s)?'줄어':'늘어'}도 ${a}은 그대로야!`;});
  put('top6_cornercut','잘라 낸 자리에 새 면이 생겨!');
@@ -1133,7 +1136,7 @@ window.PTALK=(()=>{
  const quiet=()=>{turn++;clearTimeout(sayT);clearTimeout(helpT);};
  /* ── 이 문제에서 할 말 고르기 ── */
  const rec=q=>{const m=S.meta;return (q.iq?(m.xSk||{})['iq:'+(q.iqType||'mixed')]:q.ko?(m.xSk||{})['ko:'+xsGrade()+':'+(q.type||'pick')]:q.en?(m.enSk||{})[q.sk]:(m.sk||{})[q.sk])||{};};
- const tipOf=q=>{try{const s=plain(q.q);if(q.iq)return '';if(q.ko)return koTip(q,s)||'';if(q.en)return enTip(q,s)||'';const v=T[q.topId||q.sk];return (typeof v==='function'?v(s):v)||'';}catch(e){return '';}};
+ const tipOf=q=>{try{const s=plain(q.q);if(q.iq)return '';if(q.ko)return koTip(q,s)||'';if(q.en)return enTip(q,s)||'';const v=T[q.topId||q.sk];return (typeof v==='function'?v(s,q):v)||'';}catch(e){return '';}};
  const nearStar=v=>(v.run||0)>=2&&(v.st||0)<5; // 이번에 맞히면 별 (3번 이어서 맞히면 별 하나)
  const steady=(q,v)=>{if(q.topId)return false;const r=String(v.r||'');return r?r.length>=3&&!r.slice(-3).includes('0'):(v.run||0)>=2||((v.st||0)>=1&&(v.run||0)>=1);}; // 요즘 잘 맞히는 유형
  const misOf=q=>{const m=S.meta.misc||{},e=q.rvE;if(e&&e.mi&&MIS[e.mi])return MIS[e.mi];if(!q.mis||q.ko||q.en||q.iq)return '';const id=Object.values(q.mis).filter(k=>MIS[k]&&m[k]).sort((a,b)=>m[b]-m[a])[0];return id?MIS[id]:'';};
