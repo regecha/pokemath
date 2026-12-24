@@ -18,7 +18,7 @@ const TopMath=(()=>{
  const anchorValid=f=>typeof SKM!=='undefined'&&SKM[f.anchor]&&SKM[f.anchor].s===f.sem&&SKM[f.anchor].u===f.unit;
  // 보기를 크기순으로 놓았을 때 정답이 늘 가운데(또는 늘 가장 큰 수)이면 계산하지 않고 찍어서 맞힐 수 있다.
  // 수로 답하는 문제는 절반쯤 보기 하나를 다른 수로 바꾸어 정답의 크기 자리를 섞는다. 카드나 힌트에서 골라야 하는 유형은 그대로 둔다
- const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|4_(cards|nearcard))$/;
+ const KEEP_CH=/^top(1_(omitcard|pairten|repairpattern|secretnum|digitclue|tensclue|parityclue|cardtwo)|2_(fourcards|zerocard)|3_decorder|4_(cards|nearcard|tenscale))$/;
  function mixRank(id,a,ch,fb,R){
   if(ch.length<4||KEEP_CH.test(id)||R.r()>.48)return;
   const gcd=(x,y)=>y?gcd(y,x%y):x,fr=a.includes('/'),ai=ch.indexOf(a),P=ch.map(c=>c.match(fr?/^(?:(\d+) )?(\d+)(?:\/(\d+))?$/:/^(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(원|°|%|일)?$/));
@@ -29,12 +29,13 @@ const TopMath=(()=>{
   const out=ch.map((c,i)=>i).filter(i=>i!==ai&&(up?X[i]<X[ai]:X[i]>X[ai])).pop(),rest=P.filter((m,i)=>i!==out);
   // 남은 보기를 같은 크기의 조각 수로 바꾼다: 분수는 정답의 분모, 소수는 가장 긴 소수 자리
   const D=fr?+P[ai][3]:10**Math.max(...rest.map(m=>(m[2]||'.').length-1)),V=rest.map(m=>fr?top(m)*D/(m[3]||1):Math.round(top(m)*D)),A=V[rest.indexOf(P[ai])],side=v=>up?v>A:v<A;
+  const imp=fr&&!ch.some(c=>c.includes(' '))&&P.some(m=>+m[2]>+m[3]); // 보기가 모두 가분수이면 새 보기도 가분수로
   const gap=fr?1:V.reduce((x,v)=>gcd(x,Math.abs(v-A)),0),step=!up&&gap>=A?[1000,500,100,50,10,5,2].find(x=>x<A&&A%x===0)||1:gap; // 보기끼리의 차에 맞춘 간격(혼자만 끝자리가 달라 보이지 않게)
   const near=[A,...V.filter(v=>side(v)&&Number.isInteger(v))],far=Math.max(2,Math.floor(A*.35/step)),max=(({'°':180,'%':100,'일':32})[unit]||Infinity)*D;
   for(let k=0;k<24;k++){
    const b=R.p(near),v=b+step*R.i(1,far)*(b===A?(up?1:-1):R.p([1,-1]));
-   if(v<=0||v>=max||!side(v)||V.some(x=>Math.abs(x-v)<1e-9)||(fr&&(v%D===0||gcd(v,D)!==gcd(A,D))))continue;
-   const t=fr?kit.mixed(v,D):String(+(v/D).toFixed(4)),c=(ch.some(x=>x.includes(','))?kit.co(t):t)+unit;
+   if(v<=0||v>=max||(v===1&&D===1&&A>3)||!side(v)||V.some(x=>Math.abs(x-v)<1e-9)||(fr&&(v%D===0||gcd(v,D)!==gcd(A,D))))continue;
+   const t=fr?imp?v+'/'+D:kit.mixed(v,D):String(+(v/D).toFixed(4)),c=(ch.some(x=>x.includes(','))?kit.co(t):t)+unit;
    delete fb[ch[out]];ch[out]=c;fb[c]='어디에서 달라졌는지 한 단계씩 다시 확인해요.';return;
   }
  }
@@ -136,7 +137,7 @@ const TopMath=(()=>{
   // 시계(긴바늘·짧은바늘 자리까지 정확히). flip=true이면 거울에 비친 모습, nums=false이면 숫자 없이 눈금만
   const clock=(cx,cy,r,h,m,o={})=>{const s=o.flip?-1:1,pt=(a,l)=>[+(cx+s*l*Math.sin(a*Math.PI/180)).toFixed(1),+(cy-l*Math.cos(a*Math.PI/180)).toFixed(1)];let b=ci(cx,cy,r,'#fffdf5','#4a3b2a',2.6);
    for(let i=0;i<12;i++){const [a,c]=pt(i*30,r-3),[d,e]=pt(i*30,r-(i%3?7:11));b+=ln(a,c,d,e,'#4a3b2a',i%3?1.3:2.4);if(o.nums!==false){const [x,y]=pt((i||12)*30,r-(i%3?15:19));b+=tx(x,y+4,i||12,r>44?12:10);}}
-   const [x1,y1]=pt((h%12)*30+m/2,r*.48),[x2,y2]=pt(m*6,r*.72);return b+ln(cx,cy,x1,y1,'#d9480f',4.5,' stroke-linecap="round"')+ln(cx,cy,x2,y2,'#1c6fb8',2.8,' stroke-linecap="round"')+ci(cx,cy,2.6,'#4a3b2a','#4a3b2a',1);};
+   const [x1,y1]=pt((h%12)*30+m/2,r*.48),[x2,y2]=pt(m*6,r*(o.nums===false?.72:.6));return b+ln(cx,cy,x1,y1,'#d9480f',4.5,' stroke-linecap="round"')+ln(cx,cy,x2,y2,'#1c6fb8',2.8,' stroke-linecap="round"')+ci(cx,cy,2.6,'#4a3b2a','#4a3b2a',1);};
   // 표: rows[줄][칸], 첫 줄은 머리
   const table=(rows,cw=52,label='표')=>{const W=rows[0].length*cw+4,H=rows.length*26+4;return svg(W,H,label,rows.map((r,i)=>r.map((v,j)=>rc(2+j*cw,2+i*26,cw,26,i===0||j===0?'#eaf2fb':'#fff','#8aa0ba',1.1)+tx(2+j*cw+cw/2,20+i*26,v,12.5)).join('')).join(''),Math.min(350,W*1.15));};
   // 선분 p–q 옆에 글자를 놓을 때 다른 선·글자(others)와 가장 덜 겹치는 자리를 찾는다
