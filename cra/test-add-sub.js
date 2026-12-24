@@ -131,13 +131,17 @@ for(const [q,w] of CASES){
 }
 add개('식',cases);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);
 
+// 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두
+for(const [q] of CASES){const r=U.build(q,''),p=r.p;if(!p)continue;const at=r.allowed.join(' '),want=p.domain==='whole3term'?(Math.max(p.ai,p.bi,p.ci)<10?'s1 s3a s4':'s1 s2 s3a s3b s4'):p.domain==='whole'&&p.ai&&p.bi&&p.ansI&&Math.max(p.ai,p.bi)<20&&p.bi<10&&(p.op==='-'||p.ai<10)?((p.op==='+'?p.ansI<=10:p.ai<=10)?'s1 s1b s2 s4':'s1 s1b s2 s3a s3b s4'):at;
+  if(at!==want)note('열리는 단계가 다름',`${q}: ${at} (${want})`)}
+
 // ───────── 3) 글 ─────────
 // 자동 단계의 모든 화면(물음, 표, 세로셈, 그림 속 글, 힌트, 풀이 보기, 끝난 화면)을 만들어 거기 쓰인 말을 읽는다.
 // 화면을 글 토막으로 나눈다. 쌓은 분수는 {{자연수|분자|분모}}로 되돌리고, 표와 세로셈의 칸·단추·그림 속 글은 따로 떼어 읽는다
 const UNFRAC=/<span class="mf">(?:<span class="mf-w">([^<]*)<\/span>)?<span class="mf-f"><span class="mf-n">((?:<[^>]*>|[^<])*?)<\/span><span class="mf-d">((?:<[^>]*>|[^<])*?)<\/span><\/span><\/span>/g;
 const plain=x=>String(x).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const chunks=html=>{const svg=[],rest=String(html).replace(/<span class="spk-prog-cnt">[^<]*<\/span>/g,'').replace(/<svg[\s\S]*?<\/svg>/g,x=>{for(const m of x.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g))svg.push(plain(m[1]));return ' '});
-  return[...rest.replace(UNFRAC,(_,w,n,d)=>`{{${w?plain(w)+'|':''}${plain(n)}|${plain(d)}}}`).replace(/<\/(?:div|td|th|tr|button|li|p|h\d)>|<br\s*\/?>|(?=<span class="v-(?:box|dig|op)\b)/g,'\n').split('\n').map(plain),...svg].filter(Boolean)};
+  return[...rest.replace(UNFRAC,(_,w,n,d)=>`{{${w?plain(w)+'|':''}${plain(n)}|${plain(d)}}}`).replace(/<\/(?:div|td|th|tr|button|li|p|h\d)>|<br\s*\/?>|(?=<span class="(?:v-(?:box|dig|op)\b|v-need-l2|t3-line))/g,'\n').split('\n').map(plain),...svg].filter(Boolean)};
 // 초등에서 아직 배우지 않았거나 학생에게 하는 말이 아닌 것
 const BAD=[[/\d(?:개|조각)?\s*이상/,'이상(5학년에서 배움)'],[/윗자리|아랫자리/,'윗자리·아랫자리'],[/전략|방법 선택/,'전략'],[/최종 (?:결과|자연수|분수의|모형)/,'최종 …'],[/등호가 (?:같|성립)/,'등호가 같다'],[/차이(?:가)? 같/,'차이 같'],[/판별|추론|수 감각/,'판별·추론'],[/유지(?:해|하)/,'유지'],[/한 판|1판/,'한 판'],[/\[?\d수\d\d-\d\d/,'교육과정 번호'],[/구체물|알고리즘|드래그|대기 중|\(대기\)/,'교사·개발의 말'],[/변환/,'변환'],[/null|undefined|NaN|\[object/,'알 수 없는 값']];
 // 조사: 앞말의 끝소리에 맞는가. 수는 읽는 소리로, 분수는 분자로, 괄호 뒤는 괄호 앞말로 본다
@@ -156,7 +160,9 @@ let askedN=0,solved=0,screensN=0;const seenText=new Map();
 const readWords=(q,where,html)=>{screensN++;for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
   for(const [re,name] of BAD)if(re.test(t))note(`쓰지 않는 말: ${name}`,`${q} ${where}: ${t.slice(0,90)}`);
   if(/(^|[^\d{|×.])\d+\/\d+/.test(t.replace(/\{\{[^}]*\}\}/g,'')))note('빗금으로 쓴 분수',`${q} ${where}: ${t.slice(0,90)}`);
-  for(const x of josaBad(t))note('조사가 틀림',`${q} ${where}: ${x} ← ${t.slice(0,80)}`)}};
+  for(const x of josaBad(t))note('조사가 틀림',`${q} ${where}: ${x} ← ${t.slice(0,80)}`);
+  // 3 + 4 = 7 + 6 = 13처럼 등호를 이어 쓰면 7과 13이 같다는 말이 된다. 등호로 이은 것은 모두 같은 수여야 한다
+  if((t.match(/=/g)||[]).length>1&&!/\|(?![^{}]*\}\})/.test(t)){const v=unit개(t.replace(/^[^\d{(]*/,'')).split(/ ?= ?/).map(numOf);if(v.some(x=>x!==null&&v.some(y=>y!==null&&!near(x,y))))note('등호로 이은 식의 값이 다름',`${q} ${where}: ${t.slice(0,90)}`)}}};
 for(const [q,w] of CASES){
   let r;clear();try{r=U.build(q,w)}catch{continue}const p=r.p;if(!p||!r.sc)continue;
   const decimal=p.domain==='decimal',frac=/^f/.test(p.domain);
@@ -177,6 +183,8 @@ for(const [q,w] of CASES){
       if(/^\d+$/.test(say)&&!got.has(say)&&![t.text,t.eq,t.bridge].some(x=>numsIn(x).includes(say))){const re=new RegExp(`(^|[^\\d.])${say} ?(개|조각|배|칸)`),x=chunks((open+hint).replace(/<div class="done-log">[\s\S]*?<\/div>\s*<\/div>/g,'').replace(/<button[\s\S]*?<\/button>/g,'')).find(c=>re.test(c)&&!/1개로 바꿔 볼까요/.test(c));if(x)note('그림 글이 답을 먼저 말함',`${q} ${at} 답 ${say}: ${x.slice(0,80)} ← ${t.text}`)}
       numsIn(t.ans).forEach(x=>got.add(x));
       const key=t.text+'|'+t.eq;if(asked.has(key))note('같은 물음을 두 번 물음',`${q} ${s}-${asked.get(key)+1}, ${i+1}: ${t.text} ${t.eq}`);asked.set(key,i);told.add(full)});
+    // 세 수의 계산: 원리 찾기에서는 두 줄로 나누어 쓰고, 첫째 줄의 답이 둘째 줄의 첫 수다
+    if(p.domain==='whole3term'&&s==='s3a')sc.steps.forEach((t,i)=>{const R=t.stair&&t.stair.rows;if(!R||R.length!==2||R[0][3]!==R[1][0]||R[1][3]!==p.ansI||String(R[t.stair.at][3])!==t.ans)note('두 줄 쓰기가 식과 다름',`${q} ${JSON.stringify(R)}`)});
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen())}
 }
 add개('글화면',screensN);add개('물음',askedN);add개('셈한식',solved);

@@ -5499,13 +5499,23 @@
     }
     const estObj = buildEstimateCheck(parsed, raw);
     const estHint = estObj ? estObj.wrongPrompt : null;
+    // 9 + 8, 17 − 9처럼 한 번에 떠올리는 셈을 틀렸으면 자리를 맞추는 것보다 모형으로 세어 보는 것이 먼저다
+    const fact = isBasicFact(parsed), add = parsed.op === '+', ten = parsed.needsCarry || parsed.needsBorrow;
     const d = diagnoseWholeError(parsed.ai, parsed.bi, parsed.op, uVal, parsed.digitInfo, 'whole', 0) || {
-      isCorrect: false, code: 'N-GENERAL', entryStage: 's3b',
-      studentMsg: '자릿값을 맞춰 오른쪽 자리부터 한 칸씩 같이 계산해 봐요!',
+      isCorrect: false, code: 'N-GENERAL', entryStage: fact ? 's1' : 's3b',
+      studentMsg: !fact ? '자릿값을 맞춰 오른쪽 자리부터 한 칸씩 같이 계산해 봐요!'
+        : add ? (ten ? '낱개를 모아 10개를 묶어 보면서 같이 계산해 봐요!' : '낱개를 모아 몇 개인지 같이 세어 봐요!')
+        : ten ? '막대 1개를 낱개 10개로 풀어 보면서 같이 계산해 봐요!' : '낱개를 덜어내고 몇 개가 남는지 같이 세어 봐요!',
       label: '일반 오답'
     };
     if (estHint) d.estimateHint = estHint;
     return d;
+  }
+
+  // 한 자리 수끼리의 덧셈(9 + 8)과 그것을 거꾸로 한 뺄셈(17 − 9). 0이 있는 식은 뺀다
+  function isBasicFact(p) {
+    if (!p || p.domain !== 'whole' || !p.ai || !p.bi || !p.ansI) return false;
+    return p.op === '+' ? p.ai < 10 && p.bi < 10 : p.bi < 10 && p.ansI < 10;
   }
 
   function diagnoseWholeError(ai, bi, op, uVal, info, domain, dp) {
@@ -7247,6 +7257,7 @@
     getStage2DragSpec,
     buildWarmupSpec,
     problemSkill,
+    isBasicFact,
     generateRetryProblem,
     fracToMathToken,
     fracToMixedStr,
@@ -15254,22 +15265,31 @@ function renderThreeTermStrategyBar(parsed) {
     </div>`;
 }
 
+// 세 수의 계산은 두 줄로 나누어 쓴다. 첫째 줄의 답이 바로 아래로 내려와 둘째 줄의 첫 수가 된다.
+// 3 + 4 = 7 + 6 = 13처럼 이어 쓰면 7과 13이 같다는 틀린 식이 되므로 등호는 한 줄에 하나만 쓴다
+function t3Rows(p, make10) {
+  const o1 = p.op1 === '-' ? '−' : '+', o2 = p.op2 === '-' ? '−' : '+', pair = make10 && p.make10Pair;
+  if (!pair) return [[p.ai, o1, p.bi, p.mid], [p.mid, o2, p.ci, p.ansI]];
+  const [x, y, rem] = pair === 'bc' ? [p.bi, p.ci, p.ai] : pair === 'ac' ? [p.ai, p.ci, p.bi] : [p.ai, p.bi, p.ci];
+  return [[x, '+', y, 10], [10, '+', rem, p.ansI]];
+}
+// at: 지금 풀 줄(0, 1), 2면 다 푼 모습. blank: 지금 쓰는 칸
+function t3Stair(rows, at, blank, drop) {
+  const cell = (row, col, x, cls = '') => `<span class="${cls}" style="grid-row:${row};grid-column:${col}">${x}</span>`, box = '<i class="t3-box"></i>';
+  const [a, b] = rows, done = x => `<b class="step-ans">${x}</b>`, late = at < 1 ? 't3-later' : '';
+  return `<span class="t3-stair${Math.max(b[0], b[3]) > 99 ? ' t3-wide' : ''}"><span class="t3-line">${cell(1, 1, a[0])}${cell(1, 2, a[1])}${cell(1, 3, a[2])}${cell(1, 4, '=')}${cell(1, 5, at < 1 ? blank : done(a[3]), at < 1 ? '' : 't3-from')}</span>`
+    + `<span class="t3-line">${cell(2, 5, at < 1 ? box : done(b[0]), at < 1 ? late : `t3-mid${drop ? ' t3-drop' : ''}`)}${cell(2, 6, b[1], late)}${cell(2, 7, b[2], late)}${cell(2, 8, '=', late)}${cell(2, 9, at < 1 ? box : at < 2 ? blank : done(b[3]), late)}</span></span>`;
+}
+
 function renderThreeTermCompareCard(parsed, isOver) {
-  if (!isOver || !parsed || parsed.domain !== 'whole3term' || !parsed.make10Pair || parsed.make10Pair === 'ab') return '';
-  const { ai: a, bi: b, ci: c, mid, ansI: ans, make10Pair } = parsed;
-  const [p1, p2, rem] = make10Pair === 'bc' ? [b, c, a]
-    : make10Pair === 'ac' ? [a, c, b]
-    : [a, b, c];
+  if (!isOver || !parsed || parsed.domain !== 'whole3term' || state.stage !== 's3a') return '';
+  const one = !parsed.make10Pair || parsed.make10Pair === 'ab';
+  if (one) return `<div class="eq-focus-card"><div class="step-eq">${t3Stair(t3Rows(parsed, false), 2)}</div></div>`;
+  const ans = parsed.ansI;
   return `
     <div class="t3-compare-card">
-      <div class="t3-compare-row">
-        <span class="t3-compare-tag">차례대로</span>
-        <span>${a} + ${b} = ${mid}, &nbsp; ${mid} + ${c} = <b>${ans}</b></span>
-      </div>
-      <div class="t3-compare-row">
-        <span class="t3-compare-tag">10 만들기</span>
-        <span>${p1} + ${p2} = <b>10</b>, &nbsp; 10 + ${rem} = <b>${ans}</b></span>
-      </div>
+      <div class="t3-compare-row"><span class="t3-compare-tag">차례대로</span>${t3Stair(t3Rows(parsed, false), 2)}</div>
+      <div class="t3-compare-row"><span class="t3-compare-tag">10 만들기</span>${t3Stair(t3Rows(parsed, true), 2)}</div>
       <div class="t3-compare-same">✨ 10이 되는 두 수를 먼저 더해도 ${ans}${krJosa(ans, '으로/로')} 같아요!</div>
     </div>`;
 }
@@ -15998,6 +16018,7 @@ function buildUniversalDynScenario(p) {
       text: st.text,
       eq: st.eq,
       ans: st.ans,
+      stair: { rows: t3Rows(p, st.strategy === 'make10'), at: idx },
       model: () => p.make10Pair ? svgThreeTermCompare(p, t3Strat, idx, state.over) : t3Scene(idx)
     }));
     const s3bSteps = mapEngSteps('s3b').map((st, idx) => Object.assign(st, { slot: idx === 0 ? 't3_mid' : 't3_final', model: () => t3Scene(idx) }));
@@ -16008,7 +16029,7 @@ function buildUniversalDynScenario(p) {
       s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 직접 조작', badgeCls: 's1b', concrete: true, steps: s1Steps },
       s2: { badge: '📊 3단계 · 차례대로 계산표', badgeCls: 's2', pvTable: 'dyn3Term', steps: s2Steps },
-      s3a: { badge: '⚡ 4단계 · 차례대로 가로셈', badgeCls: 's3a', steps: s3aSteps },
+      s3a: { badge: '⚡ 4단계 · 두 줄로 나누어 쓰기', badgeCls: 's3a', steps: s3aSteps },
       s3b: { badge: '✏️ 5단계 · 2단 연속 세로셈', badgeCls: 's3b', vertHero: { kind: 'dyn3Term' }, steps: s3bSteps },
       s4: {
         badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true,
@@ -16813,7 +16834,8 @@ const ALL_STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 function getAllowedStagesForProblem(p) {
   if (!p || !p.ok) return ALL_STAGES.slice();
   if (p.domain === 'unknownBox' || p.domain === 'equivalence') return ['s1', 's3a', 's4'];
-  if (p.domain === 'whole3term') return ['s1', 's2', 's3a', 's3b', 's4'];
+  // 한 자리 수 세 수의 계산(1학년)은 자릿값표와 세로셈으로 쓰지 않는다. 두 줄로 나누어 쓰는 것으로 충분하다
+  if (p.domain === 'whole3term') return Math.max(p.ai, p.bi, p.ci) < 10 ? ['s1', 's3a', 's4'] : ['s1', 's2', 's3a', 's3b', 's4'];
   // 1) Zero identity (+0, 0+, -0) or same-number subtraction (a - a = 0)
   const isZeroWhole = p.domain === 'whole' && (p.ai === 0 || p.bi === 0 || (p.op === '-' && p.ansI === 0));
   const isZeroDec = p.domain === 'decimal' && (p.ai === 0 || p.bi === 0 || (p.op === '-' && p.ansI === 0));
@@ -16825,6 +16847,9 @@ function getAllowedStagesForProblem(p) {
   if (isZeroFunlike) {
     return ['s1', 's2', 's4'];
   }
+  // 합이 10까지인 한 자리 덧셈과 10까지의 수에서 빼는 뺄셈: 나누어 계산하기와 세로셈은 '5 + 2 = □'를 또 묻게 되므로 뺀다.
+  // 자릿값표는 처음부터 익숙해지도록 남긴다
+  if (p.domain === 'whole' && (p.op === '+' ? p.ai < 10 && p.bi < 10 && p.ansI <= 10 : p.ai <= 10)) return ['s1', 's1b', 's2', 's4'];
   // 2) 6th-grade mixed fraction ± decimal: Stage 1 conversion visual is valuable, Stage 2 black-box converter drag omitted
   if (p.mixMeta) {
     return ['s1', 's2', 's3a', 's3b', 's4'];
@@ -16849,6 +16874,15 @@ function getAllowedStagesForProblem(p) {
     return ['s1', 's2', 's3a', 's3b', 's4'];
   }
   return ALL_STAGES.slice();
+}
+// 한 단계를 마쳤을 때 이어서 할 단계. 표에 적기와 세로셈이 그림에서 이어지도록 한 단계씩 차례로 연다
+function nextStage(p) {
+  const L = getAllowedStages(), stage = L[L.indexOf(state.stage) + 1];
+  if (!stage) return null;
+  const frac = /^f/.test(p.domain), fact = MonsterdyAddSubEngine.isBasicFact(p) && (p.needsCarry || p.needsBorrow);
+  const split = p.domain === 'whole3term' ? '두 줄로 나누어 써 보기' : p.domain === 'unknownBox' ? '덧셈과 뺄셈의 관계로 풀어 보기' : p.domain === 'equivalence' ? '수가 어떻게 바뀌었는지 보기'
+    : frac ? '식으로 풀어 보기' : fact ? (p.op === '+' ? '10을 만들어 더해 보기' : '10에서 먼저 빼 보기') : '자리끼리 나누어 계산해 보기';
+  return { stage, name: { s1b: frac ? '조각을 직접 옮겨 보기' : '모형을 직접 옮겨 보기', s2: frac || p.domain === 'whole3term' ? '표에 적어 보기' : '자릿값표에 적어 보기', s3a: split, s3b: frac ? '차례대로 써 보기' : '세로셈으로 써 보기', s4: '혼자 풀어 보기' }[stage] };
 }
 function getAllowedStages() {
   if (state.prob === 'dyn' && DYN_CTX && DYN_CTX.allowedStages) return DYN_CTX.allowedStages;
@@ -17385,6 +17419,11 @@ function eqHtml(s, isDone, isCur) {
       replacement = `<span class="step-blank ${inFrac ? 'in-frac' : ''} ${state.typed ? 'has' : ''} ${state.okLock ? 'ok' : ''} ${state.wrongShow ? 'wrong' : ''}">${cells.join('')}</span>`;
     }
   }
+  if (s.stair && isCur) {
+    const key = `${state.animKey}|${state.cur}`, drop = state.t3DropKey !== key; // 숫자를 쓸 때마다 다시 내려오지 않게 한 번만
+    state.t3DropKey = key;
+    return t3Stair(s.stair.rows, s.stair.at, replacement, drop);
+  }
   if (state.prob === 'dyn' && s.eq === '□ = ?') return formatMath(s.eq.replace('?', replacement));
   if (s.eq.includes('□')) return formatMath((state.prob === 'dyn' ? s.eq.replace(/□개/g, '<span class="eq-keep">□개</span>') : s.eq).replace(/[□?]/g, replacement));
   if (s.eq.includes('?')) return formatMath(s.eq.replace(/\?/, replacement));
@@ -17719,10 +17758,12 @@ function render() {
   let ctrlHtml = '';
   if (state.over) {
     const t3CompareHtml = renderThreeTermCompareCard(activeDynP, true);
+    const next = activeDynP ? nextStage(activeDynP) : null, goBtn = (attr, txt, main) => `<button type="button" class="nav-btn${main ? ' primary' : ''}" ${attr} style="width:100%;padding:10px;font-size:14px;margin-bottom:6px${main ? ';color:#fff;background:linear-gradient(180deg,#2f9e44,#237a33);border-color:#1e6b2c' : ''}">${txt}</button>`;
+    const nextBtn = next ? goBtn(`data-goto-stage="${next.stage}"`, `이어서 ${next.name} ▶`, true) : '';
     const retryBtn = (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && typeof MonsterdyAddSubEngine !== 'undefined' && MonsterdyAddSubEngine.generateRetryProblem)
-      ? `<button type="button" class="nav-btn primary" data-dyn-retry="1" style="width:100%;padding:10px;font-size:14px;margin-bottom:6px;background:linear-gradient(180deg,#2f9e44,#237a33);border-color:#1e6b2c">🎯 같은 유형 새 숫자로 재도전</button>`
+      ? goBtn('data-dyn-retry="1"', '🎯 같은 유형 새 숫자로 재도전', !next)
       : '';
-    ctrlHtml = `${t3CompareHtml}${retryBtn}<button type="button" class="nav-btn ${retryBtn ? '' : 'primary'}" data-reset="1" style="width:100%;padding:10px;font-size:14px">처음부터 다시 체험하기</button>`;
+    ctrlHtml = `${t3CompareHtml}${nextBtn}${retryBtn}<button type="button" class="nav-btn ${retryBtn ? '' : 'primary'}" data-reset="1" style="width:100%;padding:10px;font-size:14px">처음부터 다시 체험하기</button>`;
   } else if (curStep.drag) {
     const allPlaced = isDragStepDone(curStep.drag);
     ctrlHtml = dragStatusHtml(curStep.drag) + (allPlaced
@@ -19086,7 +19127,7 @@ document.addEventListener('click', e => {
       const wrongInp = document.getElementById('cpWrong');
       if (exprInp) exprInp.value = nextExpr;
       if (wrongInp) wrongInp.value = '';
-      applyCustomProb(nextExpr, '');
+      applyCustomProb(nextExpr, '', { stage: state.stage }); // 방금 해 본 단계를 새 숫자로 다시 해 본다
       return;
     }
   }
@@ -19223,8 +19264,8 @@ function applyCustomProb(expr, wrong, opts) {
   state.prob = 'dyn';
   const allowed = (DYN_CTX && DYN_CTX.allowedStages) || ALL_STAGES;
   const rawRec = (res.diag && res.diag.entryStage && res.diag.entryStage !== 'done') ? res.diag.entryStage : allowed[0];
-  const rec = allowed.includes(rawRec) ? rawRec : allowed[0];
-  state.stage = (wrong && !res.diag.isCorrect && autoRoute) ? rec : allowed[0];
+  const rec = allowed.includes(rawRec) ? rawRec : res.p.domain === 'whole3term' ? 's3a' : allowed[0];
+  state.stage = (wrong && !res.diag.isCorrect && autoRoute) ? rec : allowed.includes(o.stage) ? o.stage : allowed[0];
   const stNames = { s1: '1', s1b: '2', s2: '3', s3a: '4', s3b: '5', s4: '6' };
   const availLbl = allowed.length < 6 ? ` · 활성 ${allowed.map(k => stNames[k]).join('·')}단계` : '';
   if (metaEl) metaEl.textContent = `${res.p.standard} · ${res.diag.label} (추천 ${stNames[rec]}단계${availLbl})`;
@@ -19456,6 +19497,20 @@ syncCpDrawerUI();
     .step-model [class*="anim-"], .drag-svg [class*="anim-"] { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   }
   .fb-eq { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  /* 세 수의 계산 두 줄 쓰기: 첫째 줄의 답과 둘째 줄의 첫 수가 같은 세로줄에 온다 */
+  .t3-stair { display: inline-grid; grid-template-columns: repeat(9, auto); align-items: center; justify-items: center; column-gap: 7px; row-gap: 9px; white-space: nowrap; }
+  .t3-stair.t3-wide { column-gap: 5px; font-size: 0.86em; }
+  .t3-line { display: contents; }
+  .t3-later { opacity: 0.38; }
+  .t3-box { display: inline-block; width: 1.25em; height: 1.35em; border: 2px dashed #c9b98f; border-radius: 6px; vertical-align: middle; }
+  .t3-from { position: relative; }
+  .t3-from::after { content: ''; position: absolute; left: 50%; top: calc(100% + 1px); height: 8px; border-left: 2px solid #2b8a3e; }
+  .t3-drop { animation: t3Drop calc(var(--dur) * 0.55) cubic-bezier(.3, .7, .3, 1) both; }
+  @keyframes t3Drop { from { transform: translateY(-135%); opacity: 0.2; } to { transform: none; opacity: 1; } }
+  .t3-compare-row .t3-stair { font-size: 14px; column-gap: 5px; row-gap: 3px; margin: 0 auto; }
+  .t3-compare-row .t3-from::after { height: 3px; }
+  .t3-compare-row + .t3-compare-row { border-top: 1px dashed #b2f2bb; padding-top: 4px; }
+  @media (prefers-reduced-motion: reduce) { .t3-drop { animation: none; } }
 </style>
 </body>
 </html>
