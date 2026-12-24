@@ -4427,6 +4427,21 @@
     return ['일의 자리', '십의 자리', '백의 자리', '천의 자리', '만의 자리'][idx] || '앞자리';
   }
 
+  // 자리 i에 그 수의 숫자가 있는가 (소수점 아래와 일의 자리는 0으로라도 있고, 더 큰 자리는 그만큼 큰 수에만 있다)
+  const hasDigit = (v, i, dp) => i <= dp || v >= Math.pow(10, i);
+  // 한 수에만 있는 자리(62 + 6의 십의 자리)는 계산하지 않고 그대로 내려 쓴다
+  const loneDigitText = (has, lacks, name, lent) => `${lacks}에는 ${name}가 없어요. ${lent ? '1을 빌려주고 남은' : `${has}의`} ${name} 숫자를 그대로 내려 써 봐요!`;
+  // 덧셈 한 자리의 물음: 받아올림, 두 수의 숫자를 차례로
+  function columnSum(p, i, carry) {
+    const dp = p.dp || 0, A = hasDigit(p.ai, i, dp), B = hasDigit(p.bi, i, dp), a = p.digitInfo.aDig[i] || 0, b = p.digitInfo.bDig[i] || 0;
+    const terms = [...(carry ? [carry] : []), ...(A ? [a] : []), ...(B ? [b] : [])], expr = terms.join(' + '), name = placeName(i, p.domain, dp);
+    const lone = !carry && terms.length === 1, last = terms[terms.length - 1];
+    return { name, expr, lone, sum: carry + a + b, eq: lone ? `${name} □` : `${expr} = □`,
+      text: (put, first) => lone ? loneDigitText(A ? p.rawA : p.rawB, A ? p.rawB : p.rawA, name)
+        : carry ? (put ? `${name}(받아올림 ${expr})를 채워 봐요!` : first ? `${name}(받아올림 ${expr})를 먼저 더해 봐요!` : `받아올림 1이 올라왔어요! ${name}(${expr})를 더해 봐요!`)
+        : `${name} ${expr}${krJosa(last, '을/를')} ${put ? '답 칸에 써 봐요!' : first ? '먼저 더해 봐요!' : '더해 봐요!'}` };
+  }
+
   function unitModelName(idx, domain, dp) {
     if (domain === 'decimal') {
       const intIdx = idx - dp;
@@ -6120,28 +6135,28 @@
       for (let i = 0; i < len; i++) {
         const pname = placeName(i, domain, dp);
         const nextName = placeName(i + 1, domain, dp);
-        const sum = aDig[i] + bDig[i] + c;
+        const colSum = columnSum(parsed, i, c), sum = colSum.sum;
         const digit = sum % 10;
         const nextC = sum >= 10 ? 1 : 0;
 
         if (nextC > 0) {
           steps.push({
             kind: 'sum', col: i,
-            text: c > 0 ? `${pname}(받아올림 ${c} + ${aDig[i]} + ${bDig[i]})${krJosa(bDig[i], '을/를')} 먼저 더해 봐요!` : `${pname} ${aDig[i]} + ${bDig[i]}${krJosa(bDig[i], '을/를')} 먼저 더해 봐요!`,
-            eq: c > 0 ? `${c} + ${aDig[i]} + ${bDig[i]} = □` : `${aDig[i]} + ${bDig[i]} = □`,
+            text: colSum.text(false, true),
+            eq: colSum.eq,
             ans: String(sum),
-            note: `${sum} → 10 이상이면 받아올림!`
+            note: `${sum}에서 10은 받아올림해요`
           });
           steps.push({
             kind: 'carry', col: i + 1, slot: `carry_${i + 1}`,
-            text: `${sum}에서 ${nextName}${krJosa(nextName, '으로/로')} 받아올림할 수를 위에 써 봐요!`,
+            text: `${sum}에서 10을 ${nextName}로 받아올림하면 몇일까요?`,
             eq: `받아올림 □`,
             ans: '1',
             note: `① 받아올림 1을 ${nextName} 위에 먼저 적어요`
           });
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: `${sum}에서 10을 올려보내고 ${pname} 답 칸에 남는 수는 얼마일까요?`,
+            text: `${pname} 답 칸에 남는 숫자를 써 봐요!`,
             eq: `${pname} □`,
             ans: String(digit),
             note: `② 남은 수 ${digit}${krJosa(digit, '을/를')} ${pname}에 적어요`
@@ -6149,8 +6164,8 @@
         } else {
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: c > 0 ? `${pname}(받아올림 ${c} + ${aDig[i]} + ${bDig[i]})${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!` : `${pname} ${aDig[i]} + ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
-            eq: c > 0 ? `${c} + ${aDig[i]} + ${bDig[i]} = □` : `${aDig[i]} + ${bDig[i]} = □`,
+            text: colSum.text(true),
+            eq: colSum.eq,
             ans: String(digit),
             note: `${pname} 완성`
           });
@@ -6161,7 +6176,7 @@
         const topName = placeName(len, domain, dp);
         steps.push({
           kind: 'digit', col: len, slot: `res_${len}`,
-          text: `올라온 수를 ${topName} 답 칸에 내려 쓰면 얼마일까요?`,
+          text: `받아올림한 수를 ${topName} 답 칸에 내려 쓰면 얼마일까요?`,
           eq: `${topName} □`,
           ans: '1',
           note: `최종 합: ${parsed.ansStr}`
@@ -6184,7 +6199,7 @@
           workA[i] = 10 + origC;
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: `${pname}도 같은 방법으로 빌려와 ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 써 봐요!`,
+            text: `${pname}도 같은 방법으로 빌려와 ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
             eq: `${workA[i]} − ${bDig[i]} = □`,
             ans: String(workA[i] - bDig[i]),
             note: `${workA[i]} − ${bDig[i]} = ${workA[i] - bDig[i]} (집중 모드 축약)`
@@ -6201,7 +6216,9 @@
 
         steps.push({
           kind: 'borrowT', col: k, slot: `aux_${k}`,
-          text: `${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! ${srcName} ${srcBefore}에서 1을 빌려주고 남는 수는?`,
+          text: skipped.length
+            ? `${pname} ${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼는데 ${skipped.map(z => placeName(z, domain, dp)).join('와 ')}도 0이에요! ${srcName} ${srcBefore}에서 1을 빌려주고 남는 수는?`
+            : `${pname} ${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! ${srcName} ${srcBefore}에서 1을 빌려주고 남는 수는?`,
           eq: `남은 ${srcName} □`,
           ans: String(workA[k]),
           note: `${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! 옆에서 1 빌려오기`
@@ -6210,7 +6227,7 @@
           workA[z] = 9;
           steps.push({
             kind: 'borrowZero', col: z, slot: `aux_${z}`,
-            text: `가운데 0은 10을 받았다가 1을 또 빌려주니 몇이 남을까요?`,
+            text: `가운데 ${placeName(z, domain, dp)} 0은 10을 받았다가 1을 또 빌려주니 몇이 남을까요?`,
             eq: `${placeName(z, domain, dp)} □`,
             ans: '9',
             note: `10 − 1 = 9가 돼요`
@@ -6242,24 +6259,12 @@
         });
       } else {
         const isLeadingZero = (i === len - 1 && len > 1 && workA[i] === 0 && bDig[i] === 0 && (domain === 'whole' || i > dp));
-        // [V9.1] 13 − 10, 101 − 99 처럼 윗자리 계산 결과가 0이고 그 앞에 숫자가 없으면 '맨 앞 0'이므로 답 칸에 쓰지 않습니다.
-        //        (보드도 이 칸을 빈칸으로 그리므로, 아이가 0을 넣은 뒤 사라지는 혼란을 문구로 미리 설명)
-        const ansIntLen = String(Math.floor(parsed.ansI / Math.pow(10, dp))).length;
-        const isHiddenLeadZero = !isLeadingZero && (workA[i] - bDig[i] === 0) && i >= dp + ansIntLen;
-        if (isHiddenLeadZero) {
+        if (!isLeadingZero) {
+          const lone = !hasDigit(parsed.bi, i, dp);
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: `${pname} ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '은/는')} 얼마일까요? 맨 앞자리의 0은 답 칸에 쓰지 않아요!`,
-            eq: `${workA[i]} − ${bDig[i]} = □`,
-            ans: '0',
-            leadingZero: true,
-            note: `맨 앞의 0은 생략 → 답 ${parsed.ansStr}`
-          });
-        } else if (!isLeadingZero) {
-          steps.push({
-            kind: 'digit', col: i, slot: `res_${i}`,
-            text: `${pname} ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
-            eq: `${workA[i]} − ${bDig[i]} = □`,
+            text: lone ? loneDigitText(parsed.rawA, parsed.rawB, pname, workA[i] !== aDig[i]) : `${pname} ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
+            eq: lone ? `${pname} □` : `${workA[i]} − ${bDig[i]} = □`,
             ans: String(workA[i] - bDig[i]),
             note: `${pname} 완성`
           });
@@ -7377,8 +7382,8 @@
           if (initCnt > 0) {
             steps.push({
               kind: 'dunitInit', col: 0,
-              text: `먼저 ${p.rawA}의 소수 부분에서 ${unitLbl}은 몇 개일까요?`,
-              eq: `${p.rawA}의 ${unitLbl} = □개`,
+              text: `${p.rawA}의 ${formatScaled(initCnt, dp, true)}${krJosa(initCnt, '은/는')} ${unitLbl}이 몇 개일까요?`,
+              eq: `${formatScaled(initCnt, dp, true)} → ${unitLbl}이 □개`,
               ans: String(initCnt),
               note: `${p.rawA}의 ${placeName(0, p.domain, dp)}는 ${unitLbl}이 ${initCnt}개예요`
             });
@@ -7387,23 +7392,17 @@
         if (p.op === '+') {
           let carry = 0;
           for (let i = 0; i < info.len; i++) {
-            const pn = placeName(i, p.domain, dp);
-            const aD = info.aDig[i] || 0, bD = info.bDig[i] || 0;
-            const rawRes = aD + bD + carry;
-            const eqStr = carry ? `${carry} + ${aD} + ${bD} = □` : `${aD} + ${bD} = □`;
-            const hintStr = carry ? `받아올림 ${carry} + ${aD} + ${bD}` : `${aD} + ${bD}`;
+            const col = columnSum(p, i, carry), pn = col.name, rawRes = col.sum;
             steps.push({
               kind: 'pv', col: i, isOv: rawRes >= 10, carryIn: carry,
-              text: `${pn} 칸을 채워 봐요! (${hintStr})`,
-              eq: eqStr,
-              ans: String(rawRes),
-              note: rawRes >= 10 ? `${rawRes} → 10 이상이면 옆자리로 올려요!` : `${pn} 완성`
+              text: col.text(), eq: col.eq, ans: String(rawRes),
+              note: rawRes >= 10 ? `${rawRes}에서 10은 옆자리로 받아올림해요` : `${pn} 완성`
             });
             if (isDec && rawRes >= 10) {
               steps.push({
                 kind: 'pvRem', col: i, isOv: false, carryIn: carry,
-                text: `${rawRes}에서 10을 윗자리로 받아올림하면 ${pn}에 남는 수는?`,
-                eq: `${rawRes} − 10 = □`,
+                text: `${rawRes}에서 10을 ${placeName(i + 1, p.domain, dp)}로 받아올림하면 ${pn}에 남는 수는?`,
+                eq: `${rawRes} = 10 + □`,
                 ans: String(rawRes - 10),
                 note: `${rawRes} = 10(올림 1) + ${rawRes - 10}`
               });
@@ -7414,7 +7413,7 @@
             const pn = placeName(info.len, p.domain, dp);
             steps.push({
               kind: 'pv', col: info.len, isOv: false, carryIn: 1,
-              text: `올라온 수를 ${pn} 칸에 써 봐요!`,
+              text: `받아올림한 수가 ${pn}로 올라왔어요! ${pn} 숫자는 얼마일까요?`,
               eq: `${pn} □`,
               ans: '1',
               note: `${pn} 완성`
@@ -7432,20 +7431,25 @@
               if (k < info.len) workA[k] -= 1;
               const orig = workA[i];
               workA[i] = 10 + orig;
-              if (isDec && !askedDecBorrowWhy) {
+              // 바로 왼쪽 자리가 0이면 더 왼쪽부터 차례로 푼다
+              const from = placeName(k, p.domain, dp), unit = i === dp - 1 ? '0.1' : '0.01', far = k > i + 1;
+              const lend = i >= dp ? `${from}에서 ${far ? '차례로 풀어 ' : ''}10을` : far ? `${from} 1을 차례로 풀어 ${unit} 10개를` : `${from} 1을 ${unit} 10개로`;
+              const told = isDec && !askedDecBorrowWhy;
+              if (told) {
                 askedDecBorrowWhy = true;
                 steps.push({
                   kind: 'pvBorrowWhy', col: i, isOv: true,
-                  text: `${pn}에서 ${orig}에서 ${bD}${krJosa(bD, '을/를')} 뺄 수 없어요! 어떻게 할까요?`,
-                  eq: `받아내림 방법 선택`,
-                  ans: '윗자리에서 1을 10개로 빌려온다',
-                  choice: makeUniqueShuffledChoices('윗자리에서 1을 10개로 빌려온다', ['큰 수에서 작은 수를 거꾸로 뺀다', '0으로 두고 넘어간다']),
-                  note: `윗자리 1 = 아랫자리 10개`
+                  text: `${pn} ${orig}에서 ${bD}${krJosa(bD, '을/를')} 못 빼요! 어떻게 해결할까요?`,
+                  eq: `${orig} − ${bD} → □`,
+                  ans: `${lend} 빌려온다`,
+                  choice: makeUniqueShuffledChoices(`${lend} 빌려온다`, [`거꾸로 ${bD}−${orig}${krJosa(orig, '을/를')} 한다`, '소수점을 없애고 뺀다']),
+                  note: `왼쪽 자리 1 = 오른쪽 자리 10개`
                 });
               }
               steps.push({
                 kind: 'pv', col: i, isOv: true,
-                text: `${pn} 칸: ${orig}에서 ${bD}${krJosa(bD, '을/를')} 못 빼요! 10을 빌려와 ${workA[i]} − ${bD}${krJosa(bD, '을/를')} 계산해 봐요!`,
+                text: told ? `${lend} 빌려왔어요! ${pn} ${workA[i]} − ${bD}${krJosa(bD, '을/를')} 계산해 봐요!`
+                  : `${pn} ${orig}에서 ${bD}${krJosa(bD, '을/를')} 못 빼요! 10을 빌려와 ${workA[i]} − ${bD}${krJosa(bD, '을/를')} 계산해 봐요!`,
                 eq: `${workA[i]} − ${bD} = □`,
                 ans: String(workA[i] - bD),
                 note: `(10 + ${orig}) − ${bD} = ${workA[i] - bD}`
@@ -7453,10 +7457,11 @@
             } else {
               const isLeadingZero = (i === info.len - 1 && info.len > 1 && workA[i] === 0 && bD === 0 && (p.domain === 'whole' || i > dp));
               if (!isLeadingZero) {
+                const lone = !hasDigit(p.bi, i, dp);
                 steps.push({
                   kind: 'pv', col: i, isOv: false,
-                  text: `${pn} 칸을 채워 봐요! (${workA[i]} − ${bD})`,
-                  eq: `${workA[i]} − ${bD} = □`,
+                  text: lone ? loneDigitText(p.rawA, p.rawB, pn, workA[i] !== info.aDig[i]) : `${pn} ${workA[i]} − ${bD}${krJosa(bD, '을/를')} 계산해 봐요!`,
+                  eq: lone ? `${pn} □` : `${workA[i]} − ${bD} = □`,
                   ans: String(workA[i] - bD),
                   note: `${pn} 완성`
                 });
@@ -7471,8 +7476,8 @@
             const rStr = formatScaled(rFrac, dp, true);
             steps.push({
               kind: 'dconv', col: 0,
-              text: `남은 ${unitLbl} ${rFrac}개는 소수로 얼마일까요?`,
-              eq: `${unitLbl} ${rFrac}개 = □`,
+              text: `${p.op === '+' && p.ai % p.scale + p.bi % p.scale < p.scale ? '모인' : '남은'} ${unitLbl} ${rFrac}개는 소수로 얼마일까요?`,
+              eq: `${unitLbl}이 ${rFrac}개 → □`,
               ans: rStr,
               choice: makeDecConvChoices(rFrac, dp),
               note: `최종 답: ${p.ansStr}`
@@ -7575,7 +7580,7 @@
           if (aF === 0 || bF === 0) {
             if (aW > 0 && bW > 0) {
               steps.push({
-                kind: 'split',
+                kind: 'split', part: 'one',
                 text: `먼저 자연수끼리 ${aW} + ${bW}${krJosa(bW, '을/를')} 더해 봐요!`,
                 eq: `${aW} + ${bW} = □`,
                 ans: String(aW + bW),
@@ -7583,9 +7588,9 @@
               });
             }
             steps.push({
-              kind: 'split',
-              text: '자연수와 소수 부분을 합쳐 완성해요!',
-              eq: `${p.qText} = □`,
+              kind: 'split', part: 'join',
+              text: `자연수${aW > 0 && bW > 0 ? ' 합' : ''} ${aW + bW}${krJosa(aW + bW, '과/와')} 소수 ${fmtD(aF + bF)}${krJosa(fmtD(aF + bF), '을/를')} 합치면 얼마일까요?`,
+              eq: `${aW + bW} + ${fmtD(aF + bF)} = □`,
               ans: p.ansStr,
               note: `최종 답: ${p.ansStr}`
             });
@@ -7593,7 +7598,7 @@
           }
           if (aW === 0 && bW === 0) {
             steps.push({
-              kind: 'split',
+              kind: 'split', part: 'frac',
               text: `소수 부분끼리 ${fmtD(aF)} + ${fmtD(bF)}${krJosa(fmtD(bF), '을/를')} 더해 봐요!`,
               eq: `${fmtD(aF)} + ${fmtD(bF)} = □`,
               ans: p.ansStr,
@@ -7604,22 +7609,22 @@
           const fSumStr = fmtD(aF + bF);
           const wSum = aW + bW;
           steps.push({
-            kind: 'split',
+            kind: 'split', part: 'frac',
             text: `먼저 소수 부분끼리 ${fmtD(aF)} + ${fmtD(bF)}${krJosa(fmtD(bF), '을/를')} 더해 봐요!`,
             eq: `${fmtD(aF)} + ${fmtD(bF)} = □`,
             ans: fSumStr,
             note: `소수 부분 합: ${fSumStr}`
           });
           steps.push({
-            kind: 'split',
+            kind: 'split', part: 'one',
             text: `이제 자연수 부분끼리 ${aW} + ${bW}${krJosa(bW, '을/를')} 더해 봐요!`,
             eq: `${aW} + ${bW} = □`,
             ans: String(wSum),
             note: `자연수 부분 합: ${wSum}`
           });
           steps.push({
-            kind: 'split',
-            text: `자연수 합 ${wSum}${krJosa(wSum, '과/와')} 소수 합 ${fSumStr}${krJosa(fSumStr, '을/를')} 합쳐 완성해요!`,
+            kind: 'split', part: 'join',
+            text: `자연수 합 ${wSum}${krJosa(wSum, '과/와')} 소수 합 ${fSumStr}${krJosa(fSumStr, '을/를')} 합치면 얼마일까요?`,
             eq: `${wSum} + ${fSumStr} = □`,
             ans: p.ansStr,
             note: `최종 답: ${p.ansStr}`
@@ -7633,7 +7638,7 @@
           const fDiff = aF - bF;
           if (aW > 0 || bW > 0) {
             steps.push({
-              kind: 'split',
+              kind: 'split', part: 'one',
               text: `먼저 자연수 부분끼리 ${aW} − ${bW}${krJosa(bW, '을/를')} 빼 봐요!`,
               eq: `${aW} − ${bW} = □`,
               ans: String(wDiff),
@@ -7643,7 +7648,7 @@
           if (aF > 0 || bF > 0 || (aW === 0 && bW === 0)) {
             const fDiffStr = fmtD(fDiff);
             steps.push({
-              kind: 'split',
+              kind: 'split', part: 'frac',
               text: `소수 부분끼리 ${fmtD(aF)} − ${fmtD(bF)}${krJosa(fmtD(bF), '을/를')} 빼 봐요!`,
               eq: `${fmtD(aF)} − ${fmtD(bF)} = □`,
               ans: fDiffStr,
@@ -7652,8 +7657,8 @@
           }
           if (wDiff > 0 && fDiff > 0) {
             steps.push({
-              kind: 'split',
-              text: `남은 자연수 ${wDiff}${krJosa(wDiff, '과/와')} 소수 ${fmtD(fDiff)}${krJosa(fmtD(fDiff), '을/를')} 합쳐 완성해요!`,
+              kind: 'split', part: 'join',
+              text: `남은 자연수 ${wDiff}${krJosa(wDiff, '과/와')} 소수 ${fmtD(fDiff)}${krJosa(fmtD(fDiff), '을/를')} 합치면 얼마일까요?`,
               eq: `${wDiff} + ${fmtD(fDiff)} = □`,
               ans: p.ansStr,
               note: `최종 답: ${p.ansStr}`
@@ -7675,10 +7680,8 @@
         const intTop = aW - 1;
         if (intTop > 0) {
           steps.push({
-            kind: 'split',
-            text: aF === 0
-              ? `자연수 ${aDisp}에서 소수 ${bFDisp}${krJosa(bFDisp, '을/를')} 빼려면 1을 빌려와야 해요! 빈칸에 들어갈 수는?`
-              : `소수 부분 ${fmtD(aF)}에서 ${bFDisp}${krJosa(bFDisp, '을/를')} 못 빼요! ${aDisp}에서 자연수 1을 소수 쪽으로 빌려오면?`,
+            kind: 'split', part: 'lend',
+            text: `${aF === 0 ? '0' : p.unequalDp ? fmtPad(aF) : fmtD(aF)}에서 ${bFDisp}${krJosa(bFDisp, '을/를')} 못 빼니 ${aDisp}에서 1을 소수 쪽으로 넘겨 갈라 봐요.`,
             eq: `${aDisp} = ${intTop} + □`,
             ans: borrowAns,
             acceptAlt: borrowAlt.length ? borrowAlt : undefined,
@@ -7687,7 +7690,7 @@
         }
         const fDiffStr = fmtD(borrowedDec - bF);
         steps.push({
-          kind: 'split',
+          kind: 'split', part: 'frac',
           text: intTop > 0
             ? `이제 소수 부분끼리 ${borrowDisp} − ${bFDisp}${krJosa(bFDisp, '을/를')} 빼 봐요!`
             : (aF === 0
@@ -7700,7 +7703,7 @@
         const wRem = (aW - 1) - bW;
         if ((aW - 1) > 0 || bW > 0) {
           steps.push({
-            kind: 'split',
+            kind: 'split', part: 'one',
             text: `남은 자연수끼리 ${aW - 1} − ${bW}${krJosa(bW, '을/를')} 빼 봐요!`,
             eq: `${aW - 1} − ${bW} = □`,
             ans: String(wRem),
@@ -7709,8 +7712,8 @@
         }
         if (wRem > 0) {
           steps.push({
-            kind: 'split',
-            text: `남은 자연수 ${wRem}${krJosa(wRem, '과/와')} 소수 ${fDiffStr}${krJosa(fDiffStr, '을/를')} 합쳐 완성해요!`,
+            kind: 'split', part: 'join',
+            text: `남은 자연수 ${wRem}${krJosa(wRem, '과/와')} 소수 ${fDiffStr}${krJosa(fDiffStr, '을/를')} 합치면 얼마일까요?`,
             eq: `${wRem} + ${fDiffStr} = □`,
             ans: p.ansStr,
             note: `최종 답: ${p.ansStr}`
@@ -7962,32 +7965,42 @@
     if (isDec) {
       const intAns = Math.floor(p.ansI / p.scale);
       const decPart = formatScaled(p.ansI, dp, true).split('.')[1] || '';
-      const intA = Math.floor(p.ai / p.scale);
+      const intA = Math.floor(p.ai / p.scale), q = p.mixMeta ? p.mixMeta.convExpr : p.qText; // 9.8 + 1/4은 소수로 바꾼 식 9.8 + 0.25로 묻는다
       const steps = [...mixPrefix];
       if (p.op === '-' && p.needsBorrow && intA >= 1 && dp <= 2) {
         const remUnitCount = p.ai - (intA - 1) * p.scale;
         const unitLabel = dp === 1 ? '0.1' : '0.01';
-        steps.push({
+        const aF = p.ai % p.scale, bF = p.bi % p.scale;
+        if (aF >= bF) {
+          const { aDig, bDig } = p.digitInfo, i = aDig.findIndex((v, k) => v < bDig[k]);
+          steps.push({
+            kind: 'pure',
+            text: `${placeName(i, p.domain, dp)} ${aDig[i]}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요. ${placeName(i + 1, p.domain, dp)}에서 1을 빌려와 계산해 봐요!`,
+            eq: `${10 + aDig[i]} − ${bDig[i]} = □`,
+            ans: String(10 + aDig[i] - bDig[i]),
+            note: `${10 + aDig[i]} − ${bDig[i]} = ${10 + aDig[i] - bDig[i]}`
+          });
+        } else steps.push({
           kind: 'pure',
-          text: `자연수 1을 빌려오면 ${unitLabel}${krJosa(unitLabel, '은/는')} 모두 몇 개가 될까요?`,
-          eq: `${p.rawA} = ${intA - 1} + (${unitLabel} × □)`,
+          text: `${aF ? formatScaled(aF, dp, true) : '0'}에서 ${formatScaled(bF, dp, true)}${krJosa(formatScaled(bF, dp, true), '을/를')} 못 빼요. ${p.rawA}에서 1을 ${unitLabel}로 바꾸면 ${unitLabel}은 모두 몇 개가 될까요?`,
+          eq: intA > 1 ? `${p.rawA} = ${intA - 1} + ${unitLabel}이 □개` : `${p.rawA} → ${unitLabel}이 □개`,
           ans: String(remUnitCount),
           note: `${intA - 1}${krJosa(intA - 1, '과/와')} ${unitLabel}${krJosa(unitLabel, '이/가')} ${remUnitCount}개`
         });
       }
       if (!decPart) {
-        steps.push({ kind: 'pure', text: '소수점 뒤 0을 생략한 최종 자연수 답은?', eq: `${p.qText} = □`, ans: String(intAns), note: `최종 답: ${intAns}` });
+        steps.push({ kind: 'pure', text: `${steps.length ? '이제 ' : ''}${q}의 답을 바로 구해 봐요!`, eq: `${q} = □`, ans: String(intAns), acceptAlt: [formatScaled(p.ansI, dp, false), `${intAns}.0`], note: `최종 답: ${intAns}` });
         return steps;
       }
-      steps.push({ kind: 'pure', text: '최종 답의 자연수(소수점 앞) 숫자는?', eq: `${p.qText} → 자연수 □`, ans: String(intAns), note: '소수점 앞 자연수 부분 확인' });
+      steps.push({ kind: 'pure', text: '답의 자연수 부분(소수점 왼쪽)은 얼마일까요?', eq: `${q} = □.${'_'.repeat(decPart.length)}`, ans: String(intAns), note: '소수점 앞 자연수 부분 확인' });
       for (let k = 0; k < decPart.length; k++) {
         const prefix = decPart.slice(0, k);
         const suffix = '_'.repeat(decPart.length - k - 1);
         const placeLbl = ['소수 첫째 자리', '소수 둘째 자리', '소수 셋째 자리'][k] || '소수 자리';
         steps.push({
           kind: 'pure',
-          text: k === decPart.length - 1 ? `${placeLbl} 숫자를 써서 완성해요!` : `${placeLbl} 숫자는?`,
-          eq: `${p.qText} = ${intAns}.${prefix}□${suffix}`,
+          text: k === decPart.length - 1 ? `${placeLbl} 숫자를 써서 완성해 봐요!` : `${placeLbl} 숫자는 얼마일까요?`,
+          eq: `${q} = ${intAns}.${prefix}□${suffix}`,
           ans: decPart[k],
           note: k === decPart.length - 1 ? `최종 답: ${p.ansStr}` : `${placeLbl}: ${decPart[k]}`
         });
@@ -8349,6 +8362,7 @@
     generateRetryProblem,
     fracToMathToken,
     fracToMixedStr,
+    loneDigitText,
     krJosa
   };
 });
@@ -11879,7 +11893,7 @@ function placeValueTableHtml(kind, stepIdx, isOver) {
     const { p, t1, o1, t2, o2, oSum, remO, ansT } = DYN_CTX;
     const hiCol = s === 0 ? 't' : (s === 1 || s === 2 || s === 3) ? 'o' : s === 4 ? 't' : s >= 5 ? 'all' : '';
     const banner = s === 3
-      ? `<div class="pv-banner">⚠️ 일의 자리 합이 10 이상이에요! ${oSum}${krJosa(oSum,'을/를')} 10과 남는 수로 갈라 봐요</div>`
+      ? `<div class="pv-banner">⚠️ ${oSum > 10 ? '일의 자리 합이 10을 넘었어요!' : '일의 자리 합이 10이 됐어요!'} ${oSum}${krJosa(oSum,'을/를')} 10과 남는 수로 갈라 봐요</div>`
       : s === 4
         ? `<div class="pv-banner carry-go">⬅️ ${oSum} = 10 + ${remO}! 10이 십의 자리로 넘어가 <b>올림 1</b>이 됐어요</div>`
         : '';
@@ -11919,8 +11933,8 @@ function placeValueTableHtml(kind, stepIdx, isOver) {
     const r1T = s === 2 ? `<span class="pv-borrow-src"><span class="pv-strike pv-strike-anim">${t1}</span><span class="pv-ca-carry pv-b-pill">1 (10)</span></span>` : borrowed ? `<span class="pv-strike">${t1}</span>` : `${t1}<span class="pv-val-sub">${s === 0 ? '(?)' : `(${t1*10})`}</span>`;
     const r1O = s === 3 ? `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig">${o1}<span class="pv-val-sub ones">(${o1})</span></span><span class="pv-m11-res"><span class="pv-m11-num">${10+o1}</span><span class="pv-val-sub ones">(10+${o1})</span></span></span>` : s > 3 ? `<span class="pv-m11-num">${10+o1}</span><span class="pv-val-sub ones">(10+${o1})</span>` : `${o1}<span class="pv-val-sub ones">(${o1})</span>`;
     const resO = s >= 4 ? `<span class="pv-cell-filled ${s === 4 ? 'pv-anim-in' : ''}">${remO}</span>` : s === 3 ? `<span class="pv-cell-q">?</span>` : `<span class="pv-cell-empty">·</span>`;
-    const resT = s >= 5 ? `<span class="pv-cell-filled ${s === 5 ? 'pv-anim-in' : ''}">${remT}</span>` : s === 4 ? `<span class="pv-cell-q">?</span>` : `<span class="pv-cell-empty">·</span>`;
-    return `<div class="pv-table-wrap" ${s === 2 ? 'data-pv-borrow="1"' : s === 3 ? 'data-pv-merge11="1"' : ''}>${banner}<table class="pv-table" aria-label="2열 자릿값표">
+    const resT = isOver && !remT ? mbZero : s >= 5 ? `<span class="pv-cell-filled ${s === 5 ? 'pv-anim-in' : ''}">${remT}</span>` : s === 4 ? `<span class="pv-cell-q">?</span>` : `<span class="pv-cell-empty">·</span>`;
+    return `${isOver && !remT ? mbZeroNote(remO) : ''}<div class="pv-table-wrap" ${s === 2 ? 'data-pv-borrow="1"' : s === 3 ? 'data-pv-merge11="1"' : ''}>${banner}<table class="pv-table" aria-label="2열 자릿값표">
       <thead><tr><th style="width:28px;padding:0;background:transparent;border:none"></th><th class="col-t ${hiCol === 't' ? 'hi-col' : ''}">십의 자리<span class="pv-th-unit">(10)</span></th><th class="col-o ${hiCol === 'o' ? 'hi-col' : ''}">일의 자리<span class="pv-th-unit">(1)</span></th></tr></thead>
       <tbody>
         ${borrowed ? `<tr class="pv-aux-row"><td></td><td>${auxT}</td><td class="pv-borrow-target">${auxO}</td></tr>` : ''}
@@ -15361,7 +15375,7 @@ function mbDecSteps(p, choice) {
 }
 // 표(s2)·나누어 계산하기(s3a)·세로셈(s3b)의 그림. 엔진이 알려 준 할 일(engKind)과 자리(engCol, 오른쪽부터 0)를 보고 고른다
 function mbDecHints(p, stage, steps) {
-  const part = t => /^(소수 부분 |자연수 [\d.]+에서 소수)/.test(t.text) ? 'lend' : /합쳐/.test(t.text) ? 'join' : /자연수 부분끼리|자연수끼리/.test(t.text) ? 'one' : 'frac';
+  const part = t => t.engPart;
   steps.forEach((t, idx) => { t.model = () => {
     if (!mbDecOk(p) || state.decMode === 'line') return mbLine(p, 0, 1, false);
     const S = mbSpec(p), k = t.engKind, i = S.n - 1 - t.engCol, at = (j, ph) => mbCol(p, S.vals[j], ph), low = S.vals.map((_, j) => j).slice(1), ink = '#0b7285';
@@ -15386,6 +15400,13 @@ function mbDecHints(p, stage, steps) {
   }; });
   return steps;
 }
+
+/* ---- 자동 단계의 글과 표 도우미 ---- */
+// 한 수에만 있는 자리(62 + 6, 67 − 5의 십의 자리)는 계산하지 않고 그대로 내려 쓴다
+const mbLone = (p, name, inA, lent) => window.MonsterdyAddSubEngine.loneDigitText(inA ? p.ai : p.bi, inA ? p.bi : p.ai, name, lent);
+// 맨 앞자리에 쓴 0은 끝난 뒤에 흐리게 지우고 까닭을 알려 준다 (물음에서 미리 말하면 답을 말하는 것이 된다)
+const mbZero = '<span class="vf-zero-omit" title="맨 앞자리의 0">0</span>';
+const mbZeroNote = ans => `<div class="v-sub-note done">맨 앞자리의 0은 쓰지 않아요 → ${ans}</div>`;
 
 /* ============================================================
    분수 판 (자동 단계의 분수 그림)
@@ -16961,17 +16982,19 @@ function buildDynW3PlaceValueSteps(p) {
         animCarry: prevCarry ? { ...prevCarry } : null
       };
       const isPureCarryTop = prevCarry && aDigs[c] === null && bDigs[c] === null;
+      const isLone = !carryIn && terms.length === 1;
       const text = isPureCarryTop
-        ? `받아올림한 1이 ${cols[c].name}로 올라왔어요! ${cols[c].name} 숫자는?`
+        ? `받아올림한 수가 ${cols[c].name}로 올라왔어요! ${cols[c].name} 숫자는 얼마일까요?`
         : prevCarry
           ? `받아올림 1이 올라왔어요! ${cols[c].name}(${expr})를 더해 봐요!`
+          : isLone ? mbLone(p, cols[c].name, aDigs[c] !== null)
           : (cout
-            ? `${cols[c].name} ${expr}${krJosa(db,'을/를')} 더해 봐요! (10 이상이면 ${cols[c - 1].name}로 올려요)`
-            : `${cols[c].name} ${expr}${krJosa(expr,'을/를')} 계산해 봐요!`);
+            ? `${cols[c].name} ${expr}${krJosa(db,'을/를')} 더해 봐요! (10이거나 10보다 크면 ${cols[c - 1].name}로 받아올림해요)`
+            : `${cols[c].name} ${expr}${krJosa(db,'을/를')} 더해 봐요!`);
       steps.push({
         short: isPureCarryTop ? `${cols[c].short} 올림 1` : `${cols[c].short} ${expr}`,
         text,
-        eq: isPureCarryTop ? `${cols[c].name} □` : `${expr} = □`,
+        eq: isPureCarryTop || isLone ? `${cols[c].name} □` : `${expr} = □`,
         ans: String(sum),
         pvMeta,
         model: () => mbCol(p, cols[c].unit, 'sum')
@@ -17032,15 +17055,13 @@ function buildDynW3PlaceValueSteps(p) {
         : (viaZero
           ? `${bSrcName}의 1을 ${cols[c - 1].name}${krJosa(cols[c - 1].name,'으로/로')} 풀고, 다시 그중 1을 풀어 10을 받았어요! `
           : `${bSrcName}에서 10을 빌려왔어요! `);
-      const ansIntLenPv = String(p.ansI).length;
-      const isLeadZeroPv = diff === 0 && (nCols - 1 - c) >= ansIntLenPv;
-      const text = isLeadZeroPv
-        ? `${cols[c].name} ${effA} − ${db}${krJosa(db,'은/는')} 얼마일까요? 맨 앞자리의 0은 답에 쓰지 않아요!`
+      const isLone = bDigs[c] === null;
+      const text = isLone ? mbLone(p, cols[c].name, true, borrowedFrom[c] !== undefined)
         : `${borrowLead}${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 계산해 봐요!`;
       steps.push({
         short: `${cols[c].short} ${effA}−${db}`,
         text,
-        eq: `${effA} − ${db} = □`,
+        eq: isLone ? `${cols[c].name} □` : `${effA} − ${db} = □`,
         ans: String(diff),
         pvMeta,
         model: () => mbCol(p, cols[c].unit, 'take')
@@ -17066,6 +17087,7 @@ function buildDynW3SplitSteps(p) {
     if (p.ai < 10 && p.bi < 10 && p.ansI >= 10) {
       const big = Math.max(p.ai, p.bi), small = Math.min(p.ai, p.bi);
       const need = 10 - big, rem = small - need;
+      if (!rem) return [{ short: `${p.ai}+${p.bi}=10`, text: `${p.ai}${krJosa(p.ai,'과/와')} ${p.bi}${krJosa(p.bi,'을/를')} 모으면 얼마일까요?`, eq: `${p.ai} + ${p.bi} = □`, ans: '10', model: () => mbBefore(p) }];
       return [
         { short: `${big}+${need}=10`, text: `10을 만들어요! ${big}${krJosa(big,'이/가')} 10이 되려면 ${small}에서 몇을 줄까요?`, eq: `${big} + □ = 10`, ans: String(need), model: () => mbMake10(p, 0) },
         { short: `${small}−${need}=${rem}`, text: `${small}에서 ${need}${krJosa(need,'을/를')} 주고 나면 몇이 남을까요?`, eq: `${small} − ${need} = □`, ans: String(rem), model: () => mbMake10(p, 1) },
@@ -17083,7 +17105,7 @@ function buildDynW3SplitSteps(p) {
     if (aT > 0 || bT > 0) {
       const tSum = (aT + bT) * 10;
       parts.push(tSum);
-      steps.push({ short: `${aT*10}+${bT*10}`, text: hasH ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`, eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => mbPart(p, 10) });
+      steps.push({ short: `${aT*10}+${bT*10}`, text: steps.length ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`, eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => mbPart(p, 10) });
     }
     if (aO > 0 || bO > 0) {
       const oSum = aO + bO;
@@ -17091,9 +17113,13 @@ function buildDynW3SplitSteps(p) {
       steps.push({ short: `${aO}+${bO}`, text: `일의 자리끼리 더해 봐요!`, eq: `${aO} + ${bO} = □`, ans: String(oSum), model: () => mbPart(p, 1) });
     }
     const mergeExpr = parts.length >= 2 ? parts.join(' + ') : `${p.ai} + ${p.bi}`;
+    if (steps.length === 1) { // 20 + 30: 십의 자리만 더하면 끝난다
+      steps[0].text = steps[0].text.replace('먼저 ', '');
+      return steps;
+    }
     steps.push({
       short: `모두 ${p.ansI}`,
-      text: p.needsCarry ? `받아올림을 반영해 구한 수들을 모두 합쳐 봐요!` : `구한 수들을 모두 합쳐 최종 답을 구해요!`,
+      text: `구한 ${parts.length > 2 ? '세' : '두'} 수를 모두 더하면 얼마일까요?`,
       eq: `${mergeExpr} = □`,
       ans: String(p.ansI),
       model: () => mbPart(p)
@@ -17102,14 +17128,14 @@ function buildDynW3SplitSteps(p) {
   } else {
     // Subtraction split
     if (!hasT || (p.ai === 10 && p.bi < 10)) {
-      return [{ short: `${p.ai}−${p.bi}`, text: p.ai === 10 ? `10에서 ${p.bi}${krJosa(p.bi,'을/를')} 바로 빼 봐요!` : `두 수를 빼 봐요!`, eq: `${p.ai} − ${p.bi} = □`, ans: String(p.ansI), model: () => mbBefore(p) }];
+      return [{ short: `${p.ai}−${p.bi}`, text: `${p.ai}에서 ${p.bi}${krJosa(p.bi,'을/를')} 빼 봐요!`, eq: `${p.ai} − ${p.bi} = □`, ans: String(p.ansI), model: () => mbBefore(p) }];
     }
     // 11..18 - 1-digit with borrow (e.g. 12 - 5) -> 2022 curriculum Subtract-from-10 (10에서 빼기)!
     if (p.ai >= 11 && p.ai <= 18 && p.bi < 10 && p.needsBorrow) {
       const rem10 = 10 - p.bi, origO = p.ai - 10;
       return [
         { short: `10−${p.bi}=${rem10}`, text: `${p.ai}${krJosa(p.ai,'을/를')} 10과 ${origO}${krJosa(origO,'으로/로')} 갈라, 먼저 10에서 ${p.bi}${krJosa(p.bi,'을/를')} 빼 봐요!`, eq: `10 − ${p.bi} = □`, ans: String(rem10), model: () => mbFrom10(p, 0) },
-        { short: `${rem10}+${origO}=${p.ansI}`, text: `남은 ${rem10}${krJosa(rem10,'과/와')} 원래 일의 자리 ${origO}${krJosa(origO,'을/를')} 합치면?`, eq: `${rem10} + ${origO} = □`, ans: String(p.ansI), model: () => mbFrom10(p, 1) }
+        { short: `${rem10}+${origO}=${p.ansI}`, text: `남은 ${rem10}${krJosa(rem10,'과/와')} 원래 일의 자리 ${origO}${krJosa(origO,'을/를')} 합치면 얼마일까요?`, eq: `${rem10} + ${origO} = □`, ans: String(p.ansI), model: () => mbFrom10(p, 1) }
       ];
     }
     const steps = [];
@@ -17142,9 +17168,12 @@ function buildDynW3SplitSteps(p) {
     }
     const nonZero = diffs.filter(v => v > 0);
     const mergeExpr = nonZero.length >= 2 ? nonZero.join(' + ') : `${p.ai} − ${p.bi}`;
+    if (steps.length === 1) return steps; // 50 − 20: 십의 자리만 빼면 끝난다
+    const none = cols.filter((col, c) => diffs[c] === 0 && (aDigs[c] || bDigs[c])).map(col => col.name);
     steps.push({
-      short: `최종 ${p.ansI}`,
-      text: `남은 값들을 모두 합쳐 최종 답을 구해요!`,
+      short: `답 ${p.ansI}`,
+      text: nonZero.length >= 2 ? `남은 ${nonZero.length > 2 ? '세' : '두'} 수를 모두 더하면 얼마일까요?`
+        : `${nonZero.length ? `${none.join('와 ')}에는` : '어느 자리에도'} 남은 것이 없어요. ${p.ai} − ${p.bi}${krJosa(p.bi,'은/는')} 얼마일까요?`,
       eq: `${mergeExpr} = □`,
       ans: String(p.ansI),
       model: () => mbDone(mbSpec(p))
@@ -17165,6 +17194,13 @@ function buildDynW3PureSteps(p) {
       model: () => ''
     }];
   }
+  const sgn = p.op === '+' ? '+' : '−', whole = { short: `${p.ai}${sgn}${p.bi}=${p.ansI}`, text: `이제 ${p.ai} ${sgn} ${p.bi}의 답을 바로 구해 봐요!`, eq: `${p.ai} ${sgn} ${p.bi} = □`, ans: String(p.ansI), model: () => '' };
+  if (p.op === '+' ? p.ai < 10 && p.bi < 10 && p.ansI === 10 : p.ai === 10 && p.bi < 10) return [{ ...whole, text: `힌트 없이 바로 계산해 봐요!` }];
+  if (p.op === '-' && p.ai < 20 && p.bi < 10 && p.needsBorrow) return [{
+    short: `10−${p.bi}`,
+    text: `${p.ai}${krJosa(p.ai,'을/를')} 10과 ${p.ai - 10}${krJosa(p.ai - 10,'으로/로')} 갈라 계산해 봐요! 10에서 ${p.bi}${krJosa(p.bi,'을/를')} 빼면 얼마일까요?`,
+    eq: `10 − ${p.bi} = □`, ans: String(10 - p.bi), model: () => ''
+  }, whole];
   if (p.op === '+' && p.ai < 10 && p.bi < 10 && p.ansI >= 10) {
     // 1-digit + 1-digit >= 10 (e.g. 3 + 9 = 12): Make-10 mental math (NO duplicate 3 + 9 = □ twice!)
     return [
@@ -17199,7 +17235,7 @@ function buildDynW3PureSteps(p) {
       if (carryIn) terms.push(carryIn);
       if (aDigs[c] !== null || (bDigs[c] === null && !carryIn)) terms.push(da);
       if (bDigs[c] !== null) terms.push(db);
-      if (!foundCarry && (sum >= 10 || c === nCols - 1)) {
+      if (!foundCarry && (sum >= 10 || c === nCols - 1 || keyAns === 0)) {
         keyCol = c;
         keyExpr = terms.join(' + ');
         keyAns = sum;
@@ -17232,6 +17268,7 @@ function buildDynW3PureSteps(p) {
     let keyEff = workA[nCols - 1];
     let keyB = bDigs[nCols - 1] || 0;
     let foundBorrow = false;
+    while (keyCol > 0 && !keyEff && !keyB) { keyCol--; keyEff = workA[keyCol]; keyB = bDigs[keyCol] || 0; } // 50 − 20: 0 − 0은 묻지 않는다
     for (let c = nCols - 1; c >= 0; c--) {
       const db = bDigs[c] === null ? 0 : bDigs[c];
       if (workA[c] < db) {
@@ -17290,7 +17327,7 @@ function buildDynW3VertSteps(p) {
       {
         short: `일의자리 ${oDig}`,
         slot: 'vcol_1',
-        text: `${p.ansI}에서 일의 자리 숫자 ${oDig}${krJosa(oDig,'을/를')} 오른쪽 칸에 써 봐요!`,
+        text: `${p.ansI}의 일의 자리 숫자를 오른쪽 칸에 써 봐요!`,
         eq: '일의 자리 □',
         ans: String(oDig),
         vertMeta: { phase: 'digit', activeCol: 1, filledCols: [], auxCarries: {} },
@@ -17299,7 +17336,7 @@ function buildDynW3VertSteps(p) {
       {
         short: `십의자리 ${tDig}`,
         slot: 'vcol_0',
-        text: `10이 된 ${tDig}을 왼쪽 십의 자리 칸에 써서 완성해요!`,
+        text: `받아올림한 10은 왼쪽 십의 자리 칸에 몇이라고 쓸까요?`,
         eq: '십의 자리 □',
         ans: String(tDig),
         vertMeta: { phase: 'digit', activeCol: 0, filledCols: [1], auxCarries: {} },
@@ -17329,7 +17366,7 @@ function buildDynW3VertSteps(p) {
         steps.push({
           short: `${cols[c].short} ${expr}`,
           text: carryIn
-            ? `${cols[c].name}(받아올림 ${expr})${krJosa(expr,'을/를')} 먼저 더해 봐요!`
+            ? `${cols[c].name}(받아올림 ${expr})를 먼저 더해 봐요!`
             : `${cols[c].name} ${expr}${krJosa(expr,'을/를')} 먼저 더해 봐요!`,
           eq: `${expr} = □`,
           ans: String(sum),
@@ -17340,7 +17377,7 @@ function buildDynW3VertSteps(p) {
         steps.push({
           short: `${cols[c - 1].short} 올림 1`,
           slot: 'carry',
-          text: `${sum}에서 10을 ${cols[c - 1].name}로 받아올림해요!`,
+          text: `${sum}에서 10을 ${cols[c - 1].name}로 받아올림하면 몇일까요?`,
           eq: '받아올림 □',
           ans: '1',
           vertMeta: { phase: 'carry', activeCol: c, carryToCol: c - 1, overflowSum: sum, filledCols, auxCarries: { ...auxCarries } },
@@ -17351,7 +17388,7 @@ function buildDynW3VertSteps(p) {
         steps.push({
           short: `${cols[c].short} 답 ${rem}`,
           slot: 'ones',
-          text: `${cols[c].name}에 남는 ${rem}${krJosa(rem,'을/를')} 답 칸에 써 봐요!`,
+          text: `${cols[c].name} 답 칸에 남는 숫자를 써 봐요!`,
           eq: `${cols[c].name} □`,
           ans: String(rem),
           vertMeta: { phase: 'rem', activeCol: c, carryToCol: c - 1, overflowSum: sum, animCarry: true, filledCols, auxCarries: { ...auxCarries } },
@@ -17362,10 +17399,12 @@ function buildDynW3VertSteps(p) {
         steps.push({
           short: `${cols[c].short} ${expr}`,
           slot: `vcol_${c}`,
-          text: carryIn
-            ? `${cols[c].name}(받아올림 ${expr})${krJosa(expr,'을/를')} 답 칸에 써 봐요!`
+          text: terms.length === 1
+            ? (carryIn ? `받아올림한 수를 ${cols[c].name} 답 칸에 내려 쓰면 얼마일까요?` : mbLone(p, cols[c].name, aDigs[c] !== null))
+            : carryIn
+            ? `${cols[c].name}(받아올림 ${expr})를 채워 봐요!`
             : `${cols[c].name} ${expr}${krJosa(expr,'을/를')} 답 칸에 써 봐요!`,
-          eq: `${expr} = □`,
+          eq: terms.length === 1 ? `${cols[c].name} □` : `${expr} = □`,
           ans: String(rem),
           vertMeta: { phase: 'digit', activeCol: c, filledCols, auxCarries: { ...auxCarries } },
           model: () => mbCol(p, cols[c].unit, 'sum')
@@ -17400,7 +17439,9 @@ function buildDynW3VertSteps(p) {
           steps.push({
             short: `${cols[src].short} 빌림`,
             slot: `borrowT_${src}`,
-            text: `${cols[c].name} ${origC}에서 ${db}${krJosa(db,'을/를')} 뺄 수 없어요! ${cols[src].name} ${origSrc}에서 1을 빌려주고 남는 수는?`,
+            text: src < c - 1
+              ? `${cols[c].name} ${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼는데 ${cols[c - 1].name}도 0이에요! ${cols[src].name} ${origSrc}에서 1을 빌려주고 남는 수는?`
+              : `${cols[c].name} ${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼요! ${cols[src].name} ${origSrc}에서 1을 빌려주고 남는 수는?`,
             eq: `${origSrc} − 1 = □`,
             ans: String(remSrc),
             vertMeta: {
@@ -17468,17 +17509,14 @@ function buildDynW3VertSteps(p) {
       const effA = workA[c];
       const diff = effA - db;
       if (c === 0 && nCols > 1 && effA === 0 && db === 0) continue;
-      // [V9.1] 13−10, 101−99 처럼 맨 앞자리 결과가 0이면 보드는 빈칸으로 남으므로, 0을 입력한 뒤 사라지는 혼란을 막도록 미리 알려 줍니다.
-      const isLeadZeroV = diff === 0 && (nCols - 1 - c) >= String(p.ansI).length;
       steps.push({
         short: `${cols[c].short} ${effA}−${db}`,
         slot: `vcol_${c}`,
-        text: isLeadZeroV
-          ? `${cols[c].name} ${effA} − ${db}${krJosa(db,'은/는')} 얼마일까요? 맨 앞자리의 0은 답 칸에 쓰지 않아요!`
+        text: bDigs[c] === null ? mbLone(p, cols[c].name, true, auxRem[c] !== undefined)
           : auxTen[c]
           ? `빌려온 10을 합쳐 ${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 답 칸에 써 봐요!`
           : `${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 답 칸에 써 봐요!`,
-        eq: `${effA} − ${db} = □`,
+        eq: bDigs[c] === null ? `${cols[c].name} □` : `${effA} − ${db} = □`,
         ans: String(diff),
         vertMeta: {
           phase: 'subDigit', activeCol: c, filledCols,
@@ -17579,7 +17617,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
       const receivedTen = meta.receivedTen || {};
       const hasAnyAux = Boolean(animB || Object.keys(borrowedFrom).length > 0 || Object.keys(receivedTen).length > 0);
       const banner = animB
-        ? `<div class="pv-banner borrow-go">➡️ ${cols[animB.srcCol].name}에서 빌려와 ${cols[animB.toCol].name}${krJosa(animB.newVal,'이/가')} <b>${animB.newVal}</b>${krJosa(animB.newVal,'이/가')} 됐어요!</div>`
+        ? `<div class="pv-banner borrow-go">➡️ ${cols[animB.srcCol].name}에서 빌려와 ${cols[animB.toCol].name}가 <b>${animB.newVal}</b>${krJosa(animB.newVal,'이/가')} 됐어요!</div>`
         : '';
       const thHtml = cols.map((col, i) =>
         `<th class="${col.thCls} ${ac === i ? 'hi-col' : ''}">${col.name}<span class="pv-th-unit">(${col.unit})</span></th>`
@@ -17612,12 +17650,14 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
       }).join('');
       const resRow = cols.map((_, i) => {
         const cellCls = isOver ? 'hi-all' : hiCls(i);
-        if (isOver) return `<td class="${cellCls}"><span class="pv-cell-filled">${rDigs[i] === null ? '' : rDigs[i]}</span></td>`;
-        if (meta.filledCols && meta.filledCols.includes(i)) return `<td class="${cellCls}"><span class="pv-cell-filled">${rDigs[i]}</span></td>`;
+        const lead = rDigs[i] === null && steps.some(s => s.pvMeta && s.pvMeta.activeCol === i);
+        if (isOver) return `<td class="${cellCls}">${lead ? mbZero : rDigs[i] === null ? '' : `<span class="pv-cell-filled">${rDigs[i]}</span>`}</td>`;
+        if (meta.filledCols && meta.filledCols.includes(i)) return `<td class="${cellCls}"><span class="pv-cell-filled">${rDigs[i] === null ? 0 : rDigs[i]}</span></td>`;
         if (ac === i) { const pvQ = String(curStep.ans || '').length > 1 ? '??' : '?'; return `<td class="${cellCls}"><span class="pv-cell-q">${pvQ}</span></td>`; }
         return `<td class="${cellCls}"><span class="pv-cell-empty">·</span></td>`;
       }).join('');
-      return `<div class="pv-table-wrap" ${animB ? 'data-pv-borrow="1"' : ''}>${banner}<table class="pv-table" aria-label="자릿값표">
+      const zeroNote = isOver && resRow.includes('vf-zero-omit') ? mbZeroNote(p.ansI) : '';
+      return `${zeroNote}<div class="pv-table-wrap" ${animB ? 'data-pv-borrow="1"' : ''}>${banner}<table class="pv-table" aria-label="자릿값표">
         <thead><tr><th style="width:28px;padding:0;background:transparent;border:none"></th>${thHtml}</tr></thead>
         <tbody>
           ${auxRowHtml}
@@ -17657,7 +17697,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
     const isDecAuxQuiz = !isOver && (curS.engKind === 'dunitInit' || curS.engKind === 'dconv' || curS.engKind === 'pvBorrowWhy');
     const actEngCol = isOver || isConvStep || isDecAuxQuiz ? -1 : (typeof curS.engCol === 'number' ? curS.engCol : -1);
     const convBanner = p.mixMeta
-      ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${isConvStep ? `🔄 변환 대기: ${p.mixMeta.fracRaw} = ?` : `🔄 변환 완료: ${p.mixMeta.fracRaw} = ${p.mixMeta.decStr} → ${p.mixMeta.convExpr}`}</span></div>`
+      ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(isConvStep ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr} → ${p.mixMeta.convExpr}`)}</span></div>`
       : (p.intDec ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">📍 소수점 정렬: 자연수 ${p.intRaw} = ${p.intPadded}</span></div>` : '');
     // Compute decimal carry/borrow aux cues per engCol
     const carriesIn = {}, borrowedRem = {}, receivedTen = {};
@@ -17706,7 +17746,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
         }).join('')}</tr>`
       : '';
     const decQ = String(curS.ans || '').length > 1 ? '??' : '?';
-    return `<div class="pv-table-wrap">${convBanner}<table class="pv-table">
+    return `${isOver && cols.some(c => c.r === '' && doneCols.has(c.engCol)) ? mbZeroNote(p.ansStr) : ''}<div class="pv-table-wrap">${convBanner}<table class="pv-table">
       <thead><tr><th style="width:28px;padding:0;background:transparent;border:none"></th>${cols.map(c => `<th class="${c.cls} ${actEngCol === c.engCol ? 'hi-col' : ''}">${c.name}<span class="pv-th-unit">(${c.unit})</span></th>`).join('')}</tr></thead>
       <tbody>
         ${decAuxHtml}
@@ -17720,7 +17760,8 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
           ? `<td colspan="${cols.length}" class="hi-o" style="font-size:15px">${formatMath(p.mixMeta.fracToken)} → <span class="pv-cell-q">?</span></td>`
           : cols.map(c => `<td class="${actEngCol === c.engCol ? 'hi-o' : ''}">${c.b}</td>`).join('')}</tr>
         <tr class="pv-res-row"><td style="width:28px;padding:0;background:transparent;border:none"></td>${cols.map(c => {
-          if (isOver || doneCols.has(c.engCol)) return `<td class="${isOver ? 'hi-all' : ''}"><span class="pv-cell-filled">${c.r}</span></td>`;
+          if (c.r === '' && doneCols.has(c.engCol)) return `<td class="${isOver ? 'hi-all' : ''}">${isOver ? mbZero : '<span class="pv-cell-filled">0</span>'}</td>`;
+          if (isOver || doneCols.has(c.engCol)) return `<td class="${isOver ? 'hi-all' : ''}">${c.r === '' ? '' : `<span class="pv-cell-filled">${c.r}</span>`}</td>`;
           if (actEngCol === c.engCol) return `<td class="hi-o"><span class="pv-cell-q">${decQ}</span></td>`;
           return `<td><span class="pv-cell-empty">·</span></td>`;
         }).join('')}</tr>
@@ -17924,7 +17965,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"><span>${d}</span></span>`;
         if (i === ac) {
           if (m.phase === 'carry') {
-            return `<span class="v-ov-wrap"><span class="v-box v-ov-box">${m.overflowSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10 이상 · 올림</span></span></span>`;
+            return `<span class="v-ov-wrap"><span class="v-box v-ov-box">${m.overflowSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10을 받아올림</span></span></span>`;
           }
           if (m.phase === 'sum') {
             return `<span class="v-box"></span>`;
@@ -17995,8 +18036,9 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         return `<span class="v-dig ${hi}"${needAttr}>${d === null ? '' : d}</span>`;
       }).join('');
       const ansRow = rDigs.map((d, i) => {
+        if (isOver && d === null && steps.some(s => s.slot === `vcol_${i}`)) return mbZero;
         if (isOver) return `<span class="v-box fill"><span>${d === null ? '' : d}</span></span>`;
-        if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"><span>${d === null ? '' : d}</span></span>`;
+        if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"><span>${d === null ? 0 : d}</span></span>`;
         if (actSD && i === ac) return `<span class="v-box cur-box ${liveCls}" data-vslot="vcol_${i}">${live || '?'}</span>`;
         return `<span class="v-box"></span>`;
       }).join('');
@@ -18005,7 +18047,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
       const subFlyHtml = actBL ? '<span class="v-tok-minus">−1</span>' : actBZ ? `<span class="v-fly-pill">${cols[ac - 1] ? cols[ac - 1].short : '윗자리'} 1</span><span class="v-tok-ten">10</span><span class="v-tok-minus">−1</span>` : actBO ? `<span class="v-fly-pill">${cols[m.fromCol].short} 1</span>` : '';
       const subNoteHtml = actMg
         ? `<div class="v-sub-note merge">${cols[ac].name} 합치기: 10 + ${m.origVal} = <span class="v-merge-slot ${liveCls}" data-vslot="merge_${ac}">${live || '??'}</span></div>`
-        : (actBZ ? `<div class="v-sub-note carry">가운데 0은 10에서 1을 또 빌려줘요!</div>` : '');
+        : (actBZ ? `<div class="v-sub-note carry">가운데 0은 10에서 1을 또 빌려줘요!</div>` : ansRow.includes('vf-zero-omit') ? mbZeroNote(p.ansI) : '');
 
       return `<div class="step-vert ${cmpCls}" ${subAnimAttr}>
         ${subFlyHtml}
@@ -18111,7 +18153,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
     const actCol = isOver || isConvStep ? -1 : (typeof curStep.engCol === 'number' ? curStep.engCol : -1);
 
     const topPill = p.mixMeta
-      ? `<div style="font-size:10.5px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:2px 9px;margin-bottom:6px;text-align:center">${isConvStep ? `🔄 ${p.mixMeta.fracRaw} = <b style="color:#d9480f">${live || '?'}</b>` : `🔄 ${p.mixMeta.fracRaw} = ${p.mixMeta.decStr}`}</div>`
+      ? `<div style="font-size:10.5px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:2px 9px;margin-bottom:6px;text-align:center">${isConvStep ? `🔄 ${formatMath(p.mixMeta.fracToken)} = <b style="color:#d9480f">${live || '?'}</b>` : `🔄 ${formatMath(p.mixMeta.fracToken)} = ${p.mixMeta.decStr}`}</div>`
       : (p.intDec ? `<div style="font-size:10.5px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:2px 9px;margin-bottom:6px;text-align:center">📍 ${p.intRaw} = ${p.intPadded}</div>` : '');
 
     const hdrHtml = cols.map(c => `<span class="v-col-tag ${c.tagCls}">${c.tag}</span>${c.dotAfter ? '<span class="v-dot-hdr">.</span>' : ''}`).join('');
@@ -18184,7 +18226,9 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
     const ansRow = cols.map(c => {
       const ec = c.engCol;
       let box = '<span class="v-box"></span>';
-      if (isOver || filledCols.has(ec)) {
+      if (c.r === null && filledCols.has(ec)) {
+        box = isOver ? mbZero : '<span class="v-box fill"><span>0</span></span>';
+      } else if (isOver || filledCols.has(ec)) {
         box = `<span class="v-box fill"><span>${c.r === null ? '' : c.r}</span></span>`;
       } else if (!isOver && ck === 'carry' && actCol === ec + 1 && colSumOverflow[ec]) {
         box = `<span class="v-ov-wrap"><span class="v-box v-ov-box">${colSumOverflow[ec]}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>올림</span></span></span>`;
@@ -18216,7 +18260,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
 
     return `<div class="step-vert ${cmpCls}" ${decAnimAttr}>
       ${decFlyHtml}
-      ${topPill}
+      ${topPill}${ansRow.includes('vf-zero-omit') ? mbZeroNote(p.ansStr) : ''}
       <div class="v-col-hdr">${hdrHtml}</div>
       <div class="v-aux">${auxHtml}</div>
       <div class="v-row"><span class="v-op"></span><span class="v-digs">${topRow}</span></div>
@@ -18999,8 +19043,10 @@ function buildUniversalDynScenario(p) {
         slot,
         engKind: s.kind || '',
         engCol: typeof s.col === 'number' ? s.col : -1,
+        engPart: s.part || '',
         engAcceptCommonMultiple: Boolean(s.acceptCommonMultiple),
-        text: s.text,
+        text: p.mixMeta ? s.text.replace(/^먼저 /, '') : s.text,
+        bridge: s.bridge,
         eq: s.eq,
         ans: s.ans,
         acceptAlt: Array.isArray(s.acceptAlt) ? s.acceptAlt.map(String).filter(x => x !== String(s.ans)) : undefined,
@@ -19103,14 +19149,14 @@ function buildUniversalDynScenario(p) {
     ]);
     const mixS1 = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw}→소수`,
-      text: `분수 ${p.mixMeta.fracRaw}${krJosa(p.mixMeta.fracRaw,'을/를')} 소수로 먼저 바꿔 볼까요?`,
+      text: `분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 소수로 먼저 바꿔 볼까요?`,
       action: `✨ ${p.mixMeta.fracRaw} → ${p.mixMeta.pow10}칸 모눈(소수)으로 바꾸기`,
       doneLabel: `${p.mixMeta.fracRaw} = ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'으로/로')} 바뀌었어요! 이제 ${p.mixMeta.convExpr}${krJosa(p.mixMeta.convExpr,'을/를')} 계산해요.`,
       model: acted => svgDynMixConvert(acted)
     }] : [];
     const mixConvQuiz = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw}=${p.mixMeta.decStr}`,
-      text: `먼저 분수 ${p.mixMeta.fracRaw}${krJosa(p.mixMeta.fracRaw,'을/를')} 소수로 바꾸면 얼마일까요?`,
+      text: `먼저 분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 소수로 바꾸면 얼마일까요?`,
       eq: `${p.mixMeta.fracToken} = □`,
       ans: p.mixMeta.decStr,
       choice: v52ChoiceShuffle(p.mixMeta.decStr, [
@@ -19299,9 +19345,9 @@ function buildDynamicV50(expr, wrongRaw) {
       s1: {
         badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true,
         steps: [
-          { short: `막대${t1+t2}·낱개${c.oSum}`, text: '긴 막대는 막대끼리, 낱개는 낱개끼리 모아 봐요!', action: '👐 같은 모형끼리 모으기', doneLabel: `막대 ${t1+t2}개, 낱개 10개 + ${c.remO}개로 모였어요!`, model: acted => svgDynAdd('c_gatherBoth', acted) },
+          { short: `막대${t1+t2}·낱개${c.oSum}`, text: '긴 막대는 막대끼리, 낱개는 낱개끼리 모아 봐요!', action: '👐 같은 모형끼리 모으기', doneLabel: `막대 ${t1+t2}개, 낱개 10개${c.remO ? ` + ${c.remO}개` : ''}로 모였어요!`, model: acted => svgDynAdd('c_gatherBoth', acted) },
           { short: '낱개10→막대1', text: '낱개 10개를 붙여 긴 막대 1개로 바꿔 봐요!', action: '✨ 낱개 10개 붙여 막대 1개로 바꾸기', doneLabel: '낱개 10개가 착 붙어 긴 막대 1개로 합류했어요!', model: acted => svgDynAdd('c_bundle10', acted) },
-          { short: `모두 ${p.ansI}`, text: `긴 막대 ${c.ansT}개 + 낱개 ${c.remO}개는 얼마일까요?`, eq: '모두 □', ans: String(p.ansI), model: () => svgDynAdd('c_readAdd', true) }
+          { short: `모두 ${p.ansI}`, text: `긴 막대 ${c.ansT}개${c.remO ? ` + 낱개 ${c.remO}개` : ''}는 얼마일까요?`, eq: '모두 □', ans: String(p.ansI), model: () => svgDynAdd('c_readAdd', true) }
         ]
       },
       s1b: {
@@ -19309,7 +19355,7 @@ function buildDynamicV50(expr, wrongRaw) {
         steps: [
           { short: '십·일 직접분류', text: '긴 막대는 [십의 자리], 낱개는 [일의 자리]로 끌어 놓아요!', drag: 'dynAddSort', doneLabel: `십의 자리(막대 ${t1+t2}개)와 일의 자리(낱개 ${c.oSum}개)를 직접 구분했어요!`, model: (_, placed) => renderDragSvg('dynAddSort', placed) },
           { short: '10개 직접올림', text: '[낱개 10개 묶음]을 [십의 자리]로 끌어 받아올림해 봐요!', drag: 'dynAddCarry', doneLabel: '낱개 10개 묶음을 십의 자리로 옮겨 긴 막대 1개로 바꿨어요!', model: (_, placed) => renderDragSvg('dynAddCarry', placed) },
-          { short: `모두 ${p.ansI}`, text: `긴 막대 ${c.ansT}개 + 낱개 ${c.remO}개는 얼마일까요?`, eq: '모두 □', ans: String(p.ansI), model: () => svgDynAdd('c_readAdd', true) }
+          { short: `모두 ${p.ansI}`, text: `긴 막대 ${c.ansT}개${c.remO ? ` + 낱개 ${c.remO}개` : ''}는 얼마일까요?`, eq: '모두 □', ans: String(p.ansI), model: () => svgDynAdd('c_readAdd', true) }
         ]
       },
       s2: {
@@ -19328,7 +19374,7 @@ function buildDynamicV50(expr, wrongRaw) {
         steps: [
           { short: `${t1*10}+${t2*10}=${(t1+t2)*10}`, text: `${p.ai}${krJosa(p.ai,'은/는')} ${t1*10}과 ${o1}, ${p.bi}${krJosa(p.bi,'은/는')} ${t2*10}과 ${o2}${krJosa(o2,'이에요/예요')}. 십의 자리끼리 먼저 모아요.`, eq: `${t1*10} + ${t2*10} = □`, ans: String((t1+t2)*10), model: (acted) => miniMatDynAdd('splitAddTens', acted !== false) },
           { short: `${o1}+${o2}=${c.oSum}`, text: `이제 일의 자리 ${o1}${krJosa(o1,'과/와')} ${o2}${krJosa(o2,'을/를')} 모아요.`, eq: `${o1} + ${o2} = □`, ans: String(c.oSum), model: (acted) => miniMatDynAdd('gatherBothAnim', acted !== false) },
-          { short: `${(t1+t2)*10}+${c.oSum}=${p.ansI}`, text: `${c.oSum} 중 10이 막대로 합류해요! 구한 두 수를 모으면?`, eq: `${(t1+t2)*10} + ${c.oSum} = □`, ans: String(p.ansI), model: (acted) => miniMatDynAdd('splitAddMerge', acted !== false) }
+          { short: `${(t1+t2)*10}+${c.oSum}=${p.ansI}`, text: `${c.remO ? `${c.oSum} 중 10이` : '낱개 10이'} 막대로 합류해요! 구한 두 수를 모으면?`, eq: `${(t1+t2)*10} + ${c.oSum} = □`, ans: String(p.ansI), model: (acted) => miniMatDynAdd('splitAddMerge', acted !== false) }
         ]
       },
       s3b: {
@@ -19351,6 +19397,7 @@ function buildDynamicV50(expr, wrongRaw) {
   } else if (is2SubBorrow) {
     const remT = t1 - 1 - t2;
     const remO = 10 + o1 - o2;
+    const all = `${p.ai} − ${p.bi} = □`, no10 = `십의 자리에는 남은 것이 없어요. ${p.ai} − ${p.bi}${krJosa(p.bi,'은/는')} 얼마일까요?`;
     SCENARIOS.dyn = {
       qSym: `${p.ai} − ${p.bi} = ?`,
       qConcrete: `${p.ai}(막대 ${t1}·낱개 ${o1})에서 막대 ${t2}·낱개 ${o2}${krJosa(o2,'을/를')} 덜어내면?`,
@@ -19359,8 +19406,8 @@ function buildDynamicV50(expr, wrongRaw) {
         badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true,
         steps: [
           { short: '막대1→낱개10', text: `낱개 ${o1}개에서 ${o2}개를 못 빼요! 긴 막대 1개를 10개로 풀어요.`, action: '🔓 막대 1개를 낱개 10개로 풀기', doneLabel: `막대 1개가 낱개 10개로 톡톡 풀려 ${10+o1}개가 됐어요!`, model: acted => svgDynSub('c_unbundle', acted) },
-          { short: `막대${remT}·낱개${remO} 남음`, text: `막대 ${t2}개와 낱개 ${o2}개를 덜어내 봐요!`, action: `👉 막대 ${t2}개 · 낱개 ${o2}개 덜어내기`, doneLabel: `막대 ${remT}개와 낱개 ${remO}개가 남았어요!`, model: acted => svgDynSub('c_takeBoth', acted) },
-          { short: `남은 수 ${p.ansI}`, text: `남은 막대 ${remT}개 + 낱개 ${remO}개는 얼마일까요?`, eq: '남은 모형은 □', ans: String(p.ansI), model: () => svgDynSub('c_readSub', true) }
+          { short: `막대${remT}·낱개${remO} 남음`, text: `막대 ${t2}개와 낱개 ${o2}개를 덜어내 봐요!`, action: `👉 막대 ${t2}개 · 낱개 ${o2}개 덜어내기`, doneLabel: remT ? `막대 ${remT}개와 낱개 ${remO}개가 남았어요!` : '긴 막대는 남지 않고 낱개만 남았어요!', model: acted => svgDynSub('c_takeBoth', acted) },
+          { short: `남은 수 ${p.ansI}`, text: remT ? `남은 막대 ${remT}개 + 낱개 ${remO}개는 얼마일까요?` : '남은 낱개는 몇 개일까요?', eq: '남은 모형은 □', ans: String(p.ansI), model: () => svgDynSub('c_readSub', true) }
         ]
       },
       s1b: {
@@ -19369,7 +19416,7 @@ function buildDynamicV50(expr, wrongRaw) {
           { short: `${p.ai} 직접분류`, text: `막대 ${t1}개는 [십의 자리], 낱개 ${o1}개는 [일의 자리]로 끌어 놓아요!`, drag: 'dynSubSort', doneLabel: `${p.ai}${krJosa(p.ai,'을/를')} 십의 자리(막대 ${t1}개)와 일의 자리(낱개 ${o1}개)로 분류했어요!`, model: (_, placed) => renderDragSvg('dynSubSort', placed) },
           { short: '막대1 직접풀기', text: '[긴 막대 1개]를 [일의 자리]로 끌어 10개로 풀어 봐요!', drag: 'dynSubUnbundle', doneLabel: '긴 막대 1개를 일의 자리로 끌어 낱개 10개로 풀었어요!', model: (_, placed) => renderDragSvg('dynSubUnbundle', placed) },
           { short: `${p.bi} 직접덜어내기`, text: `막대 ${t2}개와 낱개 ${o2}개를 [덜어내기] 칸으로 빼 봐요!`, drag: 'dynSubTake', doneLabel: `긴 막대 ${t2}개와 낱개 ${o2}개를 직접 덜어냈어요! 남은 모형을 세어 봐요.`, model: (_, placed) => renderDragSvg('dynSubTake', placed) },
-          { short: `남은 수 ${p.ansI}`, text: `남은 막대 ${remT}개 + 낱개 ${remO}개는 얼마일까요?`, eq: '남은 모형은 □', ans: String(p.ansI), model: () => svgDynSub('c_readSub', true) }
+          { short: `남은 수 ${p.ansI}`, text: remT ? `남은 막대 ${remT}개 + 낱개 ${remO}개는 얼마일까요?` : '남은 낱개는 몇 개일까요?', eq: '남은 모형은 □', ans: String(p.ansI), model: () => svgDynSub('c_readSub', true) }
         ]
       },
       s2: {
@@ -19380,7 +19427,7 @@ function buildDynamicV50(expr, wrongRaw) {
           { short: `${t1}−1=${t1-1}`, text: `십의 자리 ${t1}에서 1을 받아내림하면 남는 수는?`, eq: `${t1} − 1 = □`, ans: String(t1 - 1), model: (acted) => miniMatDynSub('borrowAnim', acted !== false) },
           { short: `${10+o1}−${o2}=${remO}`, text: `일의 자리 ${10+o1}에서 ${o2}${krJosa(o2,'을/를')} 빼면?`, eq: `${10+o1} − ${o2} = □`, ans: String(remO), model: (acted) => miniMatDynSub('takeOnes', acted !== false) },
           { short: `${t1-1}−${t2}=${remT}`, text: `남은 십의 자리 ${t1-1}에서 ${t2}${krJosa(t2,'을/를')} 빼면?`, eq: `${t1-1} − ${t2} = □`, ans: String(remT), model: (acted) => miniMatDynSub('takeTens', acted !== false) },
-          { short: `${remT*10}+${remO}=${p.ansI}`, text: `십의 자리 ${remT}${krJosa(remT,'과/와')} 일의 자리 ${remO}${krJosa(remO,'을/를')} 합쳐 읽으면?`, eq: `${remT*10} + ${remO} = □`, ans: String(p.ansI), model: (acted) => miniMatDynSub('mergeSub', acted !== false) }
+          { short: `${remT*10}+${remO}=${p.ansI}`, text: remT ? `십의 자리 ${remT}${krJosa(remT,'과/와')} 일의 자리 ${remO}${krJosa(remO,'을/를')} 합쳐 읽으면?` : no10, eq: remT ? `${remT*10} + ${remO} = □` : all, ans: String(p.ansI), model: (acted) => miniMatDynSub('mergeSub', acted !== false) }
         ]
       },
       s3a: {
@@ -19389,7 +19436,7 @@ function buildDynamicV50(expr, wrongRaw) {
           { short: `${p.ai}=${(t1-1)*10}+${10+o1}`, text: `${o1}에서 ${o2}${krJosa(o2,'을/를')} 못 빼므로 ${p.ai}에서 10을 풀어 ${(t1-1)*10}과 몇으로 가를까요?`, eq: `${p.ai} = ${(t1-1)*10} + □`, ans: String(10 + o1), model: (acted) => miniMatDynSub('borrowAnim', acted !== false) },
           { short: `${10+o1}−${o2}=${remO}`, text: `이제 일의 자리 ${10+o1}에서 ${o2}${krJosa(o2,'을/를')} 덜어내요.`, eq: `${10+o1} − ${o2} = □`, ans: String(remO), model: (acted) => miniMatDynSub('takeOnes', acted !== false) },
           { short: `${(t1-1)*10}−${t2*10}=${remT*10}`, text: `남은 십의 자리 ${(t1-1)*10}에서 ${t2*10}을 덜어내요.`, eq: `${(t1-1)*10} − ${t2*10} = □`, ans: String(remT * 10), model: (acted) => miniMatDynSub('takeTens', acted !== false) },
-          { short: `${remT*10}+${remO}=${p.ansI}`, text: '남은 두 수를 모으면?', eq: `${remT*10} + ${remO} = □`, ans: String(p.ansI), model: (acted) => miniMatDynSub('mergeSub', acted !== false) }
+          { short: `${remT*10}+${remO}=${p.ansI}`, text: remT ? '남은 두 수를 모으면?' : no10, eq: remT ? `${remT*10} + ${remO} = □` : all, ans: String(p.ansI), model: (acted) => miniMatDynSub('mergeSub', acted !== false) }
         ]
       },
       s3b: {
@@ -19410,7 +19457,7 @@ function buildDynamicV50(expr, wrongRaw) {
         ]
       }
     };
-    if (!o1) { const m = mbSteps(p); SCENARIOS.dyn.s1.steps = m.s1; SCENARIOS.dyn.s1b.steps = m.s1b; }
+    if (!o1) { const m = mbSteps(p), d = SCENARIOS.dyn; d.s1.steps = m.s1; d.s1b.steps = m.s1b; d.s3b.steps.splice(2, 1); }
   } else {
     // Full v52 universal 2022 curriculum scenario (3-digit, no-regroup, decimal, same/unlike fractions)
     SCENARIOS.dyn = buildUniversalDynScenario(p);
@@ -20003,7 +20050,7 @@ function vertHtml(vert, cur, isOver, compact) {
     const onesBox = doneO
       ? `<span class="v-box fill"><span class="${cur === 3 && !isOver ? 'pv-anim-in' : ''}">${remO}</span></span>`
       : actO ? `<span class="v-box cur-box ${liveCls}" data-vslot="ones" data-v-from="1">${live || '?'}</span>`
-      : actC ? `<span class="v-ov-wrap"><span class="v-box v-ov-box">${oSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10 이상 · 올림</span></span></span>`
+      : actC ? `<span class="v-ov-wrap"><span class="v-box v-ov-box">${oSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10을 받아올림</span></span></span>`
       : (!isOver && cur === 0) ? `<span class="v-box cur-box ${liveCls}">${live || '?'}</span>`
       : `<span class="v-box"></span>`;
     const tensBox = doneT
@@ -20023,6 +20070,7 @@ function vertHtml(vert, cur, isOver, compact) {
   }
   if (vert.kind === 'dynSub' && DYN_CTX) {
     const { t1, o1, t2, o2 } = DYN_CTX;
+    if (!o1 && cur >= 2) cur++;
     const remT = t1 - 1 - t2, remO = 10 + o1 - o2;
     const doneBT = isOver || cur >= 1;
     const doneBO = isOver || cur >= 2;
@@ -20039,14 +20087,14 @@ function vertHtml(vert, cur, isOver, compact) {
     const keepMerge = isMerge || actO;
     const boCell = doneBO ? `<span class="v-aux-cell filled-aux ${keepMerge ? 'v-merge-hi' : ''}"><span class="${cur === 2 && !isOver ? 'pv-anim-in' : ''}">10</span></span>` : actBO ? `<span class="v-aux-cell active-in ${liveCls}" data-vslot="borrowO" data-v-to="1">${live || '??'}</span>` : `<span class="v-aux-cell"></span>`;
     const onesBox = doneO ? `<span class="v-box fill"><span class="${cur === 4 && !isOver ? 'pv-anim-in' : ''}">${remO}</span></span>` : actO ? `<span class="v-box cur-box ${liveCls}" data-vslot="ones">${live || '?'}</span>` : `<span class="v-box"></span>`;
-    const tensBox = doneT ? `<span class="v-box fill"><span class="${isOver ? 'pv-anim-in' : ''}">${remT}</span></span>` : actT ? `<span class="v-box cur-box ${liveCls}" data-vslot="tens">${live || '?'}</span>` : `<span class="v-box"></span>`;
+    const tensBox = isOver && !remT ? mbZero : doneT ? `<span class="v-box fill"><span class="${isOver ? 'pv-anim-in' : ''}">${remT}</span></span>` : actT ? `<span class="v-box cur-box ${liveCls}" data-vslot="tens">${live || '?'}</span>` : `<span class="v-box"></span>`;
     const subAnimAttr = actBT ? 'data-v-anim="subBorrowNeed"' : actBO ? 'data-v-anim="subBorrowCarry"' : '';
     const subFlyHtml = actBT ? `<span class="v-tok-minus">−1</span>` : actBO ? `<span class="v-fly-pill">십의 자리 1</span>` : '';
     const hasSideGuide = !compact && (actBT || actBO || isMerge || actO);
     const subNote = compact ? (actBT ? `<div class="v-sub-note warn">${o1}에서 ${o2} 못 빼요! · 옆에서 1 빌려오기</div>` : actBO ? `<div class="v-sub-note carry">십의 자리에서 1을 빌려왔어요</div>` : isMerge ? `<div class="v-sub-note merge">일의 자리 합치기: 10 + ${o1} = <span class="v-merge-slot ${liveCls}" data-vslot="merge">${live || '??'}</span></div>` : actO ? `<div class="v-sub-note merged">10 + ${o1} = ${10+o1} → ${10+o1} − ${o2}</div>` : '') : '';
     const sideNeedHtml = hasSideGuide ? (actBT ? `<div class="v-need-callout"><span class="v-need-l1">${o1}에서 ${o2} 못 빼요!</span><span class="v-need-l2">옆에서 1 빌려오기</span></div>` : actBO ? `<div class="v-need-callout carry"><span class="v-need-l1">십의 자리에서 1을 빌려왔어요</span><span class="v-need-l2">일의 자리에선 몇?</span></div>` : isMerge ? `<div class="v-need-callout merge"><span class="v-need-l1">일의 자리 합치기</span><span class="v-need-l2">10 + ${o1} = <span class="v-merge-slot ${liveCls}" data-vslot="merge">${live || '??'}</span></span></div>` : actO ? `<div class="v-need-callout merged"><span class="v-need-l1">10 + ${o1} = ${10+o1}</span><span class="v-need-l2">${10+o1} − ${o2} = ?</span></div>` : '') : '';
     return `<div class="step-vert ${cmpCls} ${hasSideGuide ? 'has-need-side' : ''}" ${subAnimAttr}>
-      ${subFlyHtml}${subNote}
+      ${subFlyHtml}${subNote}${isOver && !remT ? mbZeroNote(remO) : ''}
       <div class="v-col-hdr"><span class="v-col-tag t">십</span><span class="v-col-tag o">일</span></div>
       <div class="v-aux">${btCell}${boCell}</div>
       <div class="v-op-rows">
