@@ -4343,7 +4343,7 @@
     const rFrac = p.ansI % p.scale, said = (left, n) => ({
       kind: 'dconv', col: 0, text: `${left ? '남은' : '모인'} ${small} ${rFrac}개는 소수로 얼마일까요?`, eq: `${small}이 ${rFrac}개 → □`, ans: formatScaled(rFrac, dp, true), choice: makeDecConvChoices(rFrac, dp)
     });
-    if (!p.mixMeta && len <= 3 && first > 0) L.push({ kind: 'dunitInit', col: 0, text: `${p.rawA}의 ${formatScaled(first, dp, true)}${J(first, '은/는')} ${small}이 몇 개일까요?`, eq: `${formatScaled(first, dp, true)} → ${small}이 □개`, ans: String(first) });
+    if (!p.mixMeta && len <= 3 && first > 1) L.push({ kind: 'dunitInit', col: 0, text: `${p.ai === first ? '' : `${p.rawA}의 `}${formatScaled(first, dp, true)}${J(first, '은/는')} ${small}이 몇 개일까요?`, eq: `${formatScaled(first, dp, true)} → ${small}이 □개`, ans: String(first) });
     if (p.op === '+') {
       let carry = 0, sent = false;
       for (let i = 0; i < len; i++) {
@@ -7212,6 +7212,7 @@ function getDragConfig(dragType) {
         { id: 'tens', label: '자연수 (1막대)', x: 14, y: 112, w: 148, h: 100, fill: '#ebfbee', stroke: '#40c057' },
         { id: 'ones', label: '분수 (⅓ 조각)', x: 178, y: 112, w: 148, h: 100, fill: '#fff9db', stroke: '#fab005' }
       ],
+      softHint: MB_SOFT,
       wrongHint: (piece) => piece.kind === 'tens'
         ? '전체 1막대는 왼쪽 "자연수" 칸에 놓아 봐요!'
         : '⅓ 조각은 오른쪽 "분수" 칸에 놓아 봐요!'
@@ -9486,7 +9487,7 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
     const banner = s === 0
       ? `<div class="pv-banner">⚠️ ${formatMath('{{1|2}}')}과 ${formatMath('{{1|3}}')}은 조각 크기가 달라 바로 셀 수 없어요! 먼저 같은 크기로 통분해요</div>`
       : s === 1
-        ? `<div class="pv-banner borrow-go">✨ 통분 완료! 이제 ${formatMath('{{1|6}}')} 조각 하나를 세는 단위(<b>1개</b>)로 약속해요</div>`
+        ? `<div class="pv-banner borrow-go">✨ 조각의 크기가 같아졌어요! ${formatMath('{{1|6}}')} 조각을 <b>1개</b>로 세어 봐요</div>`
         : s === 3
           ? `<div class="pv-banner carry-go">✨ 조각 크기가 ${formatMath('{{1|6}}')}로 같아졌으니 이제 개수를 더할 수 있어요!</div>`
           : '';
@@ -10736,6 +10737,8 @@ function mbCards(S) {
   }
   return { cards, pieces, top: nums.length * (h + 4) + 2 };
 }
+// 잘못 놓으면 처음에는 모양만 다시 보게 하고, 또 틀리면 놓을 칸을 알려 준다
+const MB_SOFT = '모양이 다른 칸이에요. 같은 모양끼리 모아 봐요!';
 function mbDragConfig(t) {
   const S = mbNow(), J = krJosa; if (S.frac) return mfDragConfig(t);
   const zone = (G, i, id) => ({ id, label: S.place(i), x: G.z[i].x, y: G.top + 4, w: G.z[i].w, h: G.z[i].h + 22 });
@@ -10743,7 +10746,7 @@ function mbDragConfig(t) {
     const C = mbCards(S), G = mbGeo(S, 'd', C.top);
     return { G, C, tapPut: S.n === 1, zones: G.z.map((_, i) => zone(G, i, `p${i}`)),
       pieces: C.pieces.map(q => ({ ...q, id: `${q.src}${q.i}_${q.from}`, kind: `p${q.i}`, label: q.count > 1 || !S.small ? mbUnit(S, q.i, q.count) : S.name(q.i) })),
-      wrongHint: pc => `${mbUnit(S, pc.i)}${J(mbUnit(S, pc.i), '은/는')} [${S.place(pc.i)}] 칸에 놓아 봐요!` };
+      softHint: MB_SOFT, wrongHint: pc => `${mbUnit(S, pc.i)}${J(mbUnit(S, pc.i), '은/는')} [${S.place(pc.i)}] 칸에 놓아 봐요!` };
   }
   if (t === 'mbTake') {
     const G = mbGeo(S, 's'), quota = {}, nm = {}; S.b.forEach((c, i) => { if (c) quota[`p${i}`] = c; nm[`p${i}`] = S.name(i); });
@@ -10962,6 +10965,22 @@ function mbLine(p, t, last, acted) {
   const H = mbHops(p), from = Math.min(t, H), to = t >= last ? H : Math.min(t + 1, H);
   return svgDecNumberLineStage(p.ai, p.bi, p.op, p.ansI, p.dp, t > last ? 'done' : 'gather', acted, { hideAns: true, height: 178, ...(t > last ? {} : { hops: { from, to } }) });
 }
+// 답 보기에 넣을 실제 실수: 소수점 아래를 그대로 이어 붙임(2.12), 받아올린 1을 빠뜨림(2.2), 자리를 맞추지 않고 오른쪽 끝을 맞춤(0.54 + 0.3 → 0.57), 큰 숫자에서 작은 숫자를 뺌
+function mbDecSlips(p) {
+  const { ai: A, bi: B, ansI: C, scale: s, dp } = p, add = p.op === '+', V = dp === 2 ? [100, 10, 1] : [10, 1], str = v => v52DecStr(v, dp), L = [];
+  const dig = v => V.map((u, i) => i ? Math.floor(v / u) % 10 : Math.floor(v / u)), a = dig(A), b = dig(B), len = v => dp === 2 && v % 10 ? 2 : v % s ? 1 : 0, raw = v => v / 10 ** (dp - len(v));
+  const put = v => { if (v > 0 && v !== C) L.push(str(v)); };
+  if (len(A) !== len(B)) put(add ? raw(A) + raw(B) : raw(A) - raw(B));
+  if (add) {
+    if (A % s + B % s >= s) L.push(`${a[0] + b[0]}.${String(A % s + B % s).replace(/0+$/, '')}`);
+    V.slice(1).forEach((u, i) => { if (a[i + 1] + b[i + 1] >= 10) put(C - V[i]); });
+  } else {
+    put(a.reduce((t, d, i) => t + Math.abs(d - b[i]) * V[i], 0));
+    V.slice(1).forEach((u, i) => { if (a[i + 1] < b[i + 1]) put(C + V[i]); });
+  }
+  [C + s / 10, C - s / 10, C + 2 * s / 10, C + 1].forEach(put);
+  return L.filter(x => x !== str(C));
+}
 function mbDecSteps(p, choice) {
   const S = mbSpec(p), J = krJosa, full = i => mbUnit(S, i, 1), acts = S.moves.length + (S.add || p.bi > 0 ? 1 : 0), H = mbHops(p), ans = v52DecStr(p.ansI, p.dp);
   const line = (grid, t) => acted => state.decMode === 'line' ? mbLine(p, t, acts - 1, acted) : grid(acted);
@@ -11025,9 +11044,10 @@ function mbDecHints(p, stage, steps) {
     return at(i, !S.add ? 'take' : k === 'digit' && sum ? 'rem' : 'sum');
   }; });
   // 표의 처음 두 물음은 모형 줄을 펼친 채 시작한다: 0.1을 세고, 그 모형이 모이는 것을 본다. 무엇을 풀어야 하는지는 힌트에서만 표시한다
-  if (stage === 's2' && steps[0] && steps[0].engKind === 'dunitInit') steps.slice(0, 2).forEach((t, i) => { t.open = () => {
+  const ask = stage === 's2' && steps[0] ? ['pv', 'dunitInit'].indexOf(steps[0].engKind) + 1 : 0;
+  steps.slice(0, ask).forEach((t, i) => { t.open = () => {
     if (!mbDecOk(p) || state.decMode === 'line') return t.line ? t.line() : '';
-    const S = mbSpec(p), o = { hot: S.n - 1 }; return !S.add ? mbStill(S, S.at[0], o) : i ? mbGather(S, true) : mbApart(S, o);
+    const S = mbSpec(p), o = { hot: S.n - 1 }; return !S.add ? mbStill(S, S.at[0], o) : ask === 1 || i ? mbGather(S, true) : mbApart(S, o);
   }; });
   return steps;
 }
@@ -11470,7 +11490,7 @@ function mfDragConfig(t) {
       for (let k = 0; k < u; k += one ? 1 : u) pieces.push({ id: `${c.src}1_${k}`, src: c.src, i: 1, from: k, count: one ? 1 : u, kind: 'p1', label: one ? '1조각' : `${u}조각`, c });
     });
     const zones = [1, 0].filter(i => G.z[i]).map(i => zone(G, i, `p${i}`));
-    return { G, C, one, tapPut: !S.own, zones: S.own ? zones.reverse() : zones, pieces, wrongHint: pc => pc.i ? '조각은 [분수] 칸에 놓아 봐요!' : '자연수 1은 [자연수] 칸에 놓아 봐요!' };
+    return { G, C, one, tapPut: !S.own, zones: S.own ? zones.reverse() : zones, pieces, softHint: MB_SOFT, wrongHint: pc => pc.i ? '조각은 [분수] 칸에 놓아 봐요!' : '자연수 1은 [자연수] 칸에 놓아 봐요!' };
   }
   if (t === 'mbTake') {
     const G = mfGeo(S, 'take'), quota = {}; S.b.forEach((c, i) => { if (c) quota[`p${i}`] = c; });
@@ -11571,10 +11591,10 @@ function mfSteps(p) {
   if (S.add) {
     const same = A.w && B.w, only = !S.own;
     s1.push({ short: only ? `${u} ${A.u}+${B.u} 모으기` : '자연수·조각 모으기',
-      text: !parts ? `자연수와 ${u} 조각을 한곳에 모아 봐요!` : only ? (S.like ? `${u} 조각끼리 모아 봐요!` : `크기가 같은 ${u} ${A.u}개와 ${B.u}개를 모아 봐요!`) : `자연수는 ${same ? '자연수끼리' : '그대로 두고'}, ${S.like ? '' : '크기가 같은 '}${u} 조각끼리 모아 봐요!`,
-      action: only ? `👐 ${S.like ? '' : '같은 크기 '}${u} 조각 모으기` : '👐 같은 단위끼리 모으기', doneLabel: `${mfCount(S.cnt(S.at[0]), L)}${J('각', '으로/로')} 모였어요!`, model: a => mfGather(S, a) });
+      text: !parts && !same ? `자연수와 ${u} 조각을 한곳에 모아 봐요!` : `${S.like ? '' : '이제 '}같은 모양끼리 모아 봐요!`,
+      action: !parts && !same ? '👐 한곳에 모으기' : '👐 같은 모양끼리 모으기', doneLabel: `${mfCount(S.cnt(S.at[0]), L)}${J('각', '으로/로')} 모였어요!`, model: a => mfGather(S, a) });
     s1b.push({ short: S.own ? '자연수·분수 분류' : `${u} 조각 직접모으기`, drag: 'mbSort',
-      text: S.own ? `1은 [자연수], ${S.like ? '' : '통분한 '}${u} 조각은 [분수] 칸으로 끌어 놓아요!` : S.like || S.moves.length ? `${S.like ? '' : '통분한 '}${u} 조각을 [분수] 칸으로 끌어 모아 봐요!` : `통분한 ${u} ${n}조각을 [분수] 칸에 채워 봐요!`,
+      text: `${S.like ? '' : '이제 '}같은 모양끼리 끌어 모아 봐요!`,
       doneLabel: S.own ? '자연수와 분수 조각을 알맞은 칸에 놓았어요!' : `${u} 조각을 한곳에 모았어요!` });
     S.moves.forEach(m => {
       const k = m.n * L, to = `자연수 ${m.n}`, tokn = `{{${k}|${L}}}`;
@@ -11602,7 +11622,7 @@ function mfCommon(p, choice, bridge) {
   const S = mfSpec(p), { A, B, L } = S, J = krJosa, u = `{{1|${L}}}`, tok = v => `{{${v.w ? `${v.w}|` : ''}${v.n}|${v.d}}}`, f = v => `{{${v.n}|${v.d}}}`, show = (a, note) => mfPair(S, { note: mfDiffer(), ink: '#e03131' }), ta = tok(A), tb = tok(B);
   const old = [A, B].filter(v => v.d !== L), cutWho = old.length > 1 ? '두 분수를' : `${tok(old[0])}${J(tok(old[0]), '을/를')}`, cut = { short: `${L}등분 통분`, doneLabel: `${f(A)} = ${u} ${A.u}조각, ${f(B)} = ${u} ${B.u}조각으로 크기가 같아졌어요!`, model: a => mfCut(S, a) }, ask = { short: `공통분모 ${L}`, ans: `${L}등분`, choice, model: show };
   return {
-    s1: [{ ...ask, text: '크기가 달라 못 세요! 몇 등분으로 통분해야 같아질까요?', bridge, eq: '크기를 맞추는 등분 수 → □' },
+    s1: [pactUnitStep(p) || { ...ask, text: '몇 등분으로 통분해야 크기가 같아질까요?', bridge, eq: '크기를 맞추는 등분 수 → □' },
       { ...cut, text: `${L}등분 눈금을 그어 ${u} 크기로 통분해 봐요!`, action: `✂️ ${L}등분 눈금으로 쪼개기 (통분)` }],
     s1b: [{ ...ask, text: `${ta}${J(ta, '과/와')} ${tb}${J(tb, '을/를')} 같은 크기로 자르려면 몇 등분?`, bridge: `${A.d}칸·${B.d}칸 모두 나누어떨어지는 수 = 공배수!`, eq: '쪼갤 등분 수 → □' },
       { ...cut, short: `${L}등분 쪼개기`, text: `${cutWho} ${L}등분(${u} 조각)으로 쪼개 봐요!`, action: `✂️ ${u} 조각으로 쪼개기` }]
@@ -11638,6 +11658,150 @@ function mfHints(p, steps) {
     };
   });
   return steps;
+}
+
+/* ── 1 약속하기 ──
+   같은 그림도 무엇을 1로 보느냐에 따라 17이 되기도 하고 1.7이 되기도 한다. 고른 모양이 1일 때 다른 모양과 그림이 얼마가 되는지를
+   표에 한 줄씩 적어, 전체를 1로 약속해야 하는 까닭을 스스로 견주어 알게 한다 (1 | 1/3 ↔ 3 | 1).
+   분모가 다르면 세는 조각 1개를 고른다. 고른 조각을 두 분수에 대어 보면 둘 다 딱 맞는 조각은 하나뿐이다.
+   그림의 모양은 아직 값이 없으므로 data-v를 달지 않는다 */
+const PACT = new WeakMap(), PACT_EX = q => window.MonsterdyAddSubEngine.parseAddSubProblem(q); // 예시의 식을 자동 단계와 같은 꼴로 읽는다
+// 값 1: 소수나 분수 부분이 있는 수 하나로 묻는다. 처음 수를 먼저 쓰고, 자연수가 많아 그림이 작아지면 소수·분수 부분만 쓴다
+function pactOne(p) {
+  if (PACT.has(p)) return PACT.get(p);
+  const E = window.MonsterdyAddSubEngine, frac = p.domain === 'fmatch'; let Q = null;
+  if (frac) {
+    const S = mfSpec(p), L = S.L, C = [[S.A, p.a, 'a'], [S.B, p.b, 'b']].map(([v, raw, src]) => ({ src, w: v.w + Math.floor(v.u / L), u: v.u % L, name: E.typedTok(raw) })).filter(c => c.u);
+    const c = C.find(c => c.w < 4) || (C[0] && { ...C[0], w: 0, name: `{{${C[0].u}|${L}}}` });
+    if (c) Q = { frac, L, c, n: 2, cnt: [c.w, c.u], look: S.look[c.src], val: (i, j) => i === j ? '1' : i ? String(L) : `{{1|${L}}}`, sum: i => i ? String(c.w * L + c.u) : c.name };
+  } else if (mbDecOk(p)) {
+    const s = p.scale, C = [[p.ai, 'a'], [p.bi, 'b']].filter(([v]) => v % s), deep = p.dp === 2 ? C.filter(([v]) => v % 10) : C, L = deep.length ? deep : C, big = p.dp === 2 ? 3 : 4;
+    const c = L.find(([v]) => v < (big + 1) * s) || (L[0] && [L[0][0] % s, L[0][1]]);
+    const make = ([v, src]) => {
+      const n = p.dp === 2 && v % 10 ? 3 : 2, x = p.dp === 2 && n === 2 ? v / 10 : v, T = mbTheme(true)[src], look = [T.plate, T.rod, T.cube];
+      return { L: 10, c: { src, name: v52DecStr(v, p.dp) }, n, cnt: n === 3 ? [Math.floor(x / 100), Math.floor(x / 10) % 10, x % 10] : [Math.floor(x / 10), x % 10], look, val: (i, j) => i >= j ? String(10 ** (i - j)) : v52DecStr(1, j - i), sum: i => v52DecStr(x, n - 1 - i) };
+    };
+    if (c) { Q = make(c); if (Q.n === 3 && Q.cnt[0]) Q.line = make([c[0] % s, c[1]]); }
+  }
+  PACT.set(p, Q); return Q;
+}
+const pactLine = Q => !Q.frac && state.decMode === 'line', pactNow = p => { const Q = pactOne(p); return Q.line && pactLine(Q) ? Q.line : Q; };
+const pactName = (Q, i) => pactLine(Q) ? ['큰 눈금 한 칸', Q.n === 3 ? '중간 눈금 한 칸' : '작은 눈금 한 칸', '작은 눈금 한 칸'][i] : Q.frac ? (i ? '조각 하나' : `${mfShape()} 전체`) : ['큰 네모', '긴 막대', '작은 네모'][i];
+// 모양 하나를 그린 그림표. h: 전체(큰 네모, 원)의 크기
+function pactIcon(Q, i, cx, cy, h) {
+  if (pactLine(Q)) { const w = [h * 1.5, h * 0.42, h * 0.16][Q.n === 2 && i ? 1 : i], t = h * [0.34, 0.26, 0.2][i]; return `<path d="M${mbN(cx - w / 2)} ${mbN(cy)}h${mbN(w)}M${mbN(cx - w / 2)} ${mbN(cy - t)}v${mbN(2 * t)}M${mbN(cx + w / 2)} ${mbN(cy - t)}v${mbN(2 * t)}" fill="none" stroke="${['#0b7285', '#e67700', '#2b8a3e'][i]}" stroke-width="2.4" stroke-linecap="round"/>`; }
+  if (Q.frac) {
+    const pie = state.fracShape !== 'bar', G = { S: { L: Q.L }, pie, R: h / 2, W: h * 1.7, Hb: h * 0.56 }, q = pie ? { x: cx, y: cy, mark: false } : { x: cx - G.W / 2, y: cy - G.Hb / 2, mark: false };
+    return i ? mfFrame(G, q, 1) + mfPart(G, q, Q.L, 0, 0, Q.look[1], { ghost: true, plain: true }) : mfWhole(G, q, 0, Q.look[0], { ghost: true });
+  }
+  const u = h / 10, w = i ? u : h; return (i === 2 ? `<circle cx="${mbN(cx)}" cy="${mbN(cy)}" r="${mbN(h * 0.32)}" fill="#ffe3e3"/>` : '') + mbShape(['plate', 'rod', 'cube'][i], cx - w / 2, cy - (i < 2 ? h : u) / 2, u, Q.look[i], { ghost: true, plain: h < 30 });
+}
+// 값을 적지 않은 그림: 모양만 보인다
+function pactFigure(Q, y, h) {
+  const [x0, x1] = [20, 320], mid = 170, tag = i => ` data-pact-shape="${i}"`;
+  if (pactLine(Q)) {
+    const all = Q.n === 3 ? Q.cnt[1] * 10 + Q.cnt[2] : Q.cnt[0] * 10 + Q.cnt[1], span = Q.n === 3 ? 100 : (Q.cnt[0] + 1) * 10, step = (x1 - x0) / span, cy = y + h * 0.62, X = k => mbN(x0 + k * step), to = x0 + all * step;
+    let small = '', mids = '', bigs = ''; for (let k = 0; k <= span; k++) { const big = k % (Q.n === 3 ? 100 : 10) === 0, m = Q.n === 3 && k % 10 === 0; const t = big ? 13 : m ? 9 : 5.5, d = `M${X(k)} ${mbN(cy - t)}v${mbN(2 * t)}`; if (big) bigs += d; else if (m) mids += d; else small += d; }
+    return `<path d="${small}" stroke="#adb5bd" stroke-width="${Q.n === 3 ? 0.8 : 1.4}"/><path d="${mids}" stroke="#e67700" stroke-width="1.5"/><path d="M${x0} ${mbN(cy)}H${x1}${bigs}" stroke="#0b7285" stroke-width="2.2" stroke-linecap="round"/>${mbText(x0, cy + 24, '0', '#495057', { size: 11 })}<path d="M${x0} ${mbN(cy)}Q${mbN((x0 + to) / 2)} ${mbN(cy - 2 * Math.min(29, 12 + (to - x0) * 0.18))} ${mbN(to)} ${mbN(cy)}" fill="none" stroke="#e03131" stroke-width="2.2"/><circle cx="${mbN(to)}" cy="${mbN(cy)}" r="5" fill="#e03131" stroke="#fff" stroke-width="1.5"/>`;
+  }
+  if (Q.frac) {
+    const pie = state.fracShape !== 'bar', [w, u] = Q.cnt, k = w + 1, W = pie ? 0 : Math.min(120, (x1 - x0 - (k - 1) * 8) / k), R = pie ? Math.min(h / 2, ((x1 - x0) / k - 8) / 2) : 0, G = { S: { L: Q.L }, pie, R, W, Hb: Math.min(30, h * 0.6) }, stepX = pie ? 2 * R + 12 : W + 8, left = mid - (k * stepX - (pie ? 12 : 8)) / 2, at = f => pie ? { x: left + R + f * stepX, y: y + h / 2, mark: false } : { x: left + f * stepX, y: y + (h - G.Hb) / 2, mark: false };
+    return Array.from({ length: w }, (_, f) => `<g${tag(0)}>${mfWhole(G, at(f), 0, Q.look[0], { ghost: true })}</g>`).join('') + mfFrame(G, at(w), Q.L) + Array.from({ length: u }, (_, s) => `<g${tag(1)}>${mfPart(G, at(w), Q.L, s, 0, Q.look[1], { ghost: true, plain: true })}</g>`).join('');
+  }
+  // 큰 네모, 긴 막대, 작은 네모를 차례로. 작은 네모는 다섯 개씩 쌓는다
+  const wide = u => Q.cnt.map((c, i) => c ? i === 0 ? c * (10 * u + 5) : i === 1 ? c * (u + 3) : Math.ceil(c / 5) * (u + 3) : 0), gap = 10, on = Q.cnt.filter(Boolean).length; let u = h / 10; while (wide(u).reduce((a, b) => a + b, 0) + gap * (on - 1) > x1 - x0) u -= 0.1;
+  const L = wide(u), top = y + (h - 10 * u) / 2; let x = mid - (L.reduce((a, b) => a + b, 0) + gap * (on - 1)) / 2, s = '';
+  Q.cnt.forEach((c, i) => { if (!c) return; for (let k = 0; k < c; k++) s += `<g${tag(i)}>${i === 2 ? mbShape('cube', x + Math.floor(k / 5) * (u + 3), top + 10 * u - (k % 5 + 1) * (u + 2) + 2, u, Q.look[2], { ghost: true }) : mbShape(i ? 'rod' : 'plate', x + k * (i ? u + 3 : 10 * u + 5), top, u, Q.look[i], { ghost: true, plain: !i || Q.n === 2 })}</g>`; x += L[i] + gap; });
+  return s;
+}
+// 약속 표의 틀. cols: 칸의 오른쪽 끝, rows: 줄의 아래쪽 끝
+const pactGrid = (y, cols, rows, hot) => `<rect x="20" y="${y}" width="300" height="${rows[rows.length - 1] - y}" rx="7" fill="#fff" stroke="#6b537a" stroke-width="1.6"/><path d="M27 ${y}H313Q320 ${y} 320 ${y + 7}V${rows[0]}H20V${y + 7}Q20 ${y} 27 ${y}Z" fill="#fdf3dc" stroke="#6b537a" stroke-width="1.6"/>${hot >= 0 ? `<rect x="21" y="${rows[hot] + 1}" width="298" height="${rows[hot + 1] - rows[hot] - 2}" rx="4" fill="#d3f9d8"/>` : ''}<path d="${cols.slice(0, -1).map(x => `M${x} ${y}V${rows[rows.length - 1]}`).join('')}${rows.slice(0, -1).map(v => `M20 ${v}H320`).join('')}" stroke="#6b537a" stroke-width="1" opacity="0.55"/>`;
+const pactPop = (on, k, s) => on ? `<g class="anim-pact" style="--k:${k}">${s}</g>` : s;
+const pactMark = (x, y, ok) => ok ? `<path d="M${x - 5} ${y}l3.6 4.2L${x + 5.4} ${y - 5}" fill="none" stroke="#2b8a3e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="M${x - 4.2} ${y - 4.2}l8.4 8.4M${x + 4.2} ${y - 4.2}l-8.4 8.4" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linecap="round"/>`;
+const pactTried = done => { const L = state.tried || []; return { L, last: L[L.length - 1], done }; };
+function pactOneSvg(p, done) {
+  const Q = pactNow(p), n = Q.n, { L, last } = pactTried(done), line = pactLine(Q), at = line ? '점' : '그림', name = Q.c.name;
+  const w = n === 3 ? 68 : 92, cols = [...Array.from({ length: n }, (_, j) => 20 + w * (j + 1)), 320], cx = j => 20 + w * (j + 0.5), tx = (cols[n - 1] + 320) / 2, y = 98, rows = [y + 32, ...Array.from({ length: n }, (_, i) => y + 32 + 23 * (i + 1))], H = rows[n] + 9;
+  let s = `<rect x="6" y="5" width="328" height="${H - 10}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>${mfText(170, 24, `이 ${at}이 ${name}${krJosa(name, '이/가')} 되려면?`, '#3a2d1c', { size: 14 })}${pactFigure(Q, 33, 58)}${pactGrid(y, cols, rows, done ? 0 : -1)}`;
+  for (let j = 0; j < n; j++) s += pactIcon(Q, j, cx(j), y + 16, 25);
+  s += mbText(tx, y + 21, `이 ${at}`, '#3a2d1c', { size: 12.5 });
+  for (let i = 0; i < n; i++) {
+    const mine = L.includes(i) || (done && !i); if (!mine && !done) continue;
+    // 골라 보지 않은 줄도 끝에는 흐리게 채워, 무엇을 1로 보느냐에 따라 수가 어떻게 달라지는지 견주게 한다
+    const cyy = rows[i] + 11.5, pop = (mine ? i === (done ? 0 : last) : !L.includes(i)), k0 = mine ? 0 : 3; let r = '';
+    for (let j = 0; j < n; j++) r += pactPop(pop, i === j ? k0 : k0 + 1, `<g data-pact="${i},${j}">${i === j ? `<circle cx="${cx(j)}" cy="${cyy}" r="9.5" fill="#ffd43b" stroke="#f08c00" stroke-width="1.4"/>` : ''}${mfText(cx(j), cyy + 4.8, Q.val(i, j), '#3a2d1c', { size: /\|/.test(Q.val(i, j)) ? 11 : 13.5 })}</g>`);
+    r += pactPop(pop, k0 + 2, `<g data-pact="${i},sum">${mfText(mine ? tx - 8 : tx, cyy + 4.8, Q.sum(i), i ? mine ? '#e03131' : '#495057' : '#2b8a3e', { size: /\|/.test(Q.sum(i)) ? 11.5 : 14 })}${mine ? pactMark(tx + (n === 3 ? 26 : 32), cyy, !i) : ''}</g>`);
+    s += mine ? r : `<g opacity="0.5">${r}</g>`;
+  }
+  return `<svg class="mb-svg pact-svg" viewBox="0 0 340 ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="무엇을 1로 약속할지 고르는 표">${s}</svg>`;
+}
+function pactOneStep(p) {
+  const Q = pactOne(p), J = krJosa; if (!Q) return [];
+  const names = Array.from({ length: Q.n }, (_, i) => Q.frac ? ['전체', '조각 하나'][i] : ['큰 네모', '긴 막대', '작은 네모'][i]), who = i => pactName(Q, i), v1 = Q.val(0, 1);
+  return [{ short: '1 약속하기', text: '무엇을 1로 약속할까요?', eq: '□ = 1', ans: names[0], choice: names, pact: true,
+    doneLabel: `${names[0]}${J(names[0], '을/를')} 1로 약속했어요!`, ...(Q.frac ? {} : { lineDoneLabel: '큰 눈금 한 칸을 1로 약속했어요!' }),
+    name: who, pic: i => `<svg viewBox="0 0 ${pactLine(Q) ? 66 : 56} 40" aria-hidden="true">${pactIcon(Q, i, pactLine(Q) ? 33 : 28, 20, pactLine(Q) ? 38 : Q.frac && state.fracShape === 'bar' ? 30 : 36)}</svg>`,
+    no: i => { const v = pactNow(p).sum(i); return `${who(i)}${J(who(i), '을/를')} 1로 약속하면 ${v}${J(v, '이/가')} 돼요. 다른 것을 골라 봐요!`; },
+    yes: () => `맞아요! ${who(0)}${J(who(0), '을/를')} 1로 약속하면 ${who(1)}${J(who(1), '은/는')} ${v1}${Q.n === 3 ? `, ${who(2)}${J(who(2), '은/는')} ${Q.val(0, 2)}` : ''}이에요.`,
+    model: done => pactOneSvg(p, done) }];
+}
+
+// 세는 조각 1개: 두 분수를 모두 딱 맞게 세는 조각은 보기 가운데 하나뿐이다. 분모끼리 더한 조각(1/2 + 1/4 → 1/6)도 골라 볼 수 있다
+function pactUnit(p) {
+  if (PACT.has(p)) return PACT.get(p);
+  const S = mfSpec(p), L = S.L, F = [S.A, S.B].map((v, i) => ({ n: v.n % v.d, d: v.d, look: S.look['ab'[i]][1] })), fit = (f, m) => f.n * m % f.d === 0, both = m => F.every(f => fit(f, m)); let Q = null;
+  if (F.every(f => f.n) && both(L)) {
+    const M = [...new Set([F[0].d, F[1].d, F[0].d + F[1].d, 3, 5, 4, 7])].filter(m => m !== L && m > 1 && !both(m)).slice(0, 2);
+    const names = [...M, L].map(m => `{{1|${m}}} 조각`), show = v52ChoiceShuffle(names[2], names.slice(0, 2));
+    Q = { S, L, F, names: show, opts: show.map(t => [...M, L][names.indexOf(t)]), fit, cnt: (f, m) => Math.floor(f.n * m / f.d) }; Q.ok = Q.opts.indexOf(L);
+  }
+  PACT.set(p, Q); return Q;
+}
+const pactTok = f => `{{${f.n}|${f.d}}}`;
+// 고른 조각을 분수에 대어 본 그림: 맞는 만큼 검은 테로 놓고, 남은 곳은 빨간 빗금, 넘치는 조각은 빨간 점선
+function pactMeasure(Q, G, q, f, m, k0) {
+  const k = Q.cnt(f, m), rest = f.n * m % f.d; let s = '', a = 0;
+  for (let i = 0; i < k; i++) s += pactPop(k0 >= 0, k0 + Math.min(4, i * 0.5), mfPart(G, q, m, i, 0, ['none', '#1864ab'], { ghost: true, plain: true, sw: 2.6 }));
+  if (!rest) return s;
+  if (!k) s += pactPop(k0 >= 0, k0, `<g stroke-dasharray="4,2.5">${mfPart(G, q, m, 0, 0, ['rgba(255,107,107,0.22)', '#e03131'], { ghost: true, plain: true, sw: 2.4 })}</g>`);
+  else {
+    const from = k / m, to = f.n / f.d;
+    if (G.pie) { const A = mfRad(from * 360), B = mfRad(to * 360), R = G.R - 1; a = `M${mbN(q.x)} ${mbN(q.y)}L${mbN(q.x + R * Math.cos(A))} ${mbN(q.y + R * Math.sin(A))}A${mbN(R)} ${mbN(R)} 0 ${to - from > 0.5 ? 1 : 0} 1 ${mbN(q.x + R * Math.cos(B))} ${mbN(q.y + R * Math.sin(B))}Z`; }
+    else a = `M${mbN(q.x + from * G.W)} ${mbN(q.y + 1.5)}H${mbN(q.x + to * G.W)}V${mbN(q.y + G.Hb - 1.5)}H${mbN(q.x + from * G.W)}Z`;
+    s += pactPop(k0 >= 0, k0 + Math.min(4, k * 0.5), `<path d="${a}" fill="url(#pactRed)" stroke="#e03131" stroke-width="2"/>`);
+  }
+  return s;
+}
+const pactSay = (Q, f, m) => Q.fit(f, m) ? `${Q.cnt(f, m)}개` : Q.cnt(f, m) ? '남아요' : '넘쳐요';
+function pactUnitSvg(p, done) {
+  const Q = pactUnit(p), { L, last } = pactTried(done), pie = state.fracShape !== 'bar', now = done ? Q.ok : last, y = 102, cols = [122, 212, 302, 320], rows = [y + 27, ...Q.opts.map((_, i) => y + 27 + 26 * (i + 1))], H = rows[3] + 9;
+  let s = `<defs><pattern id="pactRed" width="5" height="5" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#ffe3e3"/><path d="M0 0V5" stroke="#e03131" stroke-width="2.2"/></pattern></defs><rect x="6" y="5" width="328" height="${H - 10}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>${mbText(170, 23, '두 분수를 모두 딱 맞게 세려면?', '#3a2d1c', { size: 14 })}`;
+  const G = { S: { L: Q.L }, pie, R: 31, W: 232, Hb: 27 }, at = i => pie ? { x: i ? 262 : 108, y: 65, mark: false } : { x: 62, y: 33 + i * 33, mark: false };
+  Q.F.forEach((f, i) => {
+    const q = at(i); s += svgFrac(pie ? q.x - 48 : 38, pie ? 65 : q.y + 13.5, f.n, f.d, { sz: 13, fill: f.look[1] }) + mfFrame(G, q, 1);
+    for (let k = 0; k < f.n; k++) s += mfPart(G, q, f.d, k, 0, f.look, { ghost: true, plain: true });
+    if (now !== undefined && now >= 0) s += pactMeasure(Q, G, q, f, Q.opts[now], i * 2);
+  });
+  s += pactGrid(y, cols.slice(0, 3).concat(320), rows, done ? Q.ok : -1) + mbText(71, y + 18, '1개로 약속', '#3a2d1c', { size: 12 }) + Q.F.map((f, i) => svgFrac((cols[i] + cols[i + 1]) / 2, y + 13.5, f.n, f.d, { sz: 10, fill: f.look[1] })).join('');
+  Q.opts.forEach((m, i) => {
+    const mine = L.includes(i) || (done && i === Q.ok), cy = rows[i] + 13, pop = i === now, ok = m === Q.L;
+    if (!mine && !done) return;
+    const g = { S: { L: m }, pie, R: 9, W: 34, Hb: 13 }, q = pie ? { x: 46, y: cy } : { x: 30, y: cy - 6.5 };
+    let t = pactPop(pop, 0, mfFrame(g, q, 1) + mfPart(g, q, m, 0, 0, MB_NEW, { ghost: true, plain: true, sw: 1.2 }) + svgFrac(pie ? 72 : 80, cy, 1, m, { sz: 10, fill: '#3a2d1c' }) + mbText(pie ? 95 : 102, cy + 4, '조각', '#3a2d1c', { size: 11 }));
+    Q.F.forEach((f, c) => { const x = (cols[c] + cols[c + 1]) / 2, yes = Q.fit(f, m); t += pactPop(pop, 2 + c * 2, `<g data-pact="${i},${c}">${mbText(x, cy + 4.8, pactSay(Q, f, m), yes ? ok ? '#2b8a3e' : '#1864ab' : '#e03131', { size: 13.5 })}</g>`); });
+    t += pactPop(pop, 5, `<g transform="translate(311 ${cy}) scale(.8)">${pactMark(0, 0, ok)}</g>`);
+    s += mine ? t : `<g opacity="0.5">${t}</g>`;
+  });
+  return `<svg class="mb-svg pact-svg" viewBox="0 0 340 ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="세는 조각 1개를 고르는 표">${s}</svg>`;
+}
+function pactUnitStep(p) {
+  const Q = pactUnit(p), J = krJosa; if (!Q) return null;
+  const [a, b] = Q.F, u = `{{1|${Q.L}}}`, num = f => `${pactTok(f)}${J(pactTok(f), '은/는')} ${Q.cnt(f, Q.L)}개`;
+  return { short: '세는 조각 1개 약속', text: '어느 조각을 1개로 약속할까요?', eq: '□ = 1개', ans: `${u} 조각`, choice: Q.names, pact: true, doneLabel: `${u} 조각을 1개로 약속했어요!`,
+    name: i => Q.names[i], pic: i => { const pie = state.fracShape !== 'bar', m = Q.opts[i], G = { S: { L: m }, pie, R: 18, W: 50, Hb: 22 }, q = pie ? { x: 28, y: 20 } : { x: 3, y: 9 }; return `<svg viewBox="0 0 56 40" aria-hidden="true">${mfFrame(G, q, 1)}${mfPart(G, q, m, 0, 0, MB_NEW, { ghost: true, plain: true })}</svg>`; },
+    no: i => { const m = Q.opts[i], bad = Q.F.filter(f => !Q.fit(f, m)).map(pactTok); return `{{1|${m}}} 조각으로는 ${bad.length > 1 ? '두 분수를 모두' : `${bad[0]}${J(bad[0], '을/를')}`} 딱 맞게 셀 수 없어요. 다른 조각을 골라 봐요!`; },
+    yes: () => `맞아요! ${u} 조각을 1개로 약속하면 ${num(a)}, ${num(b)}예요.`,
+    model: done => pactUnitSvg(p, done) };
 }
 
 /* ── 단계를 다 푼 화면: 물음이 남은 그림 대신 답이 된 모형을 보여 준다 ──
@@ -13708,13 +13872,8 @@ function buildUniversalDynScenario(p) {
 
   // B) Decimals (1dp & 2dp addition / subtraction)
   if (p.domain === 'decimal') {
-    const isAdd = p.op === '+';
     const ansStr = v52DecStr(p.ansI, p.dp);
-    const dChoices = v52ChoiceShuffle(ansStr, [
-      v52DecStr(p.ansI + (isAdd ? -p.scale : p.scale), p.dp),
-      v52DecStr(Math.max(1, p.ansI + (p.dp === 2 ? 10 : 1)), p.dp),
-      v52DecStr(Math.max(1, Math.abs(p.ansI - 2)), p.dp)
-    ]);
+    const dChoices = v52ChoiceShuffle(ansStr, mbDecSlips(p));
     const mixS1 = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw}→소수`,
       text: `분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 먼저 소수로 바꿔 볼까요?`,
@@ -13752,7 +13911,7 @@ function buildUniversalDynScenario(p) {
         model: (_, pl) => renderDragSvg(wSpec.dragType, pl)
       }];
     })();
-    const mbD = mbDecSteps(p, dChoices), s1Steps = [...mixS1, ...decWarmup, ...mbD.s1];
+    const mbD = mbDecSteps(p, dChoices), s1Steps = [...mixS1, ...pactOneStep(p), ...decWarmup, ...mbD.s1];
 
     const s1bSteps = mbD.s1b;
 
@@ -13788,7 +13947,7 @@ function buildUniversalDynScenario(p) {
       doneLabel: fWSpec.doneLabel,
       model: (_, pl) => renderDragSvg(fWSpec.dragType, pl)
     }] : [];
-    const mfS = mfSteps(p), s1Steps = [...(isAdd ? fracAddWarmup : fracSubWarmup), ...mfS.s1], s1bSteps = mfS.s1b;
+    const mfS = mfSteps(p), s1Steps = [...pactOneStep(p), ...(isAdd ? fracAddWarmup : fracSubWarmup), ...mfS.s1], s1bSteps = mfS.s1b;
 
     return {
       qSym: p.qDisplay,
@@ -13998,7 +14157,7 @@ const SCENARIOS = {
     s1: {
       badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true,
       steps: [
-        { short: '막대4·낱개11', text: '긴 막대는 막대끼리, 낱개는 낱개끼리 모아 봐요!', action: '👐 같은 모형끼리 모으기', doneLabel: '막대 4개, 낱개 10개 + 1개로 모였어요!', model: acted => mbGather(mbEx('add'), acted) },
+        { short: '막대4·낱개11', text: '같은 모양끼리 모아 봐요!', action: '👐 같은 모양끼리 모으기', doneLabel: '막대 4개, 낱개 10개 + 1개로 모였어요!', model: acted => mbGather(mbEx('add'), acted) },
         { short: '낱개10→막대1', text: '낱개 10개를 붙여 긴 막대 1개로 바꿔 봐요!', action: '✨ 낱개 10개 붙여 막대 1개로 바꾸기', doneLabel: '낱개 10개가 착 붙어 긴 막대 1개로 합류했어요!', model: acted => mbCarry(mbEx('add'), 0, acted) },
         { short: '모두 51', text: '긴 막대 5개 + 낱개 1개는 얼마일까요?', eq: '모두 □', ans: '51', model: () => mbDone(mbEx('add')) }
       ]
@@ -14006,7 +14165,7 @@ const SCENARIOS = {
     s1b: {
       badge: '✋ 2단계 · 직접 드래그 조작', badgeCls: 's1b', concrete: true,
       steps: [
-        { short: '십·일 직접분류', text: '긴 막대는 [십의 자리], 낱개는 [일의 자리]로 끌어 놓아요!', drag: 'mbSort', doneLabel: '십의 자리(막대 4개)와 일의 자리(낱개 11개)를 직접 구분했어요!', model: (_, placed) => mbDragSvg('mbSort', placed) },
+        { short: '십·일 직접분류', text: '같은 모양끼리 끌어 모아 봐요!', drag: 'mbSort', doneLabel: '십의 자리(막대 4개)와 일의 자리(낱개 11개)를 직접 구분했어요!', model: (_, placed) => mbDragSvg('mbSort', placed) },
         { short: '10개 직접올림', text: '[낱개 10개 묶음]을 [십의 자리]로 끌어 받아올림해 봐요!', drag: 'mbMove0', doneLabel: '낱개 10개 묶음을 십의 자리로 옮겨 긴 막대 1개로 바꿨어요!', model: (_, placed) => mbDragSvg('mbMove0', placed) },
         { short: '모두 51', text: '긴 막대 5개 + 낱개 1개는 얼마일까요?', eq: '모두 □', ans: '51', model: () => mbDone(mbEx('add'), 'd') }
       ]
@@ -14113,8 +14272,9 @@ const SCENARIOS = {
     s1: {
       badge: '🧱 1단계 · 분수 구체물 관찰', badgeCls: 's1', concrete: true,
       steps: [
+        ...pactOneStep(PACT_EX('1 2/3 + 1 2/3')),
         { short: '{{1|3}}×3={{3|3}}=1', text: '{{1|3}} 조각 3개를 [전체 1 틀]에 채워 확인해요!', drag: 'fmixUnit1', doneLabel: '{{1|3}} 조각 3개를 채우니 전체 1이 꽉 찼어요! ({{3|3}} = 1)', model: (_, placed) => renderDragSvg('fmixUnit1', placed) },
-        { short: '자연수2·{{1|3}} 4개', text: '자연수는 자연수끼리, {{1|3}} 조각끼리 모아 봐요!', action: '👐 같은 단위끼리 모으기', doneLabel: '자연수 1이 2개, 3칸 틀 1개 가득 + {{1|3}} 조각 1개로 모였어요!', model: acted => svgFracMixed('f_gather', acted) },
+        { short: '자연수2·{{1|3}} 4개', text: '같은 모양끼리 모아 봐요!', action: '👐 같은 모양끼리 모으기', doneLabel: '자연수 1이 2개, 3칸 틀 1개 가득 + {{1|3}} 조각 1개로 모였어요!', model: acted => svgFracMixed('f_gather', acted) },
         { short: '{{3|3}}→1', text: '{{1|3}} 3조각({{3|3}})을 붙여 자연수 1로 바꿔 봐요!', action: '✨ 3조각 붙여 자연수 1로 바꾸기', doneLabel: '{{1|3}} 조각 3개({{3|3}})가 자연수 1로 변신해 합류했어요!', model: acted => svgFracMixed('f_bundle', acted) },
         { short: '{{3|1|3}}', text: '자연수 3개 + {{1|3}} 1조각은 대분수로 얼마일까요?', eq: '모두 □', ans: '{{3|1|3}}', choice: ['{{2|4|3}}', '{{3|1|3}}', '{{2|4|6}}'], model: () => svgFracMixed('f_done', true) }
       ]
@@ -14122,7 +14282,7 @@ const SCENARIOS = {
     s1b: {
       badge: '✋ 2단계 · 분수 직접 드래그', badgeCls: 's1b', concrete: true,
       steps: [
-        { short: '자연수·분수 분류', text: '1은 [자연수], {{1|3}} 조각은 [분수] 칸으로 끌어 놓아요!', drag: 'fmixSort', doneLabel: '자연수(1막대 2개)와 분수({{1|3}} 조각 4개)를 직접 분류했어요!', model: (_, placed) => renderDragSvg('fmixSort', placed) },
+        { short: '자연수·분수 분류', text: '같은 모양끼리 끌어 모아 봐요!', drag: 'fmixSort', doneLabel: '자연수(1막대 2개)와 분수({{1|3}} 조각 4개)를 직접 분류했어요!', model: (_, placed) => renderDragSvg('fmixSort', placed) },
         { short: '{{3|3}} 직접 올림', text: '[{{1|3}} 3조각 묶음]을 [자연수] 칸으로 끌어 받아올림해요!', drag: 'fmixCarry', doneLabel: '{{1|3}} 조각 3개({{3|3}})를 자연수 칸으로 옮겨 1막대로 바꿨어요!', model: (_, placed) => renderDragSvg('fmixCarry', placed) },
         { short: '{{3|1|3}}', text: '자연수 3개 + {{1|3}} 1조각은 대분수로 얼마일까요?', eq: '모두 □', ans: '{{3|1|3}}', choice: ['{{2|4|3}}', '{{3|1|3}}', '{{2|4|6}}'], model: () => svgFracMixed('f_done', true) }
       ]
@@ -14171,9 +14331,9 @@ const SCENARIOS = {
       badge: '🧱 1단계 · 통분 구체물 관찰', badgeCls: 's1', concrete: true,
       steps: [
         { short: '동치분수 워밍업', text: '버튼을 눌러 {{1|2}} = {{2|4}} = {{3|6}} 크기가 같은지 확인해요!', drag: 'funlikeEquiv', doneLabel: '조각은 잘게 변해도 전체 크기는 같아요! ({{1|2}} = {{2|4}} = {{3|6}})', model: (_, placed) => renderDragSvg('funlikeEquiv', placed) },
-        { short: '크기 달라 못 셈→6등분', text: '크기가 달라 못 세요! 몇 등분으로 통분해야 같아질까요?', bridge: '2의 배수: 2, 4, 6, 8 … &nbsp;|&nbsp; 3의 배수: 3, 6, 9 …', eq: '크기를 맞추는 등분 수 → □', ans: '6등분 (2와 3의 공배수)', choice: ['4등분', '5등분', '6등분 (2와 3의 공배수)'], model: () => svgFracUnlike('u_common', false) },
+        pactUnitStep(PACT_EX('1/2 + 1/3')),
         { short: '6등분 통분 확인', text: '6등분 눈금을 그어 {{1|6}} 크기로 통분해 봐요!', action: '✂️ 6등분 눈금으로 쪼개기 (통분)', doneLabel: '{{1|2}} = {{1|6}}이 3개, {{1|3}} = {{1|6}}이 2개로 크기가 같아졌어요!', model: acted => svgFracUnlike('u_common', acted) },
-        { short: '{{1|6}} 3+2 모음', text: '크기가 같은 {{1|6}} 3개와 2개를 모아 봐요!', action: '👐 같은 크기 {{1|6}} 조각 모으기', doneLabel: '{{1|6}} 조각 3개와 2개가 모여 모두 5개(5칸)가 찼어요!', model: acted => svgFracUnlike('u_gather', acted) },
+        { short: '{{1|6}} 3+2 모음', text: '이제 같은 모양끼리 모아 봐요!', action: '👐 같은 모양끼리 모으기', doneLabel: '{{1|6}} 조각 3개와 2개가 모여 모두 5개(5칸)가 찼어요!', model: acted => svgFracUnlike('u_gather', acted) },
         { short: '모두 {{5|6}}', text: '단위분수 {{1|6}} 5개는 분수로 얼마일까요?', eq: '모두 □', ans: '{{5|6}}', choice: ['{{2|5}}', '{{5|6}}', '{{5|12}}'], model: () => svgFracUnlike('u_done', true) }
       ]
     },
@@ -14254,6 +14414,7 @@ const state = {
   showDoneLog: false,
   dragPlaced: new Set(),
   selectedPid: null,
+  tried: [],
   showVertHint: false,
   pureMis: null,
   layoutMode: 'auto',
@@ -14280,6 +14441,7 @@ SCENARIOS.fsub = {
   s1: {
     badge: '🧱 1단계 · 분수 뺄셈 구체물 관찰', badgeCls: 's1', concrete: true,
     steps: [
+      ...pactOneStep(PACT_EX('2 1/3 - 1 2/3')),
       { short: '1={{3|3}} 확인', text: '[전체 1]을 {{1|3}} 3조각({{3|3}})으로 쪼개 확인해요!', drag: 'fsubUnit1', doneLabel: '전체 1을 똑같이 3등분하니 {{1|3}} 조각 3개({{3|3}})가 됐어요!', model: (_, placed) => renderDragSvg('fsubUnit1', placed) },
       { short: '1→{{3|3}} 풀기', text: '1조각에서 2조각을 못 빼요! 자연수 1을 {{1|3}} 3조각으로 풀어요.', action: '✨ 자연수 1을 ⅓ 3조각으로 풀기', doneLabel: '자연수 1개와 {{1|3}} 조각 4개({{4|3}})가 됐어요!', model: acted => svgFracSub('fs_unbundle', acted) },
       { short: '{{1|2|3}} 덜어내기', text: '자연수 1개와 {{1|3}} 2조각을 덜어내 봐요!', action: '✂️ 자연수 1과 ⅓ 2조각 덜어내기', doneLabel: '자연수 1개와 {{1|3}} 조각 2개를 덜어내어 {{1|3}} 조각 2개가 남았어요!', model: acted => svgFracSub('fs_take', acted) },
@@ -14339,8 +14501,9 @@ SCENARIOS.dadd = {
   s1: {
     badge: '🧱 1단계 · 소수 구체물 관찰', badgeCls: 's1', concrete: true,
     steps: [
+      ...pactOneStep(PACT_EX('1.7 + 1.5')),
       { short: '0.7+0.3=1 만들기', text: '0.7의 빈 3칸을 0.5에서 채워 전체 1을 만들어 봐요!', drag: 'daddUnit1', doneLabel: '0.7에 0.3을 채워 전체 1(1.0)을 만들고 0.2가 남았어요!', model: (_, placed) => renderDragSvg('daddUnit1', placed) },
-      { short: '같은 자리 모으기', text: '1은 1끼리, 0.1은 0.1끼리 같은 자리로 모아 봐요!', lineText: '수직선에서 1.7 위치부터 오른쪽으로 1.5만큼 점프해 봐요!', action: '👐 같은 자리끼리 모으기', lineAction: '🦘 수직선에서 1.5만큼 오른쪽으로 점프하기', doneLabel: '1이 2개, 0.1이 12개(10개 + 2개)로 모였어요!', lineDoneLabel: '수직선에서 1.7부터 1.5만큼 오른쪽으로 이동했어요!', model: mbTwo(acted => mbGather(mbEx('dadd'), acted), acted => svgDecAdd('da_gather', acted)) },
+      { short: '같은 자리 모으기', text: '같은 모양끼리 모아 봐요!', lineText: '수직선에서 1.7 위치부터 오른쪽으로 1.5만큼 점프해 봐요!', action: '👐 같은 모양끼리 모으기', lineAction: '🦘 수직선에서 1.5만큼 오른쪽으로 점프하기', doneLabel: '1이 2개, 0.1이 12개(10개 + 2개)로 모였어요!', lineDoneLabel: '수직선에서 1.7부터 1.5만큼 오른쪽으로 이동했어요!', model: mbTwo(acted => mbGather(mbEx('dadd'), acted), acted => svgDecAdd('da_gather', acted)) },
       { short: '0.1 10개→1 올림', text: '0.1 10개를 묶어 전체 1로 받아올림해 봐요!', lineText: '수직선에서 자연수 눈금(2, 3)을 넘어 도착한 위치를 확인해 봐요!', action: '✨ 0.1 10개를 전체 1로 바꾸기', lineAction: '✨ 자연수 눈금 넘어 도착 위치 확인하기', doneLabel: '0.1 10개가 전체 1이 되어 1이 3개, 0.1이 2개가 됐어요!', lineDoneLabel: '수직선에서 3.2 눈금에 도착했어요!', model: mbTwo(acted => mbCarry(mbEx('dadd'), 0, acted), acted => svgDecAdd('da_bundle', acted)) },
       { short: '모두 3.2', text: '1이 3개, 0.1이 2개는 소수로 얼마일까요?', eq: '모두 □', ans: '3.2', choice: ['2.12', '2.2', '3.2'], model: mbTwo(() => mbDone(mbEx('dadd')), () => svgDecAdd('da_done', true)) }
     ]
@@ -14348,7 +14511,7 @@ SCENARIOS.dadd = {
   s1b: {
     badge: '✋ 2단계 · 소수 직접 드래그', badgeCls: 's1b', concrete: true,
     steps: [
-      { short: '1과 0.1 분류', text: '전체 1은 [일의 자리], 0.1은 [소수 첫째 자리]로 끌어 놓아요!', drag: 'mbSort', doneLabel: '일의 자리(1이 2개)와 소수 첫째 자리(0.1이 12개)로 분류했어요!', model: (_, placed) => mbDragSvg('mbSort', placed) },
+      { short: '1과 0.1 분류', text: '같은 모양끼리 끌어 모아 봐요!', drag: 'mbSort', doneLabel: '일의 자리(1이 2개)와 소수 첫째 자리(0.1이 12개)로 분류했어요!', model: (_, placed) => mbDragSvg('mbSort', placed) },
       { short: '0.1 10개 올림', text: '[0.1 10개 묶음]을 [일의 자리]로 끌어 전체 1로 받아올림해요!', drag: 'mbMove0', doneLabel: '0.1 10개 묶음을 일의 자리로 옮겨 전체 1로 바꿨어요!', model: (_, placed) => mbDragSvg('mbMove0', placed) },
       { short: '모두 3.2', text: '1이 3개, 0.1이 2개는 소수로 얼마일까요?', eq: '모두 □', ans: '3.2', choice: ['2.12', '2.2', '3.2'], model: mbTwo(() => mbDone(mbEx('dadd'), 'd'), () => svgDecAdd('da_done', true)) }
     ]
@@ -14396,6 +14559,7 @@ SCENARIOS.dsub = {
   s1: {
     badge: '🧱 1단계 · 소수 뺄셈 구체물 관찰', badgeCls: 's1', concrete: true,
     steps: [
+      ...pactOneStep(PACT_EX('2.3 - 1.7')),
       { short: '1=0.1×10 확인', text: '[전체 1]을 0.1 10칸으로 쪼개 확인해요!', drag: 'dsubUnit1', doneLabel: '전체 1을 10등분하니 0.1이 10개가 됐어요!', model: (_, placed) => renderDragSvg('dsubUnit1', placed) },
       { short: '1→0.1 10개 풀기', text: '0.1 3개에서 7개를 못 빼요! 전체 1을 0.1 10개로 풀어요.', lineText: '수직선에서 2.3부터 왼쪽으로 1.7만큼 되돌아가기 위해 0.1 눈금을 나눠 봐요!', action: '✨ 전체 1을 0.1 10개로 풀기', lineAction: '🔍 수직선 0.1 눈금 10칸 확인하기', doneLabel: '1이 1개, 0.1이 13개(10+3)가 됐어요!', lineDoneLabel: '수직선 위 1 구간을 0.1 눈금 10칸으로 나눠 확인했어요!', model: mbTwo(acted => mbUnb(mbEx('dsub'), 0, acted), acted => svgDecSub('ds_unbundle', acted)) },
       { short: '1.7 덜어내기', text: '1이 1개와 0.1이 7개를 덜어내 봐요!', lineText: '수직선에서 2.3 위치부터 왼쪽으로 1.7만큼 점프해 덜어내 봐요!', action: '✂️ 1.7 (1과 0.1 7개) 덜어내기', lineAction: '🦘 수직선에서 왼쪽으로 1.7만큼 점프하기', doneLabel: '1.7을 덜어내어 0.1이 6개 남았어요!', lineDoneLabel: '수직선에서 1.7만큼 왼쪽으로 이동해 0.6에 도착했어요!', model: mbTwo(acted => mbTake(mbEx('dsub'), acted), acted => svgDecSub('ds_take', acted)) },
@@ -14546,6 +14710,7 @@ function defaultMsg(curStep) {
     return '수모형을 손가락(마우스)으로 끌어 알맞은 칸에 놓아 봐요! (터치 후 칸을 눌러도 이동해요)';
   }
   if (curStep.action) return state.acted ? '수모형이 움직이고 있어요.' : '아래 노란 버튼을 눌러 수모형을 움직여 봐요.';
+  if (curStep.pact) return '하나를 골라 그림이 어떻게 되는지 해 봐요.';
   if (curStep.choice) return '상단 수모형과 자릿값표를 보고 골라 봐요.';
   return '숫자를 눌러 빈칸을 채워 봐요.';
 }
@@ -15160,7 +15325,8 @@ function initDragTray(dragType) {
       state.msgKind = 'ok';
       render();
     } else if (zone) {
-      state.msg = cfg.wrongHint(piece, zone.id);
+      state.msg = cfg.softHint && !state.dropMiss ? cfg.softHint : cfg.wrongHint(piece, zone.id);
+      state.dropMiss = (state.dropMiss || 0) + 1;
       state.msgKind = 'err';
       const msgEl = document.querySelector('.step-msg');
       if (msgEl) { msgEl.textContent = state.msg; msgEl.className = 'step-msg err'; }
@@ -15316,11 +15482,11 @@ function render() {
   const doneStripHtml = '';
   const doneLogHtml = doneCount > 0 && state.showDoneLog
     ? `<div class="done-log">${steps.slice(0, doneCount).map((s, i) =>
-        `<div class="done-log-item">${i + 1}. ${s.action || s.drag ? stepField(s, 'doneLabel') : eqHtml(s, true, false)}</div>`
+        `<div class="done-log-item">${i + 1}. ${s.action || s.drag || s.pact ? formatMath(stepField(s, 'doneLabel')) : eqHtml(s, true, false)}</div>`
       ).join('')}</div>`
     : '';
 
-  const hideCardEq = curStep.action || curStep.drag || (sc.vertHero && curStep.slot);
+  const hideCardEq = curStep.action || curStep.drag || curStep.pact || (sc.vertHero && curStep.slot);
   const hasLowerEq = !state.over && (!hideCardEq || Boolean(curStep.bridge));
   const curCardHtml = state.over
     ? ''
@@ -15331,7 +15497,8 @@ function render() {
         </div>`
       : '';
   const stageShort = sc.badge.replace(/^[^\d]*(\d단계).*/, '$1');
-  const rawGoalAnchorText = sc.concrete && state.cur === 0 ? probData.qConcrete : probData.qSym;
+  const goalAt = Math.max(0, steps.findIndex(s => !s.pact)), goalFirst = state.cur <= goalAt && !state.over;
+  const rawGoalAnchorText = sc.concrete && state.cur === goalAt ? probData.qConcrete : probData.qSym;
   const goalAnchorText = String(rawGoalAnchorText || '')
     .replace(/\s*\(\[\d+수[^\]]*\]\)\s*/g, '')
     .replace(/\s*\[\d+수[^\]]*\]\s*/g, '')
@@ -15371,6 +15538,10 @@ function render() {
       : (state.actLocked
         ? `<button type="button" class="action-btn act-locking" disabled aria-disabled="true">👀 모형 변화를 보고 있어요…</button>`
         : `<button type="button" class="action-btn next-ready" data-act-next="1">확인했어요 · 다음 단계로</button>`);
+  } else if (curStep.pact) {
+    ctrlHtml = state.acted
+      ? `<button type="button" class="action-btn next-ready" data-act-next="1">확인했어요 · 다음 단계로</button>`
+      : `<div class="step-choices pics choice-keep" style="--n:${curStep.choice.length}">${curStep.choice.map((_, i) => { const was = state.tried.includes(i); return `<button type="button" class="step-choice pic${was ? ' tried' : ''}" data-ch="${i}"${was ? ' disabled' : ''}>${curStep.pic(i)}<span>${formatMath(curStep.name(i))}</span></button>`; }).join('')}</div>`;
   } else if (curStep.choice) {
     const isTwo = curStep.choice.length === 2 && curStep.choice.every(c => c.length <= 12);
     ctrlHtml = `<div class="step-choices ${isTwo ? 'two ' : ''}choice-keep">${curStep.choice.map((c, i) =>
@@ -15497,7 +15668,7 @@ function render() {
           <span class="spk-prog-cnt">${state.over ? steps.length : state.cur + 1}/${steps.length}</span>
         </div>
         ${(() => {
-          const goalAnchorHtml = `<span class="goal-anchor ${state.cur === 0 && !state.over ? 'first-step' : ''}"><span class="goal-anchor-tag">${state.cur === 0 && !state.over ? '목표' : '문제'}</span><span class="goal-keep">${formatMath(goalAnchorText)}</span></span>`;
+          const goalAnchorHtml = `<span class="goal-anchor ${goalFirst ? 'first-step' : ''}"><span class="goal-anchor-tag">${goalFirst ? '목표' : '문제'}</span><span class="goal-keep">${formatMath(goalAnchorText)}</span></span>`;
           const metaRightHtml = `<div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
             ${(state.prob === 'fmix' || state.prob === 'funlike' || state.prob === 'fsub' || (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && (DYN_CTX.p.domain === 'fmatch' || DYN_CTX.p.domain === 'funlike'))) && !sc.pure ? `<div class="shape-seg" role="group" aria-label="분수 모형 전환">
               <button type="button" class="shape-btn ${state.fracShape === 'pie' ? 'active' : ''}" data-fshape="pie">원형</button>
@@ -15507,7 +15678,7 @@ function render() {
               <button type="button" class="shape-btn ${state.decMode === 'grid' ? 'active' : ''}" data-dmode="grid">모눈</button>
               <button type="button" class="shape-btn ${state.decMode === 'line' ? 'active' : ''}" data-dmode="line">수직선</button>
             </div>` : ''}
-            ${showReplayFinal ? `<button type="button" class="tool-replay" data-replay="1">다시 보기</button>` : ''}
+            ${showReplayFinal && (!curStep.pact || state.tried.length) ? `<button type="button" class="tool-replay" data-replay="1">다시 보기</button>` : ''}
           </div>`;
           if (isLongGoal) {
             return `<div class="spk-meta-row is-long-goal">
@@ -16277,6 +16448,8 @@ function resetStepLocal() {
   state.msgKind = '';
   state.dragPlaced = new Set();
   state.selectedPid = null;
+  state.dropMiss = 0;
+  state.tried = [];
 }
 
 function resetPlay(opts) {
@@ -16647,6 +16820,16 @@ document.addEventListener('click', e => {
   if (b.dataset.ch !== undefined) {
     if (state.over || state.okLock) return;
     const sc = getSc(), s = sc.steps[state.cur], idx = +b.dataset.ch;
+    if (s.pact) {
+      // 1 약속하기: 틀린 것도 해 보는 일이므로 틀린 횟수로 세지 않고, 고른 대로 되는 모습을 표에 적어 보인다
+      if (state.acted || state.tried.includes(idx)) return;
+      state.tried.push(idx);
+      state.acted = s.choice[idx] === s.ans;
+      state.msg = formatMath(state.acted ? s.yes() : s.no(idx));
+      state.msgKind = state.acted ? 'ok' : 'err';
+      state.animKey++;
+      render(); return;
+    }
     if (s.choice[idx] === s.ans) {
       state.okLock = true;
       state.okChoice = idx;
@@ -16985,6 +17168,16 @@ syncCpDrawerUI();
   .is-dyn .step-vert.compact .v-dig, .is-dyn .step-vert.compact .v-box { height: 26px; }
   .is-dyn .step-vert.compact .v-aux-cell { height: 20px; }
   .is-dyn .step-vert.compact .v-line { margin: 2px 0 3px; }
+  .step-msg { font-size: 13px; line-height: 1.4; min-height: 18px; word-break: keep-all; text-wrap: balance; }
+  /* 1 약속하기: 그림이 있는 보기와 표에 차례로 적히는 수 */
+  .step-choices.pics { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 7px; }
+  .step-choice.pic { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 7px 4px 6px; position: relative; }
+  .step-choice.pic svg { display: block; height: 42px; width: auto; max-width: 100%; }
+  .step-choice.pic span { font-size: 14px; line-height: 1.25; text-wrap: balance; }
+  .step-choice.pic.tried { opacity: 0.5; cursor: default; box-shadow: none; border-style: dashed; }
+  .step-choice.pic.tried::after { content: '✗'; position: absolute; right: 7px; top: 3px; color: #e03131; font-size: 15px; font-weight: 900; }
+  @keyframes mbPact { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+  .anim-pact { transform-box: fill-box; transform-origin: center; animation: mbPact calc(var(--dur) * 0.22) calc(var(--dur) * 0.2 * var(--k, 0)) ease-out both; }
   .mb-lane-hit { cursor: pointer; touch-action: none; }
   .drag-svg [class*="anim-arrow"] { pointer-events: none; }
   /* 하나, 둘, 셋 … 차례로 세기: 켜질 때 크게 보였다가 제자리에 작게 남는다 */

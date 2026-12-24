@@ -14,7 +14,7 @@ const counts={},add개=(k,n=1)=>{counts[k]=(counts[k]||0)+n};
 const report=(c,f)=>{
   const kinds=Object.keys(c).filter(k=>k.startsWith('식 ')).map(k=>`${k.slice(2)} ${c[k]}`).join(', ');
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
-  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
+  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
   const K=Object.keys(f);if(!K.length)console.log('문제 없음');
@@ -31,7 +31,9 @@ const hash=x=>crypto.createHash('sha1').update(String(x)).digest('hex').slice(0,
 
 // ───────── 1) 예시 지킴이 ─────────
 const EXAMPLES=['add','sub','fmix','fsub','funlike','dadd','dsub'],BASE=path.join(__dirname,'add-sub-examples.json');
-const clear=()=>Object.assign(S,{acted:false,actLocked:false,typed:'',wrongShow:'',wrongChoice:-1,wrongCnt:0,okLock:false,okChoice:-1,misIntroOpen:false,msg:'',msgKind:'',over:false,showDoneLog:false,dragPlaced:new Set(),selectedPid:null,showVertHint:false,pureMis:null,fracShape:'pie',decMode:'grid',customError:'',animKey:0,maxSolved:0,misWrongRaw:'',activeMisDiag:null,misConfrontSolved:true});
+const clear=()=>Object.assign(S,{acted:false,actLocked:false,typed:'',wrongShow:'',wrongChoice:-1,wrongCnt:0,okLock:false,okChoice:-1,misIntroOpen:false,msg:'',msgKind:'',over:false,showDoneLog:false,dragPlaced:new Set(),selectedPid:null,tried:[],showVertHint:false,pureMis:null,fracShape:'pie',decMode:'grid',customError:'',animKey:0,maxSolved:0,misWrongRaw:'',activeMisDiag:null,misConfrontSolved:true});
+// 1 약속하기에서 고르는 차례: 하나만 고른 것, 틀린 것을 모두 고른 뒤 맞힌 것
+const pactPicks=t=>{const ok=t.choice.indexOf(t.ans),bad=t.choice.map((_,i)=>i).filter(i=>i!==ok);return[...t.choice.map((_,i)=>[String(i),[i]]),['모두',[...bad,ok]]]};
 // 한 물음에서 나올 수 있는 화면을 모두 만든다: 누르기 전후, 모형을 하나씩 놓기, 힌트, 풀이 보기, 틀린 답, 끝난 화면
 function* screens(step){
   const looks=['pie','bar'].flatMap(f=>['grid','line'].map(d=>[f,d]));
@@ -43,6 +45,7 @@ function* screens(step){
   if(step.drag){const c=U.getDragConfig(step.drag),left={...(c.quota||{})};
     for(const p of c.pieces){if(c.quota&&!(left[p.subKind]-->0))continue;S.dragPlaced=new Set([...S.dragPlaced,p.id]);yield* all('놓기 '+p.id)}
     yield ['끝났는가',String(U.isDragStepDone(step.drag))]}
+  if(step.pact){const ok=step.choice.indexOf(step.ans);for(const [name,L] of pactPicks(step)){S.tried=L;S.acted=L.includes(ok);yield* all('약속 '+name);yield ['약속 말 '+name,step.yes()+step.no(L[0])]}S.tried=[];S.acted=false;return}
   if(step.choice)for(let i=0;i<step.choice.length;i++)yield* all('틀린 보기 '+i,{wrongChoice:i,wrongCnt:3});
   S.wrongChoice=-1;S.typed='1';yield* all('쓰는 중');S.typed='';S.wrongShow='9';yield* all('틀린 답');S.wrongShow='';S.wrongCnt=0;
   yield ['안내 말',U.defaultMsg(step)];
@@ -88,6 +91,21 @@ const tableOf=html=>{const T=(String(html).match(/<table class="pv-table"[\s\S]*
   const cells=x=>[...x.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].slice(1).map(m=>m[1]),num=c=>{const d=c.replace(/<span class="pv-val-sub[^"]*">\([^<]*\)<\/span>/g,'').replace(/<[^>]*>/g,'').replace(/[^\d]/g,'');return d===''?null:+d};
   const rows=[...T.matchAll(/<tr(?: class="([^"]*)")?>([\s\S]*?)<\/tr>/g)].filter(m=>/<td/.test(m[2])&&!/pv-model-row|pv-note-row/.test(m[1]||'')).map(m=>[m[1]||'',cells(m[2])]),of=k=>(rows.find(r=>r[0]===k)||[0,[]])[1],body=rows.filter(r=>!r[0]).map(r=>r[1]);
   return{unit:[...T.matchAll(/pv-th-unit">\(([\d.]+)\)/g)].map(m=>+m[1]),aux:of('pv-aux-row').map(num),a:body[0].map(num),b:body[1].map(num),res:of('pv-res-row').map(num),struck:body[0].map(c=>/pv-strike/.test(c))}};
+// 1 약속하기의 표: 고른 모양이 1일 때 다른 모양과 그림이 얼마인지를 모양의 크기만 보고 다시 셈해 견준다
+const blockOf=(t,from)=>{let d=0;for(const m of t.slice(from).matchAll(/<(\/?)g\b[^>]*>/g)){d+=m[1]?-1:1;if(!d)return t.slice(from,from+m.index+m[0].length)}return t.slice(from)};
+const textsIn=x=>[...x.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map(m=>m[1].replace(/<[^>]*>/g,'').trim()),valOf=L=>L.length===1?+L[0]:L.length===2?L[0]/L[1]:+L[0]+L[1]/L[2];
+const pactCells=svg=>Object.fromEntries([...svg.matchAll(/<g data-pact="(\d),(\d|sum)">/g)].map(m=>[m[1]+m[2],textsIn(blockOf(svg,m.index))]));
+function checkPact(q,t,p,look){
+  const ok=t.choice.indexOf(t.ans),unit=/조각$/.test(t.ans),nums=[p.a,p.b],say=m=>note('1 약속하기가 식과 다름',`${q} ${look}: ${m}`);
+  for(const [name,L] of pactPicks(t)){Object.assign(S,{tried:L,acted:L.includes(ok)});scenes++;const svg=String(t.model(S.acted)),C=pactCells(svg);if(/undefined|NaN|\[object/.test(svg))return say('알 수 없는 값');
+    const rows=S.acted?t.choice.map((_,i)=>i):L;if(Object.keys(C).some(k=>!rows.includes(+k[0])))say(`${name}: 고르지 않은 줄이 적힘`);
+    if(unit){const F=nums.map(v=>({n:v.n%v.d,d:v.d}));let both=0;t.choice.forEach((c,i)=>{const m=+c.match(/\|(\d+)/)[1],fits=F.filter(f=>f.n*m%f.d===0).length;if(fits===2){both++;if(i!==ok)say('맞는 조각이 둘')}if(rows.includes(i))F.forEach((f,c)=>{const x=f.n*m/f.d,want=Number.isInteger(x)?x+'개':x<1?'넘쳐요':'남아요';if(C[''+i+c]?.[0]!==want)say(`${c+1}째 분수를 1/${m}로 재면 ${want} (표 ${C[''+i+c]})`)})});if(both!==1)say('둘 다 맞는 조각이 없음');continue}
+    const cap=textsIn(svg).slice(0,4).join('|').match(/^이 (?:그림|점)이 ?(\d+(?:\.\d+)?)?(?:\|(\d+)\|(\d+)\|)?/),value=(+cap[1]||0)+(cap[2]?cap[2]/cap[3]:0),frac=/^f/.test(p.domain),size=j=>frac?j?1/p.commonDen:1:10**-j,own=nums.map((v,k)=>frac?v.w+v.n/v.d:(k?p.bi:p.ai)/p.scale);
+    if(!own.some(v=>near(v,value)||near(v%1,value)))say(`${value}은 식에 없는 수`);
+    if(S.decMode!=='line'||frac){const c=t.choice.map((_,j)=>(svg.match(new RegExp(`data-pact-shape="${j}"`,'g'))||[]).length),sum=c.reduce((s,n,j)=>s+n*size(j),0);if(!near(sum,value))say(`그림은 ${sum}, 글은 ${value}`)}
+    for(const i of rows){t.choice.forEach((_,j)=>{const v=valOf(C[''+i+j]||[]);if(!near(v,size(j)/size(i)))say(`${i+1}째 줄 ${j+1}째 칸 ${v}`)});const s=valOf(C[i+'sum']||[]);if(!near(s,value/size(i)))say(`${i+1}째 줄 모두 ${s}`);if(i!==ok&&near(s,value))say('틀린 약속인데 값이 같음')}}
+  Object.assign(S,{tried:[],acted:false});pacts++}
+let pacts=0;
 const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0,exBoard=0;
 // 자릿값판을 쓰는 예시 네 개도 자동 단계와 똑같이 센다 (첫째 몫에서만)
 const EX_BOARD=PART?[]:['add','sub','dadd','dsub'].map(k=>['예시 '+U.SCENARIOS[k].qSym,'',k]);
@@ -101,7 +119,8 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
     const draw=(step,acted,placed)=>{Object.assign(S,{fracShape:shape,decMode:dec,acted});scenes++;let x;try{x=String(step.model(acted,placed||new Set()))}catch(e){note('그림에서 오류',`${q} ${step.text}: ${e.message}`);return''}if(/undefined|NaN|\[object/.test(x))note('그림에 알 수 없는 값',`${q} ${step.text}`);const hid=covered(x);if(hid)note('이름표가 모형을 가림',`${q} ${step.text}: ${hid}개`);return x};
     // 살펴보기: 값이 그대로인가, 한 번에 하나만 바뀌는가, 장면이 이어지는가
     if(r.allowed.includes('s1')){clear();S.prob=PROB;S.stage='s1';let last=null,swaps=0,took=0,cards=false;
-      r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag)return;const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}
+      if(!r.sc.s1.steps.some(t=>t.pact)&&p.domain!=='whole')note('1 약속하기가 없음',q);
+      r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag)return;if(t.pact){for(const d of p.domain==='decimal'?['grid','line']:[dec]){S.decMode=d;checkPact(q,t,p,`${shape} ${d}`)}S.decMode=dec;return}const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}
         const isCard=/통분$|^공통분모/.test(t.short);if(!near(a.sum,isCard?A+B:took?END:add?END:A))note('모형의 값이 식과 다름',`${q} s1-${i+1}: ${a.sum} (식 ${isCard?A+B:took?END:add?END:A})`);
         if(last!==null&&!cards&&last!==spots(x))note('앞 장면과 다음 장면의 모형이 다름',`${q} s1-${i+1} ${t.text}`);
         cards=isCard;last=spots(x);
@@ -140,7 +159,7 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
       const ok=add?[A+B]:[A,END,A+B];if(frac&&S.stage)ok.push(A+B);const part=!add&&a.sum<A&&a.sum>=END;if(!ok.some(v=>near(v,a.sum))&&!part)note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} ${t.text}: ${a.sum}`)})}
   }
 }
-add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);add개('표',tables);
+add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('약속',pacts);add개('안센힌트',noModel);add개('표',tables);
 
 // 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두
 for(const [q] of CASES){const r=U.build(q,''),p=r.p;if(!p)continue;const at=r.allowed.join(' '),want=p.domain==='whole3term'?(Math.max(p.ai,p.bi,p.ci)<10?'s1 s3a s4':'s1 s2 s3a s3b s4'):p.domain==='whole'&&p.ai&&p.bi&&p.ansI&&Math.max(p.ai,p.bi)<20&&p.bi<10&&(p.op==='-'||p.ai<10)?((p.op==='+'?p.ansI<=10:p.ai<=10)?'s1 s1b s2 s4':'s1 s1b s2 s3a s3b s4'):at;
@@ -183,11 +202,12 @@ for(const [q,w] of CASES){
       if(sc.pvTable||sc.vertHero){S.showVertHint=true;hint=U.screen();readWords(q,at+' 힌트',hint);S.showVertHint=false}
       if(t.action){S.acted=true;readWords(q,at+' 누른 뒤',U.screen());S.acted=false}
       if(decimal){S.decMode='line';readWords(q,at+' 수직선',U.screen());S.decMode='grid'}
+      if(t.pact)for(const [f,d] of [['pie','grid'],['bar','grid'],['pie','line']])for(const [name,L] of pactPicks(t)){const i=L[L.length-1],ok=t.choice[i]===t.ans;Object.assign(S,{fracShape:f,decMode:d,tried:L,acted:ok,msg:U.formatMath(ok?t.yes():t.no(i))});readWords(q,`${at} 약속 ${name}`,U.screen());Object.assign(S,{fracShape:'pie',decMode:'grid',tried:[],acted:false,msg:''})}
       readWords(q,at+' 안내',[t.doneLabel,t.lineDoneLabel,U.defaultMsg(t)].filter(Boolean).map(x=>U.formatMath(x)).join('<br>'));
       if(t.ans===undefined||!t.eq)return;askedN++;
       // 답을 쓴 식이 맞는가, 그 식이 답하기 전의 화면에 벌써 쓰여 있지는 않은가
       const full=t.eq.includes('□')?t.eq.replace(/□/g,t.ans):t.eq.replace('?',t.ans),nospace=x=>x.replace(/\s/g,''),sides=unit개(full).split(/ = | → /);
-      if(sides.length===2&&!/알맞은|모두|남은/.test(full)){const [a,b]=sides.map(numOf);if(a!==null&&b!==null){solved++;const floor=/→ (?:자연수|1이) /.test(full);if(floor?Math.floor(a+1e-9)!==b:!near(a,b))note('답을 쓴 식의 양쪽이 다름',`${q} ${at}: ${full}`)}}
+      if(!t.pact&&sides.length===2&&!/알맞은|모두|남은/.test(full)){const [a,b]=sides.map(numOf);if(a!==null&&b!==null){solved++;const floor=/→ (?:자연수|1이) /.test(full);if(floor?Math.floor(a+1e-9)!==b:!near(a,b))note('답을 쓴 식의 양쪽이 다름',`${q} ${at}: ${full}`)}}
       if(/\d/.test(t.ans)){const before=chunks(open.replace(/<div class="done-log">[\s\S]*?<\/div>\s*<\/div>/g,'').replace(/<button[^>]*class="step-(?:choice|key)[\s\S]*?<\/button>/g,''));if(full.length>5&&!told.has(full)&&before.some(x=>hasEq(nospace(x),nospace(full))))note('답을 먼저 말함',`${q} ${at}: ${full}`)}
       // 문제·물음·앞에서 구한 답에 없던 수를 그림 글이 'N개'처럼 먼저 말하지 않는가 (예시와 같은 힌트 "10개를 붙여서 1개로 바꿔 볼까요?"는 둔다)
       const say=String(t.ans).replace(/등분$/,'');
