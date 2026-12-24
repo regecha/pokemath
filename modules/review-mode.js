@@ -182,7 +182,7 @@
     }
     const topPool=pool.filter(s=>s.s===sem&&(!unSet.size||unSet.has(unitKey(s.s,s.u))));
     const last=String(rec[rec.length-1]||'').split('|')[0],etc=sd.filter(s=>s.id!==last);if(etc.length||(free&&topPool.length))sd=etc;
-    if(free&&roll<TopMath.share(topPool,sd.length,d.lv)){
+    if(free&&TopMath.share&&roll<TopMath.share(topPool,sd.length,d.lv)){
      const q=TopMath.pick(topPool,rnd,rec,d.lv,d.miss>0);
      if(q){rec.push(q.key);if(rec.length>20)rec.shift();balanceAns(q);q.revMode=1;return q;}
     }
