@@ -14,7 +14,7 @@ const counts={},add개=(k,n=1)=>{counts[k]=(counts[k]||0)+n};
 const report=(c,f)=>{
   const kinds=Object.keys(c).filter(k=>k.startsWith('식 ')).map(k=>`${k.slice(2)} ${c[k]}`).join(', ');
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
-  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장, 자릿값표 ${c.표}개${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
+  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
   const K=Object.keys(f);if(!K.length)console.log('문제 없음');
@@ -31,7 +31,7 @@ const hash=x=>crypto.createHash('sha1').update(String(x)).digest('hex').slice(0,
 
 // ───────── 1) 예시 지킴이 ─────────
 const EXAMPLES=['add','sub','fmix','fsub','funlike','dadd','dsub'],BASE=path.join(__dirname,'add-sub-examples.json');
-const clear=()=>Object.assign(S,{acted:false,actLocked:false,typed:'',wrongShow:'',wrongChoice:-1,wrongCnt:0,okLock:false,okChoice:-1,misIntroOpen:false,msg:'',msgKind:'',over:false,showDoneLog:false,dragPlaced:new Set(),selectedPid:null,subRemainUnits:null,showVertHint:false,pureMis:null,fracShape:'pie',decMode:'grid',customError:'',animKey:0,maxSolved:0,misWrongRaw:'',activeMisDiag:null,misConfrontSolved:true});
+const clear=()=>Object.assign(S,{acted:false,actLocked:false,typed:'',wrongShow:'',wrongChoice:-1,wrongCnt:0,okLock:false,okChoice:-1,misIntroOpen:false,msg:'',msgKind:'',over:false,showDoneLog:false,dragPlaced:new Set(),selectedPid:null,showVertHint:false,pureMis:null,fracShape:'pie',decMode:'grid',customError:'',animKey:0,maxSolved:0,misWrongRaw:'',activeMisDiag:null,misConfrontSolved:true});
 // 한 물음에서 나올 수 있는 화면을 모두 만든다: 누르기 전후, 모형을 하나씩 놓기, 힌트, 풀이 보기, 틀린 답, 끝난 화면
 function* screens(step){
   const looks=['pie','bar'].flatMap(f=>['grid','line'].map(d=>[f,d]));
@@ -88,18 +88,19 @@ const tableOf=html=>{const T=(String(html).match(/<table class="pv-table"[\s\S]*
   const cells=x=>[...x.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].slice(1).map(m=>m[1]),num=c=>{const d=c.replace(/<span class="pv-val-sub[^"]*">\([^<]*\)<\/span>/g,'').replace(/<[^>]*>/g,'').replace(/[^\d]/g,'');return d===''?null:+d};
   const rows=[...T.matchAll(/<tr(?: class="([^"]*)")?>([\s\S]*?)<\/tr>/g)].filter(m=>/<td/.test(m[2])&&!/pv-model-row|pv-note-row/.test(m[1]||'')).map(m=>[m[1]||'',cells(m[2])]),of=k=>(rows.find(r=>r[0]===k)||[0,[]])[1],body=rows.filter(r=>!r[0]).map(r=>r[1]);
   return{unit:[...T.matchAll(/pv-th-unit">\(([\d.]+)\)/g)].map(m=>+m[1]),aux:of('pv-aux-row').map(num),a:body[0].map(num),b:body[1].map(num),res:of('pv-res-row').map(num),struck:body[0].map(c=>/pv-strike/.test(c))}};
-const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0;
-for(const [q,w] of CASES){
-  let r;clear();try{r=U.build(q,w)}catch(e){note('단계를 만들지 못함',`${q}: ${e.message}`);continue}
+const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0,exBoard=0;
+// 자릿값판을 쓰는 예시 네 개도 자동 단계와 똑같이 센다 (첫째 몫에서만)
+const EX_BOARD=PART?[]:['add','sub','dadd','dsub'].map(k=>['예시 '+U.SCENARIOS[k].qSym,'',k]);
+for(const [q,w,ex] of [...EX_BOARD,...CASES]){
+  let r;clear();const PROB=typeof ex==='string'&&U.SCENARIOS[ex]?ex:'dyn';try{r=PROB==='dyn'?U.build(q,w):{sc:U.SCENARIOS[PROB],p:U.mbEx(PROB).p,allowed:U.ALL_STAGES}}catch(e){note('단계를 만들지 못함',`${q}: ${e.message}`);continue}
   const p=r.p;if(!p||!r.sc){note('단계를 만들지 못함',q);continue}
-  cases++;seenKinds[p.domain]=(seenKinds[p.domain]||0)+1;
+  if(PROB==='dyn'){cases++;seenKinds[p.domain]=(seenKinds[p.domain]||0)+1}else exBoard++;
   if(!LOOKS[p.domain])continue;
   const add=p.op==='+',frac=/^f/.test(p.domain),V=PLACES(p),unit=V[0],A=frac?p.a.w*unit+p.a.n*unit/p.a.d:p.ai,B=frac?p.b.w*unit+p.b.n*unit/p.b.d:p.bi,END=add?A+B:A-B,need=regroups(A,B,add,V),goal=exp10(END,V);
-  const twoDigit=r.sc.s1b&&r.sc.s1b.steps.some(t=>/^dyn(Add|Sub)/.test(t.drag||'')); // 예시(25 + 26, 51 − 28)의 두 자리 그림을 그대로 쓰는 식
   for(const [shape,dec] of LOOKS[p.domain]){
     const draw=(step,acted,placed)=>{Object.assign(S,{fracShape:shape,decMode:dec,acted});scenes++;let x;try{x=String(step.model(acted,placed||new Set()))}catch(e){note('그림에서 오류',`${q} ${step.text}: ${e.message}`);return''}if(/undefined|NaN|\[object/.test(x))note('그림에 알 수 없는 값',`${q} ${step.text}`);const hid=covered(x);if(hid)note('이름표가 모형을 가림',`${q} ${step.text}: ${hid}개`);return x};
     // 살펴보기: 값이 그대로인가, 한 번에 하나만 바뀌는가, 장면이 이어지는가
-    if(r.allowed.includes('s1')&&!twoDigit){clear();S.prob='dyn';S.stage='s1';let last=null,swaps=0,took=0,cards=false;
+    if(r.allowed.includes('s1')){clear();S.prob=PROB;S.stage='s1';let last=null,swaps=0,took=0,cards=false;
       r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag)return;const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}
         const isCard=/통분$|^공통분모/.test(t.short);if(!near(a.sum,isCard?A+B:took?END:add?END:A))note('모형의 값이 식과 다름',`${q} s1-${i+1}: ${a.sum} (식 ${isCard?A+B:took?END:add?END:A})`);
         if(last!==null&&!cards&&last!==spots(x))note('앞 장면과 다음 장면의 모형이 다름',`${q} s1-${i+1} ${t.text}`);
@@ -114,9 +115,8 @@ for(const [q,w] of CASES){
       if(swaps!==need)note('받아올림·받아내림 장면 수가 다름',`${q}: ${swaps}번 (필요 ${need}번)`);
       if(!add&&took!==(B?1:0))note('덜어내기 장면 수가 다름',`${q}: ${took}번`)}
     // 직접 조작: 하나씩 놓을 때마다 값이 그대로인가
-    if(r.allowed.includes('s1b')){clear();S.prob='dyn';S.stage='s1b';S.mbTaken=null;let swaps=0;
+    if(r.allowed.includes('s1b')){clear();S.prob=PROB;S.stage='s1b';S.mbTaken=null;let swaps=0;
       r.sc.s1b.steps.forEach((t,i)=>{S.cur=i;
-        if(twoDigit){if(!t.drag)return;const c=U.getDragConfig(t.drag),val=L=>L.reduce((s,x)=>s+(x.count||1)*((x.subKind||x.kind)==='unit'||(x.subKind||x.kind)==='ones'?1:10),0);if(/Carry|Unbundle/.test(t.drag))swaps++;if(/Sort$/.test(t.drag)&&!near(val(c.pieces),add?A+B:A))note('놓을 모형이 식과 다름',`${q} ${t.drag}: ${val(c.pieces)}`);if(/Take$/.test(t.drag)&&!near(val(c.pieces),A))note('놓을 모형이 식과 다름',`${q} ${t.drag}: ${val(c.pieces)}`);return}
         if(!t.drag){const a=tally(draw(t,false));if(!a.any)return;const isCard=/쪼개기$|^공통분모/.test(t.short);if(!near(a.sum,isCard?A+B:END))note('모형의 값이 식과 다름',`${q} s1b-${i+1}: ${a.sum}`);if(i===r.sc.s1b.steps.length-1&&!same(bag(a.L),goal))note('끝 그림의 모형이 답과 다름',`${q} s1b: ${JSON.stringify(bag(a.L))} (답 ${JSON.stringify(goal)})`);if(t.action&&!near(tally(draw(t,true)).sum,A+B))note('모형의 값이 식과 다름',`${q} s1b-${i+1} 누른 뒤`);return}
         if(t.drag==='dynMixConvert')return;
         if(!/^mb/.test(t.drag)){note('옛 끌기를 씀',`${q} ${t.drag}`);return}
@@ -130,17 +130,17 @@ for(const [q,w] of CASES){
         if(t.drag==='mbTake'){if(!near(a.sum,END)||!near(a.out,B))note('덜어낸 모형이 식과 다름',`${q}: 남은 것 ${a.sum}, 덜어낸 것 ${a.out}`);S.mbTaken={p,ids:new Set(put)}}});
       if(swaps!==need)note('받아올림·받아내림 조작 수가 다름',`${q}: ${swaps}번 (필요 ${need}번)`);S.mbTaken=null}
     // 자릿값표: 두 수가 제 자리 칸에 있고, 위에 작게 적은 수(받아올림한 1, 받아내리고 남은 수)까지 셈하면 자리마다 답이 되는가
-    if(r.allowed.includes('s2')&&!frac){clear();S.prob='dyn';S.stage='s2';S.cur=r.sc.s2.steps.length;S.over=true;const t=tableOf(U.screen());tables++;const k=p.scale||1,sum=L=>L.reduce((s,x,j)=>s+(x||0)*t.unit[j]*k,0);
+    if(r.allowed.includes('s2')&&!frac){clear();S.prob=PROB;S.stage='s2';S.cur=r.sc.s2.steps.length;S.over=true;const t=tableOf(U.screen());tables++;const k=p.scale||1,sum=L=>L.reduce((s,x,j)=>s+(x||0)*t.unit[j]*k,0);
       if(!t)note('자릿값표가 없음',q);
       else{const top=t.a.map((x,j)=>t.struck[j]?t.aux[j]||0:x);
         if(!near(sum(top),A)||!near(sum(t.b),B)||!near(sum(t.res),END))note('자릿값표의 수가 식과 다름',`${q}: ${JSON.stringify(t)}`);
         else if(t.unit.some((_,j)=>add?t.a[j]===null&&t.b[j]===null?false:((t.aux[j]||0)+(t.a[j]||0)+(t.b[j]||0)-(t.res[j]||0))%10:(top[j]||0)-(t.b[j]||0)!==(t.res[j]||0)))note('자릿값표의 자리 셈이 맞지 않음',`${q}: ${JSON.stringify(t)}`)}}
     // 표·식 전개·세로셈의 그림
-    for(const s of ['s2','s3a','s3b'])if(r.allowed.includes(s)&&!twoDigit){clear();S.prob='dyn';S.stage=s;r.sc[s].steps.forEach((t,i)=>{S.cur=i;const x=draw(t,false),a=tally(x);if(!x)return;if(!a.any){if(!/기약분수|소수로|분수로 바꾸/.test(t.text))noModel++;return}
+    for(const s of ['s2','s3a','s3b'])if(r.allowed.includes(s)){clear();S.prob=PROB;S.stage=s;r.sc[s].steps.forEach((t,i)=>{S.cur=i;const x=draw(t,false),a=tally(x);if(!x)return;if(!a.any){if(!/기약분수|소수로|분수로 바꾸/.test(t.text))noModel++;return}
       const ok=add?[A+B]:[A,END,A+B];if(frac&&S.stage)ok.push(A+B);const part=!add&&a.sum<A&&a.sum>=END;if(!ok.some(v=>near(v,a.sum))&&!part)note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} ${t.text}: ${a.sum}`)})}
   }
 }
-add개('식',cases);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);add개('표',tables);
+add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);add개('표',tables);
 
 // 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두
 for(const [q] of CASES){const r=U.build(q,''),p=r.p;if(!p)continue;const at=r.allowed.join(' '),want=p.domain==='whole3term'?(Math.max(p.ai,p.bi,p.ci)<10?'s1 s3a s4':'s1 s2 s3a s3b s4'):p.domain==='whole'&&p.ai&&p.bi&&p.ansI&&Math.max(p.ai,p.bi)<20&&p.bi<10&&(p.op==='-'||p.ai<10)?((p.op==='+'?p.ansI<=10:p.ai<=10)?'s1 s1b s2 s4':'s1 s1b s2 s3a s3b s4'):at;

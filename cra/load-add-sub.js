@@ -29,7 +29,7 @@ module.exports=(file=path.join(__dirname,'add-sub-cra.html'))=>{
   const window={MonsterdyAddSubEngine:m.exports,addEventListener(){},removeEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),innerWidth:390,innerHeight:844};
   // 시간이 지나면 일어나는 일(잠금 풀기 등)은 일어나지 않게 한다. mount는 화면 코드가 id로 바로 부르는 요소.
   const names='window,document,MonsterdyAddSubEngine,requestAnimationFrame,cancelAnimationFrame,getComputedStyle,setTimeout,clearTimeout,setInterval,clearInterval,navigator,location,mount';
-  const give='SCENARIOS,state,render,ALL_STAGES,ALL_ELEM_CASES,buildDynamicV50,getAllowedStages,getDragConfig,isDragStepDone,dragStatusHtml,defaultMsg,placeValueTableHtml,vertHtml,formatMath,ctx:()=>DYN_CTX';
+  const give='SCENARIOS,state,render,ALL_STAGES,ALL_ELEM_CASES,buildDynamicV50,getAllowedStages,getDragConfig,isDragStepDone,dragStatusHtml,defaultMsg,placeValueTableHtml,vertHtml,formatMath,mbEx,ctx:()=>DYN_CTX';
   const ui=new Function(names,src[1]+`\n;return {${give}};`)(window,document,m.exports,()=>0,()=>{},()=>({}),()=>0,()=>{},()=>0,()=>{},{},{search:'',href:''},document.getElementById('mount'));
   // 식을 넣고 자동 단계를 만든다: {sc: 단계들, p: 읽은 식, allowed: 열리는 단계}
   ui.build=(q,wrong='')=>{ui.state.prob='dyn';ui.buildDynamicV50(q,wrong);const c=ui.ctx();return {sc:ui.SCENARIOS.dyn,p:c&&c.p,ctx:c,allowed:ui.getAllowedStages()}};
