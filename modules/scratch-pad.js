@@ -72,7 +72,9 @@
   cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('wheel',wheel,{passive:false});
   ['touchstart','touchmove'].forEach(t=>el.addEventListener(t,e=>{if(e.target===cv&&e.cancelable)e.preventDefault();},{passive:false}));
   if(window.ResizeObserver){ro=new ResizeObserver(()=>fit());ro.observe(paper);}
-  window.addEventListener('resize',()=>{if(P.on)layout();});
+  /* 문제를 푸는 중에 전체 화면을 끄거나 휴대폰을 돌려 자리가 줄면, 종이가 사라지지 않게 문제를 다시 올려 자리를 만들어요 (글자판이 떠 있을 때는 그대로) */
+  let lw=innerWidth,lh=innerHeight;
+  window.addEventListener('resize',()=>{const w=innerWidth,h=innerHeight;if(!window.__kb&&(w!==lw||h<lh))P._anchLast=null;lw=w;lh=h;if(P.on)layout();});
   sync();
  }
  function sync(){
