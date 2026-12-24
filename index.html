@@ -1761,11 +1761,15 @@ function numVal(t){t=String(t).trim();let m;
  if((m=t.match(/^(\d+)\/(\d+)$/)))return m[2]==0?null:m[1]/m[2];
  if(/^-?[\d,]+(\.\d+)?$/.test(t))return +t.replace(/,/g,'');return null;}
 // 분수·대분수를 보기 좋게: "2 3/4" → 2¾ 꼴의 세로 분수
-function fmtMath(s){ // 태그(<b> 등) 바깥의 글자에서만 분수를 바꿔요: <b>3/4</b>처럼 굵은 글씨 안의 분수도 세로 분수가 돼요
- return COPFIX(s).split(/(<[^>]*>)/).map(seg=>(seg.charAt(0)==='<'&&seg.slice(-1)==='>')?seg:seg.replace(/(\d+) (\d+)\/(\d+)(?![\d\/])|(^|[^\d\/])(\d+|[□▢▲■㉠㉡])\/(\d+|[□▢▲■㉠㉡])(?![\d\/□▢])/g,(m,A,B,C,pre,N,D)=>A!==undefined?`<span class="mx">${A}<span class="fr"><i>${B}</i><i>${C}</i></span></span>`:`${pre}<span class="fr"><i>${N}</i><i>${D}</i></span>`).replace(NOBREAK,m=>`<span style="${m.charAt(0)==='<'?'display:inline-block;':''}white-space:nowrap">${m}</span>`)).join('');}
-// 줄이 바뀔 때 '15 / cm', '3/4 / 은', '★ / 에'처럼 갈라지지 않게 묶을 글: ① 수나 분수 + 단위 ② 분수 + 조사 ③ 기호·괄호·°·% + 조사
-const NOBREAK=(()=>{const FR='(?:<span class="mx">\\d+)?<span class="fr"><i>[^<]*</i><i>[^<]*</i></span>(?:</span>)?',T='[가-힣.,!?)]',P='\\([^()<>]{1,9}\\)';
- return new RegExp(`(?:${FR}|\\d[\\d.,]*) (?:km|cm|mm|mL|kg|[mgLt])[²³]?(?![A-Za-z])${T}*|${FR}(?:${P}${T}*|${T}+)|(?:\\d[\\d.,]*[°%]|${P}|[?×□▢○●◎◇◆△▲▽▼☆★♡♥■㉠-㉻]|[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]\\uFE0F?)[가-힣]+`,'g');})();
+function fmtMath(s,soft){ // 태그(<b> 등) 바깥의 글자에서만 분수를 바꿔요: <b>3/4</b>처럼 굵은 글씨 안의 분수도 세로 분수가 돼요
+ return COPFIX(s).split(/(<[^>]*>)/).map(seg=>{if(seg.charAt(0)==='<'&&seg.slice(-1)==='>')return seg;
+  const h=seg.replace(/(\d+) (\d+)\/(\d+)(?![\d\/])|(^|[^\d\/])(\d+|[□▢▲■㉠㉡])\/(\d+|[□▢▲■㉠㉡])(?![\d\/□▢])/g,(m,A,B,C,pre,N,D)=>A!==undefined?`<span class="mx">${A}<span class="fr"><i>${B}</i><i>${C}</i></span></span>`:`${pre}<span class="fr"><i>${N}</i><i>${D}</i></span>`).replace(NOBREAK,m=>`<span style="${m.charAt(0)==='<'?'display:inline-block;':''}white-space:nowrap">${m}</span>`);
+  return soft===1?h.replace(SOFTKEEP,(m,a,b)=>`${a}<span style="white-space:nowrap">${b}</span>`):h;}).join('');}
+// 줄이 바뀔 때 '15 / cm', '3/4 / 은', '★ / 에'처럼 갈라지지 않게 묶을 글: ① 수나 분수 + 단위 ② 분수 + 조사 ③ 기호·괄호·°·% + 조사 (뒤의 '때'까지)
+const NOBREAK=(()=>{const FR='(?:<span class="mx">\\d+)?<span class="fr"><i>[^<]*</i><i>[^<]*</i></span>(?:</span>)?',T='[가-힣.,!?)]',P='\\([^()<>]{1,9}\\)',PI='\\(원주율: [\\d.]+\\)';
+ return new RegExp(`${PI}|(?:(?:${FR}|\\d[\\d.,]*) (?:km|cm|mm|mL|kg|[mgLt])[²³]?(?![A-Za-z])${T}*|${FR}(?:${P}${T}*|${T}+)|(?:\\d[\\d.,]*[°%]|${P}|[?×□▢○●◎◇◆△▲▽▼☆★♡♥■㉠-㉻]|[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]\\uFE0F?)[가-힣]+)(?: 때[가-힣]{0,2}[,.]?)?`,'g');})();
+// 문제 글에서만(soft=1): '세 / 원', '몇 / 개', '돌렸을 / 때', '각 / ㄱㄴㄷ'처럼 붙여 읽는 말도 한 줄에 둬요
+const SOFTKEEP=/(^|[\s(])((?:한|두|세|네|몇|첫|이|그) [가-힣]{1,6}[.,!?)]*|몇 (?:km|cm|mm|mL|kg|[mgLt])[²³]?[가-힣.,!?)]*|(?:각|변|점|선분|직선|꼭짓점|삼각형|사각형|도형) [ㄱ-ㅎ]{1,5}[가-힣.,]*|[가-힣\d.,]{1,8} (?:때[가-힣]{0,2}[,.]?|것[가-힣]{0,4}[.,?]?|수(?= [있없]))(?![가-힣])|[가-힣\d]{1,6} (?:뒤|전)(?:에|의|은|는|에는|까지)?(?![가-힣]))/g;
 // 보기 단추는 칸을 나누는 상자(flex)라서 분수나 묶은 글이 다른 글자와 섞이면 토막으로 나뉘어요 → 한 덩어리로 감싸요
 function chMath(c,sm){const h=fmtMath(esc(c)),mix=h.includes('<span')&&h.replace(/(?:<span class="mx">\d+)?<span class="fr"><i>[^<]*<\/i><i>[^<]*<\/i><\/span>(?:<\/span>)?/,'').trim();
  return mix||sm?`<span class="chT${sm?' chL':''}">${h}</span>`:h;}
@@ -6232,7 +6236,7 @@ function growthTalk(m=S.meta){const L=learned(m),h=m.hist||[];const out=[];
 
 // ---- 문제 화면 (훈련과 배틀이 같이 써요) ----
 function qHTML(q,head=''){const literal=/^1-[12]$/.test(SKM[q.sk]?.s||'')?' data-g1-math':/^[23456]-[12]$/.test(SKM[q.sk]?.s||'')?' data-g2-math':'';const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';
- return `${head}<div class=qCard${literal}>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:q.found?`<span class=retryTag style="background:#8a6a3c">기초 쌓기 · 아래 학년 다지기</span>`:''}<div class=qSk>${SKM[q.sk].s?esc(semName(SKM[q.sk].s))+' · ':''}${q.topId&&typeof TopMath!=='undefined'&&TopMath.name(q)?'🔥 '+esc(TopMath.label(q))+': '+esc(TopMath.name(q)):esc(SKM[q.sk].n)}${q.rv?' · 복습':''}${nw}</div><div class=qText>${fmtMath(q.q)}</div>${q.pic?`<div class=qPic>${q.pic}</div>`:''}</div>
+ return `${head}<div class=qCard${literal}>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:q.found?`<span class=retryTag style="background:#8a6a3c">기초 쌓기 · 아래 학년 다지기</span>`:''}<div class=qSk>${SKM[q.sk].s?esc(semName(SKM[q.sk].s))+' · ':''}${q.topId&&typeof TopMath!=='undefined'&&TopMath.name(q)?'🔥 '+esc(TopMath.label(q))+': '+esc(TopMath.name(q)):esc(SKM[q.sk].n)}${q.rv?' · 복습':''}${nw}</div><div class=qText>${fmtMath(q.q,1)}</div>${q.pic?`<div class=qPic>${q.pic}</div>`:''}</div>
  <div class="choices${two?' two':''}"${literal}>${q.ch.map((c,i,A)=>`<button class=ch data-i="${i}">${chMath(c,A.some(chLong))}</button>`).join('')}</div><div class=qAfter></div>`;}
 // ---- 찍기 방지: 문제를 읽을 시간보다 훨씬 빨리 고르고 자꾸 틀리면 '천천히 모드' ----
 // 읽는 데 필요한 최소 시간(글자 수·그림에 따라). 이보다 빠르면 '너무 빠른 답'.
@@ -6581,7 +6585,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
     const prevTop=sol&&mode!=='init'?bx.scrollTop:0;
     lastCtrlHtml=ctrlHtml();
     M('<div class="stepSol"'+(gradeOne?' data-g1-math':'')+'><div class="stepTools">'+toolsHtml()+'</div><div class="stepTop"><h2>틀렸지만, 같이 풀어 봐요! 🧩</h2>'
-      +'<div class="stepQ">'+fmtMath(q.q)+(q.en&&q.type==='listen'&&q.say?'<br><button type="button" class="enSay" data-say="'+esc(q.say)+'" aria-label="영어 듣기 다시 재생">🔊 다시 듣기</button>':'')+'</div>'
+      +'<div class="stepQ">'+fmtMath(q.q,1)+(q.en&&q.type==='listen'&&q.say?'<br><button type="button" class="enSay" data-say="'+esc(q.say)+'" aria-label="영어 듣기 다시 재생">🔊 다시 듣기</button>':'')+'</div>'
       +(st.model&&q.m?'<div class="stepModel">'+q.m+'</div>':st.pic?'<div class="stepModel">'+(typeof st.pic==='string'?st.pic:(q.pic||''))+'</div>':'')
       +'<div class="stepVertWrap">'+vertHtml()+'</div>'
       +(cur===0&&firstFeedback?'<div class="solMis" data-top-first-feedback><b>내가 고른 보기 다시 생각하기</b><br>'+stepText(firstFeedback)+'</div>':'')
