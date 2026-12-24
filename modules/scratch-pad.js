@@ -958,7 +958,7 @@
  /* 대전 문제창: 힌트가 문제 글을 덮지 않도록, 힌트를 보여 줄 수 있는 높이(문제 글 바로 위까지)를 재요. 자리가 너무 좁으면 종이 전체를 써요 */
  function hintRoom(){
   const ch=cv.clientHeight,t=!P.big&&P.host&&P.host.querySelector('.qText');if(!t)return ch;
-  const c=cv.getBoundingClientRect(),room=(t.getBoundingClientRect().top-c.top)/(c.height/ch||1)-10;return room>=60&&room<ch?room:ch;
+  const c=cv.getBoundingClientRect(),room=(t.getBoundingClientRect().top-c.top)/(c.height/ch||1)-4;return room>=60&&room<ch?room:ch;
  }
  /* 종이가 짧은 화면(휴대폰의 긴 문제·그림 문제)에서는 새로 열린 힌트가 종이 아래에 숨지 않게 종이를 저절로 올려요. 다 보이면 그대로 둬요
     대전 문제창은 종이가 문제 위에 겹쳐 있어서, 힌트만 올리고(P.hy) 문제나 그림에 표시한 필기는 제자리에 둬요 */
