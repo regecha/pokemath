@@ -14,8 +14,6 @@ const strategies={
  graph:['서로 다른 그림이 나타내는 사람 수를 먼저 확인하세요.','옮긴 뒤에는 두 모둠이 같다는 조건이 있어요.','구한 처음 수에서 실제로 옮겨 두 모둠이 같아지는지 보세요.'],
 };
 const svg=(w,h,label,body)=>`<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${Math.min(340,Math.round(176*w/h))}px;height:auto;color:inherit">${body}</svg>`;
-function linePic(l,r){const n=l+r+1, W=18*(n+1);let body=`<path d="M4 16H${W-4}" fill="none" stroke="currentColor"/>`;
-for(let i=0;i<n;i++){const x=18*(i+1);body+=`<circle cx="${x}" cy="16" r="${i===l?4:2.5}" fill="currentColor"/>`;if(i===l)body+=`<text x="${x}" y="36" text-anchor="middle" fill="currentColor" font-size="14">★</text>`;}return svg(W,39,`별표 왼쪽 점 ${l}개, 오른쪽 점 ${r}개`,body);}
 function circlePic(x,y,z){const K=TopMath.kit,m=Math.max(x,y,z),u=Math.min(125/(x+y+z),62/m),W=2*(x+y+z)*u+16,H=2*m*u+10,f=v=>v.toFixed(1);let o=8,b='',d='';for(const v of [x,y,z]){b+=K.ci(f(o+v*u),f(H/2),f(v*u),'#eaf5ff');d+=K.ci(f(o+v*u),f(H/2),2.6,'#33455e','#33455e',1);o+=2*v*u;}return K.svg(Math.ceil(W),Math.ceil(H),`반지름이 왼쪽부터 ${x} cm, ${y} cm, ${z} cm인 세 원이 맞닿은 모습`,b+K.ln(8,f(H/2),f(W-8),f(H/2),'#33455e',1.3,' stroke-dasharray="4 3"')+d,W*1.25);}
 const add=(id,sem,unit,anchor,name,code,level,generate)=>TopMath.register({id:'top3_'+id,sem,unit,anchor,name,standard:code.split(',').map(s=>'['+s.trim()+']').join(', '),level,generate(R){const obj=generate(R);obj.hints=strategies[id].slice();return obj;}});
 const s=(text,eq,n)=>({text,eq,ans:String(n)}), p=(text,eq)=>({text,eq,pick:true});
@@ -33,7 +31,7 @@ add('pouches','3-1',3,'5m','꺼내기 전 주머니 속 구슬','4수01-05',2,R=
 });
 add('seams','3-1',4,'5o','여러 날 동안 온 학생 수','4수01-04',3,R=>{
  const n=R.i(4,7),b=R.i(15,28),k=R.i(2,4),t=n*b,c=t-(n-1)*k;
- return item(`책 읽기 행사에 ${n}일 동안 날마다 ${b}명씩 왔어요. 둘째 날부터는 전날 온 학생 ${k}명이 다시 오고, 나머지는 모두 처음 온 학생이에요. 한 번이라도 온 학생은 모두 몇 명일까요?`,c,[[t,'다시 온 학생을 여러 번 센 수예요. 겹쳐 센 수를 빼요.'],[t-n*k,'첫날에는 다시 온 학생이 없어요. 둘째 날부터 빼야 해요.'],[t-k,'둘째 날에 다시 온 학생만 뺐어요. 그다음 날에도 다시 온 학생이 있어요.']],`날마다 온 학생 수를 모두 더하면 ${b} × ${n} = ${t}(명)이에요. 둘째 날부터 ${n-1}일 동안 날마다 ${k}명씩 겹쳐 세었으므로 ${k} × ${n-1} = ${k*(n-1)}(명)을 빼면 ${c}명이에요.`,[s('날마다 온 학생 수를 모두 더해요.',`${b} × ${n} = □`,t),s('다시 온 학생이 있는 날은 며칠인지 구해요.',`${n} − 1 = □`,n-1),p('겹쳐 센 학생 수를 빼요.',`${t} − ${k} × ${n-1} = □`)]);
+ return item(`책 읽기 행사에 ${n}일 동안 날마다 ${b}명씩 왔어요. 둘째 날부터는 전날 온 학생 ${k}명이 다시 오고, 나머지는 모두 처음 온 학생이에요. 한 번이라도 온 학생은 모두 몇 명일까요?`,c,[[t,'다시 온 학생을 여러 번 센 수예요. 겹쳐 센 수를 빼요.'],[t-n*k,'첫날에는 다시 온 학생이 없어요. 둘째 날부터 빼야 해요.'],[t-k,'둘째 날에 다시 온 학생만 뺐어요. 그다음 날에도 다시 온 학생이 있어요.']],`날마다 온 학생 수를 모두 더하면 ${b} × ${n} = ${t}(명)이에요. 둘째 날부터 ${n-1}일 동안 날마다 ${k}명씩 겹쳐 세었으므로 ${k} × ${n-1} = ${k*(n-1)}(명)을 빼면 ${c}명이에요.`,[s('날마다 온 학생 수를 모두 더해요.',`${b} × ${n} = □`,t),s('다시 온 학생이 있는 날은 며칠인지 구해요.',`${n} − 1 = □`,n-1),s('겹쳐 센 학생 수를 구해요.',`${k} × ${n-1} = □`,k*(n-1)),p('겹쳐 센 학생 수를 빼요.',`${t} − ${k*(n-1)} = □`)]);
 });
 add('pause','3-1',5,'5p','소리를 녹음한 시간','4수03-14',3,R=>{
  const x=R.i(35,49),m=R.i(3,4),y=R.i(5,15),d=R.i(10,18),E=(m-1)*60+y-x,c=E-d;
@@ -87,30 +85,6 @@ add('legend','3-2',6,'14d','그림이 나타내는 수 찾기','4수04-01',3,R=>
  return item(`그림그래프에서 ●는 1명이고, ◆가 나타내는 수는 지워졌어요.<br>별마을 ${row(b+2,s1)}<br>해마을 ${row(b,s1+t)}<br>솔마을 ${row(h,s3)}<br>별마을은 해마을보다 ${D}명 많아요. 솔마을은 몇 명일까요?`,a,[[h*D+s3,'두 마을 학생 수의 차를 큰 그림 한 개의 수로 보았어요. 두 줄에서 같은 그림끼리 먼저 지워 보세요.'],[h*v,'솔마을의 큰 그림만 읽었어요. 작은 그림이 나타내는 수도 더해요.'],[h+s3,'그림 개수만 셌어요. 큰 그림과 작은 그림이 나타내는 사람 수는 달라요.']],`두 줄에서 같은 그림끼리 지우면 별에는 ◆ 두 개, 해에는 ● ${t}개가 남아요. ◆ 두 개는 ${D} + ${t} = ${2*v}명, ◆ 하나는 ${v}명이에요. 솔마을은 ◆ ${h}개와 ● ${s3}개이므로 ${a}명이에요.`,[s('두 줄의 같은 그림을 짝지어 지운 뒤 해마을에 남은 작은 그림을 세어요.','해마을에 남은 ● = □개',t),s('별마을에 남은 큰 그림 두 개가 몇 명인지 구해요.',`${D} + ${t} = □명`,2*v),s('큰 그림 한 개가 몇 명인지 구해요.',`${2*v} ÷ 2 = □명`,v),p('◆가 나타내는 수를 넣어 솔마을의 학생 수를 구해요.',`${v}명씩 ${h}묶음과 ${s3}명 = □명`)]);
 });
 // 3학년 핵심 심화 확장 (3-1 6종 + 3-2 6종 = 12종)
-function rectCutPic(W,H){
- const sc=10,w=W*sc,h=H*sc,ox=14,oy=24;
- const body=
-  `<rect x="${ox}" y="${oy}" width="${w}" height="${h}" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>`+
-  `<line x1="${ox+h}" y1="${oy}" x2="${ox+h}" y2="${oy+h}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/>`+
-  `<text x="${ox+w/2}" y="${oy-7}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${W} cm</text>`+
-  `<text x="${ox+w+20}" y="${oy+h/2+4}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${H} cm</text>`+
-  `<text x="${ox+h/2}" y="${oy+h/2+4}" text-anchor="middle" font-size="11" fill="#b45309">1차 정사각형</text>`;
- return svg(w+54,h+36,`가로 ${W} cm, 세로 ${H} cm 직사각형에서 정사각형을 잘라내는 그림`,body);
-}
-function overlapCirclePic(r1,r2,ov){
- const sc=8,R1=r1*sc,R2=r2*sc,OV=ov*sc;
- const cx1=14+R1,cx2=cx1+R1+R2-OV,cy=Math.max(R1,R2)+14;
- const W=cx2+R2+14,H=cy*2+12;
- const xL=cx2-R2,xR=cx1+R1;
- const body=
-  `<circle cx="${cx1}" cy="${cy}" r="${R1}" fill="#dbeafe" fill-opacity="0.45" stroke="#1d4ed8" stroke-width="2"/>`+
-  `<circle cx="${cx2}" cy="${cy}" r="${R2}" fill="#fde68a" fill-opacity="0.45" stroke="#b45309" stroke-width="2"/>`+
-  `<line x1="${cx1}" y1="${cy}" x2="${cx2}" y2="${cy}" stroke="#1e293b" stroke-width="1.6" stroke-dasharray="4,3"/>`+
-  `<circle cx="${cx1}" cy="${cy}" r="3" fill="#1e293b"/><circle cx="${cx2}" cy="${cy}" r="3" fill="#1e293b"/>`+
-  `<line x1="${xL}" y1="${cy+14}" x2="${xR}" y2="${cy+14}" stroke="#dc2626" stroke-width="2.5"/>`+
-  `<text x="${(xL+xR)/2}" y="${cy+28}" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">겹침 ${ov} cm</text>`;
- return svg(W,H,`반지름이 ${r1} cm, ${r2} cm인 두 원이 ${ov} cm 겹쳐 있는 그림`,body);
-}
 
 // ---------- 다시 다듬은 유형: 숫자·상황이 더 많이 나오게, 말과 그림을 쉽고 정확하게 (id는 그대로라 예전 오답노트도 열린다) ----------
 {const {gcd,range,sum,perms,mix,some,need,jo,be,item,reg,svg,tx,rc,ln,ci,pg,cards}=TopMath.kit;
@@ -191,7 +165,7 @@ reg('top3_samerem','3-2',2,'dp32a',2,'나눗셈식에서 ★의 크기','4수01-
  const d=R.i(4,9),q=R.i(12,48),big=R.i(0,3)>0,r=big?d-1:1,a=d*q+r;need(q%10&&a<400);
  return item(`나눗셈식에서 ■는 0이 아닌 나머지예요. ★에 들어갈 수 있는 가장 ${big?'큰':'작은'} 수는 얼마일까요?<br>★ ÷ ${d} = ${q} … ■`,a,[
   [d*q,'나머지를 더하지 않았어요. ■는 0이 아니에요.'],[big?d*q+d:d*q+d-1,big?'나머지는 나누는 수보다 작아야 해요.':'나머지가 가장 클 때의 수예요.'],[big?a-1:a+1,`더 ${big?'큰':'작은'} 나머지도 있어요.`],[big?d*q+1:a-2,big?'나머지가 가장 작을 때의 수예요.':'나누는 수와 몫을 곱한 값보다 작아요.']],
-  `${d}(으)로 나눌 때 0이 아닌 나머지 가운데 가장 ${big?'큰':'작은'} 수는 ${r}이에요. ★ = ${d} × ${q} + ${r} = ${a}이에요.`,
+  `${d}(으)로 나눌 때 0이 아닌 나머지 가운데 가장 ${big?'큰':'작은'} 수는 ${r}이에요. ${d} × ${q} = ${d*q}, ${d*q} + ${r} = ${a}이므로 ★은 ${a}이에요.`,
   [[`나머지가 될 수 있는 가장 ${big?'큰':'작은'} 수를 정해요.`,'■ = □',r],['나누는 수와 몫을 곱해요.',`${d} × ${q} = □`,d*q],['나머지를 더해요.','★ = □']]);});
 
 reg('top3_overlapcircle','3-2',3,'dp32b',2,'겹쳐 그린 두 원','4수03-06',['중심에서 원까지의 길이는 모두 반지름이에요.','겹친 부분은 두 원에서 한 번씩, 두 번 세었어요.','그림의 어느 곳에서 어느 곳까지인지 다시 확인해요.'],R=>{
@@ -216,8 +190,8 @@ reg('top3_impfrac','3-2',4,'22u',2,'카드로 만든 대분수를 가분수로',
  const c=some(R,range(1,9),3),[l,m,h]=c.slice().sort((x,y)=>x-y),big=R.i(0,1),[w,n,d]=big?[h,l,m]:[l,m,h],N=w*d+n,[w2,n2,d2]=big?[l,m,h]:[h,l,m];
  return item(`수 카드 3장을 한 번씩 모두 써서 대분수를 만들어요. 가장 ${big?'큰':'작은'} 대분수를 가분수로 나타내면 얼마일까요?`,`${N}/${d}`,[
   [`${w2*d2+n2}/${d2}`,`가장 ${big?'작은':'큰'} 대분수를 가분수로 나타냈어요.`],[`${w+n>d?w+n:w*n+d}/${d}`,'자연수와 분모를 곱한 다음 분자를 더해요.'],[`${N+d}/${d}`,'자연수와 분모의 곱을 다시 확인해요.'],[`${N-n+1!==N?N-n+1:N+1}/${d}`,'분자를 더했는지 다시 확인해요.']],
-  `가장 ${big?'큰':'작은'} 대분수는 ${w} ${n}/${d}이에요. ${w} × ${d} + ${n} = ${N}이므로 가분수로 나타내면 ${N}/${d}이에요.`,
-  [['자연수 부분에 놓을 카드를 정해요.','자연수 부분은 □',w],['남은 카드로 진분수를 만들어요.','분수 부분의 분모는 □',d],['자연수와 분모를 곱하고 분자를 더해요.',`${w} × ${d} + ${n} = □`,N],['가분수로 나타내요.','가분수는 □']],cards(c));});
+  `가장 ${big?'큰':'작은'} 대분수는 ${w} ${n}/${d}이에요. ${w} × ${d} = ${w*d}, ${w*d} + ${n} = ${N}이므로 가분수로 나타내면 ${N}/${d}이에요.`,
+  [['자연수 부분에 놓을 카드를 정해요.','자연수 부분은 □',w],['남은 카드로 진분수를 만들어요.','분수 부분의 분모는 □',d],['자연수와 분모를 곱해요.',`${w} × ${d} = □`,w*d],['분자를 더해 가분수로 나타내요.','가분수는 □']],cards(c));});
 
 reg('top3_capdiff','3-2',5,'22x',2,'컵으로 부어 물통의 들이 구하기','4수03-23',['컵에 담은 물이 모두 얼마인지 구해요.','남은 물은 물통에 들어가지 않았어요.','1000 mL는 1 L예요.'],R=>{
  const c=R.i(4,9)*50,n=R.i(4,8),o=R.i(1,c/50-1)*50,T=c*n,a=T-o;need(a>1000&&a%1000&&T%1000);

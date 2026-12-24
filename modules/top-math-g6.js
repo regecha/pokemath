@@ -17,31 +17,6 @@
     const body='<rect x="'+(mid-w/2)+'" y="'+y+'" width="'+w+'" height="'+ht+'" fill="#a6d6e5" stroke="#33455e" stroke-width="1.6"/>'+[y-r,y+ht+r].map(v=>'<circle cx="'+mid+'" cy="'+v+'" r="'+r+'" fill="#f5d292" stroke="#33455e" stroke-width="1.6"/>').join('')+'<path d="M205 10v130M199 10h12M199 140h12" fill="none" stroke="#33455e" stroke-width="1.6"/>'+txt(234,80,(2*d+h)+' cm',13)+(wide?txt(mid,c+4.5,'가로 '+L,12.5):txt(mid,c-4,'가로',12.5)+txt(mid,c+13,L,12.5));
     return svg(262,150,'직사각형 양쪽 긴 변에 원 하나씩이 맞닿은 전개도. 직사각형 가로 '+L+', 맨 위에서 맨 아래까지 '+(2*d+h)+' cm.',body);
   }
-  function prismNet(n,s,P){
-    const w=30,h=44,x0=(260-n*w)/2,y0=46;
-    let body='';
-    for(let i=0;i<n;i++)body+='<rect x="'+(x0+i*w)+'" y="'+y0+'" width="'+w+'" height="'+h+'" fill="#a6d6e5" stroke="#28495c"/>';
-    const cx=x0+Math.floor(n/2)*w+w/2;
-    function poly(top){
-      const pts=[];
-      const R=w/(2*Math.sin(Math.PI/n)),ap=R*Math.cos(Math.PI/n);
-      const cy=top?(y0-ap):(y0+h+ap);
-      for(let i=0;i<n;i++){
-        const ang=(top?Math.PI/2:-Math.PI/2)+Math.PI/n+i*2*Math.PI/n;
-        pts.push((cx+R*Math.cos(ang)).toFixed(1)+','+(cy+R*Math.sin(ang)).toFixed(1));
-      }
-      return '<polygon points="'+pts.join(' ')+'" fill="#f5d292" stroke="#28495c"/>';
-    }
-    body+=poly(true)+poly(false);
-    body+=txt(130,136,'밑면 한 변 '+s+' cm · 바깥 둘레 '+P+' cm',11)+txt(x0-16,y0+h/2+4,'?',12);
-    return svg(260,145,'옆면 '+n+'개가 나란히 이어지고 위아래에 정'+n+'각형 밑면이 하나씩 붙은 각기둥 전개도. 밑면 한 변 '+s+' cm, 전체 바깥 둘레 '+P+' cm.',body);
-  }
-  function propRects(w1,h1,p,q,r,s){
-    const body='<rect x="20" y="28" width="68" height="48" fill="#a5d9fc" stroke="#28495c"/>'+txt(54,56,'가',12)+txt(54,22,w1+' cm',10)+txt(102,55,h1+' cm',10)
-      +'<rect x="135" y="16" width="95" height="68" fill="#ffd581" stroke="#28495c"/>'+txt(182,54,'나',12)+txt(182,11,'? cm',10)+txt(244,53,'? cm',10)
-      +txt(130,100,'가로 '+p+' : '+q+'  ·  세로 '+r+' : '+s,11);
-    return svg(260,108,'직사각형 가(가로 '+w1+' cm, 세로 '+h1+' cm)와 가로 비 '+p+':'+q+', 세로 비 '+r+':'+s+'인 직사각형 나.',body);
-  }
   add('ribbon','1',1,'25c','두 끈으로 만든 장식의 길이','6수01-11',2,R=>{
     const a=R.i(2,4),b=R.i(5,8),d=R.p([10,12,15,16]),v=2*(a+b);const f=x=>frac(x,d);
     // 양쪽 조각 수로 나누어도 칸 수가 정수로 남는 가장 큰 공통 길이 단위.
