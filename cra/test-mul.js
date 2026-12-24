@@ -196,6 +196,8 @@ const NO=[
  '사과가 3개, 배가 사과보다 2배 더 많이 있습니다. 과일은 모두 몇 개입니까?',
  '한 모둠에 4명씩 6모둠이 있습니다. 한 명에게 색종이를 주려면 색종이는 모두 몇 장 필요합니까?'];
 const BASE=['상자','바구니','열매','연필','자루','끈','리본'];
+// ×10 상자(함수 상자)는 이야기 속 상자가 아니다
+const noBox=x=>x.replace(/(×[\d.]+ |어느 )상자/g,'$1□').replace(/상자(?=를 지나|의 순서| 두 개를|부터)/g,'□');
 // 이야기 낱말 뒤의 조사가 맞는지, 나이·길이·값을 물건처럼 '몇 살씩 있어요'라고 하지 않는지
 const tell=(p,x,at)=>{if(!x)return;const w=E.storyWords(p);
   for(const v of new Set([w.item,w.noun,w.cnt.trim(),w.one,w.unit]))if(/[가-힣]$/.test(v))for(const m of x.matchAll(new RegExp('(?:^|[^가-힣])'+v+'(이에요|예요|은|는|을|를|과|와|이|가)(?![가-힣])','g')))if(!fit(v,m[1]))note('이야기 낱말 뒤 조사',at+' '+x);
@@ -206,7 +208,7 @@ const story=(q,ws)=>{const p=P(q);if(!p.story){note('이야기를 읽지 못함'
     for(const s of STAGES){const list=E.buildStageSteps(p,s,{diag:d,wrong:w}),at=q+' ['+s+']',f=list.at(-1);
       if(!f?.final||!f.eq.endsWith(p.story.ansUnit))note('이야기 답에 단위 없음',at);
       if(['s1','s4'].includes(s)&&!list.some(t=>t.kind==='story-expr'))note('식 고르기 단계 없음',at);
-      for(const t of list)for(const x of [t.text,t.hint,t.okMsg,t.eq,t.action?.label,...(t.choices||[])]){for(const k of BASE)if(x&&x.includes(k)&&!q.includes(k))note('이야기와 다른 낱말',at+' '+x);tell(p,x,at)}}}
+      for(const t of list)for(const x of [t.text,t.hint,t.okMsg,t.eq,t.action?.label,...(t.choices||[])]){for(const k of BASE)if(x&&noBox(x).includes(k)&&!q.includes(k))note('이야기와 다른 낱말',at+' '+x);tell(p,x,at)}}}
   const r=E.generateRetryProblem(p),z=r&&P(r);if(!z?.story||z.story.kind!==p.story.kind||z.qText===p.qText)note('비슷한 이야기 이상',q+' → '+r)};
 for(const [q,e] of YES){const p=P(q);if(p.qText!==e)note('이야기 식이 다름',q+' → '+(p.qText||p.reason));else story(q,['',p.a.s,p.b.s,'9999'])}
 for(const q of NO){const p=P(q);if(p.ok||!/[가-힣]/.test(p.reason||''))note('거절해야 할 이야기',q+' → '+p.qText)}
@@ -275,11 +277,31 @@ for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','29
   if(half?!/절반/.test(t.text):/더(해|할)/.test(t.text)!==more||/[빼뺄]/.test(t.text)===more)note('더하기와 빼기가 어긋난 말',q)}}}}
  console.log(`  구구단 고치기 그림 ${n}번 확인`);if(n<1000)note('고치기 그림이 나오지 않음',String(n))}
 // 똑같은 묶음 찾기: 다른 묶음은 하나 많고 하나 적으며, 자리가 문제마다 바뀐다
-{const at=new Set();for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const t=E.buildStageSteps(P(`${a}×${b}`),'s1',{enableWarmup:true}).find(t=>t.wmode==='sameGroup'),c=t?.wrongCounts||[];
+{const at=new Set();for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const t=E.buildStageSteps(P(`한 봉지에 사탕이 ${a}개씩 ${b}봉지 있어요. 모두 몇 개인가요?`),'s1',{enableWarmup:true}).find(t=>t.wmode==='sameGroup'),c=t?.wrongCounts||[];
  if(c.length!==b||c.reduce((x,y)=>x+y,0)!==a*b||c.filter(x=>x===a-1).length!==1||c.filter(x=>x===a+1).length!==1)note('똑같지 않은 묶음',`${a}×${b} ${c}`);if(b===6)at.add(c.indexOf(a-1))}
  if(at.size<3)note('다른 묶음의 자리가 늘 같음',[...at].join())}
+// 식 → 그림: a × b는 a개씩 b묶음. 맞는 그림은 하나뿐이고, 묶음의 크기와 수를 바꾼 그림이나 두 수를 더한 그림이 함께 나온다
+{let n=0;for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const at=`${a}×${b}`,l=E.buildStageSteps(P(at),'s1',{enableWarmup:true}),t=l[0];if(t.kind!=='pick'){note('그림 고르기가 첫 물음이 아님',at);continue}n++;
+  const g=t.pics[t.answer],bad=t.choices.filter(c=>c!==t.answer);
+  if(t.choices.length!==3||t.choices.some(c=>!t.pics[c])||g.type!=='groups'||g.a!==a||g.b!==b)note('맞는 그림이 식과 다름',at+' '+JSON.stringify(t.pics));
+  if(bad.some(c=>!t.why[c]||t.why[c].includes(t.answer)||t.pics[c].type==='groups'&&t.pics[c].a===a&&t.pics[c].b===b))note('틀린 그림의 설명',at+' '+JSON.stringify(t.why));
+  if(a!==b&&!t.choices.includes(`${b}개씩 ${a}묶음`))note('묶음의 크기와 수를 바꾼 그림이 없음',at);
+  if(at!=='2×2'&&!bad.some(c=>t.pics[c].type==='plus'))note('두 수를 더한 그림이 없음',at);
+  for(const x of [t.text,t.eq,t.hint])if(x.includes(t.answer))note('물음에 고를 그림을 말함',at+' '+x)}
+ if(n!==64)note('그림 고르기 수',String(n))}
+// (두 자리 수) × (몇십): ×10 상자를 지난 뒤 몇 번 모은다. 0을 곱한 줄이나 24 × 10 + 24 × 3(= 312) 같은 식이 없고, 두 상자의 순서는 어느 쪽이나 맞다
+{let n=0;for(let A=11;A<=99;A++)for(let k=2;k<=9;k++){if(A%10===0&&k%3)continue;const q=`${A}×${k*10}`,p=P(q),Z=A*k*10;if(p.B%10)continue;n++;
+  for(const s of STAGES)for(const t of E.buildStageSteps(p,s,{suppressWarmup:true})){if(/× 0(?!\d)/.test(t.eq))note('몇십을 곱하는데 0을 곱한 줄이 있음',q+' '+s+' '+t.eq);if(t.eq.includes(`${p.A} × 10 + ${p.A} × ${p.B/10}`))note('몇십을 10과 몇의 합으로 나눔',q+' '+t.eq)}
+  const l=E.buildStageSteps(p,'s1',{suppressWarmup:true});if(l[0].answer!==String(p.A*10)||l[0].view!=='fbox'||l.at(-1).answer!==String(Z)||!l.at(-1).eq.includes(`${p.A*10} × ${p.B/10}`))note('×10 상자를 먼저 지나지 않음',q+' '+l.map(t=>t.eq).join(' ¦ '));
+  for(const first of ['x','n']){const l=E.buildStageSteps(p,'s3a',{suppressWarmup:true,boxFirst:first}),want=first==='x'?[p.A*10,Z]:[p.A*p.B/10,Z],got=l.filter(t=>/^box/.test(t.kind)).map(t=>+t.answer);
+   if(!l.some(t=>t.boxes&&t.acceptAny)||want.some((v,i)=>got[i]!==v)||l.at(-1).answer!==String(Z))note('두 상자의 순서',q+' '+first+' '+l.map(t=>t.eq+'='+t.answer).join(' ¦ '))}}
+ if(n<600)note('몇십을 곱하는 문제 수',String(n))}
+// (두 자리 수) × (두 자리 수)의 넓이: 부분곱은 두 개
+for(let i=0;i<200;i++){const A=ri(11,99),B=ri(11,99);if(!(A%10)||!(B%10))continue;const p=P(`${A}×${B}`),l=E.buildStageSteps(p,'s2',{suppressWarmup:true});if(l.length!==3||+l[0].answer+ +l[1].answer!==A*B||l[2].answer!==String(A*B)||l[0].eq!==`${p.A} × ${p.B%10} = □`)note('넓이의 부분곱이 두 개가 아님',`${A}×${B} `+l.map(t=>t.eq).join(' ¦ '))}
+// 묶어 보기: 묶음의 수를 물음에서 미리 말하지 않는다
+for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){const t=E.buildStageSteps(P(`${a}×${b}`),'s1b',{})[0];if(t.action?.mode!=='bundle'||t.action.goal!==b||a!==b&&nums(t.text+t.eq).includes(String(b)))note('묶어 보기',`${a}×${b} ${t.text}`)}
 // 2배에서는 같은 덧셈을 두 번 묻지 않는다
-for(let a=2;a<=9;a++){const l=E.buildStageSteps(P(`${a}×2`),'s1',{suppressWarmup:true});if(l.length!==1)note('2배에서 같은 덧셈을 두 번 물음',`${a}×2 `+l.map(t=>t.eq).join(' ¦ '))}
+for(let a=2;a<=9;a++){const l=E.buildStageSteps(P(`${a}×2`),'s1',{suppressWarmup:true}).filter(t=>t.kind!=='pick');if(l.length!==1)note('2배에서 같은 덧셈을 두 번 물음',`${a}×2 `+l.map(t=>t.eq).join(' ¦ '))}
 // 1 × B는 1을 B번 모은 양이라고 말한다
 for(const [q,w,s] of [['1×7','0','1을 7번'],['1×12','1','1을 12번'],['7×1','0','7의 1배']]){const p=P(q),t=E.buildStageSteps(p,'s1',{diag:E.diagnoseMultiplyError(p,w),wrong:w})[0];if(!t.text.includes(s))note('1의 곱을 읽는 말',q+' '+t.text)}
 
