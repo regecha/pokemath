@@ -1118,7 +1118,7 @@ window.PTALK=(()=>{
  const cryOf=id=>{const n=String((MON[id]||{}).name||'').replace(/[^가-힣]/g,'');return CRY[n]||(ROAR.test(n)?'크와앙':n.length>2?n.slice(0,2):n);};
  const cry=mood=>{const c=cryOf(partnerId());return !c?'':mood==='joy'?(c.length<=2&&c[0]!==c[1]?c+c:c)+'!':c+(mood==='sad'?'…':mood==='calm'?'~':'!');};
  /* ── 말풍선 ── */
- let turn=0,sayT=0,helpT=0,note='',noteMs=0,said={};
+ let turn=0,sayT=0,helpT=0,note='',noteMs=0,said={},held=0;
  const box=()=>document.getElementById('tBub'),plain=h=>String(h||'').replace(/<svg[\s\S]*?<\/svg>/g,' [그림] ').replace(/<br\s*\/?>/g,' / ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
  /* 한 줄에 안 들어가면 문장이 끝나는 곳에서 나눠요. 말풍선은 글자 너비에 딱 맞게 줄어들어요 */
  const cv=document.createElement('canvas').getContext('2d');
@@ -1154,14 +1154,16 @@ window.PTALK=(()=>{
    note=o.first?'맞히면 ‘사탕’이 생겨! 틀려도 괜찮아!':o.wrong?'놓쳤던 녀석들이야! 이번엔 잡자!':o.rescue?'친구를 구하러 가자!':o.endless?'킁킁, 풀숲에서 냄새가 나!':n?`${n.length>14?'':'오늘은 '}${n} ${o.rx.mode==='hard'?'쉬운 것부터 잡자!':'잡으러 가자!'}`:'';
    noteMs=o.first?6000:3200;say('cue',note||'문제 잡으러 가자!');},
   /* 새 문제가 나올 때 */
-  ask(q,o={}){quiet();const me=turn,t=lineFor(q,o),show=()=>{if(me!==turn)return;if(t)said[t]=(said[t]||0)+1;say(t?'cue':'calm',t);};
+  ask(q,o={}){quiet();const me=turn,left=held-performance.now(),t=lineFor(q,o),show=()=>{if(me!==turn)return;if(t)said[t]=(said[t]||0)+1;say(t?'cue':'calm',t);};
    if(q.found&&!o.retry&&!said['바탕'+q.found]){said['바탕'+q.found]=1;note=note||'어려웠던 문제의 ‘바탕’이야! 이것부터 잡자!';}
-   if(note){say('cue',note);note='';sayT=setTimeout(show,noteMs||3200);noteMs=0;}else show();
+   if(note){say('cue',note);note='';sayT=setTimeout(show,noteMs||3200);noteMs=0;}else if(left>0)sayT=setTimeout(show,left);else show(); // 축하하는 말은 새 문제가 떠도 다 읽을 때까지 두어요
+   held=0;
    helpT=setTimeout(()=>{const h=document.querySelector('#qHost .hintBtn');if(me===turn&&h&&h.offsetParent&&!h.classList.contains('used')&&box())say('cue','막히면 💡 힌트를 눌러 봐! 감점 없어!');},q.topId||(typeof DEEP_SK!=='undefined'&&DEEP_SK.has(q.sk))?90000:['read','deep','reading','dialogue','listen'].includes(q.type)?70000:45000);},
   /* 답을 고른 순간 */
-  pick(q,ok,o={}){quiet();if(!ok){say('sad',rpick(['괜찮아! 풀이를 같이 보자!','아깝다! 어디서 넘어졌나 보자!']));return;}
+  pick(q,ok,o={}){quiet();held=0;if(!ok){say('sad',rpick(['괜찮아! 풀이를 같이 보자!','아깝다! 어디서 넘어졌나 보자!']));return;}
    const m=S.meta,sk=!q.ko&&!q.en&&!q.iq&&SKM[q.sk],star=nearStar(rec(q))&&(sk||!o.retry),fu=!o.retry&&(q.mathFollowUp||q.koFollowUp||q.enFollowUp);
-   say('joy',star?(sk&&semIdx(sk.s)<semIdx(m.gs)?'아래 학년 별을 땄어! 코인 15, 사탕 5!':'별 하나 땄어! ⭐'):fu?'방금 배운 걸 써먹었네!'+(q.en?'':' 사탕 2개!'):o.wrong||noted(q)?'이번엔 안 놓쳤어!':o.retry?'놓쳤던 녀석을 잡았어!':'');},
+   const tx=star?(sk&&semIdx(sk.s)<semIdx(m.gs)?'아래 학년 별을 땄어! 코인 15, 사탕 5!':'별 하나 땄어! ⭐'):fu?'방금 배운 걸 써먹었네!'+(q.en?'':' 사탕 2개!'):o.wrong||noted(q)?'이번엔 안 놓쳤어!':o.retry?'놓쳤던 녀석을 잡았어!':'';
+   held=tx?performance.now()+1200+tx.length*70:0;say('joy',tx);},
   /* 채점이 끝난 뒤: 알려 줄 소식이 있으면 다음 문제가 나올 때 먼저 말해요 */
   after(text){note=text||S.foundMsg||'';S.foundMsg='';},
   stop:quiet,say,line:lineFor,tip:tipOf,cry,cryOf,T,MIS};
