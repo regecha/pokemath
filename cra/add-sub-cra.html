@@ -3930,9 +3930,7 @@
           d,
           chunks,
           short: `{{1|${d}}}×${d}=1`,
-          text: d > 6
-            ? `{{1|${d}}} 조각 묶음을 [전체 1 틀]에 채워 ${d}조각 = 전체 1을 확인해요!`
-            : `{{1|${d}}} 조각 ${d}개를 [전체 1 틀]에 채워 전체 1을 확인해요!`,
+          text: `{{1|${d}}} 조각 ${d}개를 [전체 1 틀]에 채워 확인해요!`,
           doneLabel: `{{1|${d}}} 조각 ${d}개를 모두 채우니 전체 1({{${d}|${d}}})이 됐어요!`
         };
       }
@@ -4270,8 +4268,8 @@
         intFrac: hasIntOnly,
         op,
         rawA, rawB,
-        qDisplay: `${fracToMathToken(a.imp, a.d, false)} ${op === '+' ? '+' : '−'} ${fracToMathToken(b.imp, b.d, false)} = ?`,
-        qText: `${fracToMixedStr(a.imp, a.d, false)} ${op === '+' ? '+' : '−'} ${fracToMixedStr(b.imp, b.d, false)}`,
+        qDisplay: `${typedTok(a)} ${op === '+' ? '+' : '−'} ${typedTok(b)} = ?`,
+        qText: [a, b].map(x => x.n === 0 ? String(x.w) : `${x.w ? `${x.w} ` : ''}${x.n}/${x.d}`).join(` ${op === '+' ? '+' : '−'} `),
         standard: unlike ? '[6수01-08]' : '[4수01-15]',
         gradeBand: unlike ? '5-1' : '4-2',
         a, b, commonDen, m1, m2, aImpScaled, bImpScaled, fracA, fracB,
@@ -5656,7 +5654,7 @@
       if (d.length >= 2) break;
       pushSafe(ex);
     }
-    return makeUniqueShuffledChoices('□ (처음 수)', d.slice(0, 2));
+    return makeUniqueShuffledChoices('□', d.slice(0, 2));
   }
 
   function buildBoxRelChoices(parsed) {
@@ -5695,65 +5693,21 @@
   }
 
   function buildUnknownBoxSteps(parsed, stage) {
-    const st = stage || 's1';
-    const { pattern, b, c, ansI, relEq, wholeVal } = parsed;
-    const isWholeBox = pattern === 'box-b=c';
-    const safeRelEq = relEq.replace(/□/g, '?');
-
-    if (st === 's4') {
-      return [{
-        kind: 'boxPure',
-        text: '힌트 없이 □에 들어갈 수를 바로 구해 봐요!',
-        eq: parsed.qDisplay,
-        ans: String(ansI),
-        note: `확인: □ = ${ansI}`
-      }];
-    }
-
-    if (st === 's3a') {
+    const J = krJosa, { pattern, b, c, ansI, relEq, wholeVal, knownPart, qDisplay } = parsed;
+    const isWholeBox = pattern === 'box-b=c', safeRelEq = relEq.replace(/□/g, '?'), check = `확인: □에 ${ansI}${J(ansI, '을/를')} 넣으면 식이 딱 맞아요!`;
+    if (stage === 's4') return [{ kind: 'boxPure', text: '□에 들어갈 수를 구해 봐요!', eq: qDisplay, ans: String(ansI), note: check }];
+    if (stage === 's3a') {
       const rel = buildBoxRelChoices(parsed);
       return [
-        {
-          kind: 'boxRelExpr',
-          text: '덧셈과 뺄셈의 관계를 이용해 □를 구하는 알맞은 식을 골라 봐요!',
-          eq: '□ = ?',
-          choice: rel.choices,
-          ans: rel.correct,
-          note: isWholeBox
-            ? '뺄셈에서 처음 수(□)는 남은 수와 뺀 수를 더해 구해요!'
-            : '덧셈과 뺄셈의 관계를 이용하면 한 부분(□)을 뺄셈으로 구할 수 있어요!'
-        },
-        {
-          kind: 'boxRelSolve',
-          text: '고른 관계식을 계산해 □의 값을 구해 봐요!',
-          eq: safeRelEq,
-          ans: String(ansI),
-          note: `확인: □에 ${ansI}${krJosa(ansI, '을/를')} 넣으면 식이 딱 맞아요!`
-        }
+        { kind: 'boxRelExpr', text: '덧셈과 뺄셈의 관계로 □를 구하는 식을 골라 봐요!', eq: '□ = ?', choice: rel.choices, ans: rel.correct, note: isWholeBox ? '처음 수(□)는 남은 수와 뺀 수를 더해 구해요!' : '한 부분(□)은 전체에서 아는 부분을 빼서 구해요!' },
+        { kind: 'boxRelSolve', text: '고른 식을 계산해 □를 구해 봐요!', eq: safeRelEq, ans: String(ansI), note: check }
       ];
     }
-
-    // s1 (1단계 · 부분–전체 막대 관찰)
+    // s1 (1단계 · 전체와 부분 막대)
     return [
-      {
-        kind: 'boxRole',
-        text: isWholeBox
-          ? '막대 그림을 보고 전체(처음에 있던 수)가 무엇인지 골라 봐요!'
-          : '막대 그림을 보고 전체(모두 합한 수 또는 처음 수)는 얼마인지 써 봐요!',
-        eq: '전체 수 = ?',
-        choice: isWholeBox ? buildBoxWholeChoices(b, c) : undefined,
-        ans: isWholeBox ? '□ (처음 수)' : String(wholeVal),
-        note: isWholeBox ? '□에서 덜어내고 남았으니 □가 전체예요!' : `${wholeVal}${krJosa(wholeVal, '이/가')} 전체예요!`
-      },
-      {
-        kind: 'boxSolve',
-        text: isWholeBox
-          ? `전체(□)를 구하려면 두 부분을 더해요! ${c} + ${b}${krJosa(b, '은/는')}?`
-          : '한 부분(□)을 구하려면 전체에서 아는 부분을 빼요!',
-        eq: safeRelEq,
-        ans: String(ansI),
-        note: `확인: □에 ${ansI}${krJosa(ansI, '을/를')} 넣으면 식이 딱 맞아요!`
-      }
+      { kind: 'boxRole', text: `${qDisplay}에서 ${pattern === 'a+box=c' || pattern === 'box+b=c' ? '두 수를 모은' : '처음에 있던'} 전체는 ${isWholeBox ? '무엇' : '얼마'}일까요?`, eq: '전체 = ?',
+        choice: isWholeBox ? buildBoxWholeChoices(b, c) : undefined, ans: isWholeBox ? '□' : String(wholeVal), note: isWholeBox ? '□에서 덜어내고 남았으니 □가 전체예요!' : `${wholeVal}${J(wholeVal, '이/가')} 전체예요!` },
+      { kind: 'boxSolve', text: isWholeBox ? `두 부분 ${c}${J(c, '과/와')} ${b}${J(b, '을/를')} 모으면 전체 □가 돼요. □는 얼마일까요?` : `전체 ${wholeVal}에서 아는 부분 ${knownPart}${J(knownPart, '을/를')} 빼면 □가 나와요. □는 얼마일까요?`, eq: safeRelEq, ans: String(ansI), note: check }
     ];
   }
 
@@ -5767,7 +5721,7 @@
       if (parsed.mode === 'fill') {
         return [{
           kind: 'eqPure',
-          text: '힌트 없이 양쪽 크기가 같아지도록 □에 들어갈 수를 바로 구해 봐요!',
+          text: '양쪽이 같아지도록 □에 들어갈 수를 구해 봐요!',
           eq: parsed.qDisplay,
           ans: String(parsed.ansI),
           note: `검산: 양쪽 모두 ${parsed.leftVal}${krJosa(parsed.leftVal, '으로/로')} 같아요!`
@@ -5775,7 +5729,7 @@
       }
       return [{
         kind: 'eqPureJudge',
-        text: '힌트 없이 양쪽 식의 크기가 같은지 바로 판별해 봐요!',
+        text: '양쪽의 크기가 같은지 알아봐요!',
         eq: parsed.qDisplay,
         choice: [okLbl, noLbl],
         ans: parsed.isTrue ? okLbl : noLbl,
@@ -5790,14 +5744,14 @@
           {
             kind: 'eqCommuteRule',
             text: '덧셈에서 두 수의 순서를 바꾸어 더하면 합은 어떻게 될까요?',
-            eq: '덧셈의 성질',
+            eq: `${parsed.a} + ${parsed.b}${krJosa(parsed.b, '과/와')} ${parsed.b} + ${parsed.a}`,
             choice: makeUniqueShuffledChoices('항상 같아요', ['항상 달라요', '앞 수가 클 때만 같아요']),
             ans: '항상 같아요',
             note: '덧셈은 두 수의 순서를 바꾸어 더해도 합이 항상 같아요!'
           },
           {
             kind: 'eqJudge',
-            text: '이 성질을 이용해 계산하지 않고 식이 옳은지 골라 봐요!',
+            text: '그렇다면 이 식은 옳을까요? 계산하지 않고 골라 봐요!',
             eq: parsed.qDisplay,
             choice: [okLbl, noLbl],
             ans: okLbl,
@@ -5810,7 +5764,7 @@
         return [
           {
             kind: 'eqSenseSame',
-            text: `한쪽 수(${r.baseAnchor})${krJosa(r.baseAnchor, '은/는')} 똑같은데 다른 수가 ${r.baseOther} → ${r.newOther}${krJosa(r.newOther, '으로/로')} 바뀌었어요. 등호가 성립하려면 다른 수는 어때야 할까요?`,
+            text: `${r.baseAnchor}${krJosa(r.baseAnchor, '은/는')} 그대로인데 다른 수가 ${r.baseOther}에서 ${r.newOther}${krJosa(r.newOther, '으로/로')} 바뀌었어요. 양쪽이 같으려면 다른 수는 어때야 할까요?`,
             eq: '같아지려면?',
             choice: makeUniqueShuffledChoices('똑같은 수여야 해요', ['더 커야 해요', '더 작아야 해요']),
             ans: '똑같은 수여야 해요',
@@ -5838,8 +5792,8 @@
 
         const steps = [{
           kind: 'eqSense',
-          text: `계산하지 않고 살펴봐요! ${posTxt}가 ${r.baseAnchor}에서 ${r.newAnchor}${krJosa(r.newAnchor, '으로/로')} ${absD}만큼 ${dirA}. 등호가 같으려면 ${otherTxt}는 어떻게 변해야 할까요?`,
-          eq: `${r.sameOp === '+' ? '합' : '차'}이 같아지려면?`,
+          text: `계산하지 않고 생각해 봐요. ${posTxt}가 ${absD}만큼 ${dirA}. 양쪽이 같으려면 ${otherTxt}는 어떻게 변해야 할까요?`,
+          eq: `${r.sameOp === '+' ? '합이' : '차가'} 같아지려면?`,
           choice: makeUniqueShuffledChoices(needDir, [wrongDir, '그대로 두면 돼요']),
           ans: needDir,
           note: r.sameOp === '+'
@@ -5852,7 +5806,7 @@
           steps.push({
             kind: 'eqCompCalc',
             // [V9.1] '15에서 2를 더해'(X) → '15에 2를 더해'(O)
-            text: `${r.baseOther}${r.targetDelta > 0 ? '에' : '에서'} ${absD}${krJosa(absD, '을/를')} ${r.targetDelta > 0 ? '더해' : '빼서'} □를 구해 봐요!`,
+            text: `${r.baseOther}${r.targetDelta > 0 ? '에' : '에서'} ${absD}${krJosa(absD, '을/를')} ${r.targetDelta > 0 ? '더하면' : '빼면'} □는 얼마일까요?`,
             eq: `${r.baseOther} ${signT} ${absD} = ?`,
             ans: String(parsed.ansI),
             note: `검산: 양쪽 모두 ${parsed.leftVal}${krJosa(parsed.leftVal, '으로/로')} 같아요!`
@@ -5860,7 +5814,7 @@
         } else {
           steps.push({
             kind: 'eqJudge',
-            text: `그렇다면 ${r.baseOther} → ${r.newOther}의 변화가 알맞은지 확인해 봐요! 이 식은 옳을까요?`,
+            text: `${otherTxt}는 ${r.baseOther}에서 ${r.newOther}${krJosa(r.newOther, '으로/로')} 변했어요. 이 식은 옳을까요?`,
             eq: parsed.qDisplay,
             choice: [okLbl, noLbl],
             ans: parsed.isTrue ? okLbl : noLbl,
@@ -5873,7 +5827,7 @@
       return [
         {
           kind: 'eqLeft',
-          text: '먼저 왼쪽 식의 크기를 구해 봐요!',
+          text: '먼저 왼쪽 식을 계산해 봐요!',
           eq: `${parsed.a} ${parsed.op1 === '-' ? '−' : '+'} ${parsed.b} = ?`,
           ans: String(parsed.leftVal),
           note: `왼쪽 식의 크기는 ${parsed.leftVal}`
@@ -5881,8 +5835,8 @@
         {
           kind: parsed.mode === 'fill' ? 'eqRelFill' : 'eqJudge',
           text: parsed.mode === 'fill'
-            ? `오른쪽 식의 크기도 ${parsed.leftVal}${krJosa(parsed.leftVal, '이/가')} 되도록 □를 구해 봐요!`
-            : '양쪽 식의 크기를 비교했을 때 이 식은 옳을까요?',
+            ? `오른쪽 식도 ${parsed.leftVal}${krJosa(parsed.leftVal, '이/가')} 되려면 □는 얼마일까요?`
+            : '오른쪽 식도 계산해 보면 이 식은 옳을까요?',
           eq: parsed.qDisplay,
           choice: parsed.mode === 'judge' ? [okLbl, noLbl] : undefined,
           ans: parsed.mode === 'fill' ? String(parsed.ansI) : (parsed.isTrue ? okLbl : noLbl),
@@ -5906,7 +5860,7 @@
     if (r && r.type === 'sameAnchor' && parsed.mode === 'judge') {
       return [{
         kind: 'eqJudge',
-        text: `양팔저울에서 ${r.baseAnchor}${krJosa(r.baseAnchor, '은/는')} 똑같은데, 다른 수가 ${r.baseOther}에서 ${r.newOther}${krJosa(r.newOther, '으로/로')} 달라졌어요! 저울이 수평일까요?`,
+        text: `양팔저울에서 ${r.baseAnchor}${krJosa(r.baseAnchor, '은/는')} 똑같은데, 다른 수가 ${r.baseOther}에서 ${r.newOther}${krJosa(r.newOther, '으로/로')} 달라졌어요! 저울이 수평이 될까요?`,
         eq: parsed.qDisplay,
         choice: [okLbl, noLbl],
         ans: parsed.isTrue ? okLbl : noLbl,
@@ -5937,7 +5891,7 @@
       } else {
         steps.push({
           kind: 'eqJudge',
-          text: '양팔저울의 양쪽 변화를 보고 두 식의 크기가 같은지 골라 봐요!',
+          text: '수가 변한 것을 보고 양쪽의 크기가 같은지 골라 봐요!',
           eq: parsed.qDisplay,
           choice: [okLbl, noLbl],
           ans: parsed.isTrue ? okLbl : noLbl,
@@ -5950,7 +5904,7 @@
     return [
       {
         kind: 'eqLeft',
-        text: '먼저 왼쪽 저울 접시의 크기를 구해 봐요!',
+        text: '먼저 왼쪽 접시에 놓인 식을 계산해 봐요!',
         eq: `${parsed.a} ${parsed.op1 === '-' ? '−' : '+'} ${parsed.b} = ?`,
         ans: String(parsed.leftVal),
         note: `왼쪽 접시 무게: ${parsed.leftVal}`
@@ -5958,8 +5912,8 @@
       {
         kind: parsed.mode === 'fill' ? 'eqBalanceFill' : 'eqJudge',
         text: parsed.mode === 'fill'
-          ? `오른쪽 저울 접시도 ${parsed.leftVal}${krJosa(parsed.leftVal, '이/가')} 되도록 □를 채워 봐요!`
-          : '왼쪽과 오른쪽 저울 접시의 크기가 같을까요?',
+          ? `오른쪽 접시도 ${parsed.leftVal}${krJosa(parsed.leftVal, '이/가')} 되려면 □는 얼마일까요?`
+          : '왼쪽 접시와 오른쪽 접시의 크기가 같을까요?',
         eq: parsed.qDisplay,
         choice: parsed.mode === 'judge' ? [okLbl, noLbl] : undefined,
         ans: parsed.mode === 'fill' ? String(parsed.ansI) : (parsed.isTrue ? okLbl : noLbl),
@@ -5969,72 +5923,23 @@
   }
 
   function buildThreeTermSteps(parsed, stage, opts) {
-    const options = opts || {};
-    const a = parsed.ai, b = parsed.bi, c = parsed.ci, mid = parsed.mid, ans = parsed.ansI;
-    const s1 = parsed.op1 === '-' ? '−' : '+';
-    const s2 = parsed.op2 === '-' ? '−' : '+';
-    const v1 = parsed.op1 === '+' ? '더해' : '빼';
-    const v2 = parsed.op2 === '+' ? '더해' : '빼';
-    // [V9.1] '15에 7을 빼 봐요'(X) → '15에서 7을 빼 봐요'(O): 뺄셈은 '에서', 덧셈은 '에'
-    const at2 = parsed.op2 === '+' ? '에' : '에서';
-    const v2c = parsed.op2 === '+' ? '더해' : '빼서';
-
-    const canMake10 = Boolean(parsed.make10Pair);
-    const useMake10 = canMake10 && (
-      options.strategy === 'make10' ||
-      (options.strategy !== 'leftToRight' && stage === 's3a' && (parsed.make10Pair === 'bc' || parsed.make10Pair === 'ac'))
-    );
-
-    if (useMake10) {
-      let p1 = a, p2 = b, rem = c;
-      if (parsed.make10Pair === 'bc') { p1 = b; p2 = c; rem = a; }
-      else if (parsed.make10Pair === 'ac') { p1 = a; p2 = c; rem = b; }
+    const options = opts || {}, J = krJosa;
+    const { ai: a, bi: b, ci: c, mid, ansI: ans, make10Pair: pair } = parsed;
+    const s1 = parsed.op1 === '-' ? '−' : '+', s2 = parsed.op2 === '-' ? '−' : '+', plus2 = parsed.op2 === '+', adds = plus2 && parsed.op1 === '+';
+    const step = (kind, strategy, text, eq, val, note) => ({ kind, strategy, text, eq, ans: String(val), note });
+    // 10이 되는 두 수가 떨어져 있으면 원리 찾기에서는 그 두 수부터 더한다
+    if (pair && (options.strategy === 'make10' || (options.strategy !== 'leftToRight' && stage === 's3a' && pair !== 'ab'))) {
+      const [p1, p2, rem] = pair === 'bc' ? [b, c, a] : pair === 'ac' ? [a, c, b] : [a, b, c];
       return [
-        {
-          kind: 't3_make10',
-          strategy: 'make10',
-          text: `합이 10이 되는 두 수 ${p1}${krJosa(p1, '과/와')} ${p2}${krJosa(p2, '을/를')} 먼저 더해 봐요!`,
-          eq: `${p1} + ${p2} = □`,
-          ans: '10',
-          note: `덧셈은 묶는 순서를 바꿔도 합이 같아요! (${p1} + ${p2} = 10)`
-        },
-        {
-          kind: 't3_make10_final',
-          strategy: 'make10',
-          text: `만든 10에 남은 수 ${rem}${krJosa(rem, '을/를')} 더해 완성해요!`,
-          eq: `10 + ${rem} = □`,
-          ans: String(ans),
-          note: `앞에서부터 계산한 ${a} + ${b} = ${mid}, ${mid} + ${c} = ${ans}${krJosa(ans, '과/와')} 결과가 같아요!`
-        }
+        step('t3_make10', 'make10', `${p1}${J(p1, '과/와')} ${p2}${J(p2, '을/를')} 먼저 더하면 얼마일까요?`, `${p1} + ${p2} = □`, 10, '덧셈은 어느 두 수를 먼저 더해도 합이 같아요!'),
+        step('t3_make10_final', 'make10', `10에 남은 수 ${rem}${J(rem, '을/를')} 더하면 얼마일까요?`, `10 + ${rem} = □`, ans, `앞에서부터 더해도 ${mid} + ${c} = ${ans}${J(ans, '으로/로')} 같아요!`)
       ];
     }
-
-    const make10Tip = parsed.make10Pair === 'ab'
-      ? `앞의 두 수의 합이 10이라 계산이 더 쉬워요!`
-      : (parsed.make10Pair ? '합이 10이 되는 두 수를 먼저 더해도 결과는 같아요!' : `앞의 두 수 계산: ${a} ${s1} ${b} = ${mid}`);
-
-    if (stage === 's2') {
-      return [
-        { kind: 't3_mid', strategy: 'leftToRight', text: `앞의 두 수 ${a} ${s1} ${b}${krJosa(b, '을/를')} 먼저 계산해 봐요!`, eq: `${a} ${s1} ${b} = □`, ans: String(mid), note: make10Tip },
-        { kind: 't3_final', strategy: 'leftToRight', text: `앞에서 구한 ${mid}${at2} ${c}${krJosa(c, '을/를')} 이어서 ${v2} 봐요!`, eq: `${mid} ${s2} ${c} = □`, ans: String(ans), note: `최종 답: ${ans}` }
-      ];
-    }
-    if (stage === 's3a') {
-      return [
-        { kind: 't3_mid', strategy: 'leftToRight', text: `세 수의 계산은 앞의 두 수부터! ${a} ${s1} ${b}${krJosa(b, '을/를')} 먼저 계산해요.`, eq: `${a} ${s1} ${b} = □`, ans: String(mid), note: make10Tip },
-        { kind: 't3_final', strategy: 'leftToRight', text: `구한 ${mid}${at2} 세 번째 수 ${c}${krJosa(c, '을/를')} ${v2c} 완성해요!`, eq: `${mid} ${s2} ${c} = □`, ans: String(ans), note: `최종 답: ${ans}` }
-      ];
-    }
-    if (stage === 's3b') {
-      return [
-        { kind: 't3_mid', strategy: 'leftToRight', text: `1단계 세로셈: 앞의 두 수 ${a} ${s1} ${b}${krJosa(b, '을/를')} 먼저 계산해요!`, eq: `${a} ${s1} ${b} = □`, ans: String(mid), note: make10Tip },
-        { kind: 't3_final', strategy: 'leftToRight', text: `2단계 세로셈: 구한 ${mid}${at2} ${c}${krJosa(c, '을/를')} 이어서 ${v2c} 완성해요!`, eq: `${mid} ${s2} ${c} = □`, ans: String(ans), note: `최종 답: ${ans}` }
-      ];
-    }
-    return [
-      { kind: 't3_mid', strategy: 'leftToRight', text: `앞의 두 수 ${a} ${s1} ${b}${krJosa(b, '을/를')} 먼저 ${v1} 봐요!`, eq: `${a} ${s1} ${b} = □`, ans: String(mid), note: make10Tip },
-      { kind: 't3_final', strategy: 'leftToRight', text: `구한 ${mid}${at2} ${c}${krJosa(c, '을/를')} 이어서 ${v2} 봐요!`, eq: `${mid} ${s2} ${c} = □`, ans: String(ans), note: `최종 답: ${ans}` }
-    ];
+    const first = `${a} ${s1} ${b}`, from = `${mid}${plus2 ? '에' : '에서'}`, J1 = J(b, '을/를'), J2 = J(c, '을/를');
+    const T = stage === 's3a' ? [`${adds ? '먼저 앞의 두 수를 더해요.' : '앞에서부터 차례대로 계산해요. 먼저'} ${first}${J(b, '은/는')} 얼마일까요?`, `${from} 세 번째 수 ${c}${J2} ${plus2 ? '더하면' : '빼면'} 얼마일까요?`]
+      : stage === 's3b' ? [`먼저 앞의 두 수 ${first}${J1} 세로셈으로 계산해요!`, `이제 ${from} ${c}${J2} ${plus2 ? '더해' : '빼서'} 답을 구해요!`]
+      : [`앞의 두 수 ${first}${J1} 먼저 계산해 봐요!`, `앞에서 구한 ${from} ${c}${J2} 이어서 ${plus2 ? '더해' : '빼'} 봐요!`];
+    return [step('t3_mid', 'leftToRight', T[0], `${first} = □`, mid, `${first} = ${mid}`), step('t3_final', 'leftToRight', T[1], `${mid} ${s2} ${c} = □`, ans, `최종 답: ${ans}`)];
   }
 
   /* -------------------- 5) 동적 CRA 단계(세로셈·자릿값표) 생성기 -------------------- */
@@ -6106,7 +6011,7 @@
         entryStage: entry,
         qDisplay: parsed.qDisplay,
         ansDisplay: parsed.ansToken,
-        steps: [...mixPrefix, ...buildFracMatchSteps(parsed)]
+        steps: [...mixPrefix, ...buildFracBoardSteps(parsed)]
       };
     }
 
@@ -6120,7 +6025,7 @@
       isCustomDen: denCtx.isCustomDen,
       qDisplay: parsed.qDisplay,
       ansDisplay: parsed.ansToken,
-      steps: [...mixPrefix, ...buildFracUnlikeSteps(parsed, options.chosenDen)]
+      steps: [...mixPrefix, ...buildFracBoardSteps(parsed, options.chosenDen)]
     };
   }
 
@@ -6274,915 +6179,188 @@
     return steps;
   }
 
-  function buildFracMatchSteps(parsed) {
-    const { op, a, b, commonDen: d, ansToken, intFrac } = parsed;
-    const steps = [];
+  /* -------------------- 5) 분수 단계의 물음: 예시(1⅔ + 1⅔ · 2⅓ − 1⅔ · ½ + ⅓)와 같은 말로 묻는다 -------------------- */
+  const fracTok = (n, d) => `{{${n}|${d}}}`;
+  const mixedTok = (w, n, d) => !w ? fracTok(n, d) : n ? `{{${w}|${n}|${d}}}` : String(w);
+  // 식에 쓴 그대로의 수: 자연수, 진분수·가분수, 대분수
+  const typedTok = x => x.n === 0 ? String(x.w) : mixedTok(x.w, x.n, x.d);
 
-    if (op === '+') {
-      if (intFrac && (a.n === 0 || b.n === 0) && a.n < d && b.n < d) {
-        const wOnly = a.w + b.w;
-        const nOnly = a.n + b.n;
-        steps.push({
-          kind: 'fwhole',
-          text: '자연수 부분에 들어갈 수는 얼마일까요?',
-          eq: `자연수 □`,
-          ans: String(wOnly),
-          note: `자연수 ${wOnly} 그대로!`
-        });
-        steps.push({
-          kind: 'fnum',
-          text: `분모 ${d} 위에 올릴 분자는 얼마일까요?`,
-          eq: `분자 □`,
-          ans: String(nOnly),
-          note: `최종 답: ${ansToken}`
-        });
-        return steps;
-      }
+  // 분수 계산에 쓰는 수를 한곳에서 정한다. d는 함께 쓰는 분모, N은 그 분모로 나타낸 분자
+  function fracPlan(p, chosenDen) {
+    const unlike = p.domain === 'funlike', add = p.op === '+', den = resolveUnlikeDen(p, chosenDen), d = den.effDen;
+    const asOne = unlike && [p.a, p.b].some(x => x.n >= x.d); // 분모가 다르고 가분수가 있으면 모두 가분수로 푼다
+    const [A, B] = [p.a, p.b].map(x => { const n = asOne ? x.imp : x.n, m = d / x.d; return { w: asOne ? 0 : x.w, n, d: x.d, m, N: n * m, out: 0 }; });
+    // 분모가 같은 대분수의 뺄셈에서 가분수는 대분수로 바꾸고 시작한다 (out: 만들어진 자연수)
+    if (!unlike && !add && (A.w || B.w)) [A, B].forEach(x => { x.out = Math.floor(x.N / d); x.w += x.out; x.n = x.N %= d; });
+    const lend = !add && A.N < B.N, top = A.N + (lend ? d : 0), left = A.w - (lend ? 1 : 0), sum = add ? A.N + B.N : top - B.N;
+    const up = Math.floor(sum / d);
+    return { p, unlike, add, den, d, A, B, lend, top, left, sum, up, rest: sum % d, W: (add ? A.w + B.w : left - B.w) + up, whole: A.w > 0 || B.w > 0, unit: fracTok(1, d) };
+  }
 
-      const fSum = a.n + b.n;
-      const carryW = Math.floor(fSum / d);
-      const remN = fSum % d;
+  // 물음 하나. part는 무엇을 묻는지이며, 화면이 물음에 맞는 그림을 고를 때 쓴다
+  const fracStep = (P, kind, part, text, eq, ans, more) => Object.assign({ kind, part, text, eq, ans: String(ans) }, P.unlike ? { chosenDen: P.d } : {}, more);
+  const askDen = (P, text, eq) => fracStep(P, 'commonDen', 'commonDen', text, eq, P.d, {
+    acceptCommonMultiple: true,
+    acceptAlt: P.den.prodDen !== P.d ? [String(P.den.prodDen)] : P.den.lcmDen !== P.d ? [String(P.den.lcmDen)] : undefined
+  });
+  const noWhole = P => { const x = P.A.w ? P.B : P.A; return `${fracTok(x.n, x.d)}에는 자연수가 없어요.`; };
+  const noFrac = P => `${(P.A.N ? P.B : P.A).w}에는 분수가 없어요.`;
+  const sameDen = P => `분모 ${P.d}${krJosa(P.d, '은/는')} 그대로 두고 분자`;
+  // {{3|6}} + {{2|6}} = {{□|6}}. 뺀 것이 없으면 분수가 아니라 0이다
+  const sumEq = P => `${fracTok(P.top, P.d)} ${P.add ? '+' : '−'} ${fracTok(P.B.N, P.d)} = ${P.sum ? `{{□|${P.d}}}` : '□'}`;
+  const upTerms = P => [P.up, P.A.w, P.B.w].filter(Boolean).join(' + ');
 
-      steps.push({
-        kind: 'fnum',
-        text: `분모 ${d}${krJosa(d, '은/는')} 그대로 두고 분자 ${a.n} + ${b.n}${krJosa(b.n, '을/를')} 먼저 더해 봐요!`,
-        eq: `${a.n} + ${b.n} = □`,
-        ans: String(fSum),
-        note: `분수 합: {{${fSum}|${d}}}`
-      });
+  // 3단계: 단위분수가 몇 개인지 세는 표
+  function buildFracUnitTableSteps(p, chosenDen) {
+    const P = fracPlan(p, chosenDen), { add, d, A, B, lend, top, left, sum, up, rest, W, whole, unit } = P, J = krJosa, steps = [];
+    const ask = (...a) => steps.push(fracStep(P, ...a));
+    const count = (x, kind, part) => { const t = fracTok(x.n, x.d); ask(kind, part, `${x.w ? `${mixedTok(x.w, x.n, x.d)}의 ` : ''}${t}${J(t, '은/는')} 단위분수 ${unit}이 몇 개일까요?`, `${t} → ${unit}이 □개`, x.N); };
+    const read = say => ask('fconv', 'read', `${say}단위분수 ${unit} ${rest}개는 분수로 얼마일까요?`, `단위분수 ${unit}이 ${rest}개 → □`, fracTok(rest, d), { choice: makeFracConvChoices(rest, d, 0) });
 
-      if (carryW > 0) {
-        if (remN === 0) {
-          steps.push({
-            kind: 'fcarry',
-            text: `{{${fSum}|${d}}}${krJosa(fSum, '은/는')} 한 판({{${d}|${d}}})이 몇 개 모인 자연수일까요?`,
-            eq: `{{${fSum}|${d}}} = □`,
-            ans: String(carryW),
-            note: (a.w > 0 || b.w > 0) ? `{{${fSum}|${d}}} = ${carryW}` : `최종 답: ${ansToken}`
-          });
-        } else {
-          steps.push({
-            kind: 'fcarryW',
-            text: `{{${fSum}|${d}}}에서 한 판({{${d}|${d}}})을 몇 개 만들어 자연수로 받아올림할까요?`,
-            eq: `자연수 올림 □`,
-            ans: String(carryW),
-            note: `{{${carryW * d}|${d}}} = 자연수 ${carryW}`
-          });
-          steps.push({
-            kind: 'fcarry',
-            text: `{{${fSum}|${d}}}에서 자연수 ${carryW}({{${carryW * d}|${d}}})${krJosa(carryW * d, '을/를')} 빼면 남는 분자는?`,
-            eq: `${fSum} − ${carryW * d} = □`,
-            ans: String(remN),
-            note: (a.w > 0 || b.w > 0) ? `{{${fSum}|${d}}} = {{${carryW}|${remN}|${d}}}` : `최종 답: ${ansToken}`
-          });
-        }
-      }
-
-      const wSum = a.w + b.w + carryW;
-      if (a.w > 0 || b.w > 0) {
-        steps.push({
-          kind: 'fwhole',
-          text: carryW > 0 ? `자연수 ${a.w} + ${b.w} + 받아올림 ${carryW}${krJosa(carryW, '은/는')}?` : `자연수 ${a.w} + ${b.w}${krJosa(b.w, '은/는')}?`,
-          eq: carryW > 0 ? `${a.w} + ${b.w} + ${carryW} = □` : `${a.w} + ${b.w} = □`,
-          ans: String(wSum),
-          note: `최종 답: ${ansToken}`
-        });
-      }
+    if (add && p.intFrac && !up) {
+      ask('fwhole', 'whole', '1은 모두 몇 개일까요?', '1이 □개', W);
+      ask('fnum', 'part', `단위분수 ${unit}은 모두 몇 개일까요?`, `단위분수 ${unit}이 □개`, sum);
       return steps;
     }
+    if (P.unlike) {
+      steps.push(askDen(P, '크기가 달라 못 세요! 몇 등분(공통분모)으로 통분할까요?', '공통분모 → □'));
+      count(A, 'scale1', 'scale1'); count(B, 'scale2', 'scale2');
+    } else if (A.out || B.out) {
+      [A, B].forEach((x, i) => { if (x.out) { const N = x.out * d + x.N; ask(i ? 'normB' : 'normA', 'full', `${unit} ${d}개가 모이면 1이에요! ${N}개로 1을 몇 개 만들 수 있을까요?`, `${unit}이 ${N}개 → 1이 □개`, x.out); } });
+    } else if (add || A.N) count(A.N ? A : B, 'funitInit', 'count');
 
-    if (a.w === 0 && b.w === 0) {
-      const diffN = a.n - b.n;
-      steps.push({
-        kind: 'fnum',
-        text: `분모 ${d}${krJosa(d, '은/는')} 그대로 두고 분자 ${a.n} − ${b.n}${krJosa(b.n, '을/를')} 계산해 봐요!`,
-        eq: `${a.n} − ${b.n} = □`,
-        ans: String(diffN),
-        note: `분수 결과: {{${diffN}|${d}}}`
-      });
-      if (diffN >= d) {
-        const resW = Math.floor(diffN / d);
-        const resRem = diffN % d;
-        if (resRem === 0) {
-          steps.push({
-            kind: 'fwhole',
-            text: `{{${diffN}|${d}}}${krJosa(diffN, '은/는')} 자연수 얼마와 같을까요?`,
-            eq: `{{${diffN}|${d}}} = □`,
-            ans: String(resW),
-            note: `최종 답: ${resW}`
-          });
-        } else {
-          steps.push({
-            kind: 'fcarry',
-            text: `가분수 {{${diffN}|${d}}}에서 자연수 ${resW}${krJosa(resW, '을/를')} 빼면 남는 분자는?`,
-            eq: `${diffN} − ${resW * d} = □`,
-            ans: String(resRem),
-            note: `최종 답: ${ansToken}`
-          });
-        }
-      }
-      return steps;
+    if (lend) {
+      // 원래 조각이 없으면 다음 물음이 '몇 개인가'이므로 여기서 개수를 말하지 않는다
+      const right = A.N ? `자연수 1을 ${unit} ${d}개로 빌려온다` : `자연수 1을 ${unit} 조각으로 빌려온다`;
+      ask('fborrowWhy', 'why', A.N ? `${unit} ${A.N}개에서 ${B.N}개를 못 빼요! 어떻게 해결할까요?` : `${unit} ${B.N}개를 빼야 하는데 ${unit} 조각이 하나도 없어요! 어떻게 해결할까요?`, `${A.N}개 − ${B.N}개 → □`, right,
+        { choice: makeUniqueShuffledChoices(right, [`거꾸로 ${B.N}−${A.N}${J(A.N, '을/를')} 한다`, `분모 ${d}에서 1을 뺀다`]) });
+      if (A.N) ask(P.unlike ? 'borrowT' : 'merge', 'merge', `자연수 1을 ${unit} ${d}개로 풀어 원래 ${A.N}개와 합치면 모두 몇 개일까요?`, `${d}개 + ${A.N}개 = □개`, top);
+      else ask('borrowO', 'open', `빌려온 자연수 1은 ${unit}이 몇 개일까요?`, `1 → ${unit}이 □개`, d);
     }
+    const same = P.unlike && !lend ? '조각의 크기가 같아졌어요! ' : '';
+    if (!add && !B.N) ask('fnum', 'part', `${B.w}에는 ${unit} 조각이 없어요. ${unit} 조각은 그대로 몇 개일까요?`, `${unit}이 □개`, sum);
+    else if (A.N && B.N || lend) ask('fnum', 'part', `${same}단위분수 ${unit} ${top}개 ${add ? '+' : '−'} ${B.N}개는 ${add ? '모두 ' : ''}몇 개일까요?`, `${unit}이 ${top}개 ${add ? '+' : '−'} ${B.N}개 = □개`, sum);
 
-    let wA = a.w, nA = a.n;
-    let wB = b.w, nB = b.n;
-    if (nA >= d) {
-      const cw = Math.floor(nA / d);
-      wA += cw;
-      nA = nA % d;
-      steps.push({
-        kind: 'normA',
-        text: `먼저 가분수 {{${a.n}|${d}}}${krJosa(a.n, '을/를')} 대분수로 바꾸면 자연수는 얼마일까요?`,
-        eq: `{{${a.n}|${d}}} → 자연수 □`,
-        ans: String(cw),
-        note: `{{${a.n}|${d}}} = ${fracToMathToken(a.n, d, false)}`
-      });
+    if (up && !rest) ask('fcarry', 'full', `${unit} ${sum}개는 자연수로 얼마일까요?`, `${unit}이 ${sum}개 → 자연수 □`, up);
+    else if (up) {
+      if (!whole) ask('fwhole', 'full', `${unit} ${d}개가 모이면 1이에요! ${sum}개로 1을 몇 개 만들 수 있을까요?`, `${unit}이 ${sum}개 → 1이 □개`, up);
+      ask('fcarry', 'rest', `${sum}개에서 ${up * d}개(${fracTok(up * d, d)}=${up})를 받아올림하면 남는 개수는?`, `${sum}개 = ${up * d}개 + □개`, rest);
     }
-    if (nB >= d) {
-      const cw = Math.floor(nB / d);
-      wB += cw;
-      nB = nB % d;
-      steps.push({
-        kind: 'normB',
-        text: `먼저 가분수 {{${b.n}|${d}}}${krJosa(b.n, '을/를')} 대분수로 바꾸면 자연수는 얼마일까요?`,
-        eq: `{{${b.n}|${d}}} → 자연수 □`,
-        ans: String(cw),
-        note: `{{${b.n}|${d}}} = ${fracToMathToken(b.n, d, false)}`
-      });
-    }
-
-    let wLeft = wA;
-    let nLeft = nA;
-    const needBorrow = nA < nB;
-    if (needBorrow) {
-      wLeft -= 1;
-      const borrowPrompt = nA === 0
-        ? `자연수 ${wA}에서 {{${nB}|${d}}}${krJosa(nB, '을/를')} 빼려면 자연수 ${wA}에서 1을 빌려와야 해요! 남는 자연수는?`
-        : `{{${nA}|${d}}}에서 {{${nB}|${d}}}${krJosa(nB, '을/를')} 못 빼요! 자연수 ${wA}에서 1을 빌려주고 남는 수는?`;
-      steps.push({
-        kind: 'borrowT',
-        text: borrowPrompt,
-        eq: `남은 자연수 □`,
-        ans: String(wLeft),
-        note: `자연수에서 1을 빌려오기`
-      });
-      steps.push({
-        kind: 'borrowO',
-        text: `자연수에서 빌려온 1은 {{1|${d}}}이 몇 조각일까요?`,
-        eq: `빌려온 조각 □`,
-        ans: String(d),
-        note: `1 = {{${d}|${d}}}`
-      });
-      nLeft = d + nA;
-      if (nA > 0) {
-        steps.push({
-          kind: 'merge',
-          text: `빌려온 ${d}조각과 원래 ${nA}조각을 합치면 분자는?`,
-          eq: `${d} + ${nA} = □`,
-          ans: String(nLeft),
-          note: `${d} + ${nA} = ${nLeft}`
-        });
-      }
-    }
-
-    steps.push({
-      kind: 'fnum',
-      text: `분자 ${nLeft} − ${nB}${krJosa(nB, '을/를')} 계산해 봐요!`,
-      eq: `${nLeft} − ${nB} = □`,
-      ans: String(nLeft - nB),
-      note: `분수 결과: {{${nLeft - nB}|${d}}}`
-    });
-
-    if (wLeft > 0 || wB > 0) {
-      steps.push({
-        kind: 'fwhole',
-        text: wB === 0 ? `남은 자연수는 그대로 얼마일까요?` : `남은 자연수 ${wLeft} − ${wB}${krJosa(wB, '을/를')} 구해요!`,
-        eq: wB === 0 ? `남은 자연수 □` : `${wLeft} − ${wB} = □`,
-        ans: String(wLeft - wB),
-        note: (wLeft - wB === 0) ? `자연수 0은 생략 → ${ansToken}` : `최종 답: ${ansToken}`
-      });
+    if (add) {
+      if (whole && !(A.w && B.w) && !up) ask('fwhole', 'whole', `${noWhole(P)} 자연수 부분은 그대로 얼마일까요?`, '자연수 □', W);
+      else if (whole) ask('fwhole', up ? 'wholeUp' : 'whole', up ? `자연수(받아올림 ${upTerms(P)})를 더해 봐요!` : `자연수끼리 ${A.w} + ${B.w}${J(B.w, '을/를')} 더해 봐요!`, `${upTerms(P)} = □`, W);
+      if (rest && steps.length < 5) read(up ? '남은 ' : '');
+    } else {
+      const askWhole = () => !B.w ? ask('fwhole', 'whole', lend ? `자연수 ${A.w}에서 1을 빌려주고 남은 수는 얼마일까요?` : `${noWhole(P)} 자연수 부분은 그대로 얼마일까요?`, lend ? '남은 자연수 □' : '자연수 □', W)
+        : ask('fwhole', 'whole', `${lend ? '남은 ' : ''}자연수끼리 ${left} − ${B.w}${J(B.w, '을/를')} 계산해 봐요!`, `${left} − ${B.w} = □`, W);
+      const hasLeft = left > 0 || B.w > 0;
+      if (hasLeft && (W || P.unlike || !rest || steps.length >= 5)) askWhole();
+      else if (rest && steps.length < 5) read(hasLeft ? `자연수는 ${left} − ${B.w} = 0이에요. 남은 ` : '남은 ');
     }
     return steps;
   }
 
-  function buildFracUnlikeSteps(parsed, chosenDen) {
-    const { op, a, b, ansToken } = parsed;
-    const denCtx = resolveUnlikeDen(parsed, chosenDen);
-    const L = denCtx.effDen;
-    const { m1, m2, ansImp, lcmDen, prodDen, isCustomDen, ansUnreducedToken } = denCtx;
-    const hasMixed = a.w > 0 || b.w > 0;
-    const hasImproperPart = a.n >= a.d || b.n >= b.d;
-    const finalAnsNote = gcd(ansImp, L) > 1
-      ? `정답: ${ansUnreducedToken} (약분 시 ${ansToken})`
-      : `최종 답: ${ansToken}`;
+  // 4단계: 자연수 부분과 분수 부분으로 나누어, 또는 통분하여 식으로 계산하기
+  function buildFracSplitSteps(p, chosenDen) {
+    const P = fracPlan(p, chosenDen), { add, d, A, B, lend, top, left, sum, up, rest, W, whole, unit } = P, J = krJosa, steps = [];
+    const ask = (...a) => steps.push(fracStep(P, 'split', ...a)), T = n => fracTok(n, d), one = T(d);
+    // {{4|3}} 속 {{3|3}}이 자연수 1로 변해요
+    const askRest = () => ask('rest', `${T(sum)} 속 ${T(up * d)}${J(up * d, '이/가')} 자연수 ${up}${J(up, '으로/로')} 변해요! 남는 분자는?`, `${T(sum)} = {{${up}|□|${d}}}`, rest);
+    const askFull = () => rest ? ask('full', `${T(sum)} 속에는 ${one}${J(d, '이/가')} 몇 개 들어 있을까요?`, `${T(sum)} → 자연수 □`, up) : ask('full', `${T(sum)}${J(sum, '은/는')} 자연수로 얼마일까요?`, `${T(sum)} = □`, up);
 
-    const steps = [
-      {
-        kind: 'commonDen',
-        text: `두 분모 ${a.d}${krJosa(a.d, '과/와')} ${b.d}의 공통분모를 구해 봐요! (최소공배수 또는 두 분모의 곱 모두 좋아요)`,
-        eq: `공통분모 □`,
-        ans: String(L),
-        acceptAlt: prodDen !== L ? [String(prodDen)] : (lcmDen !== L ? [String(lcmDen)] : undefined),
-        acceptCommonMultiple: true,
-        dynamicDen: true,
-        chosenDen: L,
-        note: isCustomDen
-          ? `${L}도 좋은 공통분모예요! ${L}${krJosa(L, '으로/로')} 이어서 통분해요`
-          : `2022 개정: 분모의 곱 ${prodDen}도 허용`,
-        lcmFallbackMsg: prodDen !== lcmDen
-          ? `${prodDen}도 맞아요! 여기서는 수가 더 작은 ${lcmDen}${krJosa(lcmDen, '으로/로')} 이어서 계산해 볼까요?`
-          : null
-      }
-    ];
-
-    if (!hasMixed || hasImproperPart) {
-      const n1 = a.imp * m1;
-      const n2 = b.imp * m2;
-      const tokA = fracToMathToken(a.imp, a.d, false);
-      const tokB = fracToMathToken(b.imp, b.d, false);
-      steps.push(
-        {
-          kind: 'scale1',
-          chosenDen: L,
-          text: `${tokA}${krJosa(tokA, '을/를')} 분모 ${L}${krJosa(L, '으로/로')} 통분하면 분자는? (×${m1})`,
-          eq: `${a.imp} × ${m1} = □`,
-          ans: String(n1),
-          note: `${tokA} = {{${n1}|${L}}}`
-        },
-        {
-          kind: 'scale2',
-          chosenDen: L,
-          text: `${tokB}${krJosa(tokB, '을/를')} 분모 ${L}${krJosa(L, '으로/로')} 통분하면 분자는? (×${m2})`,
-          eq: `${b.imp} × ${m2} = □`,
-          ans: String(n2),
-          note: `${tokB} = {{${n2}|${L}}}`
-        },
-        {
-          kind: 'fnum',
-          chosenDen: L,
-          text: `통분한 분자끼리 ${n1} ${op === '+' ? '+' : '−'} ${n2}${krJosa(n2, '을/를')} 계산해요!`,
-          eq: `${n1} ${op === '+' ? '+' : '−'} ${n2} = □`,
-          ans: String(ansImp),
-          note: ansImp >= L ? `가분수 {{${ansImp}|${L}}} → 자연수·대분수로 정리해 봐요!` : finalAnsNote
-        }
-      );
-      if (ansImp >= L) {
-        const carryW = Math.floor(ansImp / L);
-        const remN = ansImp % L;
-        if (remN === 0) {
-          steps.push({
-            kind: 'fcarry',
-            chosenDen: L,
-            text: `{{${ansImp}|${L}}}${krJosa(ansImp, '은/는')} 자연수 얼마와 같을까요?`,
-            eq: `{{${ansImp}|${L}}} = □`,
-            ans: String(carryW),
-            note: finalAnsNote
-          });
-        } else {
-          steps.push({
-            kind: 'fcarryW',
-            chosenDen: L,
-            text: `가분수 {{${ansImp}|${L}}}에서 한 판({{${L}|${L}}})을 몇 개 만들어 자연수로 받아올림할까요?`,
-            eq: `자연수 올림 □`,
-            ans: String(carryW),
-            note: `{{${carryW * L}|${L}}} = 자연수 ${carryW}`
-          });
-          steps.push({
-            kind: 'fcarry',
-            chosenDen: L,
-            text: `{{${ansImp}|${L}}}에서 자연수 ${carryW}({{${carryW * L}|${L}}})${krJosa(carryW * L, '을/를')} 빼면 남는 분자는?`,
-            eq: `${ansImp} − ${carryW * L} = □`,
-            ans: String(remN),
-            note: finalAnsNote
-          });
-        }
-      }
+    if (P.unlike) {
+      steps.push(askDen(P, `${whole ? '자연수는 그대로 두고, ' : ''}먼저 분모 ${A.d}${J(A.d, '과/와')} ${B.d}의 공통분모를 구해요.`, '공통분모 = □'));
+      if (!whole) [A, B].forEach((x, i) => { if (x.m > 1) ask(`scale${i + 1}`, `${fracTok(x.n, x.d)}의 분모 ${x.d}${J(x.d, '이/가')} ${d}${J(d, '이/가')} 되려면 몇 배 곱해야 할까요?`, `${fracTok(x.n, x.d)} = {{${x.n}×□|${x.d}×□}}`, x.m, { bridge: `분모 ${x.d} × <span class="fb-one">?</span> = ${d} &nbsp;➜&nbsp; 분자 ${x.n}에도 같은 수를 곱해요` }); });
+      const was = [A, B].filter(x => x.m > 1).map(x => `${fracTok(x.n, x.d)} = ${T(x.N)}`).join(' &nbsp;|&nbsp; '), bridge = lend ? `${one} + ${T(A.N)} = ${T(top)}` : whole ? was : undefined;
+      ask('part', lend ? `${T(A.N)}에서 ${T(B.N)}${J(B.N, '을/를')} 못 빼니 자연수 1을 ${one}${J(d, '으로/로')} 바꿔요. ${T(top)} − ${T(B.N)}${J(B.N, '은/는')} 얼마일까요?`
+        : add ? `이제 통분한 ${T(A.N)}${J(A.N, '과/와')} ${T(B.N)}${J(B.N, '을/를')} 더해 봐요!` : `이제 통분한 ${T(A.N)}에서 ${T(B.N)}${J(B.N, '을/를')} 빼 봐요!`, sumEq(P), sum, { bridge });
+      if (up && (!whole || !rest)) askFull();
+      if (up && rest) askRest();
+      if (add && up && whole) ask('wholeUp', `자연수(받아올림 ${upTerms(P)})를 더해 봐요!`, `${upTerms(P)} = □`, W);
+      else if (A.w && B.w) ask('whole', `${lend ? '남은 ' : ''}자연수끼리 ${add ? '더해' : '빼'} 봐요!`, `${left} ${add ? '+' : '−'} ${B.w} = □`, W);
+      else if (left || B.w) ask('whole', lend ? '남은 자연수는 그대로 얼마일까요?' : `${noWhole(P)} 자연수 부분은 그대로 얼마일까요?`, lend ? '남은 자연수 □' : '자연수 □', W);
       return steps;
     }
 
-    const pn1 = a.n * m1;
-    const pn2 = b.n * m2;
-    steps.push(
-      {
-        kind: 'scale1',
-        chosenDen: L,
-        text: `분수 부분 {{${a.n}|${a.d}}}${krJosa(a.n, '을/를')} 분모 ${L}${krJosa(L, '으로/로')} 통분하면 분자는? (×${m1})`,
-        eq: `${a.n} × ${m1} = □`,
-        ans: String(pn1),
-        note: `{{${a.n}|${a.d}}} = {{${pn1}|${L}}}`
-      },
-      {
-        kind: 'scale2',
-        chosenDen: L,
-        text: `분수 부분 {{${b.n}|${b.d}}}${krJosa(b.n, '을/를')} 분모 ${L}${krJosa(L, '으로/로')} 통분하면 분자는? (×${m2})`,
-        eq: `${b.n} × ${m2} = □`,
-        ans: String(pn2),
-        note: `{{${b.n}|${b.d}}} = {{${pn2}|${L}}}`
-      }
-    );
-
-    if (op === '+') {
-      const fSum = pn1 + pn2;
-      const carryW = Math.floor(fSum / L);
-      const remN = fSum % L;
-      steps.push({
-        kind: 'fnum',
-        chosenDen: L,
-        text: `통분한 분자끼리 ${pn1} + ${pn2}${krJosa(pn2, '을/를')} 더해 봐요!`,
-        eq: `${pn1} + ${pn2} = □`,
-        ans: String(fSum),
-        note: `분수 합: {{${fSum}|${L}}}`
-      });
-      if (carryW > 0) {
-        if (remN === 0) {
-          steps.push({
-            kind: 'fcarry',
-            chosenDen: L,
-            text: `{{${fSum}|${L}}}${krJosa(fSum, '은/는')} 자연수 얼마와 같을까요?`,
-            eq: `{{${fSum}|${L}}} = □`,
-            ans: String(carryW),
-            note: (a.w > 0 || b.w > 0) ? `{{${fSum}|${L}}} = ${carryW}` : finalAnsNote
-          });
-        } else {
-          steps.push({
-            kind: 'fcarryW',
-            chosenDen: L,
-            text: `{{${fSum}|${L}}}에서 한 판({{${L}|${L}}})을 몇 개 만들어 자연수로 받아올림할까요?`,
-            eq: `자연수 올림 □`,
-            ans: String(carryW),
-            note: `{{${carryW * L}|${L}}} = 자연수 ${carryW}`
-          });
-          steps.push({
-            kind: 'fcarry',
-            chosenDen: L,
-            text: `{{${fSum}|${L}}}에서 자연수 ${carryW}({{${carryW * L}|${L}}})${krJosa(carryW * L, '을/를')} 빼면 남는 분자는?`,
-            eq: `${fSum} − ${carryW * L} = □`,
-            ans: String(remN),
-            note: (a.w > 0 || b.w > 0) ? `{{${fSum}|${L}}} = {{${carryW}|${remN}|${L}}}` : finalAnsNote
-          });
-        }
-      }
-      const wAns = a.w + b.w + carryW;
-      if (a.w > 0 || b.w > 0) {
-        const wholeTerms = [];
-        if (a.w > 0) wholeTerms.push(a.w);
-        if (b.w > 0) wholeTerms.push(b.w);
-        if (carryW > 0) wholeTerms.push(carryW);
-        steps.push({
-          kind: 'fwhole',
-          chosenDen: L,
-          text: wholeTerms.length === 1
-            ? '자연수 부분에 들어갈 수는 얼마일까요?'
-            : (carryW > 0 ? `자연수 ${a.w} + ${b.w} + 받아올림 ${carryW}${krJosa(carryW, '은/는')}?` : `자연수 ${a.w} + ${b.w}${krJosa(b.w, '은/는')}?`),
-          eq: wholeTerms.length === 1 ? `자연수 □` : `${wholeTerms.join(' + ')} = □`,
-          ans: String(wAns),
-          note: finalAnsNote
-        });
-      }
-    } else {
-      let wTop = a.w;
-      let nTop = pn1;
-      if (pn1 < pn2) {
-        wTop -= 1;
-        nTop = pn1 + L;
-        steps.push({
-          kind: 'borrowT',
-          chosenDen: L,
-          text: `{{${pn1}|${L}}}에서 {{${pn2}|${L}}}${krJosa(pn2, '을/를')} 못 빼요! 자연수 ${a.w}에서 1({{${L}|${L}}})을 빌려와 분자와 합치면?`,
-          eq: `${L} + ${pn1} = □`,
-          ans: String(nTop),
-          note: `자연수 ${a.w}→${wTop}, 분자 ${pn1}→${nTop}`
-        });
-      }
-      steps.push({
-        kind: 'fnum',
-        chosenDen: L,
-        text: `통분한 분자끼리 ${nTop} − ${pn2}${krJosa(pn2, '을/를')} 계산해요!`,
-        eq: `${nTop} − ${pn2} = □`,
-        ans: String(nTop - pn2),
-        note: `분수 결과: {{${nTop - pn2}|${L}}}`
-      });
-      if (wTop > 0 || b.w > 0) {
-        steps.push({
-          kind: 'fwhole',
-          chosenDen: L,
-          text: b.w === 0 ? `남은 자연수는 그대로 얼마일까요?` : `남은 자연수 ${wTop} − ${b.w}${krJosa(b.w, '을/를')} 구해요!`,
-          eq: b.w === 0 ? `남은 자연수 □` : `${wTop} − ${b.w} = □`,
-          ans: String(wTop - b.w),
-          note: finalAnsNote
-        });
-      }
+    if (add && p.intFrac && !up) {
+      ask('whole', `자연수와 진분수 ${T(sum)}${J(sum, '을/를')} 합쳐 대분수로 써요! 자연수 부분은 얼마일까요?`, '자연수 □', W);
+      ask('part', `분모 ${d} 위의 분자는 얼마일까요?`, `${W} + ${T(sum)} = {{${W}|□|${d}}}`, sum);
+      return steps;
     }
+    const only = `분모는 그대로, 분자끼리만 ${add ? '더해요' : '빼요'}!`;
+    if (!lend && whole) {
+      if (A.w && B.w) ask('whole', `먼저 자연수 부분끼리 ${add ? '더해요' : '빼요'}.`, `${A.w} ${add ? '+' : '−'} ${B.w} = □`, add ? A.w + B.w : W);
+      else ask('whole', `${noWhole(P)} 자연수 부분은 그대로 얼마일까요?`, '자연수 □', A.w + B.w);
+      if (A.N && B.N) ask('part', `이제 분수 부분끼리 ${add ? '더해요' : '빼요'}. ${only}`, sumEq(P), sum);
+      else if (!up) ask('part', `${noFrac(P)} 분수 부분은 그대로 얼마일까요?`, `분수 부분 {{□|${d}}}`, sum);
+    } else if (!lend) ask('part', only, sumEq(P), sum);
+    else {
+      const from = mixedTok(A.w, A.N, d), keep = left ? `${left} + ` : '', eq = `${from} = ${keep}{{□|${d}}}`;
+      if (A.N) ask('open', `자연수 1은 ${one}${J(d, '과/와')} 같아요! ${from}에서 자연수 1을 분수로 바꾸면?`, eq, top, { bridge: `${from} = ${keep}${one} + ${T(A.N)}` });
+      else ask('open', `${from}에서 ${T(B.N)}${J(B.N, '을/를')} 빼려면 1을 분모가 ${d}인 분수로 바꿔야 해요! 분자는 얼마일까요?`, eq, top);
+      ask('part', `${left || B.w ? '분수끼리 먼저 빼 봐요. ' : ''}${T(top)}에서 ${T(B.N)}${J(B.N, '을/를')} 빼면?`, sumEq(P), sum);
+      if (B.w) ask('whole', '남은 자연수끼리 빼 봐요.', `${left} − ${B.w} = □`, W);
+      else if (left) ask('whole', '남은 자연수는 그대로 얼마일까요?', '남은 자연수 □', W);
+    }
+    if (up && !whole) { askFull(); if (rest) askRest(); }
+    else if (up && rest) {
+      askRest();
+      ask('wholeUp', `${T(up * d)}에서 올라온 자연수 ${up}${J(up, '과/와')} 원래 자연수 ${A.w + B.w}${J(A.w + B.w, '을/를')} 합치면 얼마일까요?`, `${A.w + B.w} + {{${up}|${rest}|${d}}} = {{□|${rest}|${d}}}`, W);
+    } else if (up) ask('wholeUp', `${T(sum)}${J(sum, '은/는')} 자연수 ${up}${J(up, '과/와')} 같아요! 자연수 합 ${A.w + B.w}${J(A.w + B.w, '과/와')} 더하면 얼마일까요?`, `${A.w + B.w} + ${up} = □`, W);
     return steps;
   }
 
-  /* -------------------- 6) 전 6단계(s1~s4) 범용 단계 생성기 & 채점/재계산 API -------------------- */
-  /* -------------------- 5-B) 분수 3단계(s2) 단위분수표 전용 빌더 -------------------- */
-  function buildFracUnitTableSteps(parsed, chosenDen) {
-    if (parsed.domain === 'fmatch') {
-      const { op, a, b, commonDen: d, ansToken, intFrac } = parsed;
-      const uTok = `{{1|${d}}}`;
-      const steps = [];
-
-      if (op === '+') {
-        if (intFrac && (a.n === 0 || b.n === 0) && a.n < d && b.n < d) {
-          const wOnly = a.w + b.w;
-          const nOnly = a.n + b.n;
-          steps.push({
-            kind: 'fwhole', unitMode: true,
-            text: '자연수 판(전체 1)은 모두 몇 개인가요?',
-            eq: '자연수 □개',
-            ans: String(wOnly),
-            note: `전체 1이 ${wOnly}개예요`
-          });
-          steps.push({
-            kind: 'fnum', unitMode: true,
-            text: `${uTok} 조각은 모두 몇 개인가요?`,
-            eq: `${uTok} □개`,
-            ans: String(nOnly),
-            note: `최종 답: ${ansToken}`
-          });
-          return steps;
-        }
-
-        const fSum = a.n + b.n;
-        const carryW = Math.floor(fSum / d);
-        const remN = fSum % d;
-        const hasWhole = a.w > 0 || b.w > 0;
-        const aTokInit = a.w > 0 ? `{{${a.w}|${a.n}|${d}}}` : `{{${a.n}|${d}}}`;
-
-        if (a.n > 0) {
-          steps.push({
-            kind: 'funitInit', unitMode: true,
-            text: `먼저 ${aTokInit}의 분수 부분에서 단위분수 ${uTok} 조각은 몇 개일까요?`,
-            eq: `${aTokInit}의 ${uTok} = □개`,
-            ans: String(a.n),
-            note: `${aTokInit}에는 ${uTok} 조각이 ${a.n}개 있어요`
-          });
-        }
-
-        steps.push({
-          kind: 'fnum', unitMode: true,
-          text: `${uTok} ${a.n}개와 ${uTok} ${b.n}개를 모으면 ${uTok} 조각은 모두 몇 개일까요?`,
-          eq: `${a.n}개 + ${b.n}개 = □개`,
-          ans: String(fSum),
-          note: `${uTok} 조각이 모두 ${fSum}개예요`
-        });
-
-        if (carryW > 0) {
-          if (remN === 0) {
-            steps.push({
-              kind: 'fcarry', unitMode: true,
-              text: `${uTok} ${fSum}개는 자연수(전체 1) 몇 개와 같을까요?`,
-              eq: `${uTok} ${fSum}개 = 자연수 □개`,
-              ans: String(carryW),
-              note: hasWhole ? `${uTok} ${d}개 = 자연수 1개` : `최종 답: ${ansToken}`
-            });
-          } else if (!hasWhole) {
-            steps.push({
-              kind: 'fwhole', unitMode: true,
-              text: `${uTok} ${fSum}개로 자연수(전체 1)를 최대 몇 개 만들 수 있을까요?`,
-              eq: '자연수 □개',
-              ans: String(carryW),
-              note: `자연수 ${carryW}개 = ${uTok} ${carryW * d}개`
-            });
-            steps.push({
-              kind: 'fcarry', unitMode: true,
-              text: `자연수 ${carryW}개를 만들고 나면 ${uTok} 조각이 몇 개 남을까요?`,
-              eq: `${fSum}개 − ${carryW * d}개 = □개`,
-              ans: String(remN),
-              note: `자연수 ${carryW}개와 남은 ${uTok} ${remN}개`
-            });
-            if (steps.length < 5) {
-              steps.push({
-                kind: 'fconv', unitMode: true,
-                text: `남은 ${uTok} 조각 ${remN}개는 분수로 얼마일까요?`,
-                eq: `${uTok} ${remN}개 = □`,
-                ans: `{{${remN}|${d}}}`,
-                choice: makeFracConvChoices(remN, d, 0),
-                note: `최종 답: ${ansToken}`
-              });
-            }
-            return steps;
-          } else {
-            steps.push({
-              kind: 'fcarry', unitMode: true,
-              text: `${uTok} ${fSum}개에서 자연수 ${carryW}개(${uTok} ${carryW * d}개)를 만들면 ${uTok} 조각이 몇 개 남을까요?`,
-              eq: `${fSum}개 − ${carryW * d}개 = □개`,
-              ans: String(remN),
-              note: `자연수 ${carryW}개와 남은 ${uTok} ${remN}개`
-            });
-          }
-        }
-
-        if (hasWhole) {
-          const wSum = a.w + b.w + carryW;
-          steps.push({
-            kind: 'fwhole', unitMode: true,
-            text: carryW > 0
-              ? `자연수 ${a.w}개, ${b.w}개에 새로 만든 자연수 ${carryW}개를 합치면 모두 몇 개일까요?`
-              : `자연수 ${a.w}개와 ${b.w}개를 합치면 모두 몇 개일까요?`,
-            eq: carryW > 0 ? `${a.w} + ${b.w} + ${carryW} = □` : `${a.w} + ${b.w} = □`,
-            ans: String(wSum),
-            note: remN > 0 ? `자연수 ${wSum}개, 남은 ${uTok} ${remN}개` : `최종 답: ${ansToken}`
-          });
-        }
-        if (remN > 0 && steps.length < 5) {
-          steps.push({
-            kind: 'fconv', unitMode: true,
-            text: `남은 ${uTok} 조각 ${remN}개는 분수로 얼마일까요?`,
-            eq: `${uTok} ${remN}개 = □`,
-            ans: `{{${remN}|${d}}}`,
-            choice: makeFracConvChoices(remN, d, 0),
-            note: `최종 답: ${ansToken}`
-          });
-        }
-        return steps;
-      }
-
-      // 동분모 뺄셈 (단위분수 개수 세기)
-      if (a.w === 0 && b.w === 0) {
-        const diffN = a.n - b.n;
-        steps.push({
-          kind: 'funitInit', unitMode: true,
-          text: `먼저 {{${a.n}|${d}}}에서 단위분수 ${uTok} 조각은 몇 개일까요?`,
-          eq: `{{${a.n}|${d}}}의 ${uTok} = □개`,
-          ans: String(a.n),
-          note: `{{${a.n}|${d}}}에는 ${uTok} 조각이 ${a.n}개 있어요`
-        });
-        steps.push({
-          kind: 'fnum', unitMode: true,
-          text: `${uTok} ${a.n}개에서 ${b.n}개를 덜어내면 ${uTok} 조각은 몇 개 남을까요?`,
-          eq: `${a.n}개 − ${b.n}개 = □개`,
-          ans: String(diffN),
-          note: diffN >= d ? `${uTok} ${diffN}개 → 자연수로 정리해 봐요!` : `남은 조각: ${uTok} ${diffN}개`
-        });
-        if (diffN >= d) {
-          const resW = Math.floor(diffN / d);
-          const resRem = diffN % d;
-          if (resRem === 0) {
-            steps.push({
-              kind: 'fwhole', unitMode: true,
-              text: `${uTok} ${diffN}개는 자연수 몇 개와 같을까요?`,
-              eq: `${uTok} ${diffN}개 = 자연수 □개`,
-              ans: String(resW),
-              note: `최종 답: ${resW}`
-            });
-          } else {
-            steps.push({
-              kind: 'fwhole', unitMode: true,
-              text: `${uTok} ${diffN}개로 자연수(전체 1)를 최대 몇 개 만들 수 있을까요?`,
-              eq: '자연수 □개',
-              ans: String(resW),
-              note: `자연수 ${resW}개 = ${uTok} ${resW * d}개`
-            });
-            steps.push({
-              kind: 'fcarry', unitMode: true,
-              text: `자연수 ${resW}개를 만들고 나면 ${uTok} 조각이 몇 개 남을까요?`,
-              eq: `${diffN}개 − ${resW * d}개 = □개`,
-              ans: String(resRem),
-              note: `최종 답: ${ansToken}`
-            });
-          }
-        } else if (diffN > 0) {
-          steps.push({
-            kind: 'fconv', unitMode: true,
-            text: `남은 ${uTok} 조각 ${diffN}개는 분수로 얼마일까요?`,
-            eq: `${uTok} ${diffN}개 = □`,
-            ans: `{{${diffN}|${d}}}`,
-            choice: makeFracConvChoices(diffN, d, 0),
-            note: `최종 답: ${ansToken}`
-          });
-        }
-        return steps;
-      }
-
-      let wA = a.w, nA = a.n;
-      let wB = b.w, nB = b.n;
-      if (nA >= d) {
-        const cw = Math.floor(nA / d);
-        wA += cw; nA %= d;
-        steps.push({
-          kind: 'normA', unitMode: true,
-          text: `${uTok} ${a.n}개로 자연수(전체 1)를 몇 개 만들 수 있을까요?`,
-          eq: `${uTok} ${a.n}개 → 자연수 □개`,
-          ans: String(cw),
-          note: `자연수 ${cw}개와 ${uTok} ${nA}개`
-        });
-      }
-      if (nB >= d) {
-        const cw = Math.floor(nB / d);
-        wB += cw; nB %= d;
-        steps.push({
-          kind: 'normB', unitMode: true,
-          text: `${uTok} ${b.n}개로 자연수(전체 1)를 몇 개 만들 수 있을까요?`,
-          eq: `${uTok} ${b.n}개 → 자연수 □개`,
-          ans: String(cw),
-          note: `자연수 ${cw}개와 ${uTok} ${nB}개`
-        });
-      }
-
-      if (nA > 0 && steps.length === 0) {
-        const aTokSub = wA > 0 ? `{{${wA}|${nA}|${d}}}` : `{{${nA}|${d}}}`;
-        steps.push({
-          kind: 'funitInit', unitMode: true,
-          text: `먼저 ${aTokSub}의 분수 부분에서 단위분수 ${uTok} 조각은 몇 개일까요?`,
-          eq: `${aTokSub}의 ${uTok} = □개`,
-          ans: String(nA),
-          note: `${aTokSub}에는 ${uTok} 조각이 ${nA}개 있어요`
-        });
-      }
-
-      let wLeft = wA, nLeft = nA;
-      if (nA < nB) {
-        wLeft -= 1;
-        nLeft = d + nA;
-        const borrowCorrect = `자연수 1개를 ${uTok} ${d}개로 푼다`;
-        steps.push({
-          kind: 'fborrowWhy', unitMode: true,
-          text: nA === 0
-            ? `자연수 ${wA}개에서 ${uTok} ${nB}개를 바로 뺄 수 없어요! 어떻게 해결할까요?`
-            : `${uTok} ${nA}개에서 ${nB}개를 뺄 수 없어요! 어떻게 해결할까요?`,
-          eq: '받아내림 전략 선택',
-          ans: borrowCorrect,
-          choice: makeUniqueShuffledChoices(borrowCorrect, [
-            '큰 분자에서 작은 분자를 거꾸로 뺀다',
-            '분수 부분은 0으로 두고 자연수만 뺀다'
-          ]),
-          note: `자연수 1 = ${uTok} ${d}개`
-        });
-        if (nA > 0) {
-          steps.push({
-            kind: 'merge', unitMode: true,
-            text: `자연수 ${wA}개에서 1개(${uTok} ${d}개)를 풀어 원래 ${nA}개와 합치면 ${uTok} 조각은 모두 몇 개일까요?`,
-            eq: `${d}개 + ${nA}개 = □개`,
-            ans: String(nLeft),
-            note: `자연수 ${wA}→${wLeft}, ${uTok} ${nLeft}개`
-          });
-        } else {
-          steps.push({
-            kind: 'borrowO', unitMode: true,
-            text: `풀어낸 자연수 1개는 ${uTok} 몇 개와 같을까요?`,
-            eq: `1 = ${uTok} □개`,
-            ans: String(d),
-            note: `자연수 ${wA}→${wLeft}, ${uTok} ${d}개`
-          });
-        }
-      }
-
-      const remSubN = nLeft - nB;
-      const remSubW = wLeft - wB;
-      steps.push({
-        kind: 'fnum', unitMode: true,
-        text: `${uTok} ${nLeft}개에서 ${nB}개를 덜어내면 ${uTok} 조각은 몇 개 남을까요?`,
-        eq: `${nLeft}개 − ${nB}개 = □개`,
-        ans: String(remSubN),
-        note: (wLeft > 0 || wB > 0) ? `남은 조각: ${uTok} ${remSubN}개` : `최종 답: ${ansToken}`
-      });
-
-      if (remSubW > 0) {
-        steps.push({
-          kind: 'fwhole', unitMode: true,
-          text: wB === 0
-            ? '남아 있는 자연수는 모두 몇 개일까요?'
-            : `남은 자연수 ${wLeft}개에서 ${wB}개를 덜어내면 자연수는 몇 개 남을까요?`,
-          eq: wB === 0 ? '남은 자연수 □개' : `${wLeft} − ${wB} = □`,
-          ans: String(remSubW),
-          note: `최종 답: ${ansToken}`
-        });
-      } else if (remSubN > 0 && steps.length < 5) {
-        steps.push({
-          kind: 'fconv', unitMode: true,
-          text: (wLeft > 0 || wB > 0)
-            ? `자연수는 ${wLeft} − ${wB} = 0개! 남은 ${uTok} 조각 ${remSubN}개는 분수로 얼마일까요?`
-            : `남은 ${uTok} 조각 ${remSubN}개는 분수로 얼마일까요?`,
-          eq: `${uTok} ${remSubN}개 = □`,
-          ans: `{{${remSubN}|${d}}}`,
-          choice: makeFracConvChoices(remSubN, d, 0),
-          note: `최종 답: ${ansToken}`
-        });
-      } else if (wLeft > 0 || wB > 0) {
-        steps.push({
-          kind: 'fwhole', unitMode: true,
-          text: `남은 자연수 ${wLeft}개에서 ${wB}개를 덜어내면 자연수는 몇 개 남을까요?`,
-          eq: `${wLeft} − ${wB} = □`,
-          ans: String(remSubW),
-          note: `최종 답: ${ansToken}`
-        });
-      }
+  // 5단계: 한 줄씩 채우는 풀이판
+  function buildFracBoardSteps(p, chosenDen) {
+    const P = fracPlan(p, chosenDen), { add, d, A, B, lend, top, left, sum, up, rest, W, whole, unit } = P, J = krJosa, steps = [];
+    const ask = (...a) => steps.push(fracStep(P, ...a)), T = n => fracTok(n, d);
+    if (add && p.intFrac && !up) {
+      ask('fwhole', 'whole', '자연수 부분에 들어갈 수는 얼마일까요?', '자연수 □', W);
+      ask('fnum', 'part', `분모 ${d} 위에 쓸 분자는 얼마일까요?`, `${W} + ${T(sum)} = {{${W}|□|${d}}}`, sum);
       return steps;
     }
+    if (P.unlike) {
+      steps.push(askDen(P, `두 분모 ${A.d}${J(A.d, '과/와')} ${B.d}의 공통분모를 구해 봐요!${P.den.prodDen !== P.den.lcmDen ? ' (두 분모의 곱도 좋아요)' : ''}`, '공통분모 □'));
+      [A, B].forEach((x, i) => { if (x.m > 1) ask(`scale${i + 1}`, `scale${i + 1}`, `분모·분자에 ×${x.m}! ${fracTok(x.n, x.d)}의 새 분자는 얼마일까요?`, `${fracTok(x.n, x.d)} = {{□|${d}}}`, x.N); });
+    } else [A, B].forEach((x, i) => { if (x.out) { const t = T(x.out * d + x.N); ask(i ? 'normB' : 'normA', 'full', `가분수 ${t}${J(t, '을/를')} 대분수로 바꾸면 자연수 부분은 얼마일까요?`, `${t} → 자연수 □`, x.out); } });
 
-    // ---- 이분모 (funlike) 단위분수 크기 맞추기 + 개수 세기 ----
-    const { op, a, b, ansToken } = parsed;
-    const denCtx = resolveUnlikeDen(parsed, chosenDen);
-    const L = denCtx.effDen;
-    const { m1, m2, ansImp, lcmDen, prodDen, isCustomDen, ansUnreducedToken } = denCtx;
-    const uTok = `{{1|${L}}}`;
-    const hasMixed = a.w > 0 || b.w > 0;
-    const hasImproperPart = a.n >= a.d || b.n >= b.d;
-    const finalAnsNote = gcd(ansImp, L) > 1
-      ? `정답: ${ansUnreducedToken} (약분 시 ${ansToken})`
-      : `최종 답: ${ansToken}`;
-
-    const steps = [{
-      kind: 'commonDen', unitMode: true,
-      text: `{{1|${a.d}}} 조각과 {{1|${b.d}}} 조각은 크기가 달라 바로 셀 수 없어요! 같은 크기의 단위분수 {{1|□}}로 바꾸면 분모는?`,
-      eq: '단위분수 {{1|□}}',
-      ans: String(L),
-      acceptAlt: prodDen !== L ? [String(prodDen)] : (lcmDen !== L ? [String(lcmDen)] : undefined),
-      acceptCommonMultiple: true,
-      dynamicDen: true,
-      chosenDen: L,
-      note: isCustomDen
-        ? `단위분수 ${uTok} 조각으로 크기를 맞췄어요!`
-        : `공통 단위분수 ${uTok} (분모의 곱 ${prodDen}도 허용)`,
-      lcmFallbackMsg: prodDen !== lcmDen
-        ? `${prodDen}도 맞아요! 여기서는 조각이 더 큰 ${lcmDen}등분으로 이어서 세어 볼까요?`
-        : null
-    }];
-
-    if (!hasMixed || hasImproperPart) {
-      const n1 = a.imp * m1;
-      const n2 = b.imp * m2;
-      const tokA = fracToMathToken(a.imp, a.d, false);
-      const tokB = fracToMathToken(b.imp, b.d, false);
-      steps.push(
-        {
-          kind: 'scale1', unitMode: true, chosenDen: L,
-          text: `${tokA}${krJosa(a.imp, '은/는')} 단위분수 ${uTok} 조각이 모두 몇 개일까요?`,
-          eq: `${uTok} □개`,
-          ans: String(n1),
-          note: `${tokA} = ${uTok} ${n1}개`
-        },
-        {
-          kind: 'scale2', unitMode: true, chosenDen: L,
-          text: `${tokB}${krJosa(b.imp, '은/는')} 단위분수 ${uTok} 조각이 모두 몇 개일까요?`,
-          eq: `${uTok} □개`,
-          ans: String(n2),
-          note: `${tokB} = ${uTok} ${n2}개`
-        },
-        {
-          kind: 'fnum', unitMode: true, chosenDen: L,
-          text: op === '+'
-            ? `조각 크기가 같아졌어요! ${uTok} ${n1}개와 ${n2}개를 모으면 모두 몇 개일까요?`
-            : `조각 크기가 같아졌어요! ${uTok} ${n1}개에서 ${n2}개를 덜어내면 몇 개 남을까요?`,
-          eq: `${n1}개 ${op === '+' ? '+' : '−'} ${n2}개 = □개`,
-          ans: String(ansImp),
-          note: ansImp >= L ? `${uTok} ${ansImp}개 → 자연수로 정리해 봐요!` : finalAnsNote
-        }
-      );
-      if (ansImp >= L) {
-        const carryW = Math.floor(ansImp / L);
-        const remN = ansImp % L;
-        if (remN === 0) {
-          steps.push({
-            kind: 'fcarry', unitMode: true, chosenDen: L,
-            text: `${uTok} ${ansImp}개는 자연수 몇 개와 같을까요?`,
-            eq: `${uTok} ${ansImp}개 = 자연수 □개`,
-            ans: String(carryW),
-            note: finalAnsNote
-          });
-        } else {
-          steps.push({
-            kind: 'fwhole', unitMode: true, chosenDen: L,
-            text: `${uTok} ${ansImp}개로 자연수(전체 1)를 최대 몇 개 만들 수 있을까요?`,
-            eq: '자연수 □개',
-            ans: String(carryW),
-            note: `자연수 ${carryW}개 = ${uTok} ${carryW * L}개`
-          });
-          steps.push({
-            kind: 'fcarry', unitMode: true, chosenDen: L,
-            text: `자연수 ${carryW}개를 만들고 나면 ${uTok} 조각이 몇 개 남을까요?`,
-            eq: `${ansImp}개 − ${carryW * L}개 = □개`,
-            ans: String(remN),
-            note: finalAnsNote
-          });
-        }
-      } else if (ansImp > 0) {
-        steps.push({
-          kind: 'fconv', unitMode: true, chosenDen: L,
-          text: `모인 ${uTok} 조각 ${ansImp}개는 분수로 얼마일까요?`,
-          eq: `${uTok} ${ansImp}개 = □`,
-          ans: `{{${ansImp}|${L}}}`,
-          choice: makeFracConvChoices(ansImp, L, 0),
-          note: finalAnsNote
-        });
-      }
-      return steps;
+    if (lend && P.unlike) ask('borrowT', 'merge', `${T(A.N)}에서 ${T(B.N)}${J(B.N, '을/를')} 못 빼요! 자연수 ${A.w}에서 1을 ${T(d)}${J(d, '으로/로')} 바꿔 합치면 분자는?`, `${d} + ${A.N} = □`, top);
+    else if (lend) {
+      ask('borrowT', 'lend', `${A.N ? `${T(A.N)}에서` : '분수 부분이 없어'} ${T(B.N)}${J(B.N, '을/를')} 못 빼요! 자연수 ${A.w}에서 1을 빌려주고 남는 수는?`, '남은 자연수 □', left);
+      ask('borrowO', 'open', `자연수에서 빌려온 1은 ${unit}이 몇 조각일까요?`, '빌려온 조각 □', d);
+      if (A.N) ask('merge', 'merge', `빌려온 ${d}조각과 원래 ${A.N}조각을 합치면 분자는?`, `${d} + ${A.N} = □`, top);
     }
+    const first = up || (add ? whole : left || B.w) ? '먼저 ' : '';
+    if (!lend && !(A.N && B.N)) { if (!up) ask('fnum', 'part', `${noFrac(P)} 분자를 그대로 내려 써 봐요!`, `{{□|${d}}}`, sum); }
+    else ask('fnum', 'part', add ? `${sameDen(P)} ${A.N} + ${B.N}${J(B.N, '을/를')} ${first}더해 봐요!` : `${sameDen(P)} ${top} − ${B.N}${J(B.N, '을/를')} ${lend ? '' : first}계산해 봐요!`, sumEq(P), sum);
+    if (up && !rest) ask('fcarry', 'full', `${T(sum)}${J(sum, '은/는')} 자연수로 얼마일까요?`, `${T(sum)} = □`, up);
+    else if (up) {
+      ask('fcarryW', 'full', `${T(sum)}에서 ${T(up * d)}${J(up * d, '을/를')} 자연수로 받아올림하면 몇일까요?`, '받아올림 □', up);
+      ask('fcarry', 'rest', '올려 보내고 남은 분자는 얼마일까요?', `${sum} − ${up * d} = □`, rest);
+    }
+    if (add && whole) {
+      const both = A.w && B.w, w = A.w || B.w;
+      if (up) ask('fwhole', 'wholeUp', `받아올림 ${up}${J(up, '과/와')} 자연수${both ? `(${A.w}, ${B.w})를 모두` : ` ${w}${J(w, '을/를')}`} 더하면 얼마일까요?`, `${upTerms(P)} = □`, W);
+      else ask('fwhole', 'whole', both ? `자연수끼리 ${A.w} + ${B.w}${J(B.w, '을/를')} 더해 봐요!` : `${noWhole(P)} 자연수를 그대로 내려 써 봐요!`, both ? `${A.w} + ${B.w} = □` : '자연수 □', W);
+    } else if (!add && (left || B.w)) ask('fwhole', 'whole', B.w ? `${lend ? '남은 ' : ''}자연수끼리 ${left} − ${B.w}${J(B.w, '을/를')} 계산해 봐요!` : `${noWhole(P)} ${lend ? '남은 ' : ''}자연수를 그대로 내려 써 봐요!`, B.w ? `${left} − ${B.w} = □` : '자연수 □', W);
+    return steps;
+  }
 
-    const pn1 = a.n * m1;
-    const pn2 = b.n * m2;
-    steps.push(
-      {
-        kind: 'scale1', unitMode: true, chosenDen: L,
-        text: `분수 부분 {{${a.n}|${a.d}}}${krJosa(a.n, '은/는')} 단위분수 ${uTok} 조각이 모두 몇 개일까요?`,
-        eq: `${uTok} □개`,
-        ans: String(pn1),
-        note: `{{${a.n}|${a.d}}} = ${uTok} ${pn1}개`
-      },
-      {
-        kind: 'scale2', unitMode: true, chosenDen: L,
-        text: `분수 부분 {{${b.n}|${b.d}}}${krJosa(b.n, '은/는')} 단위분수 ${uTok} 조각이 모두 몇 개일까요?`,
-        eq: `${uTok} □개`,
-        ans: String(pn2),
-        note: `{{${b.n}|${b.d}}} = ${uTok} ${pn2}개`
-      }
-    );
-
-    if (op === '+') {
-      const fSum = pn1 + pn2;
-      const carryW = Math.floor(fSum / L);
-      const remN = fSum % L;
-      steps.push({
-        kind: 'fnum', unitMode: true, chosenDen: L,
-        text: `조각 크기가 같아졌어요! ${uTok} ${pn1}개와 ${pn2}개를 모으면 모두 몇 개일까요?`,
-        eq: `${pn1}개 + ${pn2}개 = □개`,
-        ans: String(fSum),
-        note: `${uTok} 조각이 모두 ${fSum}개예요`
-      });
-      if (carryW > 0) {
-        if (remN === 0) {
-          steps.push({
-            kind: 'fcarry', unitMode: true, chosenDen: L,
-            text: `${uTok} ${fSum}개는 자연수 몇 개와 같을까요?`,
-            eq: `${uTok} ${fSum}개 = 자연수 □개`,
-            ans: String(carryW),
-            note: `${uTok} ${L}개 = 자연수 1개`
-          });
-        } else {
-          steps.push({
-            kind: 'fcarry', unitMode: true, chosenDen: L,
-            text: `${uTok} ${fSum}개에서 자연수 ${carryW}개(${uTok} ${carryW * L}개)를 만들면 ${uTok} 조각이 몇 개 남을까요?`,
-            eq: `${fSum}개 − ${carryW * L}개 = □개`,
-            ans: String(remN),
-            note: `자연수 ${carryW}개와 남은 ${uTok} ${remN}개`
-          });
-        }
-      }
-      const wAns = a.w + b.w + carryW;
-      if (a.w > 0 || b.w > 0 || carryW > 0) {
-        const wholeTerms = [];
-        if (a.w > 0) wholeTerms.push(a.w);
-        if (b.w > 0) wholeTerms.push(b.w);
-        if (carryW > 0) wholeTerms.push(carryW);
-        steps.push({
-          kind: 'fwhole', unitMode: true, chosenDen: L,
-          text: wholeTerms.length === 1
-            ? '자연수 부분에 들어갈 수는 모두 몇 개인가요?'
-            : (carryW > 0
-              ? `자연수 ${a.w}개, ${b.w}개에 새로 만든 자연수 ${carryW}개를 합치면 모두 몇 개일까요?`
-              : `자연수 ${a.w}개와 ${b.w}개를 합치면 모두 몇 개일까요?`),
-          eq: wholeTerms.length === 1 ? '자연수 □개' : `${wholeTerms.join(' + ')} = □`,
-          ans: String(wAns),
-          note: finalAnsNote
-        });
-      }
-    } else {
-      let wTop = a.w;
-      let nTop = pn1;
-      if (pn1 < pn2) {
-        wTop -= 1;
-        nTop = pn1 + L;
-        const borrowCorrect = `자연수 1개를 ${uTok} ${L}개로 푼다`;
-        steps.push({
-          kind: 'fborrowWhy', unitMode: true, chosenDen: L,
-          text: `${uTok} ${pn1}개에서 ${pn2}개를 뺄 수 없어요! 어떻게 해결할까요?`,
-          eq: '받아내림 전략 선택',
-          ans: borrowCorrect,
-          choice: makeUniqueShuffledChoices(borrowCorrect, [
-            '큰 분자에서 작은 분자를 거꾸로 뺀다',
-            '분수 부분은 0으로 두고 자연수만 뺀다'
-          ]),
-          note: `자연수 1 = ${uTok} ${L}개`
-        });
-        steps.push({
-          kind: 'borrowT', unitMode: true, chosenDen: L,
-          text: `자연수 ${a.w}개에서 1개(${uTok} ${L}개)를 풀어 원래 ${pn1}개와 합치면 ${uTok} 조각은 모두 몇 개일까요?`,
-          eq: `${L}개 + ${pn1}개 = □개`,
-          ans: String(nTop),
-          note: `자연수 ${a.w}→${wTop}, ${uTok} ${nTop}개`
-        });
-      }
-      steps.push({
-        kind: 'fnum', unitMode: true, chosenDen: L,
-        text: `${uTok} ${nTop}개에서 ${pn2}개를 덜어내면 ${uTok} 조각은 몇 개 남을까요?`,
-        eq: `${nTop}개 − ${pn2}개 = □개`,
-        ans: String(nTop - pn2),
-        note: (wTop > 0 || b.w > 0) ? `남은 조각: ${uTok} ${nTop - pn2}개` : finalAnsNote
-      });
-      if (wTop > 0 || b.w > 0) {
-        steps.push({
-          kind: 'fwhole', unitMode: true, chosenDen: L,
-          text: b.w === 0
-            ? '남아 있는 자연수는 모두 몇 개일까요?'
-            : `남은 자연수 ${wTop}개에서 ${b.w}개를 덜어내면 자연수는 몇 개 남을까요?`,
-          eq: b.w === 0 ? '남은 자연수 □개' : `${wTop} − ${b.w} = □`,
-          ans: String(wTop - b.w),
-          note: finalAnsNote
-        });
-      }
+  // 6단계: 그림 없이 식으로 풀기
+  function buildFracPureSteps(p, chosenDen) {
+    const P = fracPlan(p, chosenDen), { add, d, A, B, lend, top, left, up, rest, W } = P, J = krJosa, T = n => fracTok(n, d), steps = [];
+    const ask = (...a) => steps.push(fracStep(P, 'pure', 'pure', ...a)), q = `${typedTok(p.a)} ${add ? '+' : '−'} ${typedTok(p.b)}`;
+    if (P.unlike) steps.push(askDen(P, `분모가 달라 그대로 ${add ? '더할' : '뺄'} 수 없어요. 공통분모는 얼마일까요?`, '공통분모 = □'));
+    else if (lend) {
+      const from = mixedTok(A.w, A.N, d);
+      ask(`${A.N ? T(A.N) : from}에서 ${T(B.N)}${J(B.N, '을/를')} ${A.N ? '' : '바로 '}못 빼요. ${from}${J(from, '을/를')} ${left || A.N ? '받아내림해' : '분수로'} 바꿔 볼까요?`, `${from} = ${left ? `{{${left}|□|${d}}}` : `{{□|${d}}}`}`, top);
+    }
+    const by = P.unlike ? '통분해 계산' : '계산';
+    if (!rest) ask(`${by}한 답을 자연수로 나타내면 얼마일까요?`, `${q} = □`, W);
+    else if (!W) ask(P.unlike ? '통분해 계산하면 분자는 얼마일까요?' : `분모 ${d}${J(d, '은/는')} 그대로 두고 분자를 구해 봐요!`, `${q} = {{□|${d}}}`, rest);
+    else {
+      ask(`${by}한 답을 대분수로 나타내면 자연수 부분은 얼마일까요?`, '자연수 부분 = □', W);
+      ask('분수 부분의 분자를 써서 완성해 봐요!', `${q} = {{${W}|□|${d}}}`, rest);
     }
     return steps;
   }
@@ -7722,203 +6900,7 @@
         return steps;
       }
 
-      if (p.domain === 'funlike') {
-        const denCtx = resolveUnlikeDen(p, options.chosenDen);
-        const L = denCtx.effDen;
-        const { m1, m2, ansImp, lcmDen, prodDen, isCustomDen, ansUnreducedStr } = denCtx;
-        const hasMixed = p.a.w > 0 || p.b.w > 0;
-        const hasImproperPart = p.a.n >= p.a.d || p.b.n >= p.b.d;
-        const ansNote = isCustomDen ? `정답: ${ansUnreducedStr} (약분 시 ${p.ansStr})` : `최종 답: ${p.ansStr}`;
-
-        if (!hasMixed || hasImproperPart) {
-          const n1 = p.a.imp * m1, n2 = p.b.imp * m2;
-          const uSteps = [
-            ...mixPrefix,
-            {
-              kind: 'commonDen',
-              text: '먼저 공통분모를 찾아 통분해 봐요!',
-              eq: '공통분모 = □',
-              ans: String(L),
-              acceptAlt: prodDen !== L ? [String(prodDen)] : (lcmDen !== L ? [String(lcmDen)] : undefined),
-              acceptCommonMultiple: true,
-              dynamicDen: true,
-              chosenDen: L,
-              note: isCustomDen ? `선택한 공통분모 ${L}` : `최소공배수 ${lcmDen} (분모의 곱 ${prodDen}도 허용)`
-            }
-          ];
-          if (m1 > 1) {
-            uSteps.push({ kind: 'split', chosenDen: L, text: `{{${p.a.imp}|${p.a.d}}}의 분모를 ${L}${krJosa(L, '으로/로')} 통분하면 분자는?`, eq: `${p.a.imp} × ${m1} = □`, ans: String(n1), note: `{{${p.a.imp}|${p.a.d}}} = {{${n1}|${L}}}` });
-          }
-          if (m2 > 1) {
-            uSteps.push({ kind: 'split', chosenDen: L, text: `{{${p.b.imp}|${p.b.d}}}의 분모를 ${L}${krJosa(L, '으로/로')} 통분하면 분자는?`, eq: `${p.b.imp} × ${m2} = □`, ans: String(n2), note: `{{${p.b.imp}|${p.b.d}}} = {{${n2}|${L}}}` });
-          }
-          uSteps.push({
-            kind: 'split', chosenDen: L,
-            text: '통분한 두 분자끼리 계산해 봐요!',
-            eq: `${n1} ${p.op === '+' ? '+' : '−'} ${n2} = □`,
-            ans: String(ansImp),
-            note: ansImp >= L ? `가분수 {{${ansImp}|${L}}} → 대분수로 정리해 봐요!` : ansNote
-          });
-          if (ansImp >= L) {
-            const carryW = Math.floor(ansImp / L);
-            const remN = ansImp % L;
-            uSteps.push({
-              kind: 'fcarry', chosenDen: L,
-              text: remN === 0
-                ? `가분수 {{${ansImp}|${L}}}${krJosa(ansImp, '은/는')} 자연수 얼마와 같을까요?`
-                : `가분수 {{${ansImp}|${L}}}에서 자연수로 올라가는 수는 얼마일까요?`,
-              eq: remN === 0 ? `{{${ansImp}|${L}}} = □` : '자연수 □',
-              ans: String(carryW),
-              note: remN === 0 ? ansNote : `자연수 ${carryW} = {{${carryW * L}|${L}}}`
-            });
-            if (remN > 0) {
-              uSteps.push({
-                kind: 'fcarry', chosenDen: L,
-                text: '자연수를 올리고 남는 분자를 써서 완성해요!',
-                eq: `${ansImp} − ${carryW * L} = □`,
-                ans: String(remN),
-                note: ansNote
-              });
-            }
-          }
-          return uSteps;
-        }
-        const pn1 = p.a.n * m1, pn2 = p.b.n * m2;
-        const steps = [
-          ...mixPrefix,
-          {
-            kind: 'commonDen',
-            text: '자연수는 두고 분수 부분의 공통분모를 구해 봐요!',
-            eq: '공통분모 = □',
-            ans: String(L),
-            acceptAlt: prodDen !== L ? [String(prodDen)] : (lcmDen !== L ? [String(lcmDen)] : undefined),
-            acceptCommonMultiple: true,
-            dynamicDen: true,
-            chosenDen: L,
-            note: isCustomDen ? `선택한 공통분모 ${L}` : `최소공배수 ${lcmDen} (분모의 곱 ${prodDen}도 허용)`
-          }
-        ];
-        if (p.op === '+') {
-          const fSum = pn1 + pn2;
-          const carryW = Math.floor(fSum / L);
-          steps.push({ kind: 'split', chosenDen: L, text: '통분한 분자끼리 더해 봐요!', eq: `${pn1} + ${pn2} = □`, ans: String(fSum), note: `분수 합 {{${fSum}|${L}}}` });
-          if (p.a.w > 0 || p.b.w > 0 || carryW > 0) {
-            const terms = [];
-            if (p.a.w > 0) terms.push(p.a.w);
-            if (p.b.w > 0) terms.push(p.b.w);
-            if (carryW > 0) terms.push(carryW);
-            steps.push({
-              kind: 'split',
-              chosenDen: L,
-              text: terms.length === 1 ? '최종 자연수 부분을 써 봐요!' : (carryW > 0 ? `자연수 합에 받아올림 ${carryW}${krJosa(carryW, '을/를')} 더해 봐요!` : '자연수끼리 더해 봐요!'),
-              eq: terms.length === 1 ? '자연수 □' : `${terms.join(' + ')} = □`,
-              ans: String(p.a.w + p.b.w + carryW),
-              note: ansNote
-            });
-          }
-        } else {
-          const borrow = pn1 < pn2;
-          const nTop = borrow ? pn1 + L : pn1;
-          const wTop = borrow ? p.a.w - 1 : p.a.w;
-          steps.push({ kind: 'split', chosenDen: L, text: borrow ? `자연수에서 1({{${L}|${L}}})을 빌려와 분자끼리 빼 봐요!` : '통분한 분자끼리 빼 봐요!', eq: `${nTop} − ${pn2} = □`, ans: String(nTop - pn2), note: `분수 차 {{${nTop - pn2}|${L}}}` });
-          if (wTop > 0 || p.b.w > 0) {
-            steps.push({ kind: 'split', chosenDen: L, text: p.b.w === 0 ? '남은 자연수는 그대로 얼마일까요?' : '남은 자연수끼리 빼 봐요!', eq: p.b.w === 0 ? '남은 자연수 □' : `${wTop} − ${p.b.w} = □`, ans: String(wTop - p.b.w), note: ansNote });
-          }
-        }
-        return steps;
-      }
-
-      const d = p.commonDen;
-      if (p.op === '+') {
-        if (p.intFrac && (p.a.n === 0 || p.b.n === 0) && p.a.n < d && p.b.n < d) {
-          const wOnly = p.a.w + p.b.w, nOnly = p.a.n + p.b.n;
-          return [
-            { kind: 'split', text: `자연수와 진분수 {{${nOnly}|${d}}}${krJosa(nOnly, '을/를')} 합쳐 대분수로 써요! 자연수 부분은 얼마일까요?`, eq: `자연수 □`, ans: String(wOnly), note: `자연수 ${wOnly}` },
-            { kind: 'split', text: `분모 ${d} 위의 분자는 얼마일까요?`, eq: `분자 □`, ans: String(nOnly), note: `최종 답: ${p.ansStr}` }
-          ];
-        }
-        const wRaw = p.a.w + p.b.w;
-        const nRaw = p.a.n + p.b.n;
-        const carryW = Math.floor(nRaw / d);
-        const remN = nRaw % d;
-        const steps = [];
-        if (p.a.w > 0 || p.b.w > 0) {
-          steps.push({ kind: 'split', text: '자연수끼리 먼저 더해 봐요!', eq: `${p.a.w} + ${p.b.w} = □`, ans: String(wRaw), note: `자연수 합 ${wRaw}` });
-        }
-        steps.push({ kind: 'split', text: `분자끼리 더해 봐요! (분모 ${d} 유지)`, eq: `${p.a.n} + ${p.b.n} = □`, ans: String(nRaw), note: `분자 합 ${nRaw}` });
-        if (carryW > 0) {
-          steps.push({
-            kind: 'split',
-            text: wRaw > 0 ? `자연수로 ${carryW}${krJosa(carryW, '을/를')} 올려 정리하면 최종 자연수는?` : `가분수 {{${nRaw}|${d}}}에서 자연수로 올라가는 수는?`,
-            eq: wRaw > 0 ? `${wRaw} + ${carryW} = □` : `자연수 □`,
-            ans: String(wRaw + carryW),
-            note: remN > 0 ? `자연수 부분: ${wRaw + carryW}` : `최종 답: ${p.ansStr}`
-          });
-          if (remN > 0) steps.push({ kind: 'split', text: '남는 분자를 써서 완성해요!', eq: '남은 분자 = □', ans: String(remN), note: `최종 답: ${p.ansStr}` });
-        }
-        return steps;
-      }
-
-      if (p.a.w === 0 && p.b.w === 0) {
-        return [{ kind: 'split', text: `분자 ${p.a.n} − ${p.b.n}${krJosa(p.b.n, '을/를')} 계산해 봐요!`, eq: `${p.a.n} − ${p.b.n} = □`, ans: String(p.a.n - p.b.n), note: `최종 답: ${p.ansStr}` }];
-      }
-      const aNW = Math.floor(p.aImpScaled / d), aNN = p.aImpScaled % d;
-      const bNW = Math.floor(p.bImpScaled / d), bNN = p.bImpScaled % d;
-      const needB = aNN < bNN;
-      const nTop = needB ? aNN + d : aNN;
-      const wTop = needB ? aNW - 1 : aNW;
-      const steps = [];
-      if (!needB && (aNW > 0 || bNW > 0)) {
-        steps.push({
-          kind: 'split',
-          text: bNW === 0 ? '자연수 부분을 먼저 확인해 봐요!' : `먼저 자연수끼리 ${aNW} − ${bNW}${krJosa(bNW, '을/를')} 빼 봐요!`,
-          eq: bNW === 0 ? '자연수 □' : `${aNW} − ${bNW} = □`,
-          ans: String(aNW - bNW),
-          note: `자연수 차 ${aNW - bNW}`
-        });
-        steps.push({
-          kind: 'split',
-          text: `이제 분자끼리 ${aNN} − ${bNN}${krJosa(bNN, '을/를')} 빼서 완성해요! (분모 ${d} 유지)`,
-          eq: `${aNN} − ${bNN} = □`,
-          ans: String(aNN - bNN),
-          note: `최종 답: ${p.ansStr}`
-        });
-        return steps;
-      }
-      if (needB) {
-        const convEq = aNN > 0
-          ? (wTop > 0 ? `{{${aNW}|${aNN}|${d}}} = ${wTop} + {{□|${d}}}` : `{{${aNW}|${aNN}|${d}}} = {{□|${d}}}`)
-          : (wTop > 0 ? `${aNW} = ${wTop} + {{□|${d}}}` : `${aNW} = {{□|${d}}}`);
-        const convNote = aNN > 0
-          ? (wTop > 0 ? `{{${aNW}|${aNN}|${d}}} = ${wTop} + {{${nTop}|${d}}}` : `{{${aNW}|${aNN}|${d}}} = {{${nTop}|${d}}}`)
-          : (wTop > 0 ? `${aNW} = ${wTop} + {{${nTop}|${d}}}` : `${aNW} = {{${nTop}|${d}}}`);
-        steps.push({
-          kind: 'split',
-          text: aNN > 0
-            ? `{{${aNW}|${aNN}|${d}}}에서 자연수 1({{${d}|${d}}})을 빌려오면 분자는 얼마가 될까요?`
-            : `자연수 ${aNW}에서 1({{${d}|${d}}})을 빌려오면 분자는 얼마가 될까요?`,
-          eq: convEq,
-          ans: String(nTop),
-          note: convNote
-        });
-      }
-      steps.push({
-        kind: 'split',
-        text: `분자 ${nTop} − ${bNN}${krJosa(bNN, '을/를')} 계산해 봐요!`,
-        eq: `${nTop} − ${bNN} = □`,
-        ans: String(nTop - bNN),
-        note: `남은 분자 ${nTop - bNN}`
-      });
-      if (wTop > 0 || bNW > 0) {
-        steps.push({
-          kind: 'split',
-          text: bNW === 0 ? '남은 자연수는 그대로 얼마일까요?' : `남은 자연수 ${wTop} − ${bNW}${krJosa(bNW, '을/를')} 구해요!`,
-          eq: bNW === 0 ? '남은 자연수 □' : `${wTop} − ${bNW} = □`,
-          ans: String(wTop - bNW),
-          note: `최종 답: ${p.ansStr}`
-        });
-      }
-      return steps;
+      return [...mixPrefix, ...buildFracSplitSteps(p, options.chosenDen)];
     }
 
     // s4: 2단계 순수 알고리즘
@@ -8008,81 +6990,7 @@
       return steps;
     }
 
-    if (p.domain === 'funlike') {
-      const denCtx = resolveUnlikeDen(p, options.chosenDen);
-      const L = denCtx.effDen;
-      const { ansImp, lcmDen, prodDen, isCustomDen, ansUnreducedStr } = denCtx;
-      const ansW = Math.floor(ansImp / L);
-      const ansRem = ansImp % L;
-      const ansNote = isCustomDen ? `정답: ${ansUnreducedStr} (약분 시 ${p.ansStr})` : `최종 답: ${p.ansStr}`;
-      const steps = [
-        ...mixPrefix,
-        {
-          kind: 'commonDen',
-          text: '통분할 공통분모를 먼저 찾아 봐요!',
-          eq: '공통분모 = □',
-          ans: String(L),
-          acceptAlt: prodDen !== L ? [String(prodDen)] : (lcmDen !== L ? [String(lcmDen)] : undefined),
-          acceptCommonMultiple: true,
-          dynamicDen: true,
-          chosenDen: L,
-          note: isCustomDen ? `선택한 공통분모 ${L}` : `최소공배수 ${lcmDen} (또는 ${prodDen})`
-        }
-      ];
-      if (ansRem === 0) {
-        steps.push({ kind: 'pure', chosenDen: L, text: '통분해 계산한 최종 자연수 답은?', eq: `${p.qText} = □`, ans: String(ansW), note: `최종 답: ${ansW}` });
-        return steps;
-      }
-      if (ansW === 0) {
-        steps.push({ kind: 'pure', chosenDen: L, text: `분모 ${L}인 최종 분수의 분자를 써 봐요!`, eq: `${p.qText} = {{□|${L}}}`, ans: String(ansRem), note: ansNote });
-        return steps;
-      }
-      steps.push({ kind: 'pure', chosenDen: L, text: '대분수로 정리했을 때 자연수 부분을 구해 봐요!', eq: '자연수 부분 = □', ans: String(ansW), note: `자연수 부분: ${ansW}` });
-      steps.push({ kind: 'pure', chosenDen: L, text: `분모 ${L}인 남은 분수 부분의 분자를 써서 완성해요!`, eq: `${p.qText} = {{${ansW}|□|${L}}}`, ans: String(ansRem), note: ansNote });
-      return steps;
-    }
-
-    const fAnsW = Math.floor(p.ansImp / p.commonDen);
-    const fAnsRem = p.ansImp % p.commonDen;
-    if (fAnsRem === 0) {
-      return [
-        { kind: 'pure', text: '분모가 같은 분수를 계산해 자연수 답을 구해 봐요!', eq: `${p.qText} = □`, ans: String(fAnsW), note: `최종 답: ${fAnsW}` }
-      ];
-    }
-    if (fAnsW === 0) {
-      if (p.op === '-' && p.needsBorrow && p.a.w > 0) {
-        const dS4 = p.commonDen;
-        const aNW = Math.floor(p.aImpScaled / dS4), aNN = p.aImpScaled % dS4;
-        const wTop = aNW - 1, nTop = aNN + dS4;
-        const convEq = aNN > 0
-          ? (wTop > 0 ? `{{${aNW}|${aNN}|${dS4}}} = ${wTop} + {{□|${dS4}}}` : `{{${aNW}|${aNN}|${dS4}}} = {{□|${dS4}}}`)
-          : (wTop > 0 ? `${aNW} = ${wTop} + {{□|${dS4}}}` : `${aNW} = {{□|${dS4}}}`);
-        return [
-          { kind: 'pure', text: `먼저 받아내림하여 자연수 1({{${dS4}|${dS4}}})을 분수로 바꿔 써 봐요! (①)`, eq: convEq, ans: String(nTop), note: `분자가 ${nTop}${krJosa(nTop, '이/가')} 돼요` },
-          { kind: 'pure', text: `분모 ${dS4}${krJosa(dS4, '은/는')} 그대로 두고, 최종 분자를 구해 봐요! (②)`, eq: `${p.qText} = {{□|${dS4}}}`, ans: String(fAnsRem), note: `최종 답: ${p.ansStr}` }
-        ];
-      }
-      return [
-        { kind: 'pure', text: `분모 ${p.commonDen}${krJosa(p.commonDen, '은/는')} 그대로 두고, 최종 분자를 구해 봐요!`, eq: `${p.qText} = {{□|${p.commonDen}}}`, ans: String(fAnsRem), note: `최종 답: ${p.ansStr}` }
-      ];
-    }
-    if (p.op === '-' && p.needsBorrow && p.a.w > 0) {
-      const dS4 = p.commonDen;
-      const aNW = Math.floor(p.aImpScaled / dS4), aNN = p.aImpScaled % dS4;
-      const wTop = aNW - 1, nTop = aNN + dS4;
-      const convEq = aNN > 0
-        ? (wTop > 0 ? `{{${aNW}|${aNN}|${dS4}}} = ${wTop} + {{□|${dS4}}}` : `{{${aNW}|${aNN}|${dS4}}} = {{□|${dS4}}}`)
-        : (wTop > 0 ? `${aNW} = ${wTop} + {{□|${dS4}}}` : `${aNW} = {{□|${dS4}}}`);
-      return [
-        { kind: 'pure', text: `먼저 받아내림하여 자연수 1({{${dS4}|${dS4}}})을 분수로 바꿔 써 봐요! (①)`, eq: convEq, ans: String(nTop), note: `분자가 ${nTop}${krJosa(nTop, '이/가')} 돼요` },
-        { kind: 'pure', text: '남은 자연수 부분을 구해 봐요! (②)', eq: '자연수 부분 = □', ans: String(fAnsW), note: `자연수 부분: ${fAnsW}` },
-        { kind: 'pure', text: '남은 분수 부분의 분자를 써서 완성해요! (③)', eq: `${p.qText} = {{${fAnsW}|□|${dS4}}}`, ans: String(fAnsRem), note: `최종 답: ${p.ansStr}` }
-      ];
-    }
-    return [
-      { kind: 'pure', text: '대분수로 정리했을 때 자연수 부분을 먼저 구해 봐요! (①)', eq: '자연수 부분 = □', ans: String(fAnsW), note: `자연수 부분: ${fAnsW}` },
-      { kind: 'pure', text: '남은 분수 부분의 분자를 써서 완성해요! (②)', eq: `${p.qText} = {{${fAnsW}|□|${p.commonDen}}}`, ans: String(fAnsRem), note: `최종 답: ${p.ansStr}` }
-    ];
+    return [...mixPrefix, ...buildFracPureSteps(p, options.chosenDen)];
   }
 
   function isStepAnswerCorrect(step, rawInput, parsed) {
@@ -8362,6 +7270,8 @@
     generateRetryProblem,
     fracToMathToken,
     fracToMixedStr,
+    fracPlan,
+    typedTok,
     loneDigitText,
     krJosa
   };
@@ -9010,7 +7920,7 @@ function getSubTakeLayoutPieces(cfg) {
 }
 
 function renderSubTakeHybridSvg(dragType, placedSet) {
-  const cfg = getDragConfig(dragType);
+  const cfg = getDragConfig(dragType), dynZone = state.prob === 'dyn';
   const { rods, units, tenUnits, extraUnits } = getSubTakeLayoutPieces(cfg);
   const H2 = 236;
   const tBaseY = 126;
@@ -9052,7 +7962,7 @@ function renderSubTakeHybridSvg(dragType, placedSet) {
 
   const z = cfg.zones[0];
   s += `<rect class="dz-rect ${allDone ? 'dz-ok' : ''}" data-dz="trash" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="11" fill="${z.fill}" stroke="${z.stroke}" stroke-width="2" stroke-dasharray="5,3"/>`;
-  s += `<text x="170" y="160" font-size="10.5" font-weight="900" fill="#c92a2a" text-anchor="middle">👇 덜어내기 칸 (막대 ${rodTaken.length}/${cfg.quota.rod}개 · 낱개 ${unitTaken.length}/${cfg.quota.unit}개)</text>`;
+  s += `<text x="170" y="160" font-size="10.5" font-weight="900" fill="#c92a2a" text-anchor="middle">👇 덜어내기 칸 (막대 ${dynZone ? '' : `${rodTaken.length}/`}${cfg.quota.rod}개 · 낱개 ${dynZone ? '' : `${unitTaken.length}/`}${cfg.quota.unit}개)</text>`;
   if (!allDone) s += `<g class="anim-arrow-d"><text x="170" y="141" font-size="13.5" font-weight="900" fill="#fa5252" text-anchor="middle">⬇</text></g>`;
 
   const rTakenGap = rodTaken.length > 5 ? 14 : 18;
@@ -9378,7 +8288,7 @@ function renderDragSvg(dragType, placedSet) {
     s += `<line x1="227" y1="${midGuideY.toFixed(1)}" x2="249" y2="${midGuideY.toFixed(1)}" stroke="#d8c8a2" stroke-width="1.1" stroke-dasharray="2.5,2"/>`;
     const z = cfg.zones[0];
     s += `<rect class="dz-rect ${allDone ? 'dz-ok' : ''}" data-dz="trash" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="11" fill="${z.fill}" stroke="${z.stroke}" stroke-width="2" stroke-dasharray="5,3"/>`;
-    s += `<text x="170" y="160" font-size="10.5" font-weight="900" fill="#c92a2a" text-anchor="middle">👇 덜어내기 칸 (막대 ${rodTaken.length}/${cfg.quota.rod}개 · 낱개 ${unitTaken.length}/${cfg.quota.unit}개)</text>`;
+    s += `<text x="170" y="160" font-size="10.5" font-weight="900" fill="#c92a2a" text-anchor="middle">👇 덜어내기 칸 (막대 ${cfg.quota.rod}개 · 낱개 ${cfg.quota.unit}개)</text>`;
     if (!allDone) s += `<g class="anim-arrow-d"><text x="170" y="141" font-size="13.5" font-weight="900" fill="#fa5252" text-anchor="middle">⬇</text></g>`;
     const rTakenGap = rodTaken.length > 5 ? 14 : 18;
     rodTaken.forEach((p, idx) => { s += `<g opacity="0.55">${rod(26 + idx * rTakenGap, 168, p.fill, p.stroke, { w: DU, h: 48 })}</g>`; });
@@ -9424,7 +8334,7 @@ function renderDragSvg(dragType, placedSet) {
     b += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="whole" x="14" y="14" width="152" height="192" rx="12" fill="#ebfbee" stroke="#40c057" stroke-width="2" stroke-dasharray="5,3"/>`;
     b += `<text x="90" y="35" font-size="11.5" font-weight="900" fill="#226b32" text-anchor="middle">${done ? '✨ 전체 1 완성!' : '전체 1 틀'}</text>`;
     b += `<rect x="178" y="14" width="148" height="192" rx="12" fill="#fff9db" stroke="#ffec99" stroke-width="1.6"/>`;
-    b += `<text x="252" y="35" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? '모두 채웠어요!' : `1/${d} 조각 (누르기/끌기)`}</text>`;
+    b += mfText(252, 35, done ? '모두 채웠어요!' : `{{1|${d}}} 조각을 눌러요`, '#b06500');
     if (isPie) {
       const R = 40;
       if (done) {
@@ -9470,7 +8380,7 @@ function renderDragSvg(dragType, placedSet) {
         const pw = cfg.pieces.length <= 3 ? 98 : 54;
         b += `<g class="drag-piece ${isSel ? 'selected' : ''}" data-pid="${p.id}" data-kind="whole">`;
         b += `<rect x="${px - pw / 2 - 4}" y="${py - 18}" width="${pw + 8}" height="36" rx="8" fill="transparent"/>`;
-        b += fPiece(px - pw / 2, py - 14, pw, 28, p.cnt > 1 ? `${p.cnt}/${d} (${p.cnt}조각)` : `1/${d}`, C1O, C1OS, { den: 3 });
+        b += fPiece(px - pw / 2, py - 14, pw, 28, '', C1O, C1OS, { den: 3 }) + mfText(px, py + 3.6, p.cnt > 1 ? `{{${p.cnt}|${d}}} (${p.cnt}조각)` : `{{1|${d}}}`, '#8a3b00', { size: 11 });
         b += `</g>`;
       });
     }
@@ -9482,9 +8392,9 @@ function renderDragSvg(dragType, placedSet) {
     const d = cfg.d || 3;
     const done = placedSet.has('dsplitF1');
     b += `<rect x="14" y="14" width="152" height="192" rx="12" fill="#ebfbee" stroke="#b2f2bb" stroke-width="1.6"/>`;
-    b += `<text x="90" y="35" font-size="11.5" font-weight="900" fill="#226b32" text-anchor="middle">${done ? '쪼개졌어요!' : '전체 1 (누르기/끌기)'}</text>`;
+    b += `<text x="90" y="35" font-size="11.5" font-weight="900" fill="#226b32" text-anchor="middle">${done ? '쪼개졌어요!' : '전체 1'}</text>`;
     b += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="split" x="178" y="14" width="148" height="192" rx="12" fill="#fff9db" stroke="#fab005" stroke-width="2" stroke-dasharray="5,3"/>`;
-    b += `<text x="252" y="35" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? `✨ 1/${d} 조각 ${d}개!` : `${d}등분으로 쪼개기`}</text>`;
+    b += mfText(252, 35, done ? `{{1|${d}}} 조각 ${d}개!` : `똑같이 ${d}조각으로`, '#b06500');
     if (!done) {
       b += `<g class="anim-arrow-r"><text x="170" y="116" font-size="18" font-weight="900" fill="#e67700" text-anchor="middle">➡</text></g>`;
       b += `<g class="drag-piece" data-pid="dsplitF1" data-kind="split">`;
@@ -9496,10 +8406,10 @@ function renderDragSvg(dragType, placedSet) {
         b += fWholeBar(26, 88, 128, 38, C1T, C1TS, { divs: d, thick: true });
       }
       b += `</g>`;
-      b += `<text x="90" y="176" font-size="11" font-weight="900" fill="#226b32" text-anchor="middle">👆 눌러서 ${d}등분!</text>`;
+      b += `<text x="90" y="176" font-size="11" font-weight="900" fill="#226b32" text-anchor="middle">👆 눌러 보세요</text>`;
       b += `<text x="252" y="114" font-size="11.5" font-weight="800" fill="#adb5bd" text-anchor="middle">여기로 끌어 쪼개기</text>`;
     } else {
-      b += `<text x="90" y="114" font-size="12" font-weight="900" fill="#868e96" text-anchor="middle">전체 1 → 이동 완료</text>`;
+      b += `<text x="90" y="114" font-size="12" font-weight="900" fill="#868e96" text-anchor="middle">옮겼어요</text>`;
       if (isPie) {
         for (let k = 0; k < d; k++) {
           b += `<g class="pop-in">${pieSector(252, 106, 38, k * 360 / d, (k + 1) * 360 / d, C1O, C1OS, d <= 6 ? `1/${d}` : '', { gap: d > 8 ? 0.6 : 1.5 })}</g>`;
@@ -9584,19 +8494,19 @@ function renderDragSvg(dragType, placedSet) {
     const srcLbl = cfg.useH ? '0.1 모눈' : '전체 1 모눈';
     const dstLbl = cfg.useH ? '0.01 모눈 10칸' : '0.1 모눈 10칸';
     b += `<rect x="14" y="14" width="152" height="192" rx="12" fill="#e3fafc" stroke="#66d9e8" stroke-width="1.6"/>`;
-    b += `<text x="90" y="35" font-size="11.5" font-weight="900" fill="#0b7285" text-anchor="middle">${done ? '쪼개졌어요!' : `${srcLbl} (누르기/끌기)`}</text>`;
+    b += `<text x="90" y="35" font-size="11.5" font-weight="900" fill="#0b7285" text-anchor="middle">${done ? '쪼개졌어요!' : srcLbl}</text>`;
     b += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="split" x="178" y="14" width="148" height="192" rx="12" fill="#fff9db" stroke="#fab005" stroke-width="2" stroke-dasharray="5,3"/>`;
-    b += `<text x="252" y="35" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? `✨ ${dstLbl}!` : '10등분으로 쪼개기'}</text>`;
+    b += `<text x="252" y="35" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? `✨ ${dstLbl}!` : '똑같이 10칸으로'}</text>`;
     if (!done) {
       b += `<g class="anim-arrow-r"><text x="170" y="116" font-size="18" font-weight="900" fill="#e67700" text-anchor="middle">➡</text></g>`;
       b += `<g class="drag-piece" data-pid="dsplitD1" data-kind="split">`;
       b += `<rect x="38" y="54" width="104" height="104" rx="10" fill="transparent"/>`;
       b += decOnePlate(46, 62, 88, 88, C1T, C1TS);
       b += `</g>`;
-      b += `<text x="90" y="176" font-size="11" font-weight="900" fill="#0b7285" text-anchor="middle">👆 눌러서 10등분!</text>`;
+      b += `<text x="90" y="176" font-size="11" font-weight="900" fill="#0b7285" text-anchor="middle">👆 눌러 보세요</text>`;
       b += `<text x="252" y="114" font-size="11.5" font-weight="800" fill="#adb5bd" text-anchor="middle">여기로 끌어 쪼개기</text>`;
     } else {
-      b += `<text x="90" y="114" font-size="12" font-weight="900" fill="#868e96" text-anchor="middle">${srcLbl} → 이동 완료</text>`;
+      b += `<text x="90" y="114" font-size="12" font-weight="900" fill="#868e96" text-anchor="middle">옮겼어요</text>`;
       for (let i = 0; i < 10; i++) {
         b += `<g class="pop-in">${decTenthBar(192 + i * 12.2, 62, 9.2, 88, C1O, C1OS)}</g>`;
       }
@@ -13688,17 +12598,18 @@ function svgDynMixConvert(acted) {
   const p = DYN_CTX.p;
   const m = p.mixMeta;
   if (!m) return '';
+  const T = (x, y, s, fill, size = 11, cls = '') => mfText(x, y, s, fill, { size, cls }), tok = (n, d, w) => `{{${w ? `${w}|` : ''}${n}|${d}}}`;
   let b = `<rect x="6" y="6" width="328" height="166" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
   if (m.mode === 'fracToDec') {
     const d = m.redD, n = m.redN, wWhole = m.fracObj.w || 0;
     const is100 = m.decDp >= 2;
     const filledCells = Math.round((n / d) * (is100 ? 100 : 10));
-    b += `<text x="170" y="23" font-size="11" font-weight="900" fill="#0b7285" text-anchor="middle">분수 ${m.fracRaw}${krJosa(n,'을/를')} ${is100 ? '100칸' : '10칸'} 모눈(소수)으로 바꿔요!</text>`;
+    b += T(170, 23, `전체를 똑같이 ${m.pow10}칸으로 나누어 봐요`, '#0b7285');
     // Left box: original fraction
     b += `<rect x="16" y="32" width="128" height="114" rx="10" fill="#f3f0ff" stroke="#b197fc" stroke-width="1.5"/>`;
-    b += `<text x="80" y="48" font-size="10.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">분수 ${m.fracRaw}</text>`;
+    b += T(80, 47, `분수 ${m.fracToken}`, '#5f3dc4', 11);
     const fsz = wWhole > 0 ? 52 : 76;
-    const fx = wWhole > 0 ? 84 : 42, fy = wWhole > 0 ? 68 : 56;
+    const fx = wWhole > 0 ? 84 : 42, fy = wWhole > 0 ? 70 : 60;
     if (wWhole > 0) {
       // Equal-scale full square whole grid(s) so 1 is visibly the same 1x1 unit square as the fraction!
       const wx = 24, wy = fy;
@@ -13720,12 +12631,12 @@ function svgDynMixConvert(acted) {
     }
     // Center arrow
     b += `<g class="${acted ? 'anim-pop' : 'anim-arrow-r'}"><text x="170" y="88" font-size="18" font-weight="900" fill="#0c8599" text-anchor="middle">➡</text></g>`;
-    b += `<rect x="150" y="96" width="40" height="16" rx="8" fill="#e3fafc" stroke="#0c8599" stroke-width="1.1"/><text x="170" y="107" font-size="8.5" font-weight="900" fill="#0b7285" text-anchor="middle">×${m.mult}</text>`;
+    b += `<rect x="150" y="96" width="40" height="18" rx="9" fill="#e3fafc" stroke="#0c8599" stroke-width="1.1"/><text x="170" y="109" font-size="11" font-weight="900" fill="#0b7285" text-anchor="middle">×${m.mult}</text>`;
     // Right box: 10-grid or 100-grid decimal conversion
     b += `<rect x="196" y="32" width="128" height="114" rx="10" fill="#e3fafc" stroke="#66d9e8" stroke-width="1.5"/>`;
-    b += `<text x="260" y="48" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">${acted ? `소수 ${m.decStr}` : `${is100 ? '100칸' : '10칸'} 모눈`}</text>`;
+    b += `<text x="260" y="48" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">${acted ? `소수 ${m.decStr}` : `${m.pow10}칸 모눈`}</text>`;
     const gsz = wWhole > 0 ? 52 : 76;
-    const gx = wWhole > 0 ? 264 : 222, gy = wWhole > 0 ? 68 : 56;
+    const gx = wWhole > 0 ? 264 : 222, gy = wWhole > 0 ? 70 : 60;
     if (wWhole > 0) {
       const wx = 204, wy = gy;
       const layers = Math.min(wWhole, 3);
@@ -13777,19 +12688,18 @@ function svgDynMixConvert(acted) {
         b += `<line x1="${ox.toFixed(1)}" y1="${gy}" x2="${ox.toFixed(1)}" y2="${gy + gsz}" stroke="#5f3dc4" stroke-width="1.2" stroke-dasharray="3,2" stroke-opacity="0.65"/>`;
       }
     }
-    const eqFracStr = wWhole > 0 ? `${wWhole} ${Math.round(n * m.mult)}/${m.pow10}` : `${Math.round(n * m.mult)}/${m.pow10}`;
-    b += `<text class="${acted ? 'anim-pop-end' : ''}" x="170" y="162" font-size="11" font-weight="900" fill="${acted ? '#0b7285' : '#5f3dc4'}" text-anchor="middle">${acted ? `✨ ${m.fracRaw} = ${eqFracStr} = ${m.decStr}` : `분모 ${d}${krJosa(d,'을/를')} ${m.pow10}${krJosa(m.pow10,'으로/로')} 만들어요!`}</text>`;
+    b += T(170, 163, acted ? `${m.fracToken} = ${tok(Math.round(n * m.mult), m.pow10, wWhole)} = ${m.decStr}` : `분모 ${d}${krJosa(d,'을/를')} ${m.pow10}${krJosa(m.pow10,'으로/로')} 만들어요!`, acted ? '#0b7285' : '#5f3dc4', 11, acted ? 'anim-pop-end' : '');
   } else {
     // decToFrac: e.g. 0.5 -> 5/10 = 1/2
     const df = m.fracObj;
     const d = df.d, n = df.n || df.d;
-    b += `<text x="170" y="23" font-size="11" font-weight="900" fill="#5f3dc4" text-anchor="middle">소수 ${m.decRaw}${krJosa(m.decRaw,'을/를')} 분수로 바꿔 통분해요!</text>`;
+    b += T(170, 23, `${m.decRaw}${krJosa(m.decRaw,'을/를')} 분수로 바꿔요`, '#5f3dc4');
     // Left box: decimal 10-grid
     b += `<rect x="16" y="32" width="128" height="114" rx="10" fill="#e3fafc" stroke="#66d9e8" stroke-width="1.5"/>`;
-    b += `<text x="80" y="48" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">소수 ${m.decRaw} (${m.rawNum}/${m.rawDen})</text>`;
+    b += T(80, 47, `${m.decRaw} = ${tok(m.rawNum % m.rawDen, m.rawDen, df.w)}`, '#0b7285', 11);
     const dfW = df.w || 0;
-    const gx = dfW > 0 ? 46 : 42, gy = 56, gsz = 76;
-    if (dfW > 0) b += `<rect x="20" y="56" width="19" height="22" rx="5" fill="#c5f6fa" stroke="#0c8599" stroke-width="1.3"/><text x="29.5" y="71" font-size="10" font-weight="900" fill="#0b7285" text-anchor="middle">${dfW}</text>`;
+    const gx = dfW > 0 ? 46 : 42, gy = 60, gsz = 76;
+    if (dfW > 0) b += `<rect x="20" y="60" width="19" height="22" rx="5" fill="#c5f6fa" stroke="#0c8599" stroke-width="1.3"/><text x="29.5" y="75" font-size="10" font-weight="900" fill="#0b7285" text-anchor="middle">${dfW}</text>`;
     b += `<rect x="${gx}" y="${gy}" width="${gsz}" height="${gsz}" rx="5" fill="#fff" stroke="#0c8599" stroke-width="1.8"/>`;
     const is100Dec = m.rawDen >= 100;
     const decPartRem = Math.abs(m.rawNum) % m.rawDen;
@@ -13819,13 +12729,12 @@ function svgDynMixConvert(acted) {
     }
     b += `<g class="${acted ? 'anim-pop' : 'anim-arrow-r'}"><text x="170" y="88" font-size="18" font-weight="900" fill="#5f3dc4" text-anchor="middle">➡</text></g>`;
     const gDiv = Math.max(1, Math.round(m.rawDen / d));
-    const divLbl = gDiv > 1 ? `÷${gDiv} 약분` : '기약분수';
-    b += `<rect x="144" y="96" width="52" height="16" rx="8" fill="#f3f0ff" stroke="#7950f2" stroke-width="1.1"/><text x="170" y="107" font-size="8.2" font-weight="900" fill="#5f3dc4" text-anchor="middle">${divLbl}</text>`;
+    if (gDiv > 1) b += `<rect x="150" y="96" width="40" height="18" rx="9" fill="#f3f0ff" stroke="#7950f2" stroke-width="1.1"/><text x="170" y="109" font-size="11" font-weight="900" fill="#5f3dc4" text-anchor="middle">÷${gDiv}</text>`;
     // Right box: reduced fraction
     b += `<rect x="196" y="32" width="128" height="114" rx="10" fill="#f3f0ff" stroke="#b197fc" stroke-width="1.5"/>`;
-    b += `<text x="260" y="48" font-size="10.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">${acted ? `분수 ${m.fracStr} 완성!` : '기약분수로 변환'}</text>`;
-    const fx = dfW > 0 ? 226 : 222, fy = 56, fsz = 76;
-    if (acted && dfW > 0) b += `<rect class="anim-pop" x="202" y="56" width="19" height="22" rx="5" fill="#d0bfff" stroke="#7950f2" stroke-width="1.3"/><text class="anim-pop" x="211.5" y="71" font-size="10" font-weight="900" fill="#5f3dc4" text-anchor="middle">${dfW}</text>`;
+    b += T(260, 47, acted ? `분수 ${m.fracToken}` : '분수', '#5f3dc4', 11);
+    const fx = dfW > 0 ? 226 : 222, fy = 60, fsz = 76;
+    if (acted && dfW > 0) b += `<rect class="anim-pop" x="202" y="60" width="19" height="22" rx="5" fill="#d0bfff" stroke="#7950f2" stroke-width="1.3"/><text class="anim-pop" x="211.5" y="75" font-size="10" font-weight="900" fill="#5f3dc4" text-anchor="middle">${dfW}</text>`;
     b += `<rect x="${fx}" y="${fy}" width="${fsz}" height="${fsz}" rx="5" fill="#fff" stroke="#7950f2" stroke-width="1.8" stroke-dasharray="${acted ? 'none' : '4,2.5'}"/>`;
     if (acted) {
       b += `<g class="anim-glide" style="--dx:-120px;--dy:0px">`;
@@ -13840,7 +12749,7 @@ function svgDynMixConvert(acted) {
       }
       b += `</g>`;
     }
-    b += `<text class="${acted ? 'anim-pop-end' : ''}" x="170" y="162" font-size="10.8" font-weight="900" fill="${acted ? '#5f3dc4' : '#0b7285'}" text-anchor="middle">${acted ? `✨ ${m.decRaw} = ${m.rawNum}/${m.rawDen} = ${m.fracStr} → ${m.convExpr}` : `${m.decRaw}${krJosa(m.decRaw,'을/를')} 분수로 바꾸면 정확히 통분할 수 있어요!`}</text>`;
+    b += T(170, 163, acted ? `${m.decRaw} = ${gDiv > 1 ? `${tok(m.rawNum % m.rawDen, m.rawDen, df.w)} = ` : ''}${m.fracToken}` : `분수로 바꾸면 통분할 수 있어요!`, acted ? '#5f3dc4' : '#0b7285', 11, acted ? 'anim-pop-end' : '');
   }
   return svgWrap(b);
 }
@@ -14344,22 +13253,28 @@ function svgDynWhole3Term(phase, acted) {
   const { ai: a, bi: bVal, ci: c, op1, op2, mid, ansI } = p;
   const s1 = op1 === '-' ? '−' : '+', s2 = op2 === '-' ? '−' : '+';
   const yTop = 48; // 48..114 (66px rod fits comfortably inside y=22..130 box!)
+  const plus2 = op2 === '+', J = krJosa;
+  // 모형 묶음의 너비: 이름표를 가운데에 맞추려고
+  const wide = (v, small) => { const h = Math.floor(v / 100), t = Math.floor((v % 100) / 10), o = v % 10; return (h ? (small ? 24 : 28) + (h - 1) * (h > 2 ? 3.5 : 4.5) + 5 : 0) + (t ? t * (small ? (t > 5 ? 6.8 : 7.6) : (t > 5 ? 8.2 : 9.6)) + (o ? 4 : -2) : 0) + (o ? (o > 5 ? (small ? 6.8 : 8.2) : 0) + (small ? 5.2 : 6) : 0); };
+  const at = (cx, v, small) => cx - wide(v, small) / 2;
+  const tag = (x, y, s, c, w) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="17" rx="8.5" fill="${c}"/><text x="${x}" y="${y + 12.6}" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">${s}</text>`;
+  const swap = x => `<g class="anim-pop-end"><rect x="${x - 50}" y="114" width="100" height="16" rx="8" fill="#fff9db" stroke="#e67700" stroke-width="1.1"/><text x="${x}" y="126" font-size="11" font-weight="900" fill="#d9480f" text-anchor="middle">10개 → 막대 1개</text></g>`;
   let b = `<rect x="6" y="6" width="328" height="166" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
 
   if (phase === 'step1') {
     if (!acted) {
       b += `<rect x="14" y="18" width="202" height="114" rx="11" fill="#f0fdf4" stroke="#2f9e44" stroke-width="2" stroke-dasharray="5,3"/>`;
-      b += `<rect x="76" y="11" width="78" height="15" rx="7.5" fill="#2f9e44"/><text x="115" y="21.5" font-size="8.8" font-weight="900" fill="#fff" text-anchor="middle">① 먼저 계산!</text>`;
+      b += tag(115, 9, '① 먼저', '#2f9e44', 58);
       b += `<text x="58" y="40" font-size="12" font-weight="900" fill="#2b8a3e" text-anchor="middle">${a}</text>`;
-      b += drawCompactNumBlocks(22, yTop, a, C1T, C1TS, C1O, C1OS);
+      b += drawCompactNumBlocks(at(58, a), yTop, a, C1T, C1TS, C1O, C1OS);
       b += `<text x="114" y="86" font-size="18" font-weight="900" fill="#2b8a3e" text-anchor="middle">${s1}</text>`;
       b += `<text x="166" y="40" font-size="12" font-weight="900" fill="#d9480f" text-anchor="middle">${bVal}</text>`;
-      b += drawCompactNumBlocks(130, yTop, bVal, C2T, C2TS, C2O, C2OS);
+      b += drawCompactNumBlocks(at(166, bVal), yTop, bVal, C2T, C2TS, C2O, C2OS);
       b += `<g opacity="0.48"><rect x="226" y="24" width="98" height="104" rx="10" fill="#f8f9fa" stroke="#ced4da" stroke-width="1.3"/>`;
-      b += `<text x="275" y="40" font-size="11.5" font-weight="900" fill="#495057" text-anchor="middle">${s2} ${c} (대기)</text>`;
-      b += drawCompactNumBlocks(240, yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
+      b += `<text x="275" y="40" font-size="11.5" font-weight="900" fill="#495057" text-anchor="middle">${s2} ${c}</text>`;
+      b += drawCompactNumBlocks(at(275, c), yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
       b += `</g>`;
-      b += `<text x="170" y="158" font-size="11" font-weight="900" fill="#2b8a3e" text-anchor="middle">앞의 두 수 ${a} ${s1} ${bVal}부터 차례대로 계산해요!</text>`;
+      b += `<text x="170" y="158" font-size="11" font-weight="900" fill="#2b8a3e" text-anchor="middle">${plus2 && op1 === '+' ? '앞의 두 수를 먼저 더해요' : '앞에서부터 차례대로 계산해요'}</text>`;
     } else {
       const carry1 = op1 === '+' && ((a % 10) + (bVal % 10) >= 10);
       b += `<rect x="14" y="20" width="166" height="112" rx="11" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.8"/>`;
@@ -14367,35 +13282,35 @@ function svgDynWhole3Term(phase, acted) {
       if (carry1) {
         // 10 ones snap together into 1 ten-rod!
         const tMid = Math.floor(mid / 10);
-        const snapX = 32 + Math.max(0, tMid - 1) * 9.6 + 24;
+        const x0 = at(97, mid), snapX = x0 + Math.max(0, tMid - 1) * 9.6 + 24;
         b += drawCompactSnap10(snapX, yTop, C1O, C1OS, C2O, C2OS, a % 10);
-        b += drawCompactNumBlocks(32, yTop, mid, C1T, C1TS, C1O, C1OS, { carryLastT: true, carryStyle: `--dx:${(snapX - (32 + Math.max(0, tMid - 1) * 9.6)).toFixed(1)}px;--dy:0px;` });
-        b += `<g class="anim-pop-end"><rect x="108" y="48" width="62" height="15" rx="7.5" fill="#fff9db" stroke="#e67700" stroke-width="1.1"/><text x="139" y="58.5" font-size="8.4" font-weight="900" fill="#d9480f" text-anchor="middle">10개→막대 1!</text></g>`;
+        b += drawCompactNumBlocks(x0, yTop, mid, C1T, C1TS, C1O, C1OS, { carryLastT: true, carryStyle: `--dx:${(snapX - (x0 + Math.max(0, tMid - 1) * 9.6)).toFixed(1)}px;--dy:0px;` });
+        b += swap(97);
       } else if (op1 === '+') {
         // Separate A + B gliding together visually
-        const aW = Math.floor(a / 10) * 9.6 + (a % 10 > 0 ? (Math.ceil((a % 10) / 5) * 8.2 + 6) : 0);
-        b += `<g class="anim-glide" style="--dx:-12px;--dy:0px;">${drawCompactNumBlocks(28, yTop, a, C1T, C1TS, C1O, C1OS)}</g>`;
-        b += `<g class="anim-glide" style="--dx:32px;--dy:0px;">${drawCompactNumBlocks(28 + Math.max(18, aW), yTop, bVal, C2T, C2TS, C2O, C2OS)}</g>`;
+        const aW = wide(a) + 8, x0 = 97 - (aW + wide(bVal)) / 2;
+        b += `<g class="anim-glide" style="--dx:-12px;--dy:0px;">${drawCompactNumBlocks(x0, yTop, a, C1T, C1TS, C1O, C1OS)}</g>`;
+        b += `<g class="anim-glide" style="--dx:32px;--dy:0px;">${drawCompactNumBlocks(x0 + aW, yTop, bVal, C2T, C2TS, C2O, C2OS)}</g>`;
       } else {
         // Subtraction: remaining mid stays on left, actual subtracted bVal blocks exit upward-right!
-        b += `<g class="anim-glide" style="--dx:-8px;--dy:0px;">${drawCompactNumBlocks(28, yTop, mid, C1T, C1TS, C1O, C1OS)}</g>`;
+        b += `<g class="anim-glide" style="--dx:-8px;--dy:0px;">${drawCompactNumBlocks(at(97, mid), yTop, mid, C1T, C1TS, C1O, C1OS)}</g>`;
         b += `<g class="anim-take-r">${drawCompactNumBlocks(118, yTop, bVal, '#ffc9c9', '#e03131', '#ffc9c9', '#e03131')}<rect x="120" y="106" width="38" height="15" rx="7.5" fill="#e03131"/><text x="139" y="116.5" font-size="8.8" font-weight="900" fill="#fff" text-anchor="middle">−${bVal}</text></g>`;
       }
       b += `<text x="200" y="84" font-size="18" font-weight="900" fill="#5f3dc4" text-anchor="middle">${s2}</text>`;
       b += `<rect x="218" y="20" width="106" height="112" rx="11" fill="#f3f0ff" stroke="#7950f2" stroke-width="1.6"/>`;
       b += `<text x="271" y="38" font-size="11.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">세 번째 수 ${c}</text>`;
-      b += drawCompactNumBlocks(236, yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
-      b += `<text class="anim-pop-end" x="170" y="158" font-size="11" font-weight="900" fill="#2b8a3e" text-anchor="middle">① 완료! ${a} ${s1} ${bVal} = ${mid}, 이제 ${c}${krJosa(c,'을/를')} 이어서 계산해요.</text>`;
+      b += drawCompactNumBlocks(at(271, c), yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
+      b += `<text class="anim-pop-end" x="170" y="158" font-size="11" font-weight="900" fill="#2b8a3e" text-anchor="middle">이제 ${c}${J(c,'을/를')} 이어서 ${plus2 ? '더해요' : '빼요'}</text>`;
     }
   } else if (phase === 'step2') {
     if (!acted) {
       b += `<rect x="14" y="20" width="312" height="112" rx="11" fill="#f3f0ff" stroke="#7950f2" stroke-width="1.8" stroke-dasharray="5,3"/>`;
-      b += `<rect x="128" y="12" width="84" height="15" rx="7.5" fill="#7950f2"/><text x="170" y="22.5" font-size="8.8" font-weight="900" fill="#fff" text-anchor="middle">② 이어서 계산!</text>`;
-      b += `<text x="86" y="40" font-size="12" font-weight="900" fill="#2b8a3e" text-anchor="middle">앞 결과 ${mid}</text>`;
-      b += drawCompactNumBlocks(40, yTop, mid, C1T, C1TS, C1O, C1OS);
+      b += tag(170, 11, '② 이어서', '#7950f2', 68);
+      b += `<text x="86" y="40" font-size="12" font-weight="900" fill="#2b8a3e" text-anchor="middle">앞에서 구한 ${mid}</text>`;
+      b += drawCompactNumBlocks(at(86, mid), yTop, mid, C1T, C1TS, C1O, C1OS);
       b += `<text x="170" y="86" font-size="20" font-weight="900" fill="#5f3dc4" text-anchor="middle">${s2}</text>`;
       b += `<text x="252" y="40" font-size="12" font-weight="900" fill="#5f3dc4" text-anchor="middle">세 번째 수 ${c}</text>`;
-      b += drawCompactNumBlocks(212, yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
+      b += drawCompactNumBlocks(at(252, c), yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4');
       b += `<text x="170" y="158" font-size="11" font-weight="900" fill="#5f3dc4" text-anchor="middle">${mid}${op2 === '+' ? '에' : '에서'} ${c}${krJosa(c,'을/를')} 이어서 ${op2 === '+' ? '더해' : '덜어내'} 봐요!</text>`;
     } else {
       const carry2 = op2 === '+' && ((mid % 10) + (c % 10) >= 10);
@@ -14403,33 +13318,30 @@ function svgDynWhole3Term(phase, acted) {
       b += `<text x="170" y="38" font-size="11.5" font-weight="900" fill="#1864ab" text-anchor="middle">${mid} ${s2} ${c} = ?</text>`;
       if (carry2) {
         const isLarge3 = ansI >= 100;
-        const baseX = isLarge3 ? 62 : 104;
+        const baseX = at(170, ansI, isLarge3);
         const hAns = Math.floor(ansI / 100), tAns = Math.floor((ansI % 100) / 10);
         const hOff = hAns > 0 ? (24 + Math.max(0, hAns - 1) * (hAns > 2 ? 3.5 : 4.5) + 5) : 0;
         const stepT = isLarge3 ? (tAns > 5 ? 6.8 : 7.6) : (tAns > 5 ? 8.2 : 9.6);
         const snapX = Math.min(286, baseX + hOff + Math.max(0, tAns - 1) * stepT + 26);
         b += drawCompactSnap10(snapX, yTop, C1O, C1OS, '#d0bfff', '#5f3dc4', mid % 10);
         b += drawCompactNumBlocks(baseX, yTop, ansI, C1T, C1TS, C1O, C1OS, { compact: isLarge3, carryLastT: true, carryStyle: `--dx:${(snapX - (baseX + hOff + Math.max(0, tAns - 1) * stepT)).toFixed(1)}px;--dy:0px;` });
-        b += `<g class="anim-pop-end"><rect x="214" y="50" width="76" height="16" rx="8" fill="#fff9db" stroke="#e67700" stroke-width="1.1"/><text x="252" y="61" font-size="8.6" font-weight="900" fill="#d9480f" text-anchor="middle">10개 → 막대 1개!</text></g>`;
+        b += swap(170);
       } else if (op2 === '+') {
         const isLarge3 = mid >= 100 || ansI >= 100;
-        const leftX = isLarge3 ? 52 : 108;
-        const mh = Math.floor(mid / 100), mt = Math.floor((mid % 100) / 10), mo = mid % 10;
-        const mW = (mh > 0 ? 34 : 0) + mt * (isLarge3 ? 7.2 : 9.6) + (mo > 0 ? (Math.ceil(mo / 5) * 7.2 + 8) : 6);
-        const rightX = Math.min(218, leftX + Math.max(16, mW));
+        const mW = wide(mid, isLarge3) + 8, leftX = 170 - (mW + wide(c, isLarge3)) / 2, rightX = leftX + mW;
         b += `<g class="anim-glide" style="--dx:-34px;--dy:0px;">${drawCompactNumBlocks(leftX, yTop, mid, C1T, C1TS, C1O, C1OS, { compact: isLarge3 })}</g>`;
         b += `<g class="anim-glide" style="--dx:46px;--dy:0px;">${drawCompactNumBlocks(rightX, yTop, c, '#d0bfff', '#5f3dc4', '#d0bfff', '#5f3dc4', { compact: isLarge3 })}</g>`;
       } else {
-        b += `<g class="anim-glide" style="--dx:-16px;--dy:0px;">${drawCompactNumBlocks(84, yTop, ansI, C1T, C1TS, C1O, C1OS)}</g>`;
+        b += `<g class="anim-glide" style="--dx:-16px;--dy:0px;">${drawCompactNumBlocks(at(130, ansI), yTop, ansI, C1T, C1TS, C1O, C1OS)}</g>`;
         b += `<g class="anim-take-r">${drawCompactNumBlocks(218, yTop, c, '#ffc9c9', '#e03131', '#ffc9c9', '#e03131')}<rect x="220" y="106" width="42" height="15" rx="7.5" fill="#e03131"/><text x="241" y="116.5" font-size="8.8" font-weight="900" fill="#fff" text-anchor="middle">−${c}</text></g>`;
       }
-      b += `<text class="anim-pop-end" x="170" y="158" font-size="11" font-weight="900" fill="#1864ab" text-anchor="middle">② 완료! 최종 모형을 세어 답을 구해 봐요.</text>`;
+      b += `<text class="anim-pop-end" x="170" y="158" font-size="11" font-weight="900" fill="#1864ab" text-anchor="middle">${plus2 ? '이제 모형을 세어 답을 구해 봐요' : '이제 남은 모형을 세어 답을 구해 봐요'}</text>`;
     }
   } else {
     b += `<rect x="34" y="20" width="272" height="112" rx="12" fill="#e7f5ff" stroke="#228be6" stroke-width="1.8"/>`;
     b += `<text x="170" y="38" font-size="11.5" font-weight="900" fill="#1864ab" text-anchor="middle">${state.over ? `${p.qText} = ${ansI}` : `${p.qText} = ?`}</text>`;
-    b += drawCompactNumBlocks(108, yTop, ansI, C1T, C1TS, C1O, C1OS);
-    b += `<text x="170" y="158" font-size="11.5" font-weight="900" fill="${state.over ? '#2b8a3e' : '#1c7ed6'}" text-anchor="middle">${state.over ? `계산 완료! 정답은 ${ansI}${krJosa(ansI,'이에요/예요')}.` : '남은 수모형은 모두 얼마일까요?'}</text>`;
+    b += drawCompactNumBlocks(at(170, ansI), yTop, ansI, C1T, C1TS, C1O, C1OS);
+    b += `<text x="170" y="158" font-size="11.5" font-weight="900" fill="${state.over ? '#2b8a3e' : '#1c7ed6'}" text-anchor="middle">${state.over ? '🎉 풀이 완료!' : plus2 ? '모형은 모두 얼마일까요?' : '남은 모형은 얼마일까요?'}</text>`;
   }
   return svgWrap(b);
 }
@@ -15029,10 +13941,10 @@ function mbTake(S, acted, o = {}) {
   return mbStill(S, S.end, { each: it => gone.has(it.id) ? { cls: 'anim-take', ghost: true } : front.includes(it) && S.kinds[it.i] === 'plate' ? { tag: S.T.tag } : {}, note: mbSolo(S) ? `다 덜어냈어요! ${S.dec ? '얼마가' : '몇 개'} 남았을까요?` : `${mbCount(S, S.cnt(S.left))}${S.dec ? '' : '가'} 남았어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
 }
 // 마지막 물음의 그림. 직접 조작에서는 학생이 덜어낸 모형이 빠진 모습 그대로 보여 준다
-function mbDone(S, mode) {
+function mbDone(S, mode, end) {
   const own = mode === 'd' && !S.add && state.mbTaken && state.mbTaken.p === S.p ? state.mbTaken.ids : null;
   const st = own ? S.end.map(L => L.filter(x => !own.has(x.id))) : S.left, solo = mbSolo(S);
-  return mbStill(S, st, { mode, note: solo ? (S.dec ? (S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?') : S.add ? '모두 몇 개일까요?' : '남은 것은 몇 개일까요?') : `${S.add || S.dec ? '' : '남은 '}${mbCount(S, S.cnt(S.left), S.n === 4)}${S.dec && !S.add ? ' 남았어요 → ' : ' → '}${S.add ? '모두 ' : ''}얼마일까요?`, size: S.small || S.n === 2 ? 12 : 11 });
+  return mbStill(S, st, { mode, note: end ? MB_END : solo ? (S.dec ? (S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?') : S.add ? '모두 몇 개일까요?' : '남은 것은 몇 개일까요?') : `${S.add || S.dec ? '' : '남은 '}${mbCount(S, S.cnt(S.left), S.n === 4)}${S.dec && !S.add ? ' 남았어요 → ' : ' → '}${S.add ? '모두 ' : ''}얼마일까요?`, size: S.small || S.n === 2 ? 12 : 11 });
 }
 
 /* ── 표·나누어 계산하기·세로셈 단계에서 지금 셈하는 자리의 그림 ──
@@ -15185,7 +14097,7 @@ function mbTakeSvg(S, c, placed, done) {
   const G = c.G, z = c.zones[0], us = S.small ? 5 : 4; let s = G.mat.replace(/height="[\d.]+"/, `height="${c.H - 8}"`) + mbZones(G) + mbFrames(G, S.end);
   const out = S.end.map(L => L.filter(x => placed.has(x.id)));
   s += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="take" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="11" fill="#fff1f1" stroke="#fa5252" stroke-width="2" stroke-dasharray="5,3"/>`;
-  s += mbText(170, z.y + 14, done ? `✨ ${S.dec ? mbWith(S, S.b) : mbCount(S, S.b)}를 모두 덜어냈어요!` : `👇 덜어내기${S.n < 3 ? ' 칸' : ''} (${S.b.map((n, i) => n ? `${mbTab(S, i, true)} ${out[i].length}/${n}` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
+  s += mbText(170, z.y + 14, done ? `✨ ${S.dec ? mbWith(S, S.b) : mbCount(S, S.b)}를 모두 덜어냈어요!` : `👇 덜어내기${S.n < 3 ? ' 칸' : ''} (${S.b.map((n, i) => n ? `${mbTab(S, i, true)} ${n}개` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
   out.forEach((L, i) => L.forEach((it, j) => {
     const k = S.kinds[i], x = G.z[i].x + 6, y = z.y + z.h - 5, q = k === 'plate' ? { x: x + j * Math.min(10 * us + 3, (G.z[i].w - 14 - 10 * us) / Math.max(1, S.b[i] - 1)), y: y - 10 * us } : k === 'rod' ? { x: x + j * Math.min(us * 2, (G.z[i].w - 16) / 9), y: y - 10 * us } : { x: x + (S.small ? 6 : 4) + Math.floor(j / 5) * us * 1.6, y: y - us - (j % 5) * us * 1.25 };
     s += `<g opacity="0.62">${mbItem(G, it, { at: q, u: us, tag: '' }).replace('data-v=', 'data-out=')}</g>`;
@@ -15254,10 +14166,11 @@ function mbBindTake(svg) {
 const mbTab = (S, i, long) => S.dec ? ['일의 자리', '소수 첫째', '소수 둘째'][i] : S.small ? mbShort(S.name(i)) : long ? S.name(i) : S.place(i)[0];
 // 끌기 아래의 상태 이름표
 function mbStatus(t) {
-  const S = mbNow(), c = mbDragConfig(t), on = f => c.pieces.filter(q => f(q) && state.dragPlaced.has(q.id)).length, pill = (cls, s) => `<span class="drag-pill ${cls}">${s}</span>`;
+  const S = mbNow(), c = mbDragConfig(t), num = L => L.reduce((s, q) => s + (q.count || 1), 0), on = f => num(c.pieces.filter(q => f(q) && state.dragPlaced.has(q.id))), pill = (cls, s) => `<span class="drag-pill ${cls}">${s}</span>`;
   const tone = i => S.frac ? (i ? 'o' : 't') : S.kinds[i] === 'cube' ? 'o' : 't', short = i => S.frac ? S.name(i) : mbTab(S, i), brief = !S.small && !S.frac;
-  const L = t === 'mbSort' ? S.a.map((_, i) => { const n = c.pieces.filter(q => q.i === i).length; return n ? pill(tone(i), `${brief ? short(i) : S.place(i)} ${on(q => q.i === i)}/${n}`) : ''; })
-    : t === 'mbTake' ? S.b.map((n, i) => { if (!n) return ''; const d = on(q => q.i === i); return pill(d >= n ? 't' : 'r', `${short(i)}${brief ? '' : ' 빼기'} ${d}/${n}`); })
+  // 지금까지 놓은 수, 덜어낸 수만 센다: '0/7'은 답을 먼저 알려 주고 분수처럼 보인다
+  const L = t === 'mbSort' ? S.a.map((_, i) => { const n = num(c.pieces.filter(q => q.i === i)), d = on(q => q.i === i); return n ? pill(tone(i), `${S.frac ? S.name(i) : brief ? short(i) : S.place(i)} ${d}개${d >= n ? ' ✔' : ''}`) : ''; })
+    : t === 'mbTake' ? S.b.map((n, i) => { if (!n) return ''; const d = on(q => q.i === i); return pill(d >= n ? 't' : 'r', `${brief ? '' : '덜어낸 '}${short(i)} ${d}개${d >= n ? ' ✔' : ''}`); })
     : [on(() => true) ? pill('t', '✔ 다 옮겼어요!') : pill('o', '✋ 끌어 보세요')];
   return `<div class="drag-status-bar mb-status"><div class="mb-pills">${L.join('')}</div><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
 }
@@ -15402,6 +14315,9 @@ function mbDecHints(p, stage, steps) {
 }
 
 /* ---- 자동 단계의 글과 표 도우미 ---- */
+// 식의 가운데("31 −⏎27")나 분수와 조사 사이("{{5|6}}⏎은")에서 줄이 바뀌지 않게 묶는다
+const MB_TERM = '(?:\\{\\{[^}]+\\}\\}|\\d+(?:\\.\\d+)?(?:개|조각)?)';
+const mbKeep = raw => String(raw || '').replace(new RegExp(`\\(?${MB_TERM}(?:(?: [+−] |=)${MB_TERM})*[가-힣.,!?)]*`, 'g'), '<span class="eq-keep">$&</span>');
 // 한 수에만 있는 자리(62 + 6, 67 − 5의 십의 자리)는 계산하지 않고 그대로 내려 쓴다
 const mbLone = (p, name, inA, lent) => window.MonsterdyAddSubEngine.loneDigitText(inA ? p.ai : p.bi, inA ? p.bi : p.ai, name, lent);
 // 맨 앞자리에 쓴 0은 끝난 뒤에 흐리게 지우고 까닭을 알려 준다 (물음에서 미리 말하면 답을 말하는 것이 된다)
@@ -15577,8 +14493,8 @@ const mfRing = (G, q, o = {}) => `<g${o.cls ? ` class="${o.cls}"` : ''}>${G.pie 
 const mfWide = (t, z) => [...t].reduce((s, c) => s + (/[가-힣]/.test(c) ? 0.92 : c === ' ' ? 0.26 : /[()!,.·]/.test(c) ? 0.4 : /[→✨]/.test(c) ? 1.1 : 0.61), 0) * z;
 // 글 속의 {{n|d}}를 쌓은 분수로 그린다
 function mfText(x, y, str, fill, o = {}) {
-  const parts = String(str).split(/(\{\{\d+\|\d+\}\})/).filter(Boolean);
-  if (parts.length === 1 && !/^\{\{/.test(str)) return mbText(x, y, str, fill, o);
+  const parts = String(str).replace(/\{\{(\d+)\|(\d+\|\d+)\}\}/g, '$1{{$2}}').split(/(\{\{\d+\|\d+\}\})/).filter(Boolean);
+  if (parts.length === 1 && !/^\{\{/.test(parts[0])) return mbText(x, y, str, fill, o);
   const z = o.size || 11;
   const P = parts.map(t => { const m = t.match(/^\{\{(\d+)\|(\d+)\}\}$/); return m ? { m, w: Math.max(m[1].length, m[2].length) * z * 0.53 + 6 } : { t, w: mfWide(t, z) }; });
   let at = x - P.reduce((s, q) => s + q.w, 0) / 2, s = '';
@@ -15699,7 +14615,7 @@ function mfTake(S, acted, o = {}) {
     note: mfNone(S) ? '다 덜어냈어요! 얼마가 남았을까요?' : `${left}${krJosa(left, '이/가')} 남았어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
 }
 // 마지막 물음의 그림. 직접 조작에서는 학생이 덜어내고 남은 조각을 한 틀로 모아 보여 준다
-function mfDone(S, mode) {
+function mfDone(S, mode, end) {
   const own = mode === 'd' && !S.add && state.mbTaken && state.mbTaken.p === S.p ? state.mbTaken.ids : null, G = mfGeo(S, mode === 'd' ? 'move' : 's'), each = {};
   let st = S.left;
   if (own) {
@@ -15707,7 +14623,7 @@ function mfDone(S, mode) {
     st = [w, all.map((x, k) => { const y = { ...x, j: to + k }, at = z => ({ ...G.fpos(Math.floor(z.j / S.L)), s: z.j % S.L }); if (y.j !== x.j) each[y.id] = { cls: 'anim-mf-go', style: mfGo(G, at(x), at(y), S.L) }; return y; })];
   }
   const c = mfCount(S.cnt(S.left));
-  return mfBoard(S, st, { G, frames: S.hole, each: it => each[it.id] || {}, note: S.left[1].length ? `${S.add ? '' : '남은 '}${c} → ${S.add ? '모두 ' : ''}얼마일까요?` : S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?' });
+  return mfBoard(S, st, { G, frames: S.hole, each: it => each[it.id] || {}, note: end ? MB_END : S.left[1].length ? `${S.add ? '' : '남은 '}${c} → ${S.add ? '모두 ' : ''}얼마일까요?` : S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?' });
 }
 
 /* ── 직접 조작 ── */
@@ -15786,7 +14702,7 @@ function mfTakeSvg(S, c, placed, done) {
   const G = c.G, z = c.zones[0], F = [...new Set(S.end[1].map(x => Math.floor(x.j / S.L)))], out = S.end.map(L => [...placed].map(id => L.find(x => x.id === id)).filter(Boolean)), D = G.pie ? 2 * G.R : G.W;
   let s = G.mat + mfZones(G) + F.map(f => mfFrame(G, G.fpos(f), S.L)).join('');
   s += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="take" x="${z.x}" y="${mbN(z.y)}" width="${z.w}" height="${mbN(z.h)}" rx="11" fill="#fff1f1" stroke="#fa5252" stroke-width="2" stroke-dasharray="5,3"/>`;
-  s += mbText(170, z.y + 14, done ? `✨ ${mfCount(S.b)}${krJosa(mfCount(S.b), '을/를')} 모두 덜어냈어요!` : `👇 덜어내기 칸 (${S.b.map((n, i) => n ? `${S.name(i)} ${out[i].length}/${n}` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
+  s += mbText(170, z.y + 14, done ? `✨ ${mfCount(S.b)}${krJosa(mfCount(S.b), '을/를')} 모두 덜어냈어요!` : `👇 덜어내기 칸 (${S.b.map((n, i) => n ? `${S.name(i)} ${n}개` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
   const base = z.y + z.h - 5, wz = G.z[0], fx = G.z[1].x + (G.z[1].w - D) / 2;
   out[0].forEach((it, j) => { const n = S.b[0], step = n > 1 ? Math.min(D + 4, (wz.w - 12 - D) / (n - 1)) : 0, dy = n > 1 ? Math.min(G.Hb + 3, (z.h - 24 - G.Hb) / (n - 1)) : 0; s += `<g opacity="0.62">${mfWhole(G, G.pie ? { x: wz.x + 6 + G.R + j * step, y: base - G.R, mark: step >= G.R + 8 || j === out[0].length - 1 } : { x: wz.x + (wz.w - D) / 2, y: base - G.Hb - (n - 1 - j) * dy, mark: dy >= 13 || j === out[0].length - 1 }, S.L, S.look.a[0], { out: true })}</g>`; });
   const at = f => G.pie ? { x: fx + G.R + f * (D + 4), y: base - G.R } : { x: fx, y: base - G.Hb - f * 6 };
@@ -15862,31 +14778,17 @@ function mfCommon(p, choice, bridge) {
 }
 
 /* ── 표(s2)·식 전개(s3a)·세로셈(s3b)의 그림 ──
-   엔진이 알려 준 할 일(engKind)과 물음의 말을 보고, 지금 셈하는 것이 보이는 장면을 고른다. 답이 되는 수는 글로 말하지 않는다 */
+   엔진이 알려 준 것(engPart: 무엇을 묻는 물음인가)을 보고, 지금 셈하는 것이 보이는 장면을 고른다. 답이 되는 수는 글로 말하지 않는다 */
 function mfHints(p, steps) {
-  const kind = t => {
-    const k = t.engKind, x = t.text;
-    if (k === 'commonDen' || k === 'scale1' || k === 'scale2') return k;
-    if (k === 'split' && /통분하면 분자는/.test(x)) return 'scale';
-    if (k === 'fborrowWhy' || (k === 'borrowT' && /남는 자연수|남는 수/.test(x))) return k === 'fborrowWhy' ? 'why' : 'lend';
-    if (/빌려오면 분자는|몇 개와 같을까요|몇 조각일까요/.test(x) && (k === 'split' || k === 'borrowO')) return 'open';
-    if (k === 'merge' || k === 'borrowT') return 'merge';
-    if (k === 'funitInit') return 'count';
-    if (k === 'fconv') return 'read';
-    if (k === 'fcarryW' || /최대 몇 개|자연수로 올라가는|몇 개 모인 자연수|자연수\(전체 1\) 몇 개/.test(x)) return 'full';
-    if (k === 'fcarry' || /남는 분자/.test(x)) return 'rest';
-    if (k === 'fwhole' || /자연수끼리|자연수 부분|자연수 합|최종 자연수|남은 자연수/.test(x)) return /받아올림|새로 만든|올려/.test(x) ? 'wholeUp' : 'whole';
-    return 'part';
-  };
-  const list = steps.map(kind);
+  const list = steps.map(t => t.engPart);
   steps.forEach((t, idx) => {
     if (!t.engKind) return;
     t.model = () => {
       const S = mfSpec(p), me = list[idx], was = list.slice(0, idx), sh = mfShape(), up = S.moves[0], blue = '#0b7285', gold = '#b06500', J = krJosa;
       if (me === 'commonDen') return mfPair(S, { note: mfDiffer(), ink: '#e03131' });
-      if (/^scale/.test(me)) { const c = me === 'scale2' || (me === 'scale' && was.includes('scale')) || (me === 'scale' && S.A.d === S.L) ? 1 : 0; const v = c ? S.B : S.A, k = S.L / v.d; return mfPair(S, { cut: true, name: 'old', focus: c, note: k > 1 ? `{{1|${v.d}}} 한 조각을 ${k}개씩 쪼갰어요!` : '조각의 크기가 그대로예요!', ink: gold }); }
+      if (/^scale/.test(me)) { const c = me === 'scale2' ? 1 : 0, v = c ? S.B : S.A, k = S.L / v.d; return mfPair(S, { cut: true, name: 'old', focus: c, note: k > 1 ? `{{1|${v.d}}} 한 조각을 ${k}개씩 쪼갰어요!` : '조각의 크기가 그대로예요!', ink: gold }); }
       if (S.add) {
-        if (me === 'count') return mfPair(S, { focus: 0, note: '색칠한 조각이 몇 개인지 세어 봐요!', ink: gold });
+        if (me === 'count') return mfPair(S, { focus: S.A.n ? 0 : 1, note: '색칠한 조각이 몇 개인지 세어 봐요!', ink: gold });
         if (me === 'full' && up) return mfCarry(S, false, { hot: 1, note: `꽉 찬 ${sh}${J(sh, '은/는')} 자연수 몇과 같을까요?` });
         const done = was.some(k => k === 'full' || k === 'rest' || k === 'wholeUp') || me === 'rest' || me === 'wholeUp' || me === 'read', st = done ? S.end : S.at[0];
         if (me === 'whole' || me === 'wholeUp') return mfBoard(S, st, { hot: 0, focus: 0, note: '자연수를 모두 세어 봐요!', ink: '#226b32' });
@@ -15896,7 +14798,7 @@ function mfHints(p, steps) {
       if (me === 'count') return mfBoard(S, S.at[0], { hot: 1, focus: 1, note: '조각이 몇 개인지 세어 봐요!', ink: gold });
       if (me === 'why' && k) return mfUnb(S, 0, false);
       if (me === 'lend' && k) return mfUnb(S, 0, false, { hot: 0, ask: `자연수 ${S.a[0]}개에서 1개를 풀면 몇 개 남을까요?` });
-      if (me === 'open' && k) return mfBoard(S, S.at[k], { hot: 1, note: S.a[1] ? `풀어 놓은 ${S.L}조각과 원래 있던 ${S.a[1]}조각` : '자연수 1을 풀면 몇 조각일까요?', ink: gold });
+      if (me === 'open' && k) return mfBoard(S, S.at[k], { hot: 1, note: S.a[1] && t.engKind !== 'borrowO' ? `풀어 놓은 ${S.L}조각과 원래 있던 ${S.a[1]}조각` : '자연수 1을 풀면 몇 조각일까요?', ink: gold });
       if (me === 'merge' && k) return mfBoard(S, S.at[k], { hot: 1, note: `풀어 놓은 ${S.L}조각과 원래 있던 ${S.a[1]}조각`, ink: gold });
       if (me === 'read') return mfBoard(S, S.left, { frames: S.hole, hot: 1, focus: 1, note: '남은 조각은 분수로 얼마일까요?', ink: gold });
       const gone = i => was.includes(i ? 'part' : 'whole'), st = (open ? S.end : S.at[0]).map((L, i) => gone(i) ? S.left[i] : L), i = me === 'whole' ? 0 : 1, n = st[i].length, need = S.b[i];
@@ -15904,6 +14806,17 @@ function mfHints(p, steps) {
     };
   });
   return steps;
+}
+
+/* ── 단계를 다 푼 화면: 물음이 남은 그림 대신 답이 된 모형을 보여 준다 ──
+   직접 조작(s1b)에서는 학생이 옮겨 놓은 모습 그대로 둔다 */
+const MB_END = '🎉 풀이 완료!';
+function mbEnd() {
+  const p = state.prob === 'dyn' && DYN_CTX && !DYN_CTX.is2AddCarry && !DYN_CTX.is2SubBorrow && DYN_CTX.p, mode = state.stage === 's1b' ? 'd' : undefined;
+  if (!state.over || !p) return '';
+  if (p.domain === 'fmatch' || p.domain === 'funlike') return mfDone(mfSpec(p), mode, true);
+  if (p.domain === 'decimal' && (state.decMode === 'line' || !mbDecOk(p))) return svgDecNumberLineStage(p.ai, p.bi, p.op, p.ansI, p.dp, 'done', false, { height: 178 });
+  return p.domain === 'decimal' || p.domain === 'whole' ? mbDone(mbSpec(p), mode, true) : '';
 }
 
 /* --- 5. Universal Drag Config & SVG Renderer for ALL Domains --- */
@@ -16413,9 +15326,9 @@ function renderUniversalDynDragSvg(dragType, placedSet) {
     const done = doneMults.length === mults.length;
     let b = `<rect x="4" y="4" width="332" height="${H - 8}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
     b += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="equiv" x="14" y="14" width="152" height="192" rx="12" fill="#ebfbee" stroke="#40c057" stroke-width="2" stroke-dasharray="5,3"/>`;
-    b += `<text x="90" y="34" font-size="11" font-weight="900" fill="#226b32" text-anchor="middle">${done ? '✨ 크기 똑같아요!' : '색칠된 양은 그대로!'}</text>`;
+    b += `<text x="90" y="34" font-size="11" font-weight="900" fill="#226b32" text-anchor="middle">${done ? '✨ 크기 똑같아요!' : (doneMults.length ? '색칠한 양은 그대로예요!' : '색칠한 양을 보세요')}</text>`;
     b += `<rect x="178" y="14" width="148" height="192" rx="12" fill="#fff9db" stroke="#ffec99" stroke-width="1.6"/>`;
-    b += `<text x="252" y="34" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? '크기가 같은 분수 확인!' : '더 잘게 쪼개기 (누르기)'}</text>`;
+    b += `<text x="252" y="34" font-size="11" font-weight="900" fill="#b06500" text-anchor="middle">${done ? '크기가 같은 분수 확인!' : '더 잘게 쪼개기'}</text>`;
 
     if (isPie) {
       const R = 40;
@@ -17078,6 +15991,9 @@ function buildDynW3SplitSteps(p) {
   const hasH = Math.max(p.ai, p.bi, p.ansI) >= 100;
   const hasT = Math.max(p.ai, p.bi, p.ansI) >= 10;
 
+  // 한 수에 그 자리가 없으면 '끼리'라고 할 수 없다
+  const lone = (u, place, a, b) => { const no = p.ai < u ? p.ai : p.bi < u ? p.bi : null; return no === null ? '' : `${no}에는 ${place}가 없어요. ${a} ${p.op === '+' ? '+' : '−'} ${b}${krJosa(b,'은/는')} 얼마일까요?`; };
+
   if (p.op === '+') {
     // Case 1: 1-digit + 1-digit < 10 (e.g. 3 + 4)
     if (!hasT) {
@@ -17100,12 +16016,12 @@ function buildDynW3SplitSteps(p) {
     if (hasH && (aH > 0 || bH > 0)) {
       const hSum = (aH + bH) * 100;
       parts.push(hSum);
-      steps.push({ short: `${aH*100}+${bH*100}`, text: `먼저 백의 자리끼리 더해 봐요!`, eq: `${aH * 100} + ${bH * 100} = □`, ans: String(hSum), model: () => mbPart(p, 100) });
+      steps.push({ short: `${aH*100}+${bH*100}`, text: lone(100, '백의 자리', aH * 100, bH * 100) || `먼저 백의 자리끼리 더해 봐요!`, eq: `${aH * 100} + ${bH * 100} = □`, ans: String(hSum), model: () => mbPart(p, 100) });
     }
     if (aT > 0 || bT > 0) {
       const tSum = (aT + bT) * 10;
       parts.push(tSum);
-      steps.push({ short: `${aT*10}+${bT*10}`, text: steps.length ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`, eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => mbPart(p, 10) });
+      steps.push({ short: `${aT*10}+${bT*10}`, text: lone(10, '십의 자리', aT * 10, bT * 10) || (steps.length ? `이제 십의 자리끼리 더해 봐요!` : `먼저 십의 자리끼리 더해 봐요!`), eq: `${aT * 10} + ${bT * 10} = □`, ans: String(tSum), model: () => mbPart(p, 10) });
     }
     if (aO > 0 || bO > 0) {
       const oSum = aO + bO;
@@ -17159,7 +16075,7 @@ function buildDynW3SplitSteps(p) {
       if (eff > 0 || sub > 0) {
         steps.push({
           short: `${cols[c].short} ${eff}−${sub}`,
-          text: `${cols[c].name}에서 ${eff} − ${sub}${krJosa(sub,'을/를')} 계산해 봐요!`,
+          text: lone(cols[c].unit, cols[c].name, eff, sub) || `${cols[c].name}에서 ${eff} − ${sub}${krJosa(sub,'을/를')} 계산해 봐요!`,
           eq: `${eff} − ${sub} = □`,
           ans: String(d),
           model: () => mbCol(p, cols[c].unit, 'take')
@@ -17697,7 +16613,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
     const isDecAuxQuiz = !isOver && (curS.engKind === 'dunitInit' || curS.engKind === 'dconv' || curS.engKind === 'pvBorrowWhy');
     const actEngCol = isOver || isConvStep || isDecAuxQuiz ? -1 : (typeof curS.engCol === 'number' ? curS.engCol : -1);
     const convBanner = p.mixMeta
-      ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(isConvStep ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr} → ${p.mixMeta.convExpr}`)}</span></div>`
+      ? `<div style="text-align:center;margin-bottom:6px"><span style="display:inline-block;margin-top:6px;font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(isConvStep ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr} → ${p.mixMeta.convExpr}`)}</span></div>`
       : (p.intDec ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">📍 소수점 정렬: 자연수 ${p.intRaw} = ${p.intPadded}</span></div>` : '');
     // Compute decimal carry/borrow aux cues per engCol
     const carriesIn = {}, borrowedRem = {}, receivedTen = {};
@@ -17767,99 +16683,61 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
         }).join('')}</tr>
       </tbody></table></div>`;
   }
-  if (kind === 'dynFmatch') {
-    const { d, ansW, ansN } = v52FracInfo(p);
+  if (kind === 'dynFmatch' || kind === 'dynFunlike') {
+    const E = window.MonsterdyAddSubEngine, P = E.fracPlan(p, DYN_CTX && DYN_CTX.chosenDen), { add, d, lend, top, left, sum, up, rest, W, whole } = P;
     const s2Steps = (SCENARIOS.dyn && SCENARIOS.dyn.s2 && SCENARIOS.dyn.s2.steps) || [];
-    const curS = s2Steps[Math.min(stepIdx, Math.max(0, s2Steps.length - 1))] || {};
-    const doneKinds = new Set(s2Steps.slice(0, stepIdx).map(s => s.engKind));
-    const curKind = isOver ? '' : (curS.engKind || '');
-    const sumN = p.a.n + p.b.n;
-    const carryActive = p.op === '+' && p.needsCarry && (isOver || curKind === 'fcarry' || doneKinds.has('fcarry') || curKind === 'fwhole' || curKind === 'fconv');
-    const borrowed = p.op === '-' && p.needsBorrow && (isOver || doneKinds.has('borrowT') || doneKinds.has('fborrowWhy') || curKind === 'borrowO' || curKind === 'merge' || curKind === 'fnum' || curKind === 'fwhole' || curKind === 'fconv');
-    const merged = p.op === '-' && p.needsBorrow && (isOver || doneKinds.has('merge') || doneKinds.has('borrowO'));
-    const topW = borrowed ? `<span class="pv-strike">${p.a.w}</span> → <b>${p.a.w - 1}</b>` : String(p.a.w);
-    const topN = merged ? `<b>${p.a.n + d}</b><span class="pv-cnt-unit">개</span>` : (borrowed && (doneKinds.has('borrowO') || curKind === 'merge') ? `${p.a.n} + ${d}<span class="pv-cnt-unit">개</span>` : `${p.a.n}<span class="pv-cnt-unit">개</span>`);
-    const qN = String(curS.ans || '').length > 1 ? '??' : '?';
-    const qW = String(ansW).length > 1 ? '??' : '?';
-    const resN = isOver
-      ? `<span class="pv-cell-filled pv-wide">${ansN}<span class="pv-cnt-unit">개</span></span>`
-      : curKind === 'fcarry'
-        ? `<span class="pv-cell-q">${qN}</span><span class="pv-cnt-unit">개</span>`
-        : (doneKinds.has('fcarry') || curKind === 'fconv')
-          ? `<span class="pv-cell-filled pv-wide">${ansN}<span class="pv-cnt-unit">개</span></span>`
-          : doneKinds.has('fnum')
-            ? `<span class="pv-cell-filled pv-wide">${p.op === '+' ? sumN : (p.needsBorrow ? p.a.n + d : p.a.n) - p.b.n}<span class="pv-cnt-unit">개</span></span>`
-            : curKind === 'fnum'
-              ? `<span class="pv-cell-q">${qN}</span><span class="pv-cnt-unit">개</span>`
-              : '<span class="pv-cell-empty">·</span>';
-    const resW = (isOver || doneKinds.has('fwhole') || (curKind === 'fconv' && ansW === 0) || (p.a.w === 0 && p.b.w === 0 && !p.needsCarry && doneKinds.has('fnum')))
-      ? `<span class="pv-cell-filled pv-wide">${ansW}</span>`
-      : (curKind === 'fwhole' ? `<span class="pv-cell-q">${qW}</span>` : '<span class="pv-cell-empty">·</span>');
-    const banner = !isOver && curKind === 'fcarry'
-      ? `<div class="pv-banner carry-go">⬅️ 1/${d}이 ${sumN}개 = ${d}개(자연수 1) + 남는 ?개! 자연수로 <b>올림 1</b></div>`
-      : (!isOver && curKind === 'fwhole' && carryActive
-        ? `<div class="pv-banner carry-go">⬆️ 단위분수에서 받아올림한 <b>+1</b>을 자연수에 함께 더해요!</div>`
-        : (!isOver && curKind === 'fborrowWhy'
-          ? `<div class="pv-banner borrow-go">🤔 1/${d} ${p.a.n}개에서 ${p.b.n}개를 못 빼요! 어떤 전략을 쓸까요?</div>`
-          : (!isOver && borrowed && (curKind === 'borrowO' || curKind === 'merge')
-            ? `<div class="pv-banner borrow-go">➡️ 자연수 1을 빌려와 1/${d}이 <b>+${d}개</b> 늘어나요!</div>`
-            : (!isOver && curKind === 'fconv'
-              ? `<div class="pv-banner carry-go">🔄 남은 1/${d} 조각 <b>${ansN}개</b>를 분수로 바꿔 써 봐요!</div>`
-              : ''))));
-    const auxRow = carryActive
-      ? `<tr class="pv-aux-row"><td><span class="pv-carry-one">+1</span> 올림</td><td style="color:#d9480f">${doneKinds.has('fcarry') || isOver ? `${sumN}개 = ${d} + ${ansN}` : `${sumN}개 = ${d} + ?`}</td></tr>`
-      : (borrowed
-        ? `<tr class="pv-aux-row"><td>남은 ${p.a.w - 1}</td><td style="color:#d9480f">+${d}개 빌림</td></tr>`
-        : '');
-    return `<div class="pv-table-wrap">${banner}<table class="pv-table" aria-label="2열 단위분수 자릿값표">
-      <thead><tr><th class="col-t ${curKind === 'borrowT' || curKind === 'fwhole' ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th><th class="col-o ${['fnum','fcarry','borrowO','merge'].includes(curKind) ? 'hi-col' : ''}">단위분수<span class="pv-th-unit">(1/${d})</span></th></tr></thead>
+    const curS = s2Steps[Math.min(stepIdx, Math.max(0, s2Steps.length - 1))] || {}, k = isOver ? '' : (curS.engKind || '');
+    const doneKinds = new Set(s2Steps.slice(0, stepIdx).map(s => s.engKind)), did = x => isOver || doneKinds.has(x);
+    const unit = formatMath(`{{1|${d}}}`), one = formatMath(`{{${d}|${d}}}`), F = (w, n) => n || !w ? formatMath(w ? `{{${w}|${n}|${d}}}` : n ? `{{${n}|${d}}}` : '0') : String(w);
+    const q = `<span class="pv-cell-q">${String(curS.ans || '').length === 2 ? '??' : '?'}</span>`, pcs = n => `${n}<span class="pv-cnt-unit">개</span>`, full = x => `<span class="pv-cell-filled pv-wide">${x}</span>`, none = '<span class="pv-cell-empty">·</span>';
+    const say = (t, cls) => `<div class="pv-banner ${cls || ''}">${formatMath(mbKeep(t))}</div>`, u = `{{1|${d}}}`, asksUp = (k === 'fwhole' && !whole) || (k === 'fcarry' && !rest);
+    const banner = k === 'fborrowWhy' ? say(P.A.N ? `⚠️ 단위분수 ${u} ${P.A.N}개에서 ${P.B.N}개를 뺄 수 없어요!` : `⚠️ ${u} 조각이 없어서 ${P.B.N}개를 뺄 수 없어요!`)
+      : k === 'fcarry' && rest ? say(`⚠️ ${u}이 ${up * d}개보다 많아요! ${up * d}개와 남는 개수로 갈라 봐요`)
+      : k === 'fwhole' && whole && add && up ? say(`⬆️ 단위분수에서 받아올림한 ${up}${krJosa(up, '을/를')} 자연수에 함께 더해요!`, 'carry-go')
+      : k === 'borrowO' ? say(`➡️ 자연수 ${P.A.w}에서 1을 빌려왔어요! ${u} 조각으로 바꿔 봐요`, 'borrow-go')
+      : k === 'merge' || (k === 'borrowT' && lend) ? say(`➡️ 자연수 ${P.A.w}에서 1({{${d}|${d}}})이 넘어가 +${d}개가 됐어요!`, 'borrow-go') : '';
+    if (kind === 'dynFunlike') {
+      const conv = Boolean(p.mixMeta && !isOver && stepIdx === 0), raw = (r, x) => formatMath(p.mixMeta && conv && r.includes('.') ? r : E.typedTok(x)), merged = did('borrowT') && lend;
+      const convRow = p.mixMeta ? `<div style="text-align:center;margin-bottom:6px"><span style="display:inline-block;margin-top:6px;font-size:12px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(`🔄 ${p.mixMeta.decRaw} = ${conv ? '?' : p.mixMeta.fracToken}`)}</span></div>` : '';
+      const cell = (x, me, mine) => did(me) ? full(mine ? F(left, top) : F(x.w, x.N)) : k === me ? `${q}<span class="pv-cnt-unit">개</span>` : none;
+      const cellA = k === 'borrowT' ? `<span class="pv-strike">${F(P.A.w, P.A.N)}</span> → ${formatMath(left ? `{{${left}|?|${d}}}` : `{{?|${d}}}`)}` : cell(P.A, 'scale1', merged);
+      const reduced = p.ansUnreducedToken && P.den.effDen === p.commonDen && p.ansToken !== p.ansUnreducedToken ? ` = ${formatMath(p.ansToken)}` : P.den.effDen !== p.commonDen && F(W, rest) !== formatMath(p.ansToken) ? ` = ${formatMath(p.ansToken)}` : '';
+      const res = isOver ? full(F(W, rest) + reduced)
+        : k === 'fnum' ? `${q}<span class="pv-cnt-unit">개</span>`
+        : !did('fnum') ? none
+        : k === 'fwhole' && whole ? `자연수 ${q} · 분수 ${F(0, rest)}`
+        : k === 'fcarry' && rest ? `${F(0, sum)} = ${up} + ${formatMath(`{{?|${d}}}`)}`
+        : k === 'fcarry' ? `${F(0, sum)} = ${q}` : k === 'fwhole' ? `${unit} ${pcs(sum)} → 1이 ${q}개` : `${unit} ${pcs(sum)}`;
+      return `<div class="pv-table-wrap">${convRow}${banner}<table class="pv-table" aria-label="2열 통분표">
+      <thead><tr><th class="col-t">원래 수</th><th class="col-o ${k === 'commonDen' ? 'hi-col' : ''}">통분한 수<span class="pv-th-unit">(분모 ${did('commonDen') ? d : '?'})</span></th></tr></thead>
       <tbody>
-        ${auxRow}
-        <tr><td class="${curKind === 'borrowT' ? 'hi-t' : ''}">${topW}</td><td class="${curKind === 'borrowO' || curKind === 'merge' ? 'hi-o' : ''}">${topN}</td></tr>
-        <tr><td style="position:relative"><span class="pv-op-badge">${p.op === '+' ? '+' : '−'}</span>${p.b.w}</td><td>${p.b.n}<span class="pv-cnt-unit">개</span></td></tr>
-        <tr class="pv-res-row"><td class="${isOver ? 'hi-all' : (curKind === 'fwhole' ? 'hi-t' : '')}">${resW}</td><td class="${isOver ? 'hi-all' : (curKind === 'fnum' || curKind === 'fcarry' ? 'hi-o' : '')}">${resN}</td></tr>
+        <tr><td>${raw(p.mixMeta ? p.mixMeta.origRawA : '', p.a)}</td><td class="${['scale1', 'borrowT', 'fborrowWhy'].includes(k) ? 'hi-o' : ''}">${conv ? none : cellA}</td></tr>
+        <tr><td style="position:relative"><span class="pv-op-badge">${add ? '+' : '−'}</span>${raw(p.mixMeta ? p.mixMeta.origRawB : '', p.b)}</td><td class="${k === 'scale2' ? 'hi-o' : ''}">${conv ? none : cell(P.B, 'scale2')}</td></tr>
+        <tr class="pv-res-row"><td colspan="2" class="${isOver || ['fnum', 'fcarry', 'fwhole'].includes(k) ? 'hi-all' : ''}">${conv ? none : res}</td></tr>
       </tbody></table></div>`;
-  }
-  if (kind === 'dynFunlike') {
-    const L = (DYN_CTX && DYN_CTX.chosenDen) || p.commonDen;
-    const m1Eff = L / p.a.d, m2Eff = L / p.b.d;
-    const s2Steps = (SCENARIOS.dyn && SCENARIOS.dyn.s2 && SCENARIOS.dyn.s2.steps) || [];
-    const curS = s2Steps[Math.min(stepIdx, Math.max(0, s2Steps.length - 1))] || {};
-    const doneKinds = new Set(s2Steps.slice(0, stepIdx).map(s => s.engKind));
-    const curKind = isOver ? '' : (curS.engKind || '');
-    const fmtMixedScaled = (part, mul) => part.w > 0 ? `${part.w} ${part.n * mul}/${L}` : `${part.n * mul}/${L}`;
-    const convRow = p.mixMeta ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${stepIdx === 0 && !isOver ? `🔄 소수→분수 변환: ${p.mixMeta.decRaw} = ?` : `🔄 변환 완료: ${p.mixMeta.decRaw} = ${p.mixMeta.fracStr}`}</span></div>` : '';
-    const denBadge = (isOver || doneKinds.has('commonDen')) ? `1/${L} 통분` : `공통분모 = ?`;
-    const borrowed = p.op === '-' && doneKinds.has('borrowT');
-    const qFun = String(curS.ans || '').length > 1 ? '??' : '?';
-    const cellA = (isOver || doneKinds.has('scale1'))
-      ? `<span class="pv-cell-filled pv-wide">${borrowed ? `${p.a.w - 1} ${p.a.n * m1Eff + L}/${L}` : fmtMixedScaled(p.a, m1Eff)}</span>`
-      : (curKind === 'scale1' ? `<span class="pv-cell-q">${qFun}</span>` : '<span class="pv-cell-empty">·</span>');
-    const cellB = (isOver || doneKinds.has('scale2'))
-      ? `<span class="pv-cell-filled pv-wide">${fmtMixedScaled(p.b, m2Eff)}</span>`
-      : (curKind === 'scale2' ? `<span class="pv-cell-q">${qFun}</span>` : '<span class="pv-cell-empty">·</span>');
-    const fnumDone = doneKinds.has('fnum');
-    const fnumStep = s2Steps.find(s => s.engKind === 'fnum');
-    const fcarryDone = doneKinds.has('fcarry');
-    const fcarryStep = s2Steps.find(s => s.engKind === 'fcarry');
-    const resText = isOver || doneKinds.has('fwhole')
-      ? `<span class="pv-cell-filled pv-wide">${v52FracInfo(p).ansPlain}</span>`
-      : (fcarryDone && fcarryStep
-        ? `<span class="pv-cell-filled pv-wide">분수 ${fcarryStep.ans}/${L} (올림 +1) · 자연수 ${qFun}</span>`
-        : (fnumDone && fnumStep
-          ? `<span class="pv-cell-filled pv-wide">1/${L} ${fnumStep.ans}개${curKind === 'fcarry' ? ` → 올림 ${qFun}` : curKind === 'fwhole' ? ` · 자연수 ${qFun}` : ''}</span>`
-          : (['borrowT','fnum','fcarry','fwhole'].includes(curKind) ? `<span class="pv-cell-q">${curKind === 'borrowT' ? '빌림 ?' : qFun}</span>` : '<span class="pv-cell-empty">·</span>')));
-    const isMixConv0 = Boolean(p.mixMeta && !isOver && stepIdx === 0);
-    const dispA = isMixConv0 ? p.mixMeta.origRawA : p.rawA;
-    const dispB = isMixConv0 ? p.mixMeta.origRawB : p.rawB;
-    const borrowWhyBanner = (!isOver && curKind === 'fborrowWhy')
-      ? `<div class="pv-banner borrow-go">🤔 1/${L} ${p.a.n * m1Eff}개에서 ${p.b.n * m2Eff}개를 못 빼요! 어떤 전략을 쓸까요?</div>` : '';
-    return `<div class="pv-table-wrap">${convRow}${borrowWhyBanner}<table class="pv-table" aria-label="2열 통분 자릿값표">
-      <thead><tr><th class="col-t">원래 수</th><th class="col-o ${curKind === 'commonDen' ? 'hi-col' : ''}">통분 (${denBadge})</th></tr></thead>
+    }
+    // 가분수를 대분수로 바꾸기 전에는 적은 그대로
+    const [a, b] = [[P.A, 'normA'], [P.B, 'normB']].map(([x, me]) => x.out && !did(me) ? { w: x.w - x.out, N: x.N + x.out * d } : x);
+    const borrowed = lend && did('fborrowWhy'), merged = did('merge') || did('borrowO'), asksLeft = lend && !b.w && left > 0 && !did('fwhole'), leftTxt = asksLeft ? '?' : left;
+    const carried = add && up && (k === 'fcarry' || did('fcarry') || asksUp), hasWholeQ = s2Steps.some(s => s.engKind === 'fwhole');
+    // 몇 개인지 묻는 동안에는 그 칸을 비워 둔다
+    const asksCount = k === 'funitInit', asksCell = `${q}<span class="pv-cnt-unit">개</span>`;
+    const topN = asksCount && a.N ? asksCell : lend && merged ? `<b>${top}</b><span class="pv-cnt-unit">개</span>` : k === 'merge' ? `${a.N} + ${d}<span class="pv-cnt-unit">개</span>` : pcs(a.N);
+    const resN = isOver ? full(F(0, rest))
+      : k === 'fcarry' && rest ? `${q}<span class="pv-cnt-unit">개</span>`
+      : did('fcarry') ? full(pcs(rest))
+      : did('fnum') ? full(pcs(sum))
+      : k === 'fnum' ? `${q}<span class="pv-cnt-unit">개</span>` : none;
+    const resW = isOver || did('fwhole') || (!hasWholeQ && did('fnum') && !up) ? full(W) : k === 'fwhole' || (asksUp && !whole) ? q : none;
+    const aux = carried ? `<tr class="pv-aux-row"><td><span class="pv-carry-one">+${asksUp ? '?' : up}</span> 올림</td><td style="color:#d9480f">${asksUp ? '' : rest ? `${sum}개 = ${up * d}개 + ${did('fcarry') ? rest : '?'}개` : `${sum}개 = 자연수 ${up}`}</td></tr>`
+      : borrowed ? `<tr class="pv-aux-row"><td>남은 ${leftTxt}</td><td style="color:#d9480f">+${k === 'borrowO' ? '?' : d}개 빌림</td></tr>` : '';
+    return `<div class="pv-table-wrap">${banner}<table class="pv-table" aria-label="2열 단위분수표">
+      <thead><tr><th class="col-t ${k === 'fwhole' ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th><th class="col-o ${['funitInit', 'fnum', 'fcarry', 'borrowO', 'merge', 'fconv'].includes(k) ? 'hi-col' : ''}">단위분수 ${unit}</th></tr></thead>
       <tbody>
-        <tr><td>${dispA}</td><td class="${curKind === 'scale1' || curKind === 'borrowT' || curKind === 'fborrowWhy' ? 'hi-o' : ''}">${isMixConv0 ? '<span class="pv-cell-empty">·</span>' : cellA}</td></tr>
-        <tr><td style="position:relative"><span class="pv-op-badge">${p.op === '+' ? '+' : '−'}</span>${dispB}</td><td class="${curKind === 'scale2' ? 'hi-o' : ''}">${isMixConv0 ? '<span class="pv-cell-empty">·</span>' : cellB}</td></tr>
-        <tr class="pv-res-row"><td colspan="2" class="${['fnum','fcarry','fwhole'].includes(curKind) ? 'hi-all' : ''}">${isMixConv0 ? '<span class="pv-cell-empty">·</span>' : resText}</td></tr>
+        ${aux}
+        <tr><td>${borrowed ? `<span class="pv-strike">${a.w}</span> → <b>${leftTxt}</b>` : a.w}</td><td class="${k === 'borrowO' || k === 'merge' ? 'hi-o' : ''}">${topN}</td></tr>
+        <tr><td style="position:relative"><span class="pv-op-badge">${add ? '+' : '−'}</span>${b.w}</td><td>${asksCount ? (a.N ? none : asksCell) : pcs(b.N)}</td></tr>
+        <tr class="pv-res-row"><td class="${isOver ? 'hi-all' : k === 'fwhole' ? 'hi-t' : ''}">${resW}</td><td class="${isOver ? 'hi-all' : k === 'fnum' || k === 'fcarry' ? 'hi-o' : ''}">${resN}</td></tr>
       </tbody></table></div>`;
   }
   if (kind === 'dyn3Term') {
@@ -17871,7 +16749,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
     const qMid = String(p.mid).length > 1 ? '??' : '?';
     const qAns = String(p.ansI).length > 1 ? '??' : '?';
     return `<div class="pv-table-wrap">
-      <div class="pv-banner ${midDone ? 'carry-go' : ''}">${midDone ? `② 이제 구한 <b>${p.mid}</b>에 ${p.ci}${krJosa(p.ci,'을/를')} 이어서 계산해요!` : `① 앞의 두 수 <b>${p.ai} ${s1} ${p.bi}</b>부터 먼저 계산해요!`}</div>
+      <div class="pv-banner ${midDone ? 'carry-go' : ''}">${midDone ? `② 이제 구한 <b>${p.mid}</b>${p.op2 === '-' ? '에서' : '에'} ${p.ci}${krJosa(p.ci,'을/를')} 이어서 ${p.op2 === '-' ? '빼요' : '더해요'}!` : `① 앞의 두 수 <b>${p.ai} ${s1} ${p.bi}</b>${krJosa(p.bi,'을/를')} 먼저 계산해요!`}</div>
       <table class="pv-table" aria-label="세 수의 차례대로 계산표">
         <thead><tr><th class="col-t ${!midDone ? 'hi-col' : ''}">① 앞의 두 수</th><th class="col-o ${midDone && !ansDone ? 'hi-col' : ''}">② 세 번째 수</th></tr></thead>
         <tbody>
@@ -18274,23 +17152,15 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
   const fSteps = (SCENARIOS.dyn && SCENARIOS.dyn.s3b && SCENARIOS.dyn.s3b.steps) || [];
   const fDoneKinds = new Set(fSteps.slice(0, isOver ? fSteps.length : cur).map(s => s.engKind));
   const isFracMixConv0 = Boolean(p.mixMeta && !isOver && cur === 0);
-  const mixPrefix = p.mixMeta
-    ? (isFracMixConv0 ? `🔄 소수→분수 변환: ${p.mixMeta.decRaw} = ?` : `🔄 ${p.mixMeta.decRaw} = ${p.mixMeta.fracStr} · `)
-    : '';
-  const fmtMixedScaled = (part, mul, L) => part.w > 0 ? `${part.w} ${part.n * mul}/${L}` : `${part.n * mul}/${L}`;
-  const note = isFracMixConv0
-    ? mixPrefix
-    : mixPrefix + (p.domain === 'funlike'
-      ? (() => {
-          const effL = (DYN_CTX && DYN_CTX.chosenDen) || p.commonDen;
-          const m1Eff = effL / p.a.d, m2Eff = effL / p.b.d;
-          return (isOver || fDoneKinds.has('scale2'))
-            ? `통분 완료: ${fmtMixedScaled(p.a, m1Eff, effL)} ${opSym} ${fmtMixedScaled(p.b, m2Eff, effL)}`
-            : (fDoneKinds.has('commonDen') ? `공통분모 ${effL}${krJosa(effL,'으로/로')} 통분 중` : `분모 ${p.a.d}${krJosa(p.a.d,'과/와')} ${p.b.d}의 공통분모 찾기`);
-        })()
-      : (p.intFrac
-        ? (p.op === '-' ? `자연수 1 → ${p.commonDen}/${p.commonDen} 받아내림` : `자연수 + 분수 → 대분수로 합치기`)
-        : (p.op === '-' && p.needsBorrow ? `자연수 1 → ${p.commonDen}/${p.commonDen} 받아내림` : (p.op === '+' && p.needsCarry ? ((isOver || !fSteps.some(st => st.engKind === 'fcarryW') || fDoneKinds.has('fcarryW')) ? `${p.commonDen}/${p.commonDen} → 자연수 1 받아올림` : `${p.commonDen}/${p.commonDen} → 자연수 ? 받아올림`) : `분모 ${p.commonDen} 그대로 계산`))));
+  const fP = window.MonsterdyAddSubEngine.fracPlan(p, DYN_CTX && DYN_CTX.chosenDen), fDid = k => isOver || fDoneKinds.has(k), fTok = (w, n) => `{{${w ? `${w}|` : ''}${n}|${fP.d}}}`;
+  const fMix = p.mixMeta ? `🔄 ${p.mixMeta.decRaw} = ${isFracMixConv0 ? '?' : p.mixMeta.fracToken}` : '';
+  const fNote = isFracMixConv0 ? '' : p.domain === 'funlike'
+    ? (!fDid('commonDen') ? `분모 ${p.a.d}${krJosa(p.a.d, '과/와')} ${p.b.d}의 공통분모 찾기`
+      : fSteps.some(s => /^scale/.test(s.engKind) && !fDid(s.engKind)) ? `공통분모 ${fP.d}${krJosa(fP.d, '으로/로')} 통분하기` : `통분한 식: ${fTok(fP.A.w, fP.A.N)} ${opSym} ${fTok(fP.B.w, fP.B.N)}`)
+    : fP.lend ? `자연수 1 → ${fDid('borrowO') ? fTok(0, fP.d) : `{{?|${fP.d}}}`} 받아내림`
+    : fP.up && fDid('fnum') ? `${fTok(0, fP.up * fP.d)} → 자연수 ${fDid(fP.rest ? 'fcarryW' : 'fcarry') ? fP.up : '?'} 받아올림`
+    : p.intFrac ? '자연수와 분수를 합쳐 대분수로' : `분모 ${fP.d}${krJosa(fP.d, '은/는')} 그대로`;
+  const note = formatMath([fMix, fNote].filter(Boolean).join(' · '));
 
   const progRows = fSteps.map((st, idx) => {
     const done = isOver || idx < cur;
@@ -18319,7 +17189,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
     <div style="font-size:19px;font-weight:900;color:#2e241b;letter-spacing:.3px">${formatMath(p.qDisplay.replace(' = ?', ''))}</div>
     <div class="v-line" style="margin:6px 0"></div>
     <div style="text-align:left">${progRows}</div>
-    ${isOver ? `<div style="margin-top:6px;padding-top:5px;border-top:1.5px dashed #b2f2bb;font-size:20px;font-weight:900;color:#2b8a3e">= ${formatMath(p.ansToken)}</div>` : ''}
+    ${isOver ? `<div style="margin-top:6px;padding-top:5px;border-top:1.5px dashed #b2f2bb;font-size:20px;font-weight:900;color:#2b8a3e">= ${formatMath([...new Set([fP.rest ? (fP.W ? fTok(fP.W, fP.rest) : fTok(0, fP.rest)) : String(fP.W), p.ansToken])].join(' = '))}</div>` : ''}
   </div>`;
 }
 
@@ -18331,21 +17201,19 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
 function getActiveThreeTermStrategy(parsed) {
   if (!parsed || parsed.domain !== 'whole3term' || !parsed.make10Pair) return 'leftToRight';
   if (state.t3Strategy === 'make10' || state.t3Strategy === 'leftToRight') return state.t3Strategy;
-  return (state.stage === 's3a' && (parsed.make10Pair === 'bc' || parsed.make10Pair === 'ac'))
-    ? 'make10'
-    : 'leftToRight';
+  return parsed.make10Pair === 'bc' || parsed.make10Pair === 'ac' ? 'make10' : 'leftToRight';
 }
 
 function renderThreeTermStrategyBar(parsed) {
   if (!parsed || parsed.domain !== 'whole3term' || !parsed.make10Pair) return '';
   if (parsed.make10Pair === 'ab') {
-    return `<div class="t3-strat-bar"><span class="t3-strat-lbl">✨ 앞의 두 수 ${parsed.ai} + ${parsed.bi} = 10! 합이 10이라 바로 더하기 쉬워요</span></div>`;
+    return state.cur >= 1 || state.over ? '<div class="t3-strat-bar"><span class="t3-strat-lbl">✨ 앞의 두 수로 10을 만들었어요!</span></div>' : '';
   }
   const strat = getActiveThreeTermStrategy(parsed);
   return `
     <div class="t3-strat-bar">
-      <span class="t3-strat-lbl">💡 계산 방법 비교 ([2수01-08])</span>
-      <div class="t3-strat-seg" role="group" aria-label="세 수의 덧셈 전략 선택">
+      <span class="t3-strat-lbl">💡 어느 두 수를 먼저 더할까요?</span>
+      <div class="t3-strat-seg" role="group" aria-label="먼저 더할 두 수 고르기">
         <button type="button" class="t3-strat-btn ${strat === 'leftToRight' ? 'active' : ''}" data-t3-strat="leftToRight">앞에서부터 차례대로</button>
         <button type="button" class="t3-strat-btn ${strat === 'make10' ? 'active' : ''}" data-t3-strat="make10">10 먼저 만들기</button>
       </div>
@@ -18353,7 +17221,7 @@ function renderThreeTermStrategyBar(parsed) {
 }
 
 function renderThreeTermCompareCard(parsed, isOver) {
-  if (!isOver || !parsed || parsed.domain !== 'whole3term' || !parsed.make10Pair) return '';
+  if (!isOver || !parsed || parsed.domain !== 'whole3term' || !parsed.make10Pair || parsed.make10Pair === 'ab') return '';
   const { ai: a, bi: b, ci: c, mid, ansI: ans, make10Pair } = parsed;
   const [p1, p2, rem] = make10Pair === 'bc' ? [b, c, a]
     : make10Pair === 'ac' ? [a, c, b]
@@ -18368,7 +17236,7 @@ function renderThreeTermCompareCard(parsed, isOver) {
         <span class="t3-compare-tag">10 만들기</span>
         <span>${p1} + ${p2} = <b>10</b>, &nbsp; 10 + ${rem} = <b>${ans}</b></span>
       </div>
-      <div class="t3-compare-same">✨ 합이 10이 되는 두 수를 먼저 더해도 결과는 ${ans}${krJosa(ans, '으로/로')} 같아요!</div>
+      <div class="t3-compare-same">✨ 10이 되는 두 수를 먼저 더해도 ${ans}${krJosa(ans, '으로/로')} 같아요!</div>
     </div>`;
 }
 
@@ -18402,12 +17270,9 @@ function svgThreeTermCompare(parsed, strategy, stepIdx, isOver) {
   inner += `<text x="${midX}" y="${midY + 4}" font-size="13" font-weight="900" fill="${doneFirst ? '#fff' : brkCol}" text-anchor="middle">${doneFirst ? firstVal : '?'}</text>`;
 
   const cap = isOver
-    ? `완성! ${isMake10 ? `10 + ${vals[remIdx]}` : `${mid} ${s2} ${c}`} = ${ans}`
-    : (doneFirst
-        ? `${firstVal}에 남은 ${vals[remIdx]}${krJosa(vals[remIdx], '을/를')} 이어서 계산해 봐요!`
-        : (isMake10
-            ? `합이 10이 되는 ${vals[pairIdx[0]]} + ${vals[pairIdx[1]]}${krJosa(vals[pairIdx[1]], '을/를')} 먼저 묶어 봐요!`
-            : `앞의 두 수 ${a} ${s1} ${b}${krJosa(b, '을/를')} 먼저 묶어 봐요!`));
+    ? `🎉 ${isMake10 ? `10 + ${vals[remIdx]}` : `${mid} ${s2} ${c}`} = ${ans}`
+    : doneFirst ? `${firstVal}에 남은 ${vals[remIdx]}${krJosa(vals[remIdx], '을/를')} 더해요`
+    : `${vals[pairIdx[0]]}${krJosa(vals[pairIdx[0]], '과/와')} ${vals[pairIdx[1]]}${krJosa(vals[pairIdx[1]], '을/를')} 먼저 묶어요`;
   inner += `<text x="170" y="138" font-size="11.5" font-weight="900" fill="${isOver ? '#2b8a3e' : brkCol}" text-anchor="middle">${cap}</text>`;
   return svgWrap(inner, 156);
 }
@@ -18416,14 +17281,14 @@ function svgThreeTermCompare(parsed, strategy, stepIdx, isOver) {
 function svgUnknownBoxModel(p, stepIdx, isOver) {
   const isWholeBox = p.pattern === 'box-b=c';
   const hideWholeHint = (!isOver && stepIdx === 0);
-  const wholeLabel = hideWholeHint ? '?' : (isWholeBox ? (isOver ? String(p.ansI) : '□ (전체)') : String(p.wholeVal));
+  const wholeLabel = hideWholeHint ? '?' : (isWholeBox ? (isOver ? String(p.ansI) : '□') : String(p.wholeVal));
   const part1 = isWholeBox ? String(p.b) : String(p.knownPart);
   const part2 = isWholeBox ? String(p.c) : (isOver ? String(p.ansI) : '□');
   const ratio = Math.max(0.28, Math.min(0.72, Number(part1) / Math.max(1, p.wholeVal)));
   const totalW = 264, x0 = 38;
   const w1 = Math.round(totalW * ratio), w2 = totalW - w1;
   let b = `<rect x="6" y="6" width="328" height="148" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
-  b += `<text x="170" y="24" font-size="10.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">부분과 전체 막대 모델 ([2수01-09])</text>`;
+  b += `<text x="170" y="24" font-size="10.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">전체와 부분</text>`;
   b += `<rect x="${x0}" y="34" width="${totalW}" height="34" rx="7" fill="${isWholeBox && !isOver ? '#fff3bf' : '#e5dbff'}" stroke="${isWholeBox && !isOver ? '#e67700' : '#5f3dc4'}" stroke-width="2" ${isWholeBox && !isOver ? 'stroke-dasharray="5,3"' : ''}/>`;
   b += `<text x="${x0 + totalW / 2}" y="56" font-size="14" font-weight="900" fill="${isWholeBox && !isOver ? '#b06500' : '#3b2478'}" text-anchor="middle">전체: ${wholeLabel}</text>`;
   b += `<rect x="${x0}" y="76" width="${w1 - 2}" height="34" rx="7" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="1.8"/>`;
@@ -18431,50 +17296,41 @@ function svgUnknownBoxModel(p, stepIdx, isOver) {
   b += `<rect x="${x0 + w1 + 2}" y="76" width="${w2 - 2}" height="34" rx="7" fill="${!isWholeBox && !isOver ? '#fff3bf' : '#d0ebff'}" stroke="${!isWholeBox && !isOver ? '#e67700' : '#1971c2'}" stroke-width="2" ${!isWholeBox && !isOver ? 'stroke-dasharray="5,3"' : ''}/>`;
   b += `<text x="${x0 + w1 + 2 + (w2 - 2) / 2}" y="98" font-size="13.5" font-weight="900" fill="${!isWholeBox && !isOver ? '#b06500' : '#1864ab'}" text-anchor="middle">${part2}</text>`;
   const cap = isOver
-    ? `완성! □ = ${p.ansI} (${p.qDisplay.replace('□', String(p.ansI))})`
-    : (hideWholeHint ? '전체 막대에 들어갈 수는 무엇일까요?' : (isWholeBox ? `전체(□) = 두 부분(${part1}${krJosa(part1,'과/와')} ${part2})의 합!` : `부분(□) = 전체(${p.wholeVal}) − 아는 부분(${part1})`));
+    ? `🎉 ${p.qDisplay.replace('□', String(p.ansI))}`
+    : (hideWholeHint ? '전체 막대에 들어갈 수는 무엇일까요?' : (isWholeBox ? `두 부분 ${part1}${krJosa(part1,'과/와')} ${part2}${krJosa(part2,'을/를')} 모으면 전체` : `전체에서 아는 부분을 빼면 나머지 부분`));
   b += `<text x="170" y="138" font-size="11.5" font-weight="900" fill="${isOver ? '#2b8a3e' : '#4a3718'}" text-anchor="middle">${cap}</text>`;
   return svgWrap(b, 160);
 }
 
 /* [4수02-03] 등호와 동치 관계 양팔저울 + 수 감각 보상 화살표 SVG */
 function svgEquivalenceModel(p, stepIdx, isOver) {
-  const s1 = p.op1 === '-' ? '−' : '+', s2 = p.op2 === '-' ? '−' : '+';
-  const leftTxt = `${p.a} ${s1} ${p.b}`;
-  const rightTxt = `${p.boxC ? (isOver ? p.ansI : '□') : p.c} ${s2} ${p.boxD ? (isOver ? p.ansI : '□') : p.d}`;
-  const tilted = (p.mode === 'judge' && p.isTrue === false && isOver);
-  const pendingTilt = (!isOver && p.mode === 'fill');
-  const fulFill = !isOver ? '#fff3bf' : (tilted ? '#ffe3e3' : '#ebfbee');
-  const fulStroke = !isOver ? '#e67700' : (tilted ? '#e03131' : '#2b8a3e');
-  const fulTxt = !isOver ? '?' : (tilted ? '≠' : '=');
-  let b = `<rect x="6" y="6" width="328" height="156" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
-  b += `<text x="170" y="22" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">등호(=) 양팔저울 · 수 감각 비교 ([4수02-03])</text>`;
-  const rot = tilted ? ' transform="rotate(6 170 94)"' : (pendingTilt ? ' transform="rotate(-5 170 94)"' : '');
-  b += `<g${rot}>`;
-  b += `<line x1="64" y1="94" x2="276" y2="94" stroke="#5a4a2a" stroke-width="3" stroke-linecap="round"/>`;
-  b += `<rect x="30" y="56" width="110" height="32" rx="8" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.8"/>`;
-  b += `<text x="85" y="77" font-size="14.5" font-weight="900" fill="#1864ab" text-anchor="middle">${leftTxt}</text>`;
-  b += `<rect x="200" y="56" width="110" height="32" rx="8" fill="#fff3bf" stroke="#e67700" stroke-width="1.8"/>`;
-  b += `<text x="255" y="77" font-size="14.5" font-weight="900" fill="#b06500" text-anchor="middle">${rightTxt}</text>`;
-  b += `</g>`;
-  b += `<polygon points="170,98 152,134 188,134" fill="#e6d6b3" stroke="#b09a73" stroke-width="1.6"/>`;
-  b += `<circle cx="170" cy="116" r="11" fill="${fulFill}" stroke="${fulStroke}" stroke-width="1.8"/>`;
-  b += `<text x="170" y="120.5" font-size="13" font-weight="900" fill="${fulStroke}" text-anchor="middle">${fulTxt}</text>`;
-  if (p.relation && p.relation.type === 'comp') {
-    const r = p.relation;
-    const dStr = (r.delta > 0 ? '+' : '−') + Math.abs(r.delta);
-    const tStr = (r.targetDelta > 0 ? '+' : '−') + Math.abs(r.targetDelta);
-    b += `<rect x="64" y="34" width="212" height="20" rx="10" fill="#f3f0ff" stroke="#b197fc" stroke-width="1.3"/>`;
-    b += `<text x="170" y="47.5" font-size="10.2" font-weight="900" fill="#5f3dc4" text-anchor="middle">${r.baseAnchor} → ${r.newAnchor} (${dStr}) &nbsp;|&nbsp; 다른 수는 ${stepIdx >= 1 || isOver ? tStr : '?'}</text>`;
-  } else if (p.relation && p.relation.type === 'commute') {
-    b += `<rect x="84" y="34" width="172" height="20" rx="10" fill="#ebfbee" stroke="#69db7c" stroke-width="1.3"/>`;
-    b += `<text x="170" y="47.5" font-size="10.2" font-weight="900" fill="#2b8a3e" text-anchor="middle">두 수의 순서만 바뀐 덧셈!</text>`;
+  const s1 = p.op1 === '-' ? '−' : '+', s2 = p.op2 === '-' ? '−' : '+', J = krJosa, r = p.relation, box = isOver ? p.ansI : '□';
+  const leftTxt = `${p.a} ${s1} ${p.b}`, rightTxt = `${p.boxC ? box : p.c} ${s2} ${p.boxD ? box : p.d}`;
+  // 오른쪽 접시의 크기. □를 채우기 전에는 있는 수만큼, 판단하는 문제는 고르기 전까지 알려 주지 않는다
+  const right = p.mode === 'judge' ? (isOver ? (p.op2 === '+' ? p.c + p.d : p.c - p.d) : null) : isOver ? p.leftVal : p.boxD ? p.c : p.op2 === '+' ? p.d : 0;
+  const held = right === null, turn = held ? 0 : Math.sign(right - p.leftVal) * 5, even = isOver && !turn;
+  let b = `<rect x="6" y="6" width="328" height="164" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
+  if (r && r.type === 'comp') {
+    const sign = n => (n > 0 ? '+' : '−') + Math.abs(n), other = p.mode === 'judge' ? r.newOther : p.ansI, gap = other - r.baseOther;
+    const pill = `${r.baseAnchor} → ${r.newAnchor} (${stepIdx >= 1 || isOver ? sign(r.delta) : '?'})${isOver ? ` · ${r.baseOther} → ${other} (${gap ? sign(gap) : '그대로'})` : ''}`;
+    const w = isOver ? 208 : 116;
+    b += `<rect x="${170 - w / 2}" y="14" width="${w}" height="21" rx="10.5" fill="#f3f0ff" stroke="#b197fc" stroke-width="1.3"/><text x="170" y="29" font-size="11.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">${pill}</text>`;
+  } else if (r && r.type === 'commute') {
+    b += `<rect x="92" y="14" width="156" height="21" rx="10.5" fill="#ebfbee" stroke="#69db7c" stroke-width="1.3"/><text x="170" y="29" font-size="11.5" font-weight="900" fill="#2b8a3e" text-anchor="middle">두 수의 순서만 바뀌었어요</text>`;
   }
-  const cap = isOver
-    ? (p.mode === 'fill' ? `양쪽 모두 ${p.leftVal}${krJosa(p.leftVal,'으로/로')} 수평 완성! (□ = ${p.ansI})` : (p.isTrue ? `양쪽 크기가 같아요! (옳은 식)` : `양쪽 크기가 달라 저울이 기울어요!`))
-    : '등호(=) 양쪽의 크기가 같아지도록 수의 변화를 살펴봐요!';
-  b += `<text x="170" y="152" font-size="11" font-weight="900" fill="${isOver ? (tilted ? '#c92a2a' : '#2b8a3e') : '#4a3718'}" text-anchor="middle">${cap}</text>`;
-  return svgWrap(b, 168);
+  if (held) b += `<rect x="78" y="106" width="14" height="38" rx="3" fill="#ced4da" stroke="#868e96" stroke-width="1.4"/><rect x="248" y="106" width="14" height="38" rx="3" fill="#ced4da" stroke="#868e96" stroke-width="1.4"/>`;
+  b += `<g transform="rotate(${turn} 170 104)">`;
+  b += `<line x1="64" y1="104" x2="276" y2="104" stroke="#5a4a2a" stroke-width="3" stroke-linecap="round"/>`;
+  b += `<rect x="30" y="66" width="110" height="32" rx="8" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.8"/><text x="85" y="87" font-size="15" font-weight="900" fill="#1864ab" text-anchor="middle">${leftTxt}</text>`;
+  b += `<rect x="200" y="66" width="110" height="32" rx="8" fill="#fff3bf" stroke="#e67700" stroke-width="1.8"/><text x="255" y="87" font-size="15" font-weight="900" fill="#b06500" text-anchor="middle">${rightTxt}</text>`;
+  b += `</g>`;
+  b += `<polygon points="170,108 152,144 188,144" fill="#e6d6b3" stroke="#b09a73" stroke-width="1.6"/>`;
+  const mark = even ? ['#ebfbee', '#2b8a3e', '='] : isOver ? ['#ffe3e3', '#e03131', turn > 0 ? '&lt;' : '&gt;'] : ['#fff3bf', '#e67700', '?'];
+  b += `<circle cx="170" cy="127" r="11" fill="${mark[0]}" stroke="${mark[1]}" stroke-width="1.8"/><text x="170" y="131.6" font-size="13" font-weight="900" fill="${mark[1]}" text-anchor="middle">${mark[2]}</text>`;
+  const cap = isOver ? (even ? `🎉 양쪽 모두 ${p.leftVal}${J(p.leftVal, '으로/로')} 같아요!` : `왼쪽은 ${p.leftVal}, 오른쪽은 ${right}${J(right, '이라/라')} 기울어요`)
+    : held ? '받침을 치우면 저울이 어떻게 될까요?' : '양쪽이 같으면 저울이 수평이 돼요';
+  b += `<text x="170" y="161" font-size="11.5" font-weight="900" fill="${even ? '#2b8a3e' : isOver ? '#c92a2a' : '#4a3718'}" text-anchor="middle">${cap}</text>`;
+  return svgWrap(b, 176);
 }
 
 /* [2수01-09] □ 구하기 4단계(s3a) 전용 — 덧셈↔뺄셈 관계식 변환 카드 SVG */
@@ -18484,18 +17340,18 @@ function svgUnknownBoxRelation(p, stepIdx, isOver) {
   const showRel = isOver || stepIdx >= 1;
   const bottomTxt = isOver
     ? `□ = ${relClean} = ${p.ansI}`
-    : (showRel ? `□ = ${relClean}` : '□ = ? (알맞은 식 고르기)');
+    : (showRel ? `□ = ${relClean}` : '□ = ?');
 
   let b = `<rect x="6" y="6" width="328" height="148" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
-  b += `<text x="170" y="23" font-size="10.5" font-weight="900" fill="#1864ab" text-anchor="middle">덧셈 ↔ 뺄셈 관계 추론 ([2수01-09])</text>`;
+  b += `<text x="170" y="23" font-size="10.5" font-weight="900" fill="#1864ab" text-anchor="middle">덧셈과 뺄셈의 관계</text>`;
 
   b += `<rect x="48" y="32" width="244" height="36" rx="10" fill="#e7f5ff" stroke="#339af0" stroke-width="1.8"/>`;
   b += `<text x="170" y="55" font-size="16" font-weight="900" fill="#1864ab" text-anchor="middle">${p.qDisplay}</text>`;
 
   b += `<line x1="170" y1="68" x2="170" y2="91" stroke="#f08c00" stroke-width="2.4"/>`;
   b += `<polygon points="170,96 164,87 176,87" fill="#f08c00"/>`;
-  b += `<rect x="108" y="72" width="124" height="18" rx="9" fill="#fff3bf" stroke="#f08c00" stroke-width="1.3"/>`;
-  b += `<text x="170" y="84.5" font-size="9.5" font-weight="900" fill="#b05a00" text-anchor="middle">${isWholeBox ? '뺄셈 → 덧셈으로 바꾸기' : '덧셈·뺄셈 관계로 바꾸기'}</text>`;
+  b += `<rect x="112" y="71" width="116" height="19" rx="9.5" fill="#fff3bf" stroke="#f08c00" stroke-width="1.3"/>`;
+  b += `<text x="170" y="84.6" font-size="11" font-weight="900" fill="#b05a00" text-anchor="middle">${isWholeBox ? '덧셈으로 바꾸면' : p.pattern === 'a-box=c' ? '다른 뺄셈식으로' : '뺄셈으로 바꾸면'}</text>`;
 
   const botFill = isOver ? '#ebfbee' : (showRel ? '#fff9db' : '#f8f9fa');
   const botStroke = isOver ? '#2f9e44' : (showRel ? '#f08c00' : '#adb5bd');
@@ -18514,7 +17370,7 @@ function svgEquivArrowDiagram(p, stepIdx, isOver) {
   const rD = p.boxD ? (isOver ? String(p.ansI) : '□') : String(p.d);
 
   let b = `<rect x="6" y="6" width="328" height="156" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
-  b += `<text x="170" y="23" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">수의 변화 화살표 · 수 감각 추론 ([4수02-03])</text>`;
+  b += `<text x="170" y="23" font-size="10.5" font-weight="900" fill="#0b7285" text-anchor="middle">수가 어떻게 변했을까요?</text>`;
 
   const xL = 104, xOp = 170, xR = 236;
   b += `<text x="42" y="57" font-size="10.5" font-weight="900" fill="#1864ab" text-anchor="middle">왼쪽 식</text>`;
@@ -18536,15 +17392,17 @@ function svgEquivArrowDiagram(p, stepIdx, isOver) {
     b += `<polygon points="${xR - 5},111 ${xR - 14},109 ${xR - 8},101" fill="#2f9e44"/>`;
     b += `<line x1="${xR - 8}" y1="68" x2="${xL + 8}" y2="108" stroke="#1c7ed6" stroke-width="2.2" stroke-dasharray="4,2.5"/>`;
     b += `<polygon points="${xL + 5},111 ${xL + 14},109 ${xL + 8},101" fill="#1c7ed6"/>`;
-    b += `<rect x="132" y="81" width="76" height="18" rx="9" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>`;
-    b += `<text x="170" y="93.5" font-size="9.5" font-weight="900" fill="#1b6e35" text-anchor="middle">순서만 바뀜</text>`;
+    b += `<rect x="116" y="80" width="108" height="20" rx="10" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>`;
+    b += `<text x="170" y="94" font-size="11" font-weight="900" fill="#1b6e35" text-anchor="middle">순서만 바뀌었어요</text>`;
   } else if (r && r.type === 'comp') {
     const absD = Math.abs(r.delta);
     const knownX = r.anchorSide === 'first' ? xL : xR;
     const targetX = r.anchorSide === 'first' ? xR : xL;
     const knownBadge = `${r.delta > 0 ? '+' : '−'}${absD}`;
     const showTargetDir = isOver || stepIdx >= 1;
-    const targetBadge = showTargetDir ? `${r.targetDelta > 0 ? '+' : '−'}${absD}` : '?';
+    // 판단하는 문제는 실제로 변한 만큼을 적는다 (맞는 식일 때 변할 만큼이 아니라)
+    const gap = p.mode === 'judge' ? r.newOther - r.baseOther : r.targetDelta;
+    const targetBadge = showTargetDir ? (gap ? `${gap > 0 ? '+' : '−'}${Math.abs(gap)}` : '그대로') : '?';
 
     b += `<line x1="${knownX}" y1="69" x2="${knownX}" y2="105" stroke="#1c7ed6" stroke-width="2.4"/>`;
     b += `<polygon points="${knownX},111 ${knownX - 5},103 ${knownX + 5},103" fill="#1c7ed6"/>`;
@@ -18558,9 +17416,9 @@ function svgEquivArrowDiagram(p, stepIdx, isOver) {
     b += `<rect x="${targetX - 22}" y="80" width="44" height="19" rx="9" fill="${tFill}" stroke="${tColor}" stroke-width="1.5"/>`;
     b += `<text x="${targetX}" y="93" font-size="11" font-weight="900" fill="${tColor}" text-anchor="middle">${targetBadge}</text>`;
   } else {
-    const midTxt = isOver ? (p.mode === 'judge' && !p.isTrue ? '크기 다름 (≠)' : `크기 같음 (= ${p.leftVal})`) : '양쪽 크기 비교';
+    const midTxt = isOver ? (p.mode === 'judge' && !p.isTrue ? '크기가 달라요' : `양쪽 모두 ${p.leftVal}`) : '양쪽 비교하기';
     b += `<rect x="116" y="80" width="108" height="20" rx="10" fill="#f3f0ff" stroke="#7950f2" stroke-width="1.5"/>`;
-    b += `<text x="170" y="93.5" font-size="10" font-weight="900" fill="#5f3dc4" text-anchor="middle">${midTxt}</text>`;
+    b += `<text x="170" y="94" font-size="11" font-weight="900" fill="#5f3dc4" text-anchor="middle">${midTxt}</text>`;
   }
   return svgWrap(b, 168);
 }
@@ -18999,8 +17857,10 @@ function applyCommonDenDynamicSync(sc, curStep, chosenRaw) {
     slot: state.stage === 's3b' ? `fstep_${state.cur + 1 + offset}` : undefined,
     engKind: st.kind || '',
     engCol: typeof st.col === 'number' ? st.col : -1,
+    engPart: st.part || '',
     engAcceptCommonMultiple: Boolean(st.acceptCommonMultiple),
     text: st.text,
+    bridge: st.bridge,
     eq: st.eq,
     ans: st.ans,
     acceptAlt: Array.isArray(st.acceptAlt) ? st.acceptAlt.map(String).filter(x => x !== String(st.ans)) : undefined,
@@ -19077,7 +17937,7 @@ function buildUniversalDynScenario(p) {
     const s4Steps = mapSpecStage('s4', null);
     return {
       qSym: p.qDisplay,
-      qConcrete: `${p.qDisplay} (${p.standard})`,
+      qConcrete: p.qDisplay,
       ans: p.ansToken,
       s1: { badge: isBox ? '🧱 1단계 · 부분–전체 막대' : '🧱 1단계 · 양팔저울 비교', badgeCls: 's1', concrete: true, steps: s1Steps },
       s3a: { badge: isBox ? '⚡ 4단계 · 덧셈·뺄셈 관계' : '⚡ 4단계 · 수 감각 추론', badgeCls: 's3a', steps: s3aSteps },
@@ -19088,25 +17948,28 @@ function buildUniversalDynScenario(p) {
   // 0) 3-Term Whole Numbers (세 수의 덧셈·뺄셈: 3 + 4 + 5, 12 - 5 + 3 등)
   if (p.domain === 'whole3term') {
     const s1 = p.op1 === '-' ? '−' : '+', s2 = p.op2 === '-' ? '−' : '+';
+    const J = krJosa, plus2 = p.op2 === '+', adds = plus2 && p.op1 === '+', from = `${p.mid}${plus2 ? '에' : '에서'}`;
     const s1Steps = [
-      { short: `① ${p.ai}${s1}${p.bi}`, text: `세 수의 계산은 앞에서부터 차례대로! 먼저 ${p.ai} ${s1} ${p.bi}${krJosa(p.bi,'을/를')} 계산해 봐요.`, action: `👉 ① 앞의 두 수 ${p.ai} ${s1} ${p.bi} 먼저 계산하기`, doneLabel: `앞의 두 수 결과는 ${p.mid}${krJosa(p.mid,'이에요/예요')}! 이제 세 번째 수 ${p.ci}${krJosa(p.ci,'을/를')} 이어서 계산해요.`, model: acted => svgDynWhole3Term('step1', acted) },
-      { short: `② ${p.mid}${s2}${p.ci}`, text: `앞에서 구한 ${p.mid}에 세 번째 수 ${p.ci}${krJosa(p.ci,'을/를')} 이어서 ${p.op2 === '+' ? '더해' : '덜어내'} 봐요!`, action: `👉 ② ${p.mid} ${s2} ${p.ci} 이어서 계산하기`, doneLabel: `두 번째 계산까지 끝났어요! 남은 수모형을 세어 볼까요?`, model: acted => svgDynWhole3Term('step2', acted) },
-      { short: `답 ${p.ansI}`, text: `${p.qText}의 최종 결과는 얼마일까요?`, eq: `${p.qText} = □`, ans: String(p.ansI), model: () => svgDynWhole3Term('done', true) }
+      { short: `① ${p.ai}${s1}${p.bi}`, text: `${adds ? '세 수를 더해요. 먼저 앞의 두 수' : '앞에서부터 차례대로 계산해요. 먼저'} ${p.ai} ${s1} ${p.bi}${J(p.bi,'을/를')} 계산해 봐요.`, action: `👉 ① ${p.ai} ${s1} ${p.bi} 먼저 계산하기`, doneLabel: `${p.ai} ${s1} ${p.bi}${J(p.bi,'은/는')} ${p.mid}${J(p.mid,'이에요/예요')}! 이제 ${p.ci}${J(p.ci,'을/를')} 이어서 ${plus2 ? '더해요' : '빼요'}.`, model: acted => svgDynWhole3Term('step1', acted) },
+      { short: `② ${p.mid}${s2}${p.ci}`, text: `앞에서 구한 ${from} 세 번째 수 ${p.ci}${J(p.ci,'을/를')} 이어서 ${plus2 ? '더해' : '덜어내'} 봐요!`, action: `👉 ② ${p.mid} ${s2} ${p.ci} 이어서 계산하기`, doneLabel: plus2 ? '모두 모았어요! 이제 모형을 세어 봐요.' : '덜어냈어요! 이제 남은 모형을 세어 봐요.', model: acted => svgDynWhole3Term('step2', acted) },
+      { short: `답 ${p.ansI}`, text: `${p.qText}${J(p.ci,'은/는')} 얼마일까요?`, eq: `${p.qText} = □`, ans: String(p.ansI), model: () => svgDynWhole3Term('done', true) }
     ];
     const t3Strat = getActiveThreeTermStrategy(p);
-    const s2Steps = mapEngSteps('s2', () => svgDynWhole3Term('step1', false));
+    // 힌트와 원리 찾기의 그림: 첫째 물음은 앞의 두 수, 둘째 물음은 이어서 할 셈, 다 풀면 답이 된 모형
+    const t3Scene = idx => state.over ? svgDynWhole3Term('done', true) : svgDynWhole3Term(idx ? 'step2' : 'step1', false);
+    const s2Steps = mapEngSteps('s2').map((st, idx) => Object.assign(st, { model: () => t3Scene(idx) }));
     const s3aSteps = E.buildStageSteps(p, 's3a', { strategy: t3Strat }).map((st, idx) => ({
       short: st.eq.replace(/\s*([+\-−=])\s*/g, '$1').slice(0, 14),
       engKind: st.kind || '',
       text: st.text,
       eq: st.eq,
       ans: st.ans,
-      model: () => p.make10Pair ? svgThreeTermCompare(p, t3Strat, idx, state.over) : svgDynWhole3Term('step1', false)
+      model: () => p.make10Pair ? svgThreeTermCompare(p, t3Strat, idx, state.over) : t3Scene(idx)
     }));
-    const s3bSteps = mapEngSteps('s3b', () => svgDynWhole3Term('step1', false)).map((st, idx) => Object.assign(st, { slot: idx === 0 ? 't3_mid' : 't3_final' }));
+    const s3bSteps = mapEngSteps('s3b').map((st, idx) => Object.assign(st, { slot: idx === 0 ? 't3_mid' : 't3_final', model: () => t3Scene(idx) }));
     return {
       qSym: `${p.qText} = ?`,
-      qConcrete: `${p.qText} (${p.standard})`,
+      qConcrete: p.qDisplay,
       ans: String(p.ansI),
       s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 직접 조작', badgeCls: 's1b', concrete: true, steps: s1Steps },
@@ -19115,7 +17978,7 @@ function buildUniversalDynScenario(p) {
       s3b: { badge: '✏️ 5단계 · 2단 연속 세로셈', badgeCls: 's3b', vertHero: { kind: 'dyn3Term' }, steps: s3bSteps },
       s4: {
         badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true,
-        steps: [{ short: `답 ${p.ansI}`, text: '앞에서부터 두 수씩 차례대로 계산해 답을 써 봐요!', eq: `${p.qText} = □`, ans: String(p.ansI), model: () => '' }]
+        steps: [{ short: `답 ${p.ansI}`, text: adds ? '세 수를 더해 답을 써 봐요!' : '앞에서부터 차례대로 계산해 답을 써 봐요!', eq: `${p.qText} = □`, ans: String(p.ansI), model: () => '' }]
       }
     };
   }
@@ -19127,7 +17990,7 @@ function buildUniversalDynScenario(p) {
 
     return {
       qSym: p.qDisplay,
-      qConcrete: `${p.qText} (${p.standard})`,
+      qConcrete: p.qDisplay,
       ans: String(p.ansI),
       s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 직접 드래그 조작', badgeCls: 's1b', concrete: true, steps: s1bSteps },
@@ -19149,9 +18012,9 @@ function buildUniversalDynScenario(p) {
     ]);
     const mixS1 = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw}→소수`,
-      text: `분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 소수로 먼저 바꿔 볼까요?`,
-      action: `✨ ${p.mixMeta.fracRaw} → ${p.mixMeta.pow10}칸 모눈(소수)으로 바꾸기`,
-      doneLabel: `${p.mixMeta.fracRaw} = ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'으로/로')} 바뀌었어요! 이제 ${p.mixMeta.convExpr}${krJosa(p.mixMeta.convExpr,'을/를')} 계산해요.`,
+      text: `분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 먼저 소수로 바꿔 볼까요?`,
+      action: `✨ ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 소수로 바꾸기`,
+      doneLabel: `${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'은/는')} ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'과/와')} 같아요! 이제 ${p.mixMeta.convExpr}${krJosa(p.mixMeta.convExpr,'을/를')} 계산해요.`,
       model: acted => svgDynMixConvert(acted)
     }] : [];
     const mixConvQuiz = p.mixMeta ? [{
@@ -19188,16 +18051,16 @@ function buildUniversalDynScenario(p) {
 
     const mixS1b = p.mixMeta ? [{
       short: `${p.mixMeta.fracRaw} 직접변환`,
-      text: `분수 ${p.mixMeta.fracRaw}${krJosa(p.mixMeta.fracRaw,'을/를')} 오른쪽 [소수 변환기]로 끌어 소수로 바꿔요!`,
+      text: `분수 ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} 오른쪽 [소수] 칸으로 끌어 소수로 바꿔요!`,
       drag: 'dynMixConvert',
-      doneLabel: `${p.mixMeta.fracRaw}${krJosa(p.mixMeta.fracRaw,'을/를')} ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'으로/로')} 직접 바꿨어요!`,
+      doneLabel: `${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'을/를')} ${p.mixMeta.decStr}${krJosa(p.mixMeta.decStr,'으로/로')} 직접 바꿨어요!`,
       model: (_, pl) => renderDragSvg('dynMixConvert', pl)
     }] : [];
     const s1bSteps = [...mixS1b, ...mbD.s1b];
 
     return {
       qSym: p.qDisplay,
-      qConcrete: `${p.qText} (${p.standard})`,
+      qConcrete: p.qDisplay,
       ans: ansStr,
       s1: { badge: p.mixMeta ? '🧱 1단계 · 분수→소수 변환 관찰' : '🧱 1단계 · 소수 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: p.mixMeta ? '✋ 2단계 · 분수→소수 직접 조작' : '✋ 2단계 · 소수 직접 드래그', badgeCls: 's1b', concrete: true, steps: s1bSteps },
@@ -19232,7 +18095,7 @@ function buildUniversalDynScenario(p) {
 
     return {
       qSym: p.qDisplay,
-      qConcrete: `${p.qText} (${p.standard})`,
+      qConcrete: p.qDisplay,
       ans: ansTok,
       s1: { badge: '🧱 1단계 · 분수 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 분수 직접 드래그', badgeCls: 's1b', concrete: true, steps: s1bSteps },
@@ -19247,18 +18110,19 @@ function buildUniversalDynScenario(p) {
   const L = p.commonDen;
   const ansTok = p.ansToken;
   const lcdChoices = v52ChoiceShuffle(`${L}등분`, [`${p.a.d + p.b.d}등분`, `${Math.max(2, L - 1)}등분`, `${L + 2}등분`]);
+  const mixFracTok = p.mixMeta ? E.typedTok(p.mixMeta.decSide === 'a' ? p.b : p.a) : '';
   const mixS1U = p.mixMeta ? [{
     short: `${p.mixMeta.decRaw}→분수`,
-    text: `분수가 소수로 딱 나누어떨어지지 않아요! 소수 ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 분수로 바꿔요.`,
-    action: `✨ ${p.mixMeta.decRaw} → 기약분수로 바꾸기`,
-    doneLabel: `${p.mixMeta.decRaw} = ${p.mixMeta.fracStr}${krJosa(p.mixMeta.fracStr,'으로/로')} 바뀌었어요! 이제 ${p.mixMeta.convExpr}${krJosa(p.mixMeta.convExpr,'을/를')} 통분해요.`,
+    text: `${mixFracTok}${krJosa(mixFracTok,'은/는')} 소수로 딱 떨어지지 않아요. ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 분수로 바꿔 볼까요?`,
+    action: `✨ ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 분수로 바꾸기`,
+    doneLabel: `${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'은/는')} ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'과/와')} 같아요! 이제 ${E.typedTok(p.a)}${krJosa(E.typedTok(p.a),'과/와')} ${E.typedTok(p.b)}${krJosa(E.typedTok(p.b),'을/를')} 통분해요.`,
     model: acted => svgDynMixConvert(acted)
   }] : [];
   const mixS1bU = p.mixMeta ? [{
     short: `${p.mixMeta.decRaw} 직접변환`,
-    text: `소수 ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 오른쪽 [기약분수 변환기]로 끌어 분수로 바꿔요!`,
+    text: `소수 ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 오른쪽 [분수] 칸으로 끌어 분수로 바꿔요!`,
     drag: 'dynMixConvert',
-    doneLabel: `${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} ${p.mixMeta.fracStr}${krJosa(p.mixMeta.fracStr,'으로/로')} 직접 바꿨어요!`,
+    doneLabel: `${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} ${p.mixMeta.fracToken}${krJosa(p.mixMeta.fracToken,'으로/로')} 직접 바꿨어요!`,
     model: (_, pl) => renderDragSvg('dynMixConvert', pl)
   }] : [];
   const mixQuizU = p.mixMeta ? [{
@@ -19292,7 +18156,7 @@ function buildUniversalDynScenario(p) {
 
   return {
     qSym: p.qDisplay,
-    qConcrete: `${p.qText} (${p.standard})`,
+    qConcrete: p.qDisplay,
     ans: ansTok,
     s1: { badge: p.mixMeta ? '🧱 1단계 · 소수→분수 변환·통분' : '🧱 1단계 · 통분 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
     s1b: { badge: p.mixMeta ? '✋ 2단계 · 소수→분수 직접 조작' : '✋ 2단계 · 통분 직접 조작', badgeCls: 's1b', concrete: true, steps: s1bSteps },
@@ -19340,7 +18204,7 @@ function buildDynamicV50(expr, wrongRaw) {
     const c = DYN_CTX;
     SCENARIOS.dyn = {
       qSym: `${p.ai} + ${p.bi} = ?`,
-      qConcrete: `${p.ai}(막대 ${t1}·낱개 ${o1})와 ${p.bi}(막대 ${t2}·낱개 ${o2})를 모으면?`,
+      qConcrete: `${p.ai}(막대 ${t1}·낱개 ${o1})${krJosa(p.ai,'과/와')} ${p.bi}(막대 ${t2}·낱개 ${o2})${krJosa(p.bi,'을/를')} 모으면?`,
       ans: String(p.ansI),
       s1: {
         badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true,
@@ -20501,7 +19365,8 @@ function eqHtml(s, isDone, isCur) {
       replacement = `<span class="step-blank ${inFrac ? 'in-frac' : ''} ${state.typed ? 'has' : ''} ${state.okLock ? 'ok' : ''} ${state.wrongShow ? 'wrong' : ''}">${cells.join('')}</span>`;
     }
   }
-  if (s.eq.includes('□')) return formatMath(s.eq.replace(/[□?]/g, replacement));
+  if (state.prob === 'dyn' && s.eq === '□ = ?') return formatMath(s.eq.replace('?', replacement));
+  if (s.eq.includes('□')) return formatMath((state.prob === 'dyn' ? s.eq.replace(/□개/g, '<span class="eq-keep">□개</span>') : s.eq).replace(/[□?]/g, replacement));
   if (s.eq.includes('?')) return formatMath(s.eq.replace(/\?/, replacement));
   return formatMath(s.eq);
 }
@@ -20541,8 +19406,17 @@ function updateChoiceUI() {
   }
 }
 
+function dynStatusHtml(dragType) {
+  const cfg = getDragConfig(dragType), num = f => cfg.pieces.filter(f).reduce((s, p) => s + (p.count || 1), 0), on = p => state.dragPlaced.has(p.id), pill = (c, s, ok) => `<span class="drag-pill ${c}">${s}${ok ? ' ✔' : ''}</span>`;
+  const L = /^dyn(Add|Sub)Sort$/.test(dragType)
+    ? [['tens', 't', '십의 자리'], ['ones', 'o', '일의 자리']].map(([k, c, nm]) => { const n = num(p => p.kind === k), d = num(p => p.kind === k && on(p)); return n ? pill(c, `${nm} ${d}개`, d >= n) : ''; })
+    : cfg.quota ? Object.entries(cfg.quota).map(([sk, n]) => { const d = num(p => p.subKind === sk && on(p)); return pill(d >= n ? 't' : 'r', `덜어낸 ${{ rod: '막대', unit: '낱개' }[sk] || '모형'} ${d}개`, d >= n); })
+    : [cfg.pieces.every(on) ? pill('t', '✔ 다 했어요!') : pill('o', '✋ 누르거나 끌어 보세요')];
+  return `<div class="drag-status-bar mb-status"><div class="mb-pills">${L.join('')}</div><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
+}
 function dragStatusHtml(dragType) {
   if (mbIs(dragType)) return mbStatus(dragType);
+  if (state.prob === 'dyn') return dynStatusHtml(dragType);
   const cfg = getDragConfig(dragType);
   const total = cfg.pieces.length;
   const done = cfg.pieces.filter(p => state.dragPlaced.has(p.id)).length;
@@ -20817,10 +19691,12 @@ function render() {
     .replace(/\s*\(\[\d+수[^\]]*\]\)\s*/g, '')
     .replace(/\s*\[\d+수[^\]]*\]\s*/g, '')
     .trim();
-  const isLongGoal = goalAnchorText.replace(/\{\{|\}\}/g, '').length >= 16;
+  const isLongGoal = (state.prob === 'dyn'
+    ? goalAnchorText.replace(/\{\{([^}]*)\}\}/g, (_, q) => { const a = q.split('|'), f = a.slice(-2); return (a.length > 2 ? a[0] : '') + (f[0].length > f[1].length ? f[0] : f[1]); })
+    : goalAnchorText.replace(/\{\{|\}\}/g, '')).length >= (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && /^(whole3term|equivalence|unknownBox)$/.test(DYN_CTX.p.domain) ? 20 : 16);
   const heroGoalHtml = state.over
     ? `<div class="hero-goal is-over">잘 풀었어요! 정답: ${formatMath(probData.ans)}</div>`
-    : `<div class="hero-goal">${highlightHeroMath(stepField(curStep, 'text'))}</div>`;
+    : `<div class="hero-goal">${highlightHeroMath(state.prob === 'dyn' ? mbKeep(stepField(curStep, 'text')) : stepField(curStep, 'text'))}</div>`;
 
   const activeDynP = (state.prob === 'dyn' && DYN_CTX) ? DYN_CTX.p : null;
   const t3StratBarHtml = (activeDynP && activeDynP.domain === 'whole3term' && state.stage === 's3a')
@@ -20895,7 +19771,8 @@ function render() {
   }
   function renderHintBeforeModel(scObj, stepObj, dragPlaced) {
     if (!stepObj) return '';
-    let svg = '';
+    let svg = mbEnd();
+    if (svg) return svg;
     const ek = stepObj.engKind || '';
     const sl = stepObj.slot || '';
     if (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p) {
@@ -20954,11 +19831,11 @@ function render() {
       return `<div class="pure-line ${cls}"><span class="pure-line-num">${mark}</span><span>${body}</span></div>`;
     }).join('');
     pinnedInner = `<div class="pure-stage">
-      <div class="pure-tag">🏆 구체물 없음 · 순수 알고리즘 단계풀이</div>
+      <div class="pure-tag">${state.prob === 'dyn' ? '🏆 그림 없이 식으로 풀기' : '🏆 구체물 없음 · 순수 알고리즘 단계풀이'}</div>
       <div class="pure-lines">${pureLinesHtml}</div>
     </div>`;
   } else {
-    let rawModelSvg = curStep.model(state.acted || state.over, state.dragPlaced);
+    let rawModelSvg = mbEnd() || curStep.model(state.acted || state.over, state.dragPlaced);
     if (state.over && typeof rawModelSvg === 'string') {
       rawModelSvg = rawModelSvg.replace(/(<text[^>]*>)([^<]*(?:얼마일까요\?|골라 봐요!|알맞은 수[^<]*))(<\/text>)/g, '$1🎉 풀이 완료!$3');
     }
@@ -20991,7 +19868,7 @@ function render() {
           <span class="spk-prog-cnt">${state.over ? steps.length : state.cur + 1}/${steps.length}</span>
         </div>
         ${(() => {
-          const goalAnchorHtml = `<span class="goal-anchor ${state.cur === 0 && !state.over ? 'first-step' : ''}"><span class="goal-anchor-tag">${state.cur === 0 && !state.over ? '목표' : '문제'}</span><span>${formatMath(goalAnchorText)}</span></span>`;
+          const goalAnchorHtml = `<span class="goal-anchor ${state.cur === 0 && !state.over ? 'first-step' : ''}"><span class="goal-anchor-tag">${state.cur === 0 && !state.over ? '목표' : '문제'}</span><span${state.prob === 'dyn' ? ' class="goal-keep"' : ''}>${formatMath(goalAnchorText)}</span></span>`;
           const metaRightHtml = `<div style="display:flex;align-items:center;gap:5px;flex-shrink:0">
             ${(state.prob === 'fmix' || state.prob === 'funlike' || state.prob === 'fsub' || (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && (DYN_CTX.p.domain === 'fmatch' || DYN_CTX.p.domain === 'funlike'))) && !sc.pure ? `<div class="shape-seg" role="group" aria-label="분수 모형 전환">
               <button type="button" class="shape-btn ${state.fracShape === 'pie' ? 'active' : ''}" data-fshape="pie">원형</button>
@@ -21912,7 +20789,7 @@ function checkNum() {
     state.msg = syncNotice
       ? syncNotice
       : (usedAlt
-          ? (s.altMsg || `${state.typed}도 공배수로 맞아요! 여기서는 수가 더 작은 ${s.ans}${krJosa(s.ans,'으로/로')} 쉽게 계산해 볼게요.`)
+          ? (s.altMsg || (state.prob === 'dyn' && s.engKind !== 'commonDen' ? `맞았어요! ${state.typed}${krJosa(state.typed,'은/는')} ${s.ans}${krJosa(s.ans,'과/와')} 같은 수예요.` : '') || `${state.typed}도 공배수로 맞아요! 여기서는 수가 더 작은 ${s.ans}${krJosa(s.ans,'으로/로')} 쉽게 계산해 볼게요.`)
           : '맞았어요!');
     state.msgKind = 'ok';
     updateInputUI();
@@ -22552,6 +21429,8 @@ syncCpDrawerUI();
   /* 분수 조각이 돌면서 제자리로 옮겨 간다 */
   @keyframes mfGo { 0%, 8% { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)); } 100% { transform: translate(0px, 0px) rotate(0deg); } }
   .anim-mf-go { animation: mfGo var(--dur) cubic-bezier(.3, .7, .3, 1) both; }
+  .eq-keep { white-space: nowrap; }
+  .goal-keep { word-break: keep-all; }
   .mb-status { gap: 8px; }
   .mb-pills { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
   .mb-status .drag-reset-btn { flex-shrink: 0; white-space: nowrap; }

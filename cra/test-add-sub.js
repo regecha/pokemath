@@ -2,6 +2,8 @@
 //   1) 예시 지킴이: 손으로 만든 예시 7개의 모든 화면이 처음 받은 원본(V9.1)과 글자까지 같은가
 //   2) 자동 단계: 게임에 나오는 식(add-sub-cases.json)과 예시 100문제로 단계를 만들어 그림 속 모형을 센다.
 //      모형의 값이 식과 같은가, 한 번 누를 때 한 가지만 바뀌는가, 받아올림·받아내림 장면이 필요한 만큼 있는가, 앞 장면의 끝과 다음 장면의 처음이 같은가
+//   3) 글: 자동 단계의 모든 화면에 쓰인 글을 읽는다.
+//      초등에서 배우지 않은 말·교사 말이 없는가, 조사가 맞는가, 답을 쓴 식의 양쪽이 같은가, 물음의 답이 화면에 벌써 쓰여 있지 않은가, 같은 물음을 두 번 묻지 않는가
 // 예시의 화면은 add-sub-examples.json에 적어 둔 것과 견준다. (다시 적기: node cra/test-add-sub.js 원본.html --save)
 const fs=require('fs'),path=require('path'),crypto=require('crypto');
 const args=process.argv.slice(2),file=args.find(a=>!a.startsWith('--')),SAVE=args.includes('--save');
@@ -108,6 +110,50 @@ for(const [q,w] of CASES){
   }
 }
 console.log(`자동 단계: 식 ${cases}개 (${Object.entries(seenKinds).map(([k,n])=>`${k} ${n}`).join(', ')}), 그림 ${scenes}장${noModel?`, 모형을 세지 않은 힌트 ${noModel}장`:''}`);
+
+// ───────── 3) 글 ─────────
+// 자동 단계의 모든 화면(물음, 표, 세로셈, 그림 속 글, 힌트, 풀이 보기, 끝난 화면)을 만들어 거기 쓰인 말을 읽는다.
+// 화면을 글 토막으로 나눈다. 쌓은 분수는 {{자연수|분자|분모}}로 되돌리고, 표와 세로셈의 칸·단추·그림 속 글은 따로 떼어 읽는다
+const UNFRAC=/<span class="mf">(?:<span class="mf-w">([^<]*)<\/span>)?<span class="mf-f"><span class="mf-n">((?:<[^>]*>|[^<])*?)<\/span><span class="mf-d">((?:<[^>]*>|[^<])*?)<\/span><\/span><\/span>/g;
+const plain=x=>String(x).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+const chunks=html=>{const svg=[],rest=String(html).replace(/<span class="spk-prog-cnt">[^<]*<\/span>/g,'').replace(/<svg[\s\S]*?<\/svg>/g,x=>{for(const m of x.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g))svg.push(plain(m[1]));return ' '});
+  return[...rest.replace(UNFRAC,(_,w,n,d)=>`{{${w?plain(w)+'|':''}${plain(n)}|${plain(d)}}}`).replace(/<\/(?:div|td|th|tr|button|li|p|h\d)>|<br\s*\/?>|(?=<span class="v-(?:box|dig|op)\b)/g,'\n').split('\n').map(plain),...svg].filter(Boolean)};
+// 초등에서 아직 배우지 않았거나 학생에게 하는 말이 아닌 것
+const BAD=[[/\d(?:개|조각)?\s*이상/,'이상(5학년에서 배움)'],[/윗자리|아랫자리/,'윗자리·아랫자리'],[/전략|방법 선택/,'전략'],[/최종 (?:결과|자연수|분수의|모형)/,'최종 …'],[/등호가 (?:같|성립)/,'등호가 같다'],[/차이(?:가)? 같/,'차이 같'],[/판별|추론|수 감각/,'판별·추론'],[/유지(?:해|하)/,'유지'],[/한 판|1판/,'한 판'],[/\[?\d수\d\d-\d\d/,'교육과정 번호'],[/구체물|알고리즘|드래그|대기 중|\(대기\)/,'교사·개발의 말'],[/변환/,'변환'],[/null|undefined|NaN|\[object/,'알 수 없는 값']];
+// 조사: 앞말의 끝소리에 맞는가. 수는 읽는 소리로, 분수는 분자로, 괄호 뒤는 괄호 앞말로 본다
+const DIGIT_END=[1,8,0,1,0,0,1,8,8,0]; // 0 영, 1 일(ㄹ), 2 이, 3 삼, 4 사, 5 오, 6 육, 7 칠(ㄹ), 8 팔(ㄹ), 9 구
+const endOf=w=>{const f=w.match(/\{\{([^}]*)\}\}$/);if(f){const q=f[1].split('|'),n=q[q.length-2];return /\d$/.test(n)?DIGIT_END[+n.slice(-1)]:null}const c=w.slice(-1);if(/\d/.test(c))return DIGIT_END[+c];if(/[가-힣]/.test(c))return(c.charCodeAt(0)-0xac00)%28;return null};
+const JOSA={은:1,는:0,이:1,가:0,을:1,를:0,과:1,와:0,으로:2,로:3};
+const josaBad=t=>{const R=[];for(const m of t.matchAll(/(\{\{[^}]*\}\}|\d+(?:\.\d+)?|[가-힣]*(?:자리|낱개|분모|분자|막대|조각|모형|부분|자연수|가분수|대분수|소수|올림|내림))(\([^()]*\))?(은|는|이|가|을|를|과|와|으로|로)(?=[\s,.!?]|$)/g)){const e=endOf(m[1]),j=JOSA[m[3]];if(e===null)continue;const ok=j===2?e&&e!==8:j===3?!e||e===8:j===1?!!e:!e;if(!ok)R.push(m[0])}return R};
+// 식의 양쪽을 셈한다. 셈할 수 없는 꼴이면 null
+const numOf=x=>{let t=String(x).replace(/\{\{([^}]*)\}\}/g,(_,q)=>{const a=q.split('|').map(v=>`(${v})`);return a.length===3?`(${a[0]}+${a[1]}/${a[2]})`:`(${a[0]}/${a[1]})`}).replace(/(\([^가-힣=→]*\)|\d+(?:\.\d+)?)이 ([^가-힣]*?)개/g,'$1*($2)').replace(/개|조각/g,'').replace(/−/g,'-').replace(/×/g,'*');if(!/^[\d\s().+\-*/]+$/.test(t))return null;try{return Function(`return(${t})`)()}catch{return null}};
+const unit개=x=>x.replace(/(\{\{[^}]*\}\}|\b1)이 (\d+)개 ([+−]) (\d+)개 = (\d+)개/,(_,u,a,o,b,c)=>`${a}개 ${o} ${b}개 = ${c}개`);
+// 식이 글 안에 통째로 있는가. '일의 자리 1'이 '일의 자리 10 − 9'에 걸리지 않게 뒤에 숫자가 이어지면 뺀다
+const hasEq=(t,e)=>{for(let k=t.indexOf(e);k>=0;k=t.indexOf(e,k+1))if(!/[\d.]/.test(t[k+e.length]||''))return true;return false};
+let askedN=0,solved=0,screensN=0;const seenText=new Map();
+const readWords=(q,where,html)=>{screensN++;for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
+  for(const [re,name] of BAD)if(re.test(t))note(`쓰지 않는 말: ${name}`,`${q} ${where}: ${t.slice(0,90)}`);
+  if(/(^|[^\d{|×.])\d+\/\d+/.test(t.replace(/\{\{[^}]*\}\}/g,'')))note('빗금으로 쓴 분수',`${q} ${where}: ${t.slice(0,90)}`);
+  for(const x of josaBad(t))note('조사가 틀림',`${q} ${where}: ${x} ← ${t.slice(0,80)}`)}};
+for(const [q,w] of CASES){
+  let r;clear();try{r=U.build(q,w)}catch{continue}const p=r.p;if(!p||!r.sc)continue;
+  const decimal=p.domain==='decimal',frac=/^f/.test(p.domain);
+  for(const s of U.ALL_STAGES){if(!r.allowed.includes(s))continue;const sc=r.sc[s],asked=new Map(),told=new Set();
+    sc.steps.forEach((t,i)=>{clear();S.prob='dyn';S.stage=s;S.cur=i;S.maxSolved=i;
+      const at=`${s}-${i+1}`,open=U.screen();readWords(q,at,open);
+      if(sc.pvTable||sc.vertHero){S.showVertHint=true;readWords(q,at+' 힌트',U.screen());S.showVertHint=false}
+      if(t.action){S.acted=true;readWords(q,at+' 누른 뒤',U.screen());S.acted=false}
+      if(decimal){S.decMode='line';readWords(q,at+' 수직선',U.screen());S.decMode='grid'}
+      readWords(q,at+' 안내',[t.doneLabel,t.lineDoneLabel,U.defaultMsg(t)].filter(Boolean).map(x=>U.formatMath(x)).join('<br>'));
+      if(t.ans===undefined||!t.eq)return;askedN++;
+      // 답을 쓴 식이 맞는가, 그 식이 답하기 전의 화면에 벌써 쓰여 있지는 않은가
+      const full=t.eq.includes('□')?t.eq.replace(/□/g,t.ans):t.eq.replace('?',t.ans),nospace=x=>x.replace(/\s/g,''),sides=unit개(full).split(/ = | → /);
+      if(sides.length===2&&!/알맞은|모두|남은/.test(full)){const [a,b]=sides.map(numOf);if(a!==null&&b!==null){solved++;const floor=/→ (?:자연수|1이) /.test(full);if(floor?Math.floor(a+1e-9)!==b:!near(a,b))note('답을 쓴 식의 양쪽이 다름',`${q} ${at}: ${full}`)}}
+      if(/\d/.test(t.ans)){const before=chunks(open.replace(/<div class="done-log">[\s\S]*?<\/div>\s*<\/div>/g,'').replace(/<button[^>]*class="step-(?:choice|key)[\s\S]*?<\/button>/g,''));if(full.length>5&&!told.has(full)&&before.some(x=>hasEq(nospace(x),nospace(full))))note('답을 먼저 말함',`${q} ${at}: ${full}`)}
+      const key=t.text+'|'+t.eq;if(asked.has(key))note('같은 물음을 두 번 물음',`${q} ${s}-${asked.get(key)+1}, ${i+1}: ${t.text} ${t.eq}`);asked.set(key,i);told.add(full)});
+    clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen())}
+}
+console.log(`글: 화면 ${screensN}장에서 서로 다른 글 토막 ${seenText.size}개를 읽음, 물음 ${askedN}개 가운데 ${solved}개의 식을 양쪽 모두 셈해 봄`);
 
 // ───────── 결과 ─────────
 const K=Object.keys(fails);
