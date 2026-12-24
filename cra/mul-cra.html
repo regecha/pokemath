@@ -1303,21 +1303,18 @@
   .mdy-mul-root .pt.many .pt-r.sp { flex-direction: row; }
   .mdy-mul-root .pt.many .sp > * { min-width: 0; padding: 0 3px; font-size: 17px; }
   .mdy-mul-root .pt.many .sp > .pt-now { --base: 17px; min-width: 24px; }
-  .mdy-mul-root .pt-land i { font-style: normal; }
-  .mdy-mul-root .pt.many .pt-land i { display: none; }
   .mdy-mul-root .pt-dot { color: #cbbfd6; font-size: 15px; }
   .mdy-mul-root .pt-num, .mdy-mul-root .pt-now, .mdy-mul-root .pt-over, .mdy-mul-root .pt-ten {
     min-width: 32px; height: 31px; padding: 0 6px; box-sizing: border-box; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 21px; white-space: nowrap;
   }
   .mdy-mul-root .pt-num { background: #eefaf2; box-shadow: inset 0 0 0 1.5px #2e9e5b; color: #1a7a3a; }
-  .mdy-mul-root .pt-num b, .mdy-mul-root .pt-land b { display: inline-block; font-weight: 900; }
+  .mdy-mul-root .pt-num b { display: inline-block; font-weight: 900; }
   .mdy-mul-root .pt-now { --base: 21px; min-width: 40px; background: #dbeafe; color: #1d4ed8; box-shadow: inset 0 0 0 2.5px #2563eb, 0 0 0 3.5px rgba(37, 99, 235, .2); animation: mulNowBox 1.25s ease-in-out infinite; }
   .mdy-mul-root .pt-now.bad { background: #fff0f0; color: #c92a2a; box-shadow: inset 0 0 0 2.5px #e03131; animation: mulShake .26s ease-in-out 2; }
   .mdy-mul-root .pt-over { background: #fff1f0; border: 2px dashed #fa5252; color: #c92a2a; animation: mulOver 1.6s ease-in-out infinite; }
   .mdy-mul-root .pt-ten { background: #e03131; color: #fff; }
   .mdy-mul-root .pt-sign { color: #6b537a; font-size: 16px; }
-  .mdy-mul-root .pt-carry, .mdy-mul-root .pt-land { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 10px; background: #fff0f0; border: 1.3px solid #ffa8a8; color: #c92a2a; font-size: 12.5px; white-space: nowrap; }
-  .mdy-mul-root .pt-land b { background: #e03131; color: #fff; border-radius: 4px; padding: 1.5px 5px; }
+  .mdy-mul-root .pt-carry { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 10px; background: #fff0f0; border: 1.3px solid #ffa8a8; color: #c92a2a; font-size: 12.5px; white-space: nowrap; }
   .mdy-mul-root .pt-carry.use { background: #ffe3e3; border-color: #e03131; }
   /* 42 → 40 + 2 → 40이 왼쪽 자리로 */
   .mdy-mul-root .anim.pt-orig, .mdy-mul-root .anim.pt-fly, .mdy-mul-root .anim.pt-plus { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; opacity: 0; --delay: 0s; animation-duration: calc(var(--sec) * 1.45); animation-timing-function: ease-in-out; }
@@ -1533,6 +1530,7 @@
   .mdy-mul-root .anim.fadeIn { animation-name: mulFadeIn; animation-duration: calc(var(--sec) * .28); }
   .mdy-mul-root .anim.from { animation-name: mulFrom; animation-duration: calc(var(--sec) * .42); transform-origin: 0 0; }
   .mdy-mul-root .anim.drop { animation-name: mulBlockDrop; animation-duration: calc(var(--sec) * .32); }
+  .mdy-mul-root .anim.lit { animation-name: mulLit; animation-duration: calc(var(--sec) * .3); }
   .mdy-mul-root .anim.ring { animation-name: mulRing; animation-duration: calc(var(--sec) * .85); }
   .mdy-mul-root .anim.squeeze { animation-name: mulSqueeze; animation-duration: calc(var(--sec) * .85); transform-origin: 0 0; animation-timing-function: ease-in-out; }
   .mdy-mul-root .anim.carryRod { animation-name: mulCarryRod; animation-duration: calc(var(--sec) * .85); animation-timing-function: cubic-bezier(.4,.1,.3,1); }
@@ -1665,6 +1663,7 @@
     62% { opacity: 1; transform: translateY(1.5px); }
     100% { opacity: 1; transform: none; }
   }
+  @keyframes mulLit { from { opacity: .3; } to { opacity: 1; } }
   @keyframes mulRing {
     0%, 10% { transform: none; opacity: 1; }
     30%, 40% { transform: scaleX(.9) translateX(-5.5%); opacity: 1; }
@@ -4336,7 +4335,7 @@ function placeTable(p,t,ok,mode='enter'){
   // 갈라진 10들이 왼쪽 칸으로 옮겨 간다: toRow가 0이면 올림 줄로, 1이면 맨 왼쪽 결과 칸으로
   const fly=(x,side)=>`<span class="pt-num"><b class="anim vf-one">${x.write}</b></span><i class="anim ghost pt-orig"><b>${x.t}</b></i><i class="anim ghost pt-fly${side?' side':''}"><b class="ten">${x.carry*10}</b></i><i class="anim ghost pt-plus">+</i>`;
   const over=v=>`<span class="pt-over">${v}</span>`;
-  const land=(x,play)=>`<span class="pt-land${play?' anim vf-land':''}"><i>${x.carry*10} →</i> <b>${x.carry}</b> 올림</span>`;
+  const land=(x,play)=>`<span class="pt-carry${play?' anim vf-land':''}">올림 ${x.carry}</span>`;
   const res=i=>{
     if(t.kind==='value') return '<span class="pt-dot">·</span>';
     const x=cols[i];
@@ -4361,10 +4360,9 @@ function placeTable(p,t,ok,mode='enter'){
     cells(i=>cell(i,'pt-a',i<la?`<b>${cols[i].a}</b>`+(t.kind==='value'&&i===i0?(ok?`<small class="pt-val ${VP[i]}"><b${isOk?' class="anim pop"':''}>(${cols[i].a*10**i})</b></small>`:`<small class="pt-val ask">(?)</small>`):val(cols[i].a,i)):''))+
     cells(i=>cell(i,'pt-b',i<la?`× ${B}`:''))+
     cells(i=>cell(i,'pt-r',res(i),done?' all':split&&!ok&&i===i0?' sp':''));
-  const w=x=>E.fixJosa(x), moved=c&&w(`${c.carry*10}이 ${up[c.i+1]}의 자리로 넘어가 <b>${c.carry}</b>${E.krJosa(c.carry,'이/가')} 됐어요`);
-  const bar=done?`각 자리의 수를 모두 모으면 ${ok?`<b class="${mode==='ok'?'anim pop ':''}pt-sum ok">${t.answer}</b>`:'<b class="pt-sum" data-live="1" data-fit="5">?</b>'}`:t.kind==='value'?'괄호 안은 실제로 나타내는 수예요':split?ok?moved:'10개씩 묶어 왼쪽 자리로 보내요':!ok?c.inc?`올림 <b>${c.inc}</b>${E.krJosa(c.inc,'은/는')} 한 번만 더해요`:`자리마다 ${B}${E.krJosa(B,'을/를')} 곱해요`:!c.carry?w(`${c.t}은 10보다 작아 그대로 써요`):last||t.autoCarry?moved:'10개가 모이면 왼쪽 자리로 보내요';
+  const bar=done?`각 자리의 수를 모두 모으면 ${ok?`<b class="${mode==='ok'?'anim pop ':''}pt-sum ok">${t.answer}</b>`:'<b class="pt-sum" data-live="1" data-fit="5">?</b>'}`:t.kind==='value'?'괄호 안은 실제로 나타내는 수예요':split?'10개씩 묶어 왼쪽 자리로 보내요':!ok?c.inc?`올림 <b>${c.inc}</b>${E.krJosa(c.inc,'은/는')} 한 번만 더해요`:`자리마다 ${B}${E.krJosa(B,'을/를')} 곱해요`:!c.carry?E.fixJosa(`${c.t}은 10보다 작아 그대로 써요`):'10개가 모이면 왼쪽 자리로 보내요';
   const side=modelOn(t)?`<div class="v-side below">${sideModel(t,ok)}</div>`:'';
-  return `<div class="v-wrap col"><div class="pt-bar${/넘어가|모이면/.test(bar)?' warn':''}"><span>${bar}</span></div><div class="pt${n>4?' many':''}" style="--n:${n}" role="group" aria-label="자릿값표 ${A} × ${B}">${v}</div>${side}</div>`;
+  return `<div class="v-wrap col"><div class="pt-bar${/모이면/.test(bar)?' warn':''}"><span>${bar}</span></div><div class="pt${n>4?' many':''}" style="--n:${n}" role="group" aria-label="자릿값표 ${A} × ${B}">${v}</div>${side}</div>`;
 }
 /* ── 그림 속 답 칸 ── 지금 쓸 칸은 파랑(쓰는 수가 바로 보인다), 맞히면 초록 */
 const liveText=(x,y,z=20,fit=4,at)=>X(x,y,'?',z,'#1d4ed8',900,at).replace('<text ',`<text data-live="1" data-z="${Math.max(z,16)}" data-fit="${fit}" `);
@@ -4953,14 +4951,13 @@ const pvStripe=(x,y,z,s,flat)=>{
   const line=(k,h)=>h?`M${f1(x+.8)} ${f1(y+k*z/10)}h${f1(z-1.6)}`:`M${f1(x+k*z/10)} ${f1(y+.8)}v${f1(z-1.6)}`;
   return `<path class="pv10" d="${rep(9,k=>line(k+1,flat))}" stroke="${s}" stroke-width="${z<22?.5:z<44?.75:1.1}" opacity="${z<22?.55:.7}"/>`+(z<44||!pvFine?'':`<path d="${rep(9,k=>line(k+1,!flat))}" stroke="${s}" stroke-width=".6" opacity=".3"/>`);
 };
-const pvName=(x,y,i,z)=>{const w=PV[i].n.length*9.5+14;return z<(pvDec()?30:70)?'':R(f1(x-w/2),f1(y-11),w,22,'#ffffff',PV[i].s,11,1.3)+X(f1(x),f1(y+.5),pvDec()?PV[i].n:String(10**i),16,PV[i].ink,900);};
-const pvPlate=(x,y,z,edge='',flat=false)=>R(f1(x),f1(y),f1(z),f1(z),PV[2].f,edge||PV[2].s,Math.min(3,z*.1),edge?2:1.4)+pvStripe(x,y,z,PV[2].s,flat)+pvName(x+z/2,y+z/2,2,z);
+const pvPlate=(x,y,z,edge='',flat=false)=>R(f1(x),f1(y),f1(z),f1(z),PV[2].f,edge||PV[2].s,Math.min(3,z*.1),edge?2:1.4)+pvStripe(x,y,z,PV[2].s,flat);
 // 천 모형: 백 모형 10장을 겹친 입체. (x,y)는 전체의 왼쪽 위, z는 앞면 한 변
 const pvCube=(x,y,z,edge='')=>{
   const c=PV[3], s=edge||c.s, d=z*.3, P=(q,f)=>`<path d="M${q.map(([a,b])=>f1(x+a)+' '+f1(y+b)).join('L')}Z" fill="${f}" stroke="${s}" stroke-width="${edge?1.8:1.3}" stroke-linejoin="round"/>`;
   const layers=rep(9,k=>`M${f1(x+d*(k+1)/10)} ${f1(y+d-d*(k+1)/10)}h${f1(z)}v${f1(z)}`); // 겹친 10장이 보이게
   return P([[0,d],[d,0],[z+d,0],[z,d]],c.top)+P([[z,d],[z+d,0],[z+d,z],[z,z+d]],c.side)+`<path d="${layers}" fill="none" stroke="${c.s}" stroke-width=".6" opacity="${z<20?.35:.5}"/>`+
-    R(f1(x),f1(y+d),f1(z),f1(z),c.f,s,2,edge?1.8:1.3)+pvStripe(x,y+d,z,c.s)+pvName(x+z/2,y+d+z/2,3,z);
+    R(f1(x),f1(y+d),f1(z),f1(z),c.f,s,2,edge?1.8:1.3)+pvStripe(x,y+d,z,c.s);
 };
 const pvBox=(i,x,w,h,on,zoom)=>{ // 오른쪽 위 [다시 보기] 단추를 피해 이름표를 놓는다. zoom: 비율보다 크게 그린 자리에는 돋보기를 단다
   const cw=Math.min(PV[i].cw+(zoom?15:0),454-x), cx=Math.min(x+w/2,456-cw/2), gx=cx-cw/2+13;
@@ -5008,7 +5005,7 @@ function pvTens(g){
 const pvLeft=g=>pvTens(g).filter(q=>q.j===g.inc).map(q=>g.unit(q.j,q.c)); // 묶고 남은 낱개 자리
 const pvWide=s=>[...s].reduce((s,c)=>s+(c===' '||c==='.'?4:/\d/.test(c)?10:15),0);
 // 장면의 때: still 멈춘 그림, fresh 방금 하나 바꿈·놓음, first 처음부터 보여 줌
-const pvWhen=mode=>{const isOk=mode==='ok', again=moveKind==='replay';return {isOk,again,still:isOk&&!again,fresh:mode==='action'&&moveKind==='put',first:mode==='enter'||isOk&&again};};
+const pvWhen=(mode,cnt)=>{const isOk=mode==='ok', again=moveKind==='replay'&&!(cnt&&isOk);return {isOk,again,still:isOk&&!again,fresh:mode==='action'&&moveKind==='put',first:mode==='enter'||isOk&&again};};
 
 /* ── 눕힌 모형(십 모형이 1~3개인 두 자리 수): 낱개 10칸의 길이 = 십 모형 1개의 길이 ── */
 const pvFlat=(p,B=p.B)=>pvKeep(`F${p.A}x${B}`,()=>{
@@ -5025,26 +5022,41 @@ const pvFlat=(p,B=p.B)=>pvKeep(`F${p.A}x${B}`,()=>{
   let best=fit(160); if(best.u<9) best=[fit(186),best].sort((x,y)=>y.u-x.u)[0]; // 모형이 많으면 그림을 조금 높인다
   const {H,k,C,u,groups,lines}=best, inner=Math.max(0,C-1)*1.5, gap=Math.min(11,groups>1?(H-lines*u-inner)/(groups-1):0);
   const y0=36+(H-lines*u-inner-(groups-1)*gap)/2, tw=10*k*u+(k-1)*4, ow=cells*u+(cells-1)*1.8, free=W-tw-ow, tb=Math.min(W-94,W-rem*(u+1.8)-22,Math.max(96,tw+free/2)), ob=W-tb;
-  const tx=46+(tb-tw)/2-2, ox=46+tb+(ob-ow)/2+2, top=j=>y0+j*(u+gap), rw=Math.max(0,rem*(u+1.8)-1.8), rx=47+tb+(ob-3-rw)/2, ry=36+H-u-3;
+  const mt=(tb-tw)/2-2, mo=(ob-ow)/2+1, rowT=n=>Math.min(n,k)*(10*u+4)-4; // 줄 끝에 센 수를 켤 자리를 남긴다
+  const tx=46+mt-pvLane(mt,tb-3-mt-rowT(Math.max(a,inc)),a*B+inc), ox=47+tb+mo-pvLane(mo,ob-3-mo-b*(u+1.8)+1.8,ones), top=j=>y0+j*(u+gap), rw=Math.max(0,rem*(u+1.8)-1.8), rx=47+tb+(ob-3-rw)/2, ry=36+H-u-3;
   return {a,b,B,u,ug:1.8,inc,rem,cells,gh:u,gap,h:H+42,box:[{x:47+tb,w:ob-3},{x:46,w:tb-3}],
     label:j=>top(j)+u/2, swapY:top(B)+(C*u+inner)/2, tray:[rx-7,ry-5.5,rw+14,u+11],
+    end:(i,j)=>i?{x:tx+rowT(a),y:top(j)+u/2}:{x:ox+b*(u+1.8)-1.8,y:top(j)+u/2}, more:()=>({x:tx+rowT((inc-1)%k+1),y:top(B)+(C-.5)*u+Math.max(0,C-1)*1.5}), // 줄의 끝, 바꾼 모형의 끝
     rod:(j,i)=>({x:tx+i*(10*u+4),y:top(j)}), carry:i=>({x:tx+(i%k)*(10*u+4),y:top(B)+Math.floor(i/k)*(u+1.5)}),
     unit:(j,c)=>({x:ox+c*(u+1.8),y:top(j)}), rest:i=>({x:rx+i*(u+1.8),y:ry})};
 });
 const pvRodAt=(g,i)=>i<g.a*g.B?g.rod(Math.floor(i/g.a),i%g.a):g.carry(i-g.a*g.B);
 const pvOnes=g=>g.inc?pvLeft(g):Array.from({length:g.rem},(_,i)=>g.unit(Math.floor(i/g.b),i%g.b)); // 세기 전 남는 낱개의 자리
 const pvRing=(g,j)=>{const w=g.unit(j,0);return pvDash(w.x-3,w.y-2.6,10*g.u+9*g.ug+6,g.u+5.2);};
+// 묶어 세기: 한 줄을 셀 때마다 여기까지 모두 몇 개인지 줄 끝에 차례로 켠다 (4개씩 7번 → 4, 8, 12, …, 28)
+const pvCntW=n=>String(n).length*9.4+8, pvCntStep=n=>Math.min(5,34/n);
+const pvLane=(m,room,n)=>Math.max(0,Math.min(pvCntW(n)+5-room,m-5)); // 배지가 들어갈 만큼 모형을 왼쪽으로 옮긴다. m: 왼쪽 빈 너비, room: 줄 끝에서 칸 끝까지
+const pvCntAt=(i,x,y,n,b,at,last,thin)=>{ // thin: 줄 사이가 좁으면 테두리 없이 숫자만 쓴다
+  const w=pvCntW(n), X0=Math.min(x+3,b.x+b.w-w-2.5), s=X(f1(X0+w/2),f1(y+.5),n,16,PV[i].ink,900), el=thin&&!last?`<g stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${s}</g>`:R(f1(X0),f1(y-8.5),f1(w),17,last?PV[i].on:'#ffffff',PV[i].s,8.5,last?1.7:1.2)+s;
+  return at<0?el:G(el,f1(at),'pop');
+};
+// 자리 i를 줄마다 센다. a: 한 줄에 있는 수, B: 줄의 수, inc: 바꾼 모형
+const pvCount=(g,i,a,B,inc,play)=>{
+  const s=pvCntStep(B), at=j=>play?j*s+1:-1, b=g.box[i], thin=g.gh+g.gap<16.5;
+  return (a?rep(B,j=>{const e=g.end(i,j);return pvCntAt(i,e.x,e.y,a*(j+1),b,at(j),j===B-1&&!inc,thin);}):'')+(inc?(e=>pvCntAt(i,e.x,e.y,a*B+inc,b,at(B),true))(g.more(i)):'');
+};
 // 모형 아래에 쓰는 답 칸
 const pvAsk=(b,y,val,ok,isOk)=>{const w=Math.min(84,Math.max(58,b.w-8)), x=Math.min(b.x+b.w/2,494-w/2)-w/2;return askBox(x,y-8,w,28,val,{ok,isOk,z:19,fit:Math.floor((w-10)/12)});};
 function pvFlatRows(p,t,ok,mode,placed){
-  const putting=placed!=null, B=putting?Math.max(p.B,placed):p.B, g=pvFlat(p,B), {a,b,u,inc}=g, all=t.all||t.final, {isOk,again,still,fresh,first}=pvWhen(mode);
-  const trade=t.action?.mode==='trade', shown=putting?placed:B, hot=trade?0:all||putting?-1:t.i, dim=i=>hot>=0&&!trade&&i!==hot, digit=[b,a];
+  const putting=placed!=null, B=putting?Math.max(p.B,placed):p.B, g=pvFlat(p,B), {a,b,u,inc}=g, all=t.all||t.final;
+  const trade=t.action?.mode==='trade', shown=putting?placed:B, hot=trade?0:all||putting?-1:t.i, cnt=ok&&hot>=0&&!trade, {isOk,again,still,fresh,first}=pvWhen(mode,cnt), dim=i=>hot>=0&&!trade&&i!==hot, digit=[b,a];
   let v=[1,0].map(i=>pvBox(i,g.box[i].x,g.box[i].w,g.h-2,hot===i)).join(''), T='', O='', N='', M=''; // M: 옮겨 가는 모형은 맨 위에
   const step=Math.min(.55,4/Math.max(1,B)), placed0=t.tally&&!again&&t.kind!=='bundle'; // 앞 단계에서 놓아 둔 모형은 다시 떨어지지 않고 그대로 있다
   const drop=(el,j,i)=>!el||still||dim(i)||trade||placed0||mode==='action'&&!(fresh&&j===shown-1)?el:G(el,fresh?f1((1-i)*.9):f1(j*step),'drop');
   if(putting&&!ok&&shown<p.B) v+=`<g opacity=".5">${rep(a,i=>{const q=g.rod(shown,i);return pvGhost(q.x,q.y,10*u,u,1);})}${rep(b,i=>{const q=g.unit(shown,i);return pvGhost(q.x,q.y,u,u,0);})}</g>`; // 다음에 놓을 자리
   const counted=t.tally&&t.i===1, n=trade?t.traded:0, go=counted?inc:n; // counted: 낱개는 다 세어 받침에 내려놓았다
-  for(let j=0;j<shown;j++) T+=drop(rep(a,i=>{const q=g.rod(j,i);return pvRod(q.x,q.y,u);}),j,1);
+  const lit=(el,j,i)=>cnt&&isOk&&i===hot?G(el,f1(j*pvCntStep(B)),'lit'):el; // 세는 줄부터 차례로 밝아진다
+  for(let j=0;j<shown;j++) T+=lit(drop(rep(a,i=>{const q=g.rod(j,i);return pvRod(q.x,q.y,u);}),j,1),j,1);
   if(counted){
     if(g.rem) O+=pvTray(0,...g.tray)+pvOnes(g).map((o,i)=>{const q=g.rest(i), el=pvUnit(q.x,q.y,u);return mode==='enter'&&!moveKind?pvFrom(el,o.x-q.x,o.y-q.y,i*.2):el;}).join('');
   } else if(trade){
@@ -5060,17 +5072,17 @@ function pvFlatRows(p,t,ok,mode,placed){
       N+=still||mode==='action'&&!fresh?ring:G(ring,fresh?9:Math.min(5+g.cells*.5,9),'fadeIn');
       N=pvGrab(N,pvBoxOf(g.box[0],g.h),pvBoxOf(g.box[1],g.h));
     }
-  } else for(let j=0;j<shown;j++) O+=drop(rep(b,i=>{const q=g.unit(j,i);return pvUnit(q.x,q.y,u);}),j,0);
-  if(trade||counted) T+=rep(go,i=>{
+  } else for(let j=0;j<shown;j++) O+=lit(drop(rep(b,i=>{const q=g.unit(j,i);return pvUnit(q.x,q.y,u);}),j,0),j,0);
+  if(trade||counted) T+=lit(rep(go,i=>{
     const q=g.carry(i), el=pvRod(q.x,q.y,u,swap), o=g.unit(i,0), play=trade&&(fresh&&i===n-1||first&&n);
     if(!play) return el;
     const at=first?i*5:0;
     const D=pvDrop();
     M+=pvAtDrop(G(pvRing(g,i),at,'ghost ring')+rep(10,c=>{const w=g.unit(i,c);return G(pvUnit(w.x,w.y,u),at,'ghost squeeze',`--fx:${f1(-c*g.ug)}px`);}))+pvCarry(el,{x:o.x+D.x,y:o.y+D.y},q,at);
     return '';
-  });
+  }),B,1);
   const soft=(s,i)=>dim(i)?`<g opacity=".38">${s}</g>`:s;
-  v+=soft(T,1)+soft(O,0)+N+M;
+  v+=soft(T,1)+soft(O,0)+N+M+(cnt?pvCount(g,hot,digit[hot],B,counted?inc:0,isOk):'');
   const lh=u+g.gap;
   v+=rep(shown,j=>lh>=17||(B-1-j)%2===0?X(22,f1(g.label(j)),`${j+1}번`,16,'#8c7a56',700):'')+(go?X(22,f1(Math.max(g.swapY,g.label(B-1)+17)),'바꿈',16,'#c2410c',900):'');
   // 아래 글: 자리마다 센 값
@@ -5182,7 +5194,7 @@ const pvFoot=(q,g,n=q.w)=>({
 // 0.1만 있는 수(0.3 × 4): 한 번 놓을 때마다 넓이가 1인 틀을 하나씩 채운다
 const pvFrames=(q,B)=>{
   const c=B>5?Math.ceil(B/2):B, r=Math.ceil(B/c), z=Math.min(r>1?66:96,(446-(c-1)*12)/c), u=z/10, H=r*(z+22)-2, X0=258-(c*(z+12)-12)/2;
-  const at=j=>({x:X0+(j%c)*(z+12),y:36+Math.floor(j/c)*(z+22)}), piece=(i,j,k)=>{const o=at(j);return {x:o.x+k*u,y:o.y};}, g={H,h:H+42,z,rw:u,uo:0,B,b:0,inc:0,rem:0,cells:q.a[1],gh:z,gap:22,swapY:0,label:j=>at(j).y+z/2};
+  const at=j=>({x:X0+(j%c)*(z+12),y:36+Math.floor(j/c)*(z+22)}), piece=(i,j,k)=>{const o=at(j);return {x:o.x+k*u,y:o.y};}, g={H,h:H+42,z,rw:u,uo:0,B,b:0,inc:0,rem:0,cells:q.a[1],gh:z,gap:22,swapY:0,label:j=>at(j).y+z/2,end:(i,j)=>({x:at(j).x+z/2+12,y:at(j).y+z+11.5})}; // 판 아래 '1번' 옆에 센 수를 켠다
   g.box=pvPanels([1],[494]);
   g.frame=(j,ghost)=>{const o=at(j);return R(f1(o.x),f1(o.y),f1(z),f1(z),'#ffffff','none',0)+pvStripe(o.x,o.y,z,'#cfc4aa')+`<rect class="one" x="${f1(o.x)}" y="${f1(o.y)}" width="${f1(z)}" height="${f1(z)}" fill="none" stroke="${ONE}" stroke-width="1.8" stroke-dasharray="${ghost?'5 3.5':''}"/>`;};
   g.names=n=>rep(n,j=>X(f1(at(j).x+z/2),f1(at(j).y+z+12),`${j+1}번`,16,'#8c7a56',700))+daDim(X0-9,36,z,'1',ONE,'left');
@@ -5198,7 +5210,7 @@ const pvGrid=(q,B=q.B)=>pvKeep(`G${q.key}x${B}`,()=>{
       const rw=pvRw(z), rh=hp>1?L*z+(L-1)*2:z, sh=sw?Math.max(inc[1]?z:0,hp>1&&inc[2]?sl*(z+2)-2:0):0;
       if(B*rh+sh+(groups-1)*gmin>H) continue;
       for(let uo=lo?0:pvUo(z);uo>=(lo?0:7)||uo===pvUo(z);uo-=.4){
-        const w=ids.map(i=>Math.max(low[i],pvSpan(i,i===2?Math.min(need[2],pc):need[i],[uo,rw,z][i])+16,i<hp?pvSpan(i,q.w[i],[uo,rw,z][i])+22:0)), sum=w.reduce((s,x)=>s+x,0);
+        const w=ids.map(i=>Math.max(low[i],pvSpan(i,i===2?Math.min(need[2],pc):need[i],[uo,rw,z][i])+16,pvSpan(i,i===2?Math.min(need[2],pc):Math.max(a[i],i>lo?inc[i]:0),[uo,rw,z][i])+pvCntW(q.t[i])+11,i<hp?pvSpan(i,q.w[i],[uo,rw,z][i])+22:0)), sum=w.reduce((s,x)=>s+x,0);
         if(sum<=room) return {H,z,rw,uo,rh,sh,pc,sl,w,sum,score:Math.min(z,40)+(lo?0:uo*.9)};
         if(lo) break;
       }
@@ -5211,20 +5223,23 @@ const pvGrid=(q,B=q.B)=>pvKeep(`G${q.key}x${B}`,()=>{
   const {H,z,rw,uo,rh,sh,pc,w,sum}=best, free=(room-sum)/nc, g={H,h:H+42,z,rw,uo,B,b:a[0],inc:inc[1],rem:q.w[0],cells:need[0]};
   g.box=pvPanels(ids,w.map(x=>x+free));
   const gap=Math.min(12,groups>1?(H-B*rh-sh)/(groups-1):0), y0=36+(H-B*rh-sh-(groups-1)*gap)/2, top=j=>y0+j*(rh+gap);
-  const x0=i=>{const s=pvSize(i,g)[0];return g.box[i].x+(g.box[i].w-pvSpan(i,i===2?Math.min(need[2],pc):need[i],s))/2;};
+  const wide=(i,n)=>pvSpan(i,i===2?Math.min(n,pc):n,pvSize(i,g)[0]); // 한 줄의 너비
+  const x0=i=>{const m=(g.box[i].w-wide(i,need[i]))/2;return g.box[i].x+m-pvLane(m,g.box[i].w-m-wide(i,Math.max(a[i],i>lo?inc[i]:0)),q.t[i]);}; // 줄 끝에 센 수를 켤 자리를 남긴다
   const at=(i,y,k)=>{const s=pvSize(i,g)[0], n=i===2?pc:99;return {x:x0(i)+pvOff(i,k%n,s),y:y+(i===2?Math.floor(k/n)*(z+2):0)};};
   Object.assign(g,{gh:rh,gap,label:j=>top(j)+rh/2,swapY:top(B)+sh/2,
     piece:(i,j,k)=>at(i,top(j)+(i===0?(rh-uo)/2:i===1?(rh-z)/2:(rh-(Math.ceil(a[2]/pc)*(z+2)-2))/2),k),
-    carry:(i,k)=>at(i,top(B)+(i===1?(sh-z)/2:0),k), unit:(j,c)=>g.piece(0,j,c)});
+    carry:(i,k)=>at(i,top(B)+(i===1?(sh-z)/2:0),k), unit:(j,c)=>g.piece(0,j,c),
+    end:(i,j)=>({x:x0(i)+wide(i,a[i]),y:top(j)+rh/2}), more:i=>{const n=i===2?(inc[2]-1)%pc+1:inc[i];return {x:x0(i)+wide(i,n),y:i===1?top(B)+sh/2:top(B)+(Math.ceil(inc[2]/pc)-1)*(z+2)+z/2};}});
   // 자리 i에서 n번째 모형(놓은 것 다음에 바꾼 것)
   g.nth=(i,n)=>n<a[i]*B?g.piece(i,Math.floor(n/a[i]),n%a[i]):g.carry(i,n-a[i]*B);
   return Object.assign(g,pvFoot(q,g));
 });
 const pvTenRing=(g,j)=>{const w=g.unit(j,0);return pvDash(w.x-3,w.y-2.6,pvSpan(0,10,g.uo)+6,g.uo+5.2);};
 function pvRows(p,t,ok,mode,placed){
-  const q=pvQ(p), {a,inc,w,lo,hp,man}=q, dec=pvDec(), {isOk,again,still,fresh,first}=pvWhen(mode);
+  const q=pvQ(p), {a,inc,w,lo,hp,man}=q, dec=pvDec();
   const putting=placed!=null, B=putting?Math.max(q.B,placed):q.B, g=pvGrid(q,B), trade=t.action?.mode==='trade', shown=putting?placed:B, all=t.all||t.final;
   const hot=trade?0:all||putting||t.total?-1:t.i+lo, dim=i=>hot>=0&&!trade&&i!==hot, ids=[2,1,0].filter(i=>g.box[i]), tally=!!t.tally, n=trade?t.traded:0;
+  const cnt=ok&&hot>=0&&!trade&&!t.total, {isOk,again,still,fresh,first}=pvWhen(mode,cnt), lit=(el,j,i)=>cnt&&isOk&&i===hot?G(el,f1(j*pvCntStep(B)),'lit'):el; // cnt: 줄마다 세어 확인한다
   const big=i=>i===0&&g.uo>g.z/8, enter=mode==='enter'&&!moveKind;
   let v=ids.map(i=>pvBox(i,g.box[i].x,g.box[i].w,g.h-2,hot===i,big(i))).join(''), S=['','',''], N='', M='';
   const step=Math.min(.55,4/Math.max(1,B)), order=i=>ids.length-1-ids.indexOf(i);
@@ -5245,13 +5260,13 @@ function pvRows(p,t,ok,mode,placed){
       continue;
     }
     if(trade&&i===0) continue;
-    for(let j=0;j<shown;j++) S[i]+=drop(rep(a[i],k=>{const o=g.piece(i,j,k), el=pvPiece(i,o,g);return bench&&enter&&i===hot?pvGo(el,i,bench.exist(j,k),bench,o,g):el;}),j,i);
-    if(tally&&i===hot&&inc[i]) S[i]+=rep(inc[i],k=>{
+    for(let j=0;j<shown;j++) S[i]+=lit(drop(rep(a[i],k=>{const o=g.piece(i,j,k), el=pvPiece(i,o,g);return bench&&enter&&i===hot?pvGo(el,i,bench.exist(j,k),bench,o,g):el;}),j,i),j,i);
+    if(tally&&i===hot&&inc[i]) S[i]+=lit(rep(inc[i],k=>{
       const o=g.carry(i,k), el=pvPiece(i,o,g,swap);
       if(bench&&enter) return pvGo(el,i,bench.made(k),bench,o,g);
       if(i<2||!first||bench&&!again) return el;
       M+=pvPress(q,g,k,el,o);return '';
-    });
+    }),B,i);
   }
   if(trade){
     // 10칸씩 채워 놓은 낱개. 바꾼 줄은 십 모형으로 일어서서 왼쪽으로 간다.
@@ -5275,7 +5290,7 @@ function pvRows(p,t,ok,mode,placed){
       N=pvGrab(N,pvBoxOf(g.box[0],g.h),pvBoxOf(g.box[1],g.h));
     }
   }
-  v+=ids.map(i=>dim(i)?`<g opacity=".38">${S[i]}</g>`:S[i]).join('')+N+M;
+  v+=ids.map(i=>dim(i)?`<g opacity=".38">${S[i]}</g>`:S[i]).join('')+N+M+(cnt?pvCount(g,hot,a[hot],B,tally?inc[hot]:0,isOk):'');
   const lh=g.gh+g.gap, swapped=tally&&inc[hot]||trade&&n;
   if(!g.frame) v+=rep(shown,j=>lh>=17||(B-1-j)%2===0?X(22,f1(g.label(j)),`${j+1}번`,16,'#8c7a56',700):'')+(swapped?X(22,f1(Math.max(g.swapY,g.label(B-1)+17)),'바꿈',16,'#c2410c',900):'');
   // 아래 글: 자리마다 센 값
@@ -5682,8 +5697,8 @@ function decCellView(ka,kb,ok,mode,label){
 // 소수 하나를 1(판)·0.1(막대)·0.01(칸)로 나누어 보기: 가장 작은 단위가 모두 몇 개인지 센다
 function decPiecesView(p,t,ok,mode){
   const {n,k}=t.x, isOk=mode==='ok', play=!isOk&&(mode==='enter'||moveKind==='replay');pvUse(p,3);pvFine=k>1;
-  const fq=t.frac?`1/${10**k}`:'', LW=fq?346:440, LX=fq?285:250; // fq: 분수로 부르는 이름
   const m=n*(k===1?10:1), c=[0,m%10,Math.floor(m/10)%10,Math.floor(m/100)], S=c[3]+(m%100?1:0), H=126;let best=null;
+  const fq=t.frac?`1/${10**k}`:'', LW=fq?346:c[3]?414:440, LX=fq?285:250; // fq: 분수로 부르는 이름. 온 판이 있으면 왼쪽에 '1'을 적을 자리를 남긴다
   for(let q=1;q<=S;q++){const r=Math.ceil(S/q),z=Math.min(H,(LW-(q-1)*10)/q,(H-(r-1)*8)/r);if(!best||z>best.z+.5)best={z,q,r};}
   const {z,q,r}=best, u=z/10, W0=q*z+(q-1)*10, X0=Math.min(LX-W0/2,449-W0), Y0=14+(H-r*z-(r-1)*8)/2, at=i=>({x:X0+(i%q)*(z+10),y:Y0+Math.floor(i/q)*(z+8)});
   let v='', id=0;const put=el=>{const i=id++;return play?G(el,f1(Math.min(i*.8,9)),'pop'):el;};
@@ -5694,6 +5709,7 @@ function decPiecesView(p,t,ok,mode){
     v+=rep(c[2],i=>put(pvPole(o.x+i*u,o.y,u,z)))+rep(c[1],i=>put(R(f1(o.x+c[2]*u),f1(o.y+i*u),f1(u),f1(u),PVD[0].f,PVD[0].s,u*.12,u<8?.7:1.1)));
     if(!c[3]) v+=daDim(o.x+z+8,o.y,z,'1',ONE,'right');
   }
+  if(c[3]) v+=daDim(X0-8,Y0,z,'1',ONE,'left');
   const low=3-k, have=[3,2,1].filter(T=>c[T]), cnt=T=>c[T]*10**(T-low), y=14+H+(have.length>1?19:-4);
   const chips=have.length<2?'':daChips(have.map(T=>[ok||have.length>1?daName(T,c[T],ok&&T>low?` = ${cnt(T)}개`:''):daName(T,'?'),DT[T]]),250,y,490);
   if(fq){
