@@ -670,7 +670,7 @@ function stepSolG4C1(q){
       const KD=['','일','이','삼','사','오','육','칠','팔','구'];
       const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};
       const koNumR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};
-      if(koNumR(n)!==ansS||!okChoice(ch)||ch.length!==4)return null;
+      if(koNumR(n)!==ansS.replace(/ /g,'')||!okChoice(ch)||ch.length!==4)return null;
       const em=eTxt.match(/^뒤에서부터 네 자리씩 끊어요\. (.+?) 순서로 읽어요 → (.+)$/);
       if(!em||em[2]!==ansS)return null;
       const hint='뒤에서부터 네 자리씩 끊어요. '+em[1]+' 순서로 읽어요.';
@@ -4573,21 +4573,23 @@ function stepSolG4D(q){
     }
     // ---------- 4x03 뛰어 세기 빈칸 채우기 ----------
     if(sk==='4x03'){
-      const m=txt.match(/([\d,]+)씩 (?:거꾸로 )?뛰어 세어요\. (.+?)에서 □ 안에 들어갈 수는\?/);if(!m)return null;
-      const step=+m[1].replace(/,/g,'');
+      const m=txt.match(/([\d,]+(?:억|조)?)씩 (?:거꾸로 )?뛰어 세어요\. (.+?)에서 □ 안에 들어갈 수는\?/);if(!m)return null;
+      const P=x=>parseInt(x.replace(/,/g,''),10)*(/조$/.test(x)?1e12:/억$/.test(x)?1e8:1),big=/[억조]$/.test(m[1]);
+      const F=v=>!big?nf(v):v%1e12===0?v/1e12+'조':v%1e8===0?v/1e8+'억':v/1e4+'만';
+      const step=P(m[1]);
       const parts=m[2].split(', ');
       if(parts.length!==4)return null;
       const bi=parts.indexOf('□');if(bi<0)return null;
-      const nums=parts.map(p=>p==='□'?null:+p.replace(/,/g,''));
+      const nums=parts.map(p=>p==='□'?null:P(p));
       if(nums.some(v=>v!==null&&!isFinite(v)))return null;
       let dir=1;
       for(let i=0;i<3;i++){if(nums[i]!==null&&nums[i+1]!==null){dir=nums[i+1]>nums[i]?1:-1;break;}}
       let blank;
       if(bi>0)blank=nums[bi-1]+dir*step;
       else blank=nums[bi+1]-dir*step;
-      if(blank!==ansN)return null;
+      if(blank!==P(ansS))return null;
       return finishC([
-        pick('얼마씩 뛰어 세고 있나요?','□씩 뛰어 세어요',nf(step),[nf(step),nf(step*10),nf(step/10),nf(step*2)]),
+        pick('얼마씩 뛰어 세고 있나요?','□씩 뛰어 세어요',F(step),[F(step),F(step*10),F(step/10),F(step*2)]),
         pick('□ 안에 들어갈 수는?','빈칸에 들어갈 수는 □',ansS,ch)
       ]);
     }
@@ -4613,7 +4615,7 @@ function stepSolG4D(q){
       const KD=['','일','이','삼','사','오','육','칠','팔','구'];
       const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};
       const koNumR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};
-      if(koNumR(n)!==ansS||!okChoice(ch))return null;
+      if(koNumR(n)!==ansS.replace(/ /g,'')||!okChoice(ch))return null;
       return finishC([
         pick('뒤에서부터 네 자리씩 끊어 읽어요. 만 · 일의 순서로 읽어요. 바르게 읽은 것을 골라 봐요.','다음 수를 바르게 읽은 것은 □',ansS,ch)
       ]);
@@ -4628,7 +4630,7 @@ function stepSolG4D(q){
       const KD=['','일','이','삼','사','오','육','칠','팔','구'];
       const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};
       const koNumR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};
-      if(koNumR(n)!==ansS||!okChoice(ch))return null;
+      if(koNumR(n)!==ansS.replace(/ /g,'')||!okChoice(ch))return null;
       return finishC([
         pick('뒤에서부터 네 자리씩 끊어 읽어요. 억 · 만 · 일의 순서로 읽어요. 바르게 읽은 것을 골라 봐요.','다음 수를 바르게 읽은 것은 □',ansS,ch)
       ]);

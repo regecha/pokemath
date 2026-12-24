@@ -1762,7 +1762,15 @@ function numVal(t){t=String(t).trim();let m;
  if(/^-?[\d,]+(\.\d+)?$/.test(t))return +t.replace(/,/g,'');return null;}
 // 분수·대분수를 보기 좋게: "2 3/4" → 2¾ 꼴의 세로 분수
 function fmtMath(s){ // 태그(<b> 등) 바깥의 글자에서만 분수를 바꿔요: <b>3/4</b>처럼 굵은 글씨 안의 분수도 세로 분수가 돼요
- return COPFIX(s).split(/(<[^>]*>)/).map(seg=>(seg.charAt(0)==='<'&&seg.slice(-1)==='>')?seg:seg.replace(/(\d+) (\d+)\/(\d+)(?![\d\/])|(^|[^\d\/])(\d+|[□▢▲■㉠㉡])\/(\d+|[□▢▲■㉠㉡])(?![\d\/□▢])/g,(m,A,B,C,pre,N,D)=>A!==undefined?`<span class="mx">${A}<span class="fr"><i>${B}</i><i>${C}</i></span></span>`:`${pre}<span class="fr"><i>${N}</i><i>${D}</i></span>`).replace(/(?:\d[\d.,]*[°%]|\([^()<>\s]{1,5}\)|\?)[가-힣]+/g,'<span style="white-space:nowrap">$&</span>')).join('');}
+ return COPFIX(s).split(/(<[^>]*>)/).map(seg=>(seg.charAt(0)==='<'&&seg.slice(-1)==='>')?seg:seg.replace(/(\d+) (\d+)\/(\d+)(?![\d\/])|(^|[^\d\/])(\d+|[□▢▲■㉠㉡])\/(\d+|[□▢▲■㉠㉡])(?![\d\/□▢])/g,(m,A,B,C,pre,N,D)=>A!==undefined?`<span class="mx">${A}<span class="fr"><i>${B}</i><i>${C}</i></span></span>`:`${pre}<span class="fr"><i>${N}</i><i>${D}</i></span>`).replace(NOBREAK,m=>`<span style="${m.charAt(0)==='<'?'display:inline-block;':''}white-space:nowrap">${m}</span>`)).join('');}
+// 줄이 바뀔 때 '15 / cm', '3/4 / 은', '★ / 에'처럼 갈라지지 않게 묶을 글: ① 수나 분수 + 단위 ② 분수 + 조사 ③ 기호·괄호·°·% + 조사
+const NOBREAK=(()=>{const FR='(?:<span class="mx">\\d+)?<span class="fr"><i>[^<]*</i><i>[^<]*</i></span>(?:</span>)?',T='[가-힣.,!?)]',P='\\([^()<>]{1,9}\\)';
+ return new RegExp(`(?:${FR}|\\d[\\d.,]*) (?:km|cm|mm|mL|kg|[mgLt])[²³]?(?![A-Za-z])${T}*|${FR}(?:${P}${T}*|${T}+)|(?:\\d[\\d.,]*[°%]|${P}|[?×□▢○●◎◇◆△▲▽▼☆★♡♥■㉠-㉻]|[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]\\uFE0F?)[가-힣]+`,'g');})();
+// 보기 단추는 칸을 나누는 상자(flex)라서 분수나 묶은 글이 다른 글자와 섞이면 토막으로 나뉘어요 → 한 덩어리로 감싸요
+function chMath(c,sm){const h=fmtMath(esc(c)),mix=h.includes('<span')&&h.replace(/(?:<span class="mx">\d+)?<span class="fr"><i>[^<]*<\/i><i>[^<]*<\/i><\/span>(?:<\/span>)?/,'').trim();
+ return mix||sm?`<span class="chT${sm?' chL':''}">${h}</span>`:h;}
+// 띄어쓰기 없이 긴 낱말(수 읽기 등)이 있으면 좁은 휴대폰에서 낱말 중간이 잘려요 → 네 보기의 글자를 함께 조금 줄여요
+function chLong(c){return String(c).split(/\s+/).some(w=>[...w].reduce((n,x)=>n+(/[가-힣ㄱ-ㅎ]/.test(x)?1:/\d/.test(x)?.55:.32),0)>6.3);}
 function stripTags(s){return String(s).replace(/<[^>]+>/g,'');}
 
 // ===== 학습: 문제 고르기 · 기록 · 기초 쌓기 · 성장 =====
@@ -2028,7 +2036,7 @@ sk('6o','3-2',3,'원의 반지름과 지름',R=>{const r=R.i(2,15);if(R.r()<.5){
 {
 const KD=['','일','이','삼','사','오','육','칠','팔','구'];
 const g4=x=>{let s='';for(const[ch,v]of[['천',1000],['백',100],['십',10]]){const d=Math.floor(x/v)%10;if(d)s+=(d===1?'':KD[d])+ch;}const o=x%10;if(o)s+=KD[o];return s;};
-const koNum=n=>{const eok=Math.floor(n/1e8),man=Math.floor(n%1e8/1e4),il=n%1e4;let s='';if(eok)s+=g4(eok)+'억';if(man)s+=g4(man)+'만';if(il)s+=g4(il);return s;};
+const koNum=n=>{const eok=Math.floor(n/1e8),man=Math.floor(n%1e8/1e4),il=n%1e4;return [eok&&g4(eok)+'억',man&&g4(man)+'만',il&&g4(il)].filter(Boolean).join(' ');};
 const fmtD=(h,dec)=>{let s=(h/Math.pow(10,dec)).toFixed(dec);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s;};
 const mf=(w,n,d)=>w&&n?`${w} ${n}/${d}`:w?`${w}`:`${n}/${d}`;
 const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
@@ -4854,18 +4862,19 @@ sk('4x03','4-1',1,'뛰어 세기 빈칸 채우기',R=>{const step=R.p([10000,300
  const back=R.r()<.35,dir=back?-1:1;
  const start=(back?R.i(4,9):R.i(1,9))*step,bi=R.i(1,3);
  const vals=[0,1,2,3].map(i=>start+dir*i*step),ans=vals[bi];
- const shown=vals.map((v,i)=>i===bi?'□':nf(v)).join(', ');
- const c=choicesNum(ans,[ans+step,ans-step,ans+step*10],R.r);
- return{q:`${nf(step)}씩 ${back?'거꾸로 ':''}뛰어 세어요. ${shown}에서 □ 안에 들어갈 수는?`,...c,e:`${nf(step)}씩 ${back?'거꾸로 ':''}뛰어 세면 ${shown.replace('□',nf(ans))}이에요. □는 ${nf(ans)}이에요.`};});
+ const F=v=>step<1e8?nf(v):v%1e12?v/1e8+'억':v/1e12+'조',be=F(ans).endsWith('조')?'예요':'이에요'; // 억·조는 0을 늘어놓지 않고 200억, 1400조처럼 써요
+ const shown=vals.map((v,i)=>i===bi?'□':F(v)).join(', ');
+ const c=choicesNum(ans,[ans+step,ans-step,ans+step*10],R.r),T=x=>F(+x.replace(/,/g,''));c.a=T(c.a);c.ch=c.ch.map(T);
+ return{q:`${F(step)}씩 ${back?'거꾸로 ':''}뛰어 세어요. ${shown}에서 □ 안에 들어갈 수는?`,...c,e:`${F(step)}씩 ${back?'거꾸로 ':''}뛰어 세면 ${shown.replace('□',F(ans))}${F(vals[3]).endsWith('조')?'예요':'이에요'}. □는 ${F(ans)}${be}.`};});
 
 sk('4x26','4-1',1,'만의 자리 숫자가 나타내는 값',R=>{const n=R.i(10000,99999),d=Math.floor(n/10000),ans=d*10000;
  const c=choicesNum(ans,[d*1000,(d===9?1:d+1)*10000,d*100000],R.r);
  return{q:`${nf(n)}에서 만의 자리 숫자가 나타내는 값은?`,...c,e:`만의 자리 숫자는 ${d} → ${nf(ans)}. 네 자리씩 끊어 읽으면 쉬워요.`};});
-sk('4x27','4-1',1,'다섯 자리 수 읽기',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};const n=R.i(10000,99999),ans=koR(n);
+sk('4x27','4-1',1,'다섯 자리 수 읽기',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;return [eok&&g4r(eok)+'억',man&&g4r(man)+'만',il&&g4r(il)].filter(Boolean).join(' ');};const n=R.i(10000,99999),ans=koR(n);
  const s=String(n),alt=[];
  for(let t=0;t<30&&alt.length<3;t++){const i=Math.floor(R.r()*s.length);const dg=String((+s[i]+R.i(1,9))%10);const m=+(s.slice(0,i)+dg+s.slice(i+1));if(m<10000||String(m).length!==5)continue;const r=koR(m);if(r!==ans&&!alt.includes(r))alt.push(r);}
  return{q:`다음 수를 바르게 읽은 것은?<br><b style="font-size:1.1em;color:#2f5aa8">${nf(n)}</b>`,a:ans,ch:[ans,...alt],e:`뒤에서부터 네 자리씩 끊어 읽어요. 만 · 일의 순서로 읽어요 → ${ans}`};});
-sk('4x28','4-1',1,'억 읽기(십억·백억·천억)',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;let s='';if(eok)s+=g4r(eok)+'억';if(man)s+=g4r(man)+'만';if(il)s+=g4r(il);return s;};const E=R.p([R.i(10,99),R.i(100,999),R.i(1000,9999)]),man=R.i(0,9999),il=R.r()<.5?0:R.i(1,9999),n=E*1e8+man*1e4+il,ans=koR(n);
+sk('4x28','4-1',1,'억 읽기(십억·백억·천억)',R=>{const KD=['','일','이','삼','사','오','육','칠','팔','구'];const g4r=x=>{let s='';for(const pair of [['천',1000],['백',100],['십',10]]){const d=Math.floor(x/pair[1])%10;if(d)s+=(d===1?'':KD[d])+pair[0];}const o=x%10;if(o)s+=KD[o];return s;};const koR=m=>{const eok=Math.floor(m/1e8),man=Math.floor(m%1e8/1e4),il=m%1e4;return [eok&&g4r(eok)+'억',man&&g4r(man)+'만',il&&g4r(il)].filter(Boolean).join(' ');};const E=R.p([R.i(10,99),R.i(100,999),R.i(1000,9999)]),man=R.i(0,9999),il=R.r()<.5?0:R.i(1,9999),n=E*1e8+man*1e4+il,ans=koR(n);
  const s=String(n),alt=[];
  for(let t=0;t<40&&alt.length<3;t++){const i=Math.floor(R.r()*s.length);const dg=String((+s[i]+R.i(1,9))%10);const m=+(s.slice(0,i)+dg+s.slice(i+1));if(String(m).length!==s.length||m<1e9)continue;const r=koR(m);if(r!==ans&&!alt.includes(r))alt.push(r);}
  return{q:`다음 수를 바르게 읽은 것은?<br><b style="font-size:1.1em;color:#2f5aa8">${nf(n)}</b>`,a:ans,ch:[ans,...alt],e:`뒤에서부터 네 자리씩 끊어 읽어요. 억 · 만 · 일의 순서로 읽어요 → ${ans}`};});
@@ -6224,7 +6233,7 @@ function growthTalk(m=S.meta){const L=learned(m),h=m.hist||[];const out=[];
 // ---- 문제 화면 (훈련과 배틀이 같이 써요) ----
 function qHTML(q,head=''){const literal=/^1-[12]$/.test(SKM[q.sk]?.s||'')?' data-g1-math':/^[23456]-[12]$/.test(SKM[q.sk]?.s||'')?' data-g2-math':'';const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';
  return `${head}<div class=qCard${literal}>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:q.found?`<span class=retryTag style="background:#8a6a3c">기초 쌓기 · 아래 학년 다지기</span>`:''}<div class=qSk>${SKM[q.sk].s?esc(semName(SKM[q.sk].s))+' · ':''}${q.topId&&typeof TopMath!=='undefined'&&TopMath.name(q)?'🔥 '+esc(TopMath.label(q))+': '+esc(TopMath.name(q)):esc(SKM[q.sk].n)}${q.rv?' · 복습':''}${nw}</div><div class=qText>${fmtMath(q.q)}</div>${q.pic?`<div class=qPic>${q.pic}</div>`:''}</div>
- <div class="choices${two?' two':''}"${literal}>${q.ch.map((c,i)=>`<button class=ch data-i="${i}">${fmtMath(esc(c))}</button>`).join('')}</div><div class=qAfter></div>`;}
+ <div class="choices${two?' two':''}"${literal}>${q.ch.map((c,i,A)=>`<button class=ch data-i="${i}">${chMath(c,A.some(chLong))}</button>`).join('')}</div><div class=qAfter></div>`;}
 // ---- 찍기 방지: 문제를 읽을 시간보다 훨씬 빨리 고르고 자꾸 틀리면 '천천히 모드' ----
 // 읽는 데 필요한 최소 시간(글자 수·그림에 따라). 이보다 빠르면 '너무 빠른 답'.
 function thinkMs(q){return clamp(700+stripTags(q.q).length*35+(q.pic?1200:0),900,3500);}
