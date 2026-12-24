@@ -59,6 +59,8 @@ const tally=svg=>{const L=[];let out=0;for(const m of String(svg).matchAll(/<g( 
 const bag=L=>{const c={};L.forEach(v=>{if(v)c[v]=(c[v]||0)+1});return c},same=(a,b)=>{const k=new Set([...Object.keys(a),...Object.keys(b)]);return[...k].every(x=>(a[x]||0)===(b[x]||0))},near=(a,b)=>Math.abs(a-b)<1e-6;
 // 모형의 놓인 자리: 앞 장면의 끝과 다음 장면의 처음을 견줄 때 쓴다. 색과 움직임은 보지 않는다
 const spots=svg=>{const t=String(svg),R=[];for(const m of t.matchAll(/<g data-v="([\d.]+)"[^>]*>(<(?:rect|circle|path)[^>]*>)/g)){const g=m[2].match(/(?: (?:x|y|cx|cy|r|width|height|d)="[^"]*")/g);R.push(m[1]+(g||[]).join(''))}return R.sort().join('\n')};
+// '새 십 모형' 이름표가 가린 모형의 수: 막대와 낱개는 하나도 가리지 않고, 판은 새 판 안에 이름표가 들어가야 한다
+const covered=svg=>{const t=String(svg),R=[...t.matchAll(/<g data-v="[\d.]+"[^>]*><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>m.slice(1).map(Number));let n=0;for(const m of t.matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="14" rx="7" fill="#e03131"\/><text[^>]*>새 /g)){const [x,y,w]=m.slice(1).map(Number);if(R.some(([a,b,c,d])=>a<=x&&a+c>=x+w&&b<=y&&b+d>=y+14))continue;n+=R.filter(([a,b,c,d])=>Math.min(a+c,x+w)-Math.max(a,x)>1&&Math.min(b+d,y+14)-Math.max(b,y)>1).length}return n};
 // 문제의 수만 보고 센다: 받아올림·받아내림을 몇 번 해야 하는가 (엔진이 정한 차례를 빌리지 않는다)
 const PLACES=p=>p.domain==='whole'?[1000,100,10,1]:p.domain==='decimal'?(p.dp===2?[100,10,1]:[10,1]):[p.commonDen,1];
 const regroups=(A,B,add,V)=>{let n=0,c=0;for(let i=V.length-1;i>0;i--){const size=V[i-1]/V[i],x=Math.floor(A/V[i])%size,y=Math.floor(B/V[i])%size;c=add?(x+y+c>=size?1:0):(x-c<y?1:0);n+=c}return n};
@@ -72,7 +74,7 @@ for(const [q,w] of CASES){
   const add=p.op==='+',frac=/^f/.test(p.domain),V=PLACES(p),unit=V[0],A=frac?p.a.w*unit+p.a.n*unit/p.a.d:p.ai,B=frac?p.b.w*unit+p.b.n*unit/p.b.d:p.bi,END=add?A+B:A-B,need=regroups(A,B,add,V),goal=exp10(END,V);
   const twoDigit=r.sc.s1b&&r.sc.s1b.steps.some(t=>/^dyn(Add|Sub)/.test(t.drag||'')); // 예시(25 + 26, 51 − 28)의 두 자리 그림을 그대로 쓰는 식
   for(const [shape,dec] of LOOKS[p.domain]){
-    const draw=(step,acted,placed)=>{Object.assign(S,{fracShape:shape,decMode:dec,acted});scenes++;let x;try{x=String(step.model(acted,placed||new Set()))}catch(e){note('그림에서 오류',`${q} ${step.text}: ${e.message}`);return''}if(/undefined|NaN|\[object/.test(x))note('그림에 알 수 없는 값',`${q} ${step.text}`);return x};
+    const draw=(step,acted,placed)=>{Object.assign(S,{fracShape:shape,decMode:dec,acted});scenes++;let x;try{x=String(step.model(acted,placed||new Set()))}catch(e){note('그림에서 오류',`${q} ${step.text}: ${e.message}`);return''}if(/undefined|NaN|\[object/.test(x))note('그림에 알 수 없는 값',`${q} ${step.text}`);const hid=covered(x);if(hid)note('이름표가 모형을 가림',`${q} ${step.text}: ${hid}개`);return x};
     // 살펴보기: 값이 그대로인가, 한 번에 하나만 바뀌는가, 장면이 이어지는가
     if(r.allowed.includes('s1')&&!twoDigit){clear();S.prob='dyn';S.stage='s1';let last=null,swaps=0,took=0,cards=false;
       r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag)return;const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}

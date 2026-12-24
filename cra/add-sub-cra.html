@@ -12692,7 +12692,7 @@ function mbGeo(S, mode, top = 0) {
     G.mat = mat(4, 4, 332, G.H - 8);
   } else {
     // 세 칸·네 칸: 막대 10개가 붙으면 판 하나의 크기와 똑같다
-    const over = k => S.kinds.some((x, i) => x === k && S.max[i] > 10), u = n === 4 ? 5.2 : over('plate') ? 6.4 : 7.2, y = 10 + top, h = over('plate') || over('rod') ? 182 : S.add && mode === 's' ? 164 : 124, gap = 6; // 더하기는 두 수를 위아래로 놓았다가 모으므로 높이를 맞춘다
+    const over = k => S.kinds.some((x, i) => x === k && S.max[i] > 10), u = n === 4 ? 5.2 : over('plate') ? 6.4 : over('rod') ? 6.6 : 7.2, y = 10 + top, h = over('plate') || over('rod') ? 182 : S.add && mode === 's' ? 164 : 124, gap = 6; // 더하기는 두 수를 위아래로 놓았다가 모으므로 높이를 맞춘다
     Object.assign(G, { u, base: y + h - 8, H: y + h + 26, note: y + h + 15, lab: y + 15 });
     G.mat = mat(4, 4, 332, G.H - 8);
     const w = S.kinds.map(k => k === 'cube' ? (S.dec ? 78 : n === 4 ? 52 : 56) : k === 'rod' ? 11.8 * u + 14 : k === 'block' ? 13 * u + 12 : 0);
@@ -12856,9 +12856,10 @@ function mbSnug(G, i, blk) {
 }
 const mbGo = (f, q, a = '--dx', b = '--dy') => `${a}:${mbN(f.x - q.x)}px;${b}:${mbN(f.y - q.y)}px`;
 function mbMadeTag(G, it, name) {
-  const q = G.pos(it), u = G.u, z = G.z[it.i], k = G.S.kinds[it.i], w = name.length * 9 + 12, bw = k === 'rod' ? u : k === 'block' ? 13 * u : 10 * u;
+  const q = G.pos(it), u = G.u, z = G.z[it.i], k = G.S.kinds[it.i], bw = k === 'rod' ? u : k === 'block' ? 13 * u : 10 * u;
+  const tw = [...name].reduce((s, c) => s + (/[가-힣]/.test(c) ? 9.7 : c === ' ' ? 2.8 : c === '.' ? 3 : 6), 0), w = k === 'plate' ? Math.min(tw + 14, bw - 3) : tw + 14;
   const side = k === 'rod' && !G.S.small && q.x + bw + 5 + w <= z.x + z.w - 2;
-  const cx = side ? q.x + bw + 5 + w / 2 : Math.max(z.x + w / 2 + 2, Math.min(z.x + z.w - w / 2 - 2, q.x + bw / 2)), y = side ? q.y + 5 * u - 7 : Math.max(z.y + (G.lab ? 20 : 2), q.y - (k === 'rod' && !G.S.small && it.blk === 'r' ? 6 : 16));
+  const cx = side ? q.x + bw + 5 + w / 2 : Math.max(z.x + w / 2 + 2, Math.min(z.x + z.w - w / 2 - 2, q.x + bw / 2)), y = side ? q.y + 5 * u - 7 : k === 'plate' ? q.y + 2.4 * u - 9 : Math.max(z.y + (G.lab ? 20 : 2), q.y - 15.6); // 백 모형은 새 모형 안에, 막대는 윗줄과 아랫줄 사이에 단다
   return `<g class="anim-pop-end"><rect x="${mbN(cx - w / 2)}" y="${mbN(y)}" width="${w}" height="14" rx="7" fill="#e03131"/>${mbText(cx, y + 10.8, name, '#fff', { size: 10.5 })}</g>`;
 }
 function mbCarry(S, m, acted, o = {}) {
@@ -13530,8 +13531,8 @@ function mfMadeTag(G, it) {
     const low = G.wpos(0).y < q.y - 4;
     cx = Math.max(z.x + w / 2 + 2, Math.min(z.x + z.w - w / 2 - 2, q.x)); y = low ? Math.min(z.y + z.h - 15, q.y + G.R - 6) : Math.max(z.y + 22, q.y - G.R - 11);
   } else {
-    // 막대는 숫자 1의 오른쪽에 붙인다. 자리가 모자라면 짧게 쓴다
-    if (G.W / 2 + 11 + w > G.W + 6) { t = '새 1'; w = wide(t); }
+    // 막대는 숫자 1의 오른쪽, 새 막대 안에 붙인다. 자리가 모자라면 짧게 쓴다
+    const room = G.W / 2 - 13; if (wide(t) - 6 > room) t = '새 1'; w = Math.min(wide(t), room);
     cx = q.x + G.W / 2 + 11 + w / 2; y = q.y + G.Hb / 2 - 7;
   }
   return `<g class="anim-pop-end"><rect x="${mbN(cx - w / 2)}" y="${mbN(y)}" width="${mbN(w)}" height="14" rx="7" fill="#e03131"/>${mbText(cx, y + 10.8, t, '#fff', { size: 10.5 })}</g>`;
