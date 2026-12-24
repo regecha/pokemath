@@ -4027,7 +4027,7 @@ function townFallback(e){console.warn('마을 오류 → 기존 로비로 돌아
 function townClose(){
  if(!TW){try{const ow=document.getElementById('townWrap');if(ow)ow.remove();}catch(e){}return;}const t=TW;TW=null;
  try{cancelAnimationFrame(t.raf);}catch(e){}
- try{window.removeEventListener('keydown',t.kd,true);window.removeEventListener('keyup',t.ku,true);window.removeEventListener('blur',t.bl);document.removeEventListener('visibilitychange',t.vis);}catch(e){}
+ try{window.removeEventListener('keydown',t.kd,true);window.removeEventListener('keyup',t.ku,true);window.removeEventListener('blur',t.bl);document.removeEventListener('visibilitychange',t.onHide);}catch(e){}
  try{t.ro&&t.ro.disconnect();}catch(e){}
  try{t.timers.forEach(clearTimeout);}catch(e){}
  try{t.w.remove();}catch(e){}
@@ -4118,8 +4118,8 @@ function townBind(){
   if(k==='Escape'||k==='x'||k==='X'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&TW.D.on)townAdvance(true);}};
  t.ku=e=>{if(TW&&TW.scene==='arcade'&&TW.gm&&!townArcIsPaused()){if(TW.gm.kind==='jump'&&[' ','Enter','ArrowUp','w','W','z','Z'].indexOf(e.key)>=0)townJumpRelease(TW.gm);else if(TW.gm.kind==='beat'){const bm={ArrowLeft:0,a:0,A:0,'1':0,ArrowDown:1,s:1,S:1,'2':1,ArrowUp:2,w:2,W:2,'3':2,ArrowRight:3,d:3,D:3,'4':3}[e.key];if(bm!==undefined)townBeatRelease(TW.gm,bm);}}if(TW&&e.key in KM)setHeld(KM[e.key],false);};
  t.bl=()=>{if(TW){TW.held.length=0;try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}if(TW.gm&&TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);if(TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});}};
- t.vis=()=>{if(document.hidden&&TW&&TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});};
- window.addEventListener('keydown',t.kd,true);window.addEventListener('keyup',t.ku,true);window.addEventListener('blur',t.bl);document.addEventListener('visibilitychange',t.vis);
+ t.onHide=()=>{if(document.hidden&&TW&&TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});};
+ window.addEventListener('keydown',t.kd,true);window.addEventListener('keyup',t.ku,true);window.addEventListener('blur',t.bl);document.addEventListener('visibilitychange',t.onHide); // t.vis 는 마을을 산책하는 손님 목록이라 이름을 따로 써요
  {const gb=w.querySelector('#townClawGrab'),eb=w.querySelector('#townClawExit'),gi=gb&&gb.querySelector('img'),ei=eb&&eb.querySelector('img');
   const setSrc=(im,k)=>{if(im&&GM_ASRC[k]){const u='data:image/png;base64,'+GM_ASRC[k];if(im.src!==u)im.src=u;}};
   setSrc(gi,'c_mob_grab');setSrc(ei,'c_mob_exit');
