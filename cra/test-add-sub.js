@@ -4,6 +4,7 @@
 //      모형의 값이 식과 같은가, 한 번 누를 때 한 가지만 바뀌는가, 받아올림·받아내림 장면이 필요한 만큼 있는가, 앞 장면의 끝과 다음 장면의 처음이 같은가
 //   3) 글: 자동 단계의 모든 화면에 쓰인 글을 읽는다.
 //      초등에서 배우지 않은 말·교사 말이 없는가, 조사가 맞는가, 답을 쓴 식의 양쪽이 같은가, 물음의 답이 화면에 벌써 쓰여 있지 않은가, 같은 물음을 두 번 묻지 않는가
+//      등식은 저울의 접시마다 모형을 세고 차이만큼 기우는지 보며 끝까지 옮겨 본다. 첫 안내 창은 물음의 답을 진짜 답과 견준다
 //   4) 같은 유형 다시 체험하기: 새 문제가 같은 자리에서 받아올리고 받아내리는가
 // 예시의 화면은 add-sub-examples.json에 적어 둔 것과 견준다. (다시 적기: node cra/test-add-sub.js 원본.html --save)
 // 식을 몇 몫으로 나누어 한꺼번에 돌린다. (한 몫만: --part=0/4)
@@ -16,6 +17,7 @@ const report=(c,f)=>{
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
   console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번, 식 → 그림 고르기 ${c.고른그림}번(${Object.keys(c).filter(k=>k.startsWith('고르기 ')).map(k=>`${k.slice(4)} ${c[k]}${c['고르기없음 '+k.slice(4)]?`/${c[k]+c['고르기없음 '+k.slice(4)]}`:''}`).join(', ')})${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
+  console.log(`양팔저울: 그림 ${c.저울}장, 원리 찾기의 띠 ${c.띠}장. 첫 안내 창: 물음 ${c.첫안내}개`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
   const K=Object.keys(f);if(!K.length)console.log('문제 없음');
   for(const k of K){console.log(`\n■ ${k}: ${f[k].n}`);f[k].ex.forEach(x=>console.log('   '+x))}
@@ -240,6 +242,80 @@ for(const [q,w] of CASES){
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen())}
 }
 add개('글화면',screensN);add개('물음',askedN);add개('셈한식',solved);
+
+// ───────── 3-1) 양팔저울과 띠 그림 ─────────
+// 접시마다 모형을 세어 식과 견준다. 저울은 양쪽의 차이가 클수록 더 기울고 같을 때만 기울지 않아야 한다(받침을 괴어 둔 동안은 빼고).
+// 끄는 물음은 그림이 내주는 모형만 옮겨 끝까지 해 본다
+const plate=(svg,k)=>{const i=svg.indexOf(`data-side="${k}"`);if(i<0)return null;const g=blockOf(svg,svg.lastIndexOf('<g',i)),w=g.match(/data-w="([^"]*)"/);return w?numOf(w[1]):[...g.matchAll(/<g data-v="([\d.]+)"/g)].reduce((s,m)=>s+ +m[1],0)};
+const scaleOf=svg=>{const eq=svg.match(/data-eq="(\d+)\|(\d+)"/);return eq&&{val:[+eq[1],+eq[2]],L:plate(svg,'L'),R:plate(svg,'R'),out:[...svg.matchAll(/<g data-out="(\d+)"/g)].reduce((s,m)=>s+ +m[1],0),to:+svg.match(/--to:(-?[\d.]+)/)[1],from:+svg.match(/--from:(-?[\d.]+)/)[1],name:svg.match(/aria-label="양팔저울\. ([^"]*)"/)[1],mark:(svg.match(/>(=|\?|달라요)<\/text><\/g>/)||[])[1]}};
+let balances=0,strips=0,intros=0;
+function checkBalance(q,r){
+  const p=r.p,fill=p.mode==='fill',say=m=>note('양팔저울이 식과 다름',`${q}: ${m}`),C=p.boxC?p.ansI:p.c,D=p.boxD?p.ansI:p.d,RV=p.op2==='+'?C+D:C-D,tilts=[],names=[];let left=null;
+  const look=(t,acted,where,held)=>{const x=String(t.model(acted,S.dragPlaced)),z=scaleOf(x);balances++;if(!z){say(`${where}: 저울이 없음`);return null}if(/undefined|NaN|\[object/.test(x))say(`${where}: 알 수 없는 값`);
+    if(z.L!==z.val[0]||z.R!==z.val[1])say(`${where}: 접시의 모형 ${z.L}, ${z.R} (셈한 값 ${z.val})`);
+    const d=z.val[1]-z.val[0];if(held){if(z.to!==0)say(`${where}: 받침을 괴었는데 기욺`)}else{if(Math.sign(z.to)!==Math.sign(d))say(`${where}: 차이 ${d}인데 기울기 ${z.to}`);tilts.push([Math.abs(d),Math.abs(z.to)])}return z};
+  r.sc.s1.steps.forEach((t,i)=>{clear();Object.assign(S,{prob:'dyn',stage:'s1',cur:i,eqFrom:null,eqLast:null});const at=`s1-${i+1}`,last=i===r.sc.s1.steps.length-1,held=!fill;let z=look(t,false,at,held);if(!z)return;names.push(z.name);
+    // 왼쪽 접시는 앞 장면에서 이어진다. 8 → 8 + 5처럼 더 놓으며 시작하는 장면만 다르다
+    if(left!==null&&z.val[0]!==left&&!(p.op1==='+'&&left===p.a&&z.val[0]===p.leftVal))say(`${at}: 왼쪽이 ${left}에서 ${z.val[0]}(으)로 갑자기 바뀜`);
+    if(t.drag){
+      const all=z.val[0]+z.val[1]+z.out,grows=/^(?:put|group)$/.test(U.getDragConfig(t.drag).q.t);let n=0;
+      while(!U.isDragStepDone(t.drag)&&n++<60){const c=U.getDragConfig(t.drag),d=z.val[1]-z.val[0],k=c.q.side?1:-1,size=x=>x.g!==undefined?c.q.R.g.map(g=>10*g.r+g.k)[x.g]:x.v,able=c.pieces.filter(x=>!x.no);
+        const best=able.map(x=>{const m=k*(x.kind==='in'?1:-1)*size(x);return[c.q.quota||c.q.t==='group'?(x.kind===(c.q.quota?'out':'in')?0:1):m*d<0?(Math.abs(m)<=Math.abs(d)?-size(x):50):100,x]}).sort((x,y)=>x[0]-y[0])[0];if(!best){say(`${at}: 옮길 모형이 없음`);break}
+        const was=z,x=best[1],v=size(x);c.drop(x);readWords(q,`${at} 말`,U.formatMath(S.msg));z=look(t,false,`${at} ${n}번째`,held);if(!z)return;
+        const side=c.q.side?1:0,want=was.val[side]+(x.kind==='in'?v:-v);if(z.val[side]!==want||z.val[1-side]!==was.val[1-side])say(`${at} ${n}번째: ${was.val} → ${z.val} (${x.kind} ${v})`);if(!grows&&z.val[0]+z.val[1]+z.out!==all)say(`${at} ${n}번째: 덜어낸 모형까지 세면 ${z.val[0]+z.val[1]+z.out} (처음 ${all})`)}
+      if(!U.isDragStepDone(t.drag))say(`${at}: 끝까지 할 수 없음`);
+      if(!U.getDragConfig(t.drag).q.quota&&!held&&z.val[0]!==z.val[1])say(`${at}: 끝났는데 ${z.val}`);
+      const board=scaleOf(String(t.model(true,new Set())));if(!board||board.val.join()!==z.val.join())say(`${at}: 전체 보기의 그림이 ${board&&board.val} (끝난 모습 ${z.val})`)}
+    else if(t.pact){const ok=t.choice.indexOf(t.ans),val=x=>{const [,r=0]=x.match(/막대 (\d+)개/)||[],[,k=0]=x.match(/낱개 (\d+)개/)||[];return 10*r+ +k};if(t.choice.length!==3||new Set(t.choice.map(val)).size!==3)say(`${at}: 카드가 세 가지가 아님`);
+      t.choice.forEach((c,j)=>{const pic=String(t.pic(j)),R=[...pic.matchAll(/<g data-ghost="1"[^>]*><rect x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>m[2]>3*m[1]?10:1).reduce((s,v)=>s+v,0);if(R!==val(c))say(`${at}: ${c} 그림은 ${R}`);
+        Object.assign(S,{tried:[j],acted:j===ok});const y=look(t,j===ok,`${at} ${c}`,held);if(y&&(y.val[1]!==val(c)||(j===ok)!==(y.val[0]===y.val[1])))say(`${at} ${c}: ${y.val}`);readWords(q,`${at} 말`,U.formatMath(j===ok?t.yes():t.no(j)));if(j===ok)z=y});S.tried=[];S.acted=false}
+    else z=look(t,true,at+' 다음',held&&!last)||z;
+    left=z.val[0];
+    if(last){if(z.val[0]!==p.leftVal||z.val[1]!==RV)say(`${at}: 마지막 저울 ${z.val} (식 ${p.leftVal}, ${RV})`);if(z.mark!==(p.leftVal===RV?'=':'달라요'))say(`${at}: 가운데 표시 ${z.mark}`)}});
+  // 자문의 차례: 18 = 모형 → 18 − 3 = 모형 → 18 − 3 = 20 − □
+  const right=`${p.boxC?'□':p.c} ${p.op2==='-'?'−':'+'} ${p.boxD?'□':p.d}`,want=fill?[...(p.a&&(p.b||p.single)?[`왼쪽은 ${p.a}, 오른쪽은 ?`]:[]),...(p.single?[]:[`왼쪽은 ${p.left}, 오른쪽은 ?`]),`왼쪽은 ${p.left}, 오른쪽은 ${right}`]:[`왼쪽은 ${p.left}, 오른쪽은 ${right}`];let k=0;for(const x of names)if(x===want[k])k++;if(k<want.length)say(`장면의 차례가 다름: ${names.join(' → ')}`);
+  tilts.sort((x,y)=>x[0]-y[0]);for(let i=1;i<tilts.length;i++){const [a,b]=[tilts[i-1],tilts[i]];if(a[0]===b[0]?a[1]!==b[1]:a[1]>b[1]||a[1]===b[1]&&a[1]<9)say(`차이 ${a[0]}일 때 ${a[1]}도, ${b[0]}일 때 ${b[1]}도`)}
+  // 원리 찾기의 띠: 띠는 빈틈없이 이어지고, 다 푼 그림에서는 두 식의 값이 띠의 길이로 보인다
+  if(r.allowed.includes('s3a'))r.sc.s3a.steps.forEach((t,i)=>{for(const done of [false,true]){clear();Object.assign(S,{prob:'dyn',stage:'s3a',cur:i,over:done&&i===r.sc.s3a.steps.length-1});const x=String(t.model(done)),at=`s3a-${i+1}${done?' 다음':''}`,R=[0,1].map(k=>[...x.matchAll(/data-bar="(\d)\|([\d.]+)\|([\d.]+)"/g)].filter(m=>+m[1]===k).map(m=>[+m[2],+m[3]]));strips++;
+    if(/undefined|NaN|\[object/.test(x))say(`${at}: 알 수 없는 값`);
+    R.forEach((B,k)=>{let e=0;for(const [s,f] of B){if(!near(s,e))say(`${at}: ${k?'아래':'위'} 띠가 ${e}에서 끊김`);e=f}});
+    const cut=[p.op1==='-',p.op2==='-'];if(R[0].length&&!near(R[0].at(-1)[1],cut[0]?p.a:p.leftVal))say(`${at}: 위 띠의 끝 ${R[0].at(-1)[1]}`);
+    if(done&&i===r.sc.s3a.steps.length-1&&!near(R[1].at(-1)?.[1]||0,cut[1]?C:RV))say(`${at}: 아래 띠의 끝 ${R[1].at(-1)?.[1]} (식 ${cut[1]?C:RV})`)}});
+}
+// ───────── 3-2) 첫 안내 창 ─────────
+// 내가 쓴 답의 크기를 묻는 물음: 진짜 답과 견주어 물음의 답이 맞는가, 그림의 크기가 맞는가, 보기의 차례가 늘 같은가, 그림이 답을 글로 말하지 않는가
+const wrongsOf=(p,w)=>{const L=new Set([w]),T=p.ansI,put=(...x)=>x.forEach(v=>{if(v!==null&&v!==undefined&&(typeof v!=='number'||Number.isFinite(v)&&v>=0))L.add(typeof v==='number'?String(Math.round(v*1000)/1000):v)});
+  if(/^f/.test(p.domain)){const f=v=>`${v.w?v.w+' ':''}${v.n%v.d?`${v.n%v.d}/${v.d}`:''}`.trim()||'0',t=p.ansImp/p.ansDen,k=p.op==='+'?1:-1;put(f(p.a),f(p.b),0,1,Math.floor(t),Math.ceil(t),Math.ceil(t)+1,Math.ceil(t)+2,Math.floor(t)-1,`${p.a.imp+p.b.imp}/${p.a.d+p.b.d}`,`${Math.abs(p.a.imp+k*p.b.imp)}/${p.a.d+p.b.d}`,`${p.a.w+p.b.w} ${p.a.n%p.a.d+p.b.n%p.b.d}/${p.a.d+p.b.d}`,`${p.ansImp+p.ansDen}/${p.ansDen}`);if(p.ansImp>1)put(`${p.ansImp-1}/${p.ansDen}`);return[...L]}
+  if(p.domain==='decimal'){const t=T/p.scale;put(t*10,t*100,t/10,t+1,t-1,t+0.1,t-0.1,p.ai/p.scale,p.bi/p.scale,(p.ai+p.bi)/p.scale,Math.abs(p.ai-p.bi)/p.scale,0,Math.ceil(t)+1);return[...L]}
+  put(0,1,T+1,T-1,T+2,T-2,T+10,T-10,T*10,T*10+1,T*2,Math.floor(T/10),p.ai,p.bi,p.ci,p.a,p.b,p.c,p.d,p.leftVal,p.wholeVal,p.knownPart);
+  if(p.domain==='whole')put(p.ai+p.bi,Math.abs(p.ai-p.bi),+`${Math.floor(p.ai/10)+Math.floor(p.bi/10)}${p.ai%10+p.bi%10}`);if(p.domain==='equivalence')put(p.leftVal+(p.c||0),p.leftVal+(p.d||0));if(p.domain==='unknownBox')put((p.a||0)+(p.b||0)+(p.c||0),(p.b||0)+(p.c||0));return[...L]};
+const valueIn=x=>{const m=String(x).match(/^\{\{(?:(\d+)\|)?(\d+)\|(\d+)\}\}$/);return m?(+m[1]||0)+m[2]/m[3]:+x};
+function checkIntro(q,p,w){
+  const g=U.E.diagnoseAddSubError(p,w),c=g&&!g.isCorrect&&g.confrontation;if(!g||g.isCorrect)return;
+  const say=m=>note('첫 안내 창이 식과 다름',`${q} ← ${w}: ${m}`);clear();Object.assign(S,{prob:'dyn',misIntroOpen:true,misWrongRaw:w,misConfrontMsg:'',misConfrontSolved:false});const T=p.ansStr!==undefined&&/^f/.test(p.domain)?p.ansImp/p.ansDen:p.domain==='decimal'?p.ansI/p.scale:p.ansI;
+  const Q={qSym:p.qText.replace(/(?:(\d+) )?(\d+)\/(\d+)/g,(_,a,n,d)=>`{{${a?a+'|':''}${n}|${d}}}`)},open=U.renderMisIntroModal(Q,g);readWords(q,`첫 안내 ← ${w}`,open);if(!c)return;intros++;
+  if(c.choices.join()!=='더 커야 해요,더 작아야 해요')say(`보기 ${c.choices}`);
+  const m=c.question.match(/^(.*?)(\{\{[^}]*\}\}|\d+(?:\.\d+)?)보다 커야 할까요, 작아야 할까요\?$/);if(!m)return say(`물음을 읽을 수 없음: ${c.question}`);
+  const than=valueIn(m[2]),want=T>than+1e-9?'더 커야 해요':T<than-1e-9?'더 작아야 해요':'같음',mine=(m=>m?(+m[1]||0)+m[2]/m[3]:+w)(String(w).match(/^(?:(\d+) )?(\d+)\/(\d+)$/)),V=c.visual;
+  if(c.ans!==want)say(`${c.question} → ${c.ans} (진짜 답 ${T})`);
+  // 내가 쓴 답이 바로 그 물음에서 걸리는가
+  if(want==='더 커야 해요'?mine>than+1e-9:mine<than-1e-9)say(`내가 쓴 답은 벌써 ${c.ans}`);
+  const words=textsIn(svgOf(V)).filter(x=>x&&!/^[\d./]+$/.test(x));
+  if(V.kind==='bars'){if(!near(V.mineVal,mine)||!near(valueIn(V.tok),V.val))say(`막대 ${V.tok} ${V.val}, 내가 쓴 답 ${V.mineVal}`);if(!near(than,mine)&&!near(than,V.val))say('물음의 수가 그림에 없음');
+    // 내 답과 견주는 물음이면 초록 막대가 진짜 답이 있는 쪽에 있어야 한다
+    if(near(than,mine)&&!near(V.val,mine)&&Math.sign(V.val-mine)!==Math.sign(T-mine))say(`막대가 반대쪽을 가리킴: ${V.val}`);
+    const W=[...svgOf(V).matchAll(/<rect x="140"[^>]* width="([\d.]+)"/g)].map(z=>+z[1]),most=Math.max(V.val,V.mineVal);if(W.length!==2||[V.val,V.mineVal].some((v,i)=>Math.abs(W[i]-Math.max(3,190*v/most))>0.2))say(`막대의 길이 ${W}`);
+    if(words.join()!==`${V.name},내가 쓴 답`)say(`그림 속 글: ${words}`)}
+  else{const z=svgOf(V),to=+z.match(/--to:(-?[\d.]+)/)[1],R=numOf(V.right);if(V.leftVal!==p.leftVal||numOf(V.left)!==p.leftVal||R!==V.rightVal||Math.sign(to)!==Math.sign(R-p.leftVal))say(`저울 ${V.left}(${V.leftVal}) ${V.right}(${V.rightVal}) 기울기 ${to}`);if(words.some(x=>![V.left,V.right,'?'].includes(x)))say(`그림 속 글: ${words}`)}
+  if(V.kind!=='scale'&&c.lead===''&&near(than,mine)&&!near(than,V.val)&&!/^eq-|^t3-mag/.test(c.kind))say('견줄 수를 알려 주지 않음');
+  Object.assign(S,{misConfrontSolved:true,misConfrontMsg:'✅ '+c.okMsg});readWords(q,`첫 안내 맞음 ← ${w}`,U.renderMisIntroModal(Q,g));Object.assign(S,{misConfrontSolved:false,misConfrontMsg:'🤔 '+c.wrongHint});readWords(q,`첫 안내 틀림 ← ${w}`,U.renderMisIntroModal(Q,g));clear();Object.assign(S,{misConfrontMsg:'',misWrongRaw:''});
+}
+const svgOf=V=>String(U.svgConfrontVisual(V,true));
+// 0이 든 식과 큰 수처럼 게임 문제에는 없지만 직접 넣어 볼 수 있는 꼴
+const EDGE_EQ=['0 = 3 - □','0 = 0 + □','5 = 5 + □','5 = 5 - □','8 = □ - 3','99 = 60 + □','28 = 13 + □','40 = 60 - □','8 = 5 + 3','8 = 6 + 3','5 = 9 - 4','43 = 60 - 17','8 + 0 = 6 + □','8 - 0 = 10 - □','18 - 3 = 20 - □','18 - 3 = □ - 5','18 - 0 = □ - 5','3 + 5 = 10 - □','20 - 3 = 10 + □','35 - 18 = 37 - □','35 - 18 = □ - 20','60 - 25 = 62 - 27','60 - 25 = 62 - 26','28 + 15 = □ + 13','28 + 15 = 30 + 13','28 + 15 = 30 + 14','99 - 0 = 99 - □','50 + 49 = □ + 0','3 + 5 = 10 + 2','7 - 7 = 4 - □','0 + 5 = 3 + □','5 + 0 = □ + 2'].filter((_,i)=>i%PARTS===PART);
+for(const q of [...CASES.map(c=>c[0]),...EDGE_EQ]){const r=U.build(q,'');if(r.p&&r.p.domain==='equivalence'&&r.p.ok)checkBalance(q,r);else if(EDGE_EQ.includes(q))note('단계를 만들지 못함',q)}
+for(const [q,w] of [...CASES,...EDGE_EQ.map(x=>[x,''])]){const p=U.E.parseAddSubProblem(q);if(p&&p.ok)for(const x of wrongsOf(p,w))if(x!=='')checkIntro(q,p,x)}
+add개('저울',balances);add개('띠',strips);add개('첫안내',intros);
 
 // ───────── 4) 같은 유형 다시 체험하기 ─────────
 // 올리고 내리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다. 일의 자리에서 한 번 올리던 문제 다음에 두 번 올리는 문제가 나오면 안 된다
