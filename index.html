@@ -1442,7 +1442,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 
 </script>
 <script src="data/pokemon-pack.js"></script>
-<script src="data/math-es-data.js"></script>
+<script src="data/math-es-data.js?v=261225"></script>
 <style>
 .g1lab{color:#40332b;background:#fff7df;border:1px solid #dcc78b;border-radius:12px;margin:8px auto;padding:8px;font-size:16px;text-align:center;line-height:1.55}
 .g1lab summary{cursor:pointer;font-weight:bold;color:#674512}
@@ -1457,6 +1457,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/g4-math.js"></script>
 <script src="modules/g5-math.js"></script>
 <script src="modules/g6-math.js?v=261224"></script>
+<script src="modules/choice-mix.js?v=261225"></script>
 <script src="modules/top-math.js?v=261224"></script>
 <script src="modules/top-math-g12.js?v=261224"></script>
 <script src="modules/top-math-g3.js?v=261224"></script>
@@ -1751,7 +1752,9 @@ function makeQ(skill,rng){
   if(!/^-/.test(q.a)&&q.ch.some(c=>/^-\d/.test(c))){const n0=Math.min(4,q.ch.length);q.ch=q.ch.filter(c=>!/^-\d/.test(c));for(const t of nearMiss(q.a)){if(q.ch.length>=n0)break;if(!q.ch.includes(t)&&!/^-/.test(t)&&numVal(t)!==numVal(q.a))q.ch.push(t);}}
   q.ch=q.ch.slice(0,4);if(!q.ch.includes(q.a))q.ch[q.ch.length-1]=q.a;if(q.ch.length<2)continue;
   // 섞기
+  const order=q.ch.slice();
   for(let i=q.ch.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[q.ch[i],q.ch[j]]=[q.ch[j],q.ch[i]];}
+  if(typeof ChoiceMix!=='undefined')try{ChoiceMix.mix(q,skill,order);}catch(e){} // 정답이 늘 같은 크기 자리에 오지 않게
   q.sk=skill.id;q.key=skill.id+'|'+stripTags(q.q)+'|'+(q.pic||'').length+'|'+q.a;
   return q;}
  return null;}
@@ -2232,7 +2235,7 @@ sk('12b','6-2',3,'위에서 본 모양으로 개수 구하기',R=>{const rows=R.
 sk('12c','6-2',4,'비례식에서 □ 구하기',R=>{const a=R.i(1,9),b=R.i(2,9),k=R.i(2,9),c3=a*k,d=b*k,pos=R.i(0,3),vals=[a,b,c3,d],ans=vals[pos];const t=vals.map((v,i)=>i===pos?'□':v);const c=choicesNum(ans,[ans+1,ans-1,ans+k,ans*2],R.r);return{q:`${t[0]} : ${t[1]} = ${t[2]} : ${t[3]}에서 □에 알맞은 수는?`,...c,e:`비례식에서 외항의 곱과 내항의 곱은 같아요. ${a} × ${d} = ${b} × ${c3} (= ${a*d}) → □ = ${ans}`};});
 sk('12d','6-2',4,'비율이 같은 비 찾기',R=>{let a=R.i(1,8),b=R.i(2,9);if(gcd(a,b)!==1||a===b)return null;const k=R.i(2,6),ans=`${a*k} : ${b*k}`;return{q:`${a} : ${J(b,'와과')} 비율이 같은 비는?`,a:ans,ch:uniq([ans,`${b*k} : ${a*k}`,`${a+k} : ${b+k}`,`${a*k} : ${b*k+k}`]),e:`비의 앞과 뒤에 같은 수를 곱해도 비율은 같아요. ${a}×${k} : ${b}×${k} = ${ans}`};});
 sk('12e','6-2',4,'간단한 자연수의 비로 나타내기',R=>{const t=R.i(0,2);if(t===0){const a=R.i(1,9),b=R.i(1,9);if(gcd(a,b)!==1||a===b)return null;const g=R.i(2,6);return{q:`${a*g} : ${J(b*g,'을를')} 가장 간단한 자연수의 비로 나타내면?`,a:`${a} : ${b}`,ch:uniq([`${a} : ${b}`,`${b} : ${a}`,`${a*g} : ${b}`,`${a} : ${b*g}`]),e:`두 수를 최대공약수 ${g}로 나누어요. ${a*g} ÷ ${g} : ${b*g} ÷ ${g} = ${a} : ${b}`};}if(t===1){const a=R.i(1,9),b=R.i(1,9);if(gcd(a,b)!==1||a===b)return null;return{q:`${fmtN(a/10,1)} : ${J(fmtN(b/10,1),'을를')} 가장 간단한 자연수의 비로 나타내면?`,a:`${a} : ${b}`,ch:uniq([`${a} : ${b}`,`${b} : ${a}`,`${a*10} : ${b}`,`${a} : ${b*10}`]),e:`두 소수에 10을 곱해요. ${fmtN(a/10,1)}×10 : ${fmtN(b/10,1)}×10 = ${a} : ${b}`};}const p=R.i(2,8),q=R.i(2,8);if(p===q)return null;const g=gcd(p,q);return{q:`1/${p} : ${J('1/'+q,'을를')} 가장 간단한 자연수의 비로 나타내면?`,a:`${q/g} : ${p/g}`,ch:uniq([`${q/g} : ${p/g}`,`${p/g} : ${q/g}`,`${p} : ${q}`,`${q} : ${p}`]),e:`두 분모의 최소공배수를 두 분수에 곱해요. 분모가 클수록 분수는 작으니까 비의 앞과 뒤가 분모와 거꾸로 되어 ${q/g} : ${p/g}`};});
-sk('12f','6-2',4,'비례배분',R=>{const a=R.i(1,7),b=R.i(1,7);if(a===b||gcd(a,b)!==1)return null;const s=a+b,k=R.i(2,12),T=s*k,first=R.r()<.5,ans=first?a*k:b*k;const c=choicesNum(ans,[T/2,first?b*k:a*k,ans+k,T-a],R.r);return{q:`사탕 ${T}개를 지수와 민수가 ${a} : ${b}의 비로 나누어 가지려고 해요. ${first?'지수':'민수'}는 사탕을 몇 개 가질까요?`,...c,e:`전체는 ${a} + ${b} = ${s}묶음이고 ${first?'지수':'민수'}의 몫은 ${first?a:b}묶음이에요. ${T} × ${first?a:b}/${s} = ${ans}(개)`};});
+sk('12f','6-2',4,'비례배분',R=>{const a=R.i(1,7),b=R.i(1,7);if(a===b||gcd(a,b)!==1)return null;const s=a+b,k=R.i(2,12),T=s*k,first=R.r()<.5,ans=first?a*k:b*k;const c=choicesNum(ans,[Math.round(T/2),first?b*k:a*k,ans+k,T-a],R.r);return{q:`사탕 ${T}개를 지수와 민수가 ${a} : ${b}의 비로 나누어 가지려고 해요. ${first?'지수':'민수'}는 사탕을 몇 개 가질까요?`,...c,e:`전체는 ${a} + ${b} = ${s}묶음이고 ${first?'지수':'민수'}의 몫은 ${first?a:b}묶음이에요. ${T} × ${first?a:b}/${s} = ${ans}(개)`};});
 sk('12g','6-2',4,'비례를 이용한 문제',R=>{const a=R.i(2,6);let b=R.i(2,9);if(a===b)b++;const p=R.i(1,9)*100,n=b*p;const c=choicesNum(n,[p*(b+1),n+p,n-p,p*(b+a)],R.r,nf);return{q:`연필 ${a}자루가 ${nf(a*p)}원일 때 연필 ${b}자루의 값은 얼마일까요?`,...c,e:`연필 1자루는 ${nf(a*p)} ÷ ${a} = ${nf(p)}원이에요. ${nf(p)} × ${b} = ${nf(n)}(원)`};});
 
 // ---------- 6-2 · 원의 둘레와 넓이 ----------
