@@ -15066,7 +15066,7 @@ function mbBefore(p) { const S = mbSpec(p); return mbStill(S, S.end, { note: `${
 /* ── 직접 조작 ──
    mbSort 놓기 · mbMove0, mbMove1 … 차례로 바꾸기(받아올림)나 풀기(받아내림) · mbTake 덜어내기 */
 const mbIs = t => /^mb/.test(t || '');
-const mbNow = () => mbSpec(DYN_CTX.p);
+const mbNow = () => (mfIs(DYN_CTX.p) ? mfSpec : mbSpec)(DYN_CTX.p);
 // 놓기 전 카드 안의 자리. 작은 수는 두 수를 나란히, 큰 수와 소수는 위아래로 둔다
 function mbCards(S) {
   const nums = S.add ? [['a', S.dec ? S.p.rawA : S.p.ai], ['b', S.dec ? S.p.rawB : S.p.bi]] : [['a', S.dec ? S.p.rawA : S.p.ai]], cards = [], pieces = [];
@@ -15098,6 +15098,7 @@ function mbCards(S) {
   return { cards, pieces, top: nums.length * (h + 4) + 2 };
 }
 function mbDragConfig(t) {
+  if (mfIs(DYN_CTX.p)) return mfDragConfig(t);
   const S = mbNow(), J = krJosa, zone = (G, i, id) => ({ id, label: S.place(i), x: G.z[i].x, y: G.z[i].y, w: G.z[i].w, h: G.z[i].h });
   if (t === 'mbSort') {
     const C = mbCards(S), G = mbGeo(S, 'd', C.top);
@@ -15117,6 +15118,7 @@ function mbDragConfig(t) {
 }
 const mbHand = (x, y) => `<text x="${mbN(x)}" y="${mbN(y)}" font-size="15" text-anchor="middle" pointer-events="none">✋</text>`;
 function mbDragSvg(t, placed) {
+  if (mfIs(DYN_CTX.p)) return mfDragSvg(t, placed);
   const S = mbNow(), c = mbDragConfig(t), G = c.G; placed = placed || new Set();
   const done = c.quota ? Object.entries(c.quota).every(([k, n]) => c.pieces.filter(p => p.subKind === k && placed.has(p.id)).length >= n) : c.pieces.every(p => placed.has(p.id));
   if (t === 'mbSort') {
@@ -15195,10 +15197,11 @@ function mbBindTake(svg) {
     if (done) state.mbTaken = { p: S.p, ids: new Set(state.dragPlaced) };
     state.msg = done ? '잘했어요! 아래 초록 버튼을 눌러 다음 단계로 넘어가요 🎉' : msg; state.msgKind = 'ok'; render();
   };
+  const fr = S.frac ? mfFar(S) : null;
   svg.querySelectorAll('.mb-lane').forEach(g => {
-    const i = +g.dataset.lane, left = +g.dataset.left, k = S.kinds[i], nm = S.name(i), u = mbGeo(S, 'd').u, w = k === 'cube' || k === 'rod' ? u : 10 * u, h = k === 'cube' ? u : 10 * u;
+    const i = +g.dataset.lane, left = +g.dataset.left, k = S.frac ? 'part' : S.kinds[i], nm = S.name(i), u = S.frac ? 0 : mbGeo(S, 'd').u, w = k === 'cube' || k === 'rod' ? u : 10 * u, h = k === 'cube' ? u : 10 * u;
     const box = [...g.querySelectorAll('.mb-pick')].map(el => ({ el, x: +el.dataset.x, y: +el.dataset.y }));
-    const far = (b, q) => Math.hypot(Math.max(b.x - q.x, 0, q.x - b.x - w), Math.max(b.y - q.y, 0, q.y - b.y - h));
+    const far = fr ? (b, q) => fr(b.el.dataset.mbid, q) : (b, q) => Math.hypot(Math.max(b.x - q.x, 0, q.x - b.x - w), Math.max(b.y - q.y, 0, q.y - b.y - h));
     const shake = () => { g.classList.remove('brush-clamp-shake'); void g.getBoundingClientRect(); g.classList.add('brush-clamp-shake'); };
     const full = () => { shake(); say(S.b[i] ? `${nm}${J(nm, '은/는')} ${S.b[i]}개를 다 덜어냈어요!` : `${nm}${J(nm, '은/는')} 덜어내지 않아요!`); };
     const hit = g.querySelector('.mb-lane-hit'); let run = null;
@@ -15215,9 +15218,9 @@ function mbBindTake(svg) {
       if (!run || ev.pointerId !== run.id) return;
       const q = at(ev); if (Math.hypot(q.x - run.from.x, q.y - run.from.y) >= 6) run.moved = true;
       if (!run.moved) return;
-      if (k === 'rod' || k === 'cube') for (let s = 1; s <= 8; s++) {
+      if (k !== 'plate' && k !== 'block') for (let s = 1; s <= 8; s++) {
         const p = { x: run.last.x + (q.x - run.last.x) * s / 8, y: run.last.y + (q.y - run.last.y) * s / 8 };
-        const c = box.find(b => !run.sel.includes(b) && p.x >= b.x - u * 0.2 && p.x <= b.x + w + u * 0.2 && p.y >= b.y - u * 0.1 && p.y <= b.y + h + u * 0.1);
+        const c = box.find(b => !run.sel.includes(b) && (fr ? !far(b, p) : p.x >= b.x - u * 0.2 && p.x <= b.x + w + u * 0.2 && p.y >= b.y - u * 0.1 && p.y <= b.y + h + u * 0.1));
         if (!c) continue;
         if (run.sel.length >= left) { if (!run.over) { run.over = true; shake(); say(`${nm}${J(nm, '은/는')} ${S.b[i]}개만 덜어내요! ${left < S.b[i] ? `이제 ${left}개만 더 빼면 돼요.` : ''}`.trim()); } break; }
         run.sel.push(c); c.el.classList.add('on');
@@ -15228,7 +15231,7 @@ function mbBindTake(svg) {
     const end = ok => ev => {
       if (!run || ev.pointerId !== run.id) return;
       const ids = run.sel.map(c => c.el.dataset.mbid); run.sel.forEach(c => c.el.classList.remove('on')); run = null; if (tip) tip.style.display = 'none';
-      if (ok && ids.length) put(ids, S.dec ? `${nm}${J(nm, '을/를')} ${ids.length}개 덜어냈어요!` : `${nm} ${ids.length}개를 덜어냈어요!`);
+      if (ok && ids.length) put(ids, S.frac && i ? `${ids.length}조각을 덜어냈어요!` : S.dec ? `${nm}${J(nm, '을/를')} ${ids.length}개 덜어냈어요!` : `${nm} ${ids.length}개를 덜어냈어요!`);
     };
     hit.addEventListener('pointerup', end(true)); hit.addEventListener('pointercancel', end(false));
   });
@@ -15238,13 +15241,13 @@ const mbTab = (S, i, long) => S.dec ? ['일의 자리', '소수 첫째', '소수
 // 끌기 아래의 상태 이름표
 function mbStatus(t) {
   const S = mbNow(), c = mbDragConfig(t), on = f => c.pieces.filter(q => f(q) && state.dragPlaced.has(q.id)).length, pill = (cls, s) => `<span class="drag-pill ${cls}">${s}</span>`;
-  const tone = i => S.kinds[i] === 'cube' ? 'o' : 't', short = i => mbTab(S, i), brief = !S.small;
+  const tone = i => S.frac ? (i ? 'o' : 't') : S.kinds[i] === 'cube' ? 'o' : 't', short = i => S.frac ? S.name(i) : mbTab(S, i), brief = !S.small && !S.frac;
   const L = t === 'mbSort' ? S.a.map((_, i) => { const n = c.pieces.filter(q => q.i === i).length; return n ? pill(tone(i), `${brief ? short(i) : S.place(i)} ${on(q => q.i === i)}/${n}`) : ''; })
     : t === 'mbTake' ? S.b.map((n, i) => { if (!n) return ''; const d = on(q => q.i === i); return pill(d >= n ? 't' : 'r', `${short(i)}${brief ? '' : ' 빼기'} ${d}/${n}`); })
     : [on(() => true) ? pill('t', '✔ 다 옮겼어요!') : pill('o', '✋ 끌어 보세요')];
   return `<div class="drag-status-bar mb-status"><div class="mb-pills">${L.join('')}</div><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
 }
-const mbTip = t => t === 'mbTake' ? '덜어낼 모형을 톡톡 누르거나 쓸어서 빼 봐요!' : t === 'mbSort' ? '모형을 끌어 알맞은 칸에 놓아 봐요! 모형을 누른 다음 칸을 눌러도 돼요.' : '점선으로 표시한 모형을 끌어 옆 칸에 놓아 봐요! 톡 눌러도 돼요.';
+const mbTip = t => DYN_CTX && mfIs(DYN_CTX.p) ? (t === 'mbTake' ? '덜어낼 모형을 톡톡 누르거나 쓸어서 빼 봐요!' : t === 'mbSort' ? (mbDragConfig(t).tapPut ? '조각을 끌어 놓거나 톡톡 눌러 봐요!' : '묶음을 끌어 알맞은 칸에 놓아 봐요! 묶음을 누른 다음 칸을 눌러도 돼요.') : '점선으로 표시한 모형을 끌어 옆 칸에 놓아 봐요! 톡 눌러도 돼요.') : t === 'mbTake' ? '덜어낼 모형을 톡톡 누르거나 쓸어서 빼 봐요!' : t === 'mbSort' ? '모형을 끌어 알맞은 칸에 놓아 봐요! 모형을 누른 다음 칸을 눌러도 돼요.' : '점선으로 표시한 모형을 끌어 옆 칸에 놓아 봐요! 톡 눌러도 돼요.';
 
 /* ── 물음과 단추 ── */
 // 답이 낱개뿐이면 낱개의 수가 곧 답이므로 몇 개인지 말하지 않는다
@@ -15381,6 +15384,504 @@ function mbDecHints(p, stage, steps) {
     const sum = S.add && (S.at[S.moves.filter(m => m.i > i).length][i].length >= 10);
     return at(i, !S.add ? 'take' : k === 'digit' && sum ? 'rem' : 'sum');
   }; });
+  return steps;
+}
+
+/* ============================================================
+   분수 판 (자동 단계의 분수 그림)
+   예시 단계(1⅔+1⅔, 2⅓−1⅔, ½+⅓)의 색·모양·움직임과 모형 판의 약속을 함께 지킨다.
+   공통분모를 L이라 하고 1/L 한 조각을 1, 전체 1을 L로 센다(data-v). 한 문제 안에서 전체 1과 조각 틀은 언제나 같은 크기다.
+   조각은 틀에 차례대로 놓는다: 원은 위에서 시계 방향, 막대는 왼쪽부터.
+   ============================================================ */
+const MF_SPECS = new WeakMap();
+const mfIs = p => p.domain === 'fmatch' || p.domain === 'funlike';
+function mfSpec(p) {
+  const L = (p.domain === 'funlike' && DYN_CTX && DYN_CTX.p === p && DYN_CTX.chosenDen) || p.commonDen;
+  if (!MF_SPECS.has(p)) MF_SPECS.set(p, {});
+  const memo = MF_SPECS.get(p);
+  if (memo[L]) return memo[L];
+  const add = p.op === '+', like = p.domain === 'fmatch';
+  const [A, B] = [p.a, p.b].map(v => ({ w: v.w, n: v.n, d: v.d, u: v.n * (L / v.d) }));
+  // 가분수는 조각 그대로 놓는다. 틀이 너무 많거나 덜어낼 자연수가 모자라면 대분수로 놓는다
+  if (Math.ceil((A.u + (add ? B.u : 0)) / L) > 6 || (!add && A.w < B.w)) [A, B].forEach(v => { const k = Math.floor(v.u / L); v.w += k; v.u -= k * L; v.n -= k * v.d; });
+  const own = A.w + B.w > 0, S = { p, L, add, like, own, frac: true, A, B, vals: [L, 1], a: [A.w, A.u], b: [B.w, B.u], moves: [], at: [], take: [], geo: {} };
+  S.look = { a: [[C1T, C1TS], own || like ? [C1O, C1OS] : [C1T, C1TS]], b: [[C2T, C2TS], [C2O, C2OS]], f: [null, [C2O, C2OS]] };
+  S.name = i => i ? '조각' : '자연수';
+  S.place = i => i ? '분수' : '자연수';
+  const it = (i, src, k, j) => ({ i, src, k, j, id: `${src}${i}_${k}`, v: S.vals[i] });
+  const mk = (i, src, n, from) => Array.from({ length: n }, (_, k) => it(i, src, k, from + k));
+  let st;
+  if (add) {
+    st = [[...mk(0, 'a', A.w, 0), ...mk(0, 'b', B.w, A.w)], [...mk(1, 'a', A.u, 0), ...mk(1, 'b', B.u, A.u)]]; S.at.push(st);
+    const full = Math.floor((A.u + B.u) / L);
+    if (full) {
+      const m = { t: 'carry', n: full, ten: st[1].slice(0, full * L), made: mk(0, 'n', full, A.w + B.w) };
+      S.moves.push(m); st = [[...st[0], ...m.made], st[1].slice(full * L)]; S.at.push(st);
+    }
+    S.max = [A.w + B.w + full, Math.max(1, Math.ceil((A.u + B.u) / L))];
+    S.end = S.left = st;
+  } else {
+    // 푼 조각은 왼쪽 틀에, 처음부터 있던 조각은 그 오른쪽 틀에 놓는다
+    let need = 0; while (A.u + need * L < B.u) need++;
+    const from = A.u ? need * L : 0;
+    st = [mk(0, 'a', A.w, 0), mk(1, 'a', A.u, from)]; S.at.push(st);
+    for (let m = 0; m < need; m++) {
+      const gone = st[0][st[0].length - 1], ten = Array.from({ length: L }, (_, k) => it(1, 'f', m * L + k, m * L + k));
+      S.moves.push({ t: 'unb', gone, ten });
+      st = [st[0].slice(0, -1), [...st[1].filter(x => x.src === 'f'), ...ten, ...st[1].filter(x => x.src === 'a')]]; S.at.push(st);
+    }
+    S.max = [A.w, Math.max(1, need + Math.ceil(A.u / L))];
+    S.end = st;
+    // 덜어낼 조각: 푼 틀에서 고른다. 남는 조각이 처음 조각의 바로 뒤 칸에 오도록 골라, 덜어낸 뒤 그대로 옆 틀로 옮겨 합친다
+    const last = need - 1, rest = A.u + need * L - B.u - A.u, keep = x => x.src === 'a' || (Math.floor(x.k / L) === last && x.k % L >= A.u && x.k % L < A.u + rest);
+    S.take = [new Set(st[0].slice(st[0].length - B.w).map(x => x.id)), new Set((need ? st[1].filter(x => !keep(x)) : st[1].slice(st[1].length - B.u)).map(x => x.id))];
+    S.left = [st[0].filter(x => !S.take[0].has(x.id)), st[1].filter(x => !S.take[1].has(x.id)).map(x => x.src === 'f' && A.u ? { ...x, j: need * L + x.k % L } : x).sort((x, y) => x.j - y.j)];
+  }
+  S.cnt = s => s.map(q => q.length);
+  S.hole = !add && S.end[1].length && !S.left[1].length ? [Math.floor(S.end[1][0].j / L)] : [];
+  return memo[L] = S;
+}
+
+// 판의 크기와 자리. mode 's' 살펴보기 · 'sort' 놓기(카드 두 장 아래에 칸) · 'move' 옮기기 · 'take' 덜어내기(칸 아래에 덜어내기 칸)
+function mfGeo(S, mode = 's') {
+  const pie = state.fracShape !== 'bar', key = mode + pie;
+  if (S.geo[key]) return S.geo[key];
+  const look = mode === 's', [m0, m1] = S.max, ih = look ? 104 : S.own ? 92 : 78, cards = S.add || !S.like, mw = Math.max(S.A.w, S.B.w), G = S.geo[key] = { S, mode, pie, ih, z: [null, null] };
+  let c0, r0, c1, r1, dx, w0, w1;
+  if (pie) {
+    // 원이 겹치지 않는 가장 큰 반지름을 찾는다. 셋부터는 두 줄로 놓는 것이 먼저다.
+    // 그래도 너무 작아지면 숫자 1이 가려지지 않을 만큼만 겹친다
+    const top = look ? (S.own ? 28 : 40) : S.own ? 22 : 37;
+    const fit = (R, lap) => {
+      const D = 2 * R, rows = Math.max(1, Math.floor((ih + 4) / (D + 4)));
+      for (r0 of m0 < 3 ? [1] : [2, 1, 3]) for (r1 = 1; r1 <= Math.min(rows, m1); r1++) {
+        if (r0 > rows) break;
+        c0 = Math.ceil(m0 / r0); c1 = Math.ceil(m1 / r1); w1 = c1 * (D + 6) + 8; w0 = m0 ? c0 * (D + 6) + 8 : 0; dx = D + 6;
+        if (w0 + w1 <= 304) return true;
+        if (!lap || c0 < 2) continue;
+        w0 = 304 - w1; dx = (w0 - 14 - D) / (c0 - 1); if (dx >= R + 8) return true;
+      }
+      return false;
+    };
+    let R = top; while (R > 15 && !fit(R)) R -= 0.5;
+    if (!fit(R)) { R = top; while (R > 7 && !fit(R, true)) R -= 0.5; }
+    G.R = R;
+  } else {
+    // 막대는 위아래로 쌓는다. 한 수의 자연수가 셋을 넘으면 카드에도 판에도 두 줄로 나누어 놓는다
+    const two = cards && mw > 2, hc = look ? 58 : 42, cr = Math.ceil(mw / (two ? 2 : 1));
+    c0 = m0 ? (m0 > 5 || (two && m0 > 3) ? 2 : 1) : 0; r0 = c0 ? Math.ceil(m0 / c0) : 0; c1 = 1; r1 = m1; const rows = Math.max(r0, r1);
+    G.cc = two ? 2 : 1; G.W = Math.min(S.own ? 118 : m0 ? 138 : 240, two ? 78 : 240, (304 - (m0 ? 28 : 14) - Math.max(0, c0 - 1) * 6) / (c0 + 1));
+    G.Hb = Math.min(m0 ? 26 : 36, (ih - (rows - 1) * 4) / rows, cr && (look ? cards : S.add) ? (hc - (cr - 1) * 3) / cr : 36);
+    dx = G.W + 6; w0 = m0 ? c0 * dx + 8 : 0; w1 = G.W + 14;
+  }
+  const bw = pie ? 2 * G.R : G.W, bh = pie ? 2 * G.R : G.Hb, ch = G.ch = pie ? bh + 8 : look ? 66 : S.own ? 50 : bh + 12;
+  G.side = pie && !S.own && Math.max(S.A.u, S.B.u) <= S.L;
+  const y = look ? 14 : mode === 'sort' ? 14 + (G.side ? ch + 2 : 2 * ch + 6) : 10, h = ih + 30, spare = 304 - w0 - w1;
+  if (m0) { const w = w0 + spare / 2; G.z = [{ x: 14, y, w, h }, { x: 22 + w, y, w: 304 - w, h }]; }
+  else G.z = [null, { x: 170 - Math.max(212, w1) / 2, y, w: Math.max(212, w1), h }];
+  Object.assign(G, look ? { H: 178, note: 165 } : mode === 'sort' ? { H: y + h + 10 } : mode === 'move' ? { H: y + h + 26, note: y + h + 15 } : { H: y + h + 6 + (pie ? bh + 28 : 62) + 10, bin: { x: 14, y: y + h + 6, w: 312, h: pie ? bh + 28 : 62 } });
+  G.mat = look ? '<rect x="6" y="6" width="328" height="166" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>' : `<rect x="4" y="4" width="332" height="${mbN(G.H - 8)}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
+  // j번째 자리: 줄마다 가운데로 모은다. 마지막 줄은 다 찼을 때의 수로 자리를 정해 두어 모형이 늘거나 줄어도 움직이지 않는다
+  const grid = (z, m, c, r, stepX) => {
+    const stepY = r > 1 ? Math.min(bh + (pie ? 6 : 8), (ih - bh) / (r - 1)) : 0, top = y + 26 + (ih - bh - (r - 1) * stepY) / 2;
+    return j => {
+      const row = Math.floor(j / c), n = row < Math.floor((m - 1) / c) ? c : m - c * Math.floor((m - 1) / c), left = z.x + (z.w - bw - (n - 1) * stepX) / 2, q = { x: left + (j % c) * stepX, y: top + row * stepY, mark: stepX >= bw / 2 + 8 || j % c === n - 1 };
+      return pie ? { ...q, x: q.x + G.R, y: q.y + G.R } : q;
+    };
+  };
+  G.wpos = m0 ? (pie ? grid(G.z[0], m0, c0, r0, dx) : (g => j => g(Math.floor(j / r0) + (j % r0) * c0))(grid(G.z[0], c0 * r0, c0, r0, dx))) : () => null;
+  G.fpos = grid(G.z[1], m1, c1, r1, bw + 6);
+  return G;
+}
+// 두 수를 따로 놓는 카드의 자리: 자연수가 있거나 막대이면 위아래, 원만 있으면 좌우
+function mfCards(G) {
+  const S = G.S, { pie, R, W, Hb, side, ch } = G, look = G.mode === 's', D = 2 * R, h = side && look ? 134 : ch, y0 = side ? (look ? 14 : 10) : look ? 80 - ch : 10;
+  const mf = Math.max(1, Math.ceil(Math.max(S.A.u, S.B.u) / S.L)), mw = Math.max(S.A.w, S.B.w);
+  return [['a', S.A, '#2b8a3e'], ['b', S.B, S.own || S.like ? '#099268' : '#d9480f']].map(([src, v, ink], c) => {
+    const x = side && c ? 174 : 14, y = side ? y0 : y0 + c * (h + (look ? 6 : 4)), w = side ? 152 : 312, cy = y + h / 2, C = { src, v, ink, x, y, w, h, cy, lx: x + (S.own ? 28 : 25) };
+    if (side) C.f = () => ({ x: x + 101, y: cy });
+    else if (pie) {
+      const wf = mf * (D + 6) - 6, gap = mw ? 12 : 0, step = n => n > 1 ? Math.min(D + 6, (258 - wf - gap - D) / (n - 1)) : 0, dx = step(v.w), tot = (mw ? D + (mw - 1) * step(mw) : 0) + gap + wf, x0 = 63 + (258 - tot) / 2;
+      C.w0 = k => ({ x: x0 + R + k * dx, y: cy, mark: dx >= R + 8 || k === v.w - 1 }); C.f = f => ({ x: x0 + tot - wf + R + f * (D + 6), y: cy });
+    } else {
+      const cc = mw ? G.cc : 0, x0 = 66 + (254 - (cc + 1) * W - cc * 8) / 2, rows = n => Math.max(1, Math.ceil(n / cc)), df = mf > 1 ? Math.min(Hb + 4, (h - 8 - Hb) / (mf - 1)) : 0;
+      C.w0 = k => ({ x: x0 + (k % cc) * (W + 6), y: cy - (rows(v.w) * (Hb + 3) - 3) / 2 + Math.floor(k / cc) * (Hb + 3) }); C.f = f => ({ x: x0 + cc * (W + 7), y: cy - (Hb + (mf - 1) * df) / 2 + f * df });
+    }
+    return C;
+  });
+}
+
+/* ── 그리기 ── */
+const mfRad = deg => (deg - 90) * Math.PI / 180;
+const mfGap = den => den <= 4 ? 1.5 : den <= 8 ? 1 : den <= 12 ? 0.7 : den <= 24 ? 0.4 : 0.15;
+const mfAttr = (v, o) => `${o.ghost ? ' data-ghost="1"' : o.out ? ` data-out="${v}"` : ` data-v="${v}"`}${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''}${o.dim ? ' opacity="0.24"' : ''}`;
+// 등분 눈금. 원은 가운데에서 바깥으로, 막대는 위에서 아래로
+function mfLines(G, q, den, over = 0) {
+  if (den < 2) return '';
+  return Array.from({ length: G.pie ? den : den - 1 }, (_, i) => { if (!G.pie) return `M${mbN(q.x + G.W * (i + 1) / den)} ${mbN(q.y + 1 - over)}v${mbN(G.Hb - 2 + 2 * over)}`; const a = mfRad(i * 360 / den); return `M${mbN(q.x)} ${mbN(q.y)}L${mbN(q.x + (G.R + over) * Math.cos(a))} ${mbN(q.y + (G.R + over) * Math.sin(a))}`; }).join('');
+}
+function mfWhole(G, q, v, look, o = {}) {
+  const [f, c] = look, den = o.den || G.S.L, sw = o.thick ? 2.1 : 1.5, da = o.dash ? ' stroke-dasharray="4,2.5"' : '', cx = G.pie ? q.x : q.x + G.W / 2, cy = G.pie ? q.y : q.y + G.Hb / 2, z = G.pie ? (G.R < 15 ? 10 : 12) : Math.min(12, G.Hb - 2);
+  let s = G.pie ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}" fill="${f}" stroke="${c}" stroke-width="${sw}"${da}/>` : `<rect x="${mbN(q.x)}" y="${mbN(q.y)}" width="${mbN(G.W)}" height="${mbN(G.Hb)}" rx="5" fill="${f}" stroke="${c}" stroke-width="${sw}"${da}/>`;
+  if (den > 1 && den <= 12) s += `<path d="${mfLines(G, q, den)}" fill="none" stroke="${c}" stroke-width="0.9" stroke-dasharray="2.5,2" opacity="0.5"/>`;
+  if (q.mark !== false) s += `<circle cx="${mbN(cx)}" cy="${mbN(cy)}" r="${mbN(G.pie ? Math.max(7, G.R * 0.34) : Math.min(9, G.Hb / 2 - 1))}" fill="rgba(255,255,255,0.86)"/>${mbText(cx, cy + z * 0.36, '1', c, { size: z })}`;
+  return `<g${mfAttr(v, o)}>${s}</g>`;
+}
+// 1/den 조각 하나. s = 틀 안에서 몇째 칸인지(0부터)
+function mfPart(G, q, den, s, v, look, o = {}) {
+  const [f, c] = look, g = mfGap(den), sw = mbN(den <= 12 ? 1.3 : den <= 24 ? 0.8 : 0.5); let b;
+  if (G.pie) {
+    const m = mfRad((s + 0.5) * 360 / den), x = q.x + g * Math.cos(m), y = q.y + g * Math.sin(m), r = G.R - g, a = mfRad(s * 360 / den), e = mfRad((s + 1) * 360 / den);
+    b = den === 1 ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>` : `<path d="M${mbN(x)} ${mbN(y)}L${mbN(x + r * Math.cos(a))} ${mbN(y + r * Math.sin(a))}A${mbN(r)} ${mbN(r)} 0 0 1 ${mbN(x + r * Math.cos(e))} ${mbN(y + r * Math.sin(e))}Z" fill="${f}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    if (G.R >= 34 && den > 1 && den <= 4 && !o.plain) b += svgFrac(+mbN(x + r * 0.6 * Math.cos(m)), +mbN(y + r * 0.6 * Math.sin(m)), 1, den, { sz: 10, fill: c });
+  } else {
+    const w = G.W / den, p = Math.min(1, g * 0.7);
+    b = `<rect x="${mbN(q.x + s * w + p)}" y="${mbN(q.y + 1.5)}" width="${mbN(w - 2 * p)}" height="${mbN(G.Hb - 3)}" rx="${mbN(Math.min(4, w / 4))}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>`;
+    if (w >= 26 && G.Hb >= 30 && den > 1 && !o.plain) b += svgFrac(+mbN(q.x + (s + 0.5) * w), +mbN(q.y + G.Hb / 2 - 0.6), 1, den, { sz: 10, fill: c });
+  }
+  return `<g${mfAttr(v, o)}>${b}</g>`;
+}
+function mfItem(G, it, o = {}) {
+  const S = G.S, look = o.look || (it.src === 'n' ? MB_NEW : S.look[it.src][it.i]);
+  return it.i ? mfPart(G, o.at || G.fpos(Math.floor(it.j / S.L)), S.L, o.at && o.at.s !== undefined ? o.at.s : it.j % S.L, it.v, look, o) : mfWhole(G, o.at || G.wpos(it.j), it.v, look, { thick: it.src === 'n', ...o });
+}
+// 조각이 들어갈 빈 틀(전체 1)
+function mfFrame(G, q, den, o = {}) {
+  const box = G.pie ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}"` : `<rect x="${mbN(q.x)}" y="${mbN(q.y)}" width="${mbN(G.W)}" height="${mbN(G.Hb)}" rx="5"`;
+  return `<g${o.cls ? ` class="${o.cls}"` : ''}${o.dim ? ' opacity="0.35"' : ''}>${box} fill="#fff" stroke="#cdbb92" stroke-width="1.4" stroke-dasharray="4,2.5"/>${den > 1 && den <= 36 ? `<path d="${mfLines(G, q, den)}" fill="none" stroke="#dcd3bd" stroke-width="${den <= 12 ? 1 : 0.6}" stroke-dasharray="2,2"/>` : ''}</g>`;
+}
+// 꽉 찬 틀이나 풀 1을 가리키는 빨간 점선
+const mfRing = (G, q, o = {}) => `<g${o.cls ? ` class="${o.cls}"` : ''}>${G.pie ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R + 4)}"` : `<rect x="${mbN(q.x - 4)}" y="${mbN(q.y - 4)}" width="${mbN(G.W + 8)}" height="${mbN(G.Hb + 8)}" rx="7"`} fill="${o.fill || 'none'}" stroke="#e03131" stroke-width="2" stroke-dasharray="4,2.5"/></g>`;
+// 글자 폭(글꼴 크기 1일 때): 한글 0.92, 숫자 0.61
+const mfWide = (t, z) => [...t].reduce((s, c) => s + (/[가-힣]/.test(c) ? 0.92 : c === ' ' ? 0.26 : /[()!,.·]/.test(c) ? 0.4 : /[→✨]/.test(c) ? 1.1 : 0.61), 0) * z;
+// 글 속의 {{n|d}}를 쌓은 분수로 그린다
+function mfText(x, y, str, fill, o = {}) {
+  const parts = String(str).split(/(\{\{\d+\|\d+\}\})/).filter(Boolean);
+  if (parts.length === 1 && !/^\{\{/.test(str)) return mbText(x, y, str, fill, o);
+  const z = o.size || 11;
+  const P = parts.map(t => { const m = t.match(/^\{\{(\d+)\|(\d+)\}\}$/); return m ? { m, w: Math.max(m[1].length, m[2].length) * z * 0.53 + 6 } : { t, w: mfWide(t, z) }; });
+  let at = x - P.reduce((s, q) => s + q.w, 0) / 2, s = '';
+  P.forEach((q, i) => {
+    if (q.m) s += svgFrac(+mbN(at + q.w / 2), +mbN(y - z * 0.36), q.m[1], q.m[2], { sz: +mbN(z * 0.86), fill });
+    else { const end = P[i + 1] && !P[i - 1], lead = q.t.length - q.t.trimStart().length, tail = q.t.length - q.t.trimEnd().length; s += mbText(end ? at + q.w - tail * 0.26 * z : at + lead * 0.26 * z, y, q.t.trim(), fill, { size: z, anchor: end ? 'end' : 'start' }); }
+    at += q.w;
+  });
+  return `<g${o.cls ? ` class="${o.cls}"` : ''}>${s}</g>`;
+}
+const MF_ZONE = [['#ebfbee', '#b2f2bb', '#226b32', '#40c057'], ['#fff9db', '#ffec99', '#b06500', '#fab005']];
+function mfZones(G, o = {}) {
+  return G.z.map((z, i) => {
+    if (!z) return '';
+    const c = MF_ZONE[i], d = o.dz && o.dz[i], hot = o.hot === i, name = !i ? '자연수' : z.w < 92 ? `{{1|${G.S.L}}} 조각` : `분수 ({{1|${G.S.L}}} 조각)`;
+    return `<rect${d ? ` class="dz-rect ${d.ok ? 'dz-ok' : ''}" data-dz="${d.id}"` : ''} x="${mbN(z.x)}" y="${mbN(z.y)}" width="${mbN(z.w)}" height="${mbN(z.h)}" rx="11" fill="${c[0]}" stroke="${d || hot ? c[3] : c[1]}" stroke-width="${d ? 2 : hot ? 2.4 : 1.6}"${d ? ' stroke-dasharray="5,3"' : ''}/>${mfText(z.x + z.w / 2, z.y + 16, name, c[2])}`;
+  }).join('');
+}
+const mfWrap = (G, s, o = {}) => mbWrap(G, s, { label: '분수 모형', ...o });
+const mfShape = () => state.fracShape !== 'bar' ? '원' : '막대';
+// "자연수 1개와 2조각". unit을 주면 "자연수 1개와 {{1|3}} 2조각"
+const mfCount = (cnt, unit) => [cnt[0] ? `자연수 ${cnt[0]}개` : '', cnt[1] ? `${unit ? `{{1|${unit}}} ` : ''}${cnt[1]}조각` : ''].filter(Boolean).join('와 ');
+// 한 자리에서 다른 자리로 옮기는 움직임. 원의 조각은 돌면서 간다
+function mfGo(G, f, q, den) {
+  if (!G.pie) { const w = f.s === undefined ? 0 : G.W / den; return `--dx:${mbN(f.x + (f.s || 0) * w - q.x - (q.s || 0) * w)}px;--dy:${mbN(f.y - q.y)}px`; }
+  let r = f.s === undefined ? 0 : (f.s - q.s) * 360 / den; r = ((r + 180) % 360 + 360) % 360 - 180;
+  return `--dx:${mbN(f.x - q.x)}px;--dy:${mbN(f.y - q.y)}px${r ? `;--rot:${mbN(r)}deg;transform-origin:${mbN(q.x)}px ${mbN(q.y)}px` : ''}`;
+}
+
+/* ── 살펴보기 장면 ── */
+// 두 수를 따로 놓는다. cut: 공통분모로 쪼갠 뒤, lines: 빨간 눈금, name: 'old' 처음 분수 · 'new' 통분한 분수 · 'swap' 바뀌는 장면
+function mfApart(S, o = {}) {
+  const G = mfGeo(S, o.mode || 's'), cut = S.like || o.cut; G.from = {}; let s = G.mat;
+  const name = (C, v, n, d, cls) => `<g${cls ? ` class="${cls}"` : ''}>${n ? svgFrac(C.lx, +mbN(C.cy), n, d, { sz: 12, fill: C.ink, ...(v.w ? { whole: v.w } : {}) }) : mbText(C.lx, C.cy + 5, v.w, C.ink, { size: 15 })}</g>`;
+  mfCards(G).forEach((C, c) => {
+    const v = C.v, den = cut ? S.L : v.d, n = cut ? v.u : v.n, dim = o.focus !== undefined && o.focus !== c;
+    s += `<rect x="${C.x}" y="${mbN(C.y)}" width="${C.w}" height="${mbN(C.h)}" rx="11" fill="${c ? '#fff4e6' : '#f4fce3'}" stroke="${o.focus === c ? '#fab005' : c ? '#ffd8a8' : '#c0eb75'}" stroke-width="${o.focus === c ? 2.4 : 1.5}"/>`;
+    s += o.name === 'swap' && v.u !== v.n ? name(C, v, v.n, v.d, 'anim-frame-vanish') + name(C, v, v.u, S.L, 'anim-pop-end') : o.name === 'new' ? name(C, v, v.u, S.L) : name(C, v, v.n, v.d);
+    for (let k = 0; k < v.w; k++) { const q = C.w0(k); G.from[`${C.src}0_${k}`] = q; s += mfWhole(G, q, S.L, S.look[C.src][0], { den: cut ? S.L : v.d, dim }); }
+    if (!v.n) return;
+    for (let f = 0; f < Math.ceil(n / den); f++) s += mfFrame(G, C.f(f), den);
+    for (let k = 0; k < n; k++) { const q = { ...C.f(Math.floor(k / den)), s: k % den }; if (cut) G.from[`${C.src}1_${k}`] = q; s += mfPart(G, q, den, q.s, S.L / den, S.look[C.src][1], { dim, plain: o.lines }); }
+    if (o.lines && v.d !== S.L) {
+      for (let k = 0; k < v.n; k++) s += mfPart(G, C.f(Math.floor(k / v.d)), v.d, k % v.d, 0, S.look[C.src][1], { ghost: true, cls: 'anim-frame-vanish', plain: true });
+      for (let f = 0; f < Math.ceil(n / den); f++) s += `<path class="anim-zone" d="${mfLines(G, C.f(f), S.L, 2)}" fill="none" stroke="#e03131" stroke-width="${S.L <= 12 ? 1.5 : 0.8}" stroke-dasharray="3,2"/>`;
+    }
+  });
+  if (o.note) s += mfText(170, G.note, o.note, o.ink || '#2d2618', { cls: o.cls });
+  return { G, s };
+}
+const mfPair = (S, o) => (({ G, s }) => mfWrap(G, s))(mfApart(S, o));
+const mfDiffer = () => `두 ${mfShape()}의 조각 크기가 달라서 그대로 셀 수 없어요!`;
+function mfCut(S, acted) {
+  const w = mfGeo(S).side ? ['왼쪽', '오른쪽'] : ['위는', '아래는'];
+  return mfPair(S, acted ? { cut: true, lines: true, name: 'swap', note: `${S.L}등분으로 통분하니 ${w[0]} ${S.A.u}조각, ${w[1]} ${S.B.u}조각!`, ink: '#2b8a3e', cls: 'anim-pop-end' } : { note: mfDiffer(), ink: '#e03131' });
+}
+// 놓인 판. o: hot focus each skip under over note ink cls frames(빈 틀도 그릴 자리)
+function mfBoard(S, st, o = {}) {
+  const G = o.G || mfGeo(S, o.mode || 's'), F = new Set([...st[1].map(x => Math.floor(x.j / S.L)), ...(o.frames || [])]); let s = G.mat + mfZones(G, o);
+  [...F].sort().forEach(f => { s += mfFrame(G, G.fpos(f), S.L, { dim: o.focus === 0 }); });
+  if (o.under) s += o.under(G);
+  st.forEach((L, i) => L.forEach(it => { if (!(o.skip && o.skip.has(it.id))) s += mfItem(G, it, { dim: o.focus !== undefined && o.focus !== i, ...(o.each ? o.each(it, G) : {}) }); }));
+  if (o.over) s += o.over(G);
+  if (o.note) s += mfText(170, G.note, o.note, o.ink || '#2d2618', { cls: o.cls });
+  return mfWrap(G, s);
+}
+const mfFull = (S, n) => { const f = Math.floor(n / S.L), r = n % S.L; return f ? `${mfShape()} ${f}개 가득(${f * S.L}조각)${r ? ` + ${r}조각` : ''}` : `${n}조각`; };
+function mfGather(S, acted) {
+  const { G, s } = mfApart(S, { cut: true, name: 'new' });
+  if (!acted) return mfWrap(G, s);
+  const st = S.at[0], frames = [...new Set(st[1].map(x => Math.floor(x.j / S.L)))]; let b = G.mat + `<g class="anim-zone">${mfZones(G)}${frames.map(f => mfFrame(G, G.fpos(f), S.L)).join('')}</g>`, key = null, buf = '';
+  // 같은 만큼 움직이는 모형은 한 덩어리로 옮긴다
+  const flush = () => { if (buf) b += `<g class="anim-mf-go" style="${key}">${buf}</g>`; buf = ''; };
+  st.flat().forEach(it => { const q = it.i ? { ...G.fpos(Math.floor(it.j / S.L)), s: it.j % S.L } : G.wpos(it.j), k = mfGo(G, G.from[it.id], q, S.L); if (k !== key) { flush(); key = k; } buf += mfItem(G, it); });
+  flush();
+  st.forEach((L, i) => { if (!L.length) return; const t = `${i ? mfFull(S, L.length) : `자연수 ${L.length}개`}!`; b += mbText(Math.min(G.z[i].x + G.z[i].w / 2, 325 - mfWide(t, 11) / 2), G.note, t, i ? '#d97706' : '#2b8a3e', { cls: 'anim-pop-end' }); });
+  return mfWrap(G, b);
+}
+function mfMadeTag(G, it) {
+  const S = G.S, q = G.wpos(it.j), z = G.z[0], wide = t => mfWide(t, 10.5) + 12; let t = `${S.L}조각→1`, w = wide(t), cx, y;
+  if (G.pie) {
+    const low = G.wpos(0).y < q.y - 4;
+    cx = Math.max(z.x + w / 2 + 2, Math.min(z.x + z.w - w / 2 - 2, q.x)); y = low ? Math.min(z.y + z.h - 15, q.y + G.R - 6) : Math.max(z.y + 22, q.y - G.R - 11);
+  } else {
+    // 막대는 숫자 1의 오른쪽에 붙인다. 자리가 모자라면 짧게 쓴다
+    if (G.W / 2 + 11 + w > G.W + 6) { t = '새 1'; w = wide(t); }
+    cx = q.x + G.W / 2 + 11 + w / 2; y = q.y + G.Hb / 2 - 7;
+  }
+  return `<g class="anim-pop-end"><rect x="${mbN(cx - w / 2)}" y="${mbN(y)}" width="${mbN(w)}" height="14" rx="7" fill="#e03131"/>${mbText(cx, y + 10.8, t, '#fff', { size: 10.5 })}</g>`;
+}
+const mfSnap = (G, it, k = 1) => { if (!G.pie) return '--sx:0px;--sy:0px'; const m = mfRad((it.j % G.S.L + 0.5) * 360 / G.S.L), g = mfGap(G.S.L) * k; return `--sx:${mbN(-g * Math.cos(m))}px;--sy:${mbN(-g * Math.sin(m))}px`; };
+function mfCarry(S, acted, o = {}) {
+  const v = S.moves[0], full = v.made.map((_, f) => f);
+  if (!acted) return mfBoard(S, S.at[0], { ...o, over: G => full.map(f => mfRing(G, G.fpos(f))).join(''), note: o.note || `${v.n * S.L}조각이 ${mfShape()} ${v.n}개를 꽉 채웠어요! 자연수 ${v.n}${krJosa(v.n, '으로/로')} 바꿔 볼까요?`, ink: '#e03131' });
+  const G = mfGeo(S);
+  return mfBoard(S, S.at[1], { G, each: it => it.src === 'n' ? { cls: 'anim-carry-rod', style: mbGo(G.fpos(v.made.indexOf(it)), G.wpos(it.j)) } : {},
+    under: () => full.map(f => mfFrame(G, G.fpos(f), S.L, { cls: 'anim-frame-vanish' }) + mfRing(G, G.fpos(f), { cls: 'anim-frame-vanish' })).join(''),
+    over: () => v.ten.map(it => mfItem(G, it, { ghost: true, cls: 'anim-snap-cube', style: mfSnap(G, it) })).join('') + mfMadeTag(G, v.made[0]),
+    note: `${v.n * S.L}조각이 붙어 자연수 ${v.n}${krJosa(v.n, '이/가')} 됐어요!`, ink: '#e03131', cls: 'anim-pop-end' });
+}
+const mfWhy = (S, m) => { const have = S.at[m][1].length; return have ? `${have}조각에서 ${S.b[1]}조각을 못 빼요!` : `조각이 없어서 ${S.b[1]}조각을 못 빼요!`; };
+// 통분한 카드에서 판으로 넘어올 때: 빼어지는 수의 모형이 카드에서 판으로 옮겨 온다
+const mfEnter = (S, on) => { if (!on) return () => ({}); const { G } = mfApart(S, { cut: true }), from = G.from; return it => from[it.id] ? { cls: 'anim-mf-go', style: mfGo(G, from[it.id], it.i ? { ...G.fpos(Math.floor(it.j / S.L)), s: it.j % S.L } : G.wpos(it.j), S.L) } : {}; };
+function mfUnb(S, m, acted, o = {}) {
+  const v = S.moves[m];
+  if (!acted) { const go = mfEnter(S, o.enter); return mfBoard(S, S.at[m], { ...o, each: it => ({ ...go(it), ...(it === v.gone ? { look: MB_OUT, thick: true } : {}) }), over: G => mfRing(G, G.wpos(v.gone.j), o.enter ? { cls: 'anim-pop-end' } : {}), note: o.ask || mfWhy(S, m), ink: '#e03131' }); }
+  const G = mfGeo(S), q0 = G.wpos(v.gone.j), q1 = G.fpos(Math.floor(v.ten[0].j / S.L));
+  return mfBoard(S, S.at[m + 1], { G, each: it => v.ten.includes(it) ? { cls: 'anim-split-after', style: mfSnap(G, it, 3) } : {}, over: () => mfWhole(G, { ...q0, mark: true }, 0, MB_OUT, { ghost: true, thick: true, cls: 'anim-rod-dissolve', style: mbGo(q1, q0) }), note: `자연수 1이 ${S.L}조각으로 풀렸어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
+}
+const mfNone = S => !S.left[0].length && !S.left[1].length;
+function mfTake(S, acted, o = {}) {
+  const say = mfCount(S.b), G = mfGeo(S);
+  if (!acted) return mfBoard(S, S.end, { G, ...o, each: mfEnter(S, o.enter), note: `${say}${krJosa(say, '을/를')} 덜어내 볼까요?`, ink: '#c92a2a' });
+  const gone = S.end.map((L, i) => L.filter(x => S.take[i].has(x.id))), was = new Map(S.end[1].map(x => [x.id, x])), left = mfCount(S.cnt(S.left)), at = x => ({ ...G.fpos(Math.floor(x.j / S.L)), s: x.j % S.L }), F = new Set([...S.left[1].map(x => Math.floor(x.j / S.L)), ...S.hole]);
+  return mfBoard(S, S.left, { G, frames: S.hole, each: it => { const f = was.get(it.id); return it.i && f && f.j !== it.j ? { cls: 'anim-mf-go', style: mfGo(G, at(f), at(it), S.L) } : {}; },
+    under: () => [...new Set(S.end[1].map(x => Math.floor(x.j / S.L)))].filter(f => !F.has(f)).map(f => mfFrame(G, G.fpos(f), S.L, { cls: 'anim-frame-vanish' })).join(''),
+    over: () => gone.flat().map(it => mfItem(G, it, { ghost: true, cls: it.src === 'f' && S.A.u ? 'anim-take-up' : 'anim-take' })).join(''),
+    note: mfNone(S) ? '다 덜어냈어요! 얼마가 남았을까요?' : `${left}${krJosa(left, '이/가')} 남았어요!`, ink: '#2b8a3e', cls: 'anim-pop-end' });
+}
+// 마지막 물음의 그림. 직접 조작에서는 학생이 덜어내고 남은 조각을 한 틀로 모아 보여 준다
+function mfDone(S, mode) {
+  const own = mode === 'd' && !S.add && state.mbTaken && state.mbTaken.p === S.p ? state.mbTaken.ids : null, G = mfGeo(S, mode === 'd' ? 'move' : 's'), each = {};
+  let st = S.left;
+  if (own) {
+    const [w, u] = S.end.map(L => L.filter(x => !own.has(x.id))), to = S.left[1].length ? Math.floor(S.left[1][0].j / S.L) * S.L : 0, A = u.filter(x => x.src === 'a'), all = [...A, ...u.filter(x => x.src !== 'a')];
+    st = [w, all.map((x, k) => { const y = { ...x, j: to + k }, at = z => ({ ...G.fpos(Math.floor(z.j / S.L)), s: z.j % S.L }); if (y.j !== x.j) each[y.id] = { cls: 'anim-mf-go', style: mfGo(G, at(x), at(y), S.L) }; return y; })];
+  }
+  const c = mfCount(S.cnt(S.left));
+  return mfBoard(S, st, { G, frames: S.hole, each: it => each[it.id] || {}, note: S.left[1].length ? `${S.add ? '' : '남은 '}${c} → ${S.add ? '모두 ' : ''}얼마일까요?` : S.add ? '모두 얼마일까요?' : '남은 것은 얼마일까요?' });
+}
+
+/* ── 직접 조작 ── */
+// 조각이 적은 진분수는 한 조각씩, 그 밖에는 수마다 [자연수 묶음]과 [조각 묶음]으로 옮긴다
+function mfDragConfig(t) {
+  const S = mbNow(), zone = (G, i, id) => ({ id, label: S.place(i), x: G.z[i].x, y: G.z[i].y, w: G.z[i].w, h: G.z[i].h });
+  if (t === 'mbSort') {
+    const G = mfGeo(S, 'sort'), C = mfCards(G), one = !S.own && S.A.u + S.B.u <= 9, pieces = [];
+    C.forEach(c => {
+      const w = c.v.w, u = c.v.u, name = n => `{{1|${S.L}}} ${n}조각`;
+      if (w) pieces.push({ id: `${c.src}0_0`, src: c.src, i: 0, from: 0, count: w, kind: 'p0', label: `자연수 ${w}개`, c });
+      for (let k = 0; k < u; k += one ? 1 : u) pieces.push({ id: `${c.src}1_${k}`, src: c.src, i: 1, from: k, count: one ? 1 : u, kind: 'p1', label: one ? '1조각' : `${u}조각`, c });
+    });
+    const zones = [1, 0].filter(i => G.z[i]).map(i => zone(G, i, `p${i}`));
+    return { G, C, one, tapPut: !S.own, zones: S.own ? zones.reverse() : zones, pieces, wrongHint: pc => pc.i ? '조각은 [분수] 칸에 놓아 봐요!' : '자연수 1은 [자연수] 칸에 놓아 봐요!' };
+  }
+  if (t === 'mbTake') {
+    const G = mfGeo(S, 'take'), quota = {}; S.b.forEach((c, i) => { if (c) quota[`p${i}`] = c; });
+    return { G, quota, quotaName: { p0: '자연수', p1: '조각' }, tapPut: true, zones: [{ id: 'take', label: '덜어내기 칸', ...G.bin }], pieces: S.end.flatMap((L, i) => L.map(it => ({ id: it.id, it, i, kind: 'take', subKind: `p${i}`, label: i ? '1조각' : '자연수 1개', fill: '', stroke: '' }))), wrongHint: () => '아래 빨간 [덜어내기] 칸으로 빼 봐요!' };
+  }
+  const m = +t.slice(6), v = S.moves[m], G = mfGeo(S, 'move'), up = v.t === 'carry';
+  return { G, m, v, tapPut: true, zones: [zone(G, up ? 0 : 1, 'to')], pieces: [{ id: up ? 'ten' : 'one', kind: 'to', i: up ? 1 : 0, label: up ? `${v.n * S.L}조각 묶음` : '자연수 1' }], wrongHint: () => up ? '빨간 점선 묶음을 왼쪽 [자연수] 칸으로 끌어다 놓아 봐요!' : '점선으로 표시한 자연수 1을 오른쪽 [분수] 칸으로 끌어다 놓아 봐요!' };
+}
+function mfDragSvg(t, placed) {
+  const S = mbNow(), c = mfDragConfig(t), G = c.G; placed = placed || new Set();
+  const done = c.quota ? Object.entries(c.quota).every(([k, n]) => c.pieces.filter(p => p.subKind === k && placed.has(p.id)).length >= n) : c.pieces.every(p => placed.has(p.id));
+  if (t === 'mbTake') return mfTakeSvg(S, c, placed, done);
+  if (t === 'mbSort') {
+    let s = G.mat; const st = S.at[0], on = it => c.pieces.some(q => placed.has(q.id) && q.src === it.src && q.i === it.i && it.k >= q.from && it.k < q.from + q.count);
+    c.C.forEach((C, k) => {
+      const v = C.v; s += `<rect x="${C.x}" y="${mbN(C.y)}" width="${C.w}" height="${mbN(C.h)}" rx="10" fill="${k ? '#fff8f0' : '#f8fdf0'}" stroke="${k ? '#ffe8cc' : '#d8f5a2'}" stroke-width="1.4"/>${v.u ? svgFrac(C.lx, +mbN(C.cy), v.u, S.L, { sz: 11, fill: C.ink, ...(v.w ? { whole: v.w } : {}) }) : mbText(C.lx, C.cy + 5, v.w, C.ink, { size: 14 })}`;
+      for (let f = 0; f < Math.ceil(v.u / S.L); f++) s += mfFrame(G, C.f(f), S.L);
+    });
+    s += mfZones(G, { dz: [0, 1].map(i => G.z[i] ? { id: `p${i}`, ok: done && st[i].length > 0 } : null) });
+    [...new Set(st[1].map(x => Math.floor(x.j / S.L)))].forEach(f => { s += mfFrame(G, G.fpos(f), S.L); });
+    st.flat().filter(on).forEach(it => { s += mfItem(G, it); });
+    c.pieces.forEach(q => {
+      if (placed.has(q.id)) return;
+      const C = q.c, at = k => q.i ? { ...C.f(Math.floor(k / S.L)), s: k % S.L } : C.w0(k), P = Array.from({ length: q.count }, (_, j) => at(q.from + j));
+      s += `<g class="drag-piece${state.selectedPid === q.id ? ' selected' : ''}" data-pid="${q.id}" data-kind="${q.kind}">`;
+      if (!c.one) {
+        // 묶음마다 노란 점선 테를 둘러 함께 움직인다는 것을 보인다
+        const r = G.pie ? G.R + 3 : 0, X = P.map(a => a.x), Y = P.map(a => a.y), w = Math.max(...X) - Math.min(...X), h = Math.max(...Y) - Math.min(...Y);
+        s += `<rect x="${mbN(Math.min(...X) - r - (G.pie ? 0 : 3))}" y="${mbN(Math.min(...Y) - r - (G.pie ? 0 : 3))}" width="${mbN(w + (G.pie ? 2 * r : G.W + 6))}" height="${mbN(h + (G.pie ? 2 * r : G.Hb + 6))}" rx="${G.pie ? mbN(r) : 7}" fill="rgba(255,212,59,0.16)" stroke="#f0a030" stroke-width="1.3" stroke-dasharray="3,2"/>`;
+      }
+      P.forEach((a, j) => { s += mfItem(G, { i: q.i, src: q.src, j: 0, v: S.vals[q.i] }, { at: a }); });
+      s += '</g>';
+    });
+    return mfWrap(G, s, { drag: true, label: '자연수와 조각을 알맞은 칸에 끌어 놓기' });
+  }
+  const v = c.v, up = v.t === 'carry', st = S.at[done ? c.m + 1 : c.m], hold = new Set(up ? v.ten.map(x => x.id) : [v.gone.id]), fresh = new Set(up ? v.made.map(x => x.id) : v.ten.map(x => x.id)), F = new Set(st[1].map(x => Math.floor(x.j / S.L)));
+  let s = G.mat + mfZones(G, { dz: up ? [{ id: 'to', ok: done }, null] : [null, { id: 'to', ok: done }] });
+  [...F].forEach(f => { s += mfFrame(G, G.fpos(f), S.L); });
+  st.flat().forEach(it => { if (!(done ? fresh : hold).has(it.id)) s += mfItem(G, it); });
+  if (!done) {
+    s += `<g class="drag-piece" data-pid="${c.pieces[0].id}" data-kind="to">`;
+    const q = up ? G.fpos(0) : G.wpos(v.gone.j);
+    if (up) s += v.made.map((_, f) => mfRing(G, G.fpos(f), { fill: 'rgba(255,255,255,0.7)' })).join('') + v.ten.map(it => mfItem(G, it)).join('');
+    else s += mfRing(G, q, { fill: 'rgba(255,216,168,0.35)' }) + mfItem(G, v.gone, { look: MB_OUT, thick: true });
+    s += `${G.pie ? mbHand(q.x + G.R * 0.75, q.y + G.R * 1.05) : mbHand(q.x + G.W * 0.8, q.y + G.Hb * 0.9)}</g>`;
+    s += `<g class="anim-arrow-${up ? 'l' : 'r'}">${mbText((G.z[0].x + G.z[0].w + G.z[1].x) / 2, G.z[0].y + G.z[0].h / 2 + 6, up ? '⬅' : '➡', '#e03131', { size: 18 })}</g>`;
+    s += mbText(170, G.note, up ? '빨간 점선 묶음을 왼쪽 칸으로 끌어 놓아요!' : mfWhy(S, c.m), '#e03131');
+  } else if (up) {
+    const n = S.at[1][0].length, r = S.at[1][1].length;
+    v.made.forEach((it, f) => { const q = G.wpos(it.j); v.ten.slice(f * S.L, (f + 1) * S.L).forEach(x => { s += mfItem(G, x, { at: { ...q, s: x.j % S.L }, ghost: true, cls: 'anim-snap-cube', style: mfSnap(G, x) }); }); s += mfItem(G, it, { cls: 'anim-carry-rod', style: '--dx:0px;--dy:0px' }); });
+    s += mfMadeTag(G, v.made[0]) + mbText(170, G.note, `✨ ${v.n * S.L}조각이 자연수 ${v.n}${krJosa(v.n, '으로/로')} 변신! (${mfCount([n, r])})`, '#2b8a3e', { cls: 'anim-pop-end' });
+  } else {
+    const q = G.fpos(Math.floor(v.ten[0].j / S.L));
+    s += v.ten.map(it => mfItem(G, it, { cls: 'anim-split-after', style: mfSnap(G, it, 3) })).join('') + mfWhole(G, { ...q, mark: true }, 0, MB_OUT, { ghost: true, thick: true, cls: 'anim-rod-dissolve', style: '--dx:0px;--dy:0px' });
+    s += mbText(170, G.note, `✨ 자연수 1이 ${S.L}조각으로 풀려 모두 ${st[1].length}조각이 됐어요!`, '#2b8a3e', { cls: 'anim-pop-end' });
+  }
+  return mfWrap(G, s, { drag: true, label: up ? '꽉 찬 조각 묶음을 자연수 칸으로 옮기기' : '자연수 1을 분수 칸으로 옮겨 조각으로 풀기' });
+}
+// 덜어내기: 톡 누르면 하나, 쓸면 지나간 만큼. 덜어낸 모형은 아래 칸으로 간다
+function mfTakeSvg(S, c, placed, done) {
+  const G = c.G, z = c.zones[0], F = [...new Set(S.end[1].map(x => Math.floor(x.j / S.L)))], out = S.end.map(L => [...placed].map(id => L.find(x => x.id === id)).filter(Boolean)), D = G.pie ? 2 * G.R : G.W;
+  let s = G.mat + mfZones(G) + F.map(f => mfFrame(G, G.fpos(f), S.L)).join('');
+  s += `<rect class="dz-rect ${done ? 'dz-ok' : ''}" data-dz="take" x="${z.x}" y="${mbN(z.y)}" width="${z.w}" height="${mbN(z.h)}" rx="11" fill="#fff1f1" stroke="#fa5252" stroke-width="2" stroke-dasharray="5,3"/>`;
+  s += mbText(170, z.y + 14, done ? `✨ ${mfCount(S.b)}${krJosa(mfCount(S.b), '을/를')} 모두 덜어냈어요!` : `👇 덜어내기 칸 (${S.b.map((n, i) => n ? `${S.name(i)} ${out[i].length}/${n}` : '').filter(Boolean).join(' · ')})`, done ? '#2b8a3e' : '#c92a2a');
+  const base = z.y + z.h - 5, wz = G.z[0], fx = G.z[1].x + (G.z[1].w - D) / 2;
+  out[0].forEach((it, j) => { const n = S.b[0], step = n > 1 ? Math.min(D + 4, (wz.w - 12 - D) / (n - 1)) : 0, dy = n > 1 ? Math.min(G.Hb + 3, (z.h - 24 - G.Hb) / (n - 1)) : 0; s += `<g opacity="0.62">${mfWhole(G, G.pie ? { x: wz.x + 6 + G.R + j * step, y: base - G.R, mark: step >= G.R + 8 || j === out[0].length - 1 } : { x: wz.x + (wz.w - D) / 2, y: base - G.Hb - (n - 1 - j) * dy, mark: dy >= 13 || j === out[0].length - 1 }, S.L, S.look.a[0], { out: true })}</g>`; });
+  const at = f => G.pie ? { x: fx + G.R + f * (D + 4), y: base - G.R } : { x: fx, y: base - G.Hb - f * 6 };
+  if (out[1].length) s += mfFrame(G, at(0), S.L);
+  out[1].forEach((it, j) => { s += `<g opacity="0.62">${mfPart(G, at(Math.floor(j / S.L)), S.L, j % S.L, 1, S.look[it.src][1], { out: true, plain: true })}</g>`; });
+  s += '<g id="mbTakeAll">';
+  S.end.forEach((L, i) => {
+    const Z = G.z[i]; if (!Z) return;
+    s += `<g class="mb-lane" data-lane="${i}" data-left="${Math.max(0, S.b[i] - out[i].length)}">${L.filter(x => !placed.has(x.id)).map(it => `<g class="mb-pick" data-mbid="${it.id}">${mfItem(G, it)}</g>`).join('')}<rect class="mb-lane-hit" x="${mbN(Z.x)}" y="${mbN(Z.y + 20)}" width="${mbN(Z.w)}" height="${mbN(Z.h - 20)}" fill="transparent"/></g>`;
+  });
+  s += `</g><g id="mbTakeTip" style="display:none;pointer-events:none"><rect width="44" height="20" rx="10" fill="#e03131" stroke="#fff" stroke-width="1.5"/><text x="22" y="14" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">−1개</text></g>`;
+  return mfWrap(G, s, { drag: true, attr: ' data-mb-take="1"', label: '자연수와 조각을 직접 덜어내기' });
+}
+// 손가락이 그 모형 위에 있으면 0, 아니면 얼마나 먼지. 부채꼴은 각도까지 본다
+function mfFar(S) {
+  const G = mfGeo(S, 'take'), M = new Map(S.end.flat().map(x => [x.id, x]));
+  return (id, q) => {
+    const it = M.get(id), c = it.i ? G.fpos(Math.floor(it.j / S.L)) : G.wpos(it.j), s = it.j % S.L;
+    if (!G.pie) { const w = it.i ? G.W / S.L : G.W, x = c.x + (it.i ? s * w : 0); return Math.hypot(Math.max(x - q.x, 0, q.x - x - w), Math.max(c.y - q.y, 0, q.y - c.y - G.Hb)); }
+    const d = Math.hypot(q.x - c.x, q.y - c.y); if (!it.i) return Math.max(0, d - G.R);
+    const a = ((Math.atan2(q.y - c.y, q.x - c.x) * 180 / Math.PI + 450) % 360) / (360 / S.L);
+    if (d <= G.R + 4 && a >= s && a < s + 1) return 0;
+    const m = mfRad((s + 0.5) * 360 / S.L); return 1 + Math.hypot(q.x - c.x - G.R * 0.62 * Math.cos(m), q.y - c.y - G.R * 0.62 * Math.sin(m));
+  };
+}
+
+/* ── 물음과 단추 ──
+   통분은 크기를 맞추는 일, 모으기·바꾸기·풀기·덜어내기는 그다음에 하나씩 한다.
+   답은 그림의 조각 수 그대로인 분수로 묻는다. 뒤의 표와 세로셈도 약분하지 않은 분수로 풀기 때문이다 */
+function mfSteps(p) {
+  const S = mfSpec(p), { A, B, L } = S, J = krJosa, E = window.MonsterdyAddSubEngine, u = `{{1|${L}}}`, one = `{{${L}|${L}}}`, cnt = S.cnt(S.left), n = cnt[0] * L + cnt[1];
+  const ans = E.fracToMathToken(n, L, false), tok = (v, num, den) => num ? (v.w ? `{{${v.w}|${num}|${den}}}` : `{{${num}|${den}}}`) : String(v.w), tb = tok(B, B.n, B.d), parts = A.u && B.u, s1 = [], s1b = [];
+  const choice = v52ChoiceShuffle(ans, S.like ? [E.fracToMathToken(n + 1, L, false), E.fracToMathToken(Math.max(1, Math.abs(n - L) || 1), L, false), `{{${p.a.n + p.b.n}|${L * 2}}}`] : [`{{${p.a.n + p.b.n}|${p.a.d + p.b.d}}}`, E.fracToMathToken(n + 1, L, false), E.fracToMathToken(Math.max(1, Math.abs(n - 1) || 2), L, false)]);
+  if (S.add) {
+    const same = A.w && B.w, only = !S.own;
+    s1.push({ short: only ? `${u} ${A.u}+${B.u} 모으기` : '자연수·조각 모으기',
+      text: !parts ? `자연수와 ${u} 조각을 한곳에 모아 봐요!` : only ? (S.like ? `${u} 조각끼리 모아 봐요!` : `크기가 같은 ${u} ${A.u}개와 ${B.u}개를 모아 봐요!`) : `자연수는 ${same ? '자연수끼리' : '그대로 두고'}, ${S.like ? '' : '크기가 같은 '}${u} 조각끼리 모아 봐요!`,
+      action: only ? `👐 ${S.like ? '' : '같은 크기 '}${u} 조각 모으기` : '👐 같은 단위끼리 모으기', doneLabel: `${mfCount(S.cnt(S.at[0]), L)}${J('각', '으로/로')} 모였어요!`, model: a => mfGather(S, a) });
+    s1b.push({ short: S.own ? '자연수·분수 분류' : `${u} 조각 직접모으기`, drag: 'mbSort',
+      text: S.own ? `1은 [자연수], ${S.like ? '' : '통분한 '}${u} 조각은 [분수] 칸으로 끌어 놓아요!` : S.like || S.moves.length ? `${S.like ? '' : '통분한 '}${u} 조각을 [분수] 칸으로 끌어 모아 봐요!` : `통분한 ${u} ${n}조각을 [분수] 칸에 채워 봐요!`,
+      doneLabel: S.own ? '자연수와 분수 조각을 알맞은 칸에 놓았어요!' : `${u} 조각을 한곳에 모았어요!` });
+    S.moves.forEach(m => {
+      const k = m.n * L, to = `자연수 ${m.n}`, tokn = `{{${k}|${L}}}`;
+      s1.push({ short: `${tokn}→${m.n}`, text: `${u} ${k}조각(${tokn})을 붙여 ${to}${J(m.n, '으로/로')} 바꿔 봐요!`, action: `✨ ${k}조각 붙여 ${to}${J(m.n, '으로/로')} 바꾸기`, doneLabel: `${u} ${k}조각(${tokn})을 ${to}${J(m.n, '으로/로')} 바꿨어요!`, model: a => mfCarry(S, a) });
+      s1b.push({ short: `${tokn} 직접 올림`, text: `[${u} ${k}조각 묶음]을 [자연수] 칸으로 끌어 받아올림해요!`, drag: 'mbMove0', doneLabel: `${u} ${k}조각(${tokn})을 자연수 칸으로 옮겨 ${m.n}${J(m.n, '으로/로')} 바꿨어요!` });
+    });
+  } else {
+    S.moves.forEach((m, k) => {
+      const have = S.at[k][1].length, why = `${have ? `${have}조각에서` : '조각이 없어서'} ${have ? '' : `${u} `}${B.u}조각을 못 빼요!`, st = S.at[k + 1], enter = !S.like && !k;
+      s1.push({ short: `1→${one} 풀기`, text: `${why} 자연수 1을 ${u} ${L}조각으로 풀어요.`, action: `✨ 자연수 1을 ${u} ${L}조각으로 풀기`, doneLabel: `${st[0].length ? `자연수 ${st[0].length}개와 ` : ''}${u} ${st[1].length}조각이 됐어요!`, model: a => mfUnb(S, k, a, { enter }) });
+      s1b.push({ short: '자연수1 직접풀기', text: `[자연수 1]을 [분수] 칸으로 끌어 ${u} ${L}조각으로 풀어요!`, drag: `mbMove${k}`, doneLabel: `자연수 1을 ${u} ${L}조각으로 풀었어요!` });
+    });
+    const w = mfCount(S.b, L), o = J(w, '을/를'), tb2 = tok(B, B.u, L);
+    s1.push({ short: `${tb2} 덜어내기`, text: `${w}${o} 덜어내 봐요!`, action: `✂️ ${w} 덜어내기`, doneLabel: `${w}${o} 덜어냈어요! 남은 모형을 세어 봐요.`, model: a => mfTake(S, a, { enter: !S.like && !S.moves.length }) });
+    s1b.push({ short: `${tb2} 직접빼기`, text: `${w}${o} [덜어내기] 칸으로 빼 봐요!`, drag: 'mbTake', doneLabel: `${w}${o} 직접 덜어냈어요! 남은 모형을 세어 봐요.` });
+  }
+  const [cw, cu] = cnt, q = { short: S.add ? ans : `남은 ${ans}`, eq: S.add ? '모두 □' : cu ? '남은 분수 → □' : '남은 수 → □', ans, choice,
+    text: !cu ? (S.add ? '모인 수는 모두 얼마일까요?' : '남은 것은 얼마일까요?') : `${S.add ? '' : '남은 '}${cw ? `자연수 ${cw}개 + ` : ''}${u} ${cu}조각은 ${cw ? '대분수' : '분수'}로 얼마일까요?` };
+  s1.push({ ...q, model: () => mfDone(S) }); s1b.push({ ...q, model: () => mfDone(S, 'd') });
+  s1b.forEach(t => { if (t.drag) t.model = (_, pl) => mbDragSvg(t.drag, pl); });
+  return { s1, s1b, S };
+}
+// 분모가 다르면 먼저 크기를 맞춘다: 몇 등분할지 고르고, 눈금을 그어 쪼갠다
+function mfCommon(p, choice, bridge) {
+  const S = mfSpec(p), { A, B, L } = S, J = krJosa, u = `{{1|${L}}}`, tok = v => `{{${v.w ? `${v.w}|` : ''}${v.n}|${v.d}}}`, f = v => `{{${v.n}|${v.d}}}`, show = (a, note) => mfPair(S, { note: mfDiffer(), ink: '#e03131' }), ta = tok(A), tb = tok(B);
+  const old = [A, B].filter(v => v.d !== L), cutWho = old.length > 1 ? '두 분수를' : `${tok(old[0])}${J(tok(old[0]), '을/를')}`, cut = { short: `${L}등분 통분`, doneLabel: `${f(A)} = ${u} ${A.u}조각, ${f(B)} = ${u} ${B.u}조각으로 크기가 같아졌어요!`, model: a => mfCut(S, a) }, ask = { short: `공통분모 ${L}`, ans: `${L}등분`, choice, model: show };
+  return {
+    s1: [{ ...ask, text: '크기가 달라 못 세요! 몇 등분으로 통분해야 같아질까요?', bridge, eq: '크기를 맞추는 등분 수 → □' },
+      { ...cut, text: `${L}등분 눈금을 그어 ${u} 크기로 통분해 봐요!`, action: `✂️ ${L}등분 눈금으로 쪼개기 (통분)` }],
+    s1b: [{ ...ask, text: `${ta}${J(ta, '과/와')} ${tb}${J(tb, '을/를')} 같은 크기로 자르려면 몇 등분?`, bridge: `${A.d}칸·${B.d}칸 모두 나누어떨어지는 수 = 공배수!`, eq: '쪼갤 등분 수 → □' },
+      { ...cut, short: `${L}등분 쪼개기`, text: `${cutWho} ${L}등분(${u} 조각)으로 쪼개 봐요!`, action: `✂️ ${u} 조각으로 쪼개기` }]
+  };
+}
+
+/* ── 표(s2)·식 전개(s3a)·세로셈(s3b)의 그림 ──
+   엔진이 알려 준 할 일(engKind)과 물음의 말을 보고, 지금 셈하는 것이 보이는 장면을 고른다. 답이 되는 수는 글로 말하지 않는다 */
+function mfHints(p, steps) {
+  const kind = t => {
+    const k = t.engKind, x = t.text;
+    if (k === 'commonDen' || k === 'scale1' || k === 'scale2') return k;
+    if (k === 'split' && /통분하면 분자는/.test(x)) return 'scale';
+    if (k === 'fborrowWhy' || (k === 'borrowT' && /남는 자연수|남는 수/.test(x))) return k === 'fborrowWhy' ? 'why' : 'lend';
+    if (/빌려오면 분자는|몇 개와 같을까요|몇 조각일까요/.test(x) && (k === 'split' || k === 'borrowO')) return 'open';
+    if (k === 'merge' || k === 'borrowT') return 'merge';
+    if (k === 'funitInit') return 'count';
+    if (k === 'fconv') return 'read';
+    if (k === 'fcarryW' || /최대 몇 개|자연수로 올라가는|몇 개 모인 자연수|자연수\(전체 1\) 몇 개/.test(x)) return 'full';
+    if (k === 'fcarry' || /남는 분자/.test(x)) return 'rest';
+    if (k === 'fwhole' || /자연수끼리|자연수 부분|자연수 합|최종 자연수|남은 자연수/.test(x)) return /받아올림|새로 만든|올려/.test(x) ? 'wholeUp' : 'whole';
+    return 'part';
+  };
+  const list = steps.map(kind);
+  steps.forEach((t, idx) => {
+    if (!t.engKind) return;
+    t.model = () => {
+      const S = mfSpec(p), me = list[idx], was = list.slice(0, idx), sh = mfShape(), up = S.moves[0], blue = '#0b7285', gold = '#b06500', J = krJosa;
+      if (me === 'commonDen') return mfPair(S, { note: mfDiffer(), ink: '#e03131' });
+      if (/^scale/.test(me)) { const c = me === 'scale2' || (me === 'scale' && was.includes('scale')) || (me === 'scale' && S.A.d === S.L) ? 1 : 0; const v = c ? S.B : S.A, k = S.L / v.d; return mfPair(S, { cut: true, name: 'old', focus: c, note: k > 1 ? `{{1|${v.d}}} 한 조각을 ${k}개씩 쪼갰어요!` : '조각의 크기가 그대로예요!', ink: gold }); }
+      if (S.add) {
+        if (me === 'count') return mfPair(S, { focus: 0, note: '색칠한 조각이 몇 개인지 세어 봐요!', ink: gold });
+        if (me === 'full' && up) return mfCarry(S, false, { hot: 1, note: `꽉 찬 ${sh}${J(sh, '은/는')} 자연수 몇과 같을까요?` });
+        const done = was.some(k => k === 'full' || k === 'rest' || k === 'wholeUp') || me === 'rest' || me === 'wholeUp' || me === 'read', st = done ? S.end : S.at[0];
+        if (me === 'whole' || me === 'wholeUp') return mfBoard(S, st, { hot: 0, focus: 0, note: '자연수를 모두 세어 봐요!', ink: '#226b32' });
+        return mfBoard(S, st, { hot: 1, focus: 1, note: me === 'read' ? '모은 조각은 분수로 얼마일까요?' : me === 'rest' ? `1로 바꾸고 남은 조각${st[1].length > 12 ? '이에요!' : '을 세어 봐요!'}` : st[1].length > 12 ? `${S.a[1]}조각과 ${S.b[1]}조각을 모았어요!` : '모은 조각을 모두 세어 봐요!', ink: gold });
+      }
+      const k = S.moves.length, open = k && (me === 'open' || me === 'merge' || me === 'lend' || me === 'why' || was.some(x => x === 'open' || x === 'merge' || x === 'why') || S.at[0][1].length < S.b[1]);
+      if (me === 'count') return mfBoard(S, S.at[0], { hot: 1, focus: 1, note: '조각이 몇 개인지 세어 봐요!', ink: gold });
+      if (me === 'why' && k) return mfUnb(S, 0, false);
+      if (me === 'lend' && k) return mfUnb(S, 0, false, { hot: 0, ask: `자연수 ${S.a[0]}개에서 1개를 풀면 몇 개 남을까요?` });
+      if (me === 'open' && k) return mfBoard(S, S.at[k], { hot: 1, note: S.a[1] ? `풀어 놓은 ${S.L}조각과 원래 있던 ${S.a[1]}조각` : '자연수 1을 풀면 몇 조각일까요?', ink: gold });
+      if (me === 'merge' && k) return mfBoard(S, S.at[k], { hot: 1, note: `풀어 놓은 ${S.L}조각과 원래 있던 ${S.a[1]}조각`, ink: gold });
+      if (me === 'read') return mfBoard(S, S.left, { frames: S.hole, hot: 1, focus: 1, note: '남은 조각은 분수로 얼마일까요?', ink: gold });
+      const gone = i => was.includes(i ? 'part' : 'whole'), st = (open ? S.end : S.at[0]).map((L, i) => gone(i) ? S.left[i] : L), i = me === 'whole' ? 0 : 1, n = st[i].length, need = S.b[i];
+      return mfBoard(S, st, { hot: i, frames: gone(1) ? S.hole : [], focus: i, note: need ? `${i ? `${n}조각에서 ${need}조각을` : `자연수 ${n}개에서 ${need}개를`} 덜어내면?` : i ? '남은 조각을 세어 봐요!' : '자연수는 덜어내지 않아요.', ink: i ? gold : '#226b32' });
+    };
+  });
   return steps;
 }
 
@@ -18462,6 +18963,7 @@ function applyCommonDenDynamicSync(sc, curStep, chosenRaw) {
     choice: st.choice,
     model: modelFn
   }));
+  mfHints(p, tailMapped);
   curStep.ans = String(chosen);
   sc.steps.splice(state.cur + 1, sc.steps.length - (state.cur + 1), ...tailMapped);
   if (DYN_CTX) DYN_CTX.chosenDen = chosen;
@@ -18665,11 +19167,6 @@ function buildUniversalDynScenario(p) {
     const isAdd = p.op === '+';
     const d = p.commonDen;
     const ansTok = p.ansToken;
-    const fChoices = v52ChoiceShuffle(ansTok, [
-      E.fracToMathToken(Math.max(1, p.ansImp + 1), d, false),
-      E.fracToMathToken(Math.max(1, Math.abs(p.ansImp - d) || 1), d, false),
-      `{{${p.a.n + p.b.n}|${d * 2}}}`
-    ]);
     const fWSpec = E.buildWarmupSpec ? E.buildWarmupSpec(p) : null;
     const fracAddWarmup = (fWSpec && fWSpec.dragType === 'dynFmixUnit1') ? [{
       short: fWSpec.short,
@@ -18685,27 +19182,7 @@ function buildUniversalDynScenario(p) {
       doneLabel: fWSpec.doneLabel,
       model: (_, pl) => renderDragSvg(fWSpec.dragType, pl)
     }] : [];
-    const s1Steps = isAdd ? [
-      ...fracAddWarmup,
-      { short: '자연수·조각 모음', text: `자연수는 자연수끼리, {{1|${d}}} 조각은 조각끼리 모아 봐요!`, action: '👐 같은 단위끼리 모으기', doneLabel: `자연수 ${p.a.w+p.b.w}개와 1/${d} 조각 ${p.a.n+p.b.n}개로 모였어요!`, model: acted => svgDynFmatch('gather', acted) },
-      ...(p.needsCarry ? [{ short: `${d}/${d}→1`, text: `{{1|${d}}} 조각 ${d}개를 모아 자연수 1로 바꿔 봐요!`, action: `✨ ${d}조각 붙여 자연수 1로 바꾸기`, doneLabel: '자연수 1로 받아올림했어요! 모두 얼마인지 세어 볼까요?', model: acted => svgDynFmatch('bundle', acted) }] : []),
-      { short: v52FracInfo(p).ansPlain, text: '모인 분수 모형은 얼마일까요?', eq: '모두 □', ans: ansTok, choice: fChoices, model: () => svgDynFmatch('done', true) }
-    ] : [
-      ...fracSubWarmup,
-      ...(p.needsBorrow ? [{ short: `1→${d}조각 풀기`, text: `{{1|${d}}} 조각 ${p.a.n}개에서 ${p.b.n}개를 뺄 수 없어요! 자연수 1을 {{1|${d}}} 조각 ${d}개로 풀어 봐요.`, action: `🔓 자연수 1을 ${d}조각으로 풀기`, doneLabel: '덜어낼 준비가 끝났어요!', model: acted => svgDynFmatch('unbundle', acted) }] : []),
-      { short: `${p.rawB} 덜어내기`, text: `${window.MonsterdyAddSubEngine.fracToMathToken(p.b.imp, p.b.d, false)}만큼 자연수와 조각을 덜어내 봐요!`, action: `👉 ${p.rawB}만큼 덜어내기`, doneLabel: '덜어내기를 마쳤어요! 남은 분수를 세어 볼까요?', model: acted => svgDynFmatch('take', acted) },
-      { short: v52FracInfo(p).ansPlain, text: '남은 분수 모형은 얼마일까요?', eq: '남은 분수 □', ans: ansTok, choice: fChoices, model: () => svgDynFmatch('done', true) }
-    ];
-
-    const s1bSteps = isAdd ? [
-      { short: '자연수·분수 분류', text: `자연수 1은 [자연수], {{1|${d}}} 조각은 [분수] 칸으로 끌어 놓아요!`, drag: 'dynFaddSort', doneLabel: '자연수와 분수 조각을 알맞은 칸에 분류했어요!', model: (_, pl) => renderDragSvg('dynFaddSort', pl) },
-      ...(p.needsCarry ? [{ short: `${d}/${d} 직접올림`, text: `[{{${d}|${d}}} 묶음]을 왼쪽 [자연수] 칸으로 끌어 1로 바꿔요!`, drag: 'dynFaddCarry', doneLabel: `${d}조각 묶음을 자연수 1로 받아올림했어요!`, model: (_, pl) => renderDragSvg('dynFaddCarry', pl) }] : []),
-      { short: v52FracInfo(p).ansPlain, text: '모인 분수는 얼마일까요?', eq: '모두 □', ans: ansTok, choice: fChoices, model: () => svgDynFmatch('done', true) }
-    ] : [
-      ...(p.needsBorrow ? [{ short: '자연수1 직접풀기', text: `[자연수 1]을 오른쪽 [분수 칸]으로 끌어 ${d}조각으로 풀어요!`, drag: 'dynFsubUnbundle', doneLabel: `자연수 1을 1/${d} 조각 ${d}개로 직접 풀었어요!`, model: (_, pl) => renderDragSvg('dynFsubUnbundle', pl) }] : []),
-      { short: `${p.rawB} 직접빼기`, text: `${window.MonsterdyAddSubEngine.fracToMathToken(p.b.imp, p.b.d, false)}만큼 [덜어내기] 칸으로 끌거나 톡톡 눌러 빼 봐요!`, drag: 'dynFsubTake', doneLabel: `${p.rawB}만큼 직접 덜어냈어요!`, model: (_, pl) => renderDragSvg('dynFsubTake', pl) },
-      { short: v52FracInfo(p).ansPlain, text: '남은 분수는 얼마일까요?', eq: '남은 분수 □', ans: ansTok, choice: fChoices, model: () => svgDynFmatch('done', true) }
-    ];
+    const mfS = mfSteps(p), s1Steps = [...(isAdd ? fracAddWarmup : fracSubWarmup), ...mfS.s1], s1bSteps = mfS.s1b;
 
     return {
       qSym: p.qDisplay,
@@ -18713,9 +19190,9 @@ function buildUniversalDynScenario(p) {
       ans: ansTok,
       s1: { badge: '🧱 1단계 · 분수 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
       s1b: { badge: '✋ 2단계 · 분수 직접 드래그', badgeCls: 's1b', concrete: true, steps: s1bSteps },
-      s2: { badge: '📊 3단계 · 단위분수표', badgeCls: 's2', pvTable: 'dynFmatch', steps: mapEngSteps('s2', (acted) => svgDynFmatch(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted))) },
-      s3a: { badge: '⚡ 4단계 · 자연수·분수 분할', badgeCls: 's3a', steps: mapEngSteps('s3a', (acted) => svgDynFmatch(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted))) },
-      s3b: { badge: '✏️ 5단계 · 분수 단계풀이', badgeCls: 's3b', vertHero: { kind: 'dynFmatch' }, steps: mapEngSteps('s3b', (acted) => svgDynFmatch(isAdd ? 'gather' : (p.needsBorrow ? 'unbundle' : 'take'), Boolean(acted))) },
+      s2: { badge: '📊 3단계 · 단위분수표', badgeCls: 's2', pvTable: 'dynFmatch', steps: mfHints(p, mapEngSteps('s2')) },
+      s3a: { badge: '⚡ 4단계 · 자연수·분수 분할', badgeCls: 's3a', steps: mfHints(p, mapEngSteps('s3a')) },
+      s3b: { badge: '✏️ 5단계 · 분수 단계풀이', badgeCls: 's3b', vertHero: { kind: 'dynFmatch' }, steps: mfHints(p, mapEngSteps('s3b')) },
       s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, steps: mapEngSteps('s4', () => '') }
     };
   }
@@ -18724,11 +19201,6 @@ function buildUniversalDynScenario(p) {
   const L = p.commonDen;
   const ansTok = p.ansToken;
   const lcdChoices = v52ChoiceShuffle(`${L}등분`, [`${p.a.d + p.b.d}등분`, `${Math.max(2, L - 1)}등분`, `${L + 2}등분`]);
-  const uChoices = v52ChoiceShuffle(ansTok, [
-    `{{${p.a.n + p.b.n}|${p.a.d + p.b.d}}}`,
-    E.fracToMathToken(Math.max(1, p.ansImp + 1), L, false),
-    E.fracToMathToken(Math.max(1, Math.abs(p.ansImp - 1) || 2), L, false)
-  ]);
   const mixS1U = p.mixMeta ? [{
     short: `${p.mixMeta.decRaw}→분수`,
     text: `분수가 소수로 딱 나누어떨어지지 않아요! 소수 ${p.mixMeta.decRaw}${krJosa(p.mixMeta.decRaw,'을/를')} 분수로 바꿔요.`,
@@ -18770,21 +19242,7 @@ function buildUniversalDynScenario(p) {
   }] : [];
   const multsList = (d) => [1, 2, 3, 4].map(k => d * k).join(', ');
   const multBridge = `${p.a.d}의 배수: ${multsList(p.a.d)} … &nbsp;|&nbsp; ${p.b.d}의 배수: ${multsList(p.b.d)} …`;
-  const s1Steps = [
-    ...mixS1U,
-    ...equivWarmup,
-    { short: `공통분모 ${L}`, text: `분모가 ${p.a.d}${krJosa(p.a.d,'과/와')} ${p.b.d}${krJosa(p.b.d,'으로/로')} 달라요! 몇 등분으로 통분할까요?`, bridge: multBridge, eq: '공통 등분 수 → □', ans: `${L}등분`, choice: lcdChoices, model: () => svgDynFunlike('common', false) },
-    { short: `${L}등분 통분`, text: `두 분수를 ${L}등분 눈금으로 쪼개 크기를 맞춰 봐요!`, action: `✂️ ${L}등분 눈금으로 통분하기`, doneLabel: `${p.rawA} = ${p.a.w > 0 ? `${p.a.w} ${p.a.n * p.m1}/${L}` : `${p.aImpScaled}/${L}`}, ${p.rawB} = ${p.b.w > 0 ? `${p.b.w} ${p.b.n * p.m2}/${L}` : `${p.bImpScaled}/${L}`}${krJosa(p.b.w > 0 ? p.b.n * p.m2 : p.bImpScaled,'으로/로')} 크기가 같아졌어요!`, model: acted => svgDynFunlike('common', acted) },
-    { short: p.op === '+' ? '조각 모으기' : '조각 덜기', text: `크기가 같아진 {{1|${L}}} 조각끼리 ${p.op === '+' ? '모아' : '덜어내'} 봐요!`, action: p.op === '+' ? `👐 1/${L} 조각 모으기` : `👉 1/${L} 조각 덜어내기`, doneLabel: `1/${L} 조각 계산 완료!`, model: acted => svgDynFunlike('combine', acted) },
-    { short: v52FracInfo(p).ansPlain, text: '완성된 분수는 얼마일까요?', eq: '정답 □', ans: ansTok, choice: uChoices, model: () => svgDynFunlike('done', true) }
-  ];
-  const s1bSteps = [
-    ...mixS1bU,
-    { short: `공통분모 ${L}`, text: `${window.MonsterdyAddSubEngine.fracToMathToken(p.a.imp, p.a.d, false)}${krJosa(p.rawA,'과/와')} ${window.MonsterdyAddSubEngine.fracToMathToken(p.b.imp, p.b.d, false)}${krJosa(p.rawB,'을/를')} 같은 크기로 자르려면 몇 등분?`, eq: '쪼갤 등분 수 → □', ans: `${L}등분`, choice: lcdChoices, model: () => svgDynFunlike('common', false) },
-    { short: `${L}등분 쪼개기`, text: `두 분수를 {{1|${L}}} 조각으로 쪼개 봐요!`, action: `✂️ 1/${L} 조각으로 쪼개기`, doneLabel: `분수 부분이 ${p.a.w > 0 ? p.a.n * p.m1 : p.aImpScaled}조각과 ${p.b.w > 0 ? p.b.n * p.m2 : p.bImpScaled}조각으로 쪼개졌어요!`, model: acted => svgDynFunlike('common', acted) },
-    { short: `1/${L} 직접조작`, text: p.op === '+' ? `통분된 1/${L} 조각을 [전체 1 틀]에 채워 봐요!` : `통분된 1/${L} 조각을 [덜어내기] 칸으로 빼 봐요!`, drag: 'dynFunlikeDrag', doneLabel: `1/${L} 조각을 직접 조작했어요!`, model: (_, pl) => renderDragSvg('dynFunlikeDrag', pl) },
-    { short: v52FracInfo(p).ansPlain, text: '결과 분수는 얼마일까요?', eq: '정답 □', ans: ansTok, choice: uChoices, model: () => svgDynFunlike('done', true) }
-  ];
+  const mfC = mfCommon(p, lcdChoices, multBridge), mfS = mfSteps(p), s1Steps = [...mixS1U, ...equivWarmup, ...mfC.s1, ...mfS.s1], s1bSteps = [...mixS1bU, ...mfC.s1b, ...mfS.s1b];
 
   return {
     qSym: p.qDisplay,
@@ -18792,9 +19250,9 @@ function buildUniversalDynScenario(p) {
     ans: ansTok,
     s1: { badge: p.mixMeta ? '🧱 1단계 · 소수→분수 변환·통분' : '🧱 1단계 · 통분 구체물 관찰', badgeCls: 's1', concrete: true, steps: s1Steps },
     s1b: { badge: p.mixMeta ? '✋ 2단계 · 소수→분수 직접 조작' : '✋ 2단계 · 통분 직접 조작', badgeCls: 's1b', concrete: true, steps: s1bSteps },
-    s2: { badge: '📊 3단계 · 단위분수 통분표', badgeCls: 's2', pvTable: 'dynFunlike', steps: [...mixQuizU, ...mapEngSteps('s2', (acted) => svgDynFunlike('common', Boolean(acted)))] },
-    s3a: { badge: '⚡ 4단계 · 통분 식 전개', badgeCls: 's3a', steps: [...mixQuizU, ...mapEngSteps('s3a', (acted) => svgDynFunlike('common', Boolean(acted)))] },
-    s3b: { badge: '✏️ 5단계 · 통분 단계풀이', badgeCls: 's3b', vertHero: { kind: 'dynFunlike' }, steps: [...mixQuizU, ...mapEngSteps('s3b', (acted) => svgDynFunlike('common', Boolean(acted)))] },
+    s2: { badge: '📊 3단계 · 단위분수 통분표', badgeCls: 's2', pvTable: 'dynFunlike', steps: [...mixQuizU, ...mfHints(p, mapEngSteps('s2'))] },
+    s3a: { badge: '⚡ 4단계 · 통분 식 전개', badgeCls: 's3a', steps: [...mixQuizU, ...mfHints(p, mapEngSteps('s3a'))] },
+    s3b: { badge: '✏️ 5단계 · 통분 단계풀이', badgeCls: 's3b', vertHero: { kind: 'dynFunlike' }, steps: [...mixQuizU, ...mfHints(p, mapEngSteps('s3b'))] },
     s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, steps: [...mixQuizU.map(x => ({ ...x, model: () => '' })), ...mapEngSteps('s4', () => '')] }
   };
 }
@@ -20399,10 +20857,6 @@ function render() {
       } else if (DYN_CTX.is2SubBorrow) {
         if (sl === 'ones' || sl === 'tens') svg = svgDynSub('c_takeBoth', false);
         else svg = svgDynSub('c_unbundle', false);
-      } else if (p.domain === 'fmatch') {
-        if (p.op === '+' && (ek === 'fcarryW' || sl === 'carry')) svg = svgDynFmatch('bundle', false);
-        else if (p.op === '-' && (ek === 'borrowT' || ek === 'borrowO' || ek === 'merge' || sl === 'borrowT' || sl === 'borrowO' || sl === 'merge')) svg = svgDynFmatch('unbundle', false);
-        else svg = stepObj.model ? stepObj.model(false, dragPlaced) : '';
       } else {
         svg = stepObj.model ? stepObj.model(false, dragPlaced) : '';
       }
@@ -22045,7 +22499,10 @@ syncCpDrawerUI();
   .pinned-visual.is-drag .step-model svg.mb-svg { max-height: clamp(230px, 46vh, 340px); }
   .pinned-visual.has-table .step-model svg.mb-svg, .vert-hint-panel .step-model svg.mb-svg { max-height: clamp(130px, 24vh, 190px); }
   .mb-lane-hit { cursor: pointer; touch-action: none; }
-  .mb-pick.on > g > rect:first-child { stroke: #e03131; stroke-width: 2.2; fill: #ffc9c9; }
+  .mb-pick.on > g > :first-child { stroke: #e03131; stroke-width: 2.2; fill: #ffc9c9; }
+  /* 분수 조각이 돌면서 제자리로 옮겨 간다 */
+  @keyframes mfGo { 0%, 8% { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)); } 100% { transform: translate(0px, 0px) rotate(0deg); } }
+  .anim-mf-go { animation: mfGo var(--dur) cubic-bezier(.3, .7, .3, 1) both; }
   .mb-status { gap: 8px; }
   .mb-pills { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
   .mb-status .drag-reset-btn { flex-shrink: 0; white-space: nowrap; }
