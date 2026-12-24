@@ -23,7 +23,7 @@
     --red-bg: #fff1f1;
     --text: #3a2d1c;
     --muted: #7a6d55;
-    --sec: 1.8s;
+    --sec: 2.4s;
   }
   /* 이 파일을 단독으로 열었을 때만 페이지 바탕을 바꾼다. 게임에 넣으면 적용되지 않는다. */
   html.mdy-mul-standalone, html.mdy-mul-standalone body { margin: 0; padding: 0; height: 100%; background: #3b4b6b; }
@@ -411,13 +411,6 @@
     min-height: 24px;
     flex-wrap: wrap;
   }
-  .mdy-mul-root .spk-meta-left {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    flex-wrap: wrap;
-  }
   .mdy-mul-root .goal-anchor {
     display: inline-flex;
     align-items: center;
@@ -461,29 +454,38 @@
   flex-shrink: 0; transition: all .14s ease; padding: 0;
 }
 @media (hover: hover) { .mdy-mul-root .mini-back-btn:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; } }
-.mdy-mul-root .hero-goal-row {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+/* 문제 줄의 오른쪽: 분수 그림의 모양, 움직임, 힌트. 덧셈·뺄셈 엔진과 같은 자리와 모양 */
+.mdy-mul-root .spk-meta-tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
+/* 움직임 다루기: 둥근 단추 하나(멈춤, 이어 보기, 다시 보기)를 한 번 누르면 그림 아래에 [한 장면씩] [천천히]가 나온다 */
+.mdy-mul-root .mv-btn {
+  flex-shrink: 0; width: 32px; height: 32px; margin: -3px 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid #d4c6a3; border-radius: 50%; background: #fffdf6; color: #5a4628; box-shadow: 0 2px 0 #c9ba94;
 }
-.mdy-mul-root .quick-hint-btn {
-  appearance: none; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #94a3b8;
-  width: 24px; height: 24px; border-radius: 999px; font-size: 12px; font-weight: 900;
-  cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-  margin-top: 2px; transition: all .14s ease;
+.mdy-mul-root .mv-btn svg { width: 17px; height: 17px; display: block; }
+.mdy-mul-root .mv-btn[data-look="play"] { background: #ffd43b; border-color: #e8a100; box-shadow: 0 2px 0 #cf8a00; color: #3a2d1c; }
+.mdy-mul-root .mv-row { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.mdy-mul-root .mv-chip {
+  flex-shrink: 0; min-width: 74px; height: 30px; padding: 0 11px; border: 2px solid #d4c6a3; border-radius: 5px; background: #fffdf6; color: #5a4628;
+  box-shadow: 0 2px 0 #c9ba94; font: 400 13px 'Jua', 'Noto Sans KR', sans-serif; white-space: nowrap;
 }
-@media (hover: hover) { .mdy-mul-root .quick-hint-btn:hover { background: #fff9db; border-color: #fab005; color: #b45309; } }
-.mdy-mul-root .pinned-visual { position: relative; }
-.mdy-mul-root .anim-float-btn {
-  position: absolute; top: 8px; right: 8px; z-index: 5;
-  appearance: none; border: 1.5px solid rgba(148,163,184,0.45); background: rgba(255,255,255,0.9);
-  color: #475569; width: 28px; height: 28px; border-radius: 999px;
-  font-size: 13px; font-weight: 900; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 2px 6px rgba(15,23,42,0.08); transition: all .14s ease;
+.mdy-mul-root .mv-chip.on { background: #fff3bf; border-color: #e8a100; box-shadow: 0 2px 0 #cf8a00; color: #3a2d1c; }
+.mdy-mul-root .mv-btn:active, .mdy-mul-root .mv-chip:active { transform: translateY(1px); box-shadow: 0 1px 0 #c9ba94; }
+.mdy-mul-root .mv-btn[hidden], .mdy-mul-root .mv-chip[hidden], .mdy-mul-root .mv-row.none { display: none; }
+/* 힌트 두 단계: 첫 번째는 그림, 두 번째는 짧은 글. 아래의 점은 남은 힌트의 수다 */
+.mdy-mul-root .hint-btn {
+  flex-shrink: 0; margin: -3px 0; width: 46px; height: 32px; padding: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 2px solid #a9c8ee; border-radius: 9px; background: #f3f8ff; color: #1c4f9c; box-shadow: 0 2px 0 #9dbbe0; font: 400 13px/13px 'Jua', 'Noto Sans KR', sans-serif;
 }
+.mdy-mul-root .hint-dots { display: flex; }
+.mdy-mul-root .hint-btn i { display: inline-block; width: 6px; height: 6px; margin: 0 1.5px; border-radius: 50%; background: #1c64c2; }
+.mdy-mul-root .hint-btn i.used { background: #cfdff3; }
+.mdy-mul-root .hint-btn i[hidden] { display: none; }
+.mdy-mul-root .hint-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #9dbbe0; }
+.mdy-mul-root .hint-btn.call { animation: mulHintCall 0.9s ease-in-out 2; }
+@keyframes mulHintCall { 0%, 100% { background: #f3f8ff; border-color: #a9c8ee; } 50% { background: #ffd43b; border-color: #e8a100; } }
+@media (prefers-reduced-motion: reduce) { .mdy-mul-root .hint-btn.call { animation: none; } }
 .mdy-mul-root .ico { display: block; width: 16px; height: 16px; margin: auto; }
 .mdy-mul-root .step-key .ico { width: 25px; height: 25px; }
-.mdy-mul-root .anim-float-btn[hidden] { display: none; }
-@media (hover: hover) { .mdy-mul-root .anim-float-btn:hover { background: #ffffff; border-color: #339af0; color: #1971c2; } }
 .mdy-mul-root .step-blank.is-ph {
   color: #94a3b8; font-size: 0.72em; font-weight: 700; letter-spacing: -0.01em;
 }
@@ -500,17 +502,6 @@
 .mdy-mul-root .sim-drawer.teacher-hidden,
 .mdy-mul-root .custom-prob-bar.teacher-hidden { display: none !important; }
 
-.mdy-mul-root .stage-chip-mini {
-    background: #f3efe4;
-    border: 1px solid #dfd4b8;
-    border-radius: 4px;
-    color: #7a6848;
-    font-family: 'Jua', 'Noto Sans KR', sans-serif;
-    font-size: 11.5px;
-    font-weight: 400;
-    padding: 2px 7px;
-    white-space: nowrap;
-  }
 
   .mdy-mul-root .hero-goal {
     font-family: 'Jua', 'Noto Sans KR', sans-serif;
@@ -754,10 +745,17 @@
   .mdy-mul-root .step-msg.err { color: #e03131; }
   .mdy-mul-root .step-msg.ok { color: #2e9e5b; }
   .mdy-mul-root .step-msg.info { color: #1c64c2; }
+  .mdy-mul-root .step-msg.hint { width: 100%; max-width: 440px; margin: 0 auto; padding: 5px 10px; border-radius: 9px; background: #eef5ff; color: #1c4f9c; font-size: 14px; word-break: keep-all; text-wrap: balance; }
 
   /* 낮은 화면에 맞추기 (fitScreen) */
   .mdy-mul-root .mbox.tight .answer-note { display: none; }
-  @media (max-width: 345px) { .mdy-mul-root .eq-focus-card .step-eq.link { font-size: 17.5px; } .mdy-mul-root .mbox.keys .hero-goal { font-size: 15px; line-height: 1.38; } .mdy-mul-root .mbox.keys .hero-goal-row { padding-top: 2px; padding-bottom: 3px; } }
+  .mdy-mul-root .mbox.tight .pinned-visual { position: relative; }
+  .mdy-mul-root .mbox.tight .mv-row.solo { position: absolute; bottom: 7px; right: 7px; z-index: 3; } /* 낮은 화면에서는 [모형 접기]를 그림의 빈 구석에 둔다 */
+  .mdy-mul-root .mbox.tight .mv-row.solo.up { bottom: auto; top: 5px; }
+  .mdy-mul-root .mbox.tight .mv-row.solo .mv-chip { min-width: 0; height: 26px; padding: 0 8px; font-size: 12px; }
+  .mdy-mul-root .mbox.keys .mbox-head.v39-head { padding-top: 4px; padding-bottom: 3px; gap: 3px; }
+  .mdy-mul-root .mbox.keys .pinned-visual { padding-top: 2px; padding-bottom: 2px; }
+  @media (max-width: 345px) { .mdy-mul-root .eq-focus-card .step-eq.link { font-size: 17.5px; } .mdy-mul-root .mbox.keys .hero-goal { font-size: 15px; } }
   .mdy-mul-root .mbox.fold .step-pad.locked .step-key:nth-child(-n+4) { display: none; }
   .mdy-mul-root .mbox.fold2 .step-pad.locked .step-key:not(:nth-last-child(-n+4)) { display: none; }
   .mdy-mul-root .mbox.keys .step-pad { gap: 4px; padding: 4px; }
@@ -1250,7 +1248,7 @@
   @keyframes mulVfA { 0%, 46% { opacity: 1; } 54%, 100% { opacity: 0; } }
   @keyframes mulVfB { 0%, 46% { opacity: 0; transform: scale(.6); } 56%, 100% { opacity: 1; transform: none; } }
   @keyframes mulVfLand { 0%, 94% { opacity: 0; } 98%, 100% { opacity: 1; } }
-  .mdy-mul-root.quiet .cur-box, .mdy-mul-root.quiet .active-in, .mdy-mul-root.quiet .v-ov-box, .mdy-mul-root .paused .cur-box, .mdy-mul-root .paused .active-in, .mdy-mul-root .paused .v-ov-box { animation: none; }
+  .mdy-mul-root.quiet .cur-box, .mdy-mul-root.quiet .active-in, .mdy-mul-root.quiet .v-ov-box { animation: none; }
   /* 자릿값표 (덧셈·뺄셈 엔진과 같은 모양·색) */
   .mdy-mul-root .v-wrap.col { flex-direction: column; gap: 4px; }
   .mdy-mul-root .v-side.below { width: 100%; flex: none; padding-top: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -1339,7 +1337,7 @@
   }
   @keyframes mulPtPlus { 0%, 20% { opacity: 0; transform: translateX(-21px); } 28%, 46% { opacity: 1; transform: translateX(-21px); } 54%, 100% { opacity: 0; transform: translateX(-21px); } }
   .mdy-mul-root .v-box .anim.from { position: relative; z-index: 3; }
-  .mdy-mul-root.quiet .pt-now, .mdy-mul-root.quiet .pt-over, .mdy-mul-root .paused .pt-now, .mdy-mul-root .paused .pt-over { animation: none; }
+  .mdy-mul-root.quiet .pt-now, .mdy-mul-root.quiet .pt-over { animation: none; }
 
   .mdy-mul-root .pt-h.o, .mdy-mul-root .pt-h { letter-spacing: -.01em; }
   @media (min-width: 720px) {
@@ -1467,30 +1465,19 @@
   @media (max-width: 345px) { .mdy-mul-root .nbk { font-size: 18px; padding-left: 30px; padding-right: 6px; } .mdy-mul-root .nbk::before { left: 24px; } .mdy-mul-root .nb-m { left: -22px; } .mdy-mul-root .nb-eq { margin: 0 4px; } }
 
   /* 분수 조각의 모양 고르기: 덧셈·뺄셈 엔진의 [원형 | 막대] 단추와 같은 모양 */
-  .mdy-mul-root .pic-seg { display: flex; width: max-content; gap: 2px; margin: 1px 0 3px 3px; padding: 2px; background: #f7f0de; border: 1.5px solid #d4c6a3; border-radius: 5px; }
+  .mdy-mul-root .pic-seg { display: flex; flex-shrink: 0; gap: 2px; padding: 2px; background: #f7f0de; border: 1.5px solid #d4c6a3; border-radius: 5px; }
   .mdy-mul-root .pic-seg button { display: inline-flex; align-items: center; gap: 4px; min-height: 0; height: 23px; padding: 0 9px 0 6px; border: 0; border-radius: 3px; background: transparent; color: #6b5839; font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 12.5px; }
   .mdy-mul-root .pic-seg button.on { background: #ffd43b; color: #3a2d1c; }
   .mdy-mul-root .pic-seg svg { width: 15px; height: 15px; display: block; }
-  .mdy-mul-root .mbox.tight .pic-seg { margin: 0 0 1px 2px; padding: 1px; }
-  @media (max-width: 345px) { .mdy-mul-root .mbox.keys .pic-seg, .mdy-mul-root .mbox.keys .pinned-visual:has(.pic-seg) .anim-float-btn { display: none; } }
   /* 준비 단계는 윗줄에 이름표가 하나 더 있다: 좁은 화면에서는 '문제', '이야기' 글자를 줄여 진행 막대 자리를 남긴다 */
   @media (max-width: 399px) { .mdy-mul-root .spk-prog-row:has(.warmup-badge) .goal-anchor .tag-w { display: none; } }
   @media (max-width: 359px) {
-    .mdy-mul-root .anim-float-btn { top: 5px; right: 5px; width: 26px; height: 26px; } /* 그림이 작아지는 만큼 구석으로: 오른쪽 위 글자를 가리지 않게 */
+    .mdy-mul-root .spk-meta-row:has(.pic-seg) .tag-w { display: none; }
     .mdy-mul-root .spk-prog-row { gap: 6px; }
     .mdy-mul-root .spk-segs { gap: 2px; }
     .mdy-mul-root .spk-prog-row:has(.warmup-badge) .tag-w { display: none; }
     .mdy-mul-root .step-choices.c3.lg .step-choice { padding: 8px 2px; font-size: 14.5px; letter-spacing: -.03em; white-space: nowrap; }
   }
-
-  /* 모형 보기 단추 */
-  .mdy-mul-root .model-btn {
-    position: absolute; right: 8px; top: 8px; z-index: 5; height: 28px; padding: 0 9px 0 7px; display: inline-flex; align-items: center; gap: 4px;
-    background: #fffdf6; border: 1.5px solid #d4c6a3; border-radius: 5px; box-shadow: 0 2px 0 #c9ba94; color: #5a4628; font-family: 'Jua', 'Noto Sans KR', sans-serif; font-size: 12.5px;
-  }
-  .mdy-mul-root .model-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #c9ba94; }
-  .mdy-mul-root .model-btn.on { background: #fff3bf; border-color: #e8a100; box-shadow: 0 2px 0 #cf8a00; color: #8c4a00; }
-  .mdy-mul-root .model-btn svg { width: 17px; height: 17px; display: block; }
 
   /* SVG 애니메이션 V3 (덧셈·뺄셈 V9.1 수준 초등 수학교육 특화 모션 시스템) */
   .mdy-mul-root .anim {
@@ -1531,6 +1518,7 @@
   .mdy-mul-root .anim.from { animation-name: mulFrom; animation-duration: calc(var(--sec) * .42); transform-origin: 0 0; }
   .mdy-mul-root .anim.drop { animation-name: mulBlockDrop; animation-duration: calc(var(--sec) * .32); }
   .mdy-mul-root .anim.lit { animation-name: mulLit; animation-duration: calc(var(--sec) * .3); }
+  .mdy-mul-root .anim.tick { animation-name: mulTick; animation-duration: calc(var(--sec) * var(--n, 5) * .075); animation-timing-function: linear; }
   .mdy-mul-root .anim.ring { animation-name: mulRing; animation-duration: calc(var(--sec) * .85); }
   .mdy-mul-root .anim.squeeze { animation-name: mulSqueeze; animation-duration: calc(var(--sec) * .85); transform-origin: 0 0; animation-timing-function: ease-in-out; }
   .mdy-mul-root .anim.carryRod { animation-name: mulCarryRod; animation-duration: calc(var(--sec) * .85); animation-timing-function: cubic-bezier(.4,.1,.3,1); }
@@ -1561,7 +1549,6 @@
   .mdy-mul-root .anim.gather.slow, .mdy-mul-root .anim.fuse.slow { animation-duration: calc(var(--sec) * .84); }
   .mdy-mul-root.quiet .anim.ghost { display: none; }
   .mdy-mul-root.quiet .sc > g { transition: none; }
-  .mdy-mul-root .paused .anim { animation-play-state: paused !important; }
   .mdy-mul-root.quiet .anim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
 
   @keyframes mulGlideIn {
@@ -1664,6 +1651,7 @@
     100% { opacity: 1; transform: none; }
   }
   @keyframes mulLit { from { opacity: .3; } to { opacity: 1; } }
+  @keyframes mulTick { 0%, 100% { opacity: 0; } 12%, 90% { opacity: 1; } }
   @keyframes mulRing {
     0%, 10% { transform: none; opacity: 1; }
     30%, 40% { transform: scaleX(.9) translateX(-5.5%); opacity: 1; }
@@ -2168,7 +2156,7 @@ function storyText(p,str){
    .replace(/\uE001[이가] (몇 ?\uE004씩 늘어나는지)/g,'$1')
    .replace(/놓은 (\d+\uE003)의 \uE001[은는] 모두/g,time?'$1 동안 모두':'놓은 $1은 모두')
    .replace(/(\d+\uE003(?:\([^()]*\))?)에는 \uE001[이가] (몇 ?\uE004)(?:일까요| 들어 있을까요)/g,`$1${at} $2일까요`)
-   .replace(/모든 묶음에 (\d+)\uE004씩 똑같이 들어 있어야/g,(m,n)=>`모든 묶음이 ${n}\uE004로 똑같아야`).replace('모든 묶음에 들어 있는 개수가 똑같을 때만','모든 묶음이 똑같을 때만').replace(/한 묶음에 (\d+\uE004)씩 똑같이 들어 있는 그림/g,'묶음이 모두 $1로 똑같은 그림')
+   .replace(/모든 묶음에 (\d+)\uE004씩 똑같이 들어 있어야/g,(m,n)=>`모든 묶음이 ${n}\uE004로 똑같아야`).replace(/한 묶음에 (\d+\uE004)씩 똑같이 들어 있는 그림/g,'묶음이 모두 $1로 똑같은 그림')
    .replace(/남은 (\d+\uE003)에는 (몇 ?\uE004)/g,`남은 $1${at} $2`).replace(/나머지 (\d+\uE003)에도 \uE005은/g,'나머지 $1도 \uE005은').replace(/((?:묶음|줄) \d+개)에는 모두/g,time?'$1에는 모두':'$1는 모두')
    .replace(/(\d+\uE003)의 \uE001[을를] 모두 모으면/g,'$1을 모두 모으면')
    .replace(/(\d+\uE003)의 \uE001[은는] /g,`$1${at} `)
@@ -3198,7 +3186,7 @@ function baseSteps(p,stage='s1',opts={}){
     const wChoices=verticalStack?['위쪽 그림','아래쪽 그림']:['왼쪽 그림','오른쪽 그림'];
     const wrongCounts=Array(B).fill(A), less=A%B; wrongCounts[less]--; wrongCounts[(less+1+(A+B)%(B-1))%B]++; // 다른 두 묶음의 자리는 문제마다 바뀐다
     addWarmup('W1','sameGroup','곱셈식으로 나타낼 수 있는 그림은 어느 쪽일까요?',`${A} × ${B}`,wChoices,wChoices[ansIdx],
-     `곱셈식은 모든 묶음에 들어 있는 개수가 똑같을 때만 쓸 수 있어요. 한 묶음에 ${A}개씩 똑같이 들어 있는 그림을 찾아요.`,
+     `한 묶음에 ${A}개씩 똑같이 들어 있는 그림을 찾아요.`,
      {noShuffle:true,ansIdx,verticalStack,wrongCounts,okMsg:`맞아요! 모든 묶음에 ${A}개씩 똑같이 들어 있어야 ${A} × ${B}로 나타낼 수 있어요.`});
    }
    // 식 → 그림: a × b는 a개씩 b묶음. 묶음의 크기와 수를 바꾼 그림, 두 수를 더한 그림과 견준다
@@ -3315,13 +3303,13 @@ function baseSteps(p,stage='s1',opts={}){
   let {rows,sums,A:x,B:y}=W,carryAsked=false;
   const tens=rows.length>1&&!rows[0].digit; // 24 × 30: 일의 자리에 0을 쓰고, 십의 자리부터 24 × 3을 쓴다
   if(tens){
-   if(sub&&!(full&&unfolded.has('row1'))){put('row',`먼저 자연수의 곱을 구해요. ${x} × ${y}${krJosa(y,'은/는')} 얼마인가요?`,`${x} × ${y} = □`,W.total,`${x} × ${J(rows[1].digit,'을/를')} 구한 다음 10배 해요. 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`,'vertical',{W,j:1,full,...(full?{fold:'row1'}:{})});return;}
+   if(sub&&!(full&&unfolded.has('row1'))){put('row',`먼저 자연수의 곱을 구해요. ${x} × ${y}${krJosa(y,'은/는')} 얼마인가요?`,`${x} × ${y} = □`,W.total,`${x} × ${rows[1].digit}의 10배예요. 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`,'vertical',{W,j:1,full,...(full?{fold:'row1'}:{})});return;}
    if(full)put('zero-place',`${J(y,'을/를')} 곱하면 ${rows[1].digit>1?`${x} × ${rows[1].digit}의`:`${x}의`} 10배가 돼요. 일의 자리에는 무엇을 쓸까요?`,'일의 자리 □',0,'10배 하면 숫자가 왼쪽으로 한 자리씩 옮겨 가요. 비는 일의 자리를 채워요.','vertical',{W,j:1,full});
   }
   for(let row of tens?full&&rows[1].digit>1?[rows[1]]:[]:rows){
    let {j,digit,cols,base,value}=row,h=places[j],tag={j,W};
    if(full&&!tens&&!openRow(W,j,sub)){
-    put('row',rows.length===1?`먼저 자연수의 곱을 구해요. ${x} × ${digit}${krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${J(digit,'은/는')} ${J(digit*10,'을/를')} 나타내요. 둘째 줄은 얼마인가요?`:`일의 자리 ${J(digit,'으로/로')} 곱한 첫째 줄은 얼마인가요?`,`${x} × ${digit*10**j} = □`,value,j?`${digit>1?`${x} × ${J(digit,'을/를')} 구한 다음 10배 해요.`:`${x}의 10배예요.`} 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`:'일의 자리부터 차례로 곱하고, 올린 수는 한 번만 더해요.','vertical',{...tag,full,fold:'row'+j});
+    put('row',rows.length===1?`먼저 자연수의 곱을 구해요. ${x} × ${digit}${krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${J(digit,'은/는')} ${J(digit*10,'을/를')} 나타내요. 둘째 줄은 얼마인가요?`:`일의 자리 ${J(digit,'으로/로')} 곱한 첫째 줄은 얼마인가요?`,`${x} × ${digit*10**j} = □`,value,j?`${digit>1?`${x} × ${digit}`:x}의 10배예요. 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`:'일의 자리부터 차례로 곱하고, 올린 수는 한 번만 더해요.','vertical',{...tag,full,fold:'row'+j});
    }else if(full){
     if(j&&!tens)put('row-place',`아래 수의 ${h}의 자리 숫자 ${krText(digit)} 얼마를 나타낼까요?`,`${digit} × ${10**j} = □`,digit*10**j,`${h}의 자리 숫자는 ${10**j}이 몇 개인지를 나타내요.`,'vertical',tag);
     const det=opts.diag?.detail||{};
@@ -3330,7 +3318,7 @@ function baseSteps(p,stage='s1',opts={}){
      const fixed=misStep&&misStep.mode==='carry'&&misStep.c&&misStep.c.i===i&&misStep.c.j===c.j,lastCol=i===cols.length-1;
      // 올리는 수는 처음 한 번(또는 틀린 자리)만 묻는다.
      const askCarry=carry&&!fixed&&!lastCol&&(!carryAsked||/^CARRY-/.test(opts.diag?.code||'')&&det.i===i&&det.j===c.j);
-     put('times',tens?`${i?`이번에는 ${places[i+1]}의 자리예요.`:'왼쪽으로 한 자리 옮겨 십의 자리부터 써요.'} ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${digit}${krJosa(digit,'으로/로')} 곱해요. ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`:`${places[i]}의 자리${i?'를':'부터'} 곱해요. ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`,expr+' = □',t,inc?'먼저 곱한 뒤, 올려 둔 수를 한 번만 더해요.':!u||!digit?'0을 곱하면 곱은 0이에요.':'두 숫자의 곱을 구해요.','vertical',carry&&!askCarry?{...d,autoCarry:true,lastCol,okMsg:lastCol?`맞아요! 마지막 자리이므로 ${J(t)} 그대로 써요.`:`맞아요! 이 칸에 ${J(t%10)} 쓰고, ${J(carry,'은/는')} 왼쪽 자리로 올려요.`}:d);
+     put('times',tens?`${i?`이번에는 ${places[i+1]}의 자리예요.`:'왼쪽으로 한 자리 옮겨 십의 자리부터 써요.'} ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${digit}${krJosa(digit,'으로/로')} 곱해요. ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`:`${places[i]}의 자리${i?'를':'부터'} 곱해요. ${u} × ${digit}${inc?`에 올림 ${J(inc,'을/를')} 더하면`:krJosa(digit,'은/는')} 얼마인가요?`,expr+' = □',t,inc?'먼저 곱한 뒤, 올려 둔 수를 한 번만 더해요.':!u||!digit?'0을 곱하면 곱은 0이에요.':u>1&&digit>1?`${J(u,'을/를')} ${digit}번 더한 수예요.`:'1과 어떤 수의 곱은 그 수와 같아요.','vertical',carry&&!askCarry?{...d,autoCarry:true,lastCol,okMsg:lastCol?`맞아요! 마지막 자리이므로 ${J(t)} 그대로 써요.`:`맞아요! 이 칸에 ${J(t%10)} 쓰고, ${J(carry,'은/는')} 왼쪽 자리로 올려요.`}:d);
      if(carry)carryAsked=carryAsked||askCarry||fixed;
      if(askCarry)put('carry',`${t}에서 이 칸에는 ${t%10}만 써요. 왼쪽 자리로 올리는 수는 얼마인가요?`,eqTens(t,t%10),carry,'10이 몇 개인지 세어 봐요.','vertical',d);
     }
@@ -3367,7 +3355,7 @@ function baseSteps(p,stage='s1',opts={}){
     if(ask){split=true;put('cellsplit',`${J(t,'을/를')} ${J(carry*10,'과/와')} 남는 수로 갈라요. ${where}에 남는 수는 얼마인가요?`,`${t} = ${carry*10} + □`,write,'10개씩 묶고 남는 수를 찾아요.','placeTable',{W,i,c,okMsg:`맞아요! ${J(carry*10,'은/는')} ${places[i+1]}의 자리로 가서 ${krJosa(carry,'이/가')==='이'?carry+'이':carry+'가'} 돼요.`,...extra});}
    }
    const nz=[...num+''].map((d,i,l)=>+d*10**(l.length-1-i)).filter(Boolean);
-   end(nz.length>1?`표의 각 자리가 나타내는 수를 모두 더하면 얼마인가요?`:`표를 보고 ${A} × ${B}의 곱을 써요.`,'각 자리의 숫자가 실제로 얼마를 나타내는지 생각해요. 없는 자리에는 0을 써요.','placeTable',{W,...(nz.length>1?{eq:nz.join(' + ')+' = □'}:{}),...extra});
+   end(nz.length>1?`표의 각 자리가 나타내는 수를 모두 더하면 얼마인가요?`:`표를 보고 ${A} × ${B}의 곱을 써요.`,'자리마다 나타내는 수를 모아요. 없는 자리에는 0을 써요.','placeTable',{W,...(nz.length>1?{eq:nz.join(' + ')+' = □'}:{}),...extra});
   };
   /* 유형 A (몇십몇) × (몇십): 24 × 30 = (24 × 10) × 3 = 240 × 3.
      모형이 ×10 상자를 지나 왼쪽 자리의 모형이 되고, 그것을 3번 모은다. ×3부터 해도 되므로 원리 찾기에서는 차례를 고르게 한다. 0을 곱한 줄은 묻지도 쓰지도 않는다 */
@@ -3424,7 +3412,7 @@ function baseSteps(p,stage='s1',opts={}){
    }
    if(s===5||s===6){
     if(s===5)vertical(work,true);
-    end(s===5?'세로셈이 완성되었어요. 곱은 얼마인가요?':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`,flip+`${A} × ${J(n,'을/를')} 구해서 왼쪽으로 한 자리씩 옮겨 쓰고, 일의 자리에는 0을 써요.`,'vertical',{W:work,full:s===5,keepFilled:s===5});
+    end(s===5?'세로셈이 완성되었어요. 곱은 얼마인가요?':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`,flip+`${A} × ${n}의 10배예요. 일의 자리에는 0을 써요.`,'vertical',{W:work,full:s===5,keepFilled:s===5});
     return finish();
    }
   }
@@ -3462,7 +3450,7 @@ function baseSteps(p,stage='s1',opts={}){
    }else if(B>=10&&A>0&&warmupOn&&!misStep){
     const u=Math.floor(B/10);
     if(!cards)addWarmup('W2','tensMeaning',`${flip}한 상자에 ${A}자루씩 ${B}상자예요. ${B}상자에서 십의 자리 숫자 ${J(u,'은/는')} 몇 상자를 뜻할까요?`,`${B}상자 → 십의 자리 ${u}`,[`${u}상자`,`${u*10}상자`],`${u*10}상자`,
-     `10상자 묶음 ${u}개 = ${u*10}상자이므로, 곱한 값도 10배가 되어 자리가 한 칸 올라가요.`,
+     '십의 자리 숫자는 10이 몇 개인지를 나타내요.',
      {u,okMsg:`맞아요! 10상자 묶음 ${u}개 = ${u*10}상자이므로, 곱한 값도 10배가 되어 자리가 한 칸 올라가요.`});
     for(const row of rs){
      const label=`${row.digit*10**row.j}상자${row.j&&row.digit>1?`(10상자씩 ${row.digit}묶음)`:''}`;
@@ -3578,7 +3566,7 @@ function baseSteps(p,stage='s1',opts={}){
   if(s===5||s===6){
    if(s===5||!opts.compact&&A&&B)vertical(work,s===5);
    if(s===5&&rs.length>1&&A&&B&&!openSum(work))end(`두 줄 ${J(rs[0].value,'과/와')} ${J(rs[1].value,'을/를')} 더하면 전체 곱은 얼마인가요?`,flip+'같은 자리끼리 맞추어 일의 자리부터 더해요.','vertical',{W:work,full:true,fold:'sum'});
-   else end(s===6?(rs.length>1&&A&&B?'두 줄을 더해 전체 곱을 구해요.':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`):'세로셈이 완성되었어요. 곱은 얼마인가요?',flip+(rs.length>1?'십의 자리로 곱한 줄은 일의 자리부터 쓰지 않아요.':'올린 수와 0의 자리를 다시 확인해요.'),'vertical',{W:work,full:s===5,keepFilled:s===5});
+   else end(s===6?(rs.length>1&&A&&B?'두 줄을 더해 전체 곱을 구해요.':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`):'세로셈이 완성되었어요. 곱은 얼마인가요?',flip+(rs.length>1?'십의 자리로 곱한 줄은 일의 자리부터 쓰지 않아요.':'가로줄 아래의 숫자를 왼쪽부터 차례로 읽어요.'),'vertical',{W:work,full:s===5,keepFilled:s===5});
   }
   return finish();
  }
@@ -3594,16 +3582,15 @@ function baseSteps(p,stage='s1',opts={}){
   const w1=area&&k===3?'조각':'칸'; // 0.001은 칸을 다시 나눈 가는 조각이다
   const fixedUnit=misStep&&misStep.mode==='decShift', big=num>999||a.n>99||b.n>99;
   const un=i=>i<=k?dec(1,k-i):String(10**(i-k)), comp=(v,sep=', ')=>[...String(v)].map((c,i,l)=>+c?`${J(un(l.length-1-i),'이/가')} ${c}개`:'').filter(Boolean).join(sep); // 238 → 1이 2개, 0.1이 3개, 0.01이 8개
-  const rawHint=hasWhole?`${J(decOp.s,'을/를')} ${decOp.d}배 해서 곱도 ${decOp.d}배가 되었어요. 처음 식의 곱은 그 1/${decOp.d}배예요.`:`두 수를 각각 ${a.d}배, ${b.d}배 해서 곱이 ${den}배가 되었어요. 처음 식의 곱은 그 1/${den}배예요.`;
-  const unitHint=/^10*$/.test(String(num))?`오른쪽 끝 숫자가 소수 ${['','첫째','둘째','셋째','넷째'][k]} 자리에 오도록 써요.`:`${U} 10개가 모이면 ${dec(10,k)}${beJosa(dec(10,k))}. ${num<den?'빈 자리에는 0을 써요.':'10개씩 묶어 생각해요.'}`;
+  const rawHint=`곱이 ${den}배가 되었으니 1/${den}배로 되돌려요.${num<den?' 앞의 빈 자리에는 0을 써요.':num%10===0?' 소수점 아래 끝의 0은 지워도 돼요.':''}`;
+  const unitHint=num===1?`오른쪽 끝 숫자가 소수 ${['','첫째','둘째','셋째','넷째'][k]} 자리에 오도록 써요.`:num===10?'같은 것이 10개 모이면 한 자리 왼쪽으로 올라가요.':/^10*$/.test(String(num))?`${J(U,'이/가')} 10개이면 ${dec(10,k)}${beJosa(dec(10,k))}.${num>100?` 100개이면 ${dec(100,k)}${beJosa(dec(100,k))}.`:''}`:`${U} 10개가 모이면 ${dec(10,k)}${beJosa(dec(10,k))}. ${num<den?'빈 자리에는 0을 써요.':'10개씩 묶어 생각해요.'}`;
   const lone=traded=>/^\d0*$/.test(String(num))&&num>9?(traded?`${J(U,'을/를')} 남김없이 바꾸었어요.`:`${dec(10**(String(num).length-1),k)} 모형만 있어요.`):`${traded?'정리하면':'세어 보면'} ${comp(num)}예요.`; // 모형이 한 가지뿐이면 개수를 말하는 순간 답이 되므로 말하지 않는다
-  const zeroTip=num&&num%10===0?' 소수점 아래 끝의 0은 지워도 크기가 같아요.':'';
   // 한 칸은 작아져도 곱은 커질 수 있다: 단위의 크기와 곱의 크기를 나누어 말한다
   const zeroOk=num%10===0?`끝의 0을 지워 ${J(p.scaled,'을/를')} ${J(p.answer,'으로/로')} 써요.`:'';
   const sizeOk=a.k&&!b.k?'':b.n<b.d?`${a.s}의 1배보다 작은 ${b.s}배라서 곱은 ${a.s}보다 작아요.`:b.n===b.d?'':a.k?`한 ${w1}은 ${J(U,'으로/로')} 작아졌지만 ${num}${w1==='칸'?'칸이':'개'}나 모여서 곱은 ${a.s}보다 커요.`:`${a.s}의 1배보다 큰 ${b.s}배라서 곱은 ${a.s}보다 커요.`;
   const doneMsg=sizeOk||zeroOk?{okMsg:['맞아요!',sizeOk,zeroOk].filter(Boolean).join(' ')}:{};
   const scale=()=>{for(const x of a.s===b.s?[a]:[a,b])if(x.k)put('scale',`${x.s}에는 ${J(dec(1,x.k),'이/가')} 몇 개 있나요?`,`${x.s} = ${dec(1,x.k)} × □`,x.n,x.n<10||/^10+$/.test(String(x.n))?`${dec(1,x.k)} 단위로 세어 봐요.`:x.k===1?'1은 0.1이 10개와 같아요.':x.k===2?'0.1은 0.01이 10개, 1은 0.01이 100개와 같아요.':`${dec(1,x.k)} 단위로 세어 봐요.`,x.k<3&&x.n<10*x.d?'decPieces':'decPlace',{x})};
-  const calc=(view='note',text,data={})=>put('integer-product',text||`${J(a.s,'은/는')} ${J(ua,'이/가')} ${a.n}개, ${J(b.s,'은/는')} ${J(ub,'이/가')} ${b.n}개예요. 먼저 개수끼리 곱해요.`,`${a.n} × ${b.n} = □`,num,big?'큰 수의 곱은 계산 도우미로 확인해도 좋아요.':'자연수의 곱셈 방법을 떠올려요.',view,{calc:big,...data});
+  const calc=(view='note',text,data={})=>put('integer-product',text||`${J(a.s,'은/는')} ${J(ua,'이/가')} ${a.n}개, ${J(b.s,'은/는')} ${J(ub,'이/가')} ${b.n}개예요. 먼저 개수끼리 곱해요.`,`${a.n} × ${b.n} = □`,num,big?'큰 수의 곱은 계산 도우미로 확인해도 좋아요.':a.n>9&&b.n>9?`${J(a.n,'과/와')} ${b.n-b.n%10}의 곱, ${J(a.n,'과/와')} ${b.n%10}의 곱으로 나누어 구해요.`:'소수점은 잠시 잊고 자연수의 곱만 구해요.',view,{calc:big,...data});
   const overlap=()=>calc('decArea',k===2?`겹친 곳은 가로 ${a.n}칸, 세로 ${b.n}칸이에요. 겹친 칸은 모두 몇 칸인가요?`:`겹친 곳은 가로 ${a.n}조각, 세로 ${b.n}조각이에요. 0.001 조각은 모두 몇 개인가요?`,{ask:'count'});
   const unitDec=(view,data={})=>put('unit-dec',a.k||a.n===1?`${J(decOp.s,'은/는')} ${J(du,'이/가')} ${decOp.n}개예요. ${wholeOp.n}번 모으면 ${J(du,'은/는')} 모두 몇 개인가요?`:`1의 ${b.s}배는 ${J(du,'이/가')} ${b.n}개예요. ${a.s}의 ${b.s}배는 ${J(du,'이/가')} 모두 몇 개인가요?`,`${decOp.n} × ${wholeOp.n} = □`,num,`${J(du,'이/가')} 몇 개씩 몇 번인지 자연수의 곱셈으로 구해요.`,view,{calc:big,...data});
   const unitMul=()=>{
@@ -3614,7 +3601,7 @@ function baseSteps(p,stage='s1',opts={}){
   const unitPic=['decPlace',{x:decOp,times:wholeOp.n}]; // 12.5 × 4: 0.1이 125개씩 4번
   const shown=blocks?['placeBlocks',{}]:area?['decArea',{ask:'last'}]:['decPlace',{}];
   const one=num===1?`1을 똑같이 ${den}${w1}으로 나눈 것 중 1${w1}이에요. 소수로 얼마인가요?`:'';
-  const last=(view=shown[0],data=shown[1])=>end(one||`${J(U,'이/가')} ${num}개이면 ${num%den?'소수로 ':''}얼마인가요?`,unitHint+zeroTip,view,{...doneMsg,...data});
+  const last=(view=shown[0],data=shown[1])=>end(one||`${J(U,'이/가')} ${num}개이면 ${num%den?'소수로 ':''}얼마인가요?`,unitHint,view,{...doneMsg,...data});
   if(!num&&s!==6){
    // 0의 곱: 되돌릴 크기가 없으므로 까닭만 확인한다
    if(a.n)choose(`길이가 ${a.s} m인 끈의 ${b.s}배가 필요해요. 끈을 준비해야 할까요?`,p.qText,['준비해요','필요 없어요'],1,'0배는 하나도 없다는 뜻이에요.','length',{x:a,y:b});
@@ -3633,7 +3620,7 @@ function baseSteps(p,stage='s1',opts={}){
   };
   if(quick){
    if(boxBy)return boxed();
-   if(fixedUnit){end(`숫자 계산은 맞았으니 ${J(U,'이/가')} ${num}개예요. ${num%den?'소수로 ':''}얼마인가요?`,unitHint+zeroTip,shown[0],{...doneMsg,...shown[1]});return finish();}
+   if(fixedUnit){end(`숫자 계산은 맞았으니 ${J(U,'이/가')} ${num}개예요. ${num%den?'소수로 ':''}얼마인가요?`,unitHint,shown[0],{...doneMsg,...shown[1]});return finish();}
    if(hasWhole){scale();unitDec(...(blocks?['placeBlocks',{total:true}]:unitPic));}else{calc(area?'decArea':'decimal',undefined,{ask:'count',units:true});unitMul();}
    last();return finish();
   }
@@ -3642,7 +3629,7 @@ function baseSteps(p,stage='s1',opts={}){
    if(warmupOn&&!misStep&&!hasWhole&&!(a.N===1&&a.D===10&&b.N===1&&b.D===10)){
     const wPrompt=(a.k===1&&b.k===1)?'0.1의 0.1배는 얼마일까요?':'먼저 기본 단위부터 확인해요! 0.1의 0.1배는 얼마일까요?';
     addWarmup('W4','decUnitShrink',wPrompt,'0.1 × 0.1 = □',['0.01','0.1','1'],'0.01',
-     '0.1을 똑같이 10칸으로 나눈 것 중 한 칸이에요. 0.1보다 클지 작을지 먼저 생각해요.',
+     '0.1을 똑같이 10칸으로 나눈 것 중 한 칸이에요.',
      {okMsg:'맞아요! 0.1을 다시 10칸으로 나눈 한 칸은 0.01이에요.'});
    }
    askPick();
@@ -3679,7 +3666,7 @@ function baseSteps(p,stage='s1',opts={}){
    overlap();
    const size=num>=100?100:10,g=Math.floor(num/size);
    if(k===2&&g)put('gather',size===10?`0.01이 ${num}칸이에요. 10칸씩 모아 0.1로 바꾸어 봐요.`:`0.01이 ${num}칸이에요. 100칸씩 모아 1로 바꾸어 봐요.`,`${num} = ${size} × □${num%size?` + ${num%size}`:''}`,g,size===10?'0.01이 10칸이면 0.1과 크기가 같아요.':'0.01이 100칸이면 넓이가 1이에요.','make',act(g,`${size}칸 모으기`,'areaC',{size,limit:g}));
-   end(one||(num<10?`${J(U,'이/가')} ${num}개예요. 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:`${lone(true)} 모두 얼마인가요?`),unitHint+zeroTip,'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
+   end(one||(num<10?`${J(U,'이/가')} ${num}개예요. 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:`${lone(true)} 모두 얼마인가요?`),unitHint,'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
   }
   if(s===2){
    for(let x of [a,b])if(x.k)put('shift-factor',`${J(x.s,'이/가')} 자연수 ${J(x.n,'이/가')} 되도록 10배 카드를 놓아 봐요.`,`${x.s} → ${x.n}`,x.k,/0$/.test(x.s)?'이때는 끝의 0도 한 자리로 세어요.':'10배를 한 번 하면 0.1은 1이 되고, 0.01은 0.1이 돼요.','make',act(x.k,'10배','scale',{x}));
@@ -3696,27 +3683,27 @@ function baseSteps(p,stage='s1',opts={}){
    }
    put('den',`1을 가로 ${a.d}${w1}, 세로 ${b.d}${w1}으로 나누었어요. ${w1==='칸'?'작은 칸은 모두 몇 칸':'작은 조각은 모두 몇 개'}인가요?`,`${a.d} × ${b.d} = □`,den,'가로 칸 수와 세로 칸 수를 곱해요.',area?'decArea':'grid',{layer:0,ask:'den'});
    calc(area?'decArea':'grid',`가로 ${a.s}만큼은 ${a.n}${w1}, 세로 ${b.s}만큼은 ${b.n}${w1}이에요. 겹친 작은 ${w1==='칸'?'칸은 모두 몇 칸':'조각은 모두 몇 개'}인가요?`,{layer:2,ask:'count'});
-   end(one||`작은 한 ${w1}은 ${U}${beJosa(U)}. ${num}${w1}이면 ${num%den?'소수로 ':''}얼마인가요?`,unitHint+zeroTip,shown[0],{...doneMsg,...shown[1]});return finish();
+   end(one||`작은 한 ${w1}은 ${U}${beJosa(U)}. ${num}${w1}이면 ${num%den?'소수로 ':''}얼마인가요?`,unitHint,shown[0],{...doneMsg,...shown[1]});return finish();
   }
   if(s===4){
    // 한 수가 1/10배가 되면 곱도 1/10배가 되는 관계
    calc('decChain','먼저 자연수끼리 곱해요.',{row:0});
    if(hasWhole){
     put('tenth',`${J(decOp.s,'은/는')} ${decOp.n}의 몇 분의 1배인가요?`,`${decOp.s} = ${decOp.n}의 1/□배`,decOp.d,`${J(decOp.s,'을/를')} 몇 배 하면 ${J(decOp.n,'이/가')} 되는지 거꾸로 생각해요.`,'decChain',{row:1});
-    end(`곱하는 두 수 중 한 수만 1/${decOp.d}배가 되면 곱도 1/${decOp.d}배가 돼요. 곱은 얼마인가요?`,`${num}의 1/${decOp.d}배를 구해요. ${unitHint}${zeroTip}`,'decChain',{row:1});
+    end(`곱하는 두 수 중 한 수만 1/${decOp.d}배가 되면 곱도 1/${decOp.d}배가 돼요. 곱은 얼마인가요?`,`${num}의 1/${decOp.d}배예요. 숫자가 오른쪽으로 ${['','한','두','세','네'][decOp.k]} 자리씩 옮겨 가요.`,'decChain',{row:1});
    }else{
     put('tenth',`${J(a.n,'이/가')} 1/${a.d}배인 ${J(a.s,'으로/로')} 바뀌고, ${J(b.n,'은/는')} 그대로예요. 곱은 얼마인가요?`,`${a.s} × ${b.n} = □`,dec(num,a.k),`한 수가 1/${a.d}배가 되면 곱도 1/${a.d}배가 돼요.`,'decChain',{row:1,form:'value'});
-    end(`이번에는 ${J(b.n,'이/가')} 1/${b.d}배인 ${J(b.s,'으로/로')} 바뀌었어요. 곱은 얼마인가요?`,`앞에서 구한 곱 ${dec(num,a.k)}의 1/${b.d}배를 구해요.${zeroTip}`,'decChain',{row:2});
+    end(`이번에는 ${J(b.n,'이/가')} 1/${b.d}배인 ${J(b.s,'으로/로')} 바뀌었어요. 곱은 얼마인가요?`,`${dec(num,a.k)}의 1/${b.d}배예요. 숫자가 오른쪽으로 ${['','한','두','세','네'][b.k]} 자리씩 옮겨 가요.`,'decChain',{row:2});
    }
    return finish();
   }
   if(s===5){
    if(work)vertical(work,true,true);else calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
-   put('dp',(hasWhole?`${J(decOp.s,'은/는')} ${decN(decOp.k)}이고 ${J(wholeOp.s,'은/는')} 자연수예요.`:a.s===b.s?`${J(a.s,'은/는')} ${decN(a.k)}예요.`:a.k===b.k?`${J(a.s,'과/와')} ${J(b.s,'은/는')} 모두 ${decN(a.k)}예요.`:`${J(a.s,'은/는')} ${decN(a.k)}, ${J(b.s,'은/는')} ${decN(b.k)}예요.`)+' 곱은 소수점 아래 몇 자리로 쓸까요?',`${a.k} + ${b.k} = □`,k,'1/10배를 한 번 할 때마다 소수점 아래 자리가 하나씩 늘어나요.'+(num%10===0?' 이때는 끝의 0도 한 자리로 세어요.':''),'decimal');
-   end(`자연수의 곱 ${num}에 소수점을 찍어 처음 식의 곱을 구해요.`,rawHint+(num<den?' 앞의 빈 자리에는 0을 써요.':'')+zeroTip,'shift');return finish();
+   put('dp',(hasWhole?`${J(decOp.s,'은/는')} ${decN(decOp.k)}이고 ${J(wholeOp.s,'은/는')} 자연수예요.`:a.s===b.s?`${J(a.s,'은/는')} ${decN(a.k)}예요.`:a.k===b.k?`${J(a.s,'과/와')} ${J(b.s,'은/는')} 모두 ${decN(a.k)}예요.`:`${J(a.s,'은/는')} ${decN(a.k)}, ${J(b.s,'은/는')} ${decN(b.k)}예요.`)+' 곱은 소수점 아래 몇 자리로 쓸까요?',`${a.k} + ${b.k} = □`,k,'1/10배 할 때마다 소수점 아래 자리가 하나씩 늘어요.'+(num%10===0?' 끝의 0도 세어요.':''),'decimal');
+   end(`자연수의 곱 ${num}에 소수점을 찍어 처음 식의 곱을 구해요.`,rawHint,'shift');return finish();
   }
   if(s===6&&num&&!opts.compact)calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
-  end(num?(s===6?'소수점 위치를 정해 처음 식의 곱을 구해요.':'처음 크기로 되돌리면 곱은 얼마인가요?'):'처음 식의 곱을 구해요.',num?rawHint+(num<den?' 앞의 빈 자리에는 0을 써요.':'')+zeroTip:'0을 곱하면 곱은 항상 0이에요.',s<6?'shift':'note');
+  end(num?(s===6?'소수점 위치를 정해 처음 식의 곱을 구해요.':'처음 크기로 되돌리면 곱은 얼마인가요?'):'처음 식의 곱을 구해요.',num?rawHint:'0을 곱하면 곱은 항상 0이에요.',s<6?'shift':'note');
   return finish();
  }
 
@@ -3931,7 +3918,7 @@ function baseSteps(p,stage='s1',opts={}){
   }
   const share=left&&+x>=2&&+x<=8&&Number.isInteger(+x)&&t>0;
   if(s===2&&p.result.N<=10){
-   if(share)put('fill',`${J(t,'을/를')} ${x}묶음에 똑같이 나누어요. 한 번에 1씩 나누어 놓아 봐요.`,`□ × ${x} = ${t}`,p.answer,`한 번 나누어 놓을 때마다 ${x}씩 줄어요. 남은 수가 0이 될 때까지 놓아요.`,'make',act(p.result.N,'1씩','share',{x:+x,t,limit:p.result.N}));
+   if(share)put('fill',`${J(t,'을/를')} ${x}묶음에 똑같이 나누어요. 한 번에 1씩 나누어 놓아 봐요.`,`□ × ${x} = ${t}`,p.answer,`한 번 놓을 때마다 ${x}씩 줄어요. 0이 될 때까지 놓아요.`,'make',act(p.result.N,'1씩','share',{x:+x,t,limit:p.result.N}));
    else put('fill','전체가 되도록 같은 길이의 막대를 놓아 봐요.',left?`□ × ${x} = ${t}`:`${x} × □ = ${t}`,p.answer,'놓은 막대 길이의 합을 전체와 비교해요.','make',act(p.result.N,x+'씩','bar',{x,t}));
   }
   if(s===2&&p.result.N>10)put('split-division','전체를 같은 크기로 나누어 빈칸을 구해요.',`${t} ÷ ${x} = □`,p.answer,'곱하는 수와 전체를 확인해요.','bars');
@@ -4144,9 +4131,9 @@ const TEMPLATE = `<div class="sim-bar" data-role="simBar">
   <div class="sim-drawer" data-role="simDrawer">
     <div class="drawer-row">
       <span class="drawer-lbl">애니 속도</span>
-      <button type="button" class="d-btn active" data-speed="1.8">🐢 학습용 1.8초</button>
-      <button type="button" class="d-btn" data-speed="3.4">🐌 천천히 3.4초</button>
-      <button type="button" class="d-btn" data-speed="0.95">🐇 빠르게 0.95초</button>
+      <button type="button" class="d-btn active" data-speed="2.4">🐢 처음 배울 때 2.4초</button>
+      <button type="button" class="d-btn" data-speed="3.6">🐌 아주 천천히 3.6초</button>
+      <button type="button" class="d-btn" data-speed="1.6">🐇 익숙할 때 1.6초</button>
       <button type="button" class="d-btn" data-speed="0">⏸️ 동작 줄이기</button>
     </div>
     <div class="drawer-row" data-role="misRow">
@@ -4268,7 +4255,7 @@ const trCross=(x,y,r,w=2.6)=>L(f1(x-r),f1(y-r),f1(x+r),f1(y+r),coral,w)+L(f1(x+r
 // 쟁반 하나: keep개까지는 그대로, 나머지는 extra(new 더할 것, off 뺄 것, half 절반)
 const trTray=(q,i,y,n,k='',keep=n,extra='')=>trBox(q.x(i),y,q.w,q.h,k)+(k==='slot'?'':rep(n,j=>{const [x,cy,r]=q.at(i,j,y);return j<keep?fruit(x,cy,r):extra==='new'?C(x,cy,f1(r+1.6),'#dbeafe',ASKL)+fruit(x,cy,f1(r*.8)):`<g opacity=".34">${fruit(x,cy,r)}</g>`+(extra==='off'?trCross(x,cy,r*.72,2.4):'');}));
 const trTag=(cx,y,s,k='',min=0,h=25)=>{const c=TRC[k], w=Math.max(min,pvWide(String(s))+15), x=Math.max(5,Math.min(495-w,cx-w/2));return R(f1(x),f1(y),f1(w),h,c[0],c[1],h>22?8:9,c[3])+X(f1(x+w/2),f1(y+h/2),s,16,c[2],k?900:800);};
-const trTop=n=>n<3?16:n<6?42:52; // 오른쪽 위 구석은 [다시 보기] 단추의 자리(가장 작은 화면에서 x 451, y 41까지)라 비워 둔다
+const trTop=n=>n<3?16:n<6?42:52; // 묶음 위의 '+4'와 '5묶음 20' 이름표가 놓일 자리
 const trTab=(q,i,y,s,k='add')=>trTag(y<52?Math.min(q.mid(i),449-(pvWide(s)+15)/2):q.mid(i),y-14.5,s,k,0,20);
 const trBand=(q,i,j,y1,y2,k)=>{const c={know:['#eefaf2','#8fd3ad'],ask:['#eff6ff','#7fb0f8'],bad:['#fff5f5','#ffb3b3'],rest:['#eff6ff','#7fb0f8']}[k], g=Math.min(4,(q.n>1?q.x(1)-q.end(0):8)/2-.6);return R(f1(q.x(i)-g),f1(y1),f1(q.end(j)-q.x(i)+2*g),f1(y2-y1),c[0],c[1],13,1.6);};
 const trArrow=(x1,x2,y)=>L(f1(x1),y,f1(x2-4),y,'#b3a57f',2)+`<path d="M${f1(x2)} ${y}l-8 -4.6v9.2z" fill="#b3a57f"/>`;
@@ -4287,19 +4274,22 @@ function trayPut(p,n,goal,{onlyLast,settled},top=16){
 function trayView(p,t,ok,mode='enter'){
   const {A,B}=p, isOk=mode==='ok', five=B>5, K=t.kind, q=trRow(B,A), y=trTop(B), py=y+q.h+7, shown=Math.min(B,Math.max(1,t.shown||B)), from=K==='final'&&t.stage==='s1b'&&five?5:t.prev??shown-1, pw=Math.min(q.w,72), roomy=q.w-pw+(B>1?q.x(1)-q.end(0):0)>24;
   const ask=ok?'ok':'ask', pop=(el,i=0)=>isOk?G(el,i,'pop'):el, sum=K==='anchor5', cnt=K==='five', each=K==='repeat', low=py+48;
+  const h0=cnt?5:0, hn=(cnt?B:shown)-h0, hs=pvCntStep(hn), hm=!ok&&!sum&&A>0&&hn>1&&hintMove(); // 힌트: 묶음을 차례로 밝히며 센다
   let v='';
   // 5묶음을 한 덩어리로: 이미 구한 5묶음은 초록, 지금 구하는 덩어리는 파랑
   if(five&&t.group5&&shown>=5) v+=trBand(q,0,4,cnt?y-9:13,cnt?py+2:low,sum?ok?'know':'ask':'know')+(sum?pop(trTag((q.x(0)+q.end(4))/2,1,`5묶음 ${ok?A*5:'?'}`,ask)):trTag((q.x(0)+q.end(4))/2,cnt?py+6:1,cnt?'5묶음':`5묶음 ${A*5}`,'know',cnt?90:0));
   if(cnt) v+=trBand(q,5,B-1,y-9,py+2,ok?'know':'rest')+pop(trTag((q.x(5)+q.end(B-1))/2,py+6,`나머지 ${ok?B-5:'?'}묶음`,ask));
   v+=rep(B,i=>{
     const on=i<shown||cnt, fresh=on&&i>0&&i>=from&&!cnt&&!each, el=trTray(q,i,y,A,on?fresh&&!ok?'new':'':'slot')+(fresh?trTab(q,i,y,'+'+A):'');
+    if(hm) return on&&i>=h0?G(el+(each||cnt?trTab(q,i,y,i<h0+hn-1?`${i-h0+1}`:'?',i<h0+hn-1?'':'ask'):''),f1((i-h0)*hs),'lit'):el;
     return fresh&&!isOk?G(el,(i-from)*Math.min(3,14/(B-from)),'pop'):el; // 한 묶음씩 차례로
   });
   if(cnt) return svg(v,py+38,t.text);
   if(sum) v+=[[0,1],[2,4]].map(([i,j])=>{const c=(q.x(i)+q.end(j))/2;return trTag(c,py,A*(j-i+1),'',q.end(j)-q.x(i))+X(f1(c),py+37,`${j-i+1}묶음`,16,'#6b5839',900);}).join('')+X(f1((q.end(1)+q.x(2))/2),py+37,'+',18,'#6b5839',900);
   else for(let i=0;i<shown;i++){
     const now=!each&&i===shown-1, el=trTag(q.mid(i),py,each?A:now&&!ok?'?':A*(i+1),now?ask:'',pw);
-    v+=(now?pop(el):el)+(!i?'':each?X(f1((q.end(i-1)+q.x(i))/2),py+12.5,'+',19,'#6b5839',900):roomy?trArrow(q.mid(i-1)+pw/2+5,q.mid(i)-pw/2-5,py+12.5):'');
+    const link=!i?'':each?X(f1((q.end(i-1)+q.x(i))/2),py+12.5,'+',19,'#6b5839',900):roomy?trArrow(q.mid(i-1)+pw/2+5,q.mid(i)-pw/2-5,py+12.5):'';
+    v+=hm&&!each?G(link+el,f1(i*hs+1),'pop'):(now?pop(el):el)+link;
   }
   if(each) return svg(v,py+32,t.text);
   v+=rep(B,i=>sum&&i<5?'':X(f1(q.mid(i)),py+37,`${i+1}묶음`,16,i<shown?'#6b5839':'#b0a27d',i===shown-1?900:700));
@@ -4344,7 +4334,7 @@ function factView(p,t,ok,mode='enter'){
     return svg(v+(t.choices?'':askBox(194,h+4,112,32,`${A*B}개`,{ok,isOk,fit:6})+(ok?'':X(320,h+20,'개',16,'#6b5839',800))),h+(t.choices?0:44),t.text);
   }
   if(t.view==='jump'){
-    let n=Math.max(1,B), w=414/n;
+    let n=Math.max(1,B), w=414/n;const hm=!ok&&A>0&&t.at>1&&hintMove(), hs=pvCntStep(t.at);
     let content=L(38,158,469,158,navy,2.2)+X(40,186,'0',19);
     if(A>0) content+=rep(B,i=>{
       let x=40+i*w;
@@ -4354,6 +4344,7 @@ function factView(p,t,ok,mode='enter'){
       const arcPath = `<path d="M${x} 146 q${w/2} -106 ${w} 0" fill="none" stroke="${isActive?teal:'#6cc98d'}" stroke-width="${isActive?3.2:2.4}" stroke-linecap="round"/>`;
       const arrowHead = `<path d="M${x+w} 146l-9 -7 11 -3z" fill="${isActive?teal:'#6cc98d'}"/>`;
       const plusLbl = X(x+w/2, 74, '+'+A, 16, isActive?teal:'#4b9968');
+      if(hm) return tick+LD(0,0,0,0,isActive?teal:'#6cc98d',isActive?3.2:2.4,f1(i*hs)).replace('M0 0L0 0',`M${x} 146 q${w/2} -106 ${w} 0`)+G(arrowHead+plusLbl+(isActive?hmPill(x+w,186,'?'):X(x+w,186,A*(i+1),19,navy)),f1(i*hs+1.4),'pop');
       if(!isActive){
         return tick + arcPath + arrowHead + plusLbl + X(x+w,186,A*(i+1),19,navy);
       }
@@ -4393,9 +4384,9 @@ function factView(p,t,ok,mode='enter'){
     return svg(v + (isOk?arr1:G(arr1,0,'pop')) + (isOk?G(eqTxt,0,'pop'):eqTxt) + (isOk?arr2:G(arr2,2,'pop')),248,t.text)+cap('곱셈표의 노란 칸과 두 점 배열을 비교해요.');
   }
   // 묶음을 두 부분으로 나눈 그림: 부분마다 답 칸이 있고, 마지막에 두 부분을 더한다
-  const n=t.n, rh=B>7?21:B>5?23:27, gap=17, fin=t.kind==='final', y0=8+rh/2, cy=j=>y0+j*rh+(j>=n?gap:0), H=cy(B-1)+rh/2+5, S=[PVN[1],PVN[0]], brk=A>5?8:0, w=Math.min(rh*1.28,(278-brk)/A), fr=Math.min(12,rh*.37,w*.44), W=A*w+brk+14, x0=164-W/2;
+  const n=t.n, rh=B>7?21:B>5?23:27, gap=17, fin=t.kind==='final', y0=8+rh/2, cy=j=>y0+j*rh+(j>=n?gap:0), H=cy(B-1)+rh/2+5, S=[PVN[1],PVN[0]], brk=A>5?8:0, w=Math.min(rh*1.28,(222-brk)/A), fr=Math.min(12,rh*.37,w*.44), W=A*w+brk+14, x0=Math.min(164-W/2,274-W), h0=t.kind==='rest'?n:0, hn=fin?0:(t.kind==='rest'?B:n)-h0, hs=pvCntStep(hn), hm=!ok&&hn>1&&hintMove(); // 줄 끝에 센 수를 켤 자리를 남긴다
   let v=S.map((q,k)=>{const a=k?n:0, m=k?B-n:n;return R(14,f1(cy(a)-rh/2-4),300,f1(m*rh+8),q.bg,q.edge,10,1.5);}).join('');
-  v+=rep(B,j=>{const q=S[j<n?0:1], el=R(f1(x0),f1(cy(j)-rh/2+1.4),f1(W),f1(rh-2.8),'#fffdf7',q.edge,(rh-2.8)/2,1.3)+rep(A,i=>fruit(f1(x0+7+(i+.5)*w+(i>4?brk:0)),f1(cy(j)+fr*.07),f1(fr)));return isOk||mode!=='enter'?el:G(el,Math.min(j*.28,1.5),j<n?'splitUp':'splitDown');});
+  v+=rep(B,j=>{const q=S[j<n?0:1], el=R(f1(x0),f1(cy(j)-rh/2+1.4),f1(W),f1(rh-2.8),'#fffdf7',q.edge,(rh-2.8)/2,1.3)+rep(A,i=>fruit(f1(x0+7+(i+.5)*w+(i>4?brk:0)),f1(cy(j)+fr*.07),f1(fr)));if(hm)return j<h0||j>=h0+hn?el:G(el,f1((j-h0)*hs),'lit')+G(hmPill(293,cy(j),j===h0+hn-1?'?':A*(j-h0+1)),f1((j-h0)*hs+1),'pop');return isOk||mode!=='enter'?el:G(el,Math.min(j*.28,1.5),j<n?'splitUp':'splitDown');});
   [[0,n],[n,B-n]].forEach(([a,m],k)=>{
     const q=S[k], yy=(cy(a)+cy(a+m-1))/2, val=A*m, asked=!fin&&(k?t.kind==='rest':t.kind==='part'), known=fin||k===0&&t.kind==='rest';
     v+=X(367,f1(yy),`${m}묶음`,16,q.ink,900,'end')+(asked?askBox(377,yy-15,72,30,val,{ok,isOk,z:19}):R(377,f1(yy-14),72,28,'#ffffff',known?'#cfc4a6':'#e6dfc9',7,1.3)+X(413,f1(yy),known?val:'·',19,known?navy:'#c9bfa5',900));
@@ -4534,6 +4525,8 @@ function areaTable(p,t,ok,mode='enter'){
       (s==='now'||s==='done'?askBox(bx,f1(c-bh/2),bw,bh,q.value,{ok,isOk,z:22,fit:6,right:true}):R(bx,f1(c-bh/2),bw,bh,'#ffffff',on?'#8a6a2f':'#e6dfc9',7,1.4)+(on?X(bx+bw-14,f1(c+.5),q.value,22,navy,900,'end'):X(bx+bw-14,f1(c),'·',22,'#c9bfa5',900,'end')));
     cy[k]=c; y+=h+gap;
   });
+  const hq=ok||done?null:rs.find(q=>q.j===t.j), hk=hq?hq.digit>1?hq.digit:hq.j?10:0:0; // 힌트: 몇 줄씩 차례로 센다
+  if(hk&&hintMove()){const h=hq.digit*10**hq.j*uy, y1=rs.slice(0,rs.indexOf(hq)).reduce((s,q)=>s+q.digit*10**q.j*uy+gap,y0);v+=hmCount(Array.from({length:hk},(_,i)=>[x0,y1+i*h/hk,A*ux,h/hk]),A*hq.digit*10**hq.j/hk);}
   const yr=Math.max(y-gap,cy[1]+bh/2)+9, Y=yr+9;
   v+=X(274,f1(yr-11),'+',22,'#6b537a',900,'start').replace(f1(yr-11),f1(cy[1]+31<yr-6?yr-13:yr-9))+L(272,f1(yr),494,f1(yr),'#6b537a',2.2)+X(276,f1(Y+bh/2),'모두',17,done?navy:'#b0a588',900,'start')+(done?askBox(bx,f1(Y),bw,bh,total,{ok,isOk,z:22,fit:6,right:true}):R(bx,f1(Y),bw,bh,'#ffffff','#e6dfc9',7,1.4)+X(bx+bw-14,f1(Y+bh/2),'·',22,'#c9bfa5',900,'end'));
   return svg(v+lab.join(''),f1(Y+bh+7),t.text);
@@ -4546,7 +4539,7 @@ function splitRows(p,t,ok,mode='enter'){
   do{ws=cols.map(q=>Math.max(108,q.d*17*sc+2*pad));all=ws.reduce((a,b)=>a+b,0)+(cols.length-1)*gap;}while(all>442&&(sc-=.02)>.3);
   const cw=17*sc, ch=20*sc, H=B*ch, y0=12;
   const item=(i,x,y)=>i===0?pvUnit(x+2*sc,y+3*sc,13*sc):i===1?pvPole(x+5*sc,y+1.5*sc,7*sc,17*sc):pvPlate(x+1*sc,y+2.5*sc,15*sc);
-  let v='', x=Math.min(250-all/2,448-all);const play=!isOk&&mode==='enter'; // 오른쪽 위 구석은 [다시 보기] 단추의 자리
+  let v='', x=250-all/2;const play=!isOk&&mode==='enter';
   cols.forEach((q,k)=>{
     const S=PVN[q.i], w=ws[k], gx=x+(w-q.d*cw)/2, last=k===cols.length-1;
     let g=R(f1(x),f1(y0-6),f1(w),f1(H+12),S.bg,S.edge,8,1.6);
@@ -4591,7 +4584,8 @@ const crRow=(q,y,k,S,cell)=>{ // y: 줄의 가운데. 띠나 끈으로 한 묶�
   return (!k?'':q.band?R(f1(a-4),f1(y-q.h/2-3),f1(b-a+8),f1(q.h+6),S.bg,S.s,7,1.4):L(f1(a+4),f1(y),f1(b-4),f1(y),S.s,3))+rep(k,cell);
 };
 function crateCards(o,t,ok,mode){
-  const isOk=mode==='ok', enter=mode==='enter', {b1,b0}=o, S1=PVN[1], S0=PVN[0], RX=377, RW=107, q=crGeo(o.A,b1,o.base?106:50), y0=8, e1=b1<2?8:0, H1=q.H+10+e1, y2=y0+H1+5, H2=Math.max(60,q.h+16), pop=(el,i)=>enter?G(el,f1(i),'pop'):el, dim=(el,on)=>on?el:`<g opacity=".42">${el}</g>`;
+  const {b1,b0}=o, hb=!ok&&o.base&&o.base[1]==='ask'&&b1>1, hl=!ok&&o.l[1]==='ask'&&(!o.base||b1<2), hr=!ok&&o.r[1]==='ask'&&b0>1, hm=+o.A>0&&(hb||hl||hr)&&hintMove(); // 힌트로 셀 곳: 묶음마다 꺼낸 상자(hb), 초록 줄(hl), 노란 줄(hr)
+  const isOk=mode==='ok', enter=mode==='enter'&&!hm, S1=PVN[1], S0=PVN[0], RX=377, RW=107, q=crGeo(o.A,b1,o.base?106:50), y0=8, e1=b1<2?8:0, H1=q.H+10+e1, y2=y0+H1+5, H2=Math.max(60,q.h+16), pop=(el,i)=>enter?G(el,f1(i),'pop'):el, dim=(el,on)=>on?el:`<g opacity=".42">${el}</g>`;
   const box=(x,y,w,val,st,unit='',z=19)=>{const vw=unit?w-34:w, u=unit?X(f1(x+vw+18),y+14,unit,16,'#6b5839',800):'';return u+(st==='ask'?askBox(x,y,vw,28,val,ok?{ok:true,isOk,z}:{z,fit:Math.max(4,Math.floor(vw/14))}):st?R(f1(x),y,f1(vw),28,'#ffffff','#cfc4a6',7,1.3)+X(f1(x+vw/2),y+14,val,Math.min(z,z*(vw-8)/pvWide(String(val))),navy,900):R(f1(x),y,f1(vw),28,'#ffffff','#e6dfc9',7,1.2)+X(f1(x+vw/2),y+14,'·',19,'#c9bfa5',900));};
   const card=(y,h,S,on)=>R(10,y,480,h,on?S.bg:'#ffffff',on?S.s:S.edge,11,on?2.2:1.4), head=(y,s,S)=>X(RX+(s.length>7?0:3),f1(y),s,s.length>7?16:17,S.ink,900,'start');
   const onL=o.on==='L', onR=o.on==='R', fin=o.on==='T';
@@ -4605,11 +4599,14 @@ function crateCards(o,t,ok,mode){
   if(o.base){
     const y=c1-51, bx=RX+58, ax=RX+66;
     v+=head(y+9,o.lt,S1)+X(RX+53,y+40.5,`${o.A} × ${b1}`,16,'#7a4b00',800,'end')+box(bx,y+26.5,RW-58,o.base[0],o.base[1],'',18)+`<path d="M${ax} ${f1(y+57.5)}v12.5M${ax-5.5} ${f1(y+64.5)}l5.5 6l5.5 -6" fill="none" stroke="${coral}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`+X(ax-10,y+64,'10배',16,'#c92a2a',900,'end')+box(RX,y+75,RW,...o.l,o.unit);
-  }else v+=head(c1-13,o.lt,S1)+box(RX,c1+2,RW,...o.l,o.unit); // 오른쪽 위 구석은 [다시 보기] 단추의 자리
+  }else v+=head(c1-13,o.lt,S1)+box(RX,c1+2,RW,...o.l,o.unit);
+  const ends=(k,cy,lo)=>hmCount(Array.from({length:k},(_,i)=>[q.x(i)-1.5,cy-q.h/2-1.5,q.w+3,q.h+3,5]),+o.A,i=>[q.x(i)+q.w/2,Math.min(cy+q.h/2+10,lo-9.5)]), mid=r=>y0+5+e1/2+(r+.5)*q.pitch;
+  if(hm&&hb) v+=hmCount(Array.from({length:b1},(_,r)=>[q.x(0)-1.5,mid(r)-q.h/2-1.5,q.w+3,q.h+3,5]),+o.A,(r,w)=>[q.x(1)+w/2+1,mid(r)]);
+  if(hm&&hl) v+=b1<2?ends(10,mid(0),y0+H1):hmCount(Array.from({length:b1},(_,r)=>[q.x(0)-4,mid(r)-q.h/2-3,q.x(9)+q.w-q.x(0)+8,q.h+6,7]),o.A*10,(r,w)=>[374-w/2,mid(r)]);
   if(!b0) return svg(v,f1(y0+H1+8),t.text);
   // 노란 칸: 남은 b0상자. 상자 크기는 초록 칸과 같다
   const c2=y2+H2/2;
-  v+=card(y2,H2,S0,onR)+dim(crRow(q,c2,b0,S0,i=>{const el=crate(q.x(i),c2-q.h/2,q.w,q.h,q.s,S0);return o.grow==='ones'?pop(el,i*1.3):el;}),onR||fin)+(o.rs==='ask'?askBox(RX,c2-15,RW,30,o.rt,{ok,isOk,still:true,z:19}):head(c2-15,o.rt,S0)+box(RX,c2-2,RW,...o.r,o.unit));
+  v+=card(y2,H2,S0,onR)+dim(crRow(q,c2,b0,S0,i=>{const el=crate(q.x(i),c2-q.h/2,q.w,q.h,q.s,S0);return o.grow==='ones'?pop(el,i*1.3):el;}),onR||fin)+(o.rs==='ask'?askBox(RX,c2-15,RW,30,o.rt,{ok,isOk,still:true,z:19}):head(c2-15,o.rt,S0)+box(RX,c2-2,RW,...o.r,o.unit))+(hm&&hr?ends(b0,c2,y2+H2):'');
   const y3=y2+H2+7;
   v+=X(RX-10,y3+14,'모두',16,fin?navy:'#b3a78c',900,'end')+(fin?X(RX-14,c2+12,'+',22,'#6b537a',900):'')+box(RX,y3,RW,o.sum,fin?'ask':'',o.unit);
   return svg(v,f1(y3+36),t.text);
@@ -4661,19 +4658,24 @@ const modelOn=t=>hasModel(t)&&!!(st&&get()&&get().model);
 function sideModel(t,ok){
   PV=PVN; pvFine=true;
   const c=t.c, pl=Math.min(c.at??c.i,3), S=PVN[pl], tens=/carry|split/.test(t.kind), cw=17, ch=pl===1?21:19, k=Math.floor(c.t/10), left=c.t%10;
-  const name=tens?ok?`10개씩 ${k}묶음${left?`과 ${left}개`:''}`:`${S.n} 10개씩 묶기`:ok?`${S.n} 모두 ${c.t}개`:c.a?`${S.n} ${c.a}개씩 ${c.digit}줄`:`${S.n} 없음`, W=Math.max(tens?10*cw+12:c.a*cw+12,c.inc&&!tens?c.inc*cw+12:0,60);
+  const name=tens?ok?`10개씩 ${k}묶음${left?`과 ${left}개`:''}`:`${S.n} 10개씩 묶기`:ok?`${S.n} 모두 ${c.t}개`:c.a?`${S.n} ${c.a}개씩 ${c.digit}줄`:`${S.n} 없음`, split=/split/.test(t.kind);let W=Math.max(tens?10*cw+12:c.a*cw+12,c.inc&&!tens?c.inc*cw+12:0,60);
   const item=(x,y,edge='')=>pl===0?pvUnit(x+2,y+2,13,edge):pl===1?pvPole(x+5,y,7,17,edge):pl===2?pvPlate(x+1,y+1,15,edge):pvCube(x+1,y+1,12,edge);
   const row=(n,x,y,edge)=>rep(n,m=>item(x+m*cw,y,edge)), band=(x,y,w,l=S.s,d='')=>R(f1(x-4),f1(y-1.5),f1(w+8),ch-1.5,S.chip,l,5,d?1.8:.9).replace('/>',(d?' stroke-dasharray="5 4"':' stroke-opacity=".45"')+'/>');
-  let y=3, v='';
+  // 한 줄에 하나씩: [그림, 높이, 줄 끝에 켤 수]. 가를 때는 줄마다 10을 적고, 남은 줄이 '?'다
+  const list=[], x0=(W-(tens?10:c.a)*cw)/2;let y=3;
   if(tens){
-    const x0=(W-10*cw)/2;
-    for(let i=0;i<k;i++,y+=ch+3) v+=band(x0,y,10*cw,coral,1)+row(10,x0,y);
-    if(left){v+=row(left,x0,y);y+=ch;}
+    for(let i=0;i<k;i++,y+=ch+3) list.push([band(x0,y,10*cw,coral,1)+row(10,x0,y),y,split?10:i+1]);
+    if(left){list.push([row(left,x0,y),y,split?left:'']);y+=ch;}
   }else{
-    const x0=(W-c.a*cw)/2;
-    if(c.a) for(let i=0;i<c.digit;i++,y+=ch+1) v+=band(x0,y,c.a*cw)+row(c.a,x0,y);
-    if(c.inc){y+=3;v+=row(c.inc,(W-c.inc*cw)/2,y,coral);y+=ch;}
+    if(c.a) for(let i=0;i<c.digit;i++,y+=ch+1) list.push([band(x0,y,c.a*cw)+row(c.a,x0,y),y,c.a*(i+1)]);
+    if(c.inc){y+=3;list.push([row(c.inc,(W-c.inc*cw)/2,y,coral),y,c.t]);y+=ch;}
   }
+  const n=list.filter(q=>q[2]!=='').length, hm=!ok&&n>1&&hintMove(), s=pvCntStep(n), cx=W+15;
+  const v=list.map(([el,yy,num],i)=>{
+    if(!hm||num==='') return el;
+    const last=i===n-1&&!(split&&!left), my=yy+(ch-4)/2;return G(el,f1(i*s),'lit')+G((last?R(W+4,f1(my-8.5),22,17,ASKF,ASKL,8.5,1.7):'')+X(cx,f1(my+.5),last?'?':num,16,last?ASK:S.ink,900),f1(i*s+1),'pop');
+  }).join('');
+  W+=hm?28:0;
   const up=c.inc&&!tens&&!ok?`<span class="m-chip up">+ 올림 ${c.inc}개</span>`:'';
   return `<div class="m-txt"><span class="m-chip" style="background:${S.chip};border-color:${S.s};color:${S.ink}">${name}</span>${up}</div><svg class="drawing" viewBox="0 0 ${W} ${y+1}" width="${W}" height="${y+1}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="수 모형: ${name}">${v}</svg>`;
 }
@@ -5217,8 +5219,8 @@ const pvCube=(x,y,z,edge='')=>{
   return P([[0,d],[d,0],[z+d,0],[z,d]],c.top)+P([[z,d],[z+d,0],[z+d,z],[z,z+d]],c.side)+`<path d="${layers}" fill="none" stroke="${c.s}" stroke-width=".6" opacity="${z<20?.35:.5}"/>`+
     R(f1(x),f1(y+d),f1(z),f1(z),c.f,s,2,edge?1.8:1.3)+pvStripe(x,y+d,z,c.s);
 };
-const pvBox=(i,x,w,h,on,zoom)=>{ // 오른쪽 위 [다시 보기] 단추를 피해 이름표를 놓는다. zoom: 비율보다 크게 그린 자리에는 돋보기를 단다
-  const cw=Math.min(PV[i].cw+(zoom?15:0),454-x), cx=Math.min(x+w/2,456-cw/2), gx=cx-cw/2+13;
+const pvBox=(i,x,w,h,on,zoom)=>{ // zoom: 비율보다 크게 그린 자리에는 돋보기를 단다
+  const cw=Math.min(PV[i].cw+(zoom?15:0),w-4), cx=x+w/2, gx=cx-cw/2+13;
   return R(f1(x),2,f1(w),h,PV[i].bg,on?PV[i].s:PV[i].edge,10,on?2.4:1.3)+R(f1(cx-cw/2),7,cw,22,on?PV[i].on:PV[i].chip,on?PV[i].s:'none',11,1.4)+
     (zoom?`<g class="zoom"><circle cx="${f1(gx)}" cy="17" r="4.2" fill="#fff" stroke="${PV[i].ink}" stroke-width="1.6"/><path d="M${f1(gx+3.2)} 20.2l3.4 3.4" stroke="${PV[i].ink}" stroke-width="2.2" stroke-linecap="round"/></g>`:'')+X(f1(cx+(zoom?7.5:0)),18.5,PV[i].h||PV[i].n,16,PV[i].ink,900);
 };
@@ -5262,8 +5264,8 @@ function pvTens(g){
 }
 const pvLeft=g=>pvTens(g).filter(q=>q.j===g.inc).map(q=>g.unit(q.j,q.c)); // 묶고 남은 낱개 자리
 const pvWide=s=>[...s].reduce((s,c)=>s+(c===' '||c==='.'?4:/\d/.test(c)?10:15),0);
-// 장면의 때: still 멈춘 그림, fresh 방금 하나 바꿈·놓음, first 처음부터 보여 줌
-const pvWhen=(mode,cnt)=>{const isOk=mode==='ok', again=moveKind==='replay'&&!(cnt&&isOk);return {isOk,again,still:isOk&&!again,fresh:mode==='action'&&moveKind==='put',first:mode==='enter'||isOk&&again};};
+// 장면의 때: still 멈춘 그림, fresh 방금 하나 바꿈·놓음, first 처음부터 보여 줌. hm: 힌트로 세는 동안 모형은 가만히 있다
+const pvWhen=(mode,cnt,hm)=>{if(hm)return {isOk:false,again:false,still:true,fresh:false,first:false};const isOk=mode==='ok', again=moveKind==='replay'&&!(cnt&&isOk);return {isOk,again,still:isOk&&!again,fresh:mode==='action'&&moveKind==='put',first:mode==='enter'||isOk&&again};};
 
 /* ── 눕힌 모형(십 모형이 1~3개인 두 자리 수): 낱개 10칸의 길이 = 십 모형 1개의 길이 ── */
 const pvFlat=(p,B=p.B)=>pvKeep(`F${p.A}x${B}`,()=>{
@@ -5281,7 +5283,7 @@ const pvFlat=(p,B=p.B)=>pvKeep(`F${p.A}x${B}`,()=>{
   const {H,k,C,u,groups,lines}=best, inner=Math.max(0,C-1)*1.5, gap=Math.min(11,groups>1?(H-lines*u-inner)/(groups-1):0);
   const y0=36+(H-lines*u-inner-(groups-1)*gap)/2, tw=10*k*u+(k-1)*4, ow=cells*u+(cells-1)*1.8, free=W-tw-ow, tb=Math.min(W-94,W-rem*(u+1.8)-22,Math.max(96,tw+free/2)), ob=W-tb;
   const mt=(tb-tw)/2-2, mo=(ob-ow)/2+1, rowT=n=>Math.min(n,k)*(10*u+4)-4; // 줄 끝에 센 수를 켤 자리를 남긴다
-  const tx=46+mt-pvLane(mt,tb-3-mt-rowT(Math.max(a,inc)),a*B+inc), ox=47+tb+mo-pvLane(mo,ob-3-mo-b*(u+1.8)+1.8,ones), top=j=>y0+j*(u+gap), rw=Math.max(0,rem*(u+1.8)-1.8), rx=47+tb+(ob-3-rw)/2, ry=36+H-u-3;
+  const tx=46+mt-pvLane(mt,tb-3-mt-rowT(Math.max(a,inc)),Math.max(a*B*10,1)), ox=47+tb+mo-pvLane(mo,ob-3-mo-b*(u+1.8)+1.8,ones), top=j=>y0+j*(u+gap), rw=Math.max(0,rem*(u+1.8)-1.8), rx=47+tb+(ob-3-rw)/2, ry=36+H-u-3;
   return {a,b,B,u,ug:1.8,inc,rem,cells,gh:u,gap,h:H+42,box:[{x:47+tb,w:ob-3},{x:46,w:tb-3}],
     label:j=>top(j)+u/2, swapY:top(B)+(C*u+inner)/2, tray:[rx-7,ry-5.5,rw+14,u+11],
     end:(i,j)=>i?{x:tx+rowT(a),y:top(j)+u/2}:{x:ox+b*(u+1.8)-1.8,y:top(j)+u/2}, more:()=>({x:tx+rowT((inc-1)%k+1),y:top(B)+(C-.5)*u+Math.max(0,C-1)*1.5}), // 줄의 끝, 바꾼 모형의 끝
@@ -5292,28 +5294,38 @@ const pvRodAt=(g,i)=>i<g.a*g.B?g.rod(Math.floor(i/g.a),i%g.a):g.carry(i-g.a*g.B)
 const pvOnes=g=>g.inc?pvLeft(g):Array.from({length:g.rem},(_,i)=>g.unit(Math.floor(i/g.b),i%g.b)); // 세기 전 남는 낱개의 자리
 const pvRing=(g,j)=>{const w=g.unit(j,0);return pvDash(w.x-3,w.y-2.6,10*g.u+9*g.ug+6,g.u+5.2);};
 // 묶어 세기: 한 줄을 셀 때마다 여기까지 모두 몇 개인지 줄 끝에 차례로 켠다 (4개씩 7번 → 4, 8, 12, …, 28)
+// 첫 번째 힌트로 그리는 중인지(on), 힌트로 셀 것이 있는 그림인지(can). 힌트는 묶음을 차례로 밝히며 세고, 마지막 수는 '?'로 남겨 학생이 말하게 한다
+const HM={on:false,can:false}, hintMove=()=>(HM.can=true,HM.on);
 const pvCntW=n=>String(n).length*9.4+8, pvCntStep=n=>Math.min(5,34/n);
+const hmPill=(x,y,n)=>{const w=n==='?'?22:pvCntW(n), q=n==='?';return R(f1(x-w/2),f1(y-8.5),f1(w),17,q?ASKF:'#ffffff',q?ASKL:'#8c7a56',8.5,q?1.8:1.2)+X(f1(x),f1(y+.5),n,16,q?ASK:navy,900);};
+// 그림 위에서 묶음을 차례로 밝히며 센다. boxes: 밝힐 곳 [x, y, w, h], n: 한 묶음의 수, at: 센 수를 켤 자리(없으면 오른쪽 끝). 수가 서로 겹칠 만큼 좁으면 한 번에 하나씩만 켠다
+const hmCount=(boxes,n,at)=>{
+  const N=boxes.length, s=pvCntStep(N), num=i=>i===N-1?'?':n*(i+1), w=i=>i===N-1?22:pvCntW(num(i)), pos=boxes.map((b,i)=>at?at(i,w(i)):[b[0]+b[2]-w(i)/2-3,b[1]+b[3]/2]);
+  const tight=pos.some((q,i)=>i&&Math.abs(q[1]-pos[i-1][1])<16.5&&Math.abs(q[0]-pos[i-1][0])<(w(i)+w(i-1))/2-1);
+  return boxes.map((b,i)=>G(R(f1(b[0]),f1(b[1]),f1(b[2]),f1(b[3]),'#ffd43b','#e8890c',b[4]??2,2).replace('/>',' fill-opacity=".3"/>'),f1(i*s),'lit')).join('')+
+    pos.map(([x,y],i)=>G(hmPill(x,y,num(i)),f1(i*s+1),tight&&i<N-1?'ghost tick':'pop',tight&&i<N-1?`--n:${f1(s)}`:'')).join('');
+};
 const pvLane=(m,room,n)=>Math.max(0,Math.min(pvCntW(n)+5-room,m-5)); // 배지가 들어갈 만큼 모형을 왼쪽으로 옮긴다. m: 왼쪽 빈 너비, room: 줄 끝에서 칸 끝까지
 const pvCntAt=(i,x,y,n,b,at,last,thin)=>{ // thin: 줄 사이가 좁으면 테두리 없이 숫자만 쓴다
-  const w=pvCntW(n), X0=Math.min(x+3,b.x+b.w-w-2.5), s=X(f1(X0+w/2),f1(y+.5),n,16,PV[i].ink,900), el=thin&&!last?`<g stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${s}</g>`:R(f1(X0),f1(y-8.5),f1(w),17,last?PV[i].on:'#ffffff',PV[i].s,8.5,last?1.7:1.2)+s;
+  const ask=n==='?', w=ask?22:pvCntW(n), X0=Math.min(x+3,b.x+b.w-w-2.5), s=X(f1(X0+w/2),f1(y+.5),n,16,ask?ASK:PV[i].ink,900), el=ask?R(f1(X0),f1(y-8.5),f1(w),17,ASKF,ASKL,8.5,1.7)+s:thin&&!last?`<g stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke">${s}</g>`:R(f1(X0),f1(y-8.5),f1(w),17,last?PV[i].on:'#ffffff',PV[i].s,8.5,last?1.7:1.2)+s;
   return at<0?el:G(el,f1(at),'pop');
 };
 // 자리 i를 줄마다 센다. a: 한 줄에 있는 수, B: 줄의 수, inc: 바꾼 모형
-const pvCount=(g,i,a,B,inc,play)=>{
-  const s=pvCntStep(B), at=j=>play?j*s+1:-1, b=g.box[i], thin=g.gh+g.gap<16.5;
-  return (a?rep(B,j=>{const e=g.end(i,j);return pvCntAt(i,e.x,e.y,a*(j+1),b,at(j),j===B-1&&!inc,thin);}):'')+(inc?(e=>pvCntAt(i,e.x,e.y,a*B+inc,b,at(B),true))(g.more(i)):'');
+const pvCount=(g,i,a,B,inc,play,hm)=>{
+  const s=pvCntStep(B), at=j=>play?j*s+1:-1, b=g.box[i], thin=g.gh+g.gap<16.5, n=(v,last)=>hm&&last?'?':v;
+  return (a?rep(B,j=>{const e=g.end(i,j), last=j===B-1&&!inc;return pvCntAt(i,e.x,e.y,n(a*(j+1),last),b,at(j),last,thin);}):'')+(inc?(e=>pvCntAt(i,e.x,e.y,n(a*B+inc,true),b,at(B),true))(g.more(i)):'');
 };
 // 모형 아래에 쓰는 답 칸
 const pvAsk=(b,y,val,ok,isOk)=>{const w=Math.min(84,Math.max(58,b.w-8)), x=Math.min(b.x+b.w/2,494-w/2)-w/2;return askBox(x,y-8,w,28,val,{ok,isOk,z:19,fit:Math.floor((w-10)/12)});};
 function pvFlatRows(p,t,ok,mode,placed){
   const putting=placed!=null, B=putting?Math.max(p.B,placed):p.B, g=pvFlat(p,B), {a,b,u,inc}=g, all=t.all||t.final;
-  const trade=t.action?.mode==='trade', shown=putting?placed:B, hot=trade?0:all||putting?-1:t.i, cnt=ok&&hot>=0&&!trade, {isOk,again,still,fresh,first}=pvWhen(mode,cnt), dim=i=>hot>=0&&!trade&&i!==hot, digit=[b,a];
+  const trade=t.action?.mode==='trade', shown=putting?placed:B, hot=trade?0:all||putting?-1:t.i, digit=[b,a], hm=!ok&&hot>=0&&!trade&&B>1&&digit[hot]>0&&hintMove(), cnt=hm||ok&&hot>=0&&!trade, {isOk,again,still,fresh,first}=pvWhen(mode,cnt,hm), dim=i=>hot>=0&&!trade&&i!==hot, per=t.tally?1:10**hot; // per: 개수를 물으면 1, 나타내는 수를 물으면 자리의 크기
   let v=[1,0].map(i=>pvBox(i,g.box[i].x,g.box[i].w,g.h-2,hot===i)).join(''), T='', O='', N='', M=''; // M: 옮겨 가는 모형은 맨 위에
   const step=Math.min(.55,4/Math.max(1,B)), placed0=t.tally&&!again&&t.kind!=='bundle'; // 앞 단계에서 놓아 둔 모형은 다시 떨어지지 않고 그대로 있다
   const drop=(el,j,i)=>!el||still||dim(i)||trade||placed0||mode==='action'&&!(fresh&&j===shown-1)?el:G(el,fresh?f1((1-i)*.9):f1(j*step),'drop');
   if(putting&&!ok&&shown<p.B) v+=`<g opacity=".5">${rep(a,i=>{const q=g.rod(shown,i);return pvGhost(q.x,q.y,10*u,u,1);})}${rep(b,i=>{const q=g.unit(shown,i);return pvGhost(q.x,q.y,u,u,0);})}</g>`; // 다음에 놓을 자리
   const counted=t.tally&&t.i===1, n=trade?t.traded:0, go=counted?inc:n; // counted: 낱개는 다 세어 받침에 내려놓았다
-  const lit=(el,j,i)=>cnt&&isOk&&i===hot?G(el,f1(j*pvCntStep(B)),'lit'):el; // 세는 줄부터 차례로 밝아진다
+  const lit=(el,j,i)=>cnt&&(isOk||hm)&&i===hot?G(el,f1(j*pvCntStep(B)),'lit'):el; // 세는 줄부터 차례로 밝아진다
   for(let j=0;j<shown;j++) T+=lit(drop(rep(a,i=>{const q=g.rod(j,i);return pvRod(q.x,q.y,u);}),j,1),j,1);
   if(counted){
     if(g.rem) O+=pvTray(0,...g.tray)+pvOnes(g).map((o,i)=>{const q=g.rest(i), el=pvUnit(q.x,q.y,u);return mode==='enter'&&!moveKind?pvFrom(el,o.x-q.x,o.y-q.y,i*.2):el;}).join('');
@@ -5340,7 +5352,7 @@ function pvFlatRows(p,t,ok,mode,placed){
     return '';
   }),B,1);
   const soft=(s,i)=>dim(i)?`<g opacity=".38">${s}</g>`:s;
-  v+=soft(T,1)+soft(O,0)+N+M+(cnt?pvCount(g,hot,digit[hot],B,counted?inc:0,isOk):'');
+  v+=soft(T,1)+soft(O,0)+N+M+(cnt?pvCount(g,hot,digit[hot]*per,B,counted?inc:0,isOk||hm,hm):'');
   const lh=u+g.gap;
   v+=rep(shown,j=>lh>=17||(B-1-j)%2===0?X(22,f1(g.label(j)),`${j+1}번`,16,'#8c7a56',700):'')+(go?X(22,f1(Math.max(g.swapY,g.label(B-1)+17)),'바꿈',16,'#c2410c',900):'');
   // 아래 글: 자리마다 센 값
@@ -5497,7 +5509,8 @@ function pvRows(p,t,ok,mode,placed){
   const q=pvQ(p), {a,inc,w,lo,hp,man}=q, dec=pvDec();
   const putting=placed!=null, B=putting?Math.max(q.B,placed):q.B, g=pvGrid(q,B), trade=t.action?.mode==='trade', shown=putting?placed:B, all=t.all||t.final;
   const hot=trade?0:all||putting||t.total?-1:t.i+lo, dim=i=>hot>=0&&!trade&&i!==hot, ids=[2,1,0].filter(i=>g.box[i]), tally=!!t.tally, n=trade?t.traded:0;
-  const cnt=ok&&hot>=0&&!trade&&!t.total, {isOk,again,still,fresh,first}=pvWhen(mode,cnt), lit=(el,j,i)=>cnt&&isOk&&i===hot?G(el,f1(j*pvCntStep(B)),'lit'):el; // cnt: 줄마다 세어 확인한다
+  const row=t.total?q.lo:hot, per=t.total?q.N/q.B:hot<0?0:a[hot]*(tally||dec?1:10**hot), hm=!ok&&row>=0&&!trade&&!putting&&B>1&&per>0&&hintMove(), cnt=hm||ok&&hot>=0&&!trade, // per: 한 번에 세는 수
+     {isOk,again,still,fresh,first}=pvWhen(mode,cnt,hm), lit=(el,j,i)=>cnt&&(isOk||hm)&&(t.total||i===hot)?G(el,f1(j*pvCntStep(B)),'lit'):el; // cnt: 줄마다 세어 확인한다
   const big=i=>i===0&&g.uo>g.z/8, enter=mode==='enter'&&!moveKind;
   let v=ids.map(i=>pvBox(i,g.box[i].x,g.box[i].w,g.h-2,hot===i,big(i))).join(''), S=['','',''], N='', M='';
   const step=Math.min(.55,4/Math.max(1,B)), order=i=>ids.length-1-ids.indexOf(i);
@@ -5548,7 +5561,7 @@ function pvRows(p,t,ok,mode,placed){
       N=pvGrab(N,pvBoxOf(g.box[0],g.h),pvBoxOf(g.box[1],g.h));
     }
   }
-  v+=ids.map(i=>dim(i)?`<g opacity=".38">${S[i]}</g>`:S[i]).join('')+N+M+(cnt?pvCount(g,hot,a[hot],B,tally?inc[hot]:0,isOk):'');
+  v+=ids.map(i=>dim(i)?`<g opacity=".38">${S[i]}</g>`:S[i]).join('')+N+M+(cnt?pvCount(g,row,per,B,tally?inc[hot]:0,isOk||hm,hm):'');
   const lh=g.gh+g.gap, swapped=tally&&inc[hot]||trade&&n;
   if(!g.frame) v+=rep(shown,j=>lh>=17||(B-1-j)%2===0?X(22,f1(g.label(j)),`${j+1}번`,16,'#8c7a56',700):'')+(swapped?X(22,f1(Math.max(g.swapY,g.label(B-1)+17)),'바꿈',16,'#c2410c',900):'');
   // 아래 글: 자리마다 센 값
@@ -5832,7 +5845,7 @@ const daQ=p=>pvKeep(`A${p.a.s}x${p.b.s}`,()=>{
   const {a,b,num,den,k}=p, U=Math.max(1,Math.ceil(a.n/a.d)), V=Math.max(1,Math.ceil(b.n/b.d)), N=Math.max(1,Math.ceil(num/den)); // N: 곱을 담을 판의 수
   const lead=b.k===2?58:48, room=446-lead-(k===3?70:0), need=[0,110,140,182][k], names=[0,182,280,360][k];let best=null; // need: 오른쪽 설명의 너비, names: 아래 이름표들의 너비
   for(let c=1;c<=N;c++){const r=Math.ceil(N/c),z=Math.min(160,(room-(c-1)*8)/(U+c),(444-need-lead)/U,164/V,(164-(r-1)*8)/r);if(!best||z>best.z+.5)best={z,c,r};}
-  const {z,c,r}=best, h=Math.max(V*z,r*z+(r-1)*8), x0=Math.max(lead,Math.min(lead+(room-(U+c)*z-(c-1)*8)/2,444-need-U*z,476-names-z/2)), rx=x0+U*z+46, dy=(h-r*z-(r-1)*8)/2, top=rx+c*z+(c-1)*8>449?Math.max(33,44-dy):33, y0=top+(h-V*z)/2, ry=top+dy; // top: 판이 [다시 보기] 단추 쪽까지 닿으면 조금 내린다
+  const {z,c,r}=best, h=Math.max(V*z,r*z+(r-1)*8), x0=Math.max(lead,Math.min(lead+(room-(U+c)*z-(c-1)*8)/2,444-need-U*z,476-names-z/2)), rx=x0+U*z+46, dy=(h-r*z-(r-1)*8)/2, top=rx+c*z+(c-1)*8>449?Math.max(33,44-dy):33, y0=top+(h-V*z)/2, ry=top+dy; // top: 판이 오른쪽 끝까지 닿으면 이름표와 겹치지 않게 조금 내린다
   const cut=x=>{const m=x.n*10**(2-x.k),d=[Math.floor(m/100),Math.floor(m/10)%10,m%10],out=[];let o=0;d.forEach((n,e)=>{for(let i=0;i<n;i++){out.push({o,s:10**-e,e});o=+(o+10**-e).toFixed(2);}});return out;};
   const pcs=[];
   for(const X1 of cut(a)) for(const Y1 of cut(b)){
@@ -5860,7 +5873,8 @@ function decAreaView(p,t,ok,mode,n=0){
   const size=t.action?.size||0, laid=ask==='last'&&(t.sorted||ok), done=ask==='areaC'?Math.min(n*size,num):laid?num:0;
   const from=ask==='areaC'?(fresh?done-size:done):laid?(t.sorted?(isOk&&!again?done:t.from||0):isOk?0:done):0;
   let v=R(f1(x0),f1(y0),f1(W),f1(H),'#ffffff','none',0), S='', M='';
-  const enter=(el,i,cls)=>ask==='count'&&(mode==='enter'||again)?G(el,i,cls):el, box=(w,y,ww,hh,f)=>R(f1(x0+w*z),f1(y0+y*z),f1(ww*z),f1(hh*z),f,'none',0);
+  const hk=ok||k!==2||a.k!==1?0:ask==='count'?b.n:ask==='den'?10:0, hm=hk>1&&hk<13&&hintMove(); // 힌트로 셀 줄의 수
+  const enter=(el,i,cls)=>ask==='count'&&!hm&&(mode==='enter'||again)?G(el,i,cls):el, box=(w,y,ww,hh,f)=>R(f1(x0+w*z),f1(y0+y*z),f1(ww*z),f1(hh*z),f,'none',0);
   // 가로만큼, 세로만큼 칠한 곳
   if(aw) v+=ask==='areaA'&&fresh?box(0,0,aw-.1,V,DW.f)+G(box(aw-.1,0,.1,V,DW.f),0,'down'):enter(box(0,0,aw,V,DW.f),0,'grow');
   if(bh) v+=ask==='areaB'&&fresh?box(0,0,U,bh-.1,DH.f)+G(box(0,bh-.1,U,.1,DH.f),0,'grow'):enter(box(0,0,U,bh,DH.f),4,'down');
@@ -5901,6 +5915,7 @@ function decAreaView(p,t,ok,mode,n=0){
     const gap=zoom?33:40, need=rows.length*gap-gap+28;let Y1=top+Math.max(0,(tall-need)/2)+14;if(rows[0]&&C1+pvWide(rows[0][0])/2+11>449)Y1=Math.max(Y1,57);
     v+=enter(zoom,6,'fadeIn')+(late?`<g stroke="#fffdf7" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${side}</g>`:'');
     rows.forEach(([s,c,f],i)=>{const el=daChip(C1,Y1+i*gap,s,c,f);v+=isOk&&f?G(el,0,'pop'):enter(el,i*4+2,'fadeIn');});
+    if(hm) v+=hmCount(Array.from({length:hk},(_,i)=>[x0,y0+i*u,ask==='den'?z:aw*z,u]),ask==='den'?10:a.n);
     return svg(v,Math.max(g.top+h+30,Y1+rows.length*gap-gap+20),t.text);
   }
   // 오른쪽: 1×1 판에 모아 담기
@@ -5985,8 +6000,7 @@ function decPlaceView(p,t,ok,mode,n=0){
   const e0=m==='scale'?n-x.k:m==='restore'?-n:x?-x.k:-p.k; // 맨 오른쪽 숫자의 자리
   const far=m==='scale'?Math.max(n,x.k):m==='restore'?0:x?0:0, hi=Math.max(0,m==='scale'?D-1-x.k+far:m==='restore'?D-1:D-1+e0), lo=m==='scale'?-x.k:m==='restore'?-Math.max(n,p.k):e0;
   const cols=hi-lo+1, nm=e=>e<0?E.dec(1,-e):String(10**e), blank=!m&&!x&&!ok;
-  let v='', w=Math.min(86,(cols>8?486:468)/cols), X0=250-cols*w/2;const cx=e=>X0+(hi-e+.5)*w, over=()=>cx(lo)+Math.min(w-4,pvWide(nm(lo))+20)/2-449;
-  if(over()>0){X0=Math.max(8,X0-over());if(over()>0){X0=8;w=443/cols;}} // 오른쪽 위 구석은 [다시 보기] 단추의 자리
+  const w=Math.min(86,(cols>8?486:468)/cols), X0=250-cols*w/2, cx=e=>X0+(hi-e+.5)*w;let v='';
   for(let e=hi;e>=lo;e--){const c=dpCol(e),cw=Math.min(w-4,pvWide(nm(e))+20);v+=R(f1(cx(e)-cw/2),8,f1(cw),24,c.chip,c.s,12,1.2)+(ftLen(nm(e))>cw-7?X(f1(cx(e)),20.5,nm(e),16,c.ink,900).replace('<text ',`<text textLength="${f1(cw-7)}" lengthAdjust="spacingAndGlyphs" `):X(f1(cx(e)),20.5,nm(e),16,c.ink,900))+R(f1(cx(e)-w/2+3),38,f1(w-6),52,'#fffdf7',c.edge,7,1.6);}
   const top=D-1+e0, tail=!m&&!x&&ok?ds.length-ds.replace(/0+$/,'').length:0; // tail: 지워도 되는 끝의 0
   for(let e=Math.max(top,0);e>=Math.min(e0,m?0:e0);e--){
@@ -6113,10 +6127,9 @@ const pzGo=(sh,d,o,q,c,at,cls='from')=>{
 const pzQ=p=>pvKeep(`Z${p.a.s}x${p.b.s}${ui.fshape}`,()=>{
   const A=p.b.type==='whole', x=A?p.a:p.b, n=A?p.b.n:p.a.n, d=x.d, w=x.w, f=w?x.f:x.n, fc=Math.ceil(f/d), m=f*n, q=Math.floor(m/d), rem=m%d, sh=ui.fshape||(A?'pie':'sq'), c=w+fc, H=!A&&c>2?182:150;
   const tone=(z,k)=>FC(A?z.j:w+(z.r-w)*d+k-w); // 놓은 차례마다 색을 바꾼다
-  let s=0, card, one, fr; // one: 처음부터 1인 것, fr: 조각을 놓는 틀
-  const lay=W=>{ // 카드와 도형의 자리. W가 좁으면 왼쪽으로 붙여 [다시 보기] 단추를 비켜 간다
-    let b=null;card=[];one=[];fr=[];
-    const cx=W<486?7+W/2:250;
+  const card=[], one=[], fr=[];let s=0; // one: 처음부터 1인 것, fr: 조각을 놓는 틀
+  { // 카드와 도형의 자리
+    const W=486, cx=250;let b=null;
     if(A){
       for(let K=1;K<=n;K++){
         const Rw=Math.ceil(n/K);
@@ -6146,8 +6159,7 @@ const pzQ=p=>pvKeep(`Z${p.a.s}x${p.b.s}${ui.fshape}`,()=>{
         for(let j=0;j<n;j++){const z={x:X1+lab+8+s/2+(j%k)*(s+7),y:Y1+4+s/2+Math.floor(j/k)*(s+7),s,j,r};if(r<w)one.push(z);else fr.push({...z,c:Math.min(d,f-(r-w)*d)});}
       }
     }
-  };
-  lay(486);
+  }
   if(s<14) return null;
   // 모자란 틀을 맨 뒤의 조각부터 가져와 채운다
   const from=[], to=[];
@@ -6184,7 +6196,7 @@ function pzView(p,t,ok,mode,n=0){
     if(name) v+=FT(e.lx,e.ly,name,16,on?'#5b4a2a':'#b3a88f',800);
   });
   const newest=(j,k)=>fresh&&put&&(A?j===shown-1:k===shown-1), pop=(j,el,i=0)=>put&&fresh?el&&G(el,i,'pop'):el;
-  const enter=(el,i)=>again&&!put?G(el,f1(i),'pop'):el; // 다시 보기: 놓은 차례대로
+  const hm=!ok&&!act&&A&&g.n>1&&g.n<13&&hintMove(), enter=(el,i)=>again&&!put&&!hm?G(el,f1(i),'pop'):el; // 다시 보기: 놓은 차례대로
   one.forEach(z=>{
     const k=A?z.j:z.r, on=k<shown, el=pzAt(z,on?P.whole(s,d,FW(A?z.j:0)):P.frame(s,1));
     S+=dim(1,on&&newest(z.j,k)?pop(z.j,el,A?0:z.j*.4):on?enter(el,Math.min(k*.8,6)):el);
@@ -6216,7 +6228,7 @@ function pzView(p,t,ok,mode,n=0){
     if(trade&&!ok&&i===done&&done<g.q){const r=pzAt(z,P.ring(s)+pvHand(s/2-13,s/2-13));M+=pvGrab(still||!fresh?r:G(r,9,'fadeIn'),[z.x-s/2-8,z.y-s/2-8,s+16,s+16]);}
   });
   function step0(z){return A?z.j>=shown:shown<=w+(z.r-w)*d;}
-  v+=S+M;
+  v+=S+M+(hm?hmCount(card.map(e=>[e.x+1.5,e.y+1.5,e.w-3,e.h-3,9]),ask==='whole'?w:f,(j,w)=>[card[j].x+card[j].w-w/2-5,card[j].y+13]):'');
   // 아래 설명
   const y=g.H+6, tag=P.fit(s,d)?'':dn, list=[];
   let bar='';
@@ -6308,7 +6320,7 @@ const faQ=p=>pvKeep(`R${p.a.s}x${p.b.s}`,()=>{
   for(let c=1;c<=N;c++){const r=Math.ceil(N/c), z=Math.min(H/V,(H-(r-1)*7)/r,(492-lead-gap-(c-1)*7)/(U+c),(492-lead-gap-tab)/U);if(!best||z>best.z+.5)best={z,c,r};}
   const {z,c,r}=best, y00=isF(a.s)?46:28, y0=y00+(H-V*z)/2, ry=y00+(H-r*z-(r-1)*7)/2, wr=c*z+(c-1)*7;
   let x0=lead+Math.max(0,Math.min(26,(492-lead-gap-U*z-wr)/3,500-lead-gap-U*z-tab)), rl=x0+U*z+gap, rx=rl+(492-rl-wr)/2;
-  if(ry<44&&rx+wr>449){x0-=Math.min(x0-lead,Math.max(0,rl-20-449+wr));rl=x0+U*z+gap;rx=Math.max(rl-20,Math.min(rx,449-wr));} // 오른쪽 위 구석은 [다시 보기] 단추의 자리
+  if(ry<44&&rx+wr>449){x0-=Math.min(x0-lead,Math.max(0,rl-20-449+wr));rl=x0+U*z+gap;rx=Math.max(rl-20,Math.min(rx,449-wr));} // 오른쪽 판이 위까지 닿으면 왼쪽으로 조금 옮긴다
   const D=a.d,Q=b.d,fine=D>24||Q>24, wa=Math.floor(a.n/D), af=a.n%D, wb=Math.floor(b.n/Q), bf=b.n%Q, full=Math.floor(num/den), rem=num%den, g=rem?E.gcd(rem,den):1, gx=E.gcd(g,D), gy=g/gx; // 묶음 하나는 가로 gx칸, 세로 gy칸
   const sq=i=>({x:rx+(i%c)*(z+7),y:ry+Math.floor(i/c)*(z+7)}), grp=[]; // grp: 남은 칸이 놓일 자리(묶음 차례)
   for(let i=0;i<rem;i++){const G0=Math.floor(i/g), k=i%g, cols=D/gx, row=Math.floor(G0/cols), col=G0%cols;grp.push([col*gx+Math.floor(k/gy),row*gy+k%gy]);}
@@ -6338,7 +6350,7 @@ const faCut=(d,z)=>z/d>=3.2?d:d%10?1:10; // 칸이 아주 좁으면 10칸마다 
 const faBox=(x,y,w,h,nx,ny)=>R(f1(x),f1(y),f1(w),f1(h),FU.f,FU.s,0,1)+faLines(x,y,w,h,nx,ny,FU.s,Math.min(w/nx,h/ny)<7?.6:1,.85);
 const faOne=(x,y,z)=>`<g transform="translate(${f1(x+z/2)},${f1(y+z/2)})">${R(f1(-z/2),f1(-z/2),f1(z),f1(z),FM.f,FM.s,2,2.4)}${pzBadge(z,FM)}</g>`;
 function faView(p,t,ok,mode,n=0){
-  const g=faQ(p), {a,b,num,den}=p, {U,V,z,x0,y0,y00,H,rl,D,Q,cw,ch,fine,full,rem,seg,sq,bot}=g, {isOk,again,still,fresh}=pvWhen(mode), act=t.action?.mode||'', ask=act||t.ask||'last', W=U*z, HH=V*z, enter=mode==='enter'||again;
+  const g=faQ(p), {a,b,num,den}=p, {U,V,z,x0,y0,y00,H,rl,D,Q,cw,ch,fine,full,rem,seg,sq,bot}=g, {isOk,again,still,fresh}=pvWhen(mode), act=t.action?.mode||'', ask=act||t.ask||'last', W=U*z, HH=V*z, hk=ok||act?0:ask==='count'?b.n:ask==='den'?Q:0, hm=hk>1&&hk<13&&hintMove(), enter=!hm&&(mode==='enter'||again); // hk: 힌트로 셀 줄의 수
   const na=ask==='faA'?(t.action.base||0)+n:ask==='den'||ask==='faB0'?0:a.n, nb=ask==='faB'?(t.action.base||0)+n:ask==='den'||ask==='faA'?0:b.n, need=U*V>1||full>0; // need: 1×1 틀에 모아야 크기를 안다
   const sm=ok?'':t.wrote||'', laid=ask==='faOne'?n:ask==='last'?(need||(ok||sm)&&(g.g>1)?full+1:0):0, right=ask==='faOne'||laid>0;
   let v=R(f1(x0),f1(y0),f1(W),f1(HH),'#ffffff','none',0), S='', M='', last=0;
@@ -6398,7 +6410,7 @@ function faView(p,t,ok,mode,n=0){
     const hs=say.map(([s])=>isF(s)?40:28), gap=10, tot=hs.reduce((x,h)=>x+h,0)+gap*(hs.length-1);let y=y00+(H-tot)/2;
     say.forEach(([s,c,f],i)=>{const el=fqTag(cxr,y+hs[i]/2,s,c,f);y+=hs[i]+gap;S+=isOk&&f?G(el,0,'pop'):ask==='count'&&enter?G(el,i*4+2,'fadeIn'):el;});
   }
-  v+=S+M;
+  v+=S+M+(hm?hmCount(Array.from({length:hk},(_,i)=>[x0,y0+i*ch,(ask==='den'?D:a.n)*cw,ch]),ask==='den'?D:a.n):'');
   if(ask==='faOne'){
     const el=fqTags([[`1이 ${n}개`,n?FM:F1],[`남은 칸 ${num-n*den}칸`,FU]],cxr,bot+24,rl-30);v+=el;return svg(v,bot+44,t.text);
   }
@@ -6454,15 +6466,16 @@ function stripView(p,t,ok,mode){
     v+=daDim(x0,y1-7,d*u,'1',c.s,'top')+rep(k,i=>R(f1(x0+i*u),y1,f1(u),h,'#fff','#d8c8a2',2,1))+(play?G(cell,3,'pop'):cell)+stAxis(x0,ya,u,d,M,c,!line);
     return svg(v+(isOk?G(e,0,'pop'):e),ya+80,t.text);
   }
-  const ones=ask==='last'&&ok?Math.floor(T/d):0, mark=(e,k)=>k>=ones*d?e:isOk||again?G(e,f1(Math.floor(k/d)*1.6),'ghost gather'):''; // 1로 모일 칸의 이름표는 모이면서 사라진다
+  const hm=ask==='count'&&!ok&&times>1&&times<13&&w1>=12&&hintMove(), run=play&&!hm, ones=ask==='last'&&ok?Math.floor(T/d):0, mark=(e,k)=>k>=ones*d?e:isOk||again?G(e,f1(Math.floor(k/d)*1.6),'ghost gather'):''; // 1로 모일 칸의 이름표는 모이면서 사라진다
   if(part&&times<d) v+=rep(d-times,j=>R(f1(x0+(times+j)*w1),y1,f1(w1),h,'#fff','#cdb98a',3,1.4)); // 고르지 않은 부분
   for(let j=0;j<times;j++){
     const X1=x0+j*w1, col=FC(j), cnt=!fine&&(times>1||ok||ask==='last')&&w1>=pvWide(step+'개')+5?X(f1(X1+w1/2),y1+h/2,step+'개',16,col.ink,900):'';
     const el=fine?rep(step,i=>R(f1(X1+i*u),y1,f1(u),h,col.f,col.s,2,u<8?.6:1.1)+(tag?mark(FT(X1+(i+.5)*u,y1+h/2,unit,16,col.ink,900),j*step+i):'')):R(f1(X1+.5),y1,f1(w1-1),h,col.f,col.s,3,1.3)+(!ones?cnt:isOk||again?G(cnt,0,'ghost gather'):'');
     const hop=line&&!part?`<path d="M${f1(X1)} ${y1-3}Q${f1(X1+w1/2)} ${f1(y1-3-Math.min(30,w1*.7))} ${f1(X1+w1-1.5)} ${y1-4}" fill="none" stroke="${col.s}" stroke-width="2.2"/><path d="M${f1(X1+w1-8)} ${y1-9}L${f1(X1+w1-1)} ${y1-3}L${f1(X1+w1-1)} ${y1-12}" fill="none" stroke="${col.s}" stroke-width="2.2" stroke-linejoin="round"/>`:daDim(X1+1,y1-7,w1-2,'',col.s,'top');
     const lift=line&&!part?Math.min(15,w1*.35):0, lab=every?FT(X1+w1/2,y1-(isF(name)?28:20)-lift,name,16,col.ink,900):j?'':FT(Math.max(x0,X1),y1-(isF(name)?28:20)-lift,name,16,col.ink,900,'start');
-    S+=play?G(el,f1(Math.min(j*1.6,14*j/times)),'grow')+G(hop+lab,f1(Math.min(j*1.6,14*j/times)+2),'fadeIn'):el+hop+lab;
+    S+=run?G(el,f1(Math.min(j*1.6,14*j/times)),'grow')+G(hop+lab,f1(Math.min(j*1.6,14*j/times)+2),'fadeIn'):el+hop+lab;
   }
+  if(hm) S+=hmCount(Array.from({length:times},(_,j)=>[x0+j*w1+.5,y1-1.5,w1-1,h+3,4]),step,j=>[x0+(j+1)*w1-1,y1+h/2]);
   if(ones&&!fine){ // 1이 모두 몇 개인지 한 덩어리로
     const bw=ones*d*u, s1=`${J1('1')} ${ones}개`, el=R(f1(x0+.5),y1-1,f1(bw-1),h+2,FM.f,FM.s,4,2.4)+(d*u>=5?`<path d="${rep(ones-1,i=>`M${f1(x0+(i+1)*d*u)} ${y1+1}v${h-2}`)}" stroke="${FM.s}" stroke-width=".8" opacity=".45"/>`:'')+(bw<pvWide(s1)+26?'':R(f1(x0+bw/2-pvWide(s1)/2-9),y1+5,f1(pvWide(s1)+18),h-10,'#fffdf7','none',13)+X(f1(x0+bw/2),y1+h/2,s1,17,FM.ink,900));M1=isOk||again?G(el,2,'fuse'):el;
   }
@@ -6509,9 +6522,10 @@ function convertView(p,t,ok,mode){
     return svg(v+fqTags([[E.fixJosa(`1은 1/${d}이 ${d}개`),F1],[E.fixJosa(`${f}/${d}은 1/${d}이 ${f}개`),FU]],250,y+28)+(isOk?G(e,rows?f1(w*.4+2):0,'pop'):e),y+108,t.text);
   }
   const cols=c>5?Math.ceil(c/2):c, rows=Math.ceil(c/cols), s=Math.min(118,(480-(cols-1)*14)/cols,(150-(rows-1)*24)/rows-(rows>1?0:18)), sh=ui.fshape||'pie', P=PZ[sh], top=6, at=i=>{const r=Math.floor(i/cols),m=Math.min(cols,c-r*cols);return {x:250+((i%cols)-(m-1)/2)*(s+14),y:top+s/2+r*(s+24),s};};
-  let v='', S='';
+  const hm=!ok&&hintMove(), hs=pvCntStep(c);let v='', S=''; // 힌트: 1을 하나씩 조각으로 나누며 이어 센다
   for(let i=0;i<c;i++){
     const q=at(i), col=FC(i), k=i<w?d:f, go=isOk||again&&ok;
+    if(hm){v+=pzAt(q,(i<w?P.whole(s,d,FW(i)):P.frame(s,d))+G(rep(k,j=>P.piece(s,d,j,col)),f1(i*hs),i<w?'fadeIn':'lit'))+G(i<w?X(f1(q.x),f1(q.y+s/2+12),d*(i+1),16,col.ink,900):hmPill(q.x,q.y+s/2+12,'?'),f1(i*hs+1),'pop');continue;}
     if(i<w&&!ok) v+=pzAt(q,P.whole(s,d,FW(i)));
     else{
       v+=pzAt(q,P.frame(s,d)); if(go&&i<w) v+=pzAt(q,G(P.whole(s,d,FW(i)),0,'ghost gather'));
@@ -6874,14 +6888,22 @@ const mxPerson=(x,y)=>C(f1(x),f1(y-5),5.5,'#ffa94d','#c96a00')+`<path d="M${f1(x
 
 function mxView(p,t,ok,mode='enter',n=0){
   const s=E.chainScene(p,t.right), K=s.key, V=s.v, {a,b,c}=p, {isOk,again,fresh}=pvWhen(mode), put=t.ask==='put', mid=t.ask==='mid', fin=t.ask==='final', R0=K[0]==='R';
-  const E1=R0?`${b} ${mxOp(K[2])} ${c}`:`${a} ${mxOp(K[1])} ${b}`, E2=R0?`${a} ${mxOp(K[1])} ${V}`:`${V} ${mxOp(K[2])} ${c}`, play=mode==='enter'||again;
+  const E1=R0?`${b} ${mxOp(K[2])} ${c}`:`${a} ${mxOp(K[1])} ${b}`, E2=R0?`${a} ${mxOp(K[1])} ${V}`:`${V} ${mxOp(K[2])} ${c}`, g0=s.goal;
+  // 힌트로 셀 것: [묶음의 수, 한 묶음의 수]. L××의 첫 물음은 한 상자 안의 줄을 센다
+  const [hn,per]=ok||put?[]:{'R+×':{mid:[g0,b]},'L×+':{mid:[g0,a]},'L×-':{mid:[g0,a]},'L×÷':{mid:[g0,a]},'L+×':{final:[g0,V]},'L-×':{final:[g0,V]},'L÷×':{final:[g0,V]},'L××':{mid:[b,a],final:[g0,V]},'R××':{mid:[g0,b]},'R×+':{final:[V,a]},'R×-':{final:[V,a]}}[K]?.[t.ask]||[], hm=hn>1&&hn<11&&hintMove(), play=!hm&&(mode==='enter'||again);
   if(put)n+=t.action.pre||0; // 미리 놓아 둔 것까지 센다
-  const N=put?n:s.goal, size=put?Math.max(s.goal,n):s.goal, an=(e,i=0)=>play?G(e,f1(i),'pop'):e;
+  const N=put?n:g0, size=put?Math.max(g0,n):g0, an=(e,i=0)=>play?G(e,f1(i),'pop'):e;
   const lay=(e,i)=>put?fresh&&i===n-1?G(e,0,'pop'):again?G(e,f1(i*.6),'pop'):e:an(e,i*Math.min(.35,2.4/Math.max(1,s.goal))); // 놓을 때는 방금 놓은 것만 움직인다
   let y=8, v='';
   const add=(e,h,gap=10)=>{v+=e;y=+f1(y+h+gap);};
   const head=x=>add(X(235,y+14,x,17,'#6b5839',800),26,11);
-  const show=(g,d)=>{add(mxDim(g.v,d),g.h);return g;};
+  const show=(g,d)=>{
+    add(mxDim(g.v,d),g.h);
+    const inBox=K==='L××'&&mid, h=(g.b-16)/hn;
+    if(inBox&&!g.fruit)HM.can=false; // 수로만 쓴 상자에는 셀 줄이 없다
+    else if(hm)v+=hmCount(Array.from({length:hn},(_,i)=>inBox?[g.x(0)+4,g.y(0)+8+i*h,g.w-8,h]:[g.x(i)-1,g.y(i)-1,g.w+2,g.b+2,9]),per,inBox?undefined:i=>[g.x(i)+g.w/2,g.y(i)+g.b-3]);
+    return g;
+  };
   const set=(o,w=lay)=>mxTrays(o,y,w)||mxNums({top:o.m,...o},19,y,462,w);
   const slot=(g,txt)=>add(`<rect x="50" y="${y}" width="400" height="${f1(g.h)}" rx="12" fill="#fffdf7" stroke="#dccfae" stroke-width="1.8" stroke-dasharray="6 5"/>`+X(250,f1(y+g.h/2),txt,17,'#8a7a55',700),g.h);
   const loose=(k,d)=>{const [e,h]=mxLoose(k,y);add(mxDim(put?e:an(e),d),h);};
@@ -7258,7 +7280,7 @@ const demos = [
 const ui = {
   fshape: '', // 분수 조각의 모양: '' 문제에 맞춤, 'pie' 원, 'sq' 네모
   layout: 'auto',
-  speed: 1.8,
+  speed: 2.4,
   studentMode: false,
   requireReduced: false,
   enableWarmup: true,
@@ -7270,7 +7292,6 @@ const ui = {
   cpExpanded: true,
   cpCat: 'all',
   activeDemoIdx: -1,
-  paused: false,
   animKey: 0
 };
 
@@ -7279,8 +7300,6 @@ let drag = null;
 let okTimer = null;
 let okConfirmedAt = 0;
 let idleHintTimer = null;
-let animPlayTimer = null;
-let animPlaying = false;
 let gateState = { open: false, done: true, chosenIdx: -1, isCorrect: false };
 
 const get = () => st.progress[st.stage];
@@ -7298,13 +7317,12 @@ function send(type, detail) {
 let wrongTimer = null;
 function clearWrongTimer() { if (wrongTimer) { clearTimeout(wrongTimer); wrongTimer = null; } }
 function clearIdleHintTimer() { if (idleHintTimer) { clearTimeout(idleHintTimer); idleHintTimer = null; } }
-function clearAnimPlayTimer() { if (animPlayTimer) { clearTimeout(animPlayTimer); animPlayTimer = null; } }
 function resetStepState(r) {
   clearOkTimer();
   clearWrongTimer();
   clearIdleHintTimer();
   Object.assign(r, {
-    fail: 0, wrote: '', correct: false, okLock: false, hint: false, idleHint: false, hintTold: false, revealed: false, count: 0,
+    fail: 0, wrote: '', correct: false, okLock: false, hint: false, hintLv: 0, idleHint: false, model: '', revealed: false, count: 0,
     typed: '', wrongShow: '', msg: '', msgKind: '', msgRaw: false, wrongChoiceIdx: -1, okChoiceIdx: -1, blankWrong: false
   });
 }
@@ -7336,6 +7354,7 @@ function startIdleHintTimer() {
 }
 
 // 단계 이름 (짧은 풀이는 1~6단계 밖의 별도 흐름)
+const stageShort = s => s === E.quickStage ? '짧은 풀이' : `${E.stages.indexOf(s) + 1}단계`;
 const stageLabel = s => s === E.quickStage ? '짧은 풀이' : `${E.stages.indexOf(s) + 1}단계 · ${E.names[E.stages.indexOf(s)]}`;
 
 function init(q, w = '', opts = {}) {
@@ -7373,8 +7392,6 @@ function init(q, w = '', opts = {}) {
   // 뒤의 두 수까지 곱하고 멈춘 답이면 그 차례로 이어 간다
   if (d.code === 'STOP' && p.all) st.p = E.reorderChain(p, wrNum(wrongStr) !== p.a * p.b);
 
-  ui.paused = false;
-
   st.src = p.story ? p.story.text : p.qText;
   R_EL('cpExpr').value = st.src;
   R_EL('cpWrong').value = st.wrong;
@@ -7392,17 +7409,15 @@ function selectStage(stage, reset = false, isInitialAuto = false) {
   clearOkTimer();
   st.stage = stage;
   st.finished = false;
-  ui.paused = false;
   ui.animKey++;
   const suppressWarmup = Boolean(st.wrong && (stage === E.quickStage || (isInitialAuto && stage === st.diag.stage)));
   if (!get() || reset) {
     st.progress[stage] = {
       buildOpts: { ...st.opts, diag: st.diag, wrong: st.wrong, enableWarmup: ui.enableWarmup, suppressWarmup },
       steps: E.buildStageSteps(st.p, stage, { ...st.opts, diag: st.diag, wrong: st.wrong, enableWarmup: ui.enableWarmup, suppressWarmup }),
-      pos: 0, maxSolved: 0, done: false,
-      fail: 0, wrote: '', correct: false, okLock: false, hint: false, revealed: false, count: 0,
-      typed: '', msg: '', msgKind: '', msgRaw: false, wrongChoiceIdx: -1, okChoiceIdx: -1, blankWrong: false
+      pos: 0, maxSolved: 0, done: false
     };
+    resetStepState(st.progress[stage]);
   }
   syncChromeUI();
   render();
@@ -7605,7 +7620,7 @@ function render(preserveScene = false) {
   render.last = t;
   const ok = r.correct || r.okLock;
   const final = r.pos === steps.length - 1;
-  const showMediaBtns = !['note', 'make'].includes(t.view) && !t.action || pvTrade(t) && ok;
+  const showMediaBtns = !['note', 'make'].includes(t.view) && !t.action || pvTrade(t);
   const isKeypad = !t.choices && !t.action;
 
   // Save previous scene DOM if preserving animation (e.g. when clicking hint!)
@@ -7647,13 +7662,12 @@ function render(preserveScene = false) {
     ctrlHtml = buildKeypadHtml(t, false);
   }
 
-  // [V2.3 함정 1·5 보완] 하이브리드 점진적 공개: 1회 오답 또는 12초 정체 시 힌트, 2회 오답 시 쉽게 보기 + 함께 확인하기
-  const showHintBtn = !ok && (r.fail >= 1 || r.idleHint) && !r.hintTold; // 틀린 뒤의 안내가 곧 힌트이면 같은 글을 또 권하지 않는다
+  // 틀릴 때마다 도움을 한 칸씩 더 준다: 힌트 단추를 알려 주고, 그림, 도움 단추 차례로
   const showCalcBtn = !ok && t.calc && r.fail >= 1 && !t.isWarmup;
   const showEasier = !ok && !t.fold && (stageIdx > 0 || st.stage === E.quickStage) && r.fail >= 1 && !t.isWarmup;
   const showReveal = !ok && r.fail >= 2 && !t.isWarmup;
   const showUnfold = !ok && t.fold && (r.fail >= 1 || r.idleHint);
-  const hasAnyHelp = showUnfold || showHintBtn || showCalcBtn || showEasier || showReveal;
+  const hasAnyHelp = showUnfold || showCalcBtn || showEasier || showReveal;
 
   const mainStepsCount = steps.filter(x => !x.isWarmup).length;
   const mainStepNum = steps.slice(0, r.pos + 1).filter(x => !x.isWarmup).length;
@@ -7664,7 +7678,6 @@ function render(preserveScene = false) {
 
   const escapeHtml = hasAnyHelp ? `<div class="escape-hatch ${r.fail >= 2 ? '' : 'subtle'} idle-fade">
     ${r.fail >= 2 ? '<div class="escape-hatch-lbl">조금 어렵죠? 편한 방법으로 도움을 받아 보세요.</div>' : ''}
-    ${showHintBtn ? '<button type="button" class="escape-btn" data-role="btnHint">💡 힌트 보기</button>' : ''}
     ${showCalcBtn ? '<button type="button" class="escape-btn" data-role="btnCalcHelper">🧮 계산 도우미</button>' : ''}
     ${showUnfold ? '<button type="button" class="escape-btn" data-role="btnUnfold">🔍 한 칸씩 풀기</button>' : ''}
     ${showEasier ? '<button type="button" class="escape-btn" data-role="btnEasierStage">그림으로 더 쉽게 보기</button>' : ''}
@@ -7672,35 +7685,36 @@ function render(preserveScene = false) {
   </div>` : '';
 
   const msgHtml = r.msg ? (r.msgRaw ? esc(r.msg) : formatMath(r.msg)) : '';
-  const animBtnIcon = (animPlaying && !ui.paused) ? ICO.pause : ICO.replay;
-  const animBtnLabel = (animPlaying && !ui.paused) ? '잠시 멈춤' : '다시 보기';
-
-  const shape0 = pzShape(p, t), shape = shape0 && (ui.fshape || shape0);
+  const shape0 = pzShape(p, t), shape = shape0 && (ui.fshape || shape0), at = prevScene ? mvNow() : 0;
+  const tools = `<div class="spk-meta-tools">
+            ${shape ? `<div class="pic-seg" role="group" aria-label="분수 그림의 모양">${[['pie', '원형'], ['sq', '네모']].map(([k, l]) => `<button type="button" data-shape="${k}" class="${shape === k ? 'on' : ''}" aria-pressed="${shape === k}">${ICO[k]}${l}</button>`).join('')}</div>` : ''}
+            ${showMediaBtns ? '<button type="button" class="mv-btn" data-role="btnMv" hidden></button>' : ''}
+            ${ok ? '' : '<button type="button" class="hint-btn" data-role="btnHint">힌트<span class="hint-dots"><i></i><i></i></span></button>'}
+          </div>`;
   R_EL('mount').innerHTML = `<div class="game-viewport ${vpCls}">
     <div class="game-bg-deco"></div>
     <div class="mbox${gateState.open ? ' gate' : ''}">
       <div class="mbox-head v39-head">
         <div class="spk-prog-row">
           ${r.pos > 0 ? '<button type="button" class="mini-back-btn" data-role="btnNavPrev" aria-label="이전 단계로" title="이전 단계">‹</button>' : ''}
+          <span class="spk-prog-cnt stage">${stageShort(st.stage)}</span>
           <div class="spk-segs">${spkSegs}</div>
           ${progBadgeHtml}
-          ${p.story ? storyChip(p,t) : `<span class="goal-anchor"><span class="goal-anchor-tag tag-w">문제</span><span>${formatMath(p.qText)}</span></span>`}
           ${overlayOpen ? '<button type="button" class="mini-back-btn" data-role="btnLater" aria-label="풀이 닫기" title="나중에 볼게요">✕</button>' : ''}
           ${showTeacherBtn ? `<button type="button" class="teacher-fab ${ui.teacherToolsOpen ? 'active' : ''}" data-role="btnTeacherTools" title="교사 도구">⚙️</button>` : ''}
         </div>
-        <div class="hero-goal-row">
-          <div class="hero-goal">${formatGoalText(askText)}</div>
-          <button type="button" class="quick-hint-btn" data-role="btnQuickHint" aria-label="힌트 보기" title="힌트 보기" ${ok ? 'disabled style="visibility:hidden"' : ''}>?</button>
+        <div class="spk-meta-row">
+          ${p.story ? storyChip(p,t) : `<span class="goal-anchor"><span class="goal-anchor-tag tag-w">문제</span><span>${formatMath(p.qText)}</span></span>`}
+          ${tools}
         </div>
+        <div class="hero-goal">${formatGoalText(askText)}</div>
         ${p.story ? storyPanel(p) : ''}
       </div>
 
       <div class="mbox-main">
         <div class="pinned-visual" data-k="${ui.animKey}">
-          ${showMediaBtns ? `<button type="button" class="anim-float-btn" data-role="btnAnimToggle"${canReplay ? '' : ' hidden'} aria-label="${animBtnLabel}" title="${animBtnLabel}">${animBtnIcon}</button>` : ''}
-          ${hasModel(t) && !ok ? `<button type="button" class="model-btn${r.model ? ' on' : ''}" data-role="btnModel" aria-pressed="${!!r.model}" aria-label="수 모형 보기">${ICO.blocks}모형</button>` : ''}
-          ${shape ? `<div class="pic-seg" role="group" aria-label="분수 그림의 모양">${[['pie', '원형'], ['sq', '네모']].map(([k, l]) => `<button type="button" data-shape="${k}" class="${shape === k ? 'on' : ''}" aria-pressed="${shape === k}">${ICO[k]}${l}</button>`).join('')}</div>` : ''}
-          <div class="step-model${sameStep ? ' same' : ''} ${ui.paused ? 'paused' : ''}" data-role="scene"></div>
+          <div class="step-model${sameStep ? ' same' : ''}" data-role="scene"></div>
+          <div class="mv-row none" data-role="mvRow"><button type="button" class="mv-chip" data-role="btnMvStep" hidden>한 장면씩</button><button type="button" class="mv-chip" data-role="btnMvSlow" hidden>천천히</button>${r.model && !ok ? '<button type="button" class="mv-chip" data-role="btnModel">모형 접기</button>' : ''}</div>
         </div>
 
         <div class="mbox-body">
@@ -7723,6 +7737,7 @@ function render(preserveScene = false) {
     if (newScene && newScene.parentNode) newScene.parentNode.replaceChild(prevScene, newScene);
     if (!ok) paintLive();
     if (t.action && !ok) bindCard();
+    mvBack(at);
     fitScreen();
   } else {
     mountScene();
@@ -7733,14 +7748,6 @@ function render(preserveScene = false) {
   startIdleHintTimer();
 }
 
-function syncAnimToggleBtn() {
-  const b = R_EL('btnAnimToggle');
-  if (!b) return;
-  const playing = animPlaying && !ui.paused;
-  b.innerHTML = playing ? ICO.pause : ICO.replay;
-  b.title = playing ? '잠시 멈춤' : '다시 보기';
-  b.setAttribute('aria-label', b.title);
-}
 // 값은 같은데 더 나타내야 하는 답(6/12, 3 4/4)은 틀린 답으로 보지 않는다: 식에 남기고 그 뒤에 이어 쓴다
 const picStep = (r, t) => r.wrote || t.wrote ? { ...t, wrote: r.wrote || t.wrote } : t;
 const overOf = s => { const m = / (\d+)\/(\d+)$/.exec(s); return !!m && +m[1] >= +m[2]; };
@@ -7798,28 +7805,12 @@ document.fonts?.ready.then(refit);
 function mountScene(mode = 'enter') {
   const r = get(), t = cur(), sc = R_EL('scene'), fk = focusKey();
   if (!sc) return;
-  sc.innerHTML = draw(st.p, picStep(r, t), r.correct || r.okLock, r.steps.slice(0, r.pos), r.count, mode);
+  sc.innerHTML = drawNow(mode);
   moveKind = ''; dropAt = null;
   if (!r.correct && !r.okLock) paintLive();
-  sc.classList.toggle('paused', ui.paused);
-  clearAnimPlayTimer();
-  // 실제로 움직이는 그림이 있을 때만, 그 길이만큼 '재생 중'으로 본다
-  const moving = sc.getAnimations ? sc.getAnimations({ subtree: true }).filter(a => a.effect.target?.classList.contains('anim')).map(a => a.effect.getComputedTiming().endTime).filter(Number.isFinite) : [];
-  if (ui.speed > 0 && !ui.paused && (!sc.getAnimations || moving.length)) {
-    animPlaying = true;
-    syncAnimToggleBtn();
-    animPlayTimer = setTimeout(() => {
-      animPlayTimer = null;
-      animPlaying = false;
-      syncAnimToggleBtn();
-    }, moving.length ? Math.max(...moving) : Math.min(1800, Math.round(ui.speed * 900))); // 움직임의 길이를 알 수 없는 브라우저에서만 어림한다
-  } else {
-    animPlaying = false;
-    syncAnimToggleBtn();
-  }
-  canReplay = animPlaying || replayMoves(r, t);
-  const tb = R_EL('btnAnimToggle');
-  if (tb) tb.hidden = !canReplay;
+  mvFresh();
+  canReplay = MV.end > 900 || replayLong();
+  mvSync();
   if (t.action) {
     if (!r.correct && !r.okLock) bindCard();
     else {
@@ -7838,19 +7829,137 @@ let moveKind = '';
 const ICO = {
   pie: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.4" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M12 12V2.6A9.4 9.4 0 0 1 20.1 16.7z" fill="#ffd43b" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
   sq: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.6" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M3.6 3.6H9V20.4H3.6z" fill="#ffd43b"/><path d="M9 3v18M15 3v18" stroke="currentColor" stroke-width="1.7"/></svg>',
-  blocks: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.5" width="6" height="19" rx="1.4" fill="#69db7c" stroke="#2b8a3e" stroke-width="1.6"/><path d="M3 7.2h6M3 12h6M3 16.8h6" stroke="#2b8a3e" stroke-width="1.2"/><rect x="13" y="13.2" width="8.3" height="8.3" rx="1.6" fill="#ffd43b" stroke="#c97a00" stroke-width="1.6"/></svg>',
+  play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 4.9v14.2a1 1 0 0 0 1.5.86l11.6-7.1a1 1 0 0 0 0-1.72L8.9 4.04a1 1 0 0 0-1.5.86z" fill="currentColor"/></svg>',
   replay: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1l1.4 1.4" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><path d="M20.4 3.6v6.3h-6.3z" fill="currentColor"/></svg>',
   pause: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="4.6" width="4.6" height="14.8" rx="1.5" fill="currentColor"/><rect x="13.8" y="4.6" width="4.6" height="14.8" rx="1.5" fill="currentColor"/></svg>',
   back: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 5.2h10.6a1.9 1.9 0 0 1 1.9 1.9v9.8a1.9 1.9 0 0 1-1.9 1.9H8.8L2.7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.6 9.3l5.4 5.4M17 9.3l-5.4 5.4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>'
 };
-// 다시 틀면 움직이는 것이 있는지: 없으면 [다시 보기] 단추를 숨긴다
+const drawNow = mode => {
+  const r = get(), t = cur(), ok = r.correct || r.okLock;
+  HM.can = false; HM.on = !ok && r.hintLv > 0;
+  const html = draw(st.p, picStep(r, t), ok, r.steps.slice(0, r.pos), r.count, mode);
+  HM.on = false;
+  return html;
+};
+const againMode = () => { const r = get(); return r.correct || sameInGrid(st.p, picStep(r, cur())) ? 'ok' : 'enter'; };
+// 다시 틀면 볼 만한 움직임이 있는지: 없으면 [다시 보기] 단추를 숨긴다. 하나가 잠깐 나타나는 것과 물음표의 깜빡임은 세지 않는다
 let canReplay = false;
-function replayMoves(r, t) {
+function replayLong() {
   if (!(ui.speed > 0) || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   moveKind = 'replay';
-  const html = draw(st.p, picStep(r, t), r.correct || r.okLock, r.steps.slice(0, r.pos), r.count, r.correct || sameInGrid(st.p, picStep(r, t)) ? 'ok' : 'enter');
+  const html = drawNow(againMode());
   moveKind = '';
-  return /class="anim(?! pulseQ")[ "]/.test(html); // 물음표의 깜빡임은 늘 움직이므로 세지 않는다
+  return [...html.matchAll(/class="anim ([\w -]+)"(?: style="--i:([\d.]+))?/g)].some(m => m[1] !== 'pulseQ' && (m[2] > 1 || /vf-|pt-|sway|wob|ring|squeeze|carry|stand|arrive|fb|gather|fuse|slow/.test(m[1])));
+}
+
+/* ── 움직임 다루기 ── 멈춤, 이어 보기, 다시 보기, 한 장면씩, 천천히. 덧셈·뺄셈 엔진과 같은 방식이다.
+   그림 안의 움직임을 모두 모아 한 시계로 다룬다. 시계는 가장 늦게 끝나는 움직임이다 */
+const MV = { on: [], clock: null, end: 0, beats: [], rate: 1, open: false, hold: false, step: false, want: false, from: 0, tick: 0, then: null };
+// 움직임 안에서 뜻이 바뀌는 때(0~1): 10개가 붙고, 큰 모형 1개가 되고, 옮겨 간다
+const MV_BEAT = { mulVfTen: [.3, .56], mulPtFly: [.38], mulPtSide: [.38], mulSqueeze: [.36, .52], mulGather: [.74], mulFbIn: [1], mulFbOut: [.18, .62] };
+const mvNow = () => MV.clock ? (MV.clock.currentTime === null ? MV.end : Number(MV.clock.currentTime)) : 0;
+const mvOver = () => !MV.clock || mvNow() >= MV.end - 1;
+const mvEndOf = a => a.effect.getComputedTiming().endTime;
+function mvStop() { cancelAnimationFrame(MV.tick); Object.assign(MV, { on: [], clock: null, end: 0, beats: [], hold: false, step: false, want: false, from: 0, then: null }); }
+function mvFresh() { const want = MV.want; mvStop(); MV.step = want; mvScan(); }
+function mvScan() {
+  const sc = R_EL('scene'), kinds = {}, at = [], gap = Math.max(60, ui.speed * 110); // 이보다 가까이 잇달아 시작하면 한 무리
+  MV.on = sc && sc.getAnimations ? sc.getAnimations({ subtree: true }).filter(a => a.effect && a.effect.target !== sc) : [];
+  MV.clock = null; MV.end = 0;
+  for (const a of MV.on) {
+    const t = a.effect.getComputedTiming();
+    if (!isFinite(t.endTime)) continue; // 깜빡임은 시계로 쓰지 않는다
+    if (a.playbackRate !== MV.rate) a.updatePlaybackRate(MV.rate);
+    if (t.endTime > MV.end) { MV.end = t.endTime; MV.clock = a; }
+    if (a.animationName) (kinds[a.animationName] ??= []).push([t.delay, t.duration]);
+  }
+  // 장면 나누기: 같은 움직임이 잇달아 시작하면 한 무리로 보고, 다음 무리가 시작할 때와 무리 안에서 뜻이 바뀌는 때에 멈춘다.
+  // 묶음마다 세는 것(mulLit)은 한 묶음이 한 장면이다
+  for (const [k, l] of Object.entries(kinds)) {
+    const near = k === 'mulLit' ? 20 : gap;
+    l.sort((a, b) => a[0] - b[0]).forEach((x, i) => {
+      if (i && x[0] - l[i - 1][0] > near) at.push([x[0], near]);
+      if (MV_BEAT[k] && (i === l.length - 1 || l[i + 1][0] - x[0] > near)) MV_BEAT[k].forEach(f => at.push([x[0] + x[1] * f, near]));
+    });
+    if (l[0][0] > gap) at.push([l[0][0], near]);
+  }
+  MV.beats = [];
+  at.sort((a, b) => a[0] - b[0]).forEach(([t, near]) => { const last = MV.beats[MV.beats.length - 1] ?? 0; if (MV.end - t > near && t - last > near) MV.beats.push(t); });
+  if (MV.hold) MV.on.forEach(a => { if (a.playState === 'running') a.pause(); });
+  mvRun();
+}
+// 같은 그림을 다시 넣으면 브라우저가 움직임을 처음부터 튼다: 보던 데까지 돌려놓는다
+function mvBack(t) {
+  const sc = R_EL('scene');
+  if (sc && sc.getAnimations) for (const a of sc.getAnimations({ subtree: true })) if (a.animationName && isFinite(mvEndOf(a))) a.currentTime = Math.min(t, mvEndOf(a));
+  mvScan();
+}
+function mvRun() {
+  cancelAnimationFrame(MV.tick);
+  const clock = MV.clock, go = () => {
+    if (!clock || clock !== MV.clock || MV.hold) return;
+    const now = mvNow(), stop = MV.step ? MV.beats.find(t => t > MV.from + 30) : undefined;
+    if (stop !== undefined && now >= stop) { MV.from = stop; mvHold(); return; }
+    if (mvOver()) { const f = MV.then; MV.then = null; MV.step = false; mvSync(); if (f) f(); return; }
+    MV.tick = requestAnimationFrame(go);
+  };
+  mvSync(); go();
+}
+function mvHold() { MV.hold = true; MV.on.forEach(a => { if (a.playState === 'running') a.pause(); }); mvSync(); }
+function mvGo() { MV.hold = false; MV.on.forEach(a => { if (a.playState === 'paused') Number(a.currentTime) >= mvEndOf(a) - 1 ? a.finish() : a.play(); }); mvRun(); }
+function mvAgain(step) { const then = MV.then; MV.want = step; moveKind = 'replay'; mountScene(againMode()); MV.then = then; }
+function mvSync() {
+  hintSync();
+  const b = R_EL('btnMv'), row = R_EL('mvRow'), has = !!b && canReplay, over = MV.end <= 900 || mvOver(), look = over ? 'replay' : MV.hold ? 'play' : 'pause', name = { replay: '다시 보기', play: '이어 보기', pause: '멈춤' }[look];
+  if (b) {
+    b.hidden = !has;
+    if (b.dataset.look !== look) { b.dataset.look = look; b.innerHTML = ICO[look]; b.title = name; b.setAttribute('aria-label', name); }
+  }
+  if (row) {
+    const step = R_EL('btnMvStep'), slow = R_EL('btnMvSlow');
+    step.hidden = !has || !MV.open || !MV.beats.length; step.textContent = MV.hold && MV.step ? '다음 장면' : '한 장면씩'; step.classList.toggle('on', MV.step && !over);
+    slow.hidden = !has || !MV.open; slow.classList.toggle('on', MV.rate < 1); slow.setAttribute('aria-pressed', String(MV.rate < 1));
+    const on = [...row.children].filter(x => !x.hidden);
+    row.classList.toggle('none', !on.length); row.classList.toggle('solo', on.length === 1 && on[0].dataset.role === 'btnModel'); row.classList.toggle('up', !R_EL('scene')?.querySelector('.v-side.below'));
+  }
+}
+function mvClick(kind) {
+  MV.open = true;
+  if (kind === 'slow') { MV.rate = MV.rate < 1 ? 1 : .5; if (mvOver()) mvAgain(false); else mvScan(); }
+  else if (kind === 'step') { if (mvOver()) return mvAgain(true); if (!MV.step) MV.from = mvNow(); MV.step = true; mvGo(); }
+  else if (mvOver()) mvAgain(false);
+  else if (MV.hold) { MV.step = false; mvGo(); }
+  else mvHold();
+  fitScreen();
+}
+
+/* ── 힌트 두 단계 ── 첫 번째는 그림(접힌 모형을 펴거나, 움직임을 다시 튼다), 두 번째는 짧은 글이다 */
+function hintPic() {
+  const r = get(), t = cur();
+  return hasModel(t) && !r.model ? 'open' : HM.can || canReplay ? 'play' : '';
+}
+// 단추 아래의 점은 볼 수 있는 힌트의 수이고, 본 것은 흐려진다
+function hintSync() {
+  const b = R_EL('btnHint'), r = get();
+  if (!b || !r) return;
+  const [one, two] = b.querySelectorAll('i'), pic = r.hintLv === 1 || !!hintPic();
+  one.hidden = !pic; one.classList.toggle('used', r.hintLv > 0); two.classList.toggle('used', r.hintLv > 1);
+  b.classList.toggle('call', !r.hintLv && (r.fail === 1 || r.idleHint));
+  b.setAttribute('aria-label', r.hintLv > 1 ? '힌트 다시 보기' : pic && !r.hintLv ? '힌트 1: 그림 보기' : '힌트 2: 글 보기');
+}
+function hintShow(pic) {
+  const r = get();
+  r.hintLv = 1;
+  if (pic === 'open') { r.model = 'on'; render(); } else mvAgain(false);
+}
+function hintUp() {
+  const r = get(), pic = hintPic(), was = r.hintLv;
+  if (!r.hint) st.hints++;
+  r.hint = true;
+  if (!was && pic) return hintShow(pic);
+  Object.assign(r, { hintLv: 2, msg: '💡 ' + hintNow(r, cur()), msgKind: 'hint', msgRaw: false });
+  render(true);
+  if (was > 1 && pic === 'play') mvAgain(false); // 글까지 본 뒤에 또 누르면 그림을 다시 튼다
 }
 const pvTrade = t => /^(trade|tenbox|bundle|areaC|pzOne|pzShare|faOne)$/.test(t.action?.mode || '');
 function bindCard() {
@@ -7867,12 +7976,8 @@ function bindCard() {
     mountScene('action');
     if (delta > 0 && t.action.goal > 0 && r.count === t.action.goal) {
       clearOkTimer();
-      okTimer = setTimeout(() => {
-        okTimer = null;
-        if (get() === r && cur() === t && !r.correct && !r.okLock && r.count === t.action.goal) {
-          submitAnswer(String(r.count), false);
-        }
-      }, pvTrade(t) ? Math.max(320, ui.speed * 900) : 320); // 십 모형이 옮겨 간 뒤에 채점한다
+      const grade = () => { okTimer = null; if (st && get() === r && cur() === t && !r.correct && !r.okLock && r.count === t.action.goal) submitAnswer(String(r.count), false); };
+      if (pvTrade(t) && MV.clock) MV.then = grade; else okTimer = setTimeout(grade, 320); // 바꾼 모형이 다 옮겨 간 뒤에 채점한다
     }
   }
   const minusBtn = R_EL('minus'), clearBtn = R_EL('clearMove');
@@ -7967,7 +8072,6 @@ function advanceStep() {
     return;
   }
   r.pos++;
-  if (r.model === 'auto') r.model = '';
   resetStepState(r);
   ui.animKey++;
   render();
@@ -7996,41 +8100,11 @@ function bindModalHandlers() {
       teacherBtn.classList.toggle('active', ui.teacherToolsOpen);
     };
   }
-  const animBtn = R_EL('btnAnimToggle');
-  if (animBtn) {
-    animBtn.onclick = () => {
-      if (animPlaying && !ui.paused) {
-        ui.paused = true;
-        clearAnimPlayTimer();
-        const sc = R_EL('scene');
-        if (sc) sc.classList.add('paused');
-        syncAnimToggleBtn();
-      } else {
-        ui.paused = false;
-        moveKind = 'replay';
-        mountScene(r.correct || sameInGrid(st.p, picStep(r, t)) ? 'ok' : 'enter');
-      }
-    };
-  }
-  const qHintBtn = R_EL('btnQuickHint');
-  if (qHintBtn) {
-    qHintBtn.onclick = () => {
-      if (!r.hint) st.hints++;
-      r.hint = true;
-      r.msg = hintNow(r, t);
-      r.msgKind = 'info';
-      r.msgRaw = false;
-      render(true);
-    };
-  }
-  const modelBtn = R_EL('btnModel');
-  if (modelBtn) modelBtn.onclick = () => {
-    r.model = r.model ? '' : 'user';
-    if (r.model) st.hints++;
-    modelBtn.classList.toggle('on', !!r.model);
-    modelBtn.setAttribute('aria-pressed', String(!!r.model));
-    mountScene(r.correct ? 'still' : 'enter');
-  };
+  [['btnMv', 'main'], ['btnMvStep', 'step'], ['btnMvSlow', 'slow']].forEach(([k, kind]) => { const b = R_EL(k); if (b) b.onclick = () => mvClick(kind); });
+  const hintBtn = R_EL('btnHint');
+  if (hintBtn) hintBtn.onclick = hintUp;
+  const foldBtn = R_EL('btnModel');
+  if (foldBtn) foldBtn.onclick = () => { r.model = ''; r.hintLv = 0; render(); };
   QA('[data-shape]').forEach((b, i, all) => {
     b.onclick = () => {
       if (b.classList.contains('on')) return;
@@ -8053,18 +8127,6 @@ function bindModalHandlers() {
   }
 
   if (!r.correct && !r.okLock) {
-    // [P1 수정] 도움말 클릭 시 showScene() 재호출 제거 (preserveScene = true)
-    const hintBtn = R_EL('btnHint');
-    if (hintBtn) {
-      hintBtn.onclick = () => {
-        if (!r.hint) st.hints++;
-        r.hint = true;
-        r.msg = hintNow(r, t);
-        r.msgKind = 'info';
-        r.msgRaw = false;
-        render(true);
-      };
-    }
     const calcBtn = R_EL('btnCalcHelper');
     if (calcBtn) {
       calcBtn.onclick = () => {
@@ -8358,7 +8420,7 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
   r.blankWrong = true;
   r.msgRaw = false;
   if (choiceIdx >= 0) r.wrongChoiceIdx = choiceIdx;
-  let guidance = t.hint;
+  let guidance = '';
   if (format === 'invalid') guidance = '입력을 확인해요. 분수에서 분모는 0이 될 수 없어요.';
   else if (format === 'format') guidance = '값은 맞아요. 이 칸은 자연수로 써요.';
   else if (t.action) guidance = { bundle: '아직 묶지 않은 것이 있어요. 더 묶어 볼까요?', tenbox: '아직 상자에 넣지 않은 모형이 있어요.' }[t.action.mode] || (r.count < t.action.goal ? '조금 더 놓아 볼까요?' : '조금 덜어 볼까요?');
@@ -8367,19 +8429,21 @@ function submitAnswer(raw, help = false, choiceIdx = -1) {
     const n = +raw * st.p.known, rest = st.p.other.join(' × ');
     guidance = `${st.p.sides[st.p.idx].map(x => x === '□' ? +raw : x).join(' × ')} = ${n}${E.krJosa(n, '이라/라')} ${rest}보다 ${n > st.p.target ? '커요' : '작아요'}.`;
   }
-  else if (r.wrote || t.wrote) guidance = hintNow(r, t);
-  else if (t.final) guidance = E.diagnoseMultiplyError(st.p, raw).message;
+  else if (t.final && !r.wrote && !t.wrote) { const d = E.diagnoseMultiplyError(st.p, raw); if (d.code !== 'RECHECK' || d.detail?.near) guidance = d.message; }
   else if (t.kind === 'times' && t.c?.inc && +raw === t.c.a * t.c.digit) guidance = '두 숫자의 곱은 맞아요! 오른쪽에서 올려 둔 수를 한 번 더해요.';
-  r.hintTold = guidance === hintNow(r, t);
   r.msg = guidance;
   r.msgKind = 'err';
-  if (r.fail === 2 && hasModel(t) && !r.model) { r.model = 'auto'; r.msg += ' 그림을 펼쳐 두었어요.'; render.fresh = true; }
   // 묶은 줄에서 두 번 막히면 스스로 펼쳐 준다.
   if (t.fold && r.fail >= 2) { unfoldStep(); return; }
 
-  if (render.fresh) { render.fresh = false; render(); }
-  else if (r.fail === 1 || r.fail === 2) render(true);
-  else updateLiveUI();
+  // 까닭을 알면 까닭을 말하고, 모르면 도움을 한 칸씩 더 준다: 힌트 단추 알리기 → 그림 → 글
+  const pic = r.fail === 2 && !r.hintLv ? hintPic() : '';
+  if (guidance) r.msg += pic === 'open' ? ' 모형을 펼쳤어요.' : '';
+  else if (r.fail < 2) r.msg = '다시 생각해 봐요. 힌트를 눌러도 좋아요.';
+  else if (pic) r.msg = pic === 'open' ? '모형을 펼쳤어요. 보고 다시 해 봐요!' : '그림을 보고 다시 해 봐요!';
+  else Object.assign(r, { hintLv: 2, msg: '💡 ' + hintNow(r, t), msgKind: 'hint' });
+  if (r.fail === 1 || r.fail === 2) render(true); else updateLiveUI();
+  if (pic) hintShow(pic);
 
   clearWrongTimer();
   if (!t.choices && !t.action) return;
@@ -8415,16 +8479,12 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
     <div class="mbox">
       <div class="mbox-head v39-head">
         <div class="spk-prog-row">
+          <span class="spk-prog-cnt stage">${stageShort(st.stage)}</span>
           <div class="spk-segs">${spkSegs}</div>
           <span class="spk-prog-cnt">완료!</span>
           ${showTeacherFin ? `<button type="button" class="teacher-fab ${ui.teacherToolsOpen ? 'active' : ''}" data-role="btnTeacherTools" title="교사 도구">⚙️</button>` : ''}
         </div>
-        <div class="spk-meta-row">
-          <div class="spk-meta-left">
-            ${p.story ? '' : `<span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span>`}
-            <span class="stage-chip-mini">${stageLabel(st.stage)}</span>
-          </div>
-        </div>
+        ${p.story ? '' : `<div class="spk-meta-row"><span class="goal-anchor"><span class="goal-anchor-tag">문제</span><span>${formatMath(p.qText)}</span></span></div>`}
         <div class="hero-goal is-over">${st.assisted ? '함께 풀이를 마쳤어요!' : '스스로 풀이를 마쳤어요! 🎉'}</div>
       </div>
 
@@ -8738,7 +8798,7 @@ function ensureRoot(host) {
   ROOT.onkeydown = e => { if (overlayOpen && typing(e.target)) e.stopPropagation(); }; // 어림 칸에 쓰는 숫자도 게임으로 보내지 않는다
 }
 function stopAll() {
-  clearOkTimer(); clearWrongTimer(); clearIdleHintTimer(); clearAnimPlayTimer();
+  clearOkTimer(); clearWrongTimer(); clearIdleHintTimer(); mvStop();
   if (ROOT) cancelDrag();
 }
 

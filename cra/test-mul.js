@@ -401,6 +401,17 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(let k=0;k<700;k++){const f=()=>{const d=ri(2,12),c=rnd();return (c<.2?ri(1,3)+' ':'')+ri(1,c>.85?d+5:d-1)+'/'+d},w=()=>rnd()<.15?1:ri(2,40),d=()=>k%3?(ri(1,99)/10).toFixed(1):(ri(1,399)/100).toFixed(2);go([`${w()}×${f()}`,`${f()}×${w()}`,`${f()}×${f()}`,`${w()}×${d()}`,`${d()}×${w()}`,`${d()}×${(ri(1,99)/10).toFixed(1)}`,`0.${ri(1,9)}×${f()}`][k%7])}
  console.log(`  풀이 정리 ${n}번, 자연수 × 분수의 차례 ${m}번, 어림 ${o}번 확인`);if(n<5000||m<1500||o<300)note('풀이 정리 검사가 모자람',[n,m,o].join(' '))}
 
+// 힌트 두 단계: 첫 번째는 그림이 묶음마다 센 수를 켜고 마지막 수는 '?'로 남긴다(답은 켜지 않는다). 두 번째는 짧은 글이다
+{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set(all);let n=0,m=0;const seen={},T=h=>[...h.matchAll(/<text[^>]*>([^<>]+)<\/text>/g)].map(x=>x[1].trim());
+ for(let i=0;i<60;i++)for(const q of [`${ri(11,999)}×${ri(2,9)}`,`${ri(11,99)}×${ri(11,99)}`,`${ri(2,9)}×${ri(11,99)}`,`${ri(1,99)/10}×${ri(2,40)}`,`${ri(1,30)/10}×${ri(1,30)/10}`,(d=>`${ri(1,2*d)}/${d}×${ri(2,12)}`)(ri(2,9)),(d=>`${ri(2,24)}×${ri(1,d-1)}/${d}`)(ri(2,9)),((d,k)=>`${ri(1,d-1)}/${d}×${ri(1,k-1)}/${k}`)(ri(2,8),ri(2,8)),`${ri(2,9)}×${ri(2,9)}×${ri(2,6)}`])L.add(q);
+ for(const q of L){const p=P(q);if(!p.ok)continue;for(const s of STAGES){const l=E.buildStageSteps(p,s,{});l.forEach((t,i)=>{const at=`${q} [${s}-${i+1}/${t.kind}]`;m++;if(t.hint.length>54)note('긴 힌트',at+' '+t.hint);
+  const {can,was,now}=V.hintPair(p,t,l.slice(0,i),s);if(!can)return;n++;seen[t.view]=1;
+  const had=T(was),has=T(now),add=has.filter(x=>{const j=had.indexOf(x);if(j<0)return true;had.splice(j,1);return false}).filter(x=>/^\d+(\.\d+)?$/.test(x)).map(Number).sort((x,y)=>x-y);
+  if(/NaN|undefined|Infinity|null/.test(now))note('힌트 그림이 깨짐',at);if(!has.includes('?'))note('힌트의 마지막 수가 물음표가 아님',at+' '+add.join(' '));
+  if(add.includes(+t.answer)&&!(t.eq+t.text).includes(t.answer))note('힌트 그림에 답이 켜짐',at+' '+add.join(' ')+' 답 '+t.answer);
+  if(t.view!=='convert'&&add.some((x,j)=>Math.abs(x-add[0]*(j+1))>1e-9)&&add.some(x=>x!==add[0]))note('힌트가 같은 수만큼 이어 세지 않음',at+' '+add.join(' '))})}}
+ console.log(`  힌트 글 ${m}개, 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
+
 // 비슷한 문제: 몇째 자리에서 올리는지까지 같은가. 올리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다
 {const up=(A,b)=>{let c=0,s='';for(let i=0;i<5;i++){c=Math.floor((Math.floor(A/10**i)%10*b+c)/10);s+=c?1:0}return s},ups=p=>{const [A,B]=p.domain==='decimal'?[p.a.n,p.b.n]:[p.A,p.B];return p.domain+' '+String(B).split('').reverse().map(d=>up(A,+d)).join('/')};let n=0;
  const L=E.presets.flatMap(g=>g.items);for(let k=0;k<250;k++){const A=ri(11,999),B=A>99||rnd()<.5?ri(2,9):ri(11,99);L.push(`${A}×${B}`)}for(let k=0;k<120;k++)L.push(`${(ri(11,99)/10).toFixed(1)}×${ri(2,9)}`);
