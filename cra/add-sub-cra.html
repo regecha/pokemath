@@ -1246,9 +1246,6 @@
   }
   .v-aux-cell.active-in.has { border-style: solid; background: #ffe3e3; }
   .v-aux-cell.active-in.wrong { border-style: solid; background: #ffc9c9; animation: shake .28s ease-in-out 2; }
-  .v-aux-cell.v-aux-dual { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 0.95; gap: 0px; padding: 0 2px; }
-  .v-aux-cell.v-aux-dual .v-aux-top { font-size: 9px; font-weight: 900; color: #e03131; }
-  .v-aux-cell.v-aux-dual .v-aux-bot { font-size: 9px; font-weight: 900; color: #1971c2; }
   .v-aux-cell.filled-aux {
     background: #fff5f5;
     border: 1.5px solid #ffa8a8;
@@ -6161,7 +6158,7 @@
           workA[i] = 10 + origC;
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: `${pname}도 같은 방법으로 빌려와 ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
+            text: `${pname}도 받아내림해서 ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
             eq: `${workA[i]} − ${bDig[i]} = □`,
             ans: String(workA[i] - bDig[i]),
             note: `${workA[i]} − ${bDig[i]} = ${workA[i] - bDig[i]} (집중 모드 축약)`
@@ -6179,8 +6176,8 @@
         steps.push({
           kind: 'borrowT', col: k, slot: `aux_${k}`,
           text: skipped.length
-            ? `${pname} ${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼는데 ${skipped.map(z => placeName(z, domain, dp)).join('와 ')}도 0이에요! ${srcName} ${srcBefore}에서 1을 빌려주고 남는 수는?`
-            : `${pname} ${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! ${srcName} ${srcBefore}에서 1을 빌려주고 남는 수는?`,
+            ? `${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼는데 ${skipped.map(z => placeName(z, domain, dp)).join('와 ')}도 0이에요! ${srcName} ${srcBefore}에서 1을 받아내림하면 남는 수는?`
+            : `${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! ${srcName} ${srcBefore}에서 1을 받아내림하면 남는 수는?`,
           eq: `남은 ${srcName} □`,
           ans: String(workA[k]),
           note: `${orig}에서 ${bDig[i]}${krJosa(bDig[i], '을/를')} 못 빼요! 옆에서 1 빌려오기`
@@ -6189,7 +6186,7 @@
           workA[z] = 9;
           steps.push({
             kind: 'borrowZero', col: z, slot: `aux_${z}`,
-            text: `가운데 ${placeName(z, domain, dp)} 0은 10을 받았다가 1을 또 빌려주니 몇이 남을까요?`,
+            text: `${placeName(z, domain, dp)}는 10을 받고 1을 또 내려 줘요. 남는 수는?`,
             eq: `${placeName(z, domain, dp)} □`,
             ans: '9',
             note: `10 − 1 = 9가 돼요`
@@ -6197,7 +6194,7 @@
         }
         steps.push({
           kind: 'borrowO', col: i, slot: `aux_${i}`,
-          text: `${placeName(i + 1, domain, dp)}에서 1을 빌려왔어요. ${pname}에선 얼마일까요?`,
+          text: i < dp ? `받아내림한 ${i + 1 === dp ? '1' : '0.1'}은 ${i + 1 === dp ? '0.1' : '0.01'}이 몇 개일까요?` : `받아내림한 1은 ${pname}에서 얼마일까요?`,
           eq: `빌려온 수 □`,
           ans: '10',
           note: `${placeName(i + 1, domain, dp)}에서 1을 빌려왔어요`
@@ -6205,7 +6202,7 @@
         if (orig > 0) {
           steps.push({
             kind: 'merge', col: i, slot: `merge_${i}`,
-            text: `빌려온 10과 원래 ${orig}${krJosa(orig, '을/를')} 합치면 얼마일까요?`,
+            text: i < dp ? `빌려온 10개와 원래 ${orig}개를 합치면 모두 몇 개일까요?` : `빌려온 10과 원래 ${orig}${krJosa(orig, '을/를')} 합치면 얼마일까요?`,
             eq: `10 + ${orig} = □`,
             ans: String(10 + orig),
             note: `10 + ${orig} = ${10 + orig}`
@@ -6225,7 +6222,7 @@
           const lone = !hasDigit(parsed.bi, i, dp);
           steps.push({
             kind: 'digit', col: i, slot: `res_${i}`,
-            text: lone ? loneDigitText(parsed.rawA, parsed.rawB, pname, workA[i] !== aDig[i]) : `${pname} ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
+            text: lone ? loneDigitText(parsed.rawA, parsed.rawB, pname, workA[i] !== aDig[i]) : `${workA[i] !== aDig[i] ? '남은 ' : ''}${pname} ${workA[i]} − ${bDig[i]}${krJosa(bDig[i], '을/를')} 답 칸에 써 봐요!`,
             eq: lone ? `${pname} □` : `${workA[i]} − ${bDig[i]} = □`,
             ans: String(workA[i] - bDig[i]),
             note: `${pname} 완성`
@@ -14446,8 +14443,8 @@ function buildDynW3VertSteps(p) {
             short: `${cols[src].short} 빌림`,
             slot: `borrowT_${src}`,
             text: src < c - 1
-              ? `${cols[c].name} ${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼는데 ${cols[c - 1].name}도 0이에요! ${cols[src].name} ${origSrc}에서 1을 빌려주고 남는 수는?`
-              : `${cols[c].name} ${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼요! ${cols[src].name} ${origSrc}에서 1을 빌려주고 남는 수는?`,
+              ? `${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼는데 ${cols[c - 1].name}도 0이에요! ${cols[src].name} ${origSrc}에서 1을 받아내림하면 남는 수는?`
+              : `${origC}에서 ${db}${krJosa(db,'을/를')} 못 빼요! ${cols[src].name} ${origSrc}에서 1을 받아내림하면 남는 수는?`,
             eq: `${origSrc} − 1 = □`,
             ans: String(remSrc),
             vertMeta: {
@@ -14464,7 +14461,7 @@ function buildDynW3VertSteps(p) {
             steps.push({
               short: `${cols[mid].short} 0→9`,
               slot: `borrowZ_${mid}`,
-              text: `가운데 ${cols[mid].name} 0은 10을 받았다가 1을 또 빌려주니 몇이 남을까요?`,
+              text: `${cols[mid].name}는 10을 받고 1을 또 내려 줘요. 남는 수는?`,
               eq: `${cols[mid].name} □`,
               ans: '9',
               vertMeta: {
@@ -14482,7 +14479,7 @@ function buildDynW3VertSteps(p) {
             steps.push({
               short: `빌린 10`,
               slot: `borrowO_${c}`,
-              text: `${cols[c - 1].name}에서 1을 빌려왔어요. ${cols[c].name}에선 얼마일까요?`,
+              text: `받아내림한 1은 ${cols[c].name}에서 얼마일까요?`,
               eq: '빌려온 수 □',
               ans: '10',
               vertMeta: {
@@ -14495,7 +14492,6 @@ function buildDynW3VertSteps(p) {
             if (origC > 0) {
               steps.push({
                 short: `10+${origC}=${10 + origC}`,
-                slot: `merge_${c}`,
                 text: `빌려온 10과 원래 ${origC}${krJosa(origC,'을/를')} 합치면 얼마일까요?`,
                 eq: `10 + ${origC} = □`,
                 ans: String(10 + origC),
@@ -14519,9 +14515,7 @@ function buildDynW3VertSteps(p) {
         short: `${cols[c].short} ${effA}−${db}`,
         slot: `vcol_${c}`,
         text: bDigs[c] === null ? mbLone(p, cols[c].name, true, auxRem[c] !== undefined)
-          : auxTen[c]
-          ? `빌려온 10을 합쳐 ${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 답 칸에 써 봐요!`
-          : `${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 답 칸에 써 봐요!`,
+          : `${auxRem[c] !== undefined && !auxTen[c] ? '남은 ' : ''}${cols[c].name} ${effA} − ${db}${krJosa(db,'을/를')} 답 칸에 써 봐요!`,
         eq: bDigs[c] === null ? `${cols[c].name} □` : `${effA} − ${db} = □`,
         ans: String(diff),
         vertMeta: {
@@ -14698,7 +14692,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"><span>${d}</span></span>`;
         if (i === ac) {
           if (m.phase === 'carry') {
-            return `<span class="v-ov-wrap"><span class="v-box v-ov-box">${m.overflowSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10을 받아올림</span></span></span>`;
+            return `<span class="v-ov-wrap"><span class="v-box v-ov-box">${m.overflowSum}</span></span>`;
           }
           if (m.phase === 'sum') {
             return `<span class="v-box"></span>`;
@@ -14746,7 +14740,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
           return `<span class="v-aux-cell active-in ${liveCls}" data-vslot="borrowO_${i}" data-v-to="1">${live || '??'}</span>`;
         }
         if (auxTen[i] !== undefined && auxRem[i] !== undefined) {
-          return `<span class="v-aux-cell filled-aux v-aux-dual ${!isOver && ac === i && (actMg || actSD) ? 'v-merge-hi' : ''}"><span class="v-aux-top">10</span><span class="v-aux-bot">${auxRem[i]}</span></span>`;
+          return `<span class="v-aux-cell filled-aux ${!isOver && ac === i && (actMg || actSD) ? 'v-merge-hi' : ''}"><span>${10 + auxRem[i]}</span></span>`;
         }
         if (auxRem[i] !== undefined) return `<span class="v-aux-cell filled-aux"><span>${auxRem[i]}</span></span>`;
         if (auxTen[i] !== undefined) return `<span class="v-aux-cell filled-aux ${!isOver && ac === i && (actMg || actSD) ? 'v-merge-hi' : ''}"><span>10</span></span>`;
@@ -14760,7 +14754,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         const fromAttr = ((actBL && i === ac) || (actBO && i === m.fromCol)) ? ' data-v-from="1"' : '';
         const zFromAttr = (actBZ && i === ac - 1) ? ' data-v-zfrom="1"' : '';
         const zNextAttr = (actBZ && i === ac + 1) ? ' data-v-znext="1"' : '';
-        const mergeCls = (!isOver && (actMg || actSD) && i === ac && auxTen[i] !== undefined) ? ' v-merge-hi' : '';
+        const mergeCls = (!isOver && (actMg || actSD) && i === ac && auxTen[i] !== undefined && !isStruck) ? ' v-merge-hi' : '';
         return `<span class="v-dig ${isStruck ? 'strike' : ''} ${((actBL || actBZ) && i === ac) ? 'v-strike-anim' : ''} ${hi}${mergeCls}"${needAttr}${fromAttr}${zFromAttr}${zNextAttr}>${d === null ? '' : d}</span>`;
       }).join('');
       const botRow = bDigs.map((d, i) => {
@@ -14778,9 +14772,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
 
       const subAnimAttr = actBL ? 'data-v-anim="subBorrowNeed"' : actBZ ? 'data-v-anim="subBorrowZero"' : actBO ? 'data-v-anim="subBorrowCarry"' : '';
       const subFlyHtml = actBL ? '<span class="v-tok-minus">−1</span>' : actBZ ? `<span class="v-fly-pill">${cols[ac - 1] ? cols[ac - 1].short : '윗자리'} 1</span><span class="v-tok-ten">10</span><span class="v-tok-minus">−1</span>` : actBO ? `<span class="v-fly-pill">${cols[m.fromCol].short} 1</span>` : '';
-      const subNoteHtml = actMg
-        ? `<div class="v-sub-note merge">${cols[ac].name} 합치기: 10 + ${m.origVal} = <span class="v-merge-slot ${liveCls}" data-vslot="merge_${ac}">${live || '??'}</span></div>`
-        : (actBZ ? `<div class="v-sub-note carry">가운데 0은 10에서 1을 또 빌려줘요!</div>` : ansRow.includes('vf-zero-omit') ? mbZeroNote(p.ansI) : '');
+      const subNoteHtml = ansRow.includes('vf-zero-omit') ? mbZeroNote(p.ansI) : '';
 
       return `<div class="step-vert ${cmpCls}" ${subAnimAttr}>
         ${subFlyHtml}
@@ -14847,8 +14839,6 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         struck[ec] = true;
       } else if (st.engKind === 'borrowO' && ec >= 0) {
         auxTen[ec] = st.ans || '10';
-      } else if (st.engKind === 'merge' && ec >= 0) {
-        auxTen[ec] = st.ans;
       }
     }
 
@@ -14902,15 +14892,11 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
         cell = `<span class="v-aux-cell active-in ${liveCls}" data-vslot="borrowT" data-v-zto="1">${live || '?'}</span>`;
       } else if (!isOver && ck === 'borrowO' && actCol === ec) {
         cell = `<span class="v-aux-cell active-in ${liveCls}" data-vslot="borrowO" data-v-to="1">${live || '??'}</span>`;
-      } else if (!isOver && ck === 'merge' && actCol === ec) {
-        cell = `<span class="v-aux-cell active-in ${liveCls}" data-vslot="merge">${live || '10+?'}</span>`;
       } else if (auxCarries[ec] !== undefined) {
         const isDecCarryLand = !isOver && ck === 'digit' && cur > 0 && steps[cur - 1] && steps[cur - 1].engKind === 'carry' && steps[cur - 1].engCol === ec;
         cell = `<span class="v-aux-cell filled-aux" ${isDecCarryLand ? 'data-v-to="1"' : ''}><span class="${isDecCarryLand ? 'v-carry-land-num' : ''}">${auxCarries[ec]}</span></span>`;
       } else if (auxTen[ec] !== undefined && auxRem[ec] !== undefined) {
-        cell = String(auxTen[ec]) === '10'
-          ? `<span class="v-aux-cell filled-aux v-aux-dual ${!isOver && actCol === ec ? 'v-merge-hi' : ''}"><span class="v-aux-top">10</span><span class="v-aux-bot">${auxRem[ec]}</span></span>`
-          : `<span class="v-aux-cell filled-aux ${!isOver && actCol === ec ? 'v-merge-hi' : ''}"><span>${auxTen[ec]}</span></span>`;
+        cell = `<span class="v-aux-cell filled-aux ${!isOver && actCol === ec ? 'v-merge-hi' : ''}"><span>${10 + Number(auxRem[ec])}</span></span>`;
       } else if (auxTen[ec] !== undefined) {
         cell = `<span class="v-aux-cell filled-aux ${!isOver && actCol === ec ? 'v-merge-hi' : ''}"><span>${auxTen[ec]}</span></span>`;
       } else if (auxRem[ec] !== undefined) {
@@ -14939,7 +14925,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
           const ec = c.engCol;
           const isStruck = struck[ec] || (!isOver && (ck === 'borrowT' || ck === 'borrowZero') && actCol === ec);
           const hi = !isOver && actCol === ec ? c.hi : '';
-          const strikeAnim = !isOver && (ck === 'borrowT' || ck === 'borrowZero') && actCol === ec ? ' v-strike-anim' : '';
+          const strikeAnim = !isOver && (ck === 'borrowT' || ck === 'borrowZero') && actCol === ec ? ' v-strike-anim' : !isOver && (ck === 'merge' || ck === 'digit') && actCol === ec && auxTen[ec] !== undefined && !isStruck ? ' v-merge-hi' : '';
           const needAttr = (!isOver && ck === 'borrowT' && ec === decNeedCol) ? ' data-v-need="1"' : '';
           const fromAttr = (!isOver && ((ck === 'borrowT' && actCol === ec) || (ck === 'borrowO' && actCol + 1 === ec))) ? ' data-v-from="1"' : '';
           const zFromAttr = (!isOver && ck === 'borrowZero' && actCol + 1 === ec) ? ' data-v-zfrom="1"' : '';
@@ -14964,7 +14950,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
       } else if (isOver || filledCols.has(ec)) {
         box = `<span class="v-box fill"><span>${c.r === null ? '' : c.r}</span></span>`;
       } else if (!isOver && ck === 'carry' && actCol === ec + 1 && colSumOverflow[ec]) {
-        box = `<span class="v-ov-wrap"><span class="v-box v-ov-box">${colSumOverflow[ec]}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>올림</span></span></span>`;
+        box = `<span class="v-ov-wrap"><span class="v-box v-ov-box">${colSumOverflow[ec]}</span></span>`;
       } else if (!isOver && (ck === 'rem' || ck === 'digit') && actCol === ec) {
         const isDecCarryFrom = cur > 0 && steps[cur - 1] && steps[cur - 1].engKind === 'carry' && steps[cur - 1].engCol === ec + 1;
         box = `<span class="v-box cur-box ${liveCls}" data-vslot="res_${ec}"${isDecCarryFrom ? ' data-v-from="1"' : ''}>${live || '?'}</span>`;
@@ -15756,7 +15742,6 @@ function buildUniversalDynScenario(p) {
           if (s.kind === 'carry') slot = 'carry';
           else if (s.kind === 'borrowT' || s.kind === 'borrowZero') slot = 'borrowT';
           else if (s.kind === 'borrowO') slot = 'borrowO';
-          else if (s.kind === 'merge') slot = 'merge';
           else if ((s.kind === 'digit' || s.kind === 'rem') && typeof s.col === 'number') slot = `res_${s.col}`;
         } else if (p.domain === 'fmatch' || p.domain === 'funlike') {
           slot = `fstep_${idx}`;
@@ -16129,11 +16114,11 @@ function buildDynamicV50(expr, wrongRaw) {
       s3b: {
         badge: '✏️ 5단계 · 세로셈 직접 채우기', badgeCls: 's3b', vertHero: { kind: 'dynSub' },
         steps: [
-          { short: `남은 십 ${t1-1}`, slot: 'borrowT', text: `${o1}에서 ${o2}${krJosa(o2,'을/를')} 못 빼요! 십의 자리 ${t1}에서 1을 빌려주고 남는 수는?`, eq: '남은 십의 자리 □', ans: String(t1 - 1), model: () => mbCol(p, 10, 'lend') },
-          { short: '빌려온 10', slot: 'borrowO', text: '십의 자리에서 1을 빌려왔어요. 일의 자리에선 얼마일까요?', eq: '빌려온 수 □', ans: '10', model: () => mbCol(p, 1, 'ten') },
-          { short: `10+${o1}=${10+o1}`, slot: 'merge', text: `빌려온 10과 원래 ${o1}${krJosa(o1,'을/를')} 합치면 얼마일까요?`, eq: `10 + ${o1} = □`, ans: String(10 + o1), model: () => mbCol(p, 1, 'merge') },
+          { short: `남은 십 ${t1-1}`, slot: 'borrowT', text: `${o1}에서 ${o2}${krJosa(o2,'을/를')} 못 빼요! 십의 자리 ${t1}에서 1을 받아내림하면 남는 수는?`, eq: '남은 십의 자리 □', ans: String(t1 - 1), model: () => mbCol(p, 10, 'lend') },
+          { short: '빌려온 10', slot: 'borrowO', text: '받아내림한 1은 일의 자리에서 얼마일까요?', eq: '빌려온 수 □', ans: '10', model: () => mbCol(p, 1, 'ten') },
+          { short: `10+${o1}=${10+o1}`, text: `빌려온 10과 원래 ${o1}${krJosa(o1,'을/를')} 합치면 얼마일까요?`, eq: `10 + ${o1} = □`, ans: String(10 + o1), model: () => mbCol(p, 1, 'merge') },
           { short: `${10+o1}−${o2}=${remO}`, slot: 'ones', text: `일의 자리 ${10+o1} − ${o2}${krJosa(o2,'을/를')} 답 칸에 써 봐요!`, eq: '일의 자리 □', ans: String(remO), model: () => mbCol(p, 1, 'take') },
-          { short: `${t1-1}−${t2}=${remT}`, slot: 'tens', text: `남은 십의 자리 ${t1-1} − ${t2}${krJosa(t2,'을/를')} 채워 봐요!`, eq: '십의 자리 □', ans: String(remT), model: () => mbCol(p, 10, 'take') }
+          { short: `${t1-1}−${t2}=${remT}`, slot: 'tens', text: `남은 십의 자리 ${t1-1} − ${t2}${krJosa(t2,'을/를')} 답 칸에 써 봐요!`, eq: '십의 자리 □', ans: String(remT), model: () => mbCol(p, 10, 'take') }
         ]
       },
       s4: {
@@ -16750,7 +16735,7 @@ function vertHtml(vert, cur, isOver, compact) {
     const onesBox = doneO
       ? `<span class="v-box fill"><span class="${cur === 3 && !isOver ? 'pv-anim-in' : ''}">${remO}</span></span>`
       : actO ? `<span class="v-box cur-box ${liveCls}" data-vslot="ones" data-v-from="1">${live || '?'}</span>`
-      : actC ? `<span class="v-ov-wrap"><span class="v-box v-ov-box">${oSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>10을 받아올림</span></span></span>`
+      : actC ? `<span class="v-ov-wrap"><span class="v-box v-ov-box">${oSum}</span></span>`
       : (!isOver && cur === 0) ? `<span class="v-box cur-box ${liveCls}">${live || '?'}</span>`
       : `<span class="v-box"></span>`;
     const tensBox = doneT
@@ -16790,17 +16775,13 @@ function vertHtml(vert, cur, isOver, compact) {
     const tensBox = isOver && !remT ? mbZero : doneT ? `<span class="v-box fill"><span class="${isOver ? 'pv-anim-in' : ''}">${remT}</span></span>` : actT ? `<span class="v-box cur-box ${liveCls}" data-vslot="tens">${live || '?'}</span>` : `<span class="v-box"></span>`;
     const subAnimAttr = actBT ? 'data-v-anim="subBorrowNeed"' : actBO ? 'data-v-anim="subBorrowCarry"' : '';
     const subFlyHtml = actBT ? `<span class="v-tok-minus">−1</span>` : actBO ? `<span class="v-fly-pill">십의 자리 1</span>` : '';
-    const hasSideGuide = !compact && (actBT || actBO || isMerge || actO);
-    const subNote = compact ? (actBT ? `<div class="v-sub-note warn">${o1}에서 ${o2} 못 빼요! · 옆에서 1 빌려오기</div>` : actBO ? `<div class="v-sub-note carry">십의 자리에서 1을 빌려왔어요</div>` : isMerge ? `<div class="v-sub-note merge">일의 자리 합치기: 10 + ${o1} = <span class="v-merge-slot ${liveCls}" data-vslot="merge">${live || '??'}</span></div>` : actO ? `<div class="v-sub-note merged">10 + ${o1} = ${10+o1} → ${10+o1} − ${o2}</div>` : '') : '';
-    const sideNeedHtml = hasSideGuide ? (actBT ? `<div class="v-need-callout"><span class="v-need-l1">${o1}에서 ${o2} 못 빼요!</span><span class="v-need-l2">옆에서 1 빌려오기</span></div>` : actBO ? `<div class="v-need-callout carry"><span class="v-need-l1">십의 자리에서 1을 빌려왔어요</span><span class="v-need-l2">일의 자리에선 몇?</span></div>` : isMerge ? `<div class="v-need-callout merge"><span class="v-need-l1">일의 자리 합치기</span><span class="v-need-l2">10 + ${o1} = <span class="v-merge-slot ${liveCls}" data-vslot="merge">${live || '??'}</span></span></div>` : actO ? `<div class="v-need-callout merged"><span class="v-need-l1">10 + ${o1} = ${10+o1}</span><span class="v-need-l2">${10+o1} − ${o2} = ?</span></div>` : '') : '';
-    return `<div class="step-vert ${cmpCls} ${hasSideGuide ? 'has-need-side' : ''}" ${subAnimAttr}>
-      ${subFlyHtml}${subNote}${isOver && !remT ? mbZeroNote(remO) : ''}
+    return `<div class="step-vert ${cmpCls}" ${subAnimAttr}>
+      ${subFlyHtml}${isOver && !remT ? mbZeroNote(remO) : ''}
       <div class="v-col-hdr"><span class="v-col-tag t">십</span><span class="v-col-tag o">일</span></div>
       <div class="v-aux">${btCell}${boCell}</div>
       <div class="v-op-rows">
         <div class="v-row"><span class="v-op"></span><span class="v-digs"><span class="v-dig strike ${actBT ? 'v-strike-anim' : ''} ${hiT ? 'hi-t' : ''}" ${(actBT || actBO) ? 'data-v-from="1"' : ''}>${t1}</span><span class="v-dig ${hiO ? 'hi-o' : ''} ${keepMerge ? 'v-merge-hi' : ''}" ${actBT ? 'data-v-need="1"' : ''}>${o1}</span></span></div>
         <div class="v-row"><span class="v-op">−</span><span class="v-digs"><span class="v-dig ${hiT ? 'hi-t' : ''}">${t2}</span><span class="v-dig ${hiO ? 'hi-o' : ''}" ${actBT ? 'data-v-need="1"' : ''}>${o2}</span></span></div>
-        ${sideNeedHtml}
       </div>
       <div class="v-line"></div>
       <div class="v-row"><span class="v-op"></span><span class="v-digs">${tensBox}${onesBox}</span></div>
@@ -17635,7 +17616,7 @@ function render() {
   if (sc.vertHero) {
     pinnedInner = `<div class="vert-hero-row">
       ${state.showVertHint ? `<div class="vert-hint-panel"><div class="step-model">${renderHintBeforeModel(sc, curStep, state.dragPlaced)}</div></div>` : ''}
-      ${vertHtml(sc.vertHero, state.cur, state.over, state.showVertHint && state.prob !== 'dyn')}
+      ${vertHtml(sc.vertHero, state.cur, state.over, state.showVertHint)}
     </div>
     <div class="pv-action-row"><button type="button" class="vert-hint-btn ${state.showVertHint ? 'on' : ''}" data-toggle-vhint="1">${state.showVertHint ? '수모형 힌트 접기' : '수모형 힌트 보기'}</button>${logBtnHtml}</div>`;
   } else if (pvIn) {
@@ -17727,7 +17708,7 @@ function render() {
       </div>
 
       <div class="mbox-main">
-        <div class="pinned-visual ${pvClass}${state.prob === 'dyn' ? ' is-dyn' : ''}${_pvSceneCls}" data-k="${state.animKey}" data-vkey="${_vKey}">
+        <div class="pinned-visual ${pvClass}${state.prob === 'dyn' ? ` is-dyn${state.showVertHint ? ' hint-open' : ''}` : ''}${_pvSceneCls}" data-k="${state.animKey}" data-vkey="${_vKey}">
           ${t3StratBarHtml}
           ${pinnedInner}
         </div>
@@ -19251,10 +19232,18 @@ syncCpDrawerUI();
   /* 모형 판: 살펴보기와 직접 조작이 같은 크기로 보이게 */
   .pinned-visual .step-model svg.mb-svg { max-height: clamp(178px, 34vh, 250px); }
   .pinned-visual.is-drag .step-model svg.mb-svg { max-height: clamp(230px, 46vh, 340px); }
-  .pinned-visual.has-table.is-dyn .step-model svg, .is-dyn .vert-hint-panel .step-model svg { max-height: clamp(130px, 24vh, 190px); }
+  .pinned-visual.has-table.is-dyn .step-model svg { max-height: clamp(130px, 24vh, 190px); }
+  .is-dyn .vert-hint-panel .step-model svg { max-height: clamp(116px, 18.5vh, 190px); }
   /* 세로셈의 힌트 그림은 세로셈 위에 */
   .is-dyn .vert-hero-row { flex-direction: column; }
   .is-dyn .vert-hint-panel { flex: none; width: 100%; max-width: 420px; }
+  .is-dyn .vert-hint-panel .step-model { padding-top: 0; padding-bottom: 0; }
+  .is-dyn .vert-hero-row { gap: 5px; }
+  /* 힌트를 펼치면 세로셈을 조금 작게 해서 숫자판이 밀려나지 않게 한다 */
+  .is-dyn .step-vert.compact { font-size: 22px; padding: 3px 12px 5px; }
+  .is-dyn .step-vert.compact .v-dig, .is-dyn .step-vert.compact .v-box { height: 26px; }
+  .is-dyn .step-vert.compact .v-aux-cell { height: 20px; }
+  .is-dyn .step-vert.compact .v-line { margin: 2px 0 3px; }
   .mb-lane-hit { cursor: pointer; touch-action: none; }
   /* 하나, 둘, 셋 … 차례로 세기: 켜질 때 크게 보였다가 제자리에 작게 남는다 */
   @keyframes mbCount { 0% { opacity: 0; transform: scale(0.4); } 40% { opacity: 1; transform: scale(2); } 100% { opacity: 1; transform: scale(1); } }
@@ -19293,8 +19282,8 @@ syncCpDrawerUI();
     .pv-same.has-model .pv-table tbody tr.pv-aux-row td { height: 21px; font-size: 13px; }
     .pv-same.has-model .pv-table tbody tr.pv-res-row td { height: 30px; }
     .pv-same.has-model .pv-cell-q, .pv-same.has-model .pv-cell-filled { min-height: 22px; height: 22px; }
-    .is-dyn.has-table + .mbox-body .step-key { height: 40px; min-height: 40px; }
-    .is-dyn.has-table + .mbox-body .eq-focus-card { padding: 3px 10px; }
+    .is-dyn.has-table + .mbox-body .step-key, .is-dyn.hint-open + .mbox-body .step-key { height: 40px; min-height: 40px; }
+    .is-dyn.has-table + .mbox-body .eq-focus-card, .is-dyn.hint-open + .mbox-body .eq-focus-card { padding: 3px 10px; }
   }
   /* 좁은 화면: 문제, 단계, 모눈·수직선, 다시 보기가 한 줄에 */
   @media (max-width: 380px) {
