@@ -756,6 +756,10 @@
   .mdy-mul-root .mbox.keys .mbox-head.v39-head { padding-top: 4px; padding-bottom: 3px; gap: 3px; }
   .mdy-mul-root .mbox.keys .pinned-visual { padding-top: 2px; padding-bottom: 2px; }
   @media (max-width: 345px) { .mdy-mul-root .eq-focus-card .step-eq.link { font-size: 17.5px; } .mdy-mul-root .mbox.keys .hero-goal { font-size: 15px; } }
+  /* 휴대폰 브라우저처럼 낮은 화면에서는 숫자판을 여섯 칸씩 두 줄로 놓는다 (덧셈·뺄셈과 같게) */
+  .mdy-mul-root .mbox.low:not(.fold2) .step-pad:not(.ext) { grid-template-columns: repeat(6, 1fr); }
+  .mdy-mul-root .mbox.low .step-key { white-space: nowrap; }
+  .mdy-mul-root .mbox.low.fold .step-pad.locked:not(.ext) .step-key:nth-child(-n+6) { display: none; }
   .mdy-mul-root .mbox.fold .step-pad.locked .step-key:nth-child(-n+4) { display: none; }
   .mdy-mul-root .mbox.fold2 .step-pad.locked .step-key:not(:nth-last-child(-n+4)) { display: none; }
   .mdy-mul-root .mbox.keys .step-pad { gap: 4px; padding: 4px; }
@@ -845,6 +849,7 @@
   .mdy-mul-root .step-choice.pic { padding: 7px 8px; min-height: 0; background: #ffffff; }
   .mdy-mul-root .pickpic { display: block; width: 100%; height: auto; max-height: 112px; }
   .mdy-mul-root .step-model:empty { display: none; }
+  .mdy-mul-root .pinned-visual:has(.step-model:empty):not(:has(button)) { display: none; } /* 그림 고르기에서는 빈 띠를 남기지 않는다 */
   .mdy-mul-root .step-choice:active { background: #ffe9bd; transform: translateY(1px); box-shadow: 0 1px 0 #c9ba94; }
   .mdy-mul-root .step-choice.ok {
     border-color: #2f9e44 !important;
@@ -7581,7 +7586,7 @@ function buildKeypadHtml(t, locked, nextLabel = '다음 →') {
     ? [num('1'), num('2'), num('3'), fn('⌫', ICO.back), num('4'), num('5'), num('6'), fn('CLR', '지우기'),
        num('7'), num('8'), num('9'), num('0'), fn('.'), fn('/'), fn(' ', '띄어쓰기'), ok]
     : [num('1'), num('2'), num('3'), num('4'), num('5'), num('6'), num('7'), num('8'), num('9'), num('0'), fn('⌫', ICO.back), ok];
-  return `<div class="step-pad ${locked ? 'locked' : ''}">${keys.map(x => `<button type="button" class="step-key ${x.cls || ''}" ${x.role ? `data-role="${x.role}"` : `data-key="${x.k}"`}${x.k === '⌫' ? ' aria-label="한 글자 지우기"' : ''} ${locked && !x.role ? 'disabled' : ''}>${x.l}</button>`).join('')}</div>`;
+  return `<div class="step-pad${needsExtra ? ' ext' : ''}${locked ? ' locked' : ''}">${keys.map(x => `<button type="button" class="step-key ${x.cls || ''}" ${x.role ? `data-role="${x.role}"` : `data-key="${x.k}"`}${x.k === '⌫' ? ' aria-label="한 글자 지우기"' : ''} ${locked && !x.role ? 'disabled' : ''}>${x.l}</button>`).join('')}</div>`;
 }
 
 // 자판이 있는 컴퓨터에서 보이는 안내
@@ -7762,7 +7767,9 @@ function fitScreen() {
   if (!body || !sc || !r || st.finished) return;
   const ok = r.correct || r.okLock, html = sc.querySelector('.v-wrap, .nbk'), pic = html || [...sc.querySelectorAll('svg.drawing')].pop();
   mb.classList.remove('tight', 'keys', 'fold', 'fold2');
+  mb.classList.toggle('low', Math.min(parseFloat(getComputedStyle(mb).maxHeight) || 1e4, mb.parentElement.clientHeight - 14) < 690); // 상자가 커질 수 있는 높이
   if (pic) { pic.style.zoom = ''; pic.style.maxHeight = ''; }
+  else mb.querySelectorAll('.step-choice.pic svg').forEach(x => { x.style.maxHeight = ''; });
   const over = () => Math.max(main.scrollHeight - main.clientHeight, body.scrollHeight - body.clientHeight, mb.scrollHeight - mb.clientHeight);
   let z = 1;
   if (html) {
@@ -7774,7 +7781,12 @@ function fitScreen() {
   if (!need()) return;
   if (ok) { mb.classList.add('fold'); if (!need()) return; }
   mb.classList.add('tight');
-  if (!need() || !pic) return;
+  if (!need()) return;
+  if (!pic) { // 그림 고르기: 카드의 그림을 조금씩 줄인다
+    const L = [...mb.querySelectorAll('.step-choice.pic svg')], H = L.map(x => x.getBoundingClientRect().height), sum = H.reduce((s, x) => s + x, 0), f = Math.max(.6, (sum - over() - 1) / sum);
+    L.forEach((x, i) => { x.style.maxHeight = Math.floor(H[i] * f) + 'px'; });
+    return;
+  }
   const h = pic.getBoundingClientRect().height;
   if (over() > h * (ok ? .25 : .12)) { mb.classList.add(ok ? 'fold2' : 'keys'); if (!need()) return; }
   const o = over();

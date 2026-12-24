@@ -211,7 +211,7 @@
   }
 
   /* PC 최적화: 시선 분산 없는 세로 집중형 와이드 팝업 + PC 전용 1줄 컴팩트 키바 */
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .mbox {
       max-width: 660px;
       height: auto;
@@ -1126,7 +1126,7 @@
     gap: 5px;
   }
   .pinned-visual.has-table .pv-table-wrap { width: 100%; }
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .pinned-visual.is-vert-hero { padding: 8px 14px 7px; }
   }
   .step-vert {
@@ -1881,7 +1881,7 @@
     margin-top: 1px;
     display: none;
   }
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .mbox-head.v39-head { padding: 10px 18px 9px; gap: 7px; }
     .game-viewport:not(.force-mobile) .hero-goal { font-size: 18.5px; }
     .game-viewport:not(.force-mobile) .eq-focus-card { padding: 9px 14px; }
@@ -2195,7 +2195,7 @@
     font-weight: 400;
   }
 
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .hero-goal { font-size: 20px; }
     .game-viewport:not(.force-mobile) .eq-focus-card .step-eq { font-size: 24px; }
   }
@@ -2334,7 +2334,7 @@
     box-shadow: 0 2px 0 #c48400;
     font-size: 17px;
   }
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .step-key {
       height: 44px;
       font-size: 21px;
@@ -2409,7 +2409,7 @@
   .step-key.ok {
     font-size: 15.5px;
   }
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .step-key {
       height: 38px;
       font-size: 19px;
@@ -2503,7 +2503,7 @@
     font-size: 23px;
   }
 
-  @media (min-width: 720px) {
+  @media (min-width: 720px) and (min-height: 820px) {
     .game-viewport:not(.force-mobile) .hero-goal { font-size: 23px; }
     .game-viewport:not(.force-mobile) .eq-focus-card .step-eq { font-size: 27px; }
     .game-viewport:not(.force-mobile) .pinned-visual .step-model svg { max-height: 255px; }
@@ -2919,7 +2919,7 @@
     stroke-width: 2;
     paint-order: stroke fill;
   }
-  @media (max-height: 700px) and (max-width: 480px) {
+  @media (max-height: 700px) and (max-width: 480px), (max-height: 700px) and (min-width: 720px) {
     .mbox-head.v39-head { padding: 6px 10px 5px; gap: 4px; }
     .hero-goal { font-size: 17px; line-height: 1.28; padding: 1px 2px 0; }
     .pinned-visual.has-table { padding: 4px 6px; gap: 3px; }
@@ -7108,7 +7108,7 @@ function getSvgLodProfile(den = 1, opts = {}) {
   const isForcePc = vp && vp.classList.contains('force-pc');
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 700;
-  const isMobile = isForceMob || (!isForcePc && (vw <= 480 || vh <= 700));
+  const isMobile = isForceMob || (!isForcePc && (vw <= 480 || vh < 820));
   const hasTable = opts.hasTable !== undefined
     ? opts.hasTable
     : (typeof state !== 'undefined' && state.stage === 's2');
@@ -14759,8 +14759,9 @@ function fitScreen() {
   if (!main || !body) return;
   const pics = [...mb.querySelectorAll('.pinned-visual .step-model svg, .step-choices.wide svg')], over = () => Math.max(main.scrollHeight - main.clientHeight, body.scrollHeight - body.clientHeight);
   mb.classList.remove('tight', 'keys'); pics.forEach(x => { x.style.maxHeight = ''; });
-  mb.classList.toggle('low', mb.clientHeight < 690);
-  for (const c of ['tight', 'keys']) { if (over() <= 1) return; mb.classList.add(c); }
+  const cap = getComputedStyle(mb).maxHeight;
+  mb.classList.toggle('low', Math.min(/px$/.test(cap) ? parseFloat(cap) : 1e4, mb.parentElement.clientHeight - 14) < 690); // 상자가 커질 수 있는 높이
+  for (const c of ['low', 'tight', 'keys']) { if (over() <= 1) return; mb.classList.add(c); }
   const o = over(), hs = pics.map(x => x.getBoundingClientRect().height), h = hs.reduce((s, x) => s + x, 0);
   if (o > 1 && h) pics.forEach((x, i) => { x.style.maxHeight = `${Math.floor(hs[i] * Math.max(0.5, (h - o - 1) / h))}px`; });
 }
@@ -16289,6 +16290,13 @@ syncCpDrawerUI();
   .pv-chip { text-align: center; margin: 2px 0 5px; font-size: 12px; font-weight: 900; color: #0b7285; }
   /* 낮은 화면(fitScreen): low는 숫자판 두 줄, tight는 빈 자리와 표의 줄, keys는 자판과 보기 */
   .step-pad.dot .step-key.ok { grid-column: 1 / -1; }
+  /* 넓지만 낮은 화면(크롬북·노트북, 가로로 둔 태블릿): 카드만 넓게 하고 속은 휴대폰과 같은 크기로 두어 숫자판까지 한눈에 보이게 한다 */
+  @media (min-width: 720px) and (max-height: 819px) {
+    .game-viewport:not(.force-mobile) .mbox { max-width: 660px; height: auto; max-height: 100%; }
+    .game-viewport:not(.force-mobile) .pv-table-wrap { width: 100%; max-width: 350px; margin-left: auto; margin-right: auto; }
+    .game-viewport:not(.force-mobile) .step-model svg { max-width: 380px; margin-left: auto; margin-right: auto; }
+    .game-viewport:not(.force-mobile) .step-choices { width: 100%; max-width: 440px; margin-left: auto; margin-right: auto; }
+  }
   .game-viewport .low .step-pad { grid-template-columns: repeat(6, 1fr); }
   .game-viewport .low .step-pad.dot { grid-template-columns: repeat(7, 1fr); }
   .low .step-pad.dot .step-key.ok { grid-column: span 2; }
