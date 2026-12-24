@@ -19,6 +19,7 @@ const report=(c,f)=>{
   console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번, 식 → 그림 고르기 ${c.고른그림}번(${Object.keys(c).filter(k=>k.startsWith('고르기 ')).map(k=>`${k.slice(4)} ${c[k]}${c['고르기없음 '+k.slice(4)]?`/${c[k]+c['고르기없음 '+k.slice(4)]}`:''}`).join(', ')})${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`힌트: 그림 ${c.힌트그림}장(이어 세는 것 ${c.세는힌트}장), 글 ${c.힌트글}개`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
+  console.log(`세 수의 계산: 그림 ${c.세수그림}장. 6단계의 마지막 답 ${c.마지막답}개`);
   console.log(`양팔저울: 그림 ${c.저울}장, 원리 찾기의 띠 ${c.띠}장. 첫 안내 창: 물음 ${c.첫안내}개`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
   const K=Object.keys(f);if(!K.length)console.log('문제 없음');
@@ -126,6 +127,26 @@ function checkPick(q,t,p,look){
       // 더하기만 있는 그림은 자리마다의 숫자와 모형의 수가 같다
       else if(!c.op.includes('−')&&!/^f/.test(p.domain)&&!same(bag(g.v.map(z=>Math.round(z*100))),exp10(Math.round(v*100),[10000,1000,100,10,1])))say(`${name}: ${k+1}째 수의 모형이 숫자와 다름`)});
     const minus=c.v.filter((_,k)=>k&&c.op[k-1]==='−').reduce((s,v)=>s+v,0);if(!near(out,minus))say(`${name}: 덜어낸 모형 ${out}`)})}
+// 세 수의 계산: 두 수의 자릿값판을 두 번 쓴다. 10개를 묶거나 풀어도 값은 그대로이고, 먼저 한 셈의 끝이 이어서 할 셈의 처음이다
+let threes=0;
+function checkThree(q,r){
+  const p=r.p,LEGS=[[p.ai,p.op1,p.bi,p.mid],[p.mid,p.op2,p.ci,p.ansI]],say=(at,m)=>note('세 수의 그림이 식과 다름',`${q} ${at}: ${m}`),V=[1000,100,10,1];
+  const see=(x,at)=>{threes++;if(/undefined|NaN|\[object/.test(x))note('그림에 알 수 없는 값',`${q} ${at}`);const a=tally(x);if(!a.any)say(at,'모형이 없음');return a};
+  const want=(a,at,sum)=>{if(!near(a.sum,sum))say(at,`모형 ${a.sum} (식 ${sum})`)};
+  clear();Object.assign(S,{prob:'dyn',stage:'s1'});let k=-1,swaps=0,asked=0,need=0,end=null;
+  r.sc.s1.steps.forEach((t,i)=>{if(t.pick)return;S.cur=i;const at=`s1-${i+1}`,x=String(t.model(false)),a=see(x,at),go=/모으기$|덜어내기$/.test(t.action||''),turned=/1개가 됐어요!|1개를 풀었어요!/.test(x)?1:0;if(go){k++;need+=regroups(LEGS[k][0],LEGS[k][2],LEGS[k][1]==='+',V)}
+    const [A,op,B,Z]=LEGS[Math.max(0,k)],add=op==='+';swaps+=turned;
+    if(!t.action){want(a,at,Z);if(t.ans!==String(Z))say(at,`답 ${t.ans} (식 ${Z})`);asked++;end=a;return}
+    want(a,at,add?A+B:A);const b=see(String(t.model(true)),at+' 누른 뒤');if(go)want(b,at+' 누른 뒤',Z);else{swaps++;want(b,at+' 누른 뒤',add?Z:A)}});
+  if(k!==1||asked!==2)say('s1',`모으거나 덜어내기 ${k+1}번, 세기 ${asked}번`);if(swaps!==need)say('s1',`묶거나 푼 장면 ${swaps}번 (필요 ${need}번)`);
+  if(!end||!same(bag(end.L),exp10(p.ansI,V)))say('s1',`끝 그림의 모형 ${end&&JSON.stringify(bag(end.L))} (답 ${p.ansI})`);
+  // 표·두 줄 쓰기·세로셈의 그림: 첫 물음은 앞의 두 수, 둘째 물음은 이어서 할 셈. 힌트를 누르면 모으거나 덜어내고, 몇인지는 말하지 않는다
+  for(const s of ['s2','s3a','s3b'])if(r.allowed.includes(s)){if(r.sc[s].steps.length!==2)say(s,`물음이 ${r.sc[s].steps.length}개`);
+    // 10이 되는 두 수가 있으면 원리 찾기는 수를 묶는 그림이다: 세 수가 식의 차례대로 있고, 묶은 수는 답한 뒤에만 보인다
+    if(s==='s3a'&&p.make10Pair){r.sc[s].steps.forEach((t,i)=>{clear();Object.assign(S,{prob:'dyn',stage:s,cur:i});const T=textsIn(String(t.model(false))),pair=i?String(t.stair.rows[0][3]):'?';if(T.slice(0,3).join()!==[p.ai,p.bi,p.ci].join()||T[5]!==pair)say(`${s}-${i+1}`,T.join(' '))});clear();continue}
+    r.sc[s].steps.forEach((t,i)=>{const [A,op,B,Z]=LEGS[i],at=`${s}-${i+1}`;for(const h of [0,1]){clear();Object.assign(S,{prob:'dyn',stage:s,cur:i,hintLv:h,showVertHint:!!h});const x=h?U.screen():String(t.model(false)),a=see(x,at+(h?' 힌트':''));want(a,at+(h?' 힌트':''),h||op==='+'?Z:A);if(h&&textsIn(x).includes(t.ans)&&![p.ai,p.bi,p.ci,p.mid].map(String).includes(t.ans))say(at,`그림에 답 ${t.ans}`)}
+      clear()});
+    clear();Object.assign(S,{prob:'dyn',stage:s,cur:2,over:true});const a=see(String(r.sc[s].steps[1].model(true)),s+' 끝');want(a,s+' 끝',p.ansI);if(!same(bag(a.L),exp10(p.ansI,V)))say(s+' 끝',JSON.stringify(bag(a.L)));clear()}}
 const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0,exBoard=0,moved=0,counted=0;
 // 자릿값판을 쓰는 예시 네 개도 자동 단계와 똑같이 센다 (첫째 몫에서만)
 const EX_BOARD=PART?[]:['add','sub','dadd','dsub'].map(k=>['예시 '+U.SCENARIOS[k].qSym,'',k]);
@@ -136,6 +157,7 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
   if(PROB==='dyn'){cases++;seenKinds[p.domain]=(seenKinds[p.domain]||0)+1}else exBoard++;
   if(PROB==='dyn'&&r.allowed.includes('s1')){const i=r.sc.s1.steps.findIndex(t=>t.pick);clear();S.prob=PROB;S.stage='s1';S.cur=i;add개((i<0?'고르기없음 ':'고르기 ')+p.domain);
     if(i>=0)for(const [f,d] of p.domain==='decimal'?[['pie','grid'],['pie','line']]:/^f/.test(p.domain)?[['pie','grid'],['bar','grid']]:[['pie','grid']]){S.fracShape=f;S.decMode=d;checkPick(q,r.sc.s1.steps[i],p,`${f} ${d}`)}}
+  if(p.domain==='whole3term'){checkThree(q,r);continue}
   if(!LOOKS[p.domain])continue;
   const add=p.op==='+',frac=/^f/.test(p.domain),V=PLACES(p),unit=V[0],A=frac?p.a.w*unit+p.a.n*unit/p.a.d:p.ai,B=frac?p.b.w*unit+p.b.n*unit/p.b.d:p.bi,END=add?A+B:A-B,need=regroups(A,B,add,V),goal=exp10(END,V);
   for(const [shape,dec] of LOOKS[p.domain]){
@@ -182,7 +204,9 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
       const ok=add?[A+B]:[A,END,A+B];if(frac&&S.stage)ok.push(A+B);const part=!add&&a.sum<A&&a.sum>=END;if(!ok.some(v=>near(v,a.sum))&&!part)note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} ${t.text}: ${a.sum}`);
       // 첫 번째 힌트를 누르면: 덜어내거나 바꾼 뒤에도 모형의 값이 식과 맞고, 이어 세는 수는 하나씩 커지다가 '?'로 끝난다 (자리마다 앞에서 구한 수를 다시 셀 때는 끝까지 쓴다)
       if(t.action||t.drag||t.choice&&!t.ans)return;S.hintLv=1;S.showVertHint=true;const y=U.screen(),b=tally(y);S.hintLv=0;S.showVertHint=false;moved++;if(/undefined|NaN|\[object/.test(y))note('그림에 알 수 없는 값',`${q} ${s}-${i+1} 힌트`);
-      if(!ok.some(v=>near(v,b.sum))&&!(!add&&b.sum<A&&b.sum>=END))note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} 움직인 뒤 ${t.text}: ${b.sum}`);
+      // 분수의 낮은 띠: 조각을 세는 물음에서는 묻는 수 하나만, 크기를 견주는 물음에서는 두 수의 분수 부분만 그린다
+      const E=t.engPart,only=!/mf-thin/.test(y)?null:E==='commonDen'?A-p.a.w*unit+B-p.b.w*unit:E==='scale1'?A:E==='scale2'?B:E==='count'&&add?(p.a.n?A:B):null;
+      if(only!==null?!near(only,b.sum):!ok.some(v=>near(v,b.sum))&&!(!add&&b.sum<A&&b.sum>=END))note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} 움직인 뒤 ${t.text}: ${b.sum}${only===null?'':` (묻는 수 ${only})`}`);
       const N=[...y.matchAll(/<g class="anim-mb-n"[^>]*>(?:<(?:circle|rect)[^>]*>)?<text[^>]*>([^<]*)<\/text>/g)].map(m=>m[1]);if(!N.length)return;counted++;
       const runs=[];N.forEach((x,j)=>{if(j&&N[j-1]!=='?'&&(x==='?'||+x===+N[j-1]+1))runs.at(-1).push(x);else runs.push([x])});
       if(runs.some(R=>R.at(-1)==='?'?R.length<2:R[0]!=='1'||R.at(-1)===String(t.ans)))note('세는 수가 이어지지 않거나 답을 말함',`${q} ${s}-${i+1} 답 ${t.ans}: ${N.join(' ')}`)})}
@@ -190,9 +214,15 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
 }
 add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('약속',pacts);add개('고른그림',picks);add개('안센힌트',noModel);add개('표',tables);add개('힌트그림',moved);add개('세는힌트',counted);
 
+let lasts=0;const valueIn2=x=>{const m=String(x).match(/^(?:(\d+) )?(\d+)\/(\d+)$/);return m?(+m[1]||0)+m[2]/m[3]:+x};
 // 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두
 for(const [q] of CASES){const r=U.build(q,''),p=r.p;if(!p)continue;const at=r.allowed.join(' '),want=p.domain==='whole3term'?(Math.max(p.ai,p.bi,p.ci)<10?'s1 s3a s4':'s1 s2 s3a s3b s4'):p.domain==='whole'&&p.ai&&p.bi&&p.ansI&&Math.max(p.ai,p.bi)<20&&p.bi<10&&(p.op==='-'||p.ai<10)?((p.op==='+'?p.ansI<=10:p.ai<=10)?'s1 s1b s2 s4':'s1 s1b s2 s3a s3b s4'):at;
-  if(at!==want)note('열리는 단계가 다름',`${q}: ${at} (${want})`)}
+  if(at!==want)note('열리는 단계가 다름',`${q}: ${at} (${want})`);
+  // 스스로 풀기(6단계)의 마지막 물음은 답 전체를 쓰고(분수는 쓴 분자를 답에 넣어 읽는다), 그 앞에서 0을 더하거나 빼는 뜻 없는 셈을 묻지 않는다
+  if(!r.allowed.includes('s4')||p.domain==='equivalence')continue;const L=r.sc.s4.steps,z=L.at(-1),v=U.wholeAnswer(z,z.ans),got=valueIn2(v),T=/^f/.test(p.domain)?p.ansImp/p.ansDen:p.ansI/(p.scale||1);lasts++;
+  if(!near(got,T))note('6단계의 마지막 답이 답 전체가 아님',`${q}: ${z.text} ${v} (답 ${T})`);
+  L.slice(0,-1).forEach(t=>{if(/(?:^|[ (])0 [+−]|[+−] 0(?![\d.])/.test(t.eq||''))note('0을 더하거나 빼는 물음',`${q}: ${t.text} ${t.eq}`)})}
+add개('세수그림',threes);add개('마지막답',lasts);
 
 // ───────── 3) 글 ─────────
 // 자동 단계의 모든 화면(물음, 표, 세로셈, 그림 속 글, 힌트, 풀이 보기, 끝난 화면)을 만들어 거기 쓰인 말을 읽는다.
