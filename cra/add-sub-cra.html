@@ -7120,128 +7120,107 @@
       : { pieceTitle: '빼는 분수 조각', pieceSub: '끌어서 덜어내기', zoneTitle: '덜어내기 칸', zoneSub: '여기에 놓기', wrongHint: '오른쪽 덜어내기 칸 안으로 끌어다 놓아 보세요!' };
   }
 
-  /* -------------------- 7) 같은 유형 새 숫자 재도전 생성기 -------------------- */
+  /* -------------------- 7) 같은 유형 새 숫자 재도전 생성기 --------------------
+     '같은 유형'은 몇째 자리에서 받아올리고 받아내리는지까지 같은 문제를 말한다.
+     일의 자리에서 한 번 올리는 25 + 26을 풀고 나서 두 번 올리는 68 + 75가 나오면, 익히던 것이 바뀐다.
+     problemSkill(식) → key: 꼭 같아야 하는 것, soft: 되도록 같아야 하는 것(앞에 있을수록 중요), mask·names: 받아올림·받아내림 자리(0번 비트가 맨 오른쪽 자리) */
   function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
-  function generateRetryProblem(parsed) {
-    if (!parsed || !parsed.ok) return '38 + 47';
-    if (parsed.domain === 'unknownBox') {
-      for (let t = 0; t < 30; t++) {
-        const x = randInt(11, 39), y = randInt(11, 39);
-        const sum = x + y;
-        let cand = `${x} + □ = ${sum}`;
-        if (parsed.pattern === 'box+b=c') cand = `□ + ${y} = ${sum}`;
-        else if (parsed.pattern === 'a-box=c') cand = `${sum} - □ = ${x}`;
-        else if (parsed.pattern === 'box-b=c') cand = `□ - ${x} = ${y}`;
-        const np = parseUnknownBoxProblem(cand);
-        if (np && np.ok && np.qText !== parsed.qText) return cand;
-      }
-      return '16 + □ = 31';
-    }
-    if (parsed.domain === 'equivalence') {
-      for (let t = 0; t < 30; t++) {
-        const a = randInt(21, 55), b = randInt(12, 35), delta = randInt(1, 5) * (Math.random() < 0.5 ? 1 : -1);
-        const op = parsed.op1;
-        if (op === '-' && a <= b + Math.abs(delta)) continue;
-        const c = a + delta;
-        const dTrue = op === '+' ? (b - delta) : (b + delta);
-        if (c <= 0 || dTrue <= 0) continue;
-        let cand = '';
-        if (parsed.mode === 'fill') {
-          cand = parsed.boxC ? `${a} ${op} ${b} = □ ${op} ${dTrue}` : `${a} ${op} ${b} = ${c} ${op} □`;
-        } else {
-          const dShown = parsed.isTrue ? dTrue : (dTrue + (delta > 0 ? 2 * Math.abs(delta) : -2 * Math.abs(delta)));
-          if (dShown <= 0) continue;
-          cand = `${a} ${op} ${b} = ${c} ${op} ${dShown}`;
-        }
-        const np = parseEquivalenceProblem(cand);
-        if (np && np.ok && np.qText !== parsed.qText) return cand;
-      }
-      return '27 + 16 = 30 + □';
-    }
-    if (parsed.domain === 'whole3term') {
-      const twoDigit = Math.max(parsed.ai, parsed.bi, parsed.ci) >= 10;
-      for (let t = 0; t < 40; t++) {
-        const a = twoDigit ? randInt(12, 48) : randInt(2, 9);
-        const b = twoDigit ? randInt(10, 35) : randInt(2, 8);
-        const c = twoDigit ? randInt(10, 30) : randInt(2, 8);
-        const cand = `${a} ${parsed.op1} ${b} ${parsed.op2} ${c}`;
-        const np = parseThreeTermProblem(cand);
-        if (np && np.ok && np.qText !== parsed.qText) return cand;
-      }
-      return '4 + 5 + 3';
-    }
+  function columnSkill(a, b, op) {
+    const d = analyzeIntegerDigits(a, b, op);
+    const at = Array.from({ length: d.len }, (_, i) => op === '+' ? (d.carries[i + 1] ? 1 : 0) : (d.borrows[i] ? 1 : 0));
+    return { mask: at.reduce((m, v, i) => m | (v << i), 0), skip: d.zeroSkip.join(''), resDig: d.resDig };
+  }
 
-    const p = parsed;
-    for (let tries = 0; tries < 40; tries++) {
-      let cand = '';
-      if (p.mixMeta) {
-        if (p.mixMeta.mode === 'fracToDec') {
-          const fracs = ['1/2', '1/4', '3/4', '1/5', '2/5', '3/5', '4/5'];
-          const fStr = fracs[randInt(0, fracs.length - 1)];
-          const dVal = formatScaled(randInt(12, 48), 1, true);
-          cand = p.mixMeta.fracSide === 'a' ? `${fStr} ${p.op} ${dVal}` : `${dVal} ${p.op} ${fStr}`;
-        } else {
-          const fracs = ['1/3', '2/3', '1/6', '5/6'];
-          const decs = ['0.5', '0.25', '0.2', '0.75'];
-          const fStr = fracs[randInt(0, fracs.length - 1)];
-          const dStr = decs[randInt(0, decs.length - 1)];
-          cand = `${p.op === '-' ? '2 ' : ''}${fStr} ${p.op} ${dStr}`;
-        }
-      } else if (p.domain === 'whole') {
-        const maxLen = Math.max(String(p.ai).length, String(p.bi).length);
-        const lo = maxLen <= 1 ? 2 : (maxLen === 2 ? 12 : 112);
-        const hi = maxLen <= 1 ? 9 : (maxLen === 2 ? 89 : 799);
-        let a = randInt(lo, hi);
-        let b = randInt(lo, hi);
-        if (p.op === '-' && a <= b) { const t = a; a = b + randInt(5, 25); b = t; }
-        cand = `${a} ${p.op} ${b}`;
-      } else if (p.domain === 'decimal') {
-        const dp = p.dp || 1;
-        const sc = Math.pow(10, dp);
-        let a = p.intDec && p.intSide === 'a' ? randInt(2, 9) * sc : randInt(Math.round(1.1 * sc), Math.round(4.9 * sc));
-        let b = p.intDec && p.intSide === 'b' ? randInt(1, 5) * sc : randInt(Math.round(0.3 * sc), Math.round(2.9 * sc));
-        if (a % sc === 0 && b % sc === 0) a += 1;
-        if (p.op === '-' && a <= b) { a = b + randInt(Math.round(0.4 * sc), Math.round(1.9 * sc)); if (a % sc === 0 && b % sc === 0) a += 1; }
-        cand = `${formatScaled(a, dp, true)} ${p.op} ${formatScaled(b, dp, true)}`;
-      } else if (p.domain === 'fmatch') {
-        const d = p.commonDen;
-        const w1 = p.a.w > 0 ? randInt(1, 3) : 0;
-        const w2 = p.b.w > 0 ? randInt(1, Math.max(1, w1)) : 0;
-        const n1 = (p.intFrac && p.a.n === 0) ? 0 : randInt(1, d - 1);
-        const n2 = (p.intFrac && p.b.n === 0) ? 0 : randInt(1, d - 1);
-        const s1 = n1 === 0 ? String(Math.max(1, w1)) : (w1 > 0 ? `${w1} ${n1}/${d}` : `${n1}/${d}`);
-        const s2 = n2 === 0 ? String(Math.max(1, w2)) : (w2 > 0 ? `${w2} ${n2}/${d}` : `${n2}/${d}`);
-        cand = `${s1} ${p.op} ${s2}`;
-      } else {
-        const dens = [2, 3, 4, 5, 6, 8];
-        const d1 = dens[randInt(0, dens.length - 1)];
-        let d2 = dens[randInt(0, dens.length - 1)];
-        if (d1 === d2) d2 = d1 === 2 ? 3 : 2;
-        const n1 = randInt(1, d1 - 1), n2 = randInt(1, d2 - 1);
-        const w1 = p.a.w > 0 ? randInt(1, 3) : 0;
-        const w2 = p.b.w > 0 ? randInt(1, Math.max(1, w1)) : 0;
-        const s1 = w1 > 0 ? `${w1} ${n1}/${d1}` : `${n1}/${d1}`;
-        const s2 = w2 > 0 ? `${w2} ${n2}/${d2}` : `${n2}/${d2}`;
-        cand = `${s1} ${p.op} ${s2}`;
-      }
-      const np = parseAddSubProblem(cand, { requireReduced: p.requireReduced });
-      if (np && np.ok && np.domain === p.domain && Boolean(np.mixMeta) === Boolean(p.mixMeta) && np.qText !== p.qText && np.needsCarry === p.needsCarry && np.needsBorrow === p.needsBorrow) {
-        return cand;
-      }
+  // 두 수의 셈 하나. 자릿수, 올리고 내리는 자리, 0을 건너 받아내리는 자리, 10이 되는 더하기·10에서 빼기·십몇에서 빼기를 가린다
+  function pairSkill(a, b, op) {
+    const c = columnSkill(a, b, op), len = n => String(n).length, small = a < 10 && b < 10, zeros = n => String(n).replace(/[1-9]/g, '1');
+    const kind = !a || !b ? '0' : op === '+' ? (small && a + b === 10 ? '10' : '') : a === b ? '=' : b < 10 && a < 20 && c.mask ? (a === 10 ? '10' : '십몇') : '';
+    const ans = op === '+' ? a + b : a - b;
+    return { mask: c.mask, skip: c.skip, key: [op, len(a), len(b), c.mask, c.skip, kind].join(','), soft: [zeros(a), zeros(b), len(ans), ans % 10 ? '' : '끝이 0'] };
+  }
+
+  const SKILL_PLACES = { whole: ['ones', 'tens', 'hundreds'], 1: ['tenths', 'ones', 'tens', 'hundreds'], 2: ['hundredths', 'tenths', 'ones', 'tens', 'hundreds'], 3: ['thousandths', 'hundredths', 'tenths', 'ones', 'tens', 'hundreds'] };
+  function skillNames(mask, op, places, skip) {
+    const at = places.filter((_, i) => mask >> i & 1), word = op === '+' ? 'carry' : 'borrow';
+    return [...at.map(p => `${word}_${p}`), ...(at.length > 1 ? [`${word}_double`] : []), ...(skip ? ['borrow_across_zero'] : [])];
+  }
+
+  function problemSkill(p) {
+    if (!p || !p.ok) return null;
+    const len = n => n === null || n === undefined ? '□' : String(n).length, zeros = n => String(n).replace(/[1-9]/g, '1');
+    const make = (key, soft, mask, op, places, skip) => ({ domain: p.domain, key: [p.domain, p.mixMeta ? `${p.mixMeta.mode}/${p.mixMeta.fracSide || p.mixMeta.decSide}` : '', ...key].join('|'), soft: soft.map(String), mask, names: skillNames(mask, op, places, skip) });
+    if (p.domain === 'whole') { const k = pairSkill(p.ai, p.bi, p.op); return make([k.key], k.soft, k.mask, p.op, SKILL_PLACES.whole, k.skip); }
+    if (p.domain === 'decimal') {
+      const c = columnSkill(p.ai, p.bi, p.op), dps = [p.rawA, p.rawB].map(s => (String(s).split('.')[1] || '').length), ones = [p.ai, p.bi].map(v => Math.floor(v / p.scale));
+      // 1보다 작은 소수(0.7 + 0.5)와 큰 소수(1.7 + 1.5)도 가린다
+      return make([p.op, dps, ones.map(v => v ? len(v) : 0), c.mask, c.skip, p.ai === p.bi && p.op === '-' ? '=' : ''], [zeros(p.rawA), zeros(p.rawB), p.op === '-' && p.ansI < p.scale ? '1보다 작음' : '', p.ansI % p.scale ? '' : '자연수', p.ansI % 10 ? '' : '끝이 0'], c.mask, p.op, SKILL_PLACES[p.dp] || SKILL_PLACES[3], c.skip);
     }
-    const FALLBACK = {
-      whole: { '+': '29 + 36', '-': '62 - 27' },
-      decimal: { '+': '2.4 + 1.8', '-': '3.2 - 1.7' },
-      fmatch: { '+': '1 2/5 + 1 4/5', '-': '3 1/5 - 1 3/5' },
-      funlike: { '+': '1/2 + 1/3', '-': '3/4 - 1/3' }
+    if (p.domain === 'fmatch' || p.domain === 'funlike') {
+      const D = p.commonDen, A = p.aImpScaled % D, B = p.bImpScaled % D, kind = x => x.n === 0 ? '자연수' : x.w ? '대분수' : x.n < x.d ? '진분수' : '가분수';
+      const rel = p.op === '+' ? (A + B < D ? '1보다 작음' : A + B === D ? '1' : '1보다 큼') : A < B ? '받아내림' : A === B ? '같음' : '';
+      const [lo, hi] = [p.a.d, p.b.d].sort((x, y) => x - y), dens = p.domain === 'fmatch' ? '' : hi % lo === 0 ? '배수' : gcd(lo, hi) === 1 ? '서로소' : '공약수';
+      // 공통분모와 자연수가 크면 열리는 단계가 달라진다
+      const size = [p.domain === 'funlike' && D > 12 ? '큰 공통분모' : '', Math.max(p.a.w, p.b.w) >= 6 ? '큰 자연수' : ''], low = x => x.n && gcd(x.n, x.d) > 1 ? '약분' : '';
+      return make([p.op, kind(p.a), kind(p.b), rel, dens, ...(p.mixMeta ? [] : size)], [p.ansImp < D ? '1보다 작음' : '', p.ansImp % D && gcd(p.ansImp % D, D) > 1 ? '약분' : '', low(p.a) + low(p.b), ...(p.mixMeta ? size : []), p.a.d < p.b.d], p.needsCarry || p.needsBorrow ? 1 : 0, p.op, ['fraction']);
+    }
+    if (p.domain === 'whole3term') {
+      const x = pairSkill(p.ai, p.bi, p.op1), y = pairSkill(p.mid, p.ci, p.op2);
+      return make([[p.ai, p.bi, p.ci].map(len), x.key, y.key, p.make10Pair], [zeros(p.ai), zeros(p.bi), zeros(p.ci)], x.mask | y.mask, p.op1, SKILL_PLACES.whole);
+    }
+    if (p.domain === 'unknownBox') {
+      const add = p.pattern === 'box-b=c', k = add ? pairSkill(p.c, p.b, '+') : pairSkill(p.wholeVal, p.knownPart, '-');
+      return make([p.pattern, k.key], k.soft, k.mask, add ? '+' : '-', SKILL_PLACES.whole);
+    }
+    if (p.domain === 'equivalence') {
+      const k = pairSkill(p.a, p.b, p.op1), r = p.relation || {}, near = r.delta && Math.abs(r.delta) <= 5 ? (r.delta > 0 ? '조금 큼' : '조금 작음') : r.type || '';
+      return make([p.mode, p.op1, p.op2, p.isTrue, [p.c, p.d].map(len), k.key, p.c === 10 || p.d === 10 ? '10' : '', p.mode === 'fill' ? len(p.ansI) : ''], [r.type || '', near, zeros(p.a), zeros(p.b)], k.mask, p.op1, SKILL_PLACES.whole);
+    }
+    return null;
+  }
+
+  // 같은 모양의 새 식을 하나 지어 본다. 맞는 유형인지는 problemSkill로 가린다
+  function retryMaker(p) {
+    const digits = s => String(s).replace(/[1-9]/g, () => String(randInt(1, 9))), op = p.op === '-' ? '-' : '+', pick = L => L[randInt(0, L.length - 1)]; // 0은 0으로 두고 나머지 숫자만 새로
+    const most = p.a && p.b ? Math.max(p.a.w || 0, p.b.w || 0) : 0, big = most >= 6 ? 9 : Math.max(3, most);
+    const frac = (x, d) => { const w = randInt(1, big); return x.n === 0 ? String(w) : x.n >= x.d && !x.w ? `${randInt(d, 2 * d - 1)}/${d}` : `${x.w ? `${w} ` : ''}${randInt(1, d - 1)}/${d}`; };
+    if (p.domain === 'unknownBox') return () => { const a = p.a === null ? '□' : digits(p.a), b = p.b === null ? '□' : digits(p.b); return `${a} ${p.op} ${b} = ${digits(p.c)}`; };
+    if (p.domain === 'equivalence') return () => {
+      const a = +digits(p.a), b = +digits(p.b), left = p.op1 === '+' ? a + b : a - b, r = p.relation || {}, near = r.delta && Math.abs(r.delta) <= 5, by = near ? Math.sign(r.delta) * randInt(1, 5) : 0;
+      const side = (v, base, first) => near && (r.anchorSide === 'first') === first ? base + by : +digits(v);
+      if (p.mode === 'fill') return `${a} ${p.op1} ${b} = ${p.boxC ? '□' : side(p.c, a, true)} ${p.op2} ${p.boxD ? '□' : side(p.d, b, false)}`;
+      if (r.type === 'commute') return `${a} + ${b} = ${b} + ${a}`;
+      const c = side(p.c, a, true), d = p.op2 === '+' ? left - c : c - left, off = p.isTrue ? 0 : (p.op2 === '+' ? p.c + p.d : p.c - p.d) - p.leftVal;
+      return `${a} ${p.op1} ${b} = ${c} ${p.op2} ${p.op2 === '+' ? d + off : d - off}`;
     };
-    // [V9.1] 순환소수형(decToFrac) 혼합식은 같은 유형(분수로 바꿔 통분)으로 대체 문제를 냅니다.
-    if (p.mixMeta && p.mixMeta.mode === 'decToFrac') return p.op === '+' ? '1/3 + 0.5' : '2 1/3 - 0.5';
-    if (p.mixMeta) return p.op === '+' ? '1.5 + 1/4' : '2.5 - 1/4';
-    return (FALLBACK[p.domain] && FALLBACK[p.domain][p.op]) || (p.op === '+' ? '29 + 36' : '62 - 27');
+    if (p.domain === 'whole3term') return () => `${digits(p.ai)} ${p.op1} ${digits(p.bi)} ${p.op2} ${digits(p.ci)}`;
+    if (p.mixMeta) {
+      const m = p.mixMeta, f = m.mode === 'fracToDec' ? m.fracObj : p[m.decSide === 'a' ? 'b' : 'a'], dec = m.mode === 'fracToDec' ? (m.fracSide === 'a' ? m.origRawB : m.origRawA) : m.decRaw, fracFirst = (m.fracSide || (m.decSide === 'a' ? 'b' : 'a')) === 'a';
+      const dens = m.mode === 'fracToDec' ? [2, 4, 5, 8, 10] : [3, 6, 7, 9, 11, 12];
+      return () => { const F = frac(f, pick(dens)), D = digits(dec); return fracFirst ? `${F} ${op} ${D}` : `${D} ${op} ${F}`; };
+    }
+    if (p.domain === 'whole') return () => `${digits(p.ai)} ${op} ${digits(p.bi)}`;
+    if (p.domain === 'decimal') return () => `${digits(p.rawA)} ${op} ${digits(p.rawB)}`;
+    if (p.domain === 'fmatch') return () => { const d = randInt(Math.max(2, p.commonDen - 3), Math.min(12, p.commonDen + 3)); return `${frac(p.a, d)} ${op} ${frac(p.b, d)}`; };
+    return () => `${frac(p.a, randInt(2, 12))} ${op} ${frac(p.b, randInt(2, 12))}`;
+  }
+
+  function generateRetryProblem(parsed) {
+    const want = problemSkill(parsed);
+    if (!want) return '38 + 47';
+    const make = retryMaker(parsed), opts = { requireReduced: parsed.requireReduced };
+    let best = null, most = -1;
+    for (let t = 0; t < 2500; t++) {
+      const cand = make(), np = parseAddSubProblem(cand, opts), got = np && np.ok && np.qText !== parsed.qText ? problemSkill(np) : null;
+      if (!got || got.key !== want.key) continue;
+      let n = 0;
+      while (n < want.soft.length && got.soft[n] === want.soft[n]) n++;
+      if (n === want.soft.length) return cand;
+      if (n > most) { most = n; best = cand; }
+    }
+    return best || parsed.qText; // 같은 유형의 다른 문제가 없으면 다른 유형을 내지 않고 같은 문제를 다시 낸다
   }
 
   return {
@@ -7267,6 +7246,7 @@
     findFirstRegroupCol,
     getStage2DragSpec,
     buildWarmupSpec,
+    problemSkill,
     generateRetryProblem,
     fracToMathToken,
     fracToMixedStr,

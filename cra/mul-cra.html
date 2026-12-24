@@ -3866,15 +3866,18 @@ const groups=[
 ];
 const presets=groups.map(([label,v])=>({label,items:Array.isArray(v)?v:v.split(' ')}));
 
-function signature(p){
+// 같은 유형: 몇째 자리에서 올리는지까지 같아야 한다. 124×3(일의 자리에서 한 번) 다음에 148×7(세 번)이 나오면 익히던 것이 바뀐다
+const carryAt=w=>w?w.rows.map(r=>r.cols.map(c=>c.carry?1:0).join('')).join('/'):'';
+function signature(p,loose){
  if(!p?.ok)return '';
  let tag=x=>x.type+(x.type==='whole'?(x.n<2?'='+x.n:digits(x.n)):x.k?`${x.k}:${!x.n?'0':x.N<x.D?'s':x.N===x.D?'one':'b'}:${x.n%10===0}`:!x.n?'0':x.w?'M':x.n<x.d?'P':x.n===x.d?'1':'I');
  let d=p.domain;
  if(d==='chain')return [d,p.o,p.p,p.all&&!p.par?'':p.right,p.par].join(':'); // 곱셈만 있으면 어느 쪽부터 풀었는지는 따지지 않는다
  if(d==='equal'||d==='box')return [d,p.sides.map(x=>x.length).join(''),p.idx,p.left,d==='equal'?p.answer:p.target===0,p.ext].join(':');
  let k=[d,tag(p.a),tag(p.b)];
- if(d==='whole')k.push(p.needsCarry,p.work.rows.map(r=>r.cols.some(c=>c.carry)?1:0).join(''),p.work.sums.some(c=>c.carry),String(p.A).includes('0'),p.A%10===0,p.B%10===0);
- if(d==='fraction'||d==='mix')k.push(gcd(p.num,p.den)>1,p.result.D===1);
+ if(d==='whole')k.push(carryAt(p.work),p.work.sums.some(c=>c.carry),String(p.A).replace(/[1-9]/g,'1'),String(p.B).replace(/[1-9]/g,'1'));
+ if(d==='decimal'){let n=p.a.n*p.b.n;k.push(p.work?carryAt(p.work):n>9,!!n&&n%10===0)} // 끝의 0을 지우는 곱(0.25×4)도 가린다
+ if(d==='fraction'||d==='mix'){let over=(x,y)=>!!x.w&&y.type==='whole'&&x.f*y.n>=x.d;k.push(gcd(p.num,p.den)>1,p.result.D===1);if(!loose)k.push(Math.sign(p.num-p.den),over(p.a,p.b)||over(p.b,p.a))} // 1보다 작은지 큰지, 분수 부분에서 1이 만들어지는지
  return k.join(':');
 }
 
@@ -3882,8 +3885,11 @@ function signature(p){
 function retry(p,rng=Math.random){
  if(!p?.ok)return null;
  if(p.story)return storyRetry(p,rng);
- let sig=signature(p),bag=[];
- const take=q=>{let y=parseMultiplyProblem(q);if(y.ok&&y.qText!==p.qText&&signature(y)===sig&&!bag.includes(y.qText))bag.push(y.qText)};
+ return retryLike(p,rng,false)||retryLike(p,rng,true);
+}
+function retryLike(p,rng,loose){
+ let sig=signature(p,loose),bag=[];
+ const take=q=>{let y=parseMultiplyProblem(q);if(y.ok&&y.qText!==p.qText&&signature(y,loose)===sig&&!bag.includes(y.qText))bag.push(y.qText)};
  if(p.domain==='box'){
   const ks=p.ext?[12,14,15,16,18,20,24,25]:[1,2,3,4,5,6,7,8,9];
   const ansRange=p.ext?[6,7,8,9,11,12,13,14,15]:[0,1,2,3,4,5,6,7,8,9];
@@ -3904,7 +3910,9 @@ function retry(p,rng=Math.random){
  }else if(['chain','equal'].includes(p.domain)){
   for(let j=0;j<3;j++)for(let i=0;i<=12;i++){let h=0;take(p.qText.replace(/\d+/g,v=>h++===j?String(i):v))}
  }else{
-  for(const left of [true,false]){
+  // 0은 0으로 두고 나머지 숫자만 새로 골라 본다. 올리는 자리가 같은 것만 남는다
+  if(!frac(p.a)&&!frac(p.b)){const digit=s=>String(s).replace(/[1-9]/g,()=>1+Math.floor(rng()*9)%9);for(let i=0;i<700&&bag.length<6;i++)take(digit(p.a.s)+'×'+digit(p.b.s))}
+  if(!bag.length)for(const left of [true,false]){
    let x=left?p.a:p.b;
    for(let delta=-15;delta<=15;delta++){
     let n=x.n+delta;if(n<0)continue;

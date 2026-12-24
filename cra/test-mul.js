@@ -359,5 +359,11 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(let k=0;k<700;k++){const f=()=>{const d=ri(2,12),c=rnd();return (c<.2?ri(1,3)+' ':'')+ri(1,c>.85?d+5:d-1)+'/'+d},w=()=>rnd()<.15?1:ri(2,40),d=()=>k%3?(ri(1,99)/10).toFixed(1):(ri(1,399)/100).toFixed(2);go([`${w()}×${f()}`,`${f()}×${w()}`,`${f()}×${f()}`,`${w()}×${d()}`,`${d()}×${w()}`,`${d()}×${(ri(1,99)/10).toFixed(1)}`,`0.${ri(1,9)}×${f()}`][k%7])}
  console.log(`  풀이 정리 ${n}번, 자연수 × 분수의 차례 ${m}번, 어림 ${o}번 확인`);if(n<5000||m<1500||o<300)note('풀이 정리 검사가 모자람',[n,m,o].join(' '))}
 
+// 비슷한 문제: 몇째 자리에서 올리는지까지 같은가. 올리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다
+{const up=(A,b)=>{let c=0,s='';for(let i=0;i<5;i++){c=Math.floor((Math.floor(A/10**i)%10*b+c)/10);s+=c?1:0}return s},ups=p=>{const [A,B]=p.domain==='decimal'?[p.a.n,p.b.n]:[p.A,p.B];return p.domain+' '+String(B).split('').reverse().map(d=>up(A,+d)).join('/')};let n=0;
+ const L=E.presets.flatMap(g=>g.items);for(let k=0;k<250;k++){const A=ri(11,999),B=A>99||rnd()<.5?ri(2,9):ri(11,99);L.push(`${A}×${B}`)}for(let k=0;k<120;k++)L.push(`${(ri(11,99)/10).toFixed(1)}×${ri(2,9)}`);
+ for(const q of L){const p=P(q);if(!p.ok||p.story||!['whole','decimal'].includes(p.domain)||p.domain==='decimal'&&!p.work)continue;for(let i=0;i<3;i++){const r=E.generateRetryProblem(p,rnd);if(!r)continue;n++;const z=P(r);if(!z.ok||z.domain!==p.domain||ups(z)!==ups(p))note('비슷한 문제가 다른 유형',q+' → '+r)}}
+ console.log(`  비슷한 문제 ${n}개의 올리는 자리 확인`);if(n<1000)note('비슷한 문제 검사가 모자람',n)}
+
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);

@@ -4,11 +4,29 @@
 //      모형의 값이 식과 같은가, 한 번 누를 때 한 가지만 바뀌는가, 받아올림·받아내림 장면이 필요한 만큼 있는가, 앞 장면의 끝과 다음 장면의 처음이 같은가
 //   3) 글: 자동 단계의 모든 화면에 쓰인 글을 읽는다.
 //      초등에서 배우지 않은 말·교사 말이 없는가, 조사가 맞는가, 답을 쓴 식의 양쪽이 같은가, 물음의 답이 화면에 벌써 쓰여 있지 않은가, 같은 물음을 두 번 묻지 않는가
+//   4) 같은 유형 다시 체험하기: 새 문제가 같은 자리에서 받아올리고 받아내리는가
 // 예시의 화면은 add-sub-examples.json에 적어 둔 것과 견준다. (다시 적기: node cra/test-add-sub.js 원본.html --save)
-const fs=require('fs'),path=require('path'),crypto=require('crypto');
-const args=process.argv.slice(2),file=args.find(a=>!a.startsWith('--')),SAVE=args.includes('--save');
-const U=require('./load-add-sub.js')(file),S=U.state;
+// 식을 몇 몫으로 나누어 한꺼번에 돌린다. (한 몫만: --part=0/4)
+const fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os');
+const args=process.argv.slice(2),file=args.find(a=>!a.startsWith('--')),SAVE=args.includes('--save'),[PART,PARTS]=(args.find(a=>a.startsWith('--part='))||'--part=0/1').slice(7).split('/').map(Number);
 const fails={},note=(k,m)=>{(fails[k]??={n:0,ex:[]}).n++;if(fails[k].ex.length<8)fails[k].ex.push(m)};
+const counts={},add개=(k,n=1)=>{counts[k]=(counts[k]||0)+n};
+const report=(c,f)=>{
+  const kinds=Object.keys(c).filter(k=>k.startsWith('식 ')).map(k=>`${k.slice(2)} ${c[k]}`).join(', ');
+  console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
+  console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
+  console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
+  console.log(`같은 유형: 새 문제 ${c.새문제}개`);
+  const K=Object.keys(f);if(!K.length)console.log('문제 없음');
+  for(const k of K){console.log(`\n■ ${k}: ${f[k].n}`);f[k].ex.forEach(x=>console.log('   '+x))}
+  process.exitCode=K.length?1:0};
+if(!SAVE&&!args.some(a=>a.startsWith('--part='))){
+  const n=Math.max(1,Math.min(4,os.cpus().length)),{execFile}=require('child_process');
+  Promise.all(Array.from({length:n},(_,i)=>new Promise((ok,no)=>execFile(process.execPath,[__filename,...args,`--part=${i}/${n}`],{maxBuffer:1<<26},(e,out,err)=>{const m=out.match(/^@@(.*)$/m);m?ok(JSON.parse(m[1])):no(new Error(`${i}번째 몫이 끝나지 못함: ${err||out}`))})))).then(all=>{
+    const c={},f={};for(const {counts:x,fails:y} of all){for(const k in x)c[k]=(c[k]||0)+x[k];for(const k in y){f[k]??={n:0,ex:[]};f[k].n+=y[k].n;f[k].ex=[...f[k].ex,...y[k].ex].slice(0,8)}}report(c,f)}).catch(e=>{console.error(e.message);process.exitCode=2});
+  return;
+}
+const U=require('./load-add-sub.js')(file),S=U.state;
 const hash=x=>crypto.createHash('sha1').update(String(x)).digest('hex').slice(0,12);
 
 // ───────── 1) 예시 지킴이 ─────────
@@ -40,19 +58,19 @@ function readExamples(){
         st.물음.push({글:words,화면수:Object.keys(seen).length,화면:hash(JSON.stringify(seen)),seen})})}}
   return out;
 }
-const now=readExamples();
+const now=PART?null:readExamples();
 if(SAVE){const o=JSON.parse(JSON.stringify(now));let n=0;for(const k in o)for(const s in o[k].단계)for(const q of o[k].단계[s].물음){n+=q.화면수;delete q.seen}fs.writeFileSync(BASE,JSON.stringify(o,null,1)+'\n');console.log(`예시 7개의 화면 ${n}장을 적어 두었습니다: ${BASE}`);process.exit()}
 const base=JSON.parse(fs.readFileSync(BASE,'utf8'));let exScreens=0,exSteps=0;
-for(const k of EXAMPLES){for(const f of ['식','이야기','답'])if(base[k][f]!==now[k][f])note('예시가 바뀜',`${k} ${f}`);
+if(!PART)for(const k of EXAMPLES){for(const f of ['식','이야기','답'])if(base[k][f]!==now[k][f])note('예시가 바뀜',`${k} ${f}`);
   for(const s in base[k].단계){const a=base[k].단계[s],b=now[k].단계[s];if(!b||a.이름!==b.이름||a.물음.length!==b.물음.length){note('예시가 바뀜',`${k} ${s} 단계`);continue}
     a.물음.forEach((q,i)=>{const r=b.물음[i];exSteps++;exScreens+=r.화면수;
       if(q.글.join('\n')!==r.글.join('\n'))note('예시의 글이 바뀜',`${k} ${s}-${i+1}: ${r.글.filter((x,j)=>x!==q.글[j]).join(' | ')}`);
       else if(q.화면!==r.화면||q.화면수!==r.화면수)note('예시의 화면이 바뀜',`${k} ${s}-${i+1} ${r.글[0]}`)})}}
-console.log(`예시 7개: 물음 ${exSteps}개, 화면 ${exScreens}장을 원본과 견줌`);
+add개('예시물음',exSteps);add개('예시화면',exScreens);
 
 // ───────── 2) 자동 단계 ─────────
 // 게임에 나오는 덧셈·뺄셈 식과 예시 100문제로 자동 단계를 만들어, 그림의 모형을 세고 글을 읽는다.
-const CASES=[...new Map([...JSON.parse(fs.readFileSync(path.join(__dirname,'add-sub-cases.json'),'utf8')).식.map(s=>s.split(' → ')),...U.ALL_ELEM_CASES.map(c=>[c.q,c.w||''])]).entries()];
+const CASES=[...new Map([...JSON.parse(fs.readFileSync(path.join(__dirname,'add-sub-cases.json'),'utf8')).식.map(s=>s.split(' → ')),...U.ALL_ELEM_CASES.map(c=>[c.q,c.w||''])]).entries()].filter((_,i)=>i%PARTS===PART);
 const LOOKS={fmatch:[['pie','grid'],['bar','grid']],funlike:[['pie','grid'],['bar','grid']],decimal:[['pie','grid']],whole:[['pie','grid']]};
 // 그림 속 모형: data-v는 있는 것, data-out은 덜어낸 것, data-ghost는 움직이기만 하는 것
 const tally=svg=>{const L=[];let out=0;for(const m of String(svg).matchAll(/<g( data-ghost="1")?(?: data-(v|out)="([\d.]+)")?[^>]*>/g)){if(m[1])continue;if(m[2]==='v')L.push(+m[3]);else if(m[2]==='out')out+=+m[3]}return{L,sum:L.reduce((a,b)=>a+b,0),out,any:/data-(v|out)=/.test(svg)}};
@@ -111,7 +129,7 @@ for(const [q,w] of CASES){
       const ok=add?[A+B]:[A,END,A+B];if(frac&&S.stage)ok.push(A+B);const part=!add&&a.sum<A&&a.sum>=END;if(!ok.some(v=>near(v,a.sum))&&!part)note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} ${t.text}: ${a.sum}`)})}
   }
 }
-console.log(`자동 단계: 식 ${cases}개 (${Object.entries(seenKinds).map(([k,n])=>`${k} ${n}`).join(', ')}), 그림 ${scenes}장${noModel?`, 모형을 세지 않은 힌트 ${noModel}장`:''}`);
+add개('식',cases);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('안센힌트',noModel);
 
 // ───────── 3) 글 ─────────
 // 자동 단계의 모든 화면(물음, 표, 세로셈, 그림 속 글, 힌트, 풀이 보기, 끝난 화면)을 만들어 거기 쓰인 말을 읽는다.
@@ -161,10 +179,24 @@ for(const [q,w] of CASES){
       const key=t.text+'|'+t.eq;if(asked.has(key))note('같은 물음을 두 번 물음',`${q} ${s}-${asked.get(key)+1}, ${i+1}: ${t.text} ${t.eq}`);asked.set(key,i);told.add(full)});
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen())}
 }
-console.log(`글: 화면 ${screensN}장에서 서로 다른 글 토막 ${seenText.size}개를 읽음, 물음 ${askedN}개 가운데 ${solved}개의 식을 양쪽 모두 셈해 봄`);
+add개('글화면',screensN);add개('물음',askedN);add개('셈한식',solved);
+
+// ───────── 4) 같은 유형 다시 체험하기 ─────────
+// 올리고 내리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다. 일의 자리에서 한 번 올리던 문제 다음에 두 번 올리는 문제가 나오면 안 된다
+const places=(A,B,add)=>{let c=0,s='';for(let i=0;i<6;i++){const x=Math.floor(A/10**i)%10,y=Math.floor(B/10**i)%10;c=add?(x+y+c>9?1:0):(x-c<y?1:0);s+=c}return s};
+const kindOf=p=>{const f=(x,y,add)=>add?(x+y>1+1e-9?'1보다 큼':x+y>1-1e-9?'1':'1보다 작음'):x<y-1e-9?'받아내림':'',part=x=>x.n/x.d%1;
+  if(p.domain==='whole'||p.domain==='decimal')return p.op+places(p.ai,p.bi,p.op==='+');
+  if(p.domain==='fmatch'||p.domain==='funlike')return p.op+f(part(p.a),part(p.b),p.op==='+');
+  if(p.domain==='whole3term')return p.op1+places(p.ai,p.bi,p.op1==='+')+p.op2+places(p.mid,p.ci,p.op2==='+');
+  if(p.domain==='unknownBox')return p.pattern+(p.pattern==='box-b=c'?places(p.c,p.b,true):places(p.wholeVal,p.knownPart,false));
+  return [p.mode,p.op1,places(p.a,p.b,p.op1==='+'),p.op2,p.mode==='judge'?p.isTrue:''].join(' ')};
+let again=0;
+for(const [q] of CASES){const p=U.E.parseAddSubProblem(q);if(!p||!p.ok)continue;for(let k=0;k<4;k++){again++;const r=U.E.generateRetryProblem(p),z=U.E.parseAddSubProblem(r);
+  if(!z||!z.ok){note('새 문제를 읽지 못함',`${q} → ${r}`);continue}
+  if(z.domain!==p.domain||kindOf(z)!==kindOf(p))note('새 문제가 다른 유형',`${q} → ${r}`);
+  if(z.qText===p.qText)note('같은 문제를 다시 냄',q)}}
+add개('새문제',again);
 
 // ───────── 결과 ─────────
-const K=Object.keys(fails);
-if(!K.length)console.log('문제 없음');
-for(const k of K){console.log(`\n■ ${k}: ${fails[k].n}`);fails[k].ex.forEach(x=>console.log('   '+x))}
-process.exitCode=K.length?1:0;
+console.log(args.some(a=>a.startsWith('--part='))?'@@'+JSON.stringify({counts,fails}):'');
+
