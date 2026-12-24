@@ -3214,6 +3214,13 @@ else if(sk==='11i'){
     steps=[stp('기준량은 비교하는 양을 비율로 나눈 값이에요.',nf(V)+' ÷ '+r+' = □',B)];final=B;
   }
 }
+else if(sk==='6zBase'){
+  const m=txt.match(/비교하는 양이 ([\d,]+)이고 비율이 (0\.\d+)일 때 기준량/);
+  if(!m)return null;
+  const V=+m[1].replace(/,/g,''),k=m[2].length>3?100:10,d=Math.round(m[2]*k),B=V*k/d;
+  if(!Number.isInteger(B))return null;
+  steps=[stp('기준량은 비교하는 양을 비율로 나눈 값이에요. 두 수에 똑같이 '+k+'을 곱해 자연수의 나눗셈으로 바꿔요.',nf(V)+' ÷ '+m[2]+' = □ ÷ '+d,V*k),stp('자연수의 나눗셈을 해요.',nf(V*k)+' ÷ '+d+' = □',B)];final=B;
+}
 else if(sk==='11j'){
   if(txt.includes('km²')){
     const m=txt.match(/넓이가 ([\d,]+) km²인 지역에 ([\d,]+)명이/);

@@ -144,7 +144,7 @@ f.innerHTML=h;})();</script>
 <script src="art.js"></script>
 <script src="bg.js"></script>
 <script src="data/bg-extra.js"></script>
-<script src="chasi.js?v=261225"></script>
+<script src="chasi.js?v=261227"></script>
 <script src="modules/badge-art.js"></script>
 <script src="modules/title-tag.js"></script>
 <script>
@@ -1471,7 +1471,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/top-more-g5.js?v=261226"></script>
 <script src="modules/top-more-g6.js?v=261226"></script>
 <script src="modules/top-remake.js?v=261226"></script>
-<script src="modules/skill-hints.js?v=261226"></script>
+<script src="modules/skill-hints.js?v=261227"></script>
 <style>
 html body table.g2table{max-width:100%;font-size:clamp(14px,4.5vw,19px);line-height:1.25;color:#302749}
 html body .g2table td,html body .g2table th{padding:4px clamp(3px,1.3vw,8px);white-space:nowrap}
@@ -1576,6 +1576,9 @@ function choicesNum(ans,cands,rng,fmtf=nf){ // 정답과 그럴듯한 오답(오
  const near=[1,-1,10,-10,2,-2,5,-5,100,-100,3,-3];let i=0;
  while(out.length<3&&i<60){const c=A+near[i%near.length]*(1+Math.floor(i/near.length));i++;if(c<0||seen.has(String(c)))continue;seen.add(String(c));out.push(c);}
  return {a:fmtf(A),ch:[A,...out].map(fmtf)};}
+// 틀린 보기 고르기: 정답보다 작은 보기와 큰 보기의 수를 고르게 섞어, 늘 같은 크기 자리가 정답이 되지 않게 해요
+function lowHigh(R,ans,cands){const C=[...new Set(cands.map(v=>+v.toFixed(2)))].filter(v=>v>0&&v!==ans),mix=L=>L.map(v=>[R.r(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),
+ lo=mix(C.filter(v=>v<ans)),hi=mix(C.filter(v=>v>ans)),n=Math.max(3-hi.length,Math.min(lo.length,R.i(0,3)));return[...lo.slice(0,n),...hi.slice(0,3-n)];}
 const R_=rng=>({i:(a,b)=>a+Math.floor(rng()*(b-a+1)),p:arr=>arr[Math.floor(rng()*arr.length)],r:rng});
 
 // ---- 1~4학년 생성기 (직접 만듦) ----
@@ -2240,7 +2243,7 @@ sk('11e','6-1',4,'비로 나타내기',R=>{const t=R.i(0,2);const a=R.i(2,9);let
 sk('11f','6-1',4,'비율을 분수로 나타내기',R=>{const a=R.i(1,9);let b=R.i(2,12);if(a>=b)b=a+R.i(1,5);const ans=frac(a,b);const alt=uniq([ans,frac(b,a),frac(a,a+b),`${a}/${b+1}`]).filter(x=>x!==ans||true);return{q:`${a} : ${b}의 비율을 기약분수로 나타내면?`,a:ans,ch:uniq([ans,frac(b,a),frac(a,a+b),`${a+1}/${b}`.replace(/^(\d+)\/(\d+)$/,(m,x,y)=>frac(+x,+y))]),e:`비율 = 비교하는 양 ÷ 기준량 = ${a} ÷ ${b} = ${a}/${b}${ans!==`${a}/${b}`?` = ${ans}`:''}`};});
 sk('11g','6-1',4,'비율을 소수·백분율로 나타내기',R=>{const t=R.i(0,2);if(t===0){const p=R.i(1,19)*5,ans=fmtN(p/100,2);const c=choicesNum(p/100,[p/10,p,p/1000,(p+5)/100],R.r,v=>fmtN(v,3));return{q:`${p}%를 소수로 나타내면?`,a:ans,ch:uniq([ans,fmtN(p/10,2),String(p),fmtN(p/1000,3)]),e:`1% = 0.01이에요. ${p}% = ${p} × 0.01 = ${ans}`};}if(t===1){const p=R.i(1,19)*5,d=fmtN(p/100,2);return{q:`비율 ${d}를 백분율로 나타내면?`,a:`${p}%`,ch:uniq([`${p}%`,`${p/10}%`,`${p*10}%`,`${p+5}%`]),e:`비율에 100을 곱해요. ${d} × 100 = ${p}(%)`};}const D=R.p([2,4,5,10,20,25,50]),N=R.i(1,D-1),p=N/D*100;if(p!==Math.round(p))return null;return{q:`비율 ${N}/${D}을 백분율로 나타내면?`,a:`${p}%`,ch:uniq([`${p}%`,`${N}%`,`${p/10}%`,`${Math.min(100,p+10)}%`]),e:`비율에 100을 곱하면 백분율이에요. ${N}/${D} × 100 = ${p}(%)`};});
 sk('11h','6-1',4,'백분율로 비교하기',R=>{if(R.r()<.55){const T=R.p([20,25,40,50,80,100,200,250,400]),pct=R.p([5,10,15,20,25,30,40,50,60,75,80]),x=T*pct/100;if(x!==Math.round(x))return null;return{q:`전체 ${T}명 중 ${x}명이 안경을 썼어요. 안경을 쓴 학생은 전체의 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${x}%`,`${100-pct}%`,`${pct+5}%`]),e:`백분율은 전체를 100으로 보았을 때의 비율이에요. (부분 ÷ 전체) × 100으로 구해요. ${x} ÷ ${T} × 100 = ${pct}(%)`};}const base=R.p([40,60,80,100,120,200,300,400,500]),p=R.p([10,15,20,25,30,40,50,60,75]),n=base*p/100;if(n!==Math.round(n))return null;const c=choicesNum(n,[base*p,p,base-n,n+10],R.r);return{q:`${base}의 ${p}%는 얼마일까요?`,...c,e:`${p}%는 ${p/100}이에요. 전체 ${base}에 ${p/100}을 곱해요. ${base} × ${p/100} = ${n}`};});
-sk('11i','6-1',4,'비교하는 양 · 기준량 · 비율',R=>{const t=R.i(0,2),B=R.p([20,40,60,80,100,120,200]),r=R.p([.2,.25,.4,.5,.6,.75,.8]),V=B*r;if(V!==Math.round(V))return null;if(t===0){const c=choicesNum(V,[B+V,B-V,B/r/10>0?Math.round(B/r):V+1,V+B/10],R.r);return{q:`기준량이 ${B}이고 비율이 ${r}일 때 비교하는 양은 얼마일까요?`,...c,e:`비교하는 양 = 기준량 × 비율 = ${B} × ${r} = ${V}`};}if(t===1){const ans=fmtN(r,2);return{q:`기준량이 ${B}이고 비교하는 양이 ${V}일 때 비율은 얼마일까요?`,a:ans,ch:uniq([ans,fmtN(B/V,2),fmtN(V/100,2),fmtN(r+.1,2)]),e:`비율 = 비교하는 양 ÷ 기준량 = ${V} ÷ ${B} = ${ans}`};}const c=choicesNum(B,[V*r,V+r,V*2,B+20],R.r);return{q:`비교하는 양이 ${V}이고 비율이 ${r}일 때 기준량은 얼마일까요?`,...c,e:`기준량 = 비교하는 양 ÷ 비율 = ${V} ÷ ${r} = ${B}`};});
+sk('11i','6-1',4,'비교하는 양과 비율 구하기',R=>{const B=R.p([20,40,60,80,100,120,200]),r=R.p([.2,.25,.4,.5,.6,.75,.8]),V=B*r;if(V!==Math.round(V))return null;if(R.r()<.5)return{q:`기준량이 ${B}이고 비율이 ${r}일 때 비교하는 양은 얼마일까요?`,...choicesNum(V,lowHigh(R,V,[B+V,B-V,Math.round(B/r),V+B/10,V-B/10,V-B/20,V/10,V*10]),R.r),e:`비교하는 양 = 기준량 × 비율 = ${B} × ${r} = ${V}`};return{q:`기준량이 ${B}이고 비교하는 양이 ${V}일 때 비율은 얼마일까요?`,...choicesNum(r,lowHigh(R,r,[B/V,V/100,1-r,r+.1,r+.2,r-.1,r*10,r*10%1?r-.15:r/10]),R.r,v=>fmtN(v,2)),e:`비율 = 비교하는 양 ÷ 기준량 = ${V} ÷ ${B} = ${fmtN(r,2)}`};}); // 기준량 구하기는 (자연수)÷(소수)를 배우는 6-2로 옮겼어요(6zBase)
 sk('11j','6-1',4,'속력 · 인구 밀도',R=>{if(R.r()<.55){const t=R.i(2,6),v=R.i(3,15)*10,d=t*v;const c=choicesNum(v,[d,d+t,v+10,v-10],R.r);return{q:`자동차가 ${t}시간 동안 ${d} km를 달렸어요. 한 시간 동안 평균 몇 km를 달린 셈일까요?`,...c,e:`속력 = 거리 ÷ 시간 = ${d} ÷ ${t} = ${v}(km/시)`};}const A=R.i(2,9)*10,k=R.i(2,9)*10,P=A*k;const c=choicesNum(k,[P,A,k+10,k-10],R.r);return{q:`넓이가 ${A} km²인 지역에 ${nf(P)}명이 살고 있어요. 1 km²당 몇 명이 살고 있을까요?`,...c,e:`인구 밀도 = 인구 ÷ 넓이 = ${nf(P)} ÷ ${A} = ${k}(명)`};});
 sk('11k','6-1',4,'할인율 · 농도 · 득표율',R=>{const t=R.i(0,2);if(t===0){const P=R.p([1000,2000,2500,4000,5000,8000,10000,20000]),pct=R.p([10,20,25,30,40,50]),D=P*pct/100;if(D!==Math.round(D))return null;return{q:`정가 ${nf(P)}원인 물건을 ${nf(D)}원 할인해서 팔아요. 할인율은 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${100-pct}%`,`${pct+10}%`,`${pct/2}%`]),e:`할인율 = 할인 금액 ÷ 정가 × 100 = ${nf(D)} ÷ ${nf(P)} × 100 = ${pct}(%)`};}if(t===1){const T=R.p([100,200,250,400,500]),pct=R.p([5,10,15,20,25]),S=T*pct/100;if(S!==Math.round(S))return null;return{q:`소금물 ${T} g에 소금이 ${S} g 녹아 있어요. 소금물의 진하기는 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${S}%`,`${100-pct}%`,`${pct+5}%`]),e:`소금물의 진하기 = 소금의 양 ÷ 소금물의 양 × 100 = ${S} ÷ ${T} × 100 = ${pct}(%)`};}const V=R.p([200,250,400,500,800]),pct=R.p([20,25,30,40,50,60]),n=V*pct/100;if(n!==Math.round(n))return null;return{q:`투표한 학생 ${V}명 중 ${n}명이 가 후보를 뽑았어요. 가 후보의 득표율은 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${n}%`,`${100-pct}%`,`${pct+10}%`]),e:`득표율 = ${n} ÷ ${V} × 100 = ${pct}(%)`};});
 
@@ -5098,11 +5101,13 @@ sk('6zSurvey','6-1',5,'원그래프를 위한 조사 방법 정하기',G6Math.su
 sk('6zLayers','6-1',6,'한 층의 부피로 층수 구하기',G6Math.layers);
 sk('6zPortion','6-2',1,'같은 길이씩 묶어 나눗셈하기',R=>G6Math.bars(R,true));
 sk('6zLeft','6-2',2,'남은 양으로 한 병 더 채우기',G6Math.left);
+sk('6zBase','6-2',2,'비교하는 양과 비율로 기준량 구하기',R=>{const r=R.p([.2,.4,.5,.6,.8,.25,.75]),two=r===.25||r===.75,B=R.p(two?[20,40,60,80,120]:[20,30,40,50,60,70,80,90,100,120,140,150,160,180,200]),k=two?100:10,d=Math.round(r*k),V=Math.round(B*r),st=B<=40?5:B<100?10:20;
+ return{q:`비교하는 양이 ${V}이고 비율이 ${r}일 때 기준량은 얼마일까요?`,...choicesNum(B,lowHigh(R,B,[B-st>V?B-st:V,B/k,V*r,B+st,V*k,V*d,B*10]),R.r),e:`기준량 × 비율 = 비교하는 양이니까, 기준량은 비교하는 양 ÷ 비율로 구해요. ${V} ÷ ${r} = ${nf(V*k)} ÷ ${d} = ${B}`};});
 sk('6zSide','6-2',3,'오른쪽에서 본 모양 추측하기',R=>G6Math.view(R,true));
 sk('6zShareRatio','6-2',4,'비례배분한 두 양의 차 구하기',G6Math.distribute);
 sk('6zCircle','6-2',5,'지름과 반지름의 혼동 바로잡기',G6Math.circle);
 sk('6zSpin','6-2',6,'돌려서 만든 원기둥의 밑면의 지름',G6Math.spin);
-const G6_EXTRA=new Set(['6zShare', '6zNet', '6zPoint', '6zRate', '6zSurvey', '6zLayers', '6zPortion', '6zLeft', '6zSide', '6zShareRatio', '6zCircle', '6zSpin']);
+const G6_EXTRA=new Set(['6zShare', '6zNet', '6zPoint', '6zRate', '6zSurvey', '6zLayers', '6zPortion', '6zLeft', '6zBase', '6zSide', '6zShareRatio', '6zCircle', '6zSpin']);
 const G5_EXTRA=new Set(['5zOrder','5zDenom','5zEqual','5zHeight','5zLine','5zCenter','5zTrial','5zChoice']);
 const G4_EXTRA=new Set(['4zNews','4zPoint','4zDistance','4zEqual','4zStrip','4zGraph','4zScale']);
 const G3_EXTRA=new Set(['3zCarry','3zEstimate','3zShare','3zProduct','3zCheck','3zTon','3zSurvey']);
@@ -5110,6 +5115,8 @@ const G2_EXTRA=new Set(['2zCarry','2zEqual','2zRuler','2zUnit','2zSort','2zTime'
 const G1_EXTRA=new Set(['1zEqual','1zFamily','1z100','1zPairs','1zStrategy','1zPattern']);
 const EXTRA_MATH=new Set([...G1_EXTRA,...G2_EXTRA,...G3_EXTRA,...G4_EXTRA,...G5_EXTRA,...G6_EXTRA]);
 const SKM={};SK.forEach(s=>SKM[s.id]=s);
+// 쉬는 유형: 새 문제로는 내지 않고, 예전 기록과 오답 노트에서만 이름·힌트·풀이를 보여 줘요 (입체도형을 자른 단면은 중학교에서 배워요)
+const SK_REST=new Set(['26aj']);SK_REST.forEach(id=>{const i=SK.indexOf(SKM[id]);if(i>=0)SK.splice(i,1);});
 const unitKey=(s,u)=>s+'|'+u;
 // ===== 칭호 12개: 이름에 맞는 활동을 하면 받고, 받은 것 가운데 하나를 골라 이름에 달아요 =====
 // 그림과 움직임은 modules/title-tag.js. 저장은 m.ttl={on:달고 있는 번호, got:{번호:받은 날}} 한 칸만 쓰고, 온라인으로는 예전처럼 번호(0~12)만 보내요
@@ -5291,7 +5298,7 @@ Object.assign(PRE,{'13b':['13a'],'13c':['13a'],'13e':['13d'],'13f':['13d'],'13g'
  '14b':['14a'],'14c':['14b'],'14e':['14d'],'14f':['14e'],'14h':['14g'],'14i':['14h'],'14j':['2c','14h'],'14k':['7c'],'14m':['14h','14l'],'14n':['14k','14l'],'14p':['14o'],'14q':['14o'],'14r':['14p'],'14t':['14s'],'14u':['14t'],'14w':['14v']});
 Object.assign(PRE,{'15a':['7za'],'15b':['15a'],'15c':['9a'],'15d':['9e'],'15e':['9d','15d'],'15f':['9e'],'15g':['10a'],'15h':['15g'],'15i':['10e'],'15j':['15i'],'15k':['10c'],'15l':['10b'],'15m':['10c'],'15n':['10g'],'15o':['10f'],'15p':['10i'],'15q':['10k'],'15r':['10k'],'15s':['11a'],'15t':['15s'],'15u':['15s'],'15v':['11e'],'15w':['11g'],'15x':['11l'],'15y':['11m'],'15z':['11o'],'16a':['11q'],'16b':['12a'],'16c':['16b'],'16d':['16b'],'16e':['12f'],'16f':['12h'],'16g':['12l'],'16h':['16g'],'16i':['12m'],'16j':['16g'],'16k':['12n']});
 // 1학년 문제 풀 확장: 기초 쌓기 연결
-Object.assign(PRE,{'6zShare': ['25c'], '6zNet': ['11a'], '6zPoint': ['25m'], '6zRate': ['11e'], '6zSurvey': ['11l'], '6zLayers': ['11u'], '6zPortion': ['26a'], '6zLeft': ['26n'], '6zSide': ['12b'], '6zShareRatio': ['12f'], '6zCircle': ['12i'], '6zSpin': ['16h']});
+Object.assign(PRE,{'6zShare': ['25c'], '6zNet': ['11a'], '6zPoint': ['25m'], '6zRate': ['11e'], '6zSurvey': ['11l'], '6zLayers': ['11u'], '6zPortion': ['26a'], '6zLeft': ['26n'], '6zBase': ['11i','es:6수01-15-06'], '6zSide': ['12b'], '6zShareRatio': ['12f'], '6zCircle': ['12i'], '6zSpin': ['16h']});
 Object.assign(PRE,{'5zOrder':['23a'],'5zDenom':['es:6수01-06-05'],'5zEqual':['es:6수01-08-01'],'5zHeight':['9g'],'5zLine':['10b'],'5zCenter':['10c'],'5zTrial':['10k'],'5zChoice':['5zTrial']});
 Object.assign(PRE,{'4zNews':['7h'],'4zPoint':['14w'],'4zDistance':['4zPoint'],'4zEqual':['4x24'],'4zStrip':['8h'],'4zGraph':['8v'],'4zScale':['8w']});
 Object.assign(PRE,{'3zCarry':['5a'],'3zEstimate':['5a','5b'],'3zShare':['5m'],'3zProduct':['5d'],'3zCheck':['6c'],'3zTon':['6h'],'3zSurvey':['14d']});
@@ -6454,7 +6461,7 @@ function solHTML(q,c,ok,tail){
 </script>
 <script src="modules/step-sol-g13.js?v=261226"></script>
 <script src="modules/step-sol-g46.js?v=261226"></script>
-<script src="modules/step-sol-core.js?v=261226"></script>
+<script src="modules/step-sol-core.js?v=261227"></script>
 <script>
 // 단계 풀이 팝업: 빈칸을 채우며 한 단계씩 풀어요. 'done'|'skip'을 돌려줘요.
 function showStepSol(q,st,sopt){return new Promise(done=>{
@@ -17292,7 +17299,7 @@ function nkLeft(k){nkRefill();return Math.max(0,NK_DAILY_MAX-(nkToday()[k]||0));
 function nkLimitPopup(sub){const nm=sub==='ko'?'국어':'영어';const msg=`<h2>⏰ 오늘 ${nm} ${NK_DAILY_MAX}문제 완료!</h2><p style="font-size:16px;line-height:1.7;text-align:center">오늘 <b>${nm} ${NK_DAILY_MAX}문제</b>를 모두 풀었어요.<br><br>➗ <b>수학 문제 ${NK_MATH_REFILL}문제</b>를 학습하면<br>영어·국어가 각각 <b>${NK_DAILY_MAX}문제</b>씩 재충전됩니다!</p>`;try{if(typeof alertBox==='function'&&typeof modalOpen==='function'&&!modalOpen())alertBox(msg,'수학 풀러 가기');else toast(`오늘 ${nm} ${NK_DAILY_MAX}문제 완료! 수학 ${NK_MATH_REFILL}문제 학습 후 영어·국어 ${NK_DAILY_MAX}문제가 재충전돼요!`);}catch(e){}}
 function nkRefillPopup(){const msg=`<h2>🎉 영어·국어 ${NK_DAILY_MAX}문제 재충전!</h2><p style="font-size:16px;line-height:1.7;text-align:center">수학 <b>${NK_MATH_REFILL}문제</b> 학습을 완료했어요!<br>영어·국어 문제가 각각 <b>${NK_DAILY_MAX}문제</b>씩 다시 채워졌어요! 💪</p>`;try{if(typeof alertBox==='function'&&typeof modalOpen==='function'&&!modalOpen())alertBox(msg,'좋아요!');else toast(`수학 ${NK_MATH_REFILL}문제 완료! 🎉 영어·국어 ${NK_DAILY_MAX}문제씩 재충전되었어요!`);}catch(e){}}
 const __pickQBeforeEnglish=pickQ;
-pickQ=function(opt={}){if(S.meta&&S.meta.mathDeep&&(S.meta.questionMode||'math')==='math'){if(opt.cyc)opt=Object.assign({},opt,{tier:'H'});}else if(opt.cyc&&!opt.tier){const t=nextCyc();if(t==='I'){const iq=iqQ();if(iq)return iq;opt=Object.assign({},opt,{tier:'H'});}else opt=Object.assign({},opt,{tier:t});}let qm=opt.forceMode||(opt.pool?'math':S.meta.questionMode);if(qm==='math'&&!opt.pool&&(!opt.chasi||S._mathFollowUp?.topId)&&!(typeof B!=='undefined'&&B&&(B.pvp||B.rl))&&S._mathFollowUp){const fu=S._mathFollowUp;S._mathFollowUp=null;if(SKM[fu.sk]&&(!fu.topId||!opt.lad&&topAutoReviewOK({sk:fu.sk,k:fu.prevKey,x:{topId:fu.topId}}))){for(let k=0;k<6;k++){const vq=fu.topId&&typeof TopMath!=='undefined'?TopMath.make(fu.topId,rnd):makeQ(SKM[fu.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==fu.prevKey){balanceAns(vq);vq.mathFollowUp=1;vq.followUpParent=fu.prevKey?{kind:'math',key:fu.prevKey}:null;vq.ladTag='🔁 같은 개념 한 번 더!';RECENT.push(vq.key);if(RECENT.length>8)RECENT.shift();return vq;}}}}{const sk=qm==='korean'?'ko':qm==='english'?'en':null;if(sk&&nkLeft(sk)<=0){S.meta.questionMode='math';qm='math';autoSave();nkLimitPopup(sk);}}if(qm==='mix'){const ms=mixModesOf(S.meta);const avail=ms.filter(k=>k==='math'||(k==='korean'&&nkLeft('ko')>0)||(k==='english'&&nkLeft('en')>0));if(!avail.length){const lim=ms.includes('korean')?'ko':'en';S.meta.questionMode='math';qm='math';autoSave();nkLimitPopup(lim);}else{const chosen=avail[Math.floor(rnd()*avail.length)];if(chosen==='korean')return makeKoreanQ(opt.tier||null);if(chosen==='english')return makeEnglishQ();}}if(qm==='korean')return makeKoreanQ(opt.tier||null);if(qm==='english')return makeEnglishQ();return __pickQBeforeEnglish(opt);};
+pickQ=function(opt={}){if(S.meta&&S.meta.mathDeep&&(S.meta.questionMode||'math')==='math'){if(opt.cyc)opt=Object.assign({},opt,{tier:'H'});}else if(opt.cyc&&!opt.tier){const t=nextCyc();if(t==='I'){const iq=iqQ();if(iq)return iq;opt=Object.assign({},opt,{tier:'H'});}else opt=Object.assign({},opt,{tier:t});}let qm=opt.forceMode||(opt.pool?'math':S.meta.questionMode);if(qm==='math'&&!opt.pool&&(!opt.chasi||S._mathFollowUp?.topId)&&!(typeof B!=='undefined'&&B&&(B.pvp||B.rl))&&S._mathFollowUp){const fu=S._mathFollowUp;S._mathFollowUp=null;if(SKM[fu.sk]&&!SK_REST.has(fu.sk)&&(!fu.topId||!opt.lad&&topAutoReviewOK({sk:fu.sk,k:fu.prevKey,x:{topId:fu.topId}}))){for(let k=0;k<6;k++){const vq=fu.topId&&typeof TopMath!=='undefined'?TopMath.make(fu.topId,rnd):makeQ(SKM[fu.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==fu.prevKey){balanceAns(vq);vq.mathFollowUp=1;vq.followUpParent=fu.prevKey?{kind:'math',key:fu.prevKey}:null;vq.ladTag='🔁 같은 개념 한 번 더!';RECENT.push(vq.key);if(RECENT.length>8)RECENT.shift();return vq;}}}}{const sk=qm==='korean'?'ko':qm==='english'?'en':null;if(sk&&nkLeft(sk)<=0){S.meta.questionMode='math';qm='math';autoSave();nkLimitPopup(sk);}}if(qm==='mix'){const ms=mixModesOf(S.meta);const avail=ms.filter(k=>k==='math'||(k==='korean'&&nkLeft('ko')>0)||(k==='english'&&nkLeft('en')>0));if(!avail.length){const lim=ms.includes('korean')?'ko':'en';S.meta.questionMode='math';qm='math';autoSave();nkLimitPopup(lim);}else{const chosen=avail[Math.floor(rnd()*avail.length)];if(chosen==='korean')return makeKoreanQ(opt.tier||null);if(chosen==='english')return makeEnglishQ();}}if(qm==='korean')return makeKoreanQ(opt.tier||null);if(qm==='english')return makeEnglishQ();return __pickQBeforeEnglish(opt);};
 /* 전투 문제에 틀렸던 문제를 가끔 섞어요: 오답 노트에서 아직 해결 못 한 수학 문제를 평소 문제 사이에 끼워 다시 풀게 해요 (맞히면 오답 노트가 정리돼요) */
 let RV_GAP=0;
 function topAutoReviewOK(e){
@@ -17318,7 +17325,7 @@ function reviewPickQ(opt){try{
  if(!L.length)return null;
  const wts=L.map(e=>1+Math.min(3,(e.n||1)-1));let t=wts.reduce((a,b)=>a+b,0),x=rnd()*t,i=0;for(;i<L.length-1;i++){x-=wts[i];if(x<=0)break;}
  const ent=L[i];let q=null,isVar=false;
- if((ent.ok||0)>=1&&SKM[ent.sk]){for(let k=0;k<4;k++){const vq=ent.x?.topId&&typeof TopMath!=='undefined'?TopMath.make(ent.x.topId,rnd):makeQ(SKM[ent.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==ent.k){q=vq;isVar=true;break;}}}
+ if((ent.ok||0)>=1&&SKM[ent.sk]&&!SK_REST.has(ent.sk)){for(let k=0;k<4;k++){const vq=ent.x?.topId&&typeof TopMath!=='undefined'?TopMath.make(ent.x.topId,rnd):makeQ(SKM[ent.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==ent.k){q=vq;isVar=true;break;}}}
  if(!q)q=wbMakeQ(ent,false);
  if(!q||!q.ch||q.ch.length<2)return null;
  if(isVar){balanceAns(q);q.wbId=ent.k;}
@@ -20253,7 +20260,7 @@ new MutationObserver(sync).observe(document.getElementById('view'),{childList:tr
 <link id="tutorial-a-style" rel="stylesheet" href="styles/tutorial-a.css">
 <script id="tutorial-a" src="tutorial-a.js"></script>
 <link id="scratch-pad-css" rel="stylesheet" href="styles/scratch-pad.css?v=261226">
-<script id="scratch-pad-js" src="modules/scratch-pad.js?v=261226"></script>
+<script id="scratch-pad-js" src="modules/scratch-pad.js?v=261227"></script>
 <script id="en-hint" src="modules/en-hint.js"></script>
 <script id="num-ladder-js">
 // ===== 수와 연산 위계 사다리: 연속 3문제 틀리면 한 단계 아래로, 아래 단계에서 연속 5문제 맞히면 한 단계 위로 =====
@@ -20310,7 +20317,7 @@ const R=(t,ids)=>({t,ids:ids.split(' ')});
   round:{n:'원기둥·원뿔·구',rungs:[R('원기둥·원뿔·구 알아보기','12l 16g 12n 16k'),R('전개도 · 돌려서 만든 입체도형','12m 16h 16i 16j')]},
   move:{n:'도형의 이동·대칭',rungs:[R('밀기·뒤집기·돌리기','8y 14v 14w'),R('돌린 각도','8z 8aa'),R('합동','10a 15g 15h'),R('선대칭·점대칭','10b 10c 10d 10e 15i 15j 15k 15l 15m')]},
   pat:{n:'규칙과 대응',rungs:[R('규칙 찾기(수·모양)','2q 2r'),R('곱셈 배열 · 두 수 사이의 관계','4n 7z'),R('모양 배열의 규칙','7za 15a 15b'),R('대응 관계에서 값 구하기','9a 15c'),R('대응 관계를 식으로','9b 9c')]},
-  ratio:{n:'비와 비율',base:'frac',rungs:[R('비로 나타내기','11e 15v'),R('비율을 분수·소수·백분율로','11f 11g 15w'),R('백분율 비교 · 기준량과 비교하는 양','11h 11i'),R('속력·인구 밀도·할인율','11j 11k'),R('비의 성질 · 비율이 같은 비','12d 12e'),R('비례식','12c 12g'),R('비례배분','12f 16e')]},
+  ratio:{n:'비와 비율',base:'frac',rungs:[R('비로 나타내기','11e 15v'),R('비율을 분수·소수·백분율로','11f 11g 15w'),R('백분율 비교 · 비교하는 양과 비율','11h 11i'),R('속력·인구 밀도·할인율','11j 11k'),R('비의 성질 · 비율이 같은 비','12d 12e'),R('비례식','12c 12g'),R('비례배분','12f 16e')]},
   graph:{n:'표와 그래프',rungs:[R('분류하여 세기','13n 13o'),R('표 · ○ 그래프 읽기','13q 13r 13s 13t'),R('그림그래프','14d 14e 14f'),R('막대그래프','7w 7x 7y'),R('꺾은선그래프','8v 8w 8x'),R('띠그래프·원그래프','11l 11m 11n 15x 15y')]},
   avg:{n:'평균',rungs:[R('평균 구하기','10i 15p'),R('평균으로 합·모르는 값 구하기','10j')]},
   prob:{n:'가능성',rungs:[R('가능성을 말로','10k 15r'),R('가능성을 수로','10l 15q')]}

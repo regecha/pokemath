@@ -239,7 +239,7 @@
  }
  function applyView(){ // 모눈종이도 같이 움직이고, 그림은 다음 프레임에 한 번만 다시 그려요
   if(paper){const g=26*V.s;paper.style.backgroundSize=g+'px '+g+'px';paper.style.backgroundPosition=(V.tx-1)+'px '+(V.ty-1)+'px';}
-  if(el){const z=el.querySelector('[data-zr]');if(z){z.textContent=Math.round(V.s*100)+'%';z.classList.toggle('on',Math.abs(V.s-1)>.01||V.tx!==0||V.ty!==0);}}
+  if(el){const z=el.querySelector('[data-zr]');if(z){z.textContent=Math.round(V.s*100)+'%';z.classList.toggle('on',Math.abs(V.s-1)>.01||V.tx!==0||V.ty!==0||!!P.hy);}}
   if(!rq){rq=requestAnimationFrame(()=>{rq=0;redraw();});}
  }
  function setView(sc,tx,ty){
@@ -249,7 +249,10 @@
   if(sc===1&&Math.abs(tx)<1&&Math.abs(ty)<1){tx=0;ty=0;}
   V.s=sc;V.tx=tx;V.ty=ty;applyView();
  }
- function resetView(){V.s=1;V.tx=0;V.ty=0;applyView();}
+ function resetView(){ // 이미 제자리면: 힌트를 처음부터 보기 ↔ 새 힌트로 돌아가기
+  if(V.s===1&&V.tx===0&&V.ty===0){if(P.hy){P.hy=0;applyView();}else followHint(true);return;}
+  V.s=1;V.tx=0;V.ty=0;applyView();
+ }
  // 화면 배율(zoom)·브라우저 차이와 상관없이 맞도록, 실제로 눌리는 캔버스 영역을 직접 재서 좌표를 환산해요.
  // 연습장 자리·크기가 그대로면 한 번 잰 값을 다시 써요(획마다 재면 느린 태블릿에서 무거워요).
  let mKey='',mVal=null;
@@ -394,7 +397,7 @@
   if(tipOff)tipOff();
   if(el)el.classList.remove('on');
   document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
-  if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
+  if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;P.hy=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
   sync();
  }
  /* 연습장을 켜 두면 다음 문제에서도 켜진 채로 열려요 (X나 연습장 버튼으로 끄면 꺼진 채로 시작) */
@@ -883,30 +886,25 @@
   if(hcv.width!==cv.width||hcv.height!==cv.height){hcv.width=cv.width;hcv.height=cv.height;}
   const g=hcv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,hcv.width,hcv.height);
   const h=P.hint;if(!h||!h.used||!h.lines)return;
-  g.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.tx,dpr*V.ty);
+  g.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.tx,dpr*(V.ty+V.s*(P.hy||0)));
   const FS=15,FF="'Noto Sans KR',sans-serif",PAD=10,BX=6,BY=6,W=Math.max(140,cv.clientWidth-BX*2-PAD*2-4);
   const font=(b,sz)=>`${b?700:500} ${sz}px ${FF}`;
   const tw=(t,b,sz)=>{g.font=font(b,sz||FS);return g.measureText(t).width;};
-  // 1) 줄 배치
-  const rows=[];
+  // 1) 줄 배치: 띄어 쓴 낱말 단위로 줄을 바꿔요 ('찾아 / 요.'처럼 낱말 가운데에서 끊기지 않게). 한 줄보다 긴 낱말만 글자 사이에서 나눠요
+  const rows=[],isSp=t=>t.k==='t'&&t.c===' ';
   h.lines.forEach((l,li)=>{
-   let row={x:0,items:[],fr:false,li};rows.push(row);
-   const nl=()=>{row={x:0,items:[],fr:false,ind:1,li};rows.push(row);};
+   let row={x:0,items:[],fr:false,li},word=null;const words=[];rows.push(row);
+   const nl=()=>{row={x:0,items:[],fr:false,ind:1,li};rows.push(row);},full=w=>row.items.length&&row.x+w>W-(row.ind?6:0);
    hTokens(fm(l)).forEach(t=>{
-    let w;
-    if(t.k==='t'){w=tw(t.c,t.b);}
-    else if(t.k==='emo')w=FS+3;
-    else{const fs=FS*.84;const fw=Math.max(tw(t.n,t.b,fs),tw(t.d,t.b,fs))+8;w=fw+(t.k==='mx'?tw(t.A,t.b)+2:0)+4;t.fw=fw;t.fs=fs;}
-    if(row.x+w>W-(row.ind?6:0)&&row.items.length&&!(t.k==='t'&&t.c===' ')){
-     const WD=/[A-Za-z0-9'’\-]/;
-     if(t.k==='t'&&WD.test(t.c)){
-      let st=row.items.length;while(st>0&&row.items[st-1].k==='t'&&WD.test(row.items[st-1].c))st--;
-      if(st>0&&st<row.items.length){const mv=row.items.splice(st);nl();mv.forEach(m2=>{m2.x=row.x+(row.ind?10:0);row.x+=m2.w;row.items.push(m2);});}
-      else nl();
-     }else nl();
-    }
-    if(row.items.length===0&&t.k==='t'&&t.c===' '&&row.ind)return;
-    t.w=w;t.x=row.x+(row.ind?10:0);row.x+=w;row.items.push(t);if(t.k!=='t'&&t.k!=='emo')row.fr=true;
+    if(t.k==='t')t.w=tw(t.c,t.b);
+    else if(t.k==='emo')t.w=FS+3;
+    else{const fs=FS*.84;const fw=Math.max(tw(t.n,t.b,fs),tw(t.d,t.b,fs))+8;t.w=fw+(t.k==='mx'?tw(t.A,t.b)+2:0)+4;t.fw=fw;t.fs=fs;}
+    if(isSp(t)){words.push([t]);word=null;}else{if(!word)words.push(word=[]);word.push(t);}
+   });
+   words.forEach(a=>{
+    if(isSp(a[0])){if(!row.items.length&&row.ind)return;}
+    else if(full(a.reduce((v,t)=>v+t.w,0)))nl();
+    a.forEach(t=>{if(!isSp(t)&&full(t.w))nl();t.x=row.x+(row.ind?10:0);row.x+=t.w;row.items.push(t);if(t.k!=='t'&&t.k!=='emo')row.fr=true;});
    });
   });
   const HEAD=30;let H=HEAD+PAD;rows.forEach(r=>{r.h=r.fr?42:25;H+=r.h;});H+=PAD-2;
@@ -949,16 +947,24 @@
   const h=P.hint,text=h&&h.q&&(h.q.ko||!h.q.en&&!h.q.iq)&&h.used&&Array.isArray(h.lines)?h.lines.map(x=>String(x).replace(/<[^>]*>/g,'')).join(' '):'';
   if(live.textContent!==text)live.textContent=text;
  }
- /* 종이가 짧은 화면(휴대폰의 긴 문제·그림 문제)에서는 새로 열린 힌트가 종이 아래에 숨지 않게 종이를 저절로 올려요. 다 보이면 그대로 둬요 */
+ /* 대전 문제창: 힌트가 문제 글을 덮지 않도록, 힌트를 보여 줄 수 있는 높이(문제 글 바로 위까지)를 재요. 자리가 너무 좁으면 종이 전체를 써요 */
+ function hintRoom(){
+  const ch=cv.clientHeight,t=!P.big&&P.host&&P.host.querySelector('.qText');if(!t)return ch;
+  const c=cv.getBoundingClientRect(),room=(t.getBoundingClientRect().top-c.top)/(c.height/ch||1)-10;return room>=60&&room<ch?room:ch;
+ }
+ /* 종이가 짧은 화면(휴대폰의 긴 문제·그림 문제)에서는 새로 열린 힌트가 종이 아래에 숨지 않게 종이를 저절로 올려요. 다 보이면 그대로 둬요
+    대전 문제창은 종이가 문제 위에 겹쳐 있어서, 힌트만 올리고(P.hy) 문제나 그림에 표시한 필기는 제자리에 둬요 */
  function followHint(again){
   const h=P.hint,m=P.memo;if(!h||!h.used||!m||!P.on||!cv||!el)return;
-  const s=V.s,ch=cv.clientHeight,nb=el.querySelector('[data-next]'),fresh=m.starts[m.starts.length-1];if(ch<40)return;
-  const from=m.starts.find(y=>(m.last-y)*s<=ch-8)??fresh; // 앞 힌트부터 다 들어가면 앞 힌트부터, 아니면 새 힌트를 맨 위에
-  let ty=again?0:V.ty;if(m.last*s+ty>ch-4||fresh*s+ty<4)ty=m.last*s<=ch-4?0:5-from*s;
+  const s=V.s,CH=cv.clientHeight,nb=el.querySelector('[data-next]'),fresh=m.starts[m.starts.length-1];if(CH<40)return;
+  const ov=P.mode==='top'&&!P._docked,ch=ov?hintRoom():CH;if(!ov&&P.hy){P.hy=0;applyView();}
+  const from=m.starts.find(y=>(m.last-y)*s<=ch-8)??fresh,now=V.ty+s*(P.hy||0); // 앞 힌트부터 다 들어가면 앞 힌트부터, 아니면 새 힌트를 맨 위에
+  let ty=again?0:now;if(m.last*s+ty>ch-4||fresh*s+ty<4)ty=m.last*s<=ch-4?0:5-from*s;
   if(nb){nb.classList.remove('cover');
-   if(!nb.hidden){const bx=cv.clientWidth-nb.offsetWidth-14,over=v=>m.rows.some(r=>r.y*s+v<ch-8&&(r.y+r.h)*s+v>ch-48&&r.end*s+V.tx>bx); // '다음 힌트' 단추가 글을 덮는지
-    if(over(ty)){const up=ch-50-m.last*s;if(up+from*s>=4)ty=up;else nb.classList.add('cover');}}} // 자리가 없으면 종이 위 단추는 접어요 (문제 위의 '다음 힌트' 단추로 열 수 있어요)
-  if(Math.abs(ty-V.ty)<1)return;
+   if(!nb.hidden){const bx=cv.clientWidth-nb.offsetWidth-14,over=v=>m.rows.some(r=>r.y*s+v<CH-8&&(r.y+r.h)*s+v>CH-48&&r.end*s+V.tx>bx); // '다음 힌트' 단추가 글을 덮는지
+    if(over(ty)){const up=CH-50-m.last*s;if(up+from*s>=4)ty=up;else nb.classList.add('cover');}}} // 자리가 없으면 종이 위 단추는 접어요 (문제 위의 '다음 힌트' 단추로 열 수 있어요)
+  if(Math.abs(ty-now)<1)return;
+  if(ov){P.hy=(ty-V.ty)/s;applyView();return;}
   setView(s,V.tx,ty);P.autoTy=V.ty;
  }
  // 힌트 버튼: 누르면 주의 팝업 → 확인하면 연습장을 열고 힌트를 바로 보여 줘요
@@ -1022,7 +1028,7 @@
    P.host=host;P.mode=host.id==='bqHost'||host.id==='hbP'?'top':'bottom';P._anchLast=null;
    P.strokes=[];P.undone=null;P.cur=null;P.pid=null;
    if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}
-   V.s=1;V.tx=0;V.ty=0;gest=null;glock=false;touches.clear();if(paper)applyView();
+   V.s=1;V.tx=0;V.ty=0;P.hy=0;gest=null;glock=false;touches.clear();if(paper)applyView();
    const card=host.querySelector('.qCard');
    if(card){
     card.classList.add('hasPad');
