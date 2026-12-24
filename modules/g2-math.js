@@ -184,6 +184,15 @@ const G2Math=(()=>{
      e:'같은 책상을 잴 때 막대가 '+(long?'길수록 잰 횟수가 적어요. ':'짧을수록 잰 횟수가 많아요. ')+J(a,'이가')+' '+v+'번으로 가장 '+(long?'적으니까 가장 긴':'많으니까 가장 짧은')+' 막대예요.',
      g2:[S('잰 횟수를 비교해요.',ns.join(', ')+' 중 가장 '+(long?'작은':'큰')+' 수는 □',v),P(long?'막대가 길면 몇 번만 재어도 끝나요.':'막대가 짧으면 여러 번 재어야 해요.','가장 '+(long?'긴':'짧은')+' 막대는 □')]};
  }
+ // 종이띠로 본뜬 길이 비교: 왼쪽 끝을 맞춘 띠 3개 가운데 가장 긴 것·짧은 것 찾기
+ function strips(R){
+   const set=mix(R,[['지우개',24],['크레파스',40],['풀',57],['가위',76],['색연필',94],['필통',112],['공책',136],['리코더',176]]).slice(0,3),names=set.map(x=>x[0]),ws=set.map(x=>x[1]),long=R.r()<.5; // 띠의 길이는 물건의 실제 길이 순서와 같게
+   const a=names[ws.indexOf(long?Math.max(...ws):Math.min(...ws))],col=mix(R,['#8ecdf2','#f7c873','#a9dba0']);
+   const pic=svg(256,102,'<path d="M66 4v94" stroke="#2b241c" stroke-width="1.6" stroke-dasharray="4 3"/>'+names.map((x,k)=>'<text x="33" y="'+(24+k*32)+'" font-size="13" text-anchor="middle" fill="#2b241c">'+x+'</text><rect x="66" y="'+(10+k*32)+'" width="'+ws[k]+'" height="18" fill="'+col[k]+'" stroke="#4a3b2a" stroke-width="1.4"/>').join(''));
+   return {q:'세 물건의 길이만큼 종이띠를 잘라 왼쪽 끝을 맞추었어요. 가장 '+(long?'긴':'짧은')+' 물건은 어느 것일까요?',pic,a,ch:names.slice(),
+     e:'왼쪽 끝을 맞추었으니 오른쪽 끝만 보면 돼요. '+a+' 띠가 오른쪽으로 가장 '+(long?'많이 나왔으니까 가장 길어요.':'조금 나왔으니까 가장 짧아요.'),
+     g2:[{text:'종이띠의 왼쪽 끝은 모두 맞추어져 있어요.',eq:'길이를 비교할 때 볼 곳은 □',choice:mix(R,['오른쪽 끝','왼쪽 끝','가운데']),ans:'오른쪽 끝'},P('오른쪽으로 가장 '+(long?'많이':'조금')+' 나온 종이띠를 찾아요.','가장 '+(long?'긴':'짧은')+' 물건은 □')]};
+ }
  function bundles(R,unit,askCount,picture){
    const h=R.i(1,9),n=h*unit;
    const pic='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center">'+('<b style="border:1px solid #50819d;background:#e1f2ff;color:#193757;padding:5px;border-radius:6px">'+unit+'</b>').repeat(h)+'</div>';
@@ -276,5 +285,5 @@ const G2Math=(()=>{
    return {q:(mul?'곱셈표':'덧셈표')+'에서 □에 들어갈 수는?',pic:table(rows),...num(n,n+1,n-1,n+(mul?a:2)),e:a+' '+op+' '+b+' = '+n,
      g2:[S('빈칸이 있는 가로줄의 맨 왼쪽을 봐요.','왼쪽의 수는 □',a),S('빈칸이 있는 세로줄의 맨 위를 봐요.','위쪽의 수는 □',b),S('표의 왼쪽 위 기호를 확인해요.',a+' '+op+' '+b+' = □',n)]};
  }
- return {unitLength,measure,shirts,colors,repeatCount,grid,prepare,solve,blocks,place,readBlocks,modelOp,addition,stack,grouping,clock,readClock,before,elapsed,calendar,survey,missing,classify,useData,align,bundles,estimate,length,breakTen};
+ return {unitLength,strips,measure,shirts,colors,repeatCount,grid,prepare,solve,blocks,place,readBlocks,modelOp,addition,stack,grouping,clock,readClock,before,elapsed,calendar,survey,missing,classify,useData,align,bundles,estimate,length,breakTen};
 })();
