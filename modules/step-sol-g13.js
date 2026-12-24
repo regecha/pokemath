@@ -27,16 +27,16 @@ function stepSolG1A(q){
       if(ans!==ansN)return null;
       const subj=J(a,'와과')+' '+b+' 중 더 '+dir+' 수는';
       if(a<10&&b<10){
-        return [stp((pre||'')+'수직선에서 오른쪽에 있는 수가 더 커요.',subj+' □',ans)];
+        return [stp((pre||'')+'수를 순서대로 셀 때 뒤에 나오는 수가 더 커요.',subj+' □',ans)];
       }
       const t1=Math.floor(a/10),t2=Math.floor(b/10),o1=a%10,o2=b%10;
       if(t1!==t2){
         const w=big?Math.max(t1,t2):Math.min(t1,t2);
-        return [stp((pre||'')+'십의 자리부터 비교해요. 십의 자리 '+J(t1,'와과')+' '+t2+' 중 더 '+dir+' 쪽이 더 '+dir+' 수예요.',J(t1,'와과')+' '+t2+' 중 더 '+dir+' 수는 □',w),
+        return [stp((pre||'')+'10개씩 묶음의 수부터 비교해요. 묶음의 수 '+J(t1,'와과')+' '+t2+' 중 더 '+dir+' 쪽이 더 '+dir+' 수예요.',J(t1,'와과')+' '+t2+' 중 더 '+dir+' 수는 □',w),
                 stp('이제 답을 써 봐요.',subj+' □',ans)];
       }
       const w=big?Math.max(o1,o2):Math.min(o1,o2);
-      return [stp((pre||'')+'십의 자리 숫자는 둘 다 '+t1+(hasJong(String(t1))?'이에요':'예요')+'. 십의 자리가 같으면 일의 자리를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',w),
+      return [stp((pre||'')+'10개씩 묶음의 수가 둘 다 '+t1+(hasJong(String(t1))?'이에요':'예요')+'. 묶음의 수가 같으면 낱개의 수를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',w),
               stp('이제 답을 써 봐요.',subj+' □',ans)];
     };
     let steps=null,model=false,pic=false,final=null;
@@ -61,7 +61,7 @@ function stepSolG1A(q){
       if(chs.length!==4||chs.some(v=>!Number.isInteger(v)))return null;
       if(chs.filter(v=>(v%2===1)===odd).length!==1)return null;
       if(!chs.includes(ansN))return null;
-      steps=[stp((odd?'홀수는 일의 자리 숫자가 1, 3, 5, 7, 9 중 하나예요.':'짝수는 일의 자리 숫자가 0, 2, 4, 6, 8 중 하나예요.')+' 보기 중 일의 자리 숫자가 '+(odd?'홀수인':'짝수인')+' 수를 찾아봐요.','찾은 수의 일의 자리 숫자는 □',o),
+      steps=[stp((odd?'홀수는 낱개의 수가 1, 3, 5, 7, 9 중 하나예요.':'짝수는 낱개의 수가 0, 2, 4, 6, 8 중 하나예요.')+' 보기에서 낱개의 수가 '+(odd?'홀수인':'짝수인')+' 수를 찾아봐요.','찾은 수의 낱개는 □개',o),
              stp('이제 답을 써 봐요.','다음 중 '+(odd?'홀수는':'짝수는')+' □',ansN)];
       final=ansN;
     }
@@ -117,13 +117,13 @@ function stepSolG1A(q){
       const tens=arr.map(v=>Math.floor(v/10));
       const wT=big?Math.max(...tens):Math.min(...tens);
       const cand=arr.filter(v=>Math.floor(v/10)===wT);
-      const s1=stp('십의 자리부터 비교해요. 십의 자리는 '+tens.join(', ')+(hasJong(String(tens[tens.length-1]))?'이에요':'예요')+'.','십의 자리 '+tens.join(', ')+' 중 가장 '+dir+' 수는 □',wT);
+      const s1=stp('10개씩 묶음의 수부터 비교해요. 묶음의 수는 '+tens.join(', ')+(hasJong(String(tens[tens.length-1]))?'이에요':'예요')+'.',tens.join(', ')+' 중 가장 '+dir+' 수는 □',wT);
       if(cand.length===1){
-        steps=[s1,stp('십의 자리가 '+wT+'인 수가 답이에요. 이제 답을 써 봐요.',subj+' □',ans)];
+        steps=[s1,stp('10개씩 묶음이 '+wT+'개인 수가 답이에요. 이제 답을 써 봐요.',subj+' □',ans)];
       }else{
         const o1=cand[0]%10,o2=cand[1]%10,wO=big?Math.max(o1,o2):Math.min(o1,o2);
         steps=[s1,
-          stp('십의 자리가 같은 두 수의 일의 자리를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',wO),
+          stp('묶음의 수가 같은 두 수는 낱개의 수를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',wO),
           stp('이제 답을 써 봐요.',subj+' □',ans)];
       }
       final=ans;
@@ -133,8 +133,8 @@ function stepSolG1A(q){
       const a=+m[1],b=+m[2],big=m[3]==='큰',hi=Math.max(a,b),lo=Math.min(a,b);
       const td=big?hi:lo,od=big?lo:hi,ans=td*10+od;
       if(ans!==ansN)return null;
-      steps=[stp((big?'큰 수를 십의 자리에 놓아요.':'작은 수를 십의 자리에 놓아요.'),'십의 자리 숫자는 □',td),
-             stp('남은 수를 일의 자리에 놓아요.','일의 자리 숫자는 □',od)];
+      steps=[stp((big?'10개씩 묶음의 수가 커야 해요. 큰 수를 앞에 놓아요.':'10개씩 묶음의 수가 작아야 해요. 작은 수를 앞에 놓아요.'),'앞에 놓을 수는 □',td),
+             stp('남은 수를 뒤에 놓아요.','뒤에 놓을 수는 □',od)];
       final=ans;
     }
     else if(sk==='18h'){
@@ -420,8 +420,8 @@ function stepSolG1C(q){
     //   가·나·다 중 어느 모양이 무엇인지는 그림에만 있어 코드가 알 수 없다.
     //   그래서 "다른 모양을 먼저 고르는" 중간 단계는 만들 수 없다.
     if(sk==='13c'){
-      const QQ=['어느 쪽으로 굴려도 잘 굴러가는 모양은?','평평한 면만 있어서 높이 쌓기 좋은 모양은?','평평한 면과 둥근 면이 모두 있는 모양은?'];
-      if(QQ.indexOf(txt)<0||!eTxt)return null;
+      const QQ=['어느 쪽으로 굴려도 잘 굴러가는 모양은?','평평한 부분만 있어서 높이 쌓기 좋은 모양은?','평평한 부분과 둥근 부분이 모두 있는 모양은?'];
+      if(QQ.indexOf(txt.replace(/ 면/g,' 부분'))<0||!eTxt)return null; // 예전 오답 노트의 '평평한 면'도 읽어요
       if(!/^[가나다]$/.test(ansS)||!okChoice(ch))return null;
       return finish([
         pick(eTxt+' 그림에서 그 모양을 찾아 골라 봐요.',txt.replace(/\?$/,'')+' □',ansS,ch)
@@ -520,7 +520,7 @@ function stepSolG1C(q){
     // 18a C변형 — 한자어로 읽기: 고유어→숫자(숫자) → 한자어 읽기 고르기
     //   숫자 답 변형("다음 수를 숫자로 쓰면?")은 A 담당 → null.
     if(sk==='18a'){
-      if(txt.indexOf('같은 수를 한자어로 읽은 것은?')<0)return null;
+      if(txt.indexOf('같은 수를 한자어로 읽은 것은?')<0&&txt.indexOf('같은 수는 어느 것일까요?')<0)return null;
       const em=eTxt.match(/^(.+?) = (\d+) = (.+?)\./);
       if(!em)return null;
       const word=em[1],n=+em[2];
@@ -534,9 +534,9 @@ function stepSolG1C(q){
         :('"'+TENS[t]+'"은 '+(t*10)+'이에요. 숫자로 쓰면 얼마일까요?'),
         '"'+word+'"'+(hasJong(word)?'은':'는')+' 숫자로 □',n)];
       steps.push(pick(o>0
-        ?('십의 자리 '+t+'는 한자어로 "'+tensWord+'", 일의 자리 '+o+'는 "'+SINO[o]+'"'+(hasJong(SINO[o])?'이에요':'예요')+'. 합쳐서 읽은 것을 골라 봐요.')
-        :('십의 자리 '+t+'는 한자어로 "'+tensWord+'"이에요. 일의 자리는 0이라 더 붙일 말이 없어요. 골라 봐요.'),
-        '한자어로 읽으면 □',ansS,ch));
+        ?('10개씩 묶음 '+t+'개는 "'+tensWord+'", 낱개 '+o+'개는 "'+SINO[o]+'"'+(hasJong(SINO[o])?'이라고도':'라고도')+' 읽어요. 합쳐서 읽은 것을 골라 봐요.')
+        :('10개씩 묶음 '+t+'개는 "'+tensWord+'"이라고도 읽어요. 낱개가 없어서 더 붙일 말이 없어요. 골라 봐요.'),
+        '같은 수는 □',ansS,ch));
       return finish(steps,{model:true});
     }
     if(sk==='17k'){
@@ -1973,11 +1973,11 @@ function stepSolG1D(q){
       const t1=Math.floor(a/10),t2=Math.floor(b/10),o1=a%10,o2=b%10;
       if(t1!==t2){
         const w=big?Math.max(t1,t2):Math.min(t1,t2);
-        return [num((pre||'')+'십의 자리부터 비교해요. 십의 자리 '+J(t1,'와과')+' '+t2+' 중 더 '+dir+' 쪽이 더 '+dir+' 수예요.',J(t1,'와과')+' '+t2+' 중 더 '+dir+' 수는 □',w),
+        return [num((pre||'')+'10개씩 묶음의 수부터 비교해요. 묶음의 수 '+J(t1,'와과')+' '+t2+' 중 더 '+dir+' 쪽이 더 '+dir+' 수예요.',J(t1,'와과')+' '+t2+' 중 더 '+dir+' 수는 □',w),
                 num('이제 답을 써 봐요.',subj+' □',ans)];
       }
       const w=big?Math.max(o1,o2):Math.min(o1,o2);
-      return [num((pre||'')+'십의 자리 숫자는 둘 다 '+t1+(hasJong(String(t1))?'이에요':'예요')+'. 십의 자리가 같으면 일의 자리를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',w),
+      return [num((pre||'')+'10개씩 묶음의 수가 둘 다 '+t1+(hasJong(String(t1))?'이에요':'예요')+'. 묶음의 수가 같으면 낱개의 수를 비교해요.',J(o1,'와과')+' '+o2+' 중 더 '+dir+' 수는 □',w),
               num('이제 답을 써 봐요.',subj+' □',ans)];
     };
 
@@ -2010,7 +2010,7 @@ function stepSolG1D(q){
       const m=txt.match(/^수직선에서 (\d+)에서 (오른쪽|왼쪽)으로 1칸 가면\?$/);if(!m)return null;
       const n=+m[1],rt=m[2]==='오른쪽';
       if(ansN!==(rt?n+1:n-1))return null;
-      return finish([num(rt?'수직선에서 오른쪽으로 1칸 가면 1 커져요.':'수직선에서 왼쪽으로 1칸 가면 1 작아져요.',n+(rt?' + 1 = □':' − 1 = □'),ansN)],ansN,{model:true});
+      return finish([num(rt?'오른쪽으로 1칸 가면 1 커져요.':'왼쪽으로 1칸 가면 1 작아져요.',n+(rt?' + 1 = □':' − 1 = □'),ansN)],ansN,{model:true});
     }
     // 1x05 — 0의 뜻 찾기: 0개인 것 고르기 (1단계)
     if(sk==='1x05'){
@@ -2023,7 +2023,7 @@ function stepSolG1D(q){
       const m=txt.match(/^0과 (\d+) 중 더 (큰|작은) 수는\?$/);if(!m)return null;
       const n=+m[1],big=m[2]==='큰';
       if(ansN!==(big?n:0))return null;
-      return finish([num('0은 아무것도 없어서 가장 작은 수예요. 수직선에서 0은 맨 왼쪽에 있어요.','0과 '+n+' 중 더 '+m[2]+' 수는 □',ansN)],ansN,{model:true});
+      return finish([num('0은 아무것도 없다는 뜻이에요. 1보다 1 작은 수가 0이에요.','0과 '+n+' 중 더 '+m[2]+' 수는 □',ansN)],ansN,{model:true});
     }
     // 1x07 — 점 그림으로 두 수 크기 비교: 왼쪽 점 세기 → 비교 (2단계)
     if(sk==='1x07'){
@@ -2191,8 +2191,8 @@ function stepSolG1D(q){
       if(t10+o!==n||t10%10!==0)return null;
       const t=t10/10;
       if(ansS!==J(t10,'와과')+' '+o||!okChoice(ch))return null;
-      return finish([num('십의 자리 숫자를 봐요.',n+'의 십의 자리 숫자는 □',t),
-                     pick('십의 자리가 '+t+'이니까 몇십은 '+t10+'이에요. 알맞은 가르기를 골라 봐요.',J(n,'을를')+' 가르면 □',ansS,ch)],ansS,{model:true});
+      return finish([num('10개씩 묶음이 몇 개인지 봐요.',n+'은 10개씩 □묶음과 낱개 '+o+'개',t),
+                     pick('10개씩 '+t+'묶음은 '+t10+'이에요. 알맞은 가르기를 골라 봐요.',J(n,'을를')+' 가르면 □',ansS,ch)],ansS,{model:true});
     }
     // 1x24 — 10개씩 묶음 수 세기: 묶인 막대만 세기 (1단계)
     if(sk==='1x24'){
@@ -2298,10 +2298,10 @@ function stepSolG1S2(q){
 
     // 1y201 — 60~90 읽기: 한자어/우리말 변형(C) / 숫자 변형(A)
     if(sk==='1y201'){
-      let m=txt.match(/^(\d+)을 한자어로 읽으면\?$/);
+      let m=txt.match(/^(\d+)을 (?:한자어로 읽으면|바르게 읽은 것은)\?$/);
       if(m){const n=+m[1],t=n/10,H=['육십','칠십','팔십','구십'][t-6];
         if(!Number.isInteger(t)||t<6||t>9||H!==ansS||!okChoice(ch))return null;
-        return finishC([pick(n+'은 10이 '+t+'개예요. 한자어로 읽은 것을 골라 봐요.','한자어로 읽으면 □',ansS,ch)],{});}
+        return finishC([pick(n+'은 10이 '+t+'개예요. 바르게 읽은 것을 골라 봐요.','바르게 읽으면 □',ansS,ch)],{});}
       m=txt.match(/^(\d+)을 우리말로 읽으면\?$/);
       if(m){const n=+m[1],t=n/10,K=['예순','일흔','여든','아흔'][t-6];
         if(!Number.isInteger(t)||t<6||t>9||K!==ansS||!okChoice(ch))return null;
@@ -2352,7 +2352,7 @@ function stepSolG1S2(q){
       if(nums.length!==4||nums.some(v=>!Number.isInteger(v)||v<10||v>99))return null;
       const even=m[2]==='짝',n=nums.filter(v=>(v%2===0)===even).length;
       if(n!==ansN)return null;
-      return finishA([num('일의 자리 숫자가 '+(even?'0, 2, 4, 6, 8':'1, 3, 5, 7, 9')+'인 수를 찾아 세어 봐요.',(even?'짝':'홀')+'수는 모두 □개',n)],n,{});
+      return finishA([num('낱개의 수가 '+(even?'0, 2, 4, 6, 8':'1, 3, 5, 7, 9')+'인 수를 찾아 세어 봐요.',(even?'짝':'홀')+'수는 모두 □개',n)],n,{});
     }
     // 1y206 — 세 수 연달아 빼기
     if(sk==='1y206'){
@@ -2360,7 +2360,7 @@ function stepSolG1S2(q){
       const a=+m[1],b=+m[2],c=+m[3],ans=a-b-c;
       if(ans!==ansN||ans<0)return null;
       return finishA([num(a+'에서 '+b+'를 먼저 빼요.',a+' − '+b+' = □',a-b),
-        num('남은 '+c+'를 더 빼요.',(a-b)+' − '+c+' = □',ans)],ans,{});
+        num('이어서 '+c+'를 더 빼요.',(a-b)+' − '+c+' = □',ans)],ans,{});
     }
     // 1y207 — 10이 되는 두 수 찾기: 카드 중 합이 10인 짝 고르기
     if(sk==='1y207'){
@@ -2528,7 +2528,7 @@ function stepSolG1S2(q){
       const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
       const n=+m[1],k=+m[2],o=n%10,s=n+k;
       if(o+k<10||s!==ansN)return null;
-      return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+      return finishA([num('낱개끼리 더해요.',o+' + '+k+' = □',o+k),
         num('낱개 10개를 한 묶음으로 바꿔요.',n+' + '+k+' = □',s)],s,{model:true});
     }
     // 1y227 — 10을 만들어 더하기(두 자리 수): 가르기 → 10 만들기 → 더하기
@@ -2562,20 +2562,20 @@ function stepSolG1S2(q){
       let m=txt.match(/^(\d+) \+ (\d+) = \?$/);
       if(m){const n=+m[1],k=+m[2];
         if(k<10){const o=n%10,s=n+k;if(o+k>=10||s!==ansN)return null;
-          return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
-            num('받아올림하지 않아요.',n+' + '+k+' = □',s)],s,{});}
+          return finishA([num('낱개끼리 더해요.',o+' + '+k+' = □',o+k),
+            num('10개씩 묶음의 수는 그대로예요. 답을 써 봐요.',n+' + '+k+' = □',s)],s,{});}
         const o1=n%10,o2=k%10,s=n+k;
         if(o1+o2>=10||s!==ansN)return null;
-        return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+        return finishA([num('낱개끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
           num('전체를 더해요.',n+' + '+k+' = □',s)],s,{});}
       m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
       const n=+m[1],k=+m[2];
       if(k<10){const o=n%10,d=n-k;if(k>o||d!==ansN)return null;
-        return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
-          num('받아내림하지 않아요.',n+' − '+k+' = □',d)],d,{});}
+        return finishA([num('낱개끼리 빼요.',o+' − '+k+' = □',o-k),
+          num('10개씩 묶음의 수는 그대로예요. 답을 써 봐요.',n+' − '+k+' = □',d)],d,{});}
       const o1=n%10,o2=k%10,d=n-k;
       if(o1<o2||d!==ansN)return null;
-      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+      return finishA([num('낱개끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
         num('전체를 빼요.',n+' − '+k+' = □',d)],d,{});
     }
     // 1y231 — 이야기로 덧셈·뺄셈(받아올림·받아내림 없음): 문제문에서 두 수 파싱
@@ -2583,20 +2583,20 @@ function stepSolG1S2(q){
       let m=txt.match(/(\d+)(?:개|장)[와과] \S+ (\d+)(?:개|장)[이가] 있어요\. 모두 몇/);
       if(m){const n=+m[1],k=+m[2];
         if(k<10){const o=n%10,s=n+k;if(o+k>=10||s!==ansN)return null;
-          return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
+          return finishA([num('낱개끼리 더해요.',o+' + '+k+' = □',o+k),
             num('두 수를 더해 전체 수를 구해요.',n+' + '+k+' = □',s)],s,{});}
         const o1=n%10,o2=k%10,s=n+k;
         if(o1+o2>=10||s!==ansN)return null;
-        return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+        return finishA([num('낱개끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
           num('두 수를 더해 전체 수를 구해요.',n+' + '+k+' = □',s)],s,{});}
       m=txt.match(/(\d+)(?:개|장) 있어요\. (\d+)(?:개|장)[을를] 친구에게 주면/);if(!m)return null;
       const n=+m[1],k=+m[2];
       if(k<10){const o=n%10,d=n-k;if(k>o||d!==ansN)return null;
-        return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
+        return finishA([num('낱개끼리 빼요.',o+' − '+k+' = □',o-k),
           num('남은 수를 구해요.',n+' − '+k+' = □',d)],d,{});}
       const o1=n%10,o2=k%10,d=n-k;
       if(o1<o2||d!==ansN)return null;
-      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+      return finishA([num('낱개끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
         num('남은 수를 구해요.',n+' − '+k+' = □',d)],d,{});
     }
     // 1y232 — 받아올림 없는 (몇십몇)+(몇): 일의 자리 합 → 전체 합
@@ -2604,8 +2604,8 @@ function stepSolG1S2(q){
       const m=txt.match(/^(\d+) \+ (\d+) = \?$/);if(!m)return null;
       const n=+m[1],k=+m[2],o=n%10,s=n+k;
       if(k>=10||o+k>=10||s!==ansN)return null;
-      return finishA([num('일의 자리끼리 더해요.',o+' + '+k+' = □',o+k),
-        num('받아올림하지 않아요.',n+' + '+k+' = □',s)],s,{model:true});
+      return finishA([num('낱개끼리 더해요.',o+' + '+k+' = □',o+k),
+        num('10개씩 묶음의 수는 그대로예요. 답을 써 봐요.',n+' + '+k+' = □',s)],s,{model:true});
     }
     // 1y233 — 받아올림 없는 (몇십)+(몇십)·(몇십몇)+(몇십몇)
     if(sk==='1y233'){
@@ -2617,7 +2617,7 @@ function stepSolG1S2(q){
           num('묶음을 수로 바꿔요.',(x+y)+'묶음은 □',s)],s,{});}
       const o1=a%10,o2=b%10;
       if(o1+o2>=10)return null;
-      return finishA([num('일의 자리끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
+      return finishA([num('낱개끼리 더해요.',o1+' + '+o2+' = □',o1+o2),
         num('전체를 더해요.',a+' + '+b+' = □',s)],s,{});
     }
     // 1y234 — 받아내림 없는 (몇십몇)−(몇): 일의 자리 차 → 전체 차
@@ -2625,8 +2625,8 @@ function stepSolG1S2(q){
       const m=txt.match(/^(\d+) − (\d+) = \?$/);if(!m)return null;
       const n=+m[1],k=+m[2],o=n%10,d=n-k;
       if(k>=10||k>o||d!==ansN)return null;
-      return finishA([num('일의 자리끼리 빼요.',o+' − '+k+' = □',o-k),
-        num('받아내림하지 않아요.',n+' − '+k+' = □',d)],d,{model:true});
+      return finishA([num('낱개끼리 빼요.',o+' − '+k+' = □',o-k),
+        num('10개씩 묶음의 수는 그대로예요. 답을 써 봐요.',n+' − '+k+' = □',d)],d,{model:true});
     }
     // 1y235 — 받아내림 없는 (몇십)−(몇십)·(몇십몇)−(몇십몇)
     if(sk==='1y235'){
@@ -2638,7 +2638,7 @@ function stepSolG1S2(q){
           num('묶음을 수로 바꿔요.',(x-y)+'묶음은 □',d)],d,{});}
       const o1=a%10,o2=b%10;
       if(o1<o2)return null;
-      return finishA([num('일의 자리끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
+      return finishA([num('낱개끼리 빼요.',o1+' − '+o2+' = □',o1-o2),
         num('전체를 빼요.',a+' − '+b+' = □',d)],d,{});
     }
     return null;
@@ -2758,7 +2758,7 @@ function stepSolG2D(q){
     if(sk==='2x08'){
       if(txt!=='칠교판의 조각은 모두 몇 개일까요?')return null;
       if(ansN!==7)return null;
-      return finishA([num('칠교판 조각을 세어 봐요. 삼각형이 5개, 네모가 1개, 평행사변형이 1개예요.','5 + 1 + 1 = □',7)],7,{pic:true});
+      return finishA([num('칠교판 조각을 세어 봐요. 삼각형이 5개, 사각형이 2개예요.','5 + 2 = □',7)],7,{pic:true});
     }
     if(sk==='2x09'){
       if(txt!=='칠교판에서 삼각형 조각은 모두 몇 개일까요?')return null;

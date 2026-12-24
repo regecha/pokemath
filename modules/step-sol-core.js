@@ -542,7 +542,7 @@ function stepSolDeep(q){
     if(sk==='dp11a'){
       const m=txt.match(/더하면\s*(\d+).*?빼면\s*(\d+)/); if(!m)return null;
       const s=+m[1], d=+m[2], a=(s+d)/2, b=(s-d)/2;
-      return{steps:[pick('그림에서 두 카드를 골라 더해 봐요. 합이 맞는 두 카드는 어느 것일까요?',`두 수의 합이 ${s}인 두 카드 = □`,ansS,ch),num('고른 두 카드가 빼기 조건도 만족하는지 확인해요.',`${a} − ${b} = □`,d)],final:ansS,pic:true};
+      return{steps:[pick('그림에서 두 카드를 골라 더해 봐요. 합이 맞는 두 카드는 어느 것일까요?',`두 수의 합이 ${s}인 두 카드 = □`,ansS,ch),num('고른 두 카드의 큰 수에서 작은 수를 빼서 확인해요.',`${a} − ${b} = □`,d)],final:ansS,pic:true};
     }
     if(sk==='dp11b'){
       const m=eTxt.match(/위층 블록\s*(\d+)개.*아래층은 모두\s*(\d+)개/); if(!m)return null;
@@ -908,7 +908,7 @@ function stepCheckExpressions(q){
       const den=op==='÷'?b*c:b===d?b:b*d,nom=Math.round(r.value*den);
       if(den>0&&nom>=0&&Math.abs(nom/den-r.value)<1e-9){steps.push({text:'보기 '+(i+1)+'에서 분모를 확인하고 분자를 계산해요.',eq:r.lhs+' = □/'+den,ans:String(nom)});continue;}
     }
-    if(Math.abs(Number(v)-r.value)<1e-9&&/^\d+(?:\.\d{1,3})?$/.test(v))steps.push({text:'보기 '+(i+1)+'의 등호 왼쪽을 계산해요. 아직 옳고 그름을 정하지 않아도 돼요.',eq:r.lhs+(r.qrem?'의 자연수 몫은 □':' = □'),ans:v});
+    if(Math.abs(Number(v)-r.value)<1e-9&&/^\d+(?:\.\d{1,3})?$/.test(v))steps.push({text:'보기 '+(i+1)+'의 = 왼쪽을 계산해요. 맞는지 틀린지는 나중에 정해요.',eq:r.lhs+(r.qrem?'의 자연수 몫은 □':' = □'),ans:v});
   }
   if(!steps.length)return null;
   steps.push({text:'각 식의 왼쪽을 계산해 오른쪽과 비교해요. 두 값이 서로 다른 식은 어느 것인가요?',eq:'계산이 틀린 식은 □',ans:q.a,choice:q.ch.slice()});
@@ -1222,8 +1222,8 @@ const sumSteps=(ns,intro)=>{
     else if(sk==='1l'){const e=eq1();if(!e)return null;const v=e.op==='+'?e.a+e.b:e.a-e.b;
       steps=[stp(e.a===e.b&&e.op==='−'?'같은 수를 빼면 아무것도 남지 않아요.':'0을 더하거나 빼면 그대로예요.',e.a+' '+e.op+' '+e.b+' = □',v)];final=v;}
     else if(sk==='2b'){const e=eq1();if(!e)return null;const n=e.a,k=e.b,op=e.op,o=n%10,v=op==='+'?n+k:n-k,ov=op==='+'?o+k:o-k;
-      steps=[stp('일의 자리끼리만 계산해요.',o+' '+op+' '+k+' = □',ov),
-             stp('십의 자리는 그대로예요. 답을 써 봐요.',n+' '+op+' '+k+' = □',v)];final=v;}
+      steps=[stp('낱개끼리만 계산해요.',o+' '+op+' '+k+' = □',ov),
+             stp('10개씩 묶음의 수는 그대로예요. 답을 써 봐요.',n+' '+op+' '+k+' = □',v)];final=v;}
     else if(sk==='2d'){const m=txt.match(/(\d+) \+ □ = 10/);if(!m)return null;const x=+m[1];
       steps=[stp('10이 되려면 몇이 더 필요할까요?','10 − '+x+' = □',10-x)];model=true;final=10-x;}
     else if(sk==='2e'){if(nums.length<3)return null;let pi=-1,pj=-1;
@@ -1244,8 +1244,8 @@ const sumSteps=(ns,intro)=>{
              stp('모두 '+y+'개를 빼야 해요. 더 빼야 할 수를 구해요.',y+' − '+k+' = □',r),
              stp('10에서 나머지를 빼요.','10 − '+r+' = □',x-y)];model=true;final=x-y;}
     else if(sk==='2h'){if(nums.length<2)return null;const n=nums[0],d=nums[1],t=Math.floor(n/10),o=n%10;
-      if(d===t){steps=[stp(n+'의 십의 자리는 '+t+(hasJong(String(t))?'이에요.':'예요.')+' 10이 '+t+'개면 얼마일까요?','10개씩 '+t+'묶음은 □개',t*10)];final=t*10;}
-      else if(d===o){steps=[stp(n+'의 일의 자리는 '+o+(hasJong(String(o))?'이에요.':'예요.')+' 낱개 '+o+'개는 얼마를 나타낼까요?','낱개 '+o+'개는 □개',o)];final=o;}
+      if(d===t){steps=[stp(n+'의 앞 숫자 '+J(t,'은는')+' 10개씩 묶음의 수예요. 10개씩 '+t+'묶음은 얼마일까요?','10개씩 '+t+'묶음은 □개',t*10)];final=t*10;}
+      else if(d===o){steps=[stp(n+'의 뒤 숫자 '+J(o,'은는')+' 낱개의 수예요. 낱개 '+o+'개는 얼마를 나타낼까요?','낱개 '+o+'개는 □개',o)];final=o;}
       else return null;model=true;}
     else if(sk==='2k'){const e=eq1();if(!e)return null;const x=e.a/10,y=e.b/10;
       if(e.a%10||e.b%10||!Number.isInteger(x)||!Number.isInteger(y))return null;
@@ -1258,8 +1258,8 @@ const sumSteps=(ns,intro)=>{
       const o1=a%10,o2=b%10,t1=Math.floor(a/10),t2=Math.floor(b/10);
       const v1=op==='+'?o1+o2:o1-o2,v2=op==='+'?t1+t2:t1-t2,v=op==='+'?a+b:a-b;
       if(v1<0||v1>9||v2<0||v2>9)return null;
-      steps=[stp(op==='+'?'일의 자리부터 더해요.':'일의 자리부터 빼요.',o1+' '+op+' '+o2+' = □',v1),
-             stp(op==='+'?'십의 자리끼리 더해요.':'십의 자리끼리 빼요.',t1+' '+op+' '+t2+' = □',v2),
+      steps=[stp(op==='+'?'낱개끼리 더해요.':'낱개끼리 빼요.',o1+' '+op+' '+o2+' = □',v1),
+             stp(op==='+'?'10개씩 묶음끼리 더해요.':'10개씩 묶음끼리 빼요.',t1+' '+op+' '+t2+' = □',v2),
              stp('이제 답을 써 봐요.',a+' '+op+' '+b+' = □',v)];
       vert={a,b,op};final=v;}
     else if(sk==='2o'||sk==='3i'){const m=txt.match(/(\d+)\s*([+−])\s*(\d+)\s*([+−])\s*(\d+)\s*=\s*\?/);if(!m)return null;
@@ -1287,11 +1287,11 @@ const sumSteps=(ns,intro)=>{
         steps=[stp(J(x,'와과')+' '+J(k,'을를')+' 먼저 더하면 10이에요. 10에 남은 '+J(r,'을를')+' 더해요.','10 + '+r+' = □',x+k+r)];model=true;final=x+k+r;}
       else{const m1=txt.match(/(\d+) \+ (\d+)[을를] 10을 만들어/),m2=txt.match(/(\d+)[를을] (\d+)[와과] □로 가르면/);if(!m1||!m2)return null;const x=+m1[1],y=+m1[2],k=+m2[2];if(+m2[1]!==y)return null;const r=y-k;if(r<1)return null;
         steps=[stp(J(y,'을를')+' '+J(k,'와과')+' □로 가르면 '+x+'에 '+J(k,'을를')+' 더해 10을 만들 수 있어요.',k+' + □ = '+y,r)];model=true;final=r;}}
-    else if(sk==='18i'){if(txt.indexOf('괄호 안의 값은')>=0){const m=txt.match(/(\d+) − (\d+) = \(10 − (\d+)\) \+ (\d+)/);if(!m)return null;
-        const x=+m[1],y=+m[2],k=+m[4];
+    else if(sk==='18i'){if(txt.indexOf('괄호 안의 값은')>=0||txt.indexOf('10에서 먼저')>=0){const m=txt.match(/(\d+) − (\d+)/);if(!m)return null;
+        const x=+m[1],y=+m[2],k=x-10;
         steps=[stp(J(x,'은는')+' 10과 '+k+(hasJong(String(k))?'이에요.':'예요.')+' 10에서 '+J(y,'을를')+' 빼요.','10 − '+y+' = □',10-y)];model=true;final=10-y;}
       else{const m=txt.match(/(\d+)[를을] (\d+)[와과] □로 가르면/);if(!m)return null;const y=+m[1],k=+m[2],r=y-k;if(r<1)return null;
-        steps=[stp(J(y,'을를')+' '+J(k,'와과')+' □로 가르면 '+y+'에서 '+J(k,'을를')+' 빼 10을 만들 수 있어요.',k+' + □ = '+y,r)];model=true;final=r;}}
+        steps=[stp(J(y,'을를')+' '+J(k,'와과')+' □로 가르면 '+(k+10)+'에서 '+J(k,'을를')+' 먼저 빼 10을 만들 수 있어요.',k+' + □ = '+y,r)];model=true;final=r;}}
 else if(sk==='3a'){const m=txt.match(/(\d+)에서 (백|십|일)의 자리 숫자가 나타내는 값은\?/);if(!m)return null;const r=placeSteps(+m[1],m[2]);if(!r)return null;steps=r.steps;model=true;final=r.final;}
 else if(sk==='4a'){const m=txt.match(/(\d+)에서 (천|백|십)의 자리 숫자가 나타내는 값은\?/);if(!m)return null;const r=placeSteps(+m[1],m[2]);if(!r)return null;steps=r.steps;model=true;final=r.final;}
 else if(sk==='3b'||sk==='3c'){const e=eq1();if(!e)return null;const r=twoDig(e.a,e.b,e.op);steps=r.steps;vert=r.vert;model=true;final=e.op==='+'?e.a+e.b:e.a-e.b;}

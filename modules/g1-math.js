@@ -104,7 +104,7 @@ const G1Math=(()=>{
   function playground(R){
     const k=R.i(0,2),ch=['상자 모양','둥근기둥 모양','공 모양'];
     const pic=svg(240,126,'<g stroke="#384454" stroke-width="2"><path fill="#ffca68" d="M18 87h191v22H18Z M18 87l12 -9h191l-12 9 M209 87l12 -9v22l-12 9"/><path fill="#83cefb" d="M52 23v51a19 6 0 0 0 38 0V23Z"/><ellipse cx="71" cy="23" rx="19" ry="6" fill="#bdeaef"/><circle cx="168" cy="55" r="25" fill="#ef9078"/><ellipse cx="160" cy="45" rx="6" ry="4" stroke="none" fill="white"/></g><rect '+['x="10" y="76" width="219" height="40"','x="44" y="9" width="54" height="76"','x="136" y="23" width="64" height="62"'][k]+' rx="6" stroke="#622cba" stroke-dasharray="5 3" stroke-width="3" fill="none"/>');
-    const clue=['평평한 면으로 둘러싸여 있어요.','위와 아래는 평평하고 옆은 둥글어요.','어느 쪽으로도 잘 굴러가요.'][k];
+    const clue=['평평한 부분으로 둘러싸여 있어요.','위와 아래는 평평하고 옆은 둥글어요.','어느 쪽으로도 잘 굴러가요.'][k];
     return {q:'놀이터 모형에서 점선으로 둘러싼 부분은 어떤 모양일까요?',pic,a:ch[k],ch,e:clue+' '+ch[k]+'이에요.',g1:[pick(clue,'점선 안의 모양은 □')]};
   }
   function area(R){
@@ -139,8 +139,8 @@ const G1Math=(()=>{
     const k=R.i(0,2),n=R.i(4,k===2?8:9),a=R.i(1,n-1),b=n-a,c=R.i(1,n-1),d=n-c;
     const left=[String(n),a+' + '+b,(n+1)+' − 1'][k],right=k===2?'□ + '+c:c+' + □';
     const g1=[];
-    if(k)g1.push(step('등호 왼쪽부터 계산해요.',left+' = □',n));
-    g1.push(step('등호 양쪽이 같아야 해요.',right+' = '+n,d));
+    if(k)g1.push(step('= 왼쪽부터 계산해요.',left+' = □',n));
+    g1.push(step('= 양쪽이 같아야 해요.',right+' = '+n,d));
     return {q:left+' = '+right+' 에서 □에 알맞은 수는?',...num(R,d,9,[n,c]),m:dots(n),g1,e:left+' = '+right.replace('□',d)+'. 양쪽이 모두 '+n+'이에요.'};
   }
   function family(R){
@@ -148,7 +148,7 @@ const G1Math=(()=>{
     const pic=svg(210,36,Array.from({length:t},(_,i)=>i<x?'<circle cx="'+(12+i*21)+'" cy="18" r="9" fill="#c93941"/>':'<path d="M'+(22+i*21)+' 7l10 11 -10 11 -10 -11Z" fill="#2463c7"/>').join(''));
     const q=sub?x+' + '+y+' = '+t+'. 빨간 동그라미를 빼면 '+t+' − '+x+' = □':'모두 '+t+'개예요. '+t+' − '+x+' = '+y+'일 때 '+y+' + □ = '+t;
     return {q,pic,...num(R,sub?y:x,9,[t]),e:x+' + '+y+' = '+t+', '+y+' + '+x+' = '+t+', '+t+' − '+x+' = '+y+', '+t+' − '+y+' = '+x,
-      g1:[step('두 가지 모양을 따로 세어 봐요.',sub?'파란 마름모는 □개':'빨간 동그라미는 □개',sub?y:x),step('전체와 두 부분을 식으로 연결해요.',sub?t+' − '+x+' = □':y+' + □ = '+t,sub?y:x)]};
+      g1:[step('두 가지 모양을 따로 세어 봐요.',sub?'파란 모양은 □개':'빨간 동그라미는 □개',sub?y:x),step('전체와 두 부분을 식으로 연결해요.',sub?t+' − '+x+' = □':y+' + □ = '+t,sub?y:x)]};
   }
   function strategy(R){
     const a=R.i(6,9),b=R.i(11-a,9),k=10-a,r=b-k,n=a+b;
