@@ -76,7 +76,7 @@ const G4Math=(()=>{
    return ask(`${left} = ${x} + ${t}은 옳은 식일까요? 두 수가 어떻게 바뀌었는지 살펴보세요.`,same?'맞아요':'아니에요',['맞아요','아니에요'],why+(same?'':` 오른쪽의 실제 합은 ${x+t}이므로 달라요.`),[...steps,last('둘째 수가 예상한 값과 같은지 확인해요.')]);
   }
   if(mode===0)return ask(`${left}와 값이 같은 식을 고르세요.`,right,[`${x} + ${b}`,`${x} + ${b+d}`,`${a-d} + ${b}`],why,[...steps,last()]);
-  return num(`${left} = ${x} − □ 에서 양쪽의 값이 같도록 □에 알맞은 수를 넣으세요.`,y,[b,b-d,y+1],why,steps);
+  return num(`${left} = ${x} − □에서 양쪽의 값이 같도록 □에 알맞은 수를 넣으세요.`,y,[b,b-d,y+1],why,steps);
  }
  function pattern(R,m){
   const shape=m>=2,d=shape?R.p([2,3]):R.i(2,8),a=shape?d+1:R.i(6,20),v=[a,a+d,a+2*d,a+3*d];
@@ -112,7 +112,7 @@ const G4Math=(()=>{
  }
  function chart(R,k){
   const line=k>=219,labels=line?['3월','4월','5월','6월']:['사과','귤','딸기','포도'];
-  const unit=line?'℃':'명',step=R.p(line?[2,3]:[1,2,3]);
+  const unit=line?'℃':'명',un=line?' ℃':'명',step=R.p(line?[2,3]:[1,2,3]);
   const c=mix(R,[2,3,4,5,6,7,8]).slice(0,4),v=c.map(x=>x*step),t=R.i(0,3);
   const hi=Math.max(...v),lo=Math.min(...v),idx=v.indexOf(hi);
   const pic=plot(labels,c,step,line,unit);
@@ -120,7 +120,7 @@ const G4Math=(()=>{
   const intro=line?'월별 낮 기온을 나타냈어요. ':'좋아하는 과일을 조사했어요. ';
   const read=i=>S('가로에서 항목을 먼저 찾아요.',`${labels[i]}의 ${line?'점':'막대 끝'}은 0에서 □칸`,c[i]);
   if(k===13||k===219)return num(intro+(line?labels[t]+'의 기온은 몇 ℃일까요?':labels[t]+' 항목은 몇 명일까요?'),v[t],[v[t]-step,v[t]+step,v[t]*2],
-   `눈금 한 칸은 ${step}${unit}이고 ${c[t]}칸이므로 ${v[t]}${unit}예요.`,[S('0에서 바로 위의 눈금을 읽어요.',`한 칸은 □${unit}`,step),read(t),S('한 칸의 값에 칸 수를 곱해요.',`${step} × ${c[t]} = □`,v[t])],pic);
+   `눈금 한 칸은 ${step}${un}이고 ${c[t]}칸이므로 ${v[t]}${un}예요.`,[S('0에서 바로 위의 눈금을 읽어요.',`한 칸은 □${un}`,step),read(t),S('한 칸의 값에 칸 수를 곱해요.',`${step} × ${c[t]} = □`,v[t])],pic);
   if(k===14)return ask(intro+'막대그래프로 나타내면 가장 긴 막대는 어느 항목일까요?',labels[idx],labels,`${labels[idx]} 항목이 ${hi}명으로 가장 많아요.`,[S('표에서 가장 큰 수를 찾아요.','가장 많은 인원은 □명',hi),last('인원이 많을수록 막대가 길어요.')],tab);
   if(k===16)return num(intro+'가장 많은 항목과 가장 적은 항목의 차는 몇 명일까요?',hi-lo,[hi,lo,hi+lo],
    `${labels[idx]} ${hi}명과 ${labels[v.indexOf(lo)]} ${lo}명의 차는 ${hi-lo}명이에요.`,[S('가장 긴 막대를 읽어요.','가장 많은 인원은 □명',hi),S('가장 짧은 막대를 읽어요.','가장 적은 인원은 □명',lo),S('두 수의 차를 구해요.',`${hi} − ${lo} = □`,hi-lo)],pic);
@@ -143,11 +143,11 @@ const G4Math=(()=>{
   if(k===223){
    const delta=mix(R,[1,2,3]),a=R.i(1,2),arr=[a,a+delta[0],a+delta[0]+delta[1],a+6],names=delta.map((_,i)=>labels[i]+'→'+labels[i+1]);
    return ask(intro+'전달보다 기온이 가장 많이 오른 때는 언제일까요?',names[delta.indexOf(3)],names,
-    `차례대로 ${delta.map(d=>d*step).join('℃, ')}℃ 올랐어요. 가장 큰 차는 ${3*step}℃예요.`,
+    `차례대로 ${delta.map(d=>d*step).join(' ℃, ')} ℃ 올랐어요. 가장 큰 차는 ${3*step} ℃예요.`,
     [...delta.map((d,i)=>S(names[i]+'의 기온 차를 구해요.',`${arr[i+1]*step} − ${arr[i]*step} = □`,d*step)),last('가장 큰 차가 난 때를 골라요.')],plot(labels,arr,step,true,'℃'));
   }
-  return num(intro+`눈금 한 칸이 ${step}${unit}일 때 ${labels[t]}의 ${line?'점':'막대 끝'}은 0에서 몇 칸 위에 표시할까요?`,c[t],[c[t]-1,c[t]+1,v[t]],
-   `${v[t]}${unit}을 한 칸의 값으로 나누면 ${c[t]}칸이에요.`,[S('해당 항목의 값을 읽어요.',`${labels[t]}의 값은 □${unit}`,v[t]),S('한 칸의 값으로 나누어요.',`${v[t]} ÷ ${step} = □`,c[t])],k===220?table(['관측일','기온'],[labels[t]+' 1일',v[t]+'℃']):tab);
+  return num(intro+`눈금 한 칸이 ${step}${un}일 때 ${labels[t]}의 ${line?'점':'막대 끝'}은 0에서 몇 칸 위에 표시할까요?`,c[t],[c[t]-1,c[t]+1,v[t]],
+   `${v[t]}${un}${line?'를':'을'} 한 칸의 값으로 나누면 ${c[t]}칸이에요.`,[S('해당 항목의 값을 읽어요.',`${labels[t]}의 값은 □${un}`,v[t]),S('한 칸의 값으로 나누어요.',`${v[t]} ÷ ${step} = □`,c[t])],k===220?table(['관측일','기온'],[labels[t]+' 1일',v[t]+' ℃']):tab);
  }
  function graphChoice(R){
   const line=R.r()<.5,topic=R.p(line?['한 주 동안 매일 잰 낮 기온','네 달 동안 매달 잰 강낭콩의 키']:['반별로 축구를 좋아하는 학생 수','종류별로 수확한 과일 수']);
@@ -162,7 +162,7 @@ const G4Math=(()=>{
     path(`M${x0} 120l80 ${-44*d/s}`)+dot(x0,120)+dot(x0+80,120-44*d/s)+text(x0,144,'3월')+text(x0+80,144,'4월');
   }));
   return ask('같은 기온 자료로 꺾은선그래프 두 개를 그렸어요. 가로 간격은 같고 세로 눈금 한 칸이 나타내는 값이 달라요. 어느 그래프에서 더 가파르게 보일까요?',small,['가','나','기울기가 같아요'],
-   `실제로는 모두 ${2*d}℃ 올랐어요. ${small}에서는 두 칸, ${large}에서는 한 칸 올라가므로 ${small}의 선이 더 가파르게 보여요.`,
+   `실제로는 모두 ${2*d} ℃ 올랐어요. ${small}에서는 두 칸, ${large}에서는 한 칸 올라가므로 ${small}의 선이 더 가파르게 보여요.`,
    [S('두 달의 기온 차를 구해요.',`${b} − ${a} = □`,2*d),S(small+'의 눈금을 확인해요.',`${2*d} ÷ ${d} = □`,2),S(large+'의 눈금을 확인해요.',`${2*d} ÷ ${2*d} = □`,1),last('같은 가로 거리에서 더 많이 올라간 쪽을 찾아요.')],pic);
  }
 
@@ -176,7 +176,7 @@ const G4Math=(()=>{
   }[shape];
   const pic=svg(142,path(s,'#2868ad',3));
   const why=trap?'위쪽과 아래쪽 변이 서로 평행해요.':same?'네 변의 길이가 모두 같고 직각이 없어요.':rt?'네 각이 모두 직각이고 가로와 세로의 길이가 달라요.':'마주 보는 두 쌍의 변이 각각 평행하고 이웃한 변의 길이가 다르며 직각이 없어요.';
-  if(k===0||k===2)return ask('그림의 사각형을 살펴보세요. '+why+' 보기 중 이 특징을 가장 자세히 나타내는 이름은?',shape,['사다리꼴','마름모','직사각형','평행사변형'].filter(x=>x!==shape),why+' 그래서 보기 중 가장 자세한 이름은 '+shape+'이에요.'+(!trap?(shape==='평행사변형'?' 평행한 변이 있으므로 사다리꼴이라고도 할 수 있어요.':' 평행사변형이나 사다리꼴이라고 해도 틀린 이름은 아니에요.'):' 평행한 변이 적어도 한 쌍이면 사다리꼴이에요.'),
+  if(k===0||k===2)return ask('그림의 사각형을 살펴보세요. '+why+' 보기 중 이 특징을 가장 자세히 나타내는 이름은?',shape,['사다리꼴','마름모','직사각형','평행사변형'].filter(x=>x!==shape),why+' 그래서 보기 중 가장 자세한 이름은 '+shape+(shape==='마름모'?'예요.':'이에요.')+(!trap?(shape==='평행사변형'?' 평행한 변이 있으므로 사다리꼴이라고도 할 수 있어요.':' 평행사변형이나 사다리꼴이라고 해도 틀린 이름은 아니에요.'):' 평행한 변이 적어도 한 쌍이면 사다리꼴이에요.'),
    [S('마주 보는 변을 살펴보세요.','평행한 변은 □쌍',par),S('직각을 찾아보세요.','직각은 □개',rt),last()],pic);
   if(k===1)return ask(`그림의 ${shape}에 알맞은 설명은?`,why,['평행한 변이 없어요.','꼭짓점이 3개예요.',rt?'네 변의 길이가 모두 같아요.':'네 각이 모두 직각이에요.'],why,
    [S('마주 보는 두 변을 살펴요.','평행한 변은 □쌍',par),last('각과 변의 성질을 살펴요.')],pic);

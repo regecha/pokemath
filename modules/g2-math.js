@@ -139,7 +139,7 @@ const G2Math=(()=>{
  }
  function missing(R){
    const a=R.i(12,39),b=R.i(11,38),n=a+b,c=R.i(1,9),x=n-c;
-   return {q:a+' + '+b+' = □ + '+c+' 에서 □에 알맞은 수는?',...num(x,n,n+c,x-1),
+   return {q:a+' + '+b+' = □ + '+c+'에서 □에 알맞은 수는?',...num(x,n,n+c,x-1),
     e:'왼쪽의 합은 '+n+'이에요. '+x+' + '+c+' = '+n+'이므로 양쪽이 같아요.',
     g2:[S('= 왼쪽을 먼저 계산해요.',a+' + '+b+' = □',n),S('양쪽이 같도록 빈칸을 채워요.','□ + '+c+' = '+n,x)]};
  }
@@ -194,7 +194,7 @@ const G2Math=(()=>{
      g2:[{text:'종이띠의 왼쪽 끝은 모두 맞추어져 있어요.',eq:'길이를 비교할 때 볼 곳은 □',choice:mix(R,['오른쪽 끝','왼쪽 끝','가운데']),ans:'오른쪽 끝'},P('오른쪽으로 가장 '+(long?'많이':'조금')+' 나온 종이띠를 찾아요.','가장 '+(long?'긴':'짧은')+' 물건은 □')]};
  }
  function bundles(R,unit,askCount,picture){
-   const h=R.i(1,9),n=h*unit;
+   const h=R.i(2,9),n=h*unit;
    const pic='<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center">'+('<b style="border:1px solid #50819d;background:#e1f2ff;color:#193757;padding:5px;border-radius:6px">'+unit+'</b>').repeat(h)+'</div>';
    const g2=[S('같은 묶음이 몇 개인지 세어 보세요.',unit+'이 □묶음',h)];
    if(!askCount)g2.push(S('묶음의 수에 맞게 자릿값을 나타내요.',unit+'이 '+h+'묶음이면 □',n));
@@ -214,7 +214,7 @@ const G2Math=(()=>{
  function breakTen(R,sub,two){
    const z=!sub&&!two?1:0,u=R.i(1+z,8),v=sub?R.i(u+1,9):R.i(10+z-u,9),x=R.i(3,6),y=two?R.i(1,2):0,a=x*10+u,b=10*y+v;
    const rem=sub?10-v:b-(10-u),sign=sub?' − ':' + ',ans=sub?a-b:a+b;
-   const q=sub?a+' − '+b+'에서 십의 자리 한 묶음을 풀었어요. 10 − '+v+' = □ 에서 □는?':a+' + '+b+'에서 '+(x+1)*10+'을 먼저 만들어요. '+b+' = '+(10-u)+' + □ 에서 □는?';
+   const q=sub?a+' − '+b+'에서 십의 자리 한 묶음을 풀었어요. 10 − '+v+' = □에서 □는?':a+' + '+b+'에서 '+(x+1)*10+'을 먼저 만들어요. '+b+' = '+(10-u)+' + □에서 □는?';
    const g2=sub?[S('풀어 놓은 10에서 먼저 빼요.','10 − '+v+' = □',rem),S('처음 낱개를 다시 합쳐요.',rem+' + '+u+' = □',rem+u)]:[S('다음 10개 묶음을 채워요.',a+' + □ = '+(x+1)*10,10-u),S('남은 수를 구해요.',b+' − '+(10-u)+' = □',rem)];
    g2.push(S('처음 식을 계산해 확인해요.',a+sign+b+' = □',ans));
    return {q,...num(rem,rem+1,rem-1,b,10-u),g2,e:sub?'10 − '+v+' = '+rem+'. 낱개는 '+rem+' + '+u+' = '+(rem+u)+'. '+a+' − '+b+' = '+ans:b+' = '+(10-u)+' + '+rem+'. '+(x+1)*10+' + '+rem+' = '+ans};

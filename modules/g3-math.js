@@ -55,10 +55,14 @@ const G3Math=(()=>{
   else steps.push(S('곱셈과 나눗셈을 연결해요.',`${n} ÷ ${d} = □`,u));
   return steps;
  }
+ // 십의 자리를 나누면 남아서 일의 자리로 내려 계산하는 나눗셈. [0] 몇십 ÷ 몇, [1] 몇십몇 ÷ 몇
+ const DOWN=[[],[]];
+ for(let d=2;d<10;d++)for(let n=d*10;n<100;n+=d)if(Math.floor(n/10)%d)DOWN[n%10?1:0].push([n,d]);
  function divide(R,mode){
-  const big=mode===0;
-  const [d,u]=big?[R.i(2,9),R.i(1,9)]:R.p(mode===3?[[3,4],[4,6],[5,7],[7,6],[8,8],[9,7],[6,4]]:[[4,5],[5,2],[5,4],[5,6],[5,8],[6,5],[8,5]]);
-  const t=big?R.i(Math.ceil(10/d),9):R.i(0,Math.floor((99-d*u)/(10*d))),n=(10*t+u)*d;
+  const big=mode===0;let d,n;
+  if(big){d=R.i(2,9);const u=R.i(1,9);n=(10*R.i(Math.ceil(10/d),9)+u)*d;}
+  else{const L=DOWN[mode===3?1:0];d=R.p([...new Set(L.map(x=>x[1]))]);n=R.p(L.filter(x=>x[1]===d))[0];}
+  const t=Math.floor(n/d/10),u=n/d%10;
   const first=t*10*d,last=u*d,steps=parts(n,d);
   return num(mode<2?`${n} ÷ ${d} = ?`:`색종이 ${n}장을 ${d}명에게 똑같이 나누어 주면 한 명이 몇 장씩 받을까요?`,n/d,[n/d+10,n/d-1,n/d+1],
    (t?`${first} ÷ ${d} = ${10*t}, ${last} ÷ ${d} = ${u}이므로 몫은 ${n/d}이에요. `:'')+`${d} × ${n/d} = ${n}으로 확인해요.`,steps);
@@ -103,7 +107,7 @@ const G3Math=(()=>{
  }
  function partition(R){
   const d=R.i(3,9),n=R.i(1,d-1);
-  return num(`종이띠를 똑같이 ${d}칸으로 나누었어요. 전체의 ${n}/${d}만큼 색칠하려면 몇 칸을 칠해야 할까요?`,n,[d,d-n,0],
+  return num(`종이띠를 똑같이 ${d}칸으로 나누었어요. 전체의 ${n}/${d}만큼 색칠하려면 몇 칸을 칠해야 할까요?`,n,[d,d-n,n-1].filter(x=>x>0),
    `한 칸은 전체의 1/${d}이에요. ${n}/${d}은 1/${d}이 ${n}개인 만큼이에요.`,
    [S('분모는 똑같이 나눈 수예요.','전체는 □칸',d),S('분자만큼 칠해요.',`1/${d}이 □개`,n)],
    svg(280,62,seq(d,i=>`<rect x="${6+268*i/d}" y="9" width="${268/d}" height="40" fill="#edf7ff" stroke="#447daa"/>`)));

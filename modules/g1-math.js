@@ -141,7 +141,7 @@ const G1Math=(()=>{
     const g1=[];
     if(k)g1.push(step('= 왼쪽부터 계산해요.',left+' = □',n));
     g1.push(step('= 양쪽이 같아야 해요.',right+' = '+n,d));
-    return {q:left+' = '+right+' 에서 □에 알맞은 수는?',...num(R,d,9,[n,c]),m:dots(n),g1,e:left+' = '+right.replace('□',d)+'. 양쪽이 모두 '+n+'이에요.'};
+    return {q:left+' = '+right+'에서 □에 알맞은 수는?',...num(R,d,9,[n,c]),m:dots(n),g1,e:left+' = '+right.replace('□',d)+'. 양쪽이 모두 '+n+'이에요.'};
   }
   function family(R){
     const t=R.i(4,9),x=R.i(1,t-1),y=t-x,sub=R.r()<.5;
@@ -206,11 +206,11 @@ const G1Math=(()=>{
       const a=R.i(2,9),k=10-a,b=R.i(k+1,9),r=b-k,s=a+b;
       const g1=[step('10을 먼저 만들어요.',a+' + □ = 10',k),step('옮기고 남은 수는 얼마일까요?',b+' = '+k+' + □',r)];
       if(id===26)g1.push(step('남은 만큼 더해요.','10 + '+r+' = □',s));
-      return {q:id===26?a+' + '+b+' = ?':a+' + '+b+' = 10 + □ 에서 □는 얼마일까요?',...num(R,id===26?s:r,id===26?18:9),
+      return {q:id===26?a+' + '+b+' = ?':a+' + '+b+' = 10 + □에서 □는 얼마일까요?',...num(R,id===26?s:r,id===26?18:9),
         pic:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),g1,e:a+' + '+k+' = 10. '+b+'개 중 '+r+'개가 남아요. 10 + '+r+' = '+s};
     }
     const k=R.i(1,9),d=10-k,hidden=id===29;
-    return {q:hidden?'10 − □ = '+d+' 에서 □는 얼마일까요?':'10 − '+k+' = ?',...num(R,hidden?k:d,10,[hidden?d:k]),
+    return {q:hidden?'10 − □ = '+d+'에서 □는 얼마일까요?':'10 − '+k+' = ?',...num(R,hidden?k:d,10,[hidden?d:k]),
       m:dots(10,k),e:'10을 '+k+'과 '+d+'로 가를 수 있어요. 10 − '+k+' = '+d,
       g1:[step(hidden?'남은 점에 빼낸 점을 더하면 10개예요.':'빗금이 없는 점을 세어요.',hidden?d+' + □ = 10':'10 − '+k+' = □',hidden?k:d)]};
   }

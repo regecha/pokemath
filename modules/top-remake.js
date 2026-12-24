@@ -48,7 +48,7 @@ const SH=[['세모',(x,y,f)=>pg([[x,y-12],[x+12,y+10],[x-12,y+10]],f)],['네모'
 reg('top1_covertiles','1-2',3,'1y211',2,'상자 속에 가려진 모양 찾기','2수03-03',['모양별로 모두 몇 개인지 먼저 읽어요.','그림에 보이는 수를 모양별로 세어요.','전체 수에서 보이는 수를 빼요.'],R=>{
  const n=range(0,2).map(()=>R.i(1,4)),v=n.map(x=>R.i(0,x)),h=n.map((x,i)=>x-v[i]),T=sum(h);need(sum(n)>=6&&sum(n)<=9&&T>=2&&T<=4&&sum(v)>=3&&sum(v)<=6&&h.filter(x=>x).length>=2);
  const say=t=>t.map((x,i)=>x?`${SH[i][0]} ${x}개`:'').filter(Boolean).join(', '),all=[];for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++){const k=T-i-j;if(k>=0&&k<=n[2]&&(i!==h[0]||j!==h[1]))all.push([i,j,k]);}
- const why=t=>{const i=t.findIndex((x,i)=>x!==h[i]);return `${jo(SH[i][0],'은는')} 모두 ${n[i]}개인데 ${v[i]}개가 보여요. 가려진 수를 다시 구해요.`;};
+ const why=t=>{const i=t.findIndex((x,i)=>x!==h[i]);return `${jo(SH[i][0],'은는')} 모두 ${n[i]}개인데 ${v[i]?v[i]+'개만':'하나도 안'} 보여요. 가려진 수를 다시 구해요.`;};
  const vis=mix(R,v.flatMap((c,i)=>Array(c).fill(i))),col=['#8fc4ff','#ffd27a','#ff9f9f'];
  return item(`모양 조각이 ${say(n)} 있어요. 그중 몇 개를 상자로 가렸어요. 상자 속에는 어떤 조각이 있을까요?`,say(h),[...mix(R,all).map(t=>[say(t),why(t)]),[say(v),'그림에 보이는 조각이에요. 상자 속에 있는 조각을 물었어요.']],
   `전체 수에서 보이는 수를 빼면 ${n.map((x,i)=>`${SH[i][0]} ${x} − ${v[i]} = ${h[i]}(개)`).join(', ')}예요.`,

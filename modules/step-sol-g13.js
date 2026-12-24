@@ -189,9 +189,9 @@ function stepSolG1A(q){
       if(sk==='18a'&&(n<51||n>99))return null;
       const tw=NT[t],ow=NO[o],tv=t*10;
       if(o===0){
-        steps=[stp(tw+'은 10이 '+t+'개, 곧 '+tv+(hasJong(String(tv))?'이에요.':'예요.'),tw+'은 □',tv)];
+        steps=[stp(tw+'은 10이 '+t+'개예요. 숫자로 쓰면 얼마일까요?',tw+'은 □',tv)];
       }else{
-        steps=[stp(tw+'은 10이 '+t+'개, 곧 '+tv+(hasJong(String(tv))?'이에요.':'예요.'),tw+'은 □',tv),
+        steps=[stp(tw+'은 10이 '+t+'개예요. 숫자로 쓰면 얼마일까요?',tw+'은 □',tv),
                stp(J(ow,'은는')+' 낱개 '+o+'개예요. '+tv+'에 '+J(o,'을를')+' 더해요.',tv+' + '+o+' = □',n)];
       }
       model=true;final=n;
@@ -544,7 +544,7 @@ function stepSolG1C(q){
       if(m){
         const ch0=(q.ch||[]).map(String);
         if(ch0.length>=2&&ch0.includes(String(q.a))){
-          return {steps:[{text:`${m[1]}와 ${m[2]}의 크기를 떠올려 비교해 봐요.`,eq:`더 ${m[3]} 것은 □`,ans:String(q.a),choice:ch0}],final:String(q.a)};
+          return {steps:[{text:`${J(m[1],'와과')} ${m[2]}의 크기를 떠올려 비교해 봐요.`,eq:`더 ${m[3]} 것은 □`,ans:String(q.a),choice:ch0}],final:String(q.a)};
         }
       }
     }
@@ -2002,7 +2002,7 @@ function stepSolG1D(q){
       const em=eTxt.match(/동물은 모두 (\d+)마리예요/);if(!em)return null;
       const n=+em[1];
       if(ansN!==n-k+1||n-k<1)return null;
-      return finish([num('동물은 모두 '+n+'마리예요. '+m[1]+'에서 '+k+'번째 동물 뒤에 남은 동물을 세어 봐요.',n+' − '+k+' = □',n-k),
+      return finish([num('동물은 모두 '+n+'마리예요. '+m[1]+'에서 '+k+'번째 동물의 '+(m[1]==='앞'?'뒤':'앞')+'에 남은 동물을 세어 봐요.',n+' − '+k+' = □',n-k),
                      num('남은 동물 수에 자기 자신 1을 더하면 반대쪽에서 몇 번째인지 알 수 있어요.',(n-k)+' + 1 = □',n-k+1)],ansN,{pic:true});
     }
     // 1x04 — 수직선에서 1만큼 이동하기: 1칸 이동 = 1 크거나 작아지기 (1단계)
@@ -2309,7 +2309,7 @@ function stepSolG1S2(q){
       m=txt.match(/^(육십|칠십|팔십|구십|예순|일흔|여든|아흔)[을를] 숫자로 쓰면\?$/);
       if(!m)return null;const W=m[1],t={'육십':6,'칠십':7,'팔십':8,'구십':9,'예순':6,'일흔':7,'여든':8,'아흔':9}[W],n=t*10;
       if(n!==ansN)return null;
-      return finishA([num(W+'은 10이 '+t+'개, 곧 '+n+'이에요.','숫자로 쓰면 □',n)],n,{});
+      return finishA([num(W+'은 10이 '+t+'개예요. 숫자로 쓰면 얼마일까요?','숫자로 쓰면 □',n)],n,{});
     }
     // 1y202 — 60~90 순서 빈칸: 10씩 커지는 수 배열
     if(sk==='1y202'){
@@ -3110,7 +3110,7 @@ function stepSolG2S2(q){
       const m=txt.match(/빈 접시 (\d+)개에 과자가 하나도 없어요/);if(!m)return null;
       const k=+m[1];
       if(ansN!==0)return null;
-      return finishA([num('아무것도 없는 묶음이 '+k+'개면 0개예요.','0 × '+k+' = □',0)],0);
+      return finishA([num('아무것도 없는 접시가 '+k+'개예요. 과자는 모두 몇 개일까요?','0 × '+k+' = □',0)],0);
     }
     if(sk==='2y209'){
       const m=txt.match(/곱셈표에서 (\d+) × (\d+) = □에서 □는\?/);if(!m)return null;
@@ -3458,7 +3458,7 @@ function stepSolG3D(q){
       const t=+m[1],b=+m[2];if(t%10!==0)return null;
       const k=t/10;
       return finishA([
-        num('몇십은 10이 몇 개예요. '+J(k+' × '+b,'을를')+' 먼저 구해요.',k+' × '+b+' = □',k*b),
+        num(J(t,'은는')+' 10이 '+k+'개예요. '+J(k+' × '+b,'을를')+' 먼저 구해요.',k+' × '+b+' = □',k*b),
         num('뒤에 0을 붙이면 돼요.',(k*b)+' × 10 = □',k*b*10)
       ],t*b);
     }
@@ -3621,7 +3621,7 @@ function stepSolG3D(q){
       const q0=N/d;
       if(q0<2||q0>9||ansN!==q0)return null;
       return finishA([
-        num(d+'의 단 곱셈구구를 떠올려요. '+d+' × 몇이 '+N+'일까요?',d+' × □ = '+N,q0),
+        num(d+'단 곱셈구구를 떠올려요. '+d+'에 몇을 곱하면 '+J(N,'이가')+' 될까요?',d+' × □ = '+N,q0),
         num('몫을 구해요.',N+' ÷ '+d+' = □',q0)
       ],q0);
     }
@@ -3868,11 +3868,11 @@ function stepSolG3S2(q){
     }
     if(sk==='3y217'){
       const m=eTxt.match(/가 그릇에는 (\d+) mL, 나 그릇에는 (\d+) mL/);if(!m)return null;
-      const a=+m[1],b=+m[2],big=Math.max(a,b);
+      const a=+m[1],b=+m[2];
       if(ansS!==(a>b?'가':'나'))return null;
       return finishC([
-        num('물이 더 많이 든 그릇의 물은 몇 mL일까요?','물이 더 많이 든 그릇은 □ mL',big),
-        pick('물이 더 많이 든 그릇을 골라 봐요.','물이 더 많이 든 그릇은 □',ansS,ch)
+        pick('두 그릇의 모양과 크기를 비교해 봐요.','두 그릇의 모양과 크기는 □','같아요',['같아요','달라요']),
+        pick('모양과 크기가 같으면 물의 높이가 높을수록 물이 많아요. 물의 높이를 비교해 봐요.','물이 더 많이 든 그릇은 □',ansS,ch)
       ],{pic:true});
     }
     if(sk==='3y218'){
@@ -3892,8 +3892,8 @@ function stepSolG3S2(q){
       const fmt=v=>v>=1000?Math.floor(v/1000)+' L '+(v%1000)+' mL':v+' mL';
       if(ansS!==fmt(total))return null;
       return finishC([
-        num('모두 몇 mL일까요?',A+' '+(plus?'+':'−')+' '+m2+' = □',total),
-        pick('L와 mL로 나타내 봐요.','모두 □',ansS,ch)
+        num(plus?'모두 몇 mL일까요?':'남은 물은 몇 mL일까요?',A+' '+(plus?'+':'−')+' '+m2+' = □',total),
+        pick('L와 mL로 나타내 봐요.',plus?'모두 □':'남은 물은 □',ansS,ch)
       ]);
     }
     if(sk==='3y220'){
@@ -3930,8 +3930,8 @@ function stepSolG3S2(q){
       const fmt=v=>v>=1000?Math.floor(v/1000)+' kg '+(v%1000)+' g':v+' g';
       if(ansS!==fmt(total))return null;
       return finishC([
-        num('모두 몇 g일까요?',A+' '+(plus?'+':'−')+' '+g2+' = □',total),
-        pick('kg와 g으로 나타내 봐요.','모두 □',ansS,ch)
+        num(plus?'모두 몇 g일까요?':'남은 사과는 몇 g일까요?',A+' '+(plus?'+':'−')+' '+g2+' = □',total),
+        pick('kg과 g으로 나타내 봐요.',plus?'모두 □':'남은 사과는 □',ansS,ch)
       ]);
     }
     if(sk==='3y224'){
@@ -3974,12 +3974,12 @@ function stepSolG3S2(q){
       ],a*b);
     }
     if(sk==='3y228'){
-      const mq=txt.match(/주스 (\d+)L 중에서 (\d+)\/(\d+)만큼/);if(!mq)return null;
+      const mq=txt.match(/주스 (\d+) ?L 중에서 (\d+)\/(\d+)만큼/);if(!mq)return null;
       const N=+mq[1],n=+mq[2],d=+mq[3];
       const me=eTxt.match(/(\d+)의 1\/(\d+)은 (\d+)(?:이에요|예요)/);if(!me)return null;
       if(+me[1]!==N||+me[2]!==d)return null;
       const e=+me[3];
-      const ml=eTxt.match(/남은 것은 (\d+) − (\d+) = (\d+)L/);if(!ml)return null;
+      const ml=eTxt.match(/남은 것은 (\d+) − (\d+) = (\d+) ?L/);if(!ml)return null;
       const used=+ml[2],left=+ml[3];
       if(e*n!==used||ansN!==left)return null;
       return finishA([

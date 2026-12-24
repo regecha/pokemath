@@ -184,7 +184,7 @@
   const cw=paper.clientWidth,ch=paper.clientHeight;if(cw<2||ch<2)return;
   dpr=Math.min((window.devicePixelRatio||1)*zm(),window.__coolNow()?1.5:2);
   const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;redraw();}
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;redraw();if(P.memo&&V.s===1&&(V.ty===0||V.ty===P.autoTy))followHint(true);}
   if(isMob()&&P.mode==='top'&&!P.big){const s=sheetEl(),t=padTop(s,vt());if(Math.abs(t-(parseFloat(el.style.top)||0))>2)el.style.top=t+'px';}
   else if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
  }
@@ -242,7 +242,8 @@
  }
  function setView(sc,tx,ty){
   const cw=cv.clientWidth,ch=cv.clientHeight;sc=Math.max(.5,Math.min(6,sc));
-  tx=Math.max(Math.min(tx,cw-40),40-cw*sc);ty=Math.max(Math.min(ty,ch-40),40-ch*sc);
+  const m=P.hint&&P.hint.used?P.memo:null; // 힌트가 종이보다 길면 힌트 끝까지 올려 볼 수 있어요
+  tx=Math.max(Math.min(tx,cw-40),40-cw*sc);ty=Math.max(Math.min(ty,ch-40),Math.min(40-ch*sc,m?ch-60-m.last*sc:0));
   if(sc===1&&Math.abs(tx)<1&&Math.abs(ty)<1){tx=0;ty=0;}
   V.s=sc;V.tx=tx;V.ty=ty;applyView();
  }
@@ -792,7 +793,7 @@
    if(/소수/.test(nm)&&/나누|나눗셈/.test(nm)&&/이야기로/.test(nm))return ctx('전체 양과 나누는 수를 찾아요.','나누는 수가 소수면 두 수에 같은 수를 곱해 나누는 수를 자연수로 만들어요.','구한 몫에 나누는 수를 곱해 처음 양이 되는지 확인해요.');
    for(const [re,fn] of OV){if(re.test(nm)){const r=fn(q,nm);if(r)return finishLevels(r,q,true);}}
    let Ls=null,mis=null;
-   if(q.es){
+   if(q.es||/^es:/.test(String(q.sk))){ // 오답 노트에서 다시 풀 때는 q.es가 없으므로 유형 이름으로도 알아본다
     const code=String(q.sk).replace(/^es:6수01-/,''),s=ptx(String(q.q).replace(/<small>.*?<\/small>/g,''));
     try{Ls=ES[code]?ES[code](s,q):null;}catch(e){Ls=null;}
     try{const mi=q.mis&&(q.ch||[]).map(c=>q.mis[c]).find(id=>id&&typeof ES_MIS!=='undefined'&&ES_MIS[id]);if(mi)mis=`⚠ 조심! 이런 실수가 많아요 → <b>${ES_MIS[mi].l}</b>`;}catch(e){}
@@ -876,7 +877,7 @@
   return out;
  }
  function drawHint(){
-  if(!hcv||!cv)return;
+  if(!hcv||!cv)return;P.memo=null;
   if(hcv.width!==cv.width||hcv.height!==cv.height){hcv.width=cv.width;hcv.height=cv.height;}
   const g=hcv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,hcv.width,hcv.height);
   const h=P.hint;if(!h||!h.used||!h.lines)return;
@@ -886,9 +887,9 @@
   const tw=(t,b,sz)=>{g.font=font(b,sz||FS);return g.measureText(t).width;};
   // 1) 줄 배치
   const rows=[];
-  h.lines.forEach(l=>{
-   let row={x:0,items:[],fr:false};rows.push(row);
-   const nl=()=>{row={x:0,items:[],fr:false,ind:1};rows.push(row);};
+  h.lines.forEach((l,li)=>{
+   let row={x:0,items:[],fr:false,li};rows.push(row);
+   const nl=()=>{row={x:0,items:[],fr:false,ind:1,li};rows.push(row);};
    hTokens(fm(l)).forEach(t=>{
     let w;
     if(t.k==='t'){w=tw(t.c,t.b);}
@@ -907,6 +908,10 @@
    });
   });
   const HEAD=30;let H=HEAD+PAD;rows.forEach(r=>{r.h=r.fr?42:25;H+=r.h;});H+=PAD-2;
+  {const m={starts:[],rows:[],last:BY+HEAD+PAD-2};let pl=-1,n=0,k=0; // 단계마다 첫 줄 높이와 줄마다 글 끝 위치 (종이를 저절로 올릴 때 써요)
+   const heads=(h.levels||[]).slice(0,h.lv).map(L=>{const a=n;n+=L.lines.length;return a;});
+   for(const r of rows){if(r.li!==pl){pl=r.li;if(heads[k]===r.li){m.starts.push(m.last);k++;}}m.rows.push({y:m.last,h:r.h,end:BX+PAD+2+(r.ind?10:0)+r.x});m.last+=r.h;}
+   if(!m.starts.length)m.starts.push(BY+HEAD+PAD-2);P.memo=m;}
   // 2) 메모 바탕
   const bw=W+PAD*2+4;
   g.save();g.fillStyle='rgba(255,250,234,.94)'; /* 종이가 연해도 힌트 글이 또렷하게 읽히게 메모지는 진하게 */g.strokeStyle='#e0b93b';g.lineWidth=2;
@@ -942,6 +947,18 @@
   const h=P.hint,text=h&&h.q&&(h.q.ko||!h.q.en&&!h.q.iq)&&h.used&&Array.isArray(h.lines)?h.lines.map(x=>String(x).replace(/<[^>]*>/g,'')).join(' '):'';
   if(live.textContent!==text)live.textContent=text;
  }
+ /* 종이가 짧은 화면(휴대폰의 긴 문제·그림 문제)에서는 새로 열린 힌트가 종이 아래에 숨지 않게 종이를 저절로 올려요. 다 보이면 그대로 둬요 */
+ function followHint(again){
+  const h=P.hint,m=P.memo;if(!h||!h.used||!m||!P.on||!cv||!el)return;
+  const s=V.s,ch=cv.clientHeight,nb=el.querySelector('[data-next]'),fresh=m.starts[m.starts.length-1];if(ch<40)return;
+  const from=m.starts.find(y=>(m.last-y)*s<=ch-8)??fresh; // 앞 힌트부터 다 들어가면 앞 힌트부터, 아니면 새 힌트를 맨 위에
+  let ty=again?0:V.ty;if(m.last*s+ty>ch-4||fresh*s+ty<4)ty=m.last*s<=ch-4?0:5-from*s;
+  if(nb){nb.classList.remove('cover');
+   if(!nb.hidden){const bx=cv.clientWidth-nb.offsetWidth-14,over=v=>m.rows.some(r=>r.y*s+v<ch-8&&(r.y+r.h)*s+v>ch-48&&r.end*s+V.tx>bx); // '다음 힌트' 단추가 글을 덮는지
+    if(over(ty)){const up=ch-50-m.last*s;if(up+from*s>=4)ty=up;else nb.classList.add('cover');}}} // 자리가 없으면 종이 위 단추는 접어요 (문제 위의 '다음 힌트' 단추로 열 수 있어요)
+  if(Math.abs(ty-V.ty)<1)return;
+  setView(s,V.tx,ty);P.autoTy=V.ty;
+ }
  // 힌트 버튼: 누르면 주의 팝업 → 확인하면 연습장을 열고 힌트를 바로 보여 줘요
  function doHint(){
   const h=P.hint;if(!h||h.used)return;
@@ -949,7 +966,7 @@
   h.levels=makeLevels(h.q)||[{t:'힌트',lines:makeHint(h.q)}];h.lv=1;h.nextAt=Date.now()+5000;h.lines=hintLines(h);
   try{h.cb&&h.cb();}catch(e){}
   try{sfx('tap');}catch(e){}
-  renderHint();sync();
+  renderHint();sync();followHint();
  }
  // 다음 단계 힌트: 감점은 그대로, 다만 먼저 직접 써 보도록 5초 뒤에 열려요
  function nextHint(){
@@ -958,7 +975,7 @@
   if(wait>0){try{toast(`✏️ 먼저 연습장에 직접 써 보세요! ${wait}초 뒤에 다음 힌트가 열려요`);}catch(e){}return;}
   h.lv++;h.nextAt=Date.now()+5000;h.lines=hintLines(h);
   try{sfx('tap');}catch(e){}
-  renderHint();sync();
+  renderHint();sync();followHint();
  }
  async function askHint(){
   const h=P.hint;if(!h||hbusy)return;

@@ -132,7 +132,7 @@ function stepSolG4A(q){
       const h=+em[1],h2=+em[2],k=+em[3],k2=+em[4],ans=+em[5];
       if(h!==h2||k!==k2||k*30!==ans||ans!==ansN)return null;
       return finishA([
-        num('짧은바늘이 가리키는 시간은 몇 시일까요? 시계를 봐요.','□시',h),
+        num('시계가 몇 시를 가리킬까요? 짧은바늘을 봐요.','□시',h),
         num('12에서 '+h+'까지 몇 칸 떨어져 있을까요?','□칸',k),
         num('숫자 한 칸은 30°예요.',k+' × 30 = □',ans)
       ],{pic:true,model:!!q.m});
@@ -274,9 +274,9 @@ function stepSolG4A(q){
     }
     // 28p — 꺾은선그래프 눈금 한 칸의 크기: 5칸 위 숫자 → ÷5
     if(sk==='28p'){
-      const em=eTxt.match(/0에서 5칸 위가 ([\d,]+)이니까 한 칸은 ([\d,]+) ÷ 5 = (\d+)(℃|cm|kg)(?:이에요|예요)/);
+      const em=eTxt.match(/0에서 5칸 위가 ([\d,]+)이니까 한 칸은 ([\d,]+) ÷ 5 = (\d+) ?(℃|cm|kg)(?:이에요|예요)/);
       if(!em)return null;
-      const top=+em[1].replace(/,/g,''),top2=+em[2].replace(/,/g,''),pc=+em[3],unit=em[4];
+      const top=+em[1].replace(/,/g,''),top2=+em[2].replace(/,/g,''),pc=+em[3],unit=' '+em[4];
       if(top!==top2||top!==pc*5||pc!==ansN)return null;
       return finishA([
         num('0에서 5칸 위의 숫자는 몇일까요? 그래프의 눈금을 봐요.','0에서 5칸 위는 □'+unit,top),
@@ -725,7 +725,7 @@ function stepSolG4C1(q){
       if(eTxt.indexOf('가장 큰 각이 '+mx+'°')!==0)return null;
       return finish([
         num('세 각 중에서 가장 큰 각은 몇 도일까요?','가장 큰 각은 □°',mx),
-        pick('가장 큰 각이 '+mx+'°'+ieyo(mx)+'. 한 각이 90°이면 직각삼각형, 90°보다 크면 둔각삼각형, 모두 90°보다 작으면 예각삼각형이에요. 이 삼각형을 골라 봐요.','이 삼각형은 □',ansS,ch)
+        pick('가장 큰 각이 '+mx+'°예요. 한 각이 90°이면 직각삼각형, 90°보다 크면 둔각삼각형, 모두 90°보다 작으면 예각삼각형이에요. 이 삼각형을 골라 봐요.','이 삼각형은 □',ansS,ch)
       ],{});
     }
     // 7x — 막대그래프 해석(가장 많은·적은): 가장 ○○ 항목의 값(숫자, SVG 파싱) → 항목 고르기
@@ -865,8 +865,8 @@ function stepSolG4C1(q){
         if(!ch.every(c=>{const mm=String(c).match(/^(.+)~(.+)$/);return mm&&labs.includes(mm[1])&&labs.includes(mm[2]);}))return null;
       }
       return finish([
-        num('이웃한 두 점의 높이를 비교해 봐요. 가장 많이 변한 구간은 몇 '+unit+' 변했을까요?','가장 많이 변한 구간은 □'+unit+' 변했어요',maxDiff),
-        pick('가장 많이 변한 구간은 '+maxDiff+unit+' 변한 구간이에요. 그래프에서 찾아 골라 봐요.','가장 많이 변한 때는 □',ansS,ch)
+        num('이웃한 두 점의 높이를 비교해 봐요. 가장 많이 변한 구간은 몇 '+unit+' 변했을까요?','가장 많이 변한 구간은 □ '+unit+' 변했어요',maxDiff),
+        pick('가장 많이 변한 구간은 '+maxDiff+' '+unit+' 변한 구간이에요. 그래프에서 찾아 골라 봐요.','가장 많이 변한 때는 □',ansS,ch)
       ],{pic:true});
     }
     // 8y — 평면도형 밀기·뒤집기: 규칙 힌트 + 고르기 (1단계, 패턴 4가지)
@@ -1080,7 +1080,7 @@ function stepSolG4C2(q){
     if(sk==='14q'){
       if(!okChoice(ch))return null;
       return finish([
-        pick('평행선 사이의 거리는 한 평행선에서 다른 평행선에 수직으로 그은 선분의 길이에요. 수직으로 그어진 선분을 찾아요.','두 평행선 사이의 거리를 나타내는 선분은 □',ansS,ch)
+        pick('평행선 사이의 거리는 한 평행선에서 다른 평행선에 수직으로 그은 선분의 길이예요. 수직으로 그어진 선분을 찾아요.','두 평행선 사이의 거리를 나타내는 선분은 □',ansS,ch)
       ],{pic:true});
     }
 
@@ -1202,7 +1202,7 @@ function stepSolG4C2(q){
     if(sk==='28o'){
       if(!okChoice(ch))return null;
       return finish([
-        pick('다각형의 뜻, 대각선의 뜻, 정다각형의 뜻을 하나씩 확인해 봐요.',
+        pick('다각형은 선분으로만 둘러싸인 도형이고, 정다각형은 변의 길이와 각의 크기가 모두 같아요. 대각선은 이웃하지 않는 두 꼭짓점을 이은 선분이에요. 이 뜻과 '+(wrongQ?'맞지 않는':'맞는')+' 설명을 골라 봐요.',
           wrongQ?'다각형에 대한 설명으로 알맞지 않은 것은 □':'다각형에 대한 설명으로 알맞은 것은 □',ansS,ch)
       ],{});
     }
@@ -1226,7 +1226,7 @@ function stepSolG4C2(q){
     //   가장 높은·낮은 때, 차 중 무엇인지는 학생이 판단한다.
     if(sk==='28s'){
       if(!okChoice(ch))return null;
-      const m=eTxt.match(/([0-9가-힣]+ \d+(?:cm|kg|℃)(?:, [0-9가-힣]+ \d+(?:cm|kg|℃)){4})/);
+      const m=eTxt.match(/([0-9가-힣]+ \d+ ?(?:cm|kg|℃)(?:, [0-9가-힣]+ \d+ ?(?:cm|kg|℃)){4})/);
       const hint=m
         ?'점의 높이를 읽어 볼까요? '+m[1]+'.'
         :'점의 높이를 눈금으로 읽어 각 때의 값을 확인해 봐요.';
@@ -1352,7 +1352,7 @@ function stepSolG4AC(q){
       if(s>=180)return null;
       const kind=s<90?'예각':s===90?'직각':'둔각';
       if(ansS!==kind||!okChoice(ch))return null;
-      const hint=s<90?J(s,'은는')+' 90°보다 작아요.':s===90?J(s,'은는')+' 딱 90°예요.':J(s,'은는')+' 90°보다 크고 180°보다 작아요.';
+      const hint=s<90?s+'°는 90°보다 작아요.':s===90?'두 각을 더하면 딱 90°예요.':s+'°는 90°보다 크고 180°보다 작아요.';
       return finishC([
         num('두 각을 이어 붙이면 크기를 더해요.',a+'° + '+b+'° = □',s),
         pick(hint+' 어떤 각일까요?','만들어진 각은 □',ansS,ch)
@@ -1629,8 +1629,8 @@ function stepSolG5A1(q){
       const k=hi-lo;
       if(k<2||k-1!==ansN)return null;
       return finishA([
-        num('초과와 미만은 양 끝의 수를 빼요. 먼저 양 끝 수의 차를 구해요.',hi+' '+MINUS+' '+lo+' = □',k),
-        num('양 끝을 빼니까 '+J(1,'을를')+' 빼요.',k+' '+MINUS+' 1 = □',ansN)
+        num('초과와 미만은 양 끝의 수를 포함하지 않아요. 먼저 양 끝 수의 차를 구해요.',hi+' '+MINUS+' '+lo+' = □',k),
+        num('양 끝을 포함하지 않으니까 '+J(1,'을를')+' 빼요.',k+' '+MINUS+' 1 = □',ansN)
       ]);
     }
     // 02-05: A 이상 B 미만인 자연수 중 가장 작은 수와 가장 큰 수의 합
@@ -1641,8 +1641,8 @@ function stepSolG5A1(q){
       const mn=lo,mx=hi-1;
       if(mn+mx!==ansN)return null;
       return finishA([
-        num('이상은 그 수를 포함하고, 미만은 그 수를 빼요. 가장 작은 수부터 찾아요.','가장 작은 수는 □',mn),
-        num('가장 큰 수는 미만인 수보다 1 작아요.','가장 큰 수는 □',mx),
+        num(J(lo,'은는')+' 포함하고, '+J(hi,'은는')+' 포함하지 않아요. 가장 작은 수부터 찾아요.','가장 작은 수는 □',mn),
+        num('가장 큰 수는 '+hi+'보다 1 작은 수예요.','가장 큰 수는 □',mx),
         num('이제 두 수를 더해요.',mn+' + '+mx+' = □',ansN)
       ]);
     }
@@ -1705,14 +1705,14 @@ function stepSolG5A1(q){
       if(up){
         if(q0+1!==ansN)return null;
         return finishA([
-          num('보트에 탈 사람을 나누어떨어지게 해 봐요.',n+' ÷ '+c+'의 몫은 □',q0),
+          num(c+'명씩 타면 보트가 몇 번 가득 찰까요?',n+' ÷ '+c+'의 몫은 □',q0),
           num('몫을 구했으면 나머지도 확인해요.',n+' ÷ '+c+'의 나머지는 □',r0),
           num('남은 사람도 타야 하니까 한 번 더 다녀야 해요.',q0+' + 1 = □',ansN)
         ]);
       }
       if(q0!==ansN)return null;
       return finishA([
-        num('사탕을 봉지에 나누어떨어지게 해 봐요.',n+' ÷ '+c+'의 몫은 □',q0),
+        num(c+'개씩 담으면 몇 봉지가 가득 찰까요?',n+' ÷ '+c+'의 몫은 □',q0),
         num('몫을 구했으면 나머지도 확인해요.',n+' ÷ '+c+'의 나머지는 □',r0),
         num('나머지로는 한 봉지를 못 채우니 버려요.','□봉지',ansN)
       ]);
@@ -1756,8 +1756,8 @@ function stepSolG5A1(q){
       if(g!==ansN)return null;
       const x=a/g,y=b/g;
       return finishA([
-        num('두 수를 같은 수로 나누어떨어지게 해 봐요. 먼저 첫 번째 수를 나눠요.',a+' ÷ '+x+' = □',g),
-        num('두 번째 수도 같은 수로 나누어떨어져요.',b+' ÷ '+y+' = □',g)
+        num('두 수를 모두 나누어떨어지게 하는 가장 큰 수를 찾아요. 첫 번째 수부터 봐요.',a+' = '+x+' × □',g),
+        num('두 번째 수에도 같은 수가 들어 있어요.',b+' = '+y+' × □',g)
       ]);
     }
     // 04-04: 최대공약수가 g인 두 수의 공약수 개수 (= g의 약수 개수, 1단계)
@@ -2230,7 +2230,7 @@ function stepSolG5A2(q){
 function stepSolG5A3(q){
   try{
     if(!q||wbKind(q)!=='math')return null;
-    const sk=q.sk;if(!sk||!q.es)return null;
+    const sk=q.sk;if(!sk||!(q.es||/^es:/.test(String(sk))))return null; // 오답 노트에는 q.es가 남지 않으므로 유형 이름으로도 알아본다
     const code=String(sk).replace(/^es:6수01-/,'');
     const A3={'09-01':1,'09-02':1,'09-03':1,'09-04':1,'09-05':1,'09-07':1,'09-08':1,'09-09':1,
       '12-01':1,'12-02':1,'12-03':1,'12-05':1,
@@ -2430,9 +2430,9 @@ function stepSolG5A3(q){
       const pl=digs.length,denom=Math.pow(10,pl),numer=+digs;
       if(toMixed(numer,denom)!==ansS)return null;
       return finish([
-        num(pl===1?'소수 한 자리 수는 분모가 10인 분수예요.':'소수 두 자리 수는 분모가 100인 분수예요.','분모는 □',denom),
+        num('소수 한 자리 수는 분모가 10인 분수, 소수 두 자리 수는 분모가 100인 분수로 바꿔요. '+J(dec,'은는')+' 어느 쪽일까요?','분모는 □',denom),
         num('소수점 아래 숫자가 분자예요.',dec+' = □/'+denom,numer),
-        fracPick(numer,denom,'기약분수로')
+        gcd2(numer,denom)>1?fracPick(numer,denom,'기약분수로'):pick(J(numer+'/'+denom,'은는')+' 더 약분할 수 없어요. 이대로 기약분수예요.',J(dec,'을를')+' 기약분수로 나타낸 것은 □',ansS,ch)
       ],finalFrac(ansS));
     }
     // 12-03 — 분모가 10·100이 아닌 분수를 소수로: 100 만드는 수 → 분자 → 선택.
@@ -2524,7 +2524,7 @@ function stepSolG5A3(q){
       if(Math.abs(+decStr(P,s)-(+ansS))>1e-9)return null;
       return finish([
         placesStep(s1,s2),
-        pick('정수 곱은 문제에 나와 있어요. 소수점만 찍으면 돼요.','소수점 아래 '+s+'자리인 수는 □',ansS,ch)
+        pick('자연수끼리의 곱은 문제에 나와 있어요. 소수점만 찍으면 돼요.','소수점 아래 '+s+'자리인 수는 □',ansS,ch)
       ],decFinal(ansS));
     }
     // 13-06 — [총괄] 소수의 곱셈: 정수 곱 → 자리 수 합 → 선택.
@@ -3171,8 +3171,8 @@ function stepSolG6A1(q){
       const a=+m[1],b=+m[2];
       if(a>=b||!matchFracRaw(a,b))return null;
       return finishA([
-        num('나누어지는 수 '+J(a,'이가')+' 분자가 돼요.','□/'+b,a),
-        num('나누는 수 '+J(b,'은는')+' 분모가 돼요.',a+'/□',b),
+        num('나누어지는 수가 분자가 돼요. 분자를 써 봐요.','분자는 □',a),
+        num('나누는 수가 분모가 돼요. 분모를 써 봐요.',a+'/□',b),
         ...red2(a,b)
       ]);
     }
@@ -3183,8 +3183,8 @@ function stepSolG6A1(q){
       const a=+m[1],b=+m[2];
       if(a<=b||!matchFracRaw(a,b))return null;
       return finishA([
-        num('나누어지는 수 '+J(a,'이가')+' 분자가 돼요.','□/'+b,a),
-        num('나누는 수 '+J(b,'은는')+' 분모가 돼요. 분자가 분모보다 크면 가분수예요.',a+'/□',b),
+        num('나누어지는 수가 분자가 돼요. 분자를 써 봐요.','분자는 □',a),
+        num('나누는 수가 분모가 돼요. 분자가 분모보다 크면 가분수예요.',a+'/□',b),
         ...red2(a,b)
       ]);
     }
@@ -3212,8 +3212,8 @@ function stepSolG6A1(q){
       if(A<B){
         if(!matchFracRaw(A,B))return null;
         return finishA([
-          num('나누어지는 수 '+J(A,'이가')+' 분자가 돼요.','□/'+B,A),
-          num('나누는 수 '+J(B,'은는')+' 분모가 돼요.',A+'/□',B),
+          num('나누어지는 수가 분자가 돼요. 분자를 써 봐요.','분자는 □',A),
+          num('나누는 수가 분모가 돼요. 분모를 써 봐요.',A+'/□',B),
           ...red2(A,B)
         ]);
       }
@@ -3221,7 +3221,7 @@ function stepSolG6A1(q){
       if(r===0){
         if(pa.kind!=='int'||pa.v!==W)return null;
         return finishA([
-          num('음료 '+J(A+'L','을를')+' '+J(B+'명','이가')+' 똑같이 나누면 한 명이 '+W+'L씩 마셔요.',A+' ÷ '+B+' = □',W)
+          num('음료 '+A+' L를 '+B+'명이 똑같이 나누면 한 명이 몇 L씩 마실까요?',A+' ÷ '+B+' = □',W)
         ]);
       }
       const f=matchFrac(A,B);
@@ -3574,7 +3574,7 @@ function stepSolG6A2(q){
         if(!/^0\./.test(ansS))return null;
         return finish([
           num(t1,D10x+' ÷ '+n+' = □',q1),
-          num('몫이 1보다 작으면 일의 자리에 0을 써요.','몫의 일의 자리 숫자는 □',0),
+          num('몫이 1보다 작아요. 일의 자리에는 어떤 숫자를 쓸까요?','몫의 일의 자리 숫자는 □',0),
           pick('소수점 아래 자리 수만큼 소수점을 찍어요. 보기에서 골라 봐요.',Dstr+' ÷ '+n+' = □',ansS,ch)
         ],decFinal(ansS));
       }
@@ -4043,8 +4043,8 @@ function stepSolG6C(q){
     // 16h — 돌려서 만든 입체도형(그림) (힌트+선택 1단계, pic 필수)
     if(sk==='16h'){
       if(!okChoice(ch)||!q.pic)return null;
-      if(txt!=='파란 점선(회전축)을 중심으로 평면도형을 한 바퀴 돌리면 어떤 입체도형이 될까요?')return null;
-      const H={'원기둥':'네모(직사각형)를 한 변을 축으로 돌리면 옆이 둥글게 말리는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','원뿔':'직각삼각형을 직각을 낀 변을 축으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','구':'반원을 지름을 축으로 돌리면 어느 방향에서 보아도 둥근 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?'};
+      if(!/^파란 점선(?:\(회전축\)을 중심|을 기준)으로 평면도형을 한 바퀴 돌리면 어떤 입체도형이 될까요\?$/.test(txt))return null; // (회전축)은 예전 글
+      const H={'원기둥':'네모(직사각형)를 한 변을 기준으로 돌리면 옆이 둥글게 말리는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','원뿔':'직각삼각형을 직각을 낀 변을 기준으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?','구':'반원을 지름을 기준으로 돌리면 어느 방향에서 보아도 둥근 모양이 돼요. 그림의 노란 도형을 돌리면 무엇이 될까요?'};
       const hint=H[ansS];
       if(!hint)return null;
       return finish([pick(hint,'돌려서 만든 입체도형은 □',ansS,ch)],ansS,{pic:true});
@@ -4071,7 +4071,7 @@ function stepSolG6C(q){
         const n=KNUM[m[1]];
         if(!n||+m[2]!==2*n)return null;
         return finish([
-          num('각기둥의 모서리는 밑면의 변의 수 × 3개예요.',m[1]+'각기둥의 모서리는 □개',3*n),
+          num('각기둥의 모서리 수는 밑면의 변의 수의 3배예요.',m[1]+'각기둥의 모서리는 □개',3*n),
           pick('모서리 수를 바르게 계산했어요. 계산과 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
         ],ansS);
       }
@@ -4080,7 +4080,7 @@ function stepSolG6C(q){
       }
       if(ansS==='각기둥의 밑면은 1개예요.'){
         return finish([
-          num('각기둥의 밑면은 서로 평행하고 합동인 면 2개예요.','각기둥의 밑면은 □개',2),
+          num('각기둥의 밑면은 서로 평행하고 합동인 면이에요. 몇 개일까요?','각기둥의 밑면은 □개',2),
           pick('밑면 수를 바르게 세었어요. 수와 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
         ],ansS);
       }
@@ -4096,7 +4096,7 @@ function stepSolG6C(q){
         const n=KNUM[m[1]];
         if(!n||+m[2]!==n)return null;
         return finish([
-          num('각기둥의 면은 옆면 수 + 밑면 2개예요.',m[1]+'각기둥의 면은 □개',n+2),
+          num('각기둥의 면의 수는 옆면의 수에 밑면 2개를 더해요.',m[1]+'각기둥의 면은 □개',n+2),
           pick('면의 수를 바르게 계산했어요. 계산과 맞지 않는 설명을 골라 봐요.','틀린 설명은 □',ansS,ch)
         ],ansS);
       }
@@ -4111,8 +4111,8 @@ function stepSolG6C(q){
       if(ansS!==(big?'1보다 커요':'1보다 작아요'))return null;
       return finish([
         num('나누어지는 수의 소수점을 오른쪽으로 한 자리 옮겨요(10을 곱해요).',d1+'.'+d2+' × 10 = □',a),
-        num('나누는 수에도 10을 곱해 자리수를 맞춰요.',n+' × 10 = □',tenN),
-        pick('두 수를 비교해 봐요. '+J(a,'은는')+' '+tenN+'보다 '+(big?'크므로':'작으므로')+' 몫은 1보다 '+(big?'커요':'작아요')+'.','몫은 □',ansS,ch)
+        num('나누는 수에도 똑같이 10을 곱해요.',n+' × 10 = □',tenN),
+        pick(J(a,'와과')+' '+J(tenN,'을를')+' 견주어 봐요. 나누어지는 수가 더 크면 몫은 1보다 크고, 더 작으면 1보다 작아요.','몫은 □',ansS,ch)
       ],ansS);
     }
 
@@ -4142,7 +4142,7 @@ function stepSolG6C(q){
         const r=m[1],M=+m[2];
         if(Math.round(parseFloat(r)*100)!==M)return null;
         return finish([
-          num('비교하는 양은 비율에 100을 곱해 구해요.',r+' × 100 = □',M),
+          num('기준량이 100이면 비교하는 양은 비율에 100을 곱한 값이에요.',r+' × 100 = □',M),
           pick('백분율은 기준량을 100으로 볼 때의 비율이에요. 계산이 맞는 설명을 골라 봐요.','바르게 설명한 것은 □',ansS,ch)
         ],ansS);
       }
@@ -4196,7 +4196,7 @@ function stepSolG6C(q){
       return finish([
         num('두 분수를 통분해요. 나누어지는 수의 분자를 구해요.',x0+' × '+y1+' = □',X),
         num('나누는 수의 분자를 구해요.',y0+' × '+x1+' = □',Y),
-        pick('통분하면 '+J(X+'/'+Dd,'은는')+' '+Y+'/'+Dd+'보다 '+(big?'크므로':'작으므로')+' 몫은 1보다 '+(big?'커요':'작아요')+'.','몫은 □',ansS,ch)
+        pick('통분한 '+J(X+'/'+Dd,'와과')+' '+J(Y+'/'+Dd,'을를')+' 견주어 봐요. 나누어지는 수가 더 크면 몫은 1보다 크고, 더 작으면 1보다 작아요.','몫은 □',ansS,ch)
       ],ansS);
     }
 
@@ -4215,12 +4215,12 @@ function stepSolG6C(q){
     // 26am — 원기둥·원뿔·구의 틀린 설명 찾기 (틀린 설명 속 수 □ → 고르기, 수 없는 변형은 힌트+선택)
     if(sk==='26am'){
       if(txt!=='원기둥, 원뿔, 구에 대한 설명으로 틀린 것을 찾아보세요.'||!okChoice(ch))return null;
-      if(ansS==='원기둥의 옆면은 평면이 아닌 두 개의 원이에요.'){
+      if(ansS==='원기둥의 옆면은 원 모양이에요.'||ansS==='원기둥의 옆면은 평면이 아닌 두 개의 원이에요.'){ // 뒤쪽은 예전 글
         return wrongPick('원기둥의 옆면은 굽은 면이고, 원 모양인 것은 두 밑면이에요.');
       }
       if(ansS==='원뿔은 밑면이 2개예요.'){
         return finish([
-          num('원뿔의 밑면은 원 모양의 면 1개예요.','원뿔의 밑면은 □개',1),
+          num('원뿔의 밑면은 원 모양의 평평한 면이에요. 몇 개일까요?','원뿔의 밑면은 □개',1),
           pick('원뿔의 밑면은 1개예요.','틀린 설명은 □',ansS,ch)
         ],ansS);
       }
@@ -4284,7 +4284,7 @@ function stepSolG6C(q){
     if(sk==='26ai'){
       if(txt!=='직각삼각형의 한 직각변을 기준으로 한 바퀴 돌려 만든 입체도형은?')return null;
       if(ansS!=='원뿔'||!okChoice(ch))return null;
-      return finish([pick('직각삼각형을 한 변을 축으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 어떤 입체도형일까요?','직각삼각형의 한 직각변을 기준으로 한 바퀴 돌려 만든 입체도형은 □',ansS,ch)],ansS);
+      return finish([pick('직각삼각형을 직각을 낀 한 변을 기준으로 돌리면 한쪽이 뾰족해지는 모양이 돼요. 어떤 입체도형일까요?','직각삼각형의 한 직각변을 기준으로 한 바퀴 돌려 만든 입체도형은 □',ansS,ch)],ansS);
     }
 
     return null;
@@ -4343,24 +4343,20 @@ function stepSolG6AC(q){
     };
     // 각기둥/각뿔의 면·모서리·꼭짓점 수 (25h·25l 공용)
     const cnt=(n,prism,k)=>prism?{면:n+2,모서리:3*n,꼭짓점:2*n}[k]:{면:n+1,모서리:2*n,꼭짓점:n+1}[k];
-    const formula=(prism,k)=>prism?{면:'n+2',모서리:'3n',꼭짓점:'2n'}[k]:{면:'n+1',모서리:'2n',꼭짓점:'n+1'}[k];
+    const formula=(prism,k)=>prism?{면:'+ 2',모서리:'× 3',꼭짓점:'× 2'}[k]:{면:'+ 1',모서리:'× 2',꼭짓점:'+ 1'}[k];
 
     // 25h — 면·모서리·꼭짓점 수로 입체도형 찾기
     if(sk==='25h'){
       const m=txt.match(/^(면|모서리|꼭짓점)[이가] (\d+)개인 (각기둥|각뿔)의 이름은\?$/);
       if(!m)return null;
       const k=m[1],c=+m[2],sp=m[3],prism=sp==='각기둥';
-      const em=eTxt.match(/ (면|모서리|꼭짓점) (\d+)개이면 n = (\d+)이므로 (.+)이에요\./);
-      if(!em||em[1]!==k||+em[2]!==c)return null;
-      const n=+em[3],nm=em[4];
-      if(n<3||n>9||nm!==KN[n]+sp)return null;
-      if(cnt(n,prism,k)!==c)return null;
-      if(ansS!==nm||!okChoice(ch))return null;
+      let n=0;for(let i=3;i<=9;i++)if(cnt(i,prism,k)===c)n=i;
+      if(!n||ansS!==KN[n]+sp||!okChoice(ch))return null;
       const f=formula(prism,k);
       return finishC([
-        pick(sp+'의 '+J(k,'은는')+' n을 이용해 구해요. 어떤 식일까요?',sp+'의 '+J(k,'은는')+' □',f,['n+1','n+2','2n','3n']),
-        num(f+' = '+c+'이므로 n을 구해 봐요.',f+' = '+c+', n = □',n),
-        pick('n = '+n+'인 '+sp+'의 이름은?',sp+'의 이름은 □',ansS,ch)
+        pick(sp+'의 '+k+' 수는 밑면의 변의 수로 구할 수 있어요. 어떻게 계산할까요?','(밑면의 변의 수) □',f,['+ 1','+ 2','× 2','× 3']),
+        num('밑면의 변의 수를 구해요.','□ '+f+' = '+c,n),
+        pick('밑면의 변이 '+n+'개인 '+sp+'의 이름은?',sp+'의 이름은 □',ansS,ch)
       ]);
     }
 
@@ -4381,8 +4377,8 @@ function stepSolG6AC(q){
       if(!pA||!pB)return null;
       if(cnt(pA.n,pA.prism,k)!==c1||cnt(pB.n,pB.prism,k)!==c2)return null;
       return finishC([
-        num(J(A,'은는')+' '+k+' 수를 구해 봐요.',A+'의 '+J(k,'은는')+' □개',c1),
-        num(J(B,'은는')+' '+k+' 수를 구해 봐요.',B+'의 '+J(k,'은는')+' □개',c2),
+        num(A+'의 '+k+' 수를 구해 봐요.',A+'의 '+J(k,'은는')+' □개',c1),
+        num(B+'의 '+k+' 수를 구해 봐요.',B+'의 '+J(k,'은는')+' □개',c2),
         pick(J(A,'은는')+' '+c1+'개, '+J(B,'은는')+' '+c2+'개예요. '+J(k,'이가')+' 더 '+more+' 도형은?','더 '+more+' 도형은 □',ansS,ch)
       ]);
     }
@@ -4543,7 +4539,7 @@ function stepSolG4D(q){
 
     // ---------- 4x01 조 읽기 ----------
     if(sk==='4x01'){
-      const m=txt.match(/숫자 ([\d,]+)(?:을\(를\)|[을를]) 읽으면/);if(!m)return null;
+      const m=txt.match(/([\d,]+)(?:을\(를\)|[을를]) 읽으면/);if(!m)return null;
       const N=+m[1].replace(/,/g,'');
       const J1=Math.floor(N/1e12),rem=N-J1*1e12;
       if(J1<1||J1>999||rem<=0)return null;
@@ -4958,7 +4954,7 @@ function stepSolG4D(q){
       const m=txt.match(/수선의 길이는 눈금 (\d+)칸, 비스듬한 선의 길이는 눈금 (\d+)칸이에요\. 눈금 한 칸은 (\d+) ?cm/);if(!m)return null;
       const k=+m[1],k2=+m[2],pc=+m[3];
       if(k2<=k||pc*k!==ansN)return null;
-      return finishA([num('평행선 사이의 거리는 수선의 길이에요. 비스듬한 선은 무시해요.',pc+' × '+k+' = □',pc*k)],pc*k);
+      return finishA([num('평행선 사이의 거리는 수선의 길이예요. 비스듬한 선은 보지 않아요.',pc+' × '+k+' = □',pc*k)],pc*k);
     }
     // ---------- 4y207 사다리꼴 알아보기 ----------
     if(sk==='4y207'){
@@ -5047,8 +5043,8 @@ function stepSolG4D(q){
       if(ans!==ansN)return null;
       const unit=m[2]==='01'?'0.01':'0.1';
       return finishA([
-        num(unit+'이 '+mult+'개면 1이에요.','1은 '+unit+'이 □개',mult),
-        num(k+'는 '+unit+'이 몇 개일까요?',k+' × '+mult+' = □',ans)
+        num(mult===100?'0.01이 10개면 0.1이고, 0.1이 10개면 1이에요. 1은 0.01이 몇 개일까요?':'0.1을 몇 번 더하면 1이 될까요?','1은 '+unit+'이 □개',mult),
+        ...(k>1?[num(J(k,'은는')+' '+unit+'이 몇 개일까요?',k+' × '+mult+' = □',ans)]:[])
       ],ans);
     }
     // ---------- 4y215 다각형으로 모양 만들기 ----------
@@ -5289,12 +5285,12 @@ function stepSolG5D(q){
     }
     // ---------- 5x10 1 cm² 알아보기(단위 약속) ----------
     if(sk==='5x10'){
-      const m=eTxt.match(/가로에 1cm² 정사각형이 (\d+)개, 세로에 (\d+)개/);if(!m)return null;
+      const m=eTxt.match(/가로에 1 ?cm² 정사각형이 (\d+)개, 세로에 (\d+)개/);if(!m)return null;
       const w=+m[1],h=+m[2];
       if(w*h!==ansN)return null;
       return finishA([
-        num('가로에 1cm² 정사각형이 몇 개일까요?','가로에는 □개',w),
-        num('세로에 1cm² 정사각형이 몇 개일까요?','세로에는 □개',h),
+        num('가로에 1 cm² 정사각형이 몇 개일까요?','가로에는 □개',w),
+        num('세로에 1 cm² 정사각형이 몇 개일까요?','세로에는 □개',h),
         num('가로 × 세로로 넓이를 구해요.',w+' × '+h+' = □',w*h)
       ],ansN);
     }
@@ -5370,7 +5366,7 @@ function stepSolG5D(q){
       const opWord=op==='+'?'를 더하면':'를 빼면';
       if((op==='+'?x3+k:x3-k)!==ans||ans!==ansN)return null;
       return finishA([
-        num('입력과 출력의 관계를 찾아봐요. 입력에 무엇을 하면 출력이 될까요?','입력에 □'+opWord+' 출력이 돼요',k),
+        num('입력과 출력을 비교해 봐요. 얼마를 더하거나 빼면 출력이 될까요?',(op==='+'?'입력에':'입력에서')+' □'+opWord+' 출력이 돼요',k),
         num('입력 '+x3+'에 규칙을 적용해요.',x3+' '+op+' '+k+' = □',ans)
       ],ansN);
     }
@@ -5536,7 +5532,7 @@ function stepSolG5D(q){
       if(ansS!==dec5(a100*b10,3))return null;
       return finishC([
         num(J(D1,'은는')+' 0.01이 몇 개일까요?',J(D1,'은는')+' 0.01이 □개',a100),
-        num('0.001의 개수를 곱해요.',a100+' × '+b10+' = □',a100*b10),
+        num('0.001이 모두 몇 개인지 곱셈으로 구해요.',a100+' × '+b10+' = □',a100*b10),
         pick('0.001이 '+a100*b10+'개이면 넓이는?','□ m²',ansS,ch)
       ]);
     }
@@ -5733,13 +5729,13 @@ function stepSolG6D(q){
     }
     // ---------- 6x03 두 수 비교하기 ----------
     if(sk==='6x03'){
-      const m=txt.match(/(.+?) (\d+)[개명][와과] (.+?) (\d+)[개명][이가] 있어요/);if(!m)return null;
+      const m=txt.match(/(.+?) (\d+)(?:개|명|자루)[와과] (.+?) (\d+)[개명][이가] 있어요/);if(!m)return null;
       const A=m[1],a=+m[2],B=m[3],b=+m[4];
       const more=a>b?A:B;
       if(ansS!==more)return null;
       return finishC([
         num('두 수의 차를 구해요.',Math.max(a,b)+' − '+Math.min(a,b)+' = □',Math.abs(a-b)),
-        pick('더 많은 것은?','□',ansS,ch)
+        pick('어느 쪽이 더 많을까요?','더 많은 쪽은 □',ansS,ch)
       ]);
     }
     // ---------- 6x04 띠그래프로 나타내기 ----------
@@ -5846,7 +5842,7 @@ function stepSolG6D(q){
       const roundD=Math.round(d/10),k=roundD/n;
       if(!Number.isInteger(k))return null;
       return finishC([
-        num('나누어지는 수를 어림해요.',D+' ≈ □',roundD),
+        num('나누어지는 수를 일의 자리까지 반올림해요.',J(D,'을를')+' 반올림하면 □',roundD),
         num('어림한 수로 나누어요.',roundD+' ÷ '+n+' = □',k),
         pick('어림한 몫 '+k+'에 가장 가까운 것은?','□',ansS,ch)
       ]);
@@ -5857,7 +5853,7 @@ function stepSolG6D(q){
       const dd=decDiv(m[1],m[2]);if(!dd)return null;
       if(dd.q!==ansN)return null;
       return finishA([
-        num('소수 두 자리 수를 정수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
+        num('소수 두 자리 수를 자연수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
         num('나누어지는 수도 100을 곱해요.',m[1]+' × 100 = □',dd.a100),
         num('자연수의 나눗셈으로 계산해요.',dd.a100+' ÷ '+dd.b+' = □',dd.q)
       ],ansN);
@@ -5868,7 +5864,7 @@ function stepSolG6D(q){
       const dd=decDiv(m[1],m[2]);if(!dd)return null;
       if(dd.q!==ansN)return null;
       return finishA([
-        num('소수 두 자리 수를 정수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
+        num('소수 두 자리 수를 자연수로 바꾸려면 100을 곱해요. 나누는 수는?',m[2]+' × 100 = □',dd.b),
         num('나누어지는 수도 100을 곱해요.',m[1]+' × 100 = □',dd.a100),
         num('자연수의 나눗셈으로 계산해요.',dd.a100+' ÷ '+dd.b+' = □',dd.q)
       ],ansN);
@@ -5937,7 +5933,7 @@ function stepSolG6D(q){
     }
     // ---------- 6y206 이야기로 간단한 자연수의 비 ----------
     if(sk==='6y206'){
-      const ns=[...txt.matchAll(/(\d+)[개명]/g)].map(x=>+x[1]);
+      const ns=[...txt.matchAll(/(\d+)(?:개|명|자루)/g)].map(x=>+x[1]);
       if(ns.length<2)return null;
       const A=ns[0],B=ns[1],g=gcd6(A,B),a=A/g,b=B/g;
       if(ansS!==a+' : '+b)return null;

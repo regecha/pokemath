@@ -147,37 +147,63 @@ const G5Math=(()=>{
  function equivalent(a,b){
   const x=rational(a),y=rational(b);return !!(x&&y&&x[0]*y[1]===x[1]*y[0]);
  }
+ // 분수의 덧셈·뺄셈·곱셈 단계: 대분수의 덧셈·뺄셈은 힌트와 같이 자연수끼리, 분수끼리 계산해 수가 커지지 않게 한다.
+ const TODO=['약분해 봐요.','대분수로 바꿔 봐요.','약분하고 대분수로 바꿔 봐요.'],DONE=['약분하면','대분수로 바꾸면','약분하고 대분수로 바꾸면'];
+ const tidy=(p,k)=>p<k||p%k===0?0:gcd(p,k)>1?2:1;
  function fractionSteps(q,R){
   const m=q.q.match(/^(.*?) ([+−×-]) (.*?) = \?/);
   if(!m)return;
   const x=rational(m[1]),y=rational(m[3]);if(!x||!y)return;
-  const [a,b]=x,[c,d]=y,op=m[2],ss=[];
-  for(const [str,n,den] of [[m[1],a,b],[m[3],c,d]])if(str.includes(' ')){
-   const w=Math.floor(n/den);
-   ss.push(S('자연수 부분을 같은 크기의 조각으로 바꾸어요.',`${w} × ${den} + ${n%den} = □`,n));
-  }
-  let n,den,reason;
-  if(op==='×'){
-   n=a*c;den=b*d;
-   ss.push(S('자연수는 분모가 1인 분수로 생각할 수 있어요.',`${a} × ${c} = □`,n));
-   if(b!==1&&d!==1)ss.push(S('분모끼리 곱해요.',`${b} × ${d} = □`,den));
-   reason=`${a}/${b} × ${c}/${d} = ${n}/${den}`;
-  }else{
-   den=lcm(b,d);const p=a*den/b,t=c*den/d;n=op==='+'?p+t:p-t;
-   ss.push(S('분모의 곱도 쓸 수 있어요. 여기서는 가장 작은 공통분모를 찾아요.',`두 분모 ${b}, ${d}의 최소공배수는 □`,den),
-    S('첫째 분수를 통분해요.',`${a}/${b} = □/${den}`,p),S('둘째 분수를 통분해요.',`${c}/${d} = □/${den}`,t),
-    S('같은 크기의 조각끼리 계산해요.',`${p} ${op} ${t} = □`,n));
-   reason=`${p}/${den} ${op} ${t}/${den} = ${n}/${den}`;
-  }
-  const raw=`${n}/${den}`;
+  const [a,b]=x,[c,d]=y,op=m[2],original=q.a;
+  const part=op==='×'?productSteps(m[1],m[3],a,b,c,d):b===1||d===1?null:sumSteps(m[1],m[3],a,b,c,d,op);
+  if(!part)return;
+  const {n,den}=part,raw=`${n}/${den}`;
   if(!equivalent(raw,q.a))return;
-  const fixed=/기약분수|대분수로|간단한/.test(q.q),original=q.a;
+  const fixed=/기약분수|대분수로|간단한/.test(q.q);
   if(!fixed&&n>0&&n<den&&gcd(n,den)>1&&R.r()<.5){
-   q.ch=[...new Set(q.ch.map(x=>x===original?raw:x))];q.a=raw;if(q.mis)delete q.mis[raw];
+   q.ch=[...new Set(q.ch.map(v=>v===original?raw:v))];q.a=raw;if(q.mis)delete q.mis[raw];
   }
-  q.e=reason+'. '+(raw===original?'':`${original}도 같은 크기예요. `)+(fixed?'문제에서 요구한 모양으로 답해요.':'약분 전과 후의 분수는 크기가 같아요.');
-  q.g5=[...ss,pick(fixed?'문제에서 요구한 모양의 수를 찾아요.':'계산 결과와 크기가 같은 수를 골라요.')];
+  q.e=part.explain(q.a);
+  q.g5=[...part.steps,pick(part.last(q.a))];
  }
+ function productSteps(s1,s2,a,b,c,d){
+  const steps=[],n=a*c,den=b*d,nat=b===1||d===1,mixed=/ /.test(s1)||/ /.test(s2),f=(p,k)=>k===1?String(p):p+'/'+k;
+  for(const [str,p,k] of [[s1,a,b],[s2,c,d]])if(str.includes(' '))
+   steps.push(S(`대분수를 가분수로 바꿔요. ${str}의 분자는 얼마가 될까요?`,`${Math.floor(p/k)} × ${k} + ${p%k} = □`,p));
+  steps.push(S(nat?'자연수는 분자에만 곱해요. 분모는 그대로예요.':'분자끼리 곱해요.',`${a} × ${c} = □`,n));
+  if(!nat)steps.push(S('분모끼리 곱해요.',`${b} × ${d} = □`,den));
+  const raw=`${n}/${den}`,how=tidy(n,den);
+  return {n,den,steps,
+   last:ans=>ans===raw?`분자 ${n}, 분모 ${den}을 모아 분수로 나타내요.`:`계산 결과는 ${raw}이에요. ${TODO[how]}`,
+   explain:ans=>`${mixed?'대분수를 가분수로 바꿔 계산해요.':nat?'자연수는 분자에만 곱해요.':'분자끼리, 분모끼리 곱해요.'} ${f(a,b)} × ${f(c,d)} = ${raw}`+(ans===raw?'이에요.':`이고, ${DONE[how]} ${ans}이에요.`)};
+ }
+ function sumSteps(s1,s2,a,b,c,d,op){
+  const W1=s1.includes(' ')?Math.floor(a/b):0,W2=s2.includes(' ')?Math.floor(c/d):0,f1=a-W1*b,f2=c-W2*d,mix=W1+W2>0,plus=op==='+',verb=plus?'더해':'빼';
+  const den=lcm(b,d),p=f1*den/b,t=f2*den/d,borrow=!plus&&p<t,top=borrow?p+den:p,s=plus?p+t:top-t,W=plus?W1+W2:W1-W2-(borrow?1:0);
+  if(W<0||borrow&&!W1)return null;
+  const show=(w,u)=>(w?w+' ':'')+u+'/'+den,part=`${s}/${den}`,how=tidy(s,den),steps=[];
+  steps.push(S(den<b*d?'분모를 같게 해요. 두 분모의 곱도 되지만, 최소공배수를 쓰면 수가 작아요.':'분모를 같게 해요. 두 분모의 최소공배수를 찾아요.',`두 분모 ${b}, ${d}의 최소공배수는 □`,den));
+  if(b!==den)steps.push(S('첫째 분수를 통분해요.',`${f1}/${b} = □/${den}`,p));
+  if(d!==den)steps.push(S('둘째 분수를 통분해요.',`${f2}/${d} = □/${den}`,t));
+  if(borrow)steps.push(S(`${p}/${den}에서 ${t}/${den}을 뺄 수 없어요. 자연수에서 1을 받아내려 ${den}/${den}으로 바꿔 더해요.`,`${p} + ${den} = □`,top));
+  steps.push(S(`${mix?'분수 부분의 ':''}분자끼리 ${verb}요. 분모는 그대로예요.`,`${top} ${op} ${t} = □`,s));
+  if(borrow)steps.push(S(W2?'자연수끼리 빼요. 받아내린 1도 함께 빼요.':'자연수에서 받아내린 1을 빼요.',W2?`${W1} − 1 − ${W2} = □`:`${W1} − 1 = □`,W));
+  else if(W1&&W2)steps.push(S(`자연수끼리 ${verb}요.`,`${W1} ${op} ${W2} = □`,W));
+  const g=s%den>0&&gcd(s,den)>1,sum=s?show(W,s):String(W);
+  return {n:W*den+s,den,steps,
+   last:ans=>!mix?(ans===part?`분자 ${s}, 분모 ${den}을 모아 분수로 나타내요.`:`계산 결과는 ${part}이에요. ${TODO[how]}`):
+    !s?'분수 부분은 0이니 자연수만 남아요.':s===den?`${part}은 1이에요. 자연수 ${W}에 더해요.`:
+    s>den?`${part}은 1보다 커요. 대분수로 바꿔 자연수 ${W}에 더해요.${g?' 약분도 해요.':''}`:
+    (W?`자연수 ${W}에 ${part}을 붙여 대분수로 나타내요.`:`자연수 부분은 0이니 ${part}만 남아요.`)+(g&&ans!==sum?' 약분도 해요.':''),
+   explain:ans=>{
+    const L=`분모를 ${den}으로 통분해요. `,A=show(W1,p),B=show(W2,t);
+    if(mix&&s>=den)return `${L}${A} ${op} ${B}에서 ${W1&&W2?`자연수끼리 더하면 ${W}, `:''}분수끼리 더하면 ${part}이에요. ${part}은 ${mixedText(s,den)}이니까 모두 ${ans}이에요.`;
+    const left=borrow?`${A} ${op} ${B}에서 분수끼리 뺄 수 없으니 자연수에서 1을 받아내려요. ${show(W1-1,top)}`:A;
+    return `${L}${left} ${op} ${B} = ${sum}`+(ans===sum?'이에요.':`이고, ${mix?DONE[0]:DONE[how]} ${ans}이에요.`);
+   }};
+ }
+ // 가분수를 약분한 대분수(또는 자연수)로 쓴 글
+ const mixedText=(p,k)=>{const g=gcd(p,k),u=p/g,v=k/g,w=Math.floor(u/v),r=u%v;return !r?String(w):(w?w+' ':'')+r+'/'+v;};
  function prepare(q,k,R){
   if(/^es:6수01-0[89]-/.test(k.id)&&!q.g5)fractionSteps(q,R);
   if(k.s==='5-1'&&k.u===5||k.s==='5-2'&&k.u===2){
