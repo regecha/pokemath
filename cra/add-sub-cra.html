@@ -7521,10 +7521,10 @@ function getDragConfig(dragType) {
     const pieces = [];
     const sGap1 = t1 > 1 ? Math.min(14, Math.floor(74 / t1)) : 14;
     const sGap2 = t2 > 1 ? Math.min(14, Math.floor(74 / t2)) : 14;
-    for (let i = 0; i < t1; i++) pieces.push({ id: `dr1_${i}`, kind: 'tens', label: '긴 막대', sx: 18 + i * sGap1, sy: 16, fill: C1T, stroke: C1TS, slotIdx: i });
-    pieces.push({ id: 'do1', kind: 'ones', label: `낱개 ${o1}개`, sx: 112, sy: 44, count: o1, fill: C1O, stroke: C1OS, slotIdx: 0 });
-    for (let i = 0; i < t2; i++) pieces.push({ id: `dr2_${i}`, kind: 'tens', label: '긴 막대', sx: 184 + i * sGap2, sy: 16, fill: C2T, stroke: C2TS, slotIdx: t1 + i });
-    pieces.push({ id: 'do2', kind: 'ones', label: `낱개 ${o2}개`, sx: 278, sy: 44, count: o2, fill: C2O, stroke: C2OS, slotIdx: 1 });
+    for (let i = 0; i < t1; i++) pieces.push({ id: `dr1_${i}`, kind: 'tens', label: '긴 막대', sx: 44 + i * sGap1, sy: 16, fill: C1T, stroke: C1TS, slotIdx: i });
+    pieces.push({ id: 'do1', kind: 'ones', label: `낱개 ${o1}개`, sx: 126, sy: 44, count: o1, fill: C1O, stroke: C1OS, slotIdx: 0 });
+    for (let i = 0; i < t2; i++) pieces.push({ id: `dr2_${i}`, kind: 'tens', label: '긴 막대', sx: 208 + i * sGap2, sy: 16, fill: C2T, stroke: C2TS, slotIdx: t1 + i });
+    pieces.push({ id: 'do2', kind: 'ones', label: `낱개 ${o2}개`, sx: 290, sy: 44, count: o2, fill: C2O, stroke: C2OS, slotIdx: 1 });
     return {
       pieces,
       zones: [
@@ -14317,7 +14317,7 @@ function mbDecHints(p, stage, steps) {
 /* ---- 자동 단계의 글과 표 도우미 ---- */
 // 식의 가운데("31 −⏎27")나 분수와 조사 사이("{{5|6}}⏎은")에서 줄이 바뀌지 않게 묶는다
 const MB_TERM = '(?:\\{\\{[^}]+\\}\\}|\\d+(?:\\.\\d+)?(?:개|조각)?)';
-const mbKeep = raw => String(raw || '').replace(new RegExp(`\\(?${MB_TERM}(?:(?: [+−] |=)${MB_TERM})*[가-힣.,!?)]*`, 'g'), '<span class="eq-keep">$&</span>');
+const mbKeep = raw => String(raw || '').replace(new RegExp(`\\(?${MB_TERM}(?:(?: [+−] |=)${MB_TERM})*[가-힣.,!?)]*|\\[[^\\]\\d]+\\][가-힣.,!?]*`, 'g'), '<span class="eq-keep">$&</span>');
 // 한 수에만 있는 자리(62 + 6, 67 − 5의 십의 자리)는 계산하지 않고 그대로 내려 쓴다
 const mbLone = (p, name, inA, lent) => window.MonsterdyAddSubEngine.loneDigitText(inA ? p.ai : p.bi, inA ? p.bi : p.ai, name, lent);
 // 맨 앞자리에 쓴 0은 끝난 뒤에 흐리게 지우고 까닭을 알려 준다 (물음에서 미리 말하면 답을 말하는 것이 된다)
@@ -16614,7 +16614,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
     const actEngCol = isOver || isConvStep || isDecAuxQuiz ? -1 : (typeof curS.engCol === 'number' ? curS.engCol : -1);
     const convBanner = p.mixMeta
       ? `<div style="text-align:center;margin-bottom:6px"><span style="display:inline-block;margin-top:6px;font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(isConvStep ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr} → ${p.mixMeta.convExpr}`)}</span></div>`
-      : (p.intDec ? `<div style="text-align:center;margin-bottom:6px"><span style="font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">📍 소수점 정렬: 자연수 ${p.intRaw} = ${p.intPadded}</span></div>` : '');
+      : (p.intDec ? `<div style="text-align:center;margin-bottom:6px"><span style="display:inline-block;margin-top:6px;font-size:11px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">📍 소수점 정렬: 자연수 ${p.intRaw} = ${p.intPadded}</span></div>` : '');
     // Compute decimal carry/borrow aux cues per engCol
     const carriesIn = {}, borrowedRem = {}, receivedTen = {};
     if (p.op === '+') {
@@ -19726,7 +19726,7 @@ function render() {
         : `<button type="button" class="action-btn next-ready" data-act-next="1">확인했어요 · 다음 단계로</button>`);
   } else if (curStep.choice) {
     const isTwo = curStep.choice.length === 2 && curStep.choice.every(c => c.length <= 12);
-    ctrlHtml = `<div class="step-choices ${isTwo ? 'two' : ''}">${curStep.choice.map((c, i) =>
+    ctrlHtml = `<div class="step-choices ${isTwo ? 'two' : ''}${state.prob === 'dyn' ? ' choice-keep' : ''}">${curStep.choice.map((c, i) =>
       `<button type="button" class="step-choice ${state.wrongChoice === i ? 'wrong' : ''}" data-ch="${i}">${formatMath(c)}</button>`
     ).join('')}</div>`;
   } else {
@@ -19809,7 +19809,7 @@ function render() {
   if (sc.vertHero) {
     pinnedInner = `<div class="vert-hero-row">
       ${state.showVertHint ? `<div class="vert-hint-panel"><div class="step-model">${renderHintBeforeModel(sc, curStep, state.dragPlaced)}</div></div>` : ''}
-      ${vertHtml(sc.vertHero, state.cur, state.over, state.showVertHint)}
+      ${vertHtml(sc.vertHero, state.cur, state.over, state.showVertHint && state.prob !== 'dyn')}
     </div>
     <div class="pv-action-row"><button type="button" class="vert-hint-btn ${state.showVertHint ? 'on' : ''}" data-toggle-vhint="1">${state.showVertHint ? '수모형 힌트 접기' : '수모형 힌트 보기'}</button>${logBtnHtml}</div>`;
   } else if (sc.pvTable) {
@@ -19889,7 +19889,7 @@ function render() {
               </div>
             </div>`;
           }
-          return `<div class="spk-meta-row">
+          return `<div class="spk-meta-row${state.prob === 'dyn' ? ' meta-wrap' : ''}">
             <div class="spk-meta-left">${goalAnchorHtml}<span class="stage-chip-mini">${stageShort}</span></div>
             ${metaRightHtml}
           </div>`;
@@ -19899,7 +19899,7 @@ function render() {
       </div>
 
       <div class="mbox-main">
-        <div class="pinned-visual ${pvClass}${_pvSceneCls}" data-k="${state.animKey}" data-vkey="${_vKey}">
+        <div class="pinned-visual ${pvClass}${state.prob === 'dyn' ? ' is-dyn' : ''}${_pvSceneCls}" data-k="${state.animKey}" data-vkey="${_vKey}">
           ${t3StratBarHtml}
           ${pinnedInner}
         </div>
@@ -21423,7 +21423,10 @@ syncCpDrawerUI();
   /* 모형 판: 살펴보기와 직접 조작이 같은 크기로 보이게 */
   .pinned-visual .step-model svg.mb-svg { max-height: clamp(178px, 34vh, 250px); }
   .pinned-visual.is-drag .step-model svg.mb-svg { max-height: clamp(230px, 46vh, 340px); }
-  .pinned-visual.has-table .step-model svg.mb-svg, .vert-hint-panel .step-model svg.mb-svg { max-height: clamp(130px, 24vh, 190px); }
+  .pinned-visual.has-table.is-dyn .step-model svg, .is-dyn .vert-hint-panel .step-model svg { max-height: clamp(130px, 24vh, 190px); }
+  /* 세로셈의 힌트 그림은 세로셈 위에 */
+  .is-dyn .vert-hero-row { flex-direction: column; }
+  .is-dyn .vert-hint-panel { flex: none; width: 100%; max-width: 420px; }
   .mb-lane-hit { cursor: pointer; touch-action: none; }
   .mb-pick.on > g > :first-child { stroke: #e03131; stroke-width: 2.2; fill: #ffc9c9; }
   /* 분수 조각이 돌면서 제자리로 옮겨 간다 */
@@ -21431,6 +21434,10 @@ syncCpDrawerUI();
   .anim-mf-go { animation: mfGo var(--dur) cubic-bezier(.3, .7, .3, 1) both; }
   .eq-keep { white-space: nowrap; }
   .goal-keep { word-break: keep-all; }
+  .meta-wrap { flex-wrap: wrap; }
+  .meta-wrap > :last-child { margin-left: auto; }
+  .meta-wrap .goal-keep { white-space: nowrap; }
+  .choice-keep .step-choice { word-break: keep-all; }
   .mb-status { gap: 8px; }
   .mb-pills { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
   .mb-status .drag-reset-btn { flex-shrink: 0; white-space: nowrap; }
