@@ -20,6 +20,9 @@
  function sbPx(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'));return v>0?v:0;}
  function topAnchor(){const b=document.querySelector('#battle .bTop');if(!b)return null;try{const r=b.getBoundingClientRect();if(r.height<2||r.width<2)return null;if(typeof zRect==='function'){const zr=zRect(b);return zr.top+zr.height;}return r.bottom/zm();}catch(e){return null;}} /* 전투: 상대편 헤더(.bTop) 바로 아래 */
  function ansBottom(host){if(!host)return null;const c=host.querySelector('.choices');if(!c)return null;try{return c.getBoundingClientRect().bottom/zm();}catch(e){return null;}} /* 훈련: 선택지 컨테이너 실제 bottom edge */
+ /* 훈련에서 답을 고르면 답안 아래에 '정답이에요! · 풀이 보기 · 다음으로'나 풀이가 나와요. 연습장과 힌트 종이가 그것을 덮지 않게 그 아래로 비켜요 */
+ function aftBottom(){const a=qFrame()&&P.host.querySelector('.qAfter');if(!a||!a.firstElementChild)return null;try{const r=a.getBoundingClientRect();return r.height>2?r.bottom/zm():null;}catch(e){return null;}}
+ const aftMo=window.MutationObserver?new MutationObserver(()=>{if(P.on)layout();}):null;
  function scrollHostFor(delta){if(!P.host||delta<=0)return false;let sc=P.host;while(sc&&sc!==document.body){if(sc.scrollHeight>sc.clientHeight+4)break;sc=sc.parentElement;}if(!sc||sc===document.body)sc=document.getElementById('view');if(!sc||!(sc.scrollHeight>sc.clientHeight+4))return false;const before=sc.scrollTop;sc.scrollTop=Math.min(sc.scrollHeight-sc.clientHeight,before+delta);return sc.scrollTop>before;}
 
  function build(){
@@ -74,7 +77,7 @@
   if(window.ResizeObserver){ro=new ResizeObserver(()=>fit());ro.observe(paper);}
   /* 문제를 푸는 중에 전체 화면을 끄거나 휴대폰을 돌려 자리가 줄면, 종이가 사라지지 않게 문제를 다시 올려 자리를 만들어요 (글자판이 떠 있을 때는 그대로) */
   let lw=innerWidth,lh=innerHeight;
-  window.addEventListener('resize',()=>{const w=innerWidth,h=innerHeight;if(!window.__kb&&(w!==lw||h<lh))P._anchLast=null;lw=w;lh=h;if(P.on)layout();});
+  window.addEventListener('resize',()=>{const w=innerWidth,h=innerHeight;if(!window.__kb&&(w!==lw||h<lh))P._anchLast=null;if(!P.on&&w!==lw)moveQ(qFrame());lw=w;lh=h;if(P.on)layout();});
   sync();
  }
  function sync(){
@@ -112,9 +115,39 @@
   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   el.classList.add('dock');P._docked=true;return true;
  }
+ /* 태블릿의 훈련·오답 다시 풀기: 문제를 가운데 두면 옆에 연습장 자리(264px)가 안 나올 때, 문제를 왼쪽으로 옮겨 오른쪽에 자리를 만들어요(작은 태블릿을 눕혔을 때는 문제 폭도 조금 줄여요).
+    세로로 든 태블릿은 옮기지 않고, 휴대폰처럼 연습장을 답안 바로 아래에 둬요.
+    문제와 문제 사이나 팝업이 떠 있는 동안에는 옮긴 채로 두고(화면이 왔다 갔다 하지 않게), 연습장을 직접 끄면 가운데로 돌아와요 */
+ /* 연습장이 옆에 있을 때 새 문제의 화면 위치 (문제마다 한 번): 문제를 왼쪽으로 옮긴 태블릿은 보기까지 보이게 조금 올리되 문제 카드가 가려지지 않는 만큼만 올려요.
+    PC는 그대로 두고, 앞 문제의 풀이를 보느라 내려간 화면 때문에 문제 윗부분이 가려졌을 때만 되돌려요 */
+ function seeQ(H,T){
+  const v=document.getElementById('view'),b=ansBottom(P.host),c=P.host&&P.host.querySelector('.qCard');if(!v||b==null||!c)return;
+  const top=c.getBoundingClientRect().top/zm()-T-10,low=b-(T+H-8-sbPx());
+  if(movedQ||top<0)v.scrollTop=Math.max(0,v.scrollTop+Math.min(low,top));
+ }
+ let movedQ=null;
+ function qFrame(){const h=P.host;return h&&h.closest?h.closest('.qWrap'):null;}
+ function moveQ(w,x,wd){
+  const on=!!w&&x!=null,put=(e,m,d)=>{if(e.style.marginLeft!==m)e.style.marginLeft=m;if(e.style.width!==d)e.style.width=d;};
+  if(movedQ&&movedQ!==w)put(movedQ,'','');
+  if(w)put(w,on?x+'px':'',on&&wd?wd+'px':'');
+  const R=document.documentElement.style,by=on?Math.round(x+(w.offsetWidth-w.parentElement.clientWidth)/2)+'px':''; /* 아래에서 훈련하는 포켓몬(#trainBuddy)도 문제를 따라가요 */
+  if(R.getPropertyValue('--qMove')!==by){if(by)R.setProperty('--qMove',by);else R.removeProperty('--qMove');}
+  movedQ=on?w:null;
+ }
+ function sideSpot(){
+  const w=qFrame(),c=w&&P.host.querySelector('.qCard');if(!c)return;
+  const vw=window.innerWidth/zm(),a=w.getBoundingClientRect(),W=w.parentElement.clientWidth,full=Math.min(720,W); /* 720 = base.css의 .qWrap 폭 */
+  const gap=(a.right-c.getBoundingClientRect().right)*(w.offsetWidth/a.width||1),end=full-gap; /* end: 문제 틀 왼쪽 끝에서 문제 카드 오른쪽 끝까지 */
+  if(vw-(W-full)/2-end-8>=264)moveQ(w);                                             // 가운데 그대로 두어도 자리가 있어요 (PC)
+  else if(vw-end-8>=264)moveQ(w,Math.max(0,Math.round(vw-end-376)));                // 왼쪽으로 옮기면 자리가 나와요 (연습장 폭은 368px까지)
+  else if(vw>vh()&&vw-272-gap>=460)moveQ(w,0,Math.floor(vw-272+gap));               // 눕힌 작은 태블릿
+  else moveQ(w);
+ }
  function layout(){
   if(!el||!P.on)return;
-  const H=vh(),T=vt();P._docked=false;el.style.width='';el.style.maxWidth='';el.classList.remove('dock','rightBar');
+  if(isMob())moveQ(qFrame());else if(P.mode!=='top')sideSpot();
+  const H=vh(),T=vt();P._docked=false;el.style.visibility='';el.style.width='';el.style.maxWidth='';el.classList.remove('dock','rightBar');
   if(!isMob()&&P.big){
    /* PC 확대: 화면 전체가 연습장. 전투화면에서는 문제 팝업이 가려지지 않게 메뉴줄을 오른쪽 세로로 둬요 */
    if(P.mode==='top'){el.classList.remove('bottom');el.classList.add('rightBar');}
@@ -123,6 +156,7 @@
    document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   }else if(!isMob()&&dockPad(H,T)){
    /* PC 도킹: 문제 옆 빈 공간 (전투·훈련 공통) */
+   if(P._anchLast==null&&P.mode!=='top'&&qFrame()){P._anchLast=0;seeQ(H,T);const h=P.host;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(P.on&&P._docked&&P.host===h)seeQ(vh(),vt());}));} /* 훈련을 시작할 때는 화면이 맨 위로 되돌아가서 두 장면 뒤에 한 번 더 맞춰요 */
   }else if(isMob()&&P.big){
    /* 모바일 확대: 화면 전체가 연습장. 메뉴줄은 하단(bottom 클래스 유지) */
    el.classList.add('bottom');el.style.top=T+'px';el.style.bottom='0px';el.style.height='';el.style.left='0px';el.style.right='0px';
@@ -142,12 +176,14 @@
    el.classList.remove('bottom');el.style.top=top+'px';el.style.bottom='auto';el.style.height=h+'px';el.style.left='';el.style.right='';
    document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
    if(sheet&&ro&&ro._sh!==sheet){if(ro._sh)ro.unobserve(ro._sh);ro._sh=sheet;ro.observe(sheet);}
-  }else if(isMob()){
+  }else if(isMob()||qFrame()){ /* 휴대폰, 그리고 태블릿의 훈련·오답 다시 풀기: 답안 바로 아래 */
    const botEdge=H-8-sbPx(),MINH=120;
-   let anchor=ansBottom(P.host);
+   let anchor=ansBottom(P.host);const aft=aftBottom();
    if(anchor!=null){
+    if(aft!=null)anchor=Math.max(anchor,aft);
     let top=anchor+6,h=botEdge-top; /* 위쪽 끝 = 답안 바로 아래 */
-    if(h<MINH){
+    if(aft!=null){ /* 답을 고른 뒤에는 화면을 밀지 않고 남는 자리만 써요 */
+    }else if(h<MINH){
      document.documentElement.style.setProperty('--padH',(MINH+8)+'px');document.body.classList.add('padBot');
      const grew=P._anchLast==null||anchor>P._anchLast+8;
      if(grew&&scrollHostFor(top-(botEdge-MINH))){const a2=ansBottom(P.host);if(a2!=null){anchor=a2;top=a2+6;h=botEdge-top;}}
@@ -156,7 +192,8 @@
     if(h<MINH){h=Math.max(0,botEdge-top);top=anchor+6;} /* 더 올릴 수 없으면 답안을 가리지 않고 남는 만큼만 (⤢ 전체화면으로 쓸 수 있음) */
     if(top<T){top=T;h=botEdge-top;}
     el.classList.add('bottom');el.style.top=top+'px';el.style.bottom='auto';el.style.height=h+'px';el.style.left='';el.style.right='';
-    document.documentElement.style.setProperty('--padH',(h+8)+'px');document.body.classList.add('padBot');
+    if(aft!=null&&h<64){el.style.visibility='hidden';document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');} /* 풀이가 길어 도구 줄 놓을 자리도 없으면 잠깐 숨겨요 (다음 문제에서 다시 나와요) */
+    else{document.documentElement.style.setProperty('--padH',(h+8)+'px');document.body.classList.add('padBot');}
    }else{
     const h=Math.round(H*.5);
     el.classList.add('bottom');el.style.top='auto';el.style.bottom='';el.style.height=h+'px';el.style.left='';el.style.right='';
@@ -386,14 +423,14 @@
  function show(){
   build();P._susp=false;P.on=true;el.classList.add('on');layout();sync();setTimeout(()=>{if(P.on)tipOnce();},350);
   clearInterval(iv);iv=setInterval(()=>{ // 문제 화면이 사라지면(그만두기 등) 연습장도 같이 닫아요
-   if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard'))hide(true);
+   if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard')){hide(true);if(movedQ&&!movedQ.isConnected)moveQ();}
    else if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
-   else if(isMob())layout();
-   else if(P._docked)layout();
+   else if(isMob()||P._docked||!P.big&&qFrame())layout();
    placeTip();},400); // PC 도킹: 팝업이 열린 뒤 넓어져도(등장 애니메이션 등) 간격 8px을 따라가요 — 라이브 33d2dcf의 게이트 겹침 수정 복원
  }
  function hide(reset){
   P.on=false;clearInterval(iv);iv=0;
+  if(!reset&&!P._susp)moveQ(qFrame()); // 직접 껐을 때만 문제를 가운데로
   if(tipOff)tipOff();
   if(el)el.classList.remove('on');
   document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
@@ -1071,19 +1108,20 @@
     if(P.hint){card.classList.add('hasHint');hbtn=document.createElement('button');hbtn.type='button';hbtn.className='hintBtn';hbtn.innerHTML='💡 힌트';hbtn.onclick=e=>{e.stopPropagation();askHint();};wrap.appendChild(hbtn);}
     wrap.appendChild(btn);card.insertBefore(wrap,card.firstChild);
    }
+   if(aftMo){aftMo.disconnect();const a=qFrame()&&host.querySelector('.qAfter');if(a)aftMo.observe(a,{childList:true});}
    try{if(P.applyAlpha)P.applyAlpha();}catch(e){}
    P.want=false;hide(true);   // 새 문제: 지난번에 켜 두었으면 켜진 채로, 아니면 닫힌 채로 시작해요
-   if(keptOn()){P.want=true;show();}
+   if(keptOn()){P.want=true;show();}else moveQ(qFrame());
    renderHint();sync();
    if(btn)btn.classList.toggle('on',P.on);
   },
   end(host){
    if(P.host!==host)return;
-   hide(true);P._susp=false;P.host=null;btn=null;hbtn=null;
+   hide(true);P._susp=false;P.host=null;btn=null;hbtn=null;setTimeout(()=>{if(movedQ&&!movedQ.isConnected)moveQ();},60);
    if(P.hint)clearTimeout(P.hint.t);P.hint=null;renderHint();sync();
   },
   closeAll(){ // 미니게임 시작·오락실 복귀·게이트 그만두기: 어떤 문제(host)와도 무관하게 연습장을 완전히 닫아요 (모달 뒤에서 다시 살아나지 않게 _susp도 지워요)
-   P._susp=false;P.want=false;hide(true);P.host=null;btn=null;hbtn=null;
+   P._susp=false;P.want=false;hide(true);moveQ();P.host=null;btn=null;hbtn=null;
    if(P.hint)clearTimeout(P.hint.t);P.hint=null;renderHint();sync();
   },
   hintFor:makeHint,
