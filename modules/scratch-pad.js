@@ -942,8 +942,16 @@
    y+=r.h;
   });
  }
+ /* 글꼴은 조각조각 나눠 받아서, 아직 안 온 글자는 다른 글꼴(가는 글씨)로 그려져요 → 다 오면 힌트를 한 번 더 그려요 */
+ function hintFonts(){
+  const h=P.hint,F=document.fonts;if(!h||!h.used||!h.lines||!F||!F.check)return;
+  try{const s=h.lines.join(' '),B=/<b>[\s\S]*?<\/b>/g,bare=x=>x.replace(/<[^>]*>/g,'');
+   const need=[["500 15px 'Noto Sans KR'",bare(s.replace(B,''))],["700 15px 'Noto Sans KR'",bare((s.match(B)||[]).join(''))+hintCost(h)]].filter(([f,t])=>!F.check(f,t));
+   if(need.length)Promise.all(need.map(([f,t])=>F.load(f,t))).then(()=>{if(P.hint===h){drawHint();if(P.on)followHint();}},()=>{});
+  }catch(e){}
+ }
  function renderHint(){
-  drawHint();const live=P.host&&P.host.querySelector('.koPadHintLive');if(!live)return;
+  drawHint();hintFonts();const live=P.host&&P.host.querySelector('.koPadHintLive');if(!live)return;
   const h=P.hint,text=h&&h.q&&(h.q.ko||!h.q.en&&!h.q.iq)&&h.used&&Array.isArray(h.lines)?h.lines.map(x=>String(x).replace(/<[^>]*>/g,'')).join(' '):'';
   if(live.textContent!==text)live.textContent=text;
  }
