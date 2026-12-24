@@ -6270,7 +6270,7 @@
 
     if (P.unlike) {
       steps.push(askDen(P, `${whole ? '자연수는 그대로 두고, ' : ''}먼저 분모 ${A.d}${J(A.d, '과/와')} ${B.d}의 공통분모를 구해요.`, '공통분모 = □'));
-      if (!whole) [A, B].forEach((x, i) => { if (x.m > 1) ask(`scale${i + 1}`, `${fracTok(x.n, x.d)}의 분모 ${x.d}${J(x.d, '이/가')} ${d}${J(d, '이/가')} 되려면 몇 배 곱해야 할까요?`, `${fracTok(x.n, x.d)} = {{${x.n}×□|${x.d}×□}}`, x.m, { bridge: `분모 ${x.d} × <span class="fb-one">?</span> = ${d} &nbsp;➜&nbsp; 분자 ${x.n}에도 같은 수를 곱해요` }); });
+      if (!whole) [A, B].forEach((x, i) => { if (x.m > 1) ask(`scale${i + 1}`, `${fracTok(x.n, x.d)}의 분모 ${x.d}${J(x.d, '이/가')} ${d}${J(d, '이/가')} 되려면 몇 배 곱해야 할까요?`, `${fracTok(x.n, x.d)} = {{${x.n}×□|${x.d}×□}}`, x.m, { bridge: `<span class="fb-eq">분모 ${x.d} × <span class="fb-one">?</span> = ${d}</span> &nbsp;➜&nbsp; 분자 ${x.n}에도 같은 수를 곱해요` }); });
       const was = [A, B].filter(x => x.m > 1).map(x => `${fracTok(x.n, x.d)} = ${T(x.N)}`).join(' &nbsp;|&nbsp; '), bridge = lend ? `${one} + ${T(A.N)} = ${T(top)}` : whole ? was : undefined;
       ask('part', lend ? `${T(A.N)}에서 ${T(B.N)}${J(B.N, '을/를')} 못 빼니 자연수 1을 ${one}${J(d, '으로/로')} 바꿔요. ${T(top)} − ${T(B.N)}${J(B.N, '은/는')} 얼마일까요?`
         : add ? `이제 통분한 ${T(A.N)}${J(A.N, '과/와')} ${T(B.N)}${J(B.N, '을/를')} 더해 봐요!` : `이제 통분한 ${T(A.N)}에서 ${T(B.N)}${J(B.N, '을/를')} 빼 봐요!`, sumEq(P), sum, { bridge });
@@ -8183,7 +8183,7 @@ function renderDragSvg(dragType, placedSet) {
       b += rod(newX, cRodY, '#ffe066', '#e03131', { thick: true, cls: 'anim-rod-fuse', badge: '새 막대' });
       for (let i = 0; i < remO; i++) b += unit(268, cUnitY(i), C2O, C2OS);
       b += `<text x="273" y="${cBaseY + 10}" font-size="8.5" font-weight="800" fill="#b06500" text-anchor="middle">${remO}개</text>`;
-      b += `<text x="170" y="211" font-size="10.5" font-weight="900" fill="#2b8a3e" text-anchor="middle" class="anim-pop-end">✨ 낱개 10개가 긴 막대 1개로 변신! (막대 ${t1 + t2 + 1}개, 낱개 ${remO}개)</text>`;
+      b += `<text x="170" y="211" font-size="10.5" font-weight="900" fill="#2b8a3e" text-anchor="middle" class="anim-pop-end">✨ 낱개 10개가 긴 막대 1개로 변신! (막대 ${t1 + t2 + 1}개${remO ? `, 낱개 ${remO}개` : ''})</text>`;
     }
     return `<svg class="drag-svg" viewBox="0 0 340 ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="직접 받아올림 드래그">${SVG_SHARED_DEFS}${b}</svg>`;
   }
@@ -11328,7 +11328,7 @@ function svgDynAdd(stepId, acted) {
     for (let i = 0; i < remO; i++) b += unit(248 + Math.floor(i / 5) * 14, unitY(i % 5), C2O, C2OS);
     b += `</g>`;
     b += `<text x="86" y="167" font-size="11" font-weight="900" fill="#2b8a3e" text-anchor="middle" class="anim-pop-end">막대끼리 ${t1 + t2}개!</text>`;
-    b += `<text x="246" y="167" font-size="11" font-weight="900" fill="#d97706" text-anchor="middle" class="anim-pop-end">낱개 10개 + ${remO}개!</text>`;
+    b += `<text x="246" y="167" font-size="11" font-weight="900" fill="#d97706" text-anchor="middle" class="anim-pop-end">낱개 10개${remO ? ` + ${remO}개` : ''}!</text>`;
     return svgWrap(b);
   }
   if (stepId === 'c_bundle10') {
@@ -11364,7 +11364,7 @@ function svgDynAdd(stepId, acted) {
   b += `</g><g class="anim-glide" style="--dx:40px;--dy:0px">`;
   for (let i = 0; i < remO; i++) b += unit(230 + Math.floor(i / 5) * 14, unitY(i % 5), C2O, C2OS);
   b += `</g>`;
-  b += `<text x="170" y="166" font-size="12" font-weight="900" fill="#2d2618" text-anchor="middle">긴 막대 ${ansT}개와 낱개 ${remO}개 → 모두 얼마일까요?</text>`;
+  b += `<text x="170" y="166" font-size="12" font-weight="900" fill="#2d2618" text-anchor="middle">긴 막대 ${ansT}개${remO ? `와 낱개 ${remO}개` : ''} → 모두 얼마일까요?</text>`;
   return svgWrap(b);
 }
 
@@ -11402,7 +11402,7 @@ function svgDynSub(stepId, acted) {
     const leftInTen = Math.max(0, 10 - Math.max(0, o2 - o1));
     for (let i = 0; i < 10; i++) b += unit(206, unitY(i), U1O, U1OS, { cls: acted && i >= leftInTen ? 'anim-take' : '' });
     for (let i = 0; i < o1; i++) b += unit(228 + Math.floor(i / 5) * 14, unitY(i % 5), C1O, C1OS, { cls: acted ? 'anim-take' : '' });
-    b += `<text x="170" y="166" font-size="11" font-weight="900" fill="${acted ? '#2b8a3e' : '#c92a2a'}" text-anchor="middle"${acted ? ' class="anim-pop-end"' : ''}>${acted ? `막대 ${remT}개와 낱개 ${remO}개가 남았어요!` : `막대 ${t2}개와 낱개 ${o2}개를 덜어내 볼까요?`}</text>`;
+    b += `<text x="170" y="166" font-size="11" font-weight="900" fill="${acted ? '#2b8a3e' : '#c92a2a'}" text-anchor="middle"${acted ? ' class="anim-pop-end"' : ''}>${acted ? remT ? `막대 ${remT}개와 낱개 ${remO}개가 남았어요!` : '긴 막대는 남지 않고 낱개만 남았어요!' : `막대 ${t2}개와 낱개 ${o2}개를 덜어내 볼까요?`}</text>`;
     return svgWrap(b);
   }
   let b = mat;
@@ -11411,7 +11411,7 @@ function svgDynSub(stepId, acted) {
   b += `</g><g class="anim-glide" style="--dx:24px;--dy:0px">`;
   for (let i = 0; i < remO; i++) b += unit(214 + Math.floor(i / 5) * 14, unitY(i % 5), U1O, U1OS);
   b += `</g>`;
-  b += `<text x="170" y="166" font-size="12" font-weight="900" fill="#2d2618" text-anchor="middle">남은 막대 ${remT}개와 낱개 ${remO}개 → 얼마일까요?</text>`;
+  b += `<text x="170" y="166" font-size="12" font-weight="900" fill="#2d2618" text-anchor="middle">${remT ? `남은 막대 ${remT}개와 낱개 ${remO}개 → 얼마일까요?` : '남은 낱개를 세어 봐요!'}</text>`;
   return svgWrap(b);
 }
 
@@ -13247,7 +13247,7 @@ function mbDecHints(p, stage, steps) {
       if (me === 'lend') return mbStill(S, st, { each: it => it === st[0][st[0].length - 1] ? { look: MB_OUT, dash: true, thick: true, tag: S.T.tag } : {}, note: '1 하나를 소수 쪽으로 보내면 소수 쪽은 얼마일까요?', ink: '#e03131' });
       if (me === 'join') return mbStill(S, S.add ? st : S.left, { note: '자연수 부분과 소수 부분을 합치면?', ink });
       const f = me === 'one' ? 0 : low, gone = j => !S.add && before.includes(j ? 'frac' : 'one');
-      return mbStill(S, st.map((L, j) => gone(j) ? L.filter(x => !S.take[j].has(x.id)) : L), { hot: f, focus: f, note: S.add ? '' : `${me === 'one' ? mbHas(S, 0, S.b[0]) : mbWith(S, S.b.map((v, j) => j ? v : 0))}${S.b.some((v, j) => v && (me === 'one' ? !j : j)) ? '를 덜어내면 얼마가 남을까요?' : '예요. 덜어낼 것이 없어요.'}`, ink });
+      return mbStill(S, st.map((L, j) => gone(j) ? L.filter(x => !S.take[j].has(x.id)) : L), { hot: f, focus: f, note: S.add ? '' : me === 'one' ? (S.b[0] ? `1을 ${S.b[0]}개 덜어내면 얼마가 남을까요?` : '덜어낼 1이 없어요.') : S.b.some((v, j) => v && j) ? `${mbWith(S, S.b.map((v, j) => j ? v : 0))}를 덜어내면 얼마가 남을까요?` : '덜어낼 소수 부분이 없어요.', ink });
     }
     if (k === 'dunitInit') return S.add ? (({ G, s }) => mbWrap(G, s))(mbApart(S)) : mbStill(S, S.at[0], { hot: S.n - 1, note: `${p.rawA}에서 ${S.name(S.n - 1)}은 몇 개일까요?`, ink });
     if (k === 'pvBorrowWhy') return mbUnb(S, Math.max(0, S.moves.findIndex(m => m.why === i)), false);
@@ -13416,7 +13416,7 @@ function mfWhole(G, q, v, look, o = {}) {
 }
 // 1/den 조각 하나. s = 틀 안에서 몇째 칸인지(0부터)
 function mfPart(G, q, den, s, v, look, o = {}) {
-  const [f, c] = look, g = mfGap(den), sw = mbN(den <= 12 ? 1.3 : den <= 24 ? 0.8 : 0.5); let b;
+  const [f, c] = look, g = mfGap(den), sw = o.sw || mbN(den <= 12 ? 1.3 : den <= 24 ? 0.8 : 0.5); let b;
   if (G.pie) {
     const m = mfRad((s + 0.5) * 360 / den), x = q.x + g * Math.cos(m), y = q.y + g * Math.sin(m), r = G.R - g, a = mfRad(s * 360 / den), e = mfRad((s + 1) * 360 / den);
     b = den === 1 ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>` : `<path d="M${mbN(x)} ${mbN(y)}L${mbN(x + r * Math.cos(a))} ${mbN(y + r * Math.sin(a))}A${mbN(r)} ${mbN(r)} 0 0 1 ${mbN(x + r * Math.cos(e))} ${mbN(y + r * Math.sin(e))}Z" fill="${f}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"/>`;
@@ -13475,7 +13475,7 @@ function mfGo(G, f, q, den) {
 }
 
 /* ── 살펴보기 장면 ── */
-// 두 수를 따로 놓는다. cut: 공통분모로 쪼갠 뒤, lines: 빨간 눈금, name: 'old' 처음 분수 · 'new' 통분한 분수 · 'swap' 바뀌는 장면
+// 두 수를 따로 놓는다. cut: 공통분모로 쪼갠 뒤, lines: 빨간 눈금, name: 'old' 처음 분수 · 'new' 통분한 분수 · 'swap' 바뀌는 장면, edge: 쪼개기 전의 한 조각을 굵은 테로
 function mfApart(S, o = {}) {
   const G = mfGeo(S, o.mode || 's'), cut = S.like || o.cut; G.from = {}; let s = G.mat;
   const name = (C, v, n, d, cls) => `<g${cls ? ` class="${cls}"` : ''}>${n ? svgFrac(C.lx, +mbN(C.cy), n, d, { sz: 12, fill: C.ink, ...(v.w ? { whole: v.w } : {}) }) : mbText(C.lx, C.cy + 5, v.w, C.ink, { size: 15 })}</g>`;
@@ -13487,6 +13487,7 @@ function mfApart(S, o = {}) {
     if (!v.n) return;
     for (let f = 0; f < Math.ceil(n / den); f++) s += mfFrame(G, C.f(f), den);
     for (let k = 0; k < n; k++) { const q = { ...C.f(Math.floor(k / den)), s: k % den }; if (cut) G.from[`${C.src}1_${k}`] = q; s += mfPart(G, q, den, q.s, S.L / den, S.look[C.src][1], { dim, plain: o.lines }); }
+    if (o.edge && !dim && v.d !== S.L) for (let k = 0; k < v.n; k++) s += mfPart(G, C.f(Math.floor(k / v.d)), v.d, k % v.d, 0, ['none', S.look[C.src][1][1]], { ghost: true, plain: true, sw: 2.4 });
     if (o.lines && v.d !== S.L) {
       for (let k = 0; k < v.n; k++) s += mfPart(G, C.f(Math.floor(k / v.d)), v.d, k % v.d, 0, S.look[C.src][1], { ghost: true, cls: 'anim-frame-vanish', plain: true });
       for (let f = 0; f < Math.ceil(n / den); f++) s += `<path class="anim-zone" d="${mfLines(G, C.f(f), S.L, 2)}" fill="none" stroke="#e03131" stroke-width="${S.L <= 12 ? 1.5 : 0.8}" stroke-dasharray="3,2"/>`;
@@ -13736,7 +13737,7 @@ function mfHints(p, steps) {
     t.model = () => {
       const S = mfSpec(p), me = list[idx], was = list.slice(0, idx), sh = mfShape(), up = S.moves[0], blue = '#0b7285', gold = '#b06500', J = krJosa;
       if (me === 'commonDen') return mfPair(S, { note: mfDiffer(), ink: '#e03131' });
-      if (/^scale/.test(me)) { const c = me === 'scale2' ? 1 : 0, v = c ? S.B : S.A, k = S.L / v.d; return mfPair(S, { cut: true, name: 'old', focus: c, note: k > 1 ? `{{1|${v.d}}} 한 조각을 ${k}개씩 쪼갰어요!` : '조각의 크기가 그대로예요!', ink: gold }); }
+      if (/^scale/.test(me)) { const c = me === 'scale2' ? 1 : 0, v = c ? S.B : S.A, k = S.L / v.d; return mfPair(S, { cut: true, edge: true, name: 'old', focus: c, note: k > 1 ? (String(t.ans) === String(k) ? `{{1|${v.d}}} 한 조각을 몇 개로 쪼갰는지 세어 봐요!` : `{{1|${v.d}}} 한 조각을 ${k}개로 쪼갰어요!`) : '조각의 크기가 그대로예요!', ink: gold }); }
       if (S.add) {
         if (me === 'count') return mfPair(S, { focus: S.A.n ? 0 : 1, note: '색칠한 조각이 몇 개인지 세어 봐요!', ink: gold });
         if (me === 'full' && up) return mfCarry(S, false, { hot: 1, note: `꽉 찬 ${sh}${J(sh, '은/는')} 자연수 몇과 같을까요?` });
@@ -19473,6 +19474,7 @@ syncCpDrawerUI();
   @media (prefers-reduced-motion: reduce) {
     .step-model [class*="anim-"], .drag-svg [class*="anim-"] { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   }
+  .fb-eq { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 </style>
 </body>
 </html>

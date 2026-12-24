@@ -130,6 +130,8 @@ const numOf=x=>{let t=String(x).replace(/\{\{([^}]*)\}\}/g,(_,q)=>{const a=q.spl
 const unit개=x=>x.replace(/(\{\{[^}]*\}\}|\b1)이 (\d+)개 ([+−]) (\d+)개 = (\d+)개/,(_,u,a,o,b,c)=>`${a}개 ${o} ${b}개 = ${c}개`);
 // 식이 글 안에 통째로 있는가. '일의 자리 1'이 '일의 자리 10 − 9'에 걸리지 않게 뒤에 숫자가 이어지면 뺀다
 const hasEq=(t,e)=>{for(let k=t.indexOf(e);k>=0;k=t.indexOf(e,k+1))if(!/[\d.]/.test(t[k+e.length]||''))return true;return false};
+// 글에 나오는 자연수들
+const numsIn=x=>String(x??'').match(/\d+/g)||[];
 let askedN=0,solved=0,screensN=0;const seenText=new Map();
 const readWords=(q,where,html)=>{screensN++;for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
   for(const [re,name] of BAD)if(re.test(t))note(`쓰지 않는 말: ${name}`,`${q} ${where}: ${t.slice(0,90)}`);
@@ -138,10 +140,10 @@ const readWords=(q,where,html)=>{screensN++;for(const t of chunks(html)){if(seen
 for(const [q,w] of CASES){
   let r;clear();try{r=U.build(q,w)}catch{continue}const p=r.p;if(!p||!r.sc)continue;
   const decimal=p.domain==='decimal',frac=/^f/.test(p.domain);
-  for(const s of U.ALL_STAGES){if(!r.allowed.includes(s))continue;const sc=r.sc[s],asked=new Map(),told=new Set();
+  for(const s of U.ALL_STAGES){if(!r.allowed.includes(s))continue;const sc=r.sc[s],asked=new Map(),told=new Set(),got=new Set([...numsIn(q),...numsIn(q).flatMap(x=>[...x])]);
     sc.steps.forEach((t,i)=>{clear();S.prob='dyn';S.stage=s;S.cur=i;S.maxSolved=i;
-      const at=`${s}-${i+1}`,open=U.screen();readWords(q,at,open);
-      if(sc.pvTable||sc.vertHero){S.showVertHint=true;readWords(q,at+' 힌트',U.screen());S.showVertHint=false}
+      const at=`${s}-${i+1}`,open=U.screen();let hint='';readWords(q,at,open);
+      if(sc.pvTable||sc.vertHero){S.showVertHint=true;hint=U.screen();readWords(q,at+' 힌트',hint);S.showVertHint=false}
       if(t.action){S.acted=true;readWords(q,at+' 누른 뒤',U.screen());S.acted=false}
       if(decimal){S.decMode='line';readWords(q,at+' 수직선',U.screen());S.decMode='grid'}
       readWords(q,at+' 안내',[t.doneLabel,t.lineDoneLabel,U.defaultMsg(t)].filter(Boolean).map(x=>U.formatMath(x)).join('<br>'));
@@ -150,6 +152,10 @@ for(const [q,w] of CASES){
       const full=t.eq.includes('□')?t.eq.replace(/□/g,t.ans):t.eq.replace('?',t.ans),nospace=x=>x.replace(/\s/g,''),sides=unit개(full).split(/ = | → /);
       if(sides.length===2&&!/알맞은|모두|남은/.test(full)){const [a,b]=sides.map(numOf);if(a!==null&&b!==null){solved++;const floor=/→ (?:자연수|1이) /.test(full);if(floor?Math.floor(a+1e-9)!==b:!near(a,b))note('답을 쓴 식의 양쪽이 다름',`${q} ${at}: ${full}`)}}
       if(/\d/.test(t.ans)){const before=chunks(open.replace(/<div class="done-log">[\s\S]*?<\/div>\s*<\/div>/g,'').replace(/<button[^>]*class="step-(?:choice|key)[\s\S]*?<\/button>/g,''));if(full.length>5&&!told.has(full)&&before.some(x=>hasEq(nospace(x),nospace(full))))note('답을 먼저 말함',`${q} ${at}: ${full}`)}
+      // 문제·물음·앞에서 구한 답에 없던 수를 그림 글이 'N개'처럼 먼저 말하지 않는가 (예시와 같은 힌트 "10개를 붙여서 1개로 바꿔 볼까요?"는 둔다)
+      const say=String(t.ans).replace(/등분$/,'');
+      if(/^\d+$/.test(say)&&!got.has(say)&&![t.text,t.eq,t.bridge].some(x=>numsIn(x).includes(say))){const re=new RegExp(`(^|[^\\d.])${say} ?(개|조각|배|칸)`),x=chunks((open+hint).replace(/<div class="done-log">[\s\S]*?<\/div>\s*<\/div>/g,'').replace(/<button[\s\S]*?<\/button>/g,'')).find(c=>re.test(c)&&!/1개로 바꿔 볼까요/.test(c));if(x)note('그림 글이 답을 먼저 말함',`${q} ${at} 답 ${say}: ${x.slice(0,80)} ← ${t.text}`)}
+      numsIn(t.ans).forEach(x=>got.add(x));
       const key=t.text+'|'+t.eq;if(asked.has(key))note('같은 물음을 두 번 물음',`${q} ${s}-${asked.get(key)+1}, ${i+1}: ${t.text} ${t.eq}`);asked.set(key,i);told.add(full)});
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen())}
 }
