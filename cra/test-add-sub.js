@@ -102,7 +102,7 @@ for(const [q,w] of CASES){
         if(t.action){const y=draw(t,true),b=tally(y),da=bag(a.L),db=bag(b.L);last=spots(y);
           if(isCard){if(!near(b.sum,a.sum))note('모형의 값이 식과 다름',`${q} s1-${i+1} 누른 뒤: ${b.sum}`)}
           else if(same(da,db)){if(!/모으기/.test(t.action))note('눌러도 바뀌지 않음',`${q} s1-${i+1} ${t.action}`)}
-          else if(near(a.sum,b.sum)){swaps++;const D=Object.keys({...da,...db}).map(k=>[+k,(db[k]||0)-(da[k]||0)]).filter(z=>z[1]);if(D.length!==2||Math.min(Math.abs(D[0][1]),Math.abs(D[1][1]))!==1&&!(frac&&p.a.imp))note('한 번에 여러 가지가 바뀜',`${q} s1-${i+1} ${JSON.stringify(D)}`);if(!/바꾸기|풀기/.test(t.action))note('단추의 말과 다르게 바뀜',`${q} s1-${i+1} ${t.action}`)}
+          else if(near(a.sum,b.sum)){swaps++;const D=Object.keys({...da,...db}).map(k=>[+k,(db[k]||0)-(da[k]||0)]).filter(z=>z[1]);if(D.length!==2||Math.min(Math.abs(D[0][1]),Math.abs(D[1][1]))!==1&&!(frac&&p.a.imp))note('한 번에 여러 가지가 바뀜',`${q} s1-${i+1} ${JSON.stringify(D)}`);if(!/바꾸기|풀기|붙이기|쌓기/.test(t.action))note('단추의 말과 다르게 바뀜',`${q} s1-${i+1} ${t.action}`)}
           else if(!add&&near(a.sum-b.sum,B)){took++;if(!/덜어내기/.test(t.action))note('단추의 말과 다르게 바뀜',`${q} s1-${i+1} ${t.action}`)}
           else note('모형의 값이 식과 다름',`${q} s1-${i+1} 누른 뒤: ${b.sum}`)}
         else if(i===r.sc.s1.steps.length-1&&!same(bag(a.L),goal))note('끝 그림의 모형이 답과 다름',`${q}: ${JSON.stringify(bag(a.L))} (답 ${JSON.stringify(goal)})`)});
