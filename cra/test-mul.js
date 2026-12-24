@@ -249,7 +249,7 @@ for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).r
   for(const s of STAGES)for(const t of L[s])if(!t.choices&&!t.action&&!t.final){const e=t.eq.replace('□','').match(/^(\d+) (.) (\d+) = $/);if(!e||OP[e[2]](+e[1],+e[3])!==+t.answer)note('중간 계산',tag(s)+' '+t.eq+' '+t.answer)}
   if(mate){pair++;if(mate.z===p.z||[mate.a,mate.b,mate.c].join()!==[a,b,c].join()||!!mate.right===!!p.right)note('견줄 식',q+' '+mate.qText);
    const w=String(mate.z),d=E.diagnoseMultiplyError(p,w);if(d.code==='ORDER'){const Q=E.buildReasonablenessConfrontation(p,w,d);if(!Q.choices.includes(sc.say)||Q.answer!==sc.say)note('식의 뜻을 묻지 않음',q+' '+Q.text);const l=E.buildStageSteps(p,'quick',{diag:d,wrong:w});if(l.length!==2||l[0].answer!==String(p.v))note('순서 고치기',q+' '+l.length)}
-   const t=L.s3a.find(t=>t.kind==='pair');if(t&&(t.answer!==t.choices[t.ansIdx]||t.mate.qText!==mate.qText))note('그림 고르기',q)}
+   const t=L.s3a.find(t=>t.kind==='pair');if(t&&(t.answer!==t.shown.qText||t.choices.slice().sort().join()!==[p.qText,mate.qText].sort().join()||t.mate.qText!==mate.qText))note('그림을 나타내는 식 고르기',q)}
   const why=L.s3a.find(t=>t.why);if(!p.all&&(!why||why.choices.length!==2||/괄호/.test(why.answer)!==!!p.par))note('먼저 계산하는 까닭',q+' '+why?.answer)}
  console.log(`  세 수의 식 ${n}개 확인(놓기 ${hand}, 견줄 식 ${pair}, 모양 ${seen.size}가지)`);if(seen.size!==14)note('그리지 못하는 모양',[...seen].join())}
 
@@ -289,10 +289,30 @@ for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','29
   if(at!=='2×2'&&!bad.some(c=>t.pics[c].type==='plus'))note('두 수를 더한 그림이 없음',at);
   for(const x of [t.text,t.eq,t.hint])if(x.includes(t.answer))note('물음에 고를 그림을 말함',at+' '+x)}
  if(n!==64)note('그림 고르기 수',String(n))}
+// 식 → 그림(살펴보기)과 그림 → 식(세 수의 원리 찾기): 그림이 나타내는 양을 따로 계산해, 맞는 그림만 식의 값과 같은지 보고 실제로 그린 모형도 센다
+{const V=require('./load-mul.js')(E,process.argv[2]),near=(x,y)=>Math.abs(x-y)<1e-6,num=x=>x.split('/').map(Number).reduce((n,d)=>n/d),union=L=>L.reduce((s,[,,w,h])=>s+w*h,0)-(L[1]&&L[0][0]===L[1][0]?L[0][2]*L[1][3]:0);
+ const amount={groups:q=>q.a*q.b,plus:q=>q.a+q.b,pile:q=>q.g.reduce((s,[v,n])=>s+v*n,0)/10**q.k,crates:q=>q.s.reduce((s,[v,t,o])=>s+v*(10*t+o),0),discs:q=>q.g.reduce((s,[c,n])=>s+(c.w+c.n/c.d)*n,0),share:q=>q.n*q.f/q.k+(q.add?q.add[0]/q.add[1]:0),area:q=>q.p.reduce((s,[,,L])=>s+union(L),0),box3:q=>q.rows.reduce((x,y)=>x+y,0)*q.n+q.loose,scene:q=>P(q.q).z};
+ const seen={},drawn=(q,all,at)=>{const [v,h]=V.PICK[q.type](q,all);if(/NaN|undefined|Infinity|null/.test(v)||!(h>20&&h<175))note('그림이 깨짐',at+' '+h);
+  for(const m of v.matchAll(/data-g="1"[^>]*?>?(?:<rect)? ?(?:data-g="1" )?x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)"/g)){const [x,y,w,k]=m.slice(1).map(Number);if(x<0||y<0||x+w>500.5||y+k>h+.5)note('그림이 틀 밖으로 나감',at+' '+m.slice(1))}
+  const n=[...v.matchAll(/data-q="([^"]+)"/g)].map(m=>num(m[1]));if(n.length&&!near(n.reduce((x,y)=>x+y,0),amount[q.type](q)))note('그린 모형의 양이 다름',at+' '+n.reduce((x,y)=>x+y,0)+' ≠ '+amount[q.type](q));return n.length};
+ const made=[];for(let i=0;i<260;i++)made.push(`${ri(11,999)}×${ri(2,9)}`,`${ri(11,99)}×${ri(11,99)}`,`${ri(2,9)}×${ri(11,99)}`,`${ri(1,99)/10}×${ri(2,40)}`,`${ri(1,30)/10}×${ri(1,30)/10}`,`${ri(1,12)}×${ri(1,30)/10}`,(d=>`${ri(1,2*d)}/${d}×${ri(2,12)}`)(ri(2,9)),(d=>`${ri(2,24)}×${ri(1,d-1)}/${d}`)(ri(2,9)),((d,k)=>`${ri(1,d-1)}/${d}×${ri(1,k-1)}/${k}`)(ri(2,8),ri(2,8)),((d,k)=>`${ri(1,3)} ${ri(1,d-1)}/${d}×${ri(1,3)} ${ri(1,k-1)}/${k}`)(ri(2,6),ri(2,6)),(d=>`${ri(1,3)} ${ri(1,d-1)}/${d}×${ri(2,9)}`)(ri(2,8)),`□×${ri(2,12)}=${ri(2,12)*1}`,((a,b)=>i%2?`${a}×□=${a*b}`:`□×${a}=${a*b}`)(ri(2,12),ri(2,12)),((a,b,c)=>[`${a}+${b}×${c}`,`(${a}+${b})×${c}`,`${a*b+c}-${b}×${a}`,`(${a+b}-${b})×${c}`,`${a}×(${b}+${c})`,`${a}×${b}×${c}`,`${a*b}÷${b}×${c}`,`${a}×(${b+c}-${c})`,`${a}×${b}+${c}`][i%9])(ri(2,9),ri(2,9),ri(2,9)));
+ for(const q of new Set([...all,...made])){const p=P(q);if(!p.ok)continue;const l=E.buildStageSteps(p,'s1',{enableWarmup:true}),L=l.filter(t=>t.pics),k=p.domain;(seen[k]??=[0,0,0])[0]++;
+  if(!p.story&&l.length>6)note('살펴보기의 물음이 너무 많음',q+' '+l.length);if(L.length>1)note('그림 고르기를 두 번 물음',q);
+  for(const t of L){seen[k][1]++;const cs=t.choices,all=Object.values(t.pics),z=k==='box'?null:p.result.N/p.result.D,right=t.pics[t.answer];
+   if(cs.length!==3||new Set(cs).size!==3||cs.some(c=>!t.pics[c]))note('그림 고르기의 보기',q+' '+cs);
+   for(const c of cs){const s=t.pics[c],good=c===t.answer,at=q+' '+c;
+    if(s.type==='bar'){const v=V.PICK.bar(s,all)[0];if(!v.includes(`data-bar="${[s.whole,...s.parts].join('|')}"`))note('막대가 다름',at);const same=String(s.whole)===String(p.target)&&!(s.parts.length===2&&String(s.parts[0])!==String(s.parts[1]));if(same!==good)note('막대의 뜻이 식과 다름',at)}
+    else{if(k!=='fact'&&near(amount[s.type](s),z)!==good)note(good?'맞는 그림의 양이 식의 값과 다름':'틀린 그림의 양이 식의 값과 같음',at+' '+amount[s.type](s)+' / '+z);seen[k][2]+=drawn(s,all,at)}
+    if(!good&&(!t.why[c]||t.why[c].includes(t.answer)))note('틀린 그림의 설명',at+' '+t.why[c])}
+   for(const x of [t.text,t.eq,t.hint])if(cs.some(c=>x.includes(c)))note('물음에 고를 그림을 말함',q+' '+x);
+   if(V.record(t)!==t.eq||/NaN|undefined/.test(V.pickView(p,t,true)))note('고른 뒤의 화면',q);if(right.type==='scene'&&right.q!==p.qText)note('식과 다른 그림',q)}
+  if(k==='chain')for(const t of E.buildStageSteps(p,'s3a',{suppressWarmup:true}))if(t.kind==='pair'){const pics=[p,t.mate].map(x=>({type:'scene',q:x.qText}));for(const x of pics)drawn(x,pics,q+' 원리');for(const ok of [false,true])if(/NaN|undefined/.test(V.mxPairView(p,t,ok)))note('견주는 그림',q);if(V.record(t)!==t.answer)note('고른 식의 기록',q+' '+V.record(t))}}
+ console.log('  식 → 그림 고르기: '+Object.entries(seen).map(([k,[n,m,g]])=>`${k} ${m}/${n}(모형 ${g})`).join(', '));
+ for(const [k,min] of [['whole',.95],['decimal',.9],['fraction',.85],['mix',.8],['box',.85],['chain',.5]])if(!((seen[k]?.[1]||0)/(seen[k]?.[0]||1)>=min))note('그림 고르기가 적음',k+' '+seen[k])}
 // (두 자리 수) × (몇십): ×10 상자를 지난 뒤 몇 번 모은다. 0을 곱한 줄이나 24 × 10 + 24 × 3(= 312) 같은 식이 없고, 두 상자의 순서는 어느 쪽이나 맞다
 {let n=0;for(let A=11;A<=99;A++)for(let k=2;k<=9;k++){if(A%10===0&&k%3)continue;const q=`${A}×${k*10}`,p=P(q),Z=A*k*10;if(p.B%10)continue;n++;
   for(const s of STAGES)for(const t of E.buildStageSteps(p,s,{suppressWarmup:true})){if(/× 0(?!\d)/.test(t.eq))note('몇십을 곱하는데 0을 곱한 줄이 있음',q+' '+s+' '+t.eq);if(t.eq.includes(`${p.A} × 10 + ${p.A} × ${p.B/10}`))note('몇십을 10과 몇의 합으로 나눔',q+' '+t.eq)}
-  const l=E.buildStageSteps(p,'s1',{suppressWarmup:true});if(l[0].answer!==String(p.A*10)||l[0].view!=='fbox'||l.at(-1).answer!==String(Z)||!l.at(-1).eq.includes(`${p.A*10} × ${p.B/10}`))note('×10 상자를 먼저 지나지 않음',q+' '+l.map(t=>t.eq).join(' ¦ '));
+  const l=E.buildStageSteps(p,'s1',{suppressWarmup:true}).filter(t=>t.kind!=='pick');if(l[0].answer!==String(p.A*10)||l[0].view!=='fbox'||l.at(-1).answer!==String(Z)||!l.at(-1).eq.includes(`${p.A*10} × ${p.B/10}`))note('×10 상자를 먼저 지나지 않음',q+' '+l.map(t=>t.eq).join(' ¦ '));
   for(const first of ['x','n']){const l=E.buildStageSteps(p,'s3a',{suppressWarmup:true,boxFirst:first}),want=first==='x'?[p.A*10,Z]:[p.A*p.B/10,Z],got=l.filter(t=>/^box/.test(t.kind)).map(t=>+t.answer);
    if(!l.some(t=>t.boxes&&t.acceptAny)||want.some((v,i)=>got[i]!==v)||l.at(-1).answer!==String(Z))note('두 상자의 순서',q+' '+first+' '+l.map(t=>t.eq+'='+t.answer).join(' ¦ '))}}
  if(n<600)note('몇십을 곱하는 문제 수',String(n))}
@@ -326,7 +346,7 @@ for(const [q,v] of [['버스 한 대에 45명씩 탔어요. 버스 12대에는 �
   const f=()=>{const d=ri(2,9);return (rnd()<.3?ri(1,3)+' ':'')+ri(1,d-1)+'/'+d},q=k%4===0?`${f()}×${ri(2,9)}`:k%4===1?`${ri(2,12)}×${f()}`:k%4===2&&k%3===0?`0.${ri(1,9)}×${f()}`:`${f()}×${f()}`;
   for(const requireReduced of [true,false]){
    const p=P(q,{requireReduced});if(!p.ok||!p.num)continue;const {N,D}=p.result,V=Math.floor(N/D);
-   for(const w of ['',...E.generateMisconceptions(p).map(m=>m.wrong)]){const l=E.buildStageSteps(p,'s3a',{diag:E.diagnoseMultiplyError(p,w),wrong:w});most=Math.max(most,l.length);if(l.length>8)note('원리 찾기 8단계 초과',q+' '+w+' '+l.length)}
+   for(const w of ['',...E.generateMisconceptions(p).map(m=>m.wrong)]){const l=E.buildStageSteps(p,'s3a',{diag:E.diagnoseMultiplyError(p,w),wrong:w});most=Math.max(most,l.length);if(l.length>8+(l[0].kind==='mis-repair'))note('원리 찾기 8단계 초과',q+' '+w+' '+l.length)}
    const ways=[];if(requireReduced&&p.den>1&&g(p.num,p.den)>1)ways.push([`${p.num}/${p.den}`,'reduce']);if(D>1&&V>=2)ways.push([`${V-1} ${N-(V-1)*D}/${D}`,requireReduced?'reduce':'over']);
    for(const [w,kind] of ways){n++;const at=q+' '+w,over=/ /.test(w),d=E.diagnoseMultiplyError(p,w),l=E.buildStageSteps(p,'quick',{diag:d,wrong:w}),s=l[0],tip=E.sameTip(w,over);
     if(d.code!=='REDUCE'||!['reduce','over'].includes(E.evaluate(p.result,w,requireReduced)))note('값이 같은 답을 틀렸다고 함',at+' '+d.code+' '+E.evaluate(p.result,w,requireReduced)+' '+kind);

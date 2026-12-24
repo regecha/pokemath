@@ -37,3 +37,4 @@ module.exports=(file=path.join(__dirname,'add-sub-cra.html'))=>{
   ui.E=m.exports;
   return ui;
 };
+module.exports.fake=fake;
