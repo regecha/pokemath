@@ -239,7 +239,7 @@
  }
  function applyView(){ // 모눈종이도 같이 움직이고, 그림은 다음 프레임에 한 번만 다시 그려요
   if(paper){const g=26*V.s;paper.style.backgroundSize=g+'px '+g+'px';paper.style.backgroundPosition=(V.tx-1)+'px '+(V.ty-1)+'px';}
-  if(el){const z=el.querySelector('[data-zr]');if(z){z.textContent=Math.round(V.s*100)+'%';z.classList.toggle('on',Math.abs(V.s-1)>.01||V.tx!==0||V.ty!==0||!!P.hy);}}
+  if(el){const z=el.querySelector('[data-zr]');if(z){z.textContent=Math.round(V.s*100)+'%';z.classList.toggle('on',Math.abs(V.s-1)>.01||V.tx!==0||V.ty!==0||!!(P.hy||P.hs));}}
   if(!rq){rq=requestAnimationFrame(()=>{rq=0;redraw();});}
  }
  function setView(sc,tx,ty){
@@ -250,8 +250,8 @@
   V.s=sc;V.tx=tx;V.ty=ty;applyView();
  }
  function resetView(){ // 이미 제자리면: 힌트를 처음부터 보기 ↔ 새 힌트로 돌아가기
-  if(V.s===1&&V.tx===0&&V.ty===0){if(P.hy){P.hy=0;applyView();}else followHint(true);return;}
-  V.s=1;V.tx=0;V.ty=0;applyView();
+  if(V.s===1&&V.tx===0&&V.ty===0){if(P.hy||P.hs){P.hy=P.hs=0;applyView();}else followHint(true);return;}
+  V.s=1;V.tx=0;V.ty=0;applyView();if(P.hy||P.hs)followHint(true);
  }
  // 화면 배율(zoom)·브라우저 차이와 상관없이 맞도록, 실제로 눌리는 캔버스 영역을 직접 재서 좌표를 환산해요.
  // 연습장 자리·크기가 그대로면 한 번 잰 값을 다시 써요(획마다 재면 느린 태블릿에서 무거워요).
@@ -397,7 +397,7 @@
   if(tipOff)tipOff();
   if(el)el.classList.remove('on');
   document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
-  if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;P.hy=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
+  if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;P.hy=P.hs=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
   sync();
  }
  /* 연습장을 켜 두면 다음 문제에서도 켜진 채로 열려요 (X나 연습장 버튼으로 끄면 꺼진 채로 시작) */
@@ -907,11 +907,14 @@
     a.forEach(t=>{if(!isSp(t)&&full(t.w))nl();t.x=row.x+(row.ind?10:0);row.x+=t.w;row.items.push(t);if(t.k!=='t'&&t.k!=='emo')row.fr=true;});
    });
   });
-  const HEAD=30;let H=HEAD+PAD;rows.forEach(r=>{r.h=r.fr?42:25;H+=r.h;});H+=PAD-2;
-  {const m={starts:[],rows:[],last:BY+HEAD+PAD-2};let pl=-1,n=0,k=0; // 단계마다 첫 줄 높이와 줄마다 글 끝 위치 (종이를 저절로 올릴 때 써요)
-   const heads=(h.levels||[]).slice(0,h.lv).map(L=>{const a=n;n+=L.lines.length;return a;});
+  const HEAD=30,heads=[];{let n=0;(h.levels||[]).slice(0,h.lv).forEach(L=>{heads.push(n);n+=L.lines.length;});}
+  rows.forEach(r=>r.h=r.fr?42:25);
+  const hgt=(heads.length?heads:[0]).map((a,i)=>rows.reduce((v,r)=>v+(r.li>=a&&!(r.li>=heads[i+1])?r.h:0),0)); // 단계마다 높이
+  const hs=Math.max(0,Math.min(P.hs||0,heads.length-1));if(hs)rows.splice(0,rows.findIndex(r=>r.li>=heads[hs])); // 자리가 좁은 대전에서 접은 앞 힌트 (foldHint)
+  let H=HEAD+PAD;rows.forEach(r=>{H+=r.h;});H+=PAD-2;
+  {const m={starts:[],rows:[],top:BY+HEAD+PAD-2,last:BY+HEAD+PAD-2,hgt};let pl=-1,k=hs; // 단계마다 첫 줄 높이와 줄마다 글 끝 위치 (종이를 저절로 올릴 때 써요)
    for(const r of rows){if(r.li!==pl){pl=r.li;if(heads[k]===r.li){m.starts.push(m.last);k++;}}m.rows.push({y:m.last,h:r.h,end:BX+PAD+2+(r.ind?10:0)+r.x});m.last+=r.h;}
-   if(!m.starts.length)m.starts.push(BY+HEAD+PAD-2);P.memo=m;}
+   if(!m.starts.length)m.starts.push(m.top);P.memo=m;}
   // 2) 메모 바탕
   const bw=W+PAD*2+4;
   g.save();g.fillStyle='rgba(255,250,234,.94)'; /* 종이가 연해도 힌트 글이 또렷하게 읽히게 메모지는 진하게 */g.strokeStyle='#e0b93b';g.lineWidth=2;
@@ -941,6 +944,19 @@
    });
    y+=r.h;
   });
+  placeNext();
+ }
+ /* '다음 힌트' 단추 자리. 종이가 문제 위에 겹치는 화면(대전·해킹 배틀·크게 보기)에서는 답을 가리지 않게 힌트 제목 줄 오른쪽에 둬요.
+    나머지(훈련·PC 도킹)는 종이 오른쪽 아래 그대로예요 */
+ function overQ(){return P.big||P.mode==='top'&&!P._docked;}
+ function placeNext(){
+  const nb=el&&el.querySelector('[data-next]'),m=P.memo;if(!nb||!m)return;
+  const on=overQ(),st=nb.style;
+  if(!on){if(nb.classList.contains('onMemo')){nb.classList.remove('onMemo','cover');st.top=st.right=st.bottom='';}return;}
+  nb.classList.add('onMemo');nb.classList.remove('cover');
+  const s=V.s,cw=cv.clientWidth,y=v=>V.ty+s*((P.hy||0)+v),r=Math.max(14,cw-V.tx-s*(cw-6)+8);let c=y(24);
+  if(c<14&&m.rows.length){const l=m.rows[m.rows.length-1];c=y(l.y+l.h/2);if(l.end*s+V.tx>cw-r-nb.offsetWidth-6)nb.classList.add('cover');} // 제목 줄이 안 보이면 마지막 줄 오른쪽 빈자리. 거기도 글이 있으면 접어요 (도구 줄 💡로 열 수 있어요)
+  st.top=Math.round(c-15)+'px';st.right=Math.round(r)+'px';st.bottom='auto';
  }
  /* 글꼴은 조각조각 나눠 받아서, 아직 안 온 글자는 다른 글꼴(가는 글씨)로 그려져요 → 다 오면 힌트를 한 번 더 그려요 */
  function hintFonts(){
@@ -961,19 +977,28 @@
   const c=cv.getBoundingClientRect(),room=(t.getBoundingClientRect().top-c.top)/(c.height/ch||1)-4;return room>=60&&room<ch?room:ch;
  }
  /* 종이가 짧은 화면(휴대폰의 긴 문제·그림 문제)에서는 새로 열린 힌트가 종이 아래에 숨지 않게 종이를 저절로 올려요. 다 보이면 그대로 둬요
-    대전 문제창은 종이가 문제 위에 겹쳐 있어서, 힌트만 올리고(P.hy) 문제나 그림에 표시한 필기는 제자리에 둬요 */
+    대전 문제창은 종이가 문제 위에 겹쳐 있어서, 힌트만 움직이고(P.hy) 문제나 그림에 표시한 필기는 제자리에 둬요 */
  function followHint(again){
-  const h=P.hint,m=P.memo;if(!h||!h.used||!m||!P.on||!cv||!el)return;
-  const s=V.s,CH=cv.clientHeight,nb=el.querySelector('[data-next]'),fresh=m.starts[m.starts.length-1];if(CH<40)return;
-  const ov=P.mode==='top'&&!P._docked,ch=ov?hintRoom():CH;if(!ov&&P.hy){P.hy=0;applyView();}
-  const from=m.starts.find(y=>(m.last-y)*s<=ch-8)??fresh,now=V.ty+s*(P.hy||0); // 앞 힌트부터 다 들어가면 앞 힌트부터, 아니면 새 힌트를 맨 위에
+  const h=P.hint;if(!h||!h.used||!P.memo||!P.on||!cv||!el)return;
+  const s=V.s,ch=cv.clientHeight,nb=el.querySelector('[data-next]');if(ch<40)return;
+  if(P.mode==='top'&&!P._docked)return foldHint(again);
+  if(P.hy||P.hs){P.hy=P.hs=0;drawHint();applyView();}
+  const m=P.memo,fresh=m.starts[m.starts.length-1],from=m.starts.find(y=>(m.last-y)*s<=ch-8)??fresh,now=V.ty; // 앞 힌트부터 다 들어가면 앞 힌트부터, 아니면 새 힌트를 맨 위에
   let ty=again?0:now;if(m.last*s+ty>ch-4||fresh*s+ty<4)ty=m.last*s<=ch-4?0:5-from*s;
-  if(nb){nb.classList.remove('cover');
-   if(!nb.hidden){const bx=cv.clientWidth-nb.offsetWidth-14,over=v=>m.rows.some(r=>r.y*s+v<CH-8&&(r.y+r.h)*s+v>CH-48&&r.end*s+V.tx>bx); // '다음 힌트' 단추가 글을 덮는지
-    if(over(ty)){const up=CH-50-m.last*s;if(up+from*s>=4)ty=up;else nb.classList.add('cover');}}} // 자리가 없으면 종이 위 단추는 접어요 (문제 위의 '다음 힌트' 단추로 열 수 있어요)
+  if(nb&&!overQ()){nb.classList.remove('cover');
+   if(!nb.hidden){const bx=cv.clientWidth-nb.offsetWidth-14,over=v=>m.rows.some(r=>r.y*s+v<ch-8&&(r.y+r.h)*s+v>ch-48&&r.end*s+V.tx>bx); // '다음 힌트' 단추가 글을 덮는지
+    if(over(ty)){const up=ch-50-m.last*s;if(up+from*s>=4)ty=up;else nb.classList.add('cover');}}} // 자리가 없으면 종이 위 단추는 접어요 (문제 위의 '다음 힌트' 단추로 열 수 있어요)
   if(Math.abs(ty-now)<1)return;
-  if(ov){P.hy=(ty-V.ty)/s;applyView();return;}
   setView(s,V.tx,ty);P.autoTy=V.ty;
+ }
+ /* 대전 문제창: 다음 힌트가 남아 있으면 단추가 있는 제목 줄이 꼭 보이게, 자리가 모자라면 이미 읽은 앞 힌트부터 접어요(P.hs). 마지막 힌트는 단추가 없으니 제목 줄보다 앞 힌트를 하나라도 더 보여 줘요 */
+ function foldHint(again){
+  const h=P.hint,m=P.memo,s=V.s,ch=hintRoom(),more=!!(h.levels&&h.lv<h.levels.length),now=V.ty+s*(P.hy||0),n=m.hgt.length;
+  if(!again&&m.last*s+now<=ch-4&&(more?24*s+now>=14:m.starts[m.starts.length-1]*s+now>=4))return;
+  const sum=j=>m.hgt.slice(j).reduce((a,b)=>a+b,0)*s,lim=more?ch-4-m.top*s:ch-8;
+  let j=0;while(j<n-1&&sum(j)>lim)j++;
+  const miss=m.top*s+sum(j)-(ch-4); // 제목 줄까지 넣으면 모자라는 높이. 조금(9px) 모자라면 그만큼만 올려요
+  P.hs=j;P.hy=((miss<=0?0:miss<=9?-miss:5-m.top*s)-V.ty)/s;drawHint();applyView();
  }
  // 힌트 버튼: 누르면 주의 팝업 → 확인하면 연습장을 열고 힌트를 바로 보여 줘요
  function doHint(){
@@ -1036,7 +1061,7 @@
    P.host=host;P.mode=host.id==='bqHost'||host.id==='hbP'?'top':'bottom';P._anchLast=null;
    P.strokes=[];P.undone=null;P.cur=null;P.pid=null;
    if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}
-   V.s=1;V.tx=0;V.ty=0;P.hy=0;gest=null;glock=false;touches.clear();if(paper)applyView();
+   V.s=1;V.tx=0;V.ty=0;P.hy=P.hs=0;gest=null;glock=false;touches.clear();if(paper)applyView();
    const card=host.querySelector('.qCard');
    if(card){
     card.classList.add('hasPad');
