@@ -1840,7 +1840,7 @@ function stepSolG5A1(q){
       if(first!==ansN)return null;
       return finishA([
         num('공배수는 최소공배수의 배수예요. 먼저 최소공배수를 구해요.',J(a,'와과')+' '+b+'의 최소공배수는 □',L),
-        num('최소공배수의 배수 중 처음으로 100 이상이 되는 수를 찾아요.','100 이상이 되는 첫 배수는 □',first)
+        num('최소공배수의 배수를 차례로 쓰다가 처음 나오는 세 자리 수를 찾아요.','처음 나오는 세 자리 수는 □',first)
       ]);
     }
     return null;
@@ -2514,10 +2514,10 @@ function stepSolG5A3(q){
     }
     // 13-05 — 곱의 소수점 위치 규칙: 정수 곱은 문제에 주어짐 → 자리 수 합 → 선택.
     if(code==='13-05'){
-      const m=txt.match(/(\d+)\.(\d+) × (\d+)\.(\d+) 의 값은\?/);
+      const m=txt.match(/(\d+)\.(\d+) × (\d+)\.(\d+) ?의 값은\?/);
       if(!m)return null;
       const s1=m[2].length,s2=m[4].length,s=s1+s2;
-      const g=txt.match(/(\d+) × (\d+) = (\d+) 입니다/);
+      const g=txt.match(/(\d+) × (\d+) = (\d+) ?입니다/);
       if(!g)return null;
       const P=+g[3];
       if(+g[1]*(+g[2])!==P)return null;
@@ -3068,7 +3068,7 @@ function stepSolG5BC(q){
         ],ansS);
       }
       // 변형② 비교: 힌트+선택 1단계
-      m=txt.match(/^(\d+) × (\d+)\/(\d+) 의 값은 (\d+)보다 클까요, 작을까요\?$/);
+      m=txt.match(/^(\d+) × (\d+)\/(\d+) ?의 값은 (\d+)보다 클까요, 작을까요\?$/);
       if(!m||!okChoice(ch))return null;
       const N=+m[1],a=+m[2],b=+m[3],N2=+m[4];
       if(N!==N2||a===b)return null;
@@ -3166,7 +3166,7 @@ function stepSolG6A1(q){
     // ---------- 10 몫을 분수로 ----------
     // 10-01: a÷b (a<b) → 기약분수 a/b
     if(sk==='es:6수01-10-01'){
-      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 분수로/);
+      const m=txt.match(/^(\d+) ÷ (\d+) ?의 몫을 분수로/);
       if(!m)return null;
       const a=+m[1],b=+m[2];
       if(a>=b||!matchFracRaw(a,b))return null;
@@ -3178,7 +3178,7 @@ function stepSolG6A1(q){
     }
     // 10-02: a÷b (a>b) → 가분수(기약분수)
     if(sk==='es:6수01-10-02'){
-      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 가분수로/);
+      const m=txt.match(/^(\d+) ÷ (\d+) ?의 몫을 가분수로/);
       if(!m)return null;
       const a=+m[1],b=+m[2];
       if(a<=b||!matchFracRaw(a,b))return null;
@@ -3190,7 +3190,7 @@ function stepSolG6A1(q){
     }
     // 10-03: a÷b → 대분수
     if(sk==='es:6수01-10-03'){
-      const m=txt.match(/^(\d+) ÷ (\d+) 의 몫을 대분수로/);
+      const m=txt.match(/^(\d+) ÷ (\d+) ?의 몫을 대분수로/);
       if(!m)return null;
       const a=+m[1],b=+m[2];
       if(a<=b)return null;
@@ -3520,7 +3520,7 @@ function stepSolG6A2(q){
     // e: `몫을 소수 둘째 자리까지 구하면 17.33예요.` — 둘째 자리까지의 몫(버림값)을
     // e에서 직접 확인. 1단계는 만든 선택지(±0.01 + 너무 일찍 반올림한 값)로 고르기.
     if(code==='14-03'||code==='15-07'){
-      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) 의 몫을 반올림하여/);
+      const m=txt.match(/^(\d+(?:\.\d+)?) ÷ (\d+) ?의 몫을 반올림하여/);
       if(!m)return null;
       const Xstr=m[1],X=+m[1],n=+m[2],Q=X/n;
       const em=eTxt.match(/몫을 소수 둘째 자리까지 구하면 ([\d.]+)(?:이에요|예요|입니다)/);
@@ -3800,7 +3800,7 @@ function stepSolG6B(q){
 
     // 11-09 — 역수를 이용한 계산 (es:): 나누는 분수 뒤집기 → 바르게 바꾼 식 고르기
     if(esCode==='11-09'){
-      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) 를 곱셈식으로 바르게 바꾼 것은\?$/);
+      const m=txt.match(/^(\d+)\/(\d+) ÷ (\d+)\/(\d+) ?[을를] 곱셈식으로 바르게 바꾼 것은\?$/);
       if(!m||!okChoice(ch))return null;
       const a=+m[1],b=+m[2],c=+m[3],d=+m[4];
       if(!(a<b&&c<d))return null;
@@ -4719,13 +4719,13 @@ function stepSolG4D(q){
     }
     // ---------- 4x11 정삼각형의 한 변 구하기(둘레) ----------
     if(sk==='4x11'){
-      let m=txt.match(/둘레가 (\d+) ?cm(?:이에|예)요\. 한 변/);
+      let m=txt.match(/(?:둘레가|세 변의 길이의 합이) (\d+) ?cm(?:(?:이에|예)요|인 정삼각형이 있어요)\. 한 변/);
       if(m){
         const P=+m[1];
         if(P%3!==0||P/3!==ansN)return null;
         return finishA([num('정삼각형은 세 변의 길이가 모두 같아요.',P+' ÷ 3 = □',P/3)],P/3);
       }
-      m=txt.match(/한 변이 (\d+) ?cm인 정삼각형의 둘레는/);
+      m=txt.match(/한 변이 (\d+) ?cm인 정삼각형의 (?:둘레|세 변의 길이의 합)은?는?/);
       if(!m)return null;
       const s=+m[1];
       if(3*s!==ansN)return null;
@@ -5487,7 +5487,7 @@ function stepSolG5D(q){
     }
     // ---------- 5y208 이야기로 (소수 두 자리)×(자연수) ----------
     if(sk==='5y208'){
-      const m=txt.match(/한 자루가 ([\d.]+) m예요\. (\d+)자루/);if(!m)return null;
+      const m=txt.match(/한 (?:자루가|도막이) ([\d.]+) m예요\. (\d+)(?:자루|도막)/);if(!m)return null;
       const D=m[1],n=+m[2],a100=Math.round(parseFloat(D)*100);
       if(ansS!==dec5(a100*n,2))return null;
       return finishC([
@@ -5807,7 +5807,7 @@ function stepSolG6D(q){
       const a=+m[1],b=+m[2],n=+m[3];
       if(ansS!==a+'/'+b+' × 1/'+n)return null;
       return finishC([
-        pick('나누는 수의 역수는?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
+        pick('÷ '+J(n,'은는')+' 어떤 수를 곱하는 것과 같을까요?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
         pick('곱셈식으로 바꾸면?','□',ansS,ch)
       ]);
     }
@@ -5818,8 +5818,8 @@ function stepSolG6D(q){
       if(ansS!==frm6(imp,b*n))return null;
       return finishC([
         pick('대분수를 가분수로 바꾸면?','□',imp+'/'+b,uniq([imp+'/'+b,(imp+1)+'/'+b,imp+'/'+(b+1),W+'/'+b])),
-        pick('나누는 수 '+n+'의 역수는?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
-        pick('가분수에 역수를 곱하면?','□',ansS,ch)
+        pick('÷ '+J(n,'은는')+' 어떤 수를 곱하는 것과 같을까요?','□','1/'+n,uniq(['1/'+n,String(n),'1/'+(n+1),'1/'+(n-1)])),
+        pick('가분수에 그 수를 곱하면?','□',ansS,ch)
       ]);
     }
     // ---------- 6x11 이야기로 소수점 아래 0을 내려 계산하기 ----------
@@ -5919,8 +5919,8 @@ function stepSolG6D(q){
       if((imp*d)%(b*c)!==0||imp*d/(b*c)!==ansN)return null;
       return finishC([
         pick('대분수를 가분수로 바꾸면?','□',imp+'/'+b,uniq([imp+'/'+b,(imp+1)+'/'+b,imp+'/'+(b+1),W+'/'+b])),
-        pick('나누는 수의 역수는?','□',d+'/'+c,uniq([d+'/'+c,c+'/'+d,(d+1)+'/'+c,d+'/'+(c+1)])),
-        pick('가분수에 역수를 곱하면?','□',ansS,ch)
+        pick('나누는 분수의 분자와 분모를 바꾸면?','□',d+'/'+c,uniq([d+'/'+c,c+'/'+d,(d+1)+'/'+c,d+'/'+(c+1)])),
+        pick('가분수에 바꾼 분수를 곱하면?','□',ansS,ch)
       ]);
     }
     // ---------- 6y205 비의 성질을 이용해 비율이 같은 비 만들기(나누기) ----------

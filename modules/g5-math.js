@@ -173,7 +173,7 @@ const G5Math=(()=>{
   if(!equivalent(raw,q.a))return;
   const fixed=/기약분수|대분수로|간단한/.test(q.q),original=q.a;
   if(!fixed&&n>0&&n<den&&gcd(n,den)>1&&R.r()<.5){
-   q.ch=[...new Set(q.ch.map(x=>x===original?raw:x))];q.a=raw;
+   q.ch=[...new Set(q.ch.map(x=>x===original?raw:x))];q.a=raw;if(q.mis)delete q.mis[raw];
   }
   q.e=reason+'. '+(raw===original?'':`${original}도 같은 크기예요. `)+(fixed?'문제에서 요구한 모양으로 답해요.':'약분 전과 후의 분수는 크기가 같아요.');
   q.g5=[...ss,pick(fixed?'문제에서 요구한 모양의 수를 찾아요.':'계산 결과와 크기가 같은 수를 골라요.')];
@@ -192,10 +192,10 @@ const G5Math=(()=>{
  };
  function perimeter(R,reverse){
   const n=R.i(3,19);
-  const pic=svg(136,path('M95 10h110v110H95Z')+label(150,83,reverse?'둘레 '+4*n+' cm':'한 변 '+n+' cm'));
-  return num(reverse?'정사각형 한 변의 길이는 몇 cm일까요?':'정사각형의 둘레는 몇 cm일까요?',reverse?n:4*n,[2*n,3*n,n+4],
-   '네 변의 길이는 모두 같아요. '+n+' × 4 = '+4*n+'이므로 둘레를 4로 나누면 한 변의 길이가 돼요.',
-   [S('같은 길이의 변을 세어요.','변은 □개',4),S('한 변과 둘레의 관계를 생각해요.',reverse?4*n+' ÷ 4 = □':n+' × 4 = □',reverse?n:4*n)],pic);
+  const pic=svg(136,path('M95 10h110v110H95Z')+(reverse?label(150,74,'네 변의 합')+label(150,94,4*n+' cm'):label(150,83,'한 변 '+n+' cm')));
+  return num(reverse?'정사각형 한 변의 길이는 몇 cm일까요?':'정사각형의 네 변의 길이의 합은 몇 cm일까요?',reverse?n:4*n,[2*n,3*n,n+4],
+   '정사각형은 네 변의 길이가 모두 같아요. '+(reverse?4*n+' ÷ 4 = '+n:n+' × 4 = '+4*n)+'(cm)',
+   [S('같은 길이의 변을 세어요.','변은 □개',4),reverse?S('네 변의 길이의 합을 4로 나누어요.',4*n+' ÷ 4 = □',n):S('한 변의 길이에 4를 곱해요.',n+' × 4 = □',4*n)],pic);
  }
  return {equivalent,perimeter,replacements,prepare,common,relation,rounding,denom,fractionPair,altitude,symmetry,spinner,chance,experiment,error};
 })();

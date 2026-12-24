@@ -2242,7 +2242,7 @@ else if(sk==='27d'){
   }else{
     const m2=txt.match(/([\d,]+)원을 만 원짜리 지폐로 가장 많이 바꾸면 몇 장까지 바꿀 수 있을까요\?/);if(!m2)return null;
     const tot=+m2[1].replace(/,/g,''),a=Math.floor(tot/10000);
-    steps=[stp(nf(tot)+'원에서 만의 자리 이상의 수를 찾아봐요.','만의 자리 이상의 수는 □',a)];
+    steps=[stp(nf(tot)+'원에 만 원이 몇 개 들어 있는지 찾아봐요.','만 원이 □개',a)];
     final=a;
   }
 }
@@ -2322,7 +2322,7 @@ else if(sk==='27s'){
     const em=eTxt.match(/(\d+)배씩 커지는 규칙/);
     if(em){const mm=+em[1];const prev=vals[bi-1];if(prev===null||prev===undefined)return null;const ans=prev*mm;
       steps=[stp('수가 몇 배씩 커지는지 찾아봐요.','규칙은 □배씩 커져요',mm),
-             stp('□ 앞의 수에 배수를 곱해요.',prev+' × '+mm+' = □',ans)];final=ans;}
+             stp('□ 앞의 수에 '+J(mm,'을를')+' 곱해요.',prev+' × '+mm+' = □',ans)];final=ans;}
     else{const dm=eTxt.match(/더하는 수가 (\d+), (\d+), (\d+), (\d+)(?:으로|로) 1씩 커지는 규칙/);if(!dm)return null;
       const d0=+dm[1];const prev=vals[bi-1];if(prev===null||prev===undefined)return null;
       const inc=d0+bi-1,ans=prev+inc;
@@ -2512,7 +2512,7 @@ else if(sk==='8t'){
   final=n-3;
 }
 else if(sk==='8u'){
-  const m=txt.match(/한 변이 (\d+) cm인 정(삼|사|오|육|칠|팔)각형의 둘레/);if(!m)return null;
+  const m=txt.match(/한 변이 (\d+) cm인 정(삼|사|오|육|칠|팔)각형의 (?:둘레|모든 변의 길이의 합)/);if(!m)return null;
   const a=+m[1],n=KN_MAP[m[2]];
   steps=[stp('정'+m[2]+'각형은 변이 몇 개일까요?',J('정'+m[2]+'각형','은는')+' 변이 □개',n),
          stp('정다각형은 모든 변의 길이가 같아요.',a+' × '+n+' = □',n*a)];
@@ -2623,10 +2623,10 @@ else if(sk==='28m'){
   final=decFinal(s100);
 }
 else if(sk==='28n'){
-  const m=txt.match(/둘레가 (\d+) cm인 (정삼각형|정사각형|정오각형|정육각형|정팔각형)이에요/);if(!m)return null;
+  const m=txt.match(/(?:둘레가|모든 변의 길이의 합이) (\d+) cm인 (정삼각형|정사각형|정오각형|정육각형|정팔각형)이(?:에요| 있어요)/);if(!m)return null;
   const t=+m[1],n=POLY_MAP[m[2]];
   steps=[stp(m[2]+'은 변이 몇 개일까요?',J(m[2],'은는')+' 변이 □개',n),
-         stp('둘레를 변의 개수로 나눠요.',t+' ÷ '+n+' = □',t/n)];
+         stp('변의 길이의 합을 변의 개수로 나눠요.',t+' ÷ '+n+' = □',t/n)];
   final=t/n;
 }
 else if(sk==='28u'){
@@ -3371,7 +3371,7 @@ else if(sk==='25d'){
   const m=txt.match(/÷ (\d+)[을를]/);
   if(!m)return null;
   const n=+m[1];
-  steps=[stp('자연수로 나누는 것은 그 수의 역수를 곱하는 것과 같아요.','1/□',n)];final=concatNum(1,n);
+  steps=[stp('자연수로 나누는 것은 1/(그 자연수)을 곱하는 것과 같아요.','1/□',n)];final=concatNum(1,n);
 }
 else if(sk==='25f'){
   const m=eTxt.match(/(\d+)\/(\d+) × (\d+) = /);
@@ -3728,21 +3728,21 @@ else if(sk==='26b'){
 }
 else if(sk==='26c'){
   const aS=String(q.a);
-  if(txt.includes('역수가')){
+  if(txt.includes('역수가')||/^□ × \d+ = 1/.test(txt)){ // 예전 오답 노트의 '역수' 문제도 풀이가 나와요
     const m=aS.match(/^1\/(\d+)$/);
     if(!m)return null;
-    steps=[stp('어떤 수에 곱해서 1이 되면 그 수가 역수예요.','분자는 □',1),stp('분모를 써 봐요.','분모는 □',+m[1])];final=concatNum(1,+m[1]);
-  }else if(txt.includes('의 역수는?')){
+    steps=[stp('자연수는 분모가 1인 분수로 보고 분자와 분모를 바꿔요.','분자는 □',1),stp('분모를 써 봐요.','분모는 □',+m[1])];final=concatNum(1,+m[1]);
+  }else if(txt.includes('의 역수는?')||/^\d+(?:\/\d+)? × □ = 1/.test(txt)){
     if(txt.includes('/')){
       const m=aS.match(/^(\d+)\/(\d+)$/);
-      if(m){steps=[stp('역수는 분자와 분모를 바꾼 수예요.','분자는 □',+m[1]),stp('분모도 써 봐요.','분모는 □',+m[2])];final=concatNum(+m[1],+m[2]);}
+      if(m){steps=[stp('분자와 분모를 바꾼 수를 곱하면 1이 돼요.','분자는 □',+m[1]),stp('분모도 써 봐요.','분모는 □',+m[2])];final=concatNum(+m[1],+m[2]);}
       else{
         const n2=+aS;
         if(!Number.isInteger(n2)||n2<2)return null;
-        steps=[stp('역수는 분자와 분모를 바꾼 수예요.','분자는 □',n2),stp('분모도 써 봐요.','분모는 □',1)];final=n2;
+        steps=[stp('분자와 분모를 바꾼 수를 곱하면 1이 돼요.','분자는 □',n2),stp('분모도 써 봐요.','분모는 □',1)];final=n2;
       }
     }else{
-      const m=txt.match(/(\d+)의 역수는\?/);
+      const m=txt.match(/^(\d+)(?:의 역수는\?| × □ = 1)/);
       if(!m)return null;
       const n=+m[1];
       if(n===1)return null;
