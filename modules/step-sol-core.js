@@ -3219,7 +3219,7 @@ else if(sk==='6zBase'){
   if(!m)return null;
   const V=+m[1].replace(/,/g,''),k=m[2].length>3?100:10,d=Math.round(m[2]*k),B=V*k/d;
   if(!Number.isInteger(B))return null;
-  steps=[stp('기준량은 비교하는 양을 비율로 나눈 값이에요. 두 수에 똑같이 '+k+'을 곱해 자연수의 나눗셈으로 바꿔요.',nf(V)+' ÷ '+m[2]+' = □ ÷ '+d,V*k),stp('자연수의 나눗셈을 해요.',nf(V*k)+' ÷ '+d+' = □',B)];final=B;
+  steps=[stp('기준량은 (비교하는 양) ÷ (비율)로 구해요. 두 수에 똑같이 '+k+'을 곱해 자연수의 나눗셈으로 바꿔요.',nf(V)+' × '+k+' = □',V*k),stp('비율에도 '+k+'을 곱해요.',m[2]+' × '+k+' = □',d),stp('자연수의 나눗셈을 해요.',(V*k)+' ÷ '+d+' = □',B)];final=B;
 }
 else if(sk==='11j'){
   if(txt.includes('km²')){
