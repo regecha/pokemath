@@ -54,7 +54,7 @@ window.addEventListener('appinstalled',function(){window.__pwaEvt=null;});
 <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet"></noscript>
 <link href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles/base.css?v=261224">
+<link rel="stylesheet" href="styles/base.css?v=261230">
 
 <link rel="stylesheet" href="styles/themes-and-modes.css">
 <script id="bgFreeze">(function(){
@@ -1472,6 +1472,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/top-more-g6.js?v=261226"></script>
 <script src="modules/top-remake.js?v=261226"></script>
 <script src="modules/skill-hints.js?v=261227"></script>
+<script src="modules/partner-talk.js?v=261230"></script>
 <style>
 html body table.g2table{max-width:100%;font-size:clamp(14px,4.5vw,19px);line-height:1.25;color:#302749}
 html body .g2table td,html body .g2table th{padding:4px clamp(3px,1.3vw,8px);white-space:nowrap}
@@ -5242,7 +5243,7 @@ function focusLock(){const m=S.meta;if(!m||!m.focus||!m.focus.length||(m.questio
 const FOCUS_RE_N=100;
 function unitAllStars(k){const m=S.meta;const l=SK.filter(s=>!EXTRA_MATH.has(s.id)&&unitKey(s.s,s.u)===k);return l.length>0&&l.every(s=>(m.sk[s.id]&&m.sk[s.id].st)>=5);}
 function focusReTick(q){try{const m=S.meta;if(!m.focusRe||!q||!q.sk||q.ko||q.iq||q.en)return;const sk=SKM[q.sk];if(!sk)return;const k=unitKey(sk.s,sk.u);
- if(m.focusRe[k]>0&&(m.focus||[]).includes(k)){m.focusRe[k]--;if(m.focusRe[k]<=0){delete m.focusRe[k];S.foundMsg=S.foundMsg||'📘 다시 집중 100문제를 다 풀었어요!';}}}catch(e){}}
+ if(m.focusRe[k]>0&&(m.focus||[]).includes(k)){m.focusRe[k]--;if(m.focusRe[k]<=0){delete m.focusRe[k];S.foundMsg='100문제를 모두 잡았어! 대단해!';}}}catch(e){}}
 function skState(id){const m=S.meta;return m.sk[id]||(m.sk[id]={c:0,x:0,st:0,run:0,last:'',w:0,r:''});}
 function needW(s){const v=S.meta.sk[s.id];if(!v)return 5;let w=1+(v.st<2?(2-v.st)*2:Math.max(0,5-v.st)*.5)+v.w*2;if(v.last){const dd=dayDiff(v.last,today());if(dd>=14)w+=3;else if(dd>=7)w+=2;else if(dd>=3)w+=1;}return w;}
 function wpick(list){let t=0;for(const s of list)t+=needW(s);let r=rnd()*t;for(const s of list){r-=needW(s);if(r<=0)return s;}return list[list.length-1];}
@@ -5350,10 +5351,9 @@ function struggling(v){const r=recentOf(v).slice(-6);if(r.length<4)return false;
 function solid(id){const v=S.meta.sk[id];return !!v&&(v.st>=2||recentOf(v).slice(-3)==='111');}
 function foundPool(){const m=S.meta;const ids=[];for(const F in m.found||{})preOf(F).forEach(p=>{if(!solid(p))ids.push(p);});return [...new Set(ids)].map(id=>SKM[id]).filter(Boolean);}
 function foundUpdate(q,ok){const m=S.meta;m.found=m.found||{};const v=m.sk[q.sk];
- if(!ok&&!(m.lad&&m.lad.a)&&struggling(v)&&!m.found[q.sk]&&!(deepHard(q)&&mathDeepOn())){const pre=preOf(q.sk).filter(p=>!solid(p));if(pre.length){m.found[q.sk]={d:today(),n:0};const ks=Object.keys(m.found);if(ks.length>3)delete m.found[ks[0]];
-   S.foundMsg=`「${SKM[q.sk].n}」이(가) 어려웠군요. 바탕이 되는 <b>${esc(semName(SKM[pre[0]].s))}</b> 내용부터 기초를 쌓아요!`;}}
+ if(!ok&&!(m.lad&&m.lad.a)&&struggling(v)&&!m.found[q.sk]&&!(deepHard(q)&&mathDeepOn())){const pre=preOf(q.sk).filter(p=>!solid(p));if(pre.length){m.found[q.sk]={d:today(),n:0};const ks=Object.keys(m.found);if(ks.length>3)delete m.found[ks[0]];}} // 바탕 문제가 처음 나올 때 파트너가 까닭을 말해 줘요 (partner-talk.js)
  if(q.found&&m.found[q.found])m.found[q.found].n++;
- for(const F in m.found){const done=recentOf(m.sk[F]).slice(-3)==='111'||preOf(F).every(solid);if(done){delete m.found[F];m.stats.foundDone=(m.stats.foundDone||0)+1;m.coins+=50;S.foundMsg=`기초 완성! 「${esc(SKM[F].n)}」의 바탕을 단단히 쌓았어요. 코인 +50`;}}}
+ for(const F in m.found){const done=recentOf(m.sk[F]).slice(-3)==='111'||preOf(F).every(solid);if(done){delete m.found[F];m.stats.foundDone=(m.stats.foundDone||0)+1;m.coins+=50;S.foundMsg='바탕이 튼튼해졌어! 코인 50개 주웠다!';}}}
 // 가벼움 = 지금 출제 후보 중 내가 빨리 푸는 40%, 중간 = 다음 30%, 무거움 = 느린 30% (학생 자신의 풀이 시간 기준)
 function skPrior(sk){return 8+1.5*Math.max(0,semIdx(sk.s));} // 기록이 없는 유형은 학년으로 어림잡아요
 function skTimes(){ // 유형별 풀이 시간(중앙값). 기록이 3개 미만이면 학년 어림값을 내 속도로 보정
@@ -6181,10 +6181,8 @@ function enSolveTick(q,ok){
   g.enTotal=(g.enTotal||0)+1;
   ed.n=(ed.n||0)+1;
   if(ed.n>=EN_DAILY_MAX){
-   S.foundMsg=(S.foundMsg?S.foundMsg+'<br>':'')+'NEW 문제 5개 달성! ⚡ 정원 에너지 +1 (오늘의 에너지 10개를 모두 모았어요! 내일 아침 8시에 초기화돼요)';
    try{if(typeof toast==='function')toast('⚡ 오늘의 정원 에너지 10개를 모두 모았어요! (내일 아침 8시 초기화)');}catch(e){}
   }else{
-   S.foundMsg=(S.foundMsg?S.foundMsg+'<br>':'')+`NEW 문제 5개 달성! ⚡ 정원 에너지 +1 (오늘 ${ed.n}/${EN_DAILY_MAX})`;
    try{if(typeof toast==='function')toast(`⚡ 정원 에너지 +1! (오늘 ${ed.n}/${EN_DAILY_MAX})`);}catch(e){}
   }
  }
@@ -6195,13 +6193,12 @@ function enSolveTick(q,ok){
 }
 function recordAnswer(q,ok,ms,opt={}){const m=S.meta,v=(q.iq||q.ko)?{c:0,x:0,st:0,run:0,last:'',w:0,r:''}:skState(q.sk),d=dayRec();
  try{enSolveTick(q,ok);}catch(e){console.warn('enSolveTick',e);}
- if(!opt.retry){try{enMastTick(q,ok);if(q.en&&ok&&q.ref&&q.ref.k){m.enGrad=m.enGrad||{};if((m.enGrad[q.ref.k]||0)<3){m.enGrad[q.ref.k]=(m.enGrad[q.ref.k]||0)+1;if(m.enGrad[q.ref.k]===3)S.foundMsg=(S.foundMsg?S.foundMsg+' · ':'')+'🎓 이 문제 3번 맞혀 졸업!';}}}catch(e){}}
+ if(!opt.retry){try{enMastTick(q,ok);if(q.en&&ok&&q.ref&&q.ref.k){m.enGrad=m.enGrad||{};if((m.enGrad[q.ref.k]||0)<3){m.enGrad[q.ref.k]=(m.enGrad[q.ref.k]||0)+1;if(m.enGrad[q.ref.k]===3)S.foundMsg='세 번 맞혔어! 이제 네 거야!';}}}catch(e){}}
  if(q.iq&&!opt.retry&&!opt.guess){const z=m.iq=m.iq||{n:0,c:0,r:[]};z.n++;if(ok)z.c++;z.r.push([ok?1:0,Math.round(Math.min(ms,60000)/100)/10]);if(z.r.length>30)z.r.shift();try{iqMastTick(q,ok);}catch(e){}} // IQ 문제 기록(정답·시간) + 3연속 졸업
- if(q.ko&&!opt.retry){const z=m.ko=m.ko||{n:0,c:0,t:{},w:[]};z.n++;if(ok)z.c++;const t=z.t[q.type]=z.t[q.type]||{n:0,c:0};t.n++;if(ok)t.c++;z.w=z.w||[];const wm=m.koWrongMeta=m.koWrongMeta||{},td=today(),ix=z.w.indexOf(q.iid);if(ok){if(ix>=0){const cur=wm[q.iid]||{ok:0,nx:td};if(!cur.nx||cur.nx<=td){cur.ok=(cur.ok||0)+1;if(cur.ok>=2){z.w.splice(ix,1);delete wm[q.iid];}else{cur.nx=wbPlus(td,3);wm[q.iid]=cur;}}}}else{if(ix<0){z.w.push(q.iid);if(z.w.length>60){const drop=z.w.shift();delete wm[drop];}}wm[q.iid]={ok:0,nx:wbPlus(td,1)};}try{const rk=koRuleOf(q);if(rk){const rs=m.koRuleStat=m.koRuleStat||{},rv=rs[rk]||(rs[rk]={n:0,c:0});rv.n++;if(ok)rv.c++;}}catch(e){}try{koMastTick(q,ok);if(ok&&q.iid){m.koGrad=m.koGrad||{};if((m.koGrad[q.iid]||0)<3){m.koGrad[q.iid]=(m.koGrad[q.iid]||0)+1;if(m.koGrad[q.iid]===3){S.foundMsg=(S.foundMsg?S.foundMsg+' · ':'')+'🎓 이 문제 3번 맞혀 졸업!';koPromoCheck(q);}}}}catch(e){}}
+ if(q.ko&&!opt.retry){const z=m.ko=m.ko||{n:0,c:0,t:{},w:[]};z.n++;if(ok)z.c++;const t=z.t[q.type]=z.t[q.type]||{n:0,c:0};t.n++;if(ok)t.c++;z.w=z.w||[];const wm=m.koWrongMeta=m.koWrongMeta||{},td=today(),ix=z.w.indexOf(q.iid);if(ok){if(ix>=0){const cur=wm[q.iid]||{ok:0,nx:td};if(!cur.nx||cur.nx<=td){cur.ok=(cur.ok||0)+1;if(cur.ok>=2){z.w.splice(ix,1);delete wm[q.iid];}else{cur.nx=wbPlus(td,3);wm[q.iid]=cur;}}}}else{if(ix<0){z.w.push(q.iid);if(z.w.length>60){const drop=z.w.shift();delete wm[drop];}}wm[q.iid]={ok:0,nx:wbPlus(td,1)};}try{const rk=koRuleOf(q);if(rk){const rs=m.koRuleStat=m.koRuleStat||{},rv=rs[rk]||(rs[rk]={n:0,c:0});rv.n++;if(ok)rv.c++;}}catch(e){}try{koMastTick(q,ok);if(ok&&q.iid){m.koGrad=m.koGrad||{};if((m.koGrad[q.iid]||0)<3){m.koGrad[q.iid]=(m.koGrad[q.iid]||0)+1;if(m.koGrad[q.iid]===3){S.foundMsg='세 번 맞혔어! 이제 네 거야!';koPromoCheck(q);}}}}catch(e){}}
  if(ok&&!opt.retry&&(q.koFollowUp||q.enFollowUp||q.mathFollowUp)){
   m.candy=(m.candy||0)+2;gainXP(5);m.stats.bounce=(m.stats.bounce||0)+1;
   // 후속 성공 보상과 별개로 원문항 해결은 원래 복습 날짜의 채점에 맡긴다.
-  S.foundMsg=(S.foundMsg?S.foundMsg+' · ':'')+(q.koFollowUpAlt?'🔁 같은 영역 복습 성공! 사탕 +2 · XP +5':'🔁 같은 규칙 복습 성공! 사탕 +2 · XP +5');
  } // 국어 기록·틀린 문제 복습 + 3연속 졸업
  if(!opt.retry){m.stats.q++;d.n++;v.c+=ok?1:0;v.x+=ok?0:1;focusReTick(q);}
  if((q.ko||q.iq)&&!opt.retry){try{xsTick(q,ok);}catch(e){console.warn('xsTick',e);}} // 국어·IQ도 개념(유형)을 3번 연속 맞히면 별 = 돌(정원 에너지)
@@ -6211,7 +6208,7 @@ function recordAnswer(q,ok,ms,opt={}){const m=S.meta,v=(q.iq||q.ko)?{c:0,x:0,st:
  d.tt=(d.tt||0)+Math.min(ms,90000);
  if(ok){m.stats.c+=opt.retry?0:1;if(!opt.retry){d.c++;d.ms+=Math.min(ms,60000);if(d.c===ATT_NEED_Q&&typeof attClaimedToday==='function'&&!attClaimedToday(m)&&!window.__sim){try{toast('📅 오늘 출석 도장 준비 완료! 나 → 출석체크에서 받아요');}catch(e){}}}v.run++;v.w=Math.max(0,v.w-1);
   if(v.run>=3&&v.st<5){v.run=0;v.st++;S.newStars=(S.newStars||[]);S.newStars.push(q.sk);
-   if(semIdx(SKM[q.sk].s)<semIdx(m.gs)){m.coins+=15;m.candy+=5;m.stats.lowerStar=(m.stats.lowerStar||0)+1;S.foundMsg=`아래 학년 「${esc(SKM[q.sk].n)}」 별 획득! 기초 보상 코인 +15 · 사탕 +5`;}}
+   if(semIdx(SKM[q.sk].s)<semIdx(m.gs)){m.coins+=15;m.candy+=5;m.stats.lowerStar=(m.stats.lowerStar||0)+1;}}
   m.stats.streak++;m.stats.bestCombo=Math.max(m.stats.bestCombo,m.stats.streak);}
  else{v.run=0;v.w=Math.min(3,v.w+1);m.stats.streak=0;if(q.mis&&q.mis[opt.choice]){m.misc=m.misc||{};const id=q.mis[opt.choice];m.misc[id]=(m.misc[id]||0)+1;}}
  if(ok&&!opt.retry&&!opt.guess){
@@ -6839,14 +6836,14 @@ async function startTraining(opt={}){
  const v=$('#view');
  let idx=0,correct=0,combo=0,maxCombo=0,candy=0,rt=0,gw=0;let wRars=endless?rollEndlessSet():[],wBase=0;const wNeed=()=>Math.max(0,...wRars);const retryQ=[];let revN=0,revOk=0,revSolved=0;const dueRev=(!revOn&&!chasiOn&&!forceMode&&!opt.pool&&!endless&&!focusLock())?wbDueList(m).filter(topAutoReviewOK):[];const revAt=new Set();{const R=Math.min(dueRev.length,Math.max(1,Math.ceil((isFinite(N)?N:0)*.3)));if(isFinite(N)&&N>=4)for(let k=0;k<R;k++)revAt.add(Math.floor((k+.5)*N/R));}const wbPool=(!revOn&&endless&&!rescue)?shuffle((()=>{const ks=wbRevKinds(m);return wbList(m).filter(e=>!e.d&&wbIsDue(e)&&ks.includes(wbKindOf(e))&&topAutoReviewOK(e));})()):[];
  const startT=performance.now();let ghT=0;let stop=null;const stopP=new Promise(r=>stop=r);
- v.innerHTML=`<div class=qWrap><div class=qTop><button class="btn ghost sm" id=tQuit>${endless?'그만하기':'그만'}</button><button class="btn green sm" id=tSave>${I('disk')} 저장·쉬기</button><div class=prog title="맞힌 문제"><div class=me style="width:0%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div>${ghost?`<div class=gh style="left:${ghost.c/ghost.n*100}%"><img src="${spriteURL(partnerId(),'front')}" alt=""><div class=gl>어제의 나 ${ghost.c}개</div></div>`:''}</div><div class=comboTag id=tCombo>${endless?'정답 0':''}</div></div><div class=buddy><div class=bimg>${monImg(partnerId(),'anim')}</div><div class=bubble id=tBub>${esc(MON[partnerId()].name)}: ${endless?'끝까지 같이 가자!':rx?`${rx.mode==='hard'?`오늘은 ${josa(rx.names.join('·'),'을를')} 기초부터 천천히 다져 보자!`:rx.mode==='strong'?`오늘은 ${rx.names.join('·')}도 챙기고 새 도전도 해 보자!`:`오늘은 ${josa(rx.names.join('·'),'을를')} 다져 보자!`}`:'같이 해 보자!'}</div></div><div id=qHost></div></div>`;
+ v.innerHTML=`<div class=qWrap><div class=qTop><button class="btn ghost sm" id=tQuit>${endless?'그만하기':'그만'}</button><button class="btn green sm" id=tSave>${I('disk')} 저장·쉬기</button><div class=prog title="맞힌 문제"><div class=me style="width:0%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div>${ghost?`<div class=gh style="left:${ghost.c/ghost.n*100}%"><img src="${spriteURL(partnerId(),'front')}" alt=""><div class=gl>어제의 나 ${ghost.c}개</div></div>`:''}</div><div class=comboTag id=tCombo>${endless?'정답 0':''}</div></div><div class=buddy><div class=bimg>${monImg(partnerId(),'anim')}</div><div class=bubble id=tBub></div></div><div id=qHost></div></div>`;
  v.scrollTop=0;if(endless)setTimeout(()=>prog(),0);
  $('#tQuit').onclick=async()=>{if(endless){stop({stop:1});return;}if(await confirmBox('훈련을 그만둘까요? 지금까지 푼 문제는 기록에 남아요.','그만두기','계속하기')){clearInterval(ghT);stop({stop:1,quit:1});}};
  $('#tSave').onclick=()=>{saveLocal();sfx('coin');clearInterval(ghT);stop({stop:1,quit:1,saved:1});};
  // 막대 = 맞힌 문제 수(빠르기가 아니라 정확하게!). 야생 포켓몬 포획은 5문제마다 다시
  const prog=()=>{const p=$('.prog .me'),c=$('#tCombo'),up=(rescue&&window.RESQ&&RESQ.unitProg)?RESQ.unitProg(rescue):null;if(p)p.style.width=(up?(Math.min(100,up.g/Math.max(1,up.nd)*100)):endless?0:correct/N*100)+'%';if(c)c.textContent=up?`구출 ${Math.min(up.g,up.nd)}/${up.nd}`:endless?`정답 ${correct}`:`${idx}/${N} · 정답 ${correct}`;};
  // 첫 훈련 도움말은 창을 띄우지 않고 파트너가 말해 줘요
- if(!m.seen.c_train){m.seen.c_train=1;const tb=$('#tBub');if(tb)tb.innerHTML=`${esc(MON[partnerId()].name)}: 맞히면 <b>사탕</b>이 생겨! 틀려도 괜찮아. 설명을 보고 다시 풀면 돼`;}
+ {const first=!m.seen.c_train;m.seen.c_train=1;if(window.PTALK)PTALK.start({first,rx,rescue,endless});}
  if(endless&&rescue){await RESQ.intro(rescue);}else if(endless&&!revOn){await new Promise(res=>{const L=['오늘은 어떤 포켓몬이 모습을 드러낼까?<br>어쩌면 전설의 포켓몬이 나타날지도 몰라!','풀숲이 바스락거려요…<br>오늘 만날 야생 포켓몬은 누구일까요? 전설의 포켓몬이 숨어 있을지도 몰라요!','어떤 포켓몬이 나타날지는 아무도 몰라요.<br>문제를 풀다 보면 전설의 포켓몬을 만나게 될지도 몰라!'];
   M(`<div style="text-align:center"><h2>야생 포켓몬 포획</h2><div style="display:flex;justify-content:center;height:90px">${monImg(partnerId(),'anim')}</div><p style="font-size:17px;line-height:1.7;margin:8px 0 4px"><b>${rpick(L)}</b></p><p class=mut style="font-size:13px">언제 나타날지는 비밀! 문제를 풀면서 기다려 봐요. 쉬고 싶으면 언제든 그만해도 돼요.</p>${wbOpenN(m,'math')?`<p style="font-size:14px;margin:6px 0;color:#a8445e"><b>📝 오답 노트 문제 ${wbOpenN(m,'math')}개가 먼저 나와요.</b><br>오답 문제를 풀다 보면 전설 포켓몬도 만날 수 있어요!</p>`:''}<div class=mbtns><button class="btn gold big" data-a=go>도전 시작!</button></div></div>`,{go:()=>{closeM();res();},_close:()=>{closeM();res();}});});}
  let quit=false;
@@ -6855,12 +6852,13 @@ async function startTraining(opt={}){
   const due=retryQ.findIndex(r=>r.at<=idx||idx>=N);
   if(due>=0){q=retryQ.splice(due,1)[0].q;q.retry=true;retry=true;q.ch=shuffle(q.ch.slice());}
   else{if(idx>=N)break;if(fixedSub&&nkLeft(fixedSub)<=0){nkLimitPopup(fixedSub);break;}{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?Object.assign(wbMakeQ(rv,false),{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제`,rvE:rv}):e?Object.assign(wbMakeQ(e,false),{rxTag:'📝 오답 노트 문제'}):(forceMode)?pickQ({forceMode}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ(chasiOn?{chasi:1}:{}));}if(!q){toast('문제를 만들지 못했어요');break;}}
-  const r=await Promise.race([askQ($('#qHost'),q,{hint:'train',head:(q.rxTag&&!retry&&!q.ladTag&&!q.found)?`<div style="text-align:center;margin:0 0 6px"><span class=pill style="font-size:13px;border-color:#f0b35a;background:#fff6e6">${q.rxTag}</span></div>`:''}),stopP]);
+  if(window.PTALK)PTALK.ask(q,{retry});
+  const r=await Promise.race([askQ($('#qHost'),q,{hint:'train',onPick:(i,ok)=>{if(window.PTALK)PTALK.pick(q,ok,{retry});},head:(q.rxTag&&!retry&&!q.ladTag&&!q.found)?`<div style="text-align:center;margin:0 0 6px"><span class=pill style="font-size:13px;border-color:#f0b35a;background:#fff6e6">${q.rxTag}</span></div>`:''}),stopP]);
   if(r.stop){quit=!!r.quit;if(r.saved)S.savedRest=1;break;}
   recordAnswer(q,r.ok,r.ms,{retry,choice:r.choice,guess:r.guess});
   if(q.rvE&&!retry){revN++;if(r.ok)revOk++;if(q.rvE.d)revSolved++;}
   if(rx&&q.rxKind&&!retry){const e=rx.res[q.rxKind]||(rx.res[q.rxKind]={n:0,c:0});e.n++;if(r.ok)e.c++;const k=rx.sk[q.sk]||(rx.sk[q.sk]={n:0,c:0});k.n++;if(r.ok)k.c++;}
-  {const b=$('#tBub');if(b){const nm=MON[partnerId()].name;b.innerHTML=esc(nm)+': '+(S.foundMsg?S.foundMsg:r.ok?rpick(retry?['다시 해서 해냈다!','이제 네 거야!','역시!']:q.found?['기초가 단단해지고 있어!','기초가 한 층 올라갔어!']:['좋아!','멋져!','바로 그거야!','최고야!','계속 가자!']):rpick(['괜찮아, 같이 다시 보자!','틀려도 괜찮아!','조금 뒤에 다시 해 보자!']));S.foundMsg='';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}partnerReact(r.ok?(combo>=2?'party':'yay'):'hug');}
+  if(window.PTALK)PTALK.after(q.rvE&&!retry&&q.rvE.d?'놓쳤던 녀석을 완전히 잡았어!':'');partnerReact(r.ok?(combo>=2?'party':'yay'):'hug');
   if(r.guess)gw++;
   if(r.ok){if(!retry)ballDrop(); /* 훈련·구출 미션·주간 목표·영역/단원 연습 등 모든 연습 문제에서 볼 획득 (전투 중 문제에서는 안 나와요) */candy+=retry?2:1;if(retry)rt++;combo++;streakFx(combo);maxCombo=Math.max(maxCombo,combo);if(!retry)correct++;
    }
@@ -6869,7 +6867,7 @@ async function startTraining(opt={}){
    if(r.ok&&window.RESQ&&(endless||!opt.pool||opt.rescueCount)){const hr=await RESQ.hit(q);if(hr&&rescue){if(hr.done)break;const _uw=(rescue.sub&&rescue.sub!=='math')?'유형':'단원';if(hr.unitDone&&await confirmBox('✅ <b>'+esc(rescue.n)+'</b> '+_uw+'은 필요한 문제를 다 풀었어요!<br>다른 '+_uw+'으로 갈까요?','다른 '+_uw+' 고르기','계속 풀기'))break;}}
    if(endless&&!(rescue&&window.RESQ&&RESQ.R().spray)&&correct-wBase>=wNeed()){const rr=wRars.slice(),nd=wNeed(),gc=Math.max(1,Math.round(nd*0.6)),gm=nd*2;m.candy+=gc;m.coins+=gm;const go=await endlessCheck(idx,correct,rr,{candy:gc,coins:gm});wBase=correct;wRars=rollEndlessSet();prog();if(!go)break;}}
  }
- clearInterval(ghT);S.rqQuiet=false;S.rescueCtx=null;S.koForceRule=null;S.enForceRule=null;
+ clearInterval(ghT);if(window.PTALK)PTALK.stop();S.rqQuiet=false;S.rescueCtx=null;S.koForceRule=null;S.enForceRule=null;
  if(quit){S.screen='hub';if(S.savedRest){S.savedRest=0;saveLocal();renderHub();M(`<div style="text-align:center"><h2>저장했어요!</h2><div style="display:flex;justify-content:center;height:90px">${monImg(partnerId(),'anim')}</div><p>지금까지 푼 문제는 모두 기록됐어요.<br><b>지금 꺼도 괜찮아요.</b> 다음에 이어서 해요!</p><div class=mbtns><button class="btn gold big" data-a=x>알겠어요</button></div></div>`,{x:()=>closeM(),_close:()=>closeM()});return;}(rescue?renderRescue():renderHub());return;}
  const elapsed=performance.now()-startT;
  const res={d:today(),n:endless?idx:N,c:correct,ms:Math.round(elapsed),combo:maxCombo,rt,gw};
@@ -13932,7 +13930,7 @@ function xsTick(q,ok){const m=S.meta;m.xSk=m.xSk||{};const g=xsGrade();
  const kind=q.ko?'ko':'iq',type=q.ko?(q.type||'pick'):(q.iqType||'mixed');
  const sid=q.ko?('ko:'+g+':'+type):('iq:'+type);
  const e=m.xSk[sid]||(m.xSk[sid]={k:kind,t:type,g,st:0,run:0,c:0,x:0});
- if(ok){e.c++;e.run++;if(e.run>=3&&e.st<5){e.run=0;e.st++;S.foundMsg=S.foundMsg||((q.ko?'국어':'IQ')+' 별 획득!');}}else{e.x++;e.run=0;}}
+ if(ok){e.c++;e.run++;if(e.run>=3&&e.st<5){e.run=0;e.st++;}}else{e.x++;e.run=0;}}
 function xsName(id,e){if(e.k==='ko'){const KT=(typeof KO_TYPE!=='undefined'&&KO_TYPE[e.t])||e.t;return '국어 '+e.g+'학년 · '+KT;}return '🧠 IQ · '+(e.t||'퀴즈');}
 function xsStars(m,k){let n=0;for(const id in (m.xSk||{})){if(m.xSk[id].k===k)n+=m.xSk[id].st||0;}return n;}
 function subjStoneCounts(m){let math=0;for(const id in m.sk){if(SKM[id])math+=m.sk[id].st||0;}let en=0;for(const id in (m.enSk||{}))en+=m.enSk[id].st||0;
@@ -14665,21 +14663,21 @@ async function startWrongBook(keys){
  if(!items.length){toast('다시 풀 문제가 없어요');return;}
  S.screen='train';S.newStars=[];S.newBadges=[];S.lvUp=0;S.foundMsg='';
  const N=items.length;let idx=0,okN=0,solved=0,candy=0,quit=false,stop,stk=0;const stopP=new Promise(r=>stop=r);
- const v=$('#view');const nm=MON[partnerId()].name;
- v.innerHTML=`<div class=qWrap><div class=qTop><button class="btn ghost sm" id=wQuit>그만</button><div class=prog title="푼 문제"><div class=me style="width:0%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div></div><div class=comboTag id=wTag>0/${N}</div></div><div class=buddy><div class=bimg>${monImg(partnerId(),'anim')}</div><div class=bubble id=tBub>${esc(nm)}: 틀렸던 문제를 다시 풀어 보자! 이번엔 내 것으로 만들자!</div></div><div id=qHost></div></div>`;
- v.scrollTop=0;
+ const v=$('#view');
+ v.innerHTML=`<div class=qWrap><div class=qTop><button class="btn ghost sm" id=wQuit>그만</button><div class=prog title="푼 문제"><div class=me style="width:0%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div></div><div class=comboTag id=wTag>0/${N}</div></div><div class=buddy><div class=bimg>${monImg(partnerId(),'anim')}</div><div class=bubble id=tBub></div></div><div id=qHost></div></div>`;
+ v.scrollTop=0;if(window.PTALK)PTALK.start({wrong:1});
  $('#wQuit').onclick=async()=>{if(await confirmBox('오답 다시 풀기를 그만둘까요? 지금까지 푼 문제는 기록에 남아요.','그만두기','계속하기'))stop({stop:1});};
  for(const e of items){
-  const q=wbMakeQ(e,true);
-  const r=await Promise.race([askQ($('#qHost'),q,{noRetry:true}),stopP]);
+  const q=wbMakeQ(e,true);if(window.PTALK)PTALK.ask(q,{retry:true});
+  const r=await Promise.race([askQ($('#qHost'),q,{noRetry:true,onPick:(i,ok)=>{if(window.PTALK)PTALK.pick(q,ok,{retry:true,wrong:1});}}),stopP]);
   if(r.stop){quit=true;break;}
   const was=!!e.d,ok0=e.ok||0;recordAnswer(q,r.ok,r.ms,{retry:true,wb:true,choice:r.choice,guess:r.guess});
   idx++;if(r.ok){okN++;streakFx(++stk);candy+=2;m.candy+=2;if(!was&&e.d)solved++;}else stk=0;
-  const b=$('#tBub');if(b){b.innerHTML=esc(nm)+': '+(r.ok?(e.d?'해결! 이 문제는 이제 네 거야!':((e.ok||0)>ok0?`맞혔어! 📅 다음 복습은 ${wbDueLabel(e).replace(' 복습','')}. 그때 또 맞히면 해결!`:`맞혔어! 복습 날(${wbDueLabel(e).replace(' 복습','')})에 다시 나오면 그때 해결로 세어 줄게!`)):'괜찮아, 설명을 다시 보고 또 도전하자!');S.foundMsg='';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}
+  if(window.PTALK){const due=`‘${wbDueLabel(e).replace(' 복습','')}’`;S.foundMsg='';PTALK.after(!r.ok?'':e.d?'완전히 잡았어! 이제 네 거야!':(e.ok||0)>ok0?`잡았다! ${due} 또 맞히면 끝이야!`:`맞혔어! ${due} 또 맞히면 잡은 걸로 칠게!`);}
   try{partnerReact(r.ok?'yay':'hug');}catch(x){}
   const pr=$('.prog .me');if(pr)pr.style.width=(idx/N*100)+'%';const tg=$('#wTag');if(tg)tg.textContent=`${idx}/${N} · 정답 ${okN}`;
  }
- autoSave();
+ autoSave();if(window.PTALK)PTALK.stop();
  if(quit&&!idx){renderGrowth();return;}
  const ns=[...new Set(S.newStars||[])].filter(id=>SKM[id]&&m.sk[id]);sfx('win');if(okN>=idx*.8&&idx)confetti();
  const left=wbOpenN(m);
@@ -17346,7 +17344,7 @@ recordAnswer=function(q,ok,ms,opt={}){
  if(!opt.retry){z.q++;if(ok)z.c++;
 if(independent)try{const rk=enRuleOf(q);if(rk){const rs=m.enRuleStat=m.enRuleStat||{},rv=rs[rk]||(rs[rk]={n:0,c:0});rv.n++;if(ok)rv.c++;}}catch(e){}
   if(independent)try{enMastTick(q,ok);}catch(e){console.warn('enMastTick',e);} // 영어 래퍼는 원본을 호출하지 않아 enMast가 안 쌓이던 결함 수정: 여기서 직접 호출
-  if(independent&&ok&&q.ref&&q.ref.k){m.enGrad=m.enGrad||{};if((m.enGrad[q.ref.k]||0)<3){m.enGrad[q.ref.k]=(m.enGrad[q.ref.k]||0)+1;if(m.enGrad[q.ref.k]===3){S.foundMsg=(S.foundMsg?S.foundMsg+' · ':'')+'🎓 이 문제 3번 맞혀 졸업!';enPromoCheck(q);}}}
+  if(independent&&ok&&q.ref&&q.ref.k){m.enGrad=m.enGrad||{};if((m.enGrad[q.ref.k]||0)<3){m.enGrad[q.ref.k]=(m.enGrad[q.ref.k]||0)+1;if(m.enGrad[q.ref.k]===3){S.foundMsg='세 번 맞혔어! 이제 네 거야!';enPromoCheck(q);}}}
   // 영어 문제도 오늘 푼/맞힌 문제 수(홈 화면 '오늘 n문제')와 연속 공부일에 반영한다.
   {const d=dayRec();d.n++;d.tt=(d.tt||0)+Math.min(ms,90000);if(ok){d.c++;d.ms+=Math.min(ms,60000);}}
   // 전체 기록(푼 문제·맞힌 문제·정답 흐름·성장 그래프)에도 합산한다.
@@ -17359,14 +17357,14 @@ if(independent)try{const rk=enRuleOf(q);if(rk){const rs=m.enRuleStat=m.enRuleSta
   if(independent&&ok&&!opt.guess&&ms>0){const rk=enRuleOf(q)||q.type,enSlowMs=(q.type==='reading'||q.type==='dialogue')?40000:20000;m.enSlow=m.enSlow||{};if(ms>=enSlowMs)m.enSlow[rk]=Math.min(5,(m.enSlow[rk]||0)+1);else if(ms<enSlowMs*0.75&&m.enSlow[rk]){m.enSlow[rk]=Math.max(0,m.enSlow[rk]-1);if(!m.enSlow[rk])delete m.enSlow[rk];}}
   {const sid=q.sk||('en:'+((q.ref&&q.ref.l)||m.enLevel||1)+':'+(q.type||'mixed'));m.enSk=m.enSk||{};const e=m.enSk[sid]||(m.enSk[sid]={st:0,run:0,c:0,x:0,g:+String(m.gs||'1-1')[0]||1});
    if(ok)e.c=(e.c||0)+1;else e.x=(e.x||0)+1;
-   if(ok){e.run++;if(e.run>=3&&e.st<5){e.run=0;e.st++;S.foundMsg=S.foundMsg||'영어 별 획득!';}}else e.run=0;}
+   if(ok){e.run++;if(e.run>=3&&e.st<5){e.run=0;e.st++;}}else e.run=0;}
   // 파트너 함께 푼 문제 수는 수학과 영어를 모두 포함한다.
   const pid=partnerId();m.bond=m.bond||{};bondTick(pid);
   // 영어는 수학 단원에 섞지 않고 레벨·영역별 기초 기록으로 별도 관리한다.
   if(independent){const sid=q.sk||('en:'+((q.ref&&q.ref.l)||m.enLevel||1)+':'+(q.type||'mixed'));m.enSkillHistory=m.enSkillHistory||{};const h=m.enSkillHistory[sid]||(m.enSkillHistory[sid]=[]);h.push(ok?1:0);if(h.length>10)h.shift();
   m.enFound=m.enFound||{};const lv=+((q.ref&&q.ref.l)||m.enLevel)||1;const typ=q.type||'mixed';const key=lv+':'+typ;const recent=h.slice(-6);const weak=recent.length>=4&&recent.filter(v=>v===1).length/recent.length<.5;
   if(weak&&!m.enFound[key])m.enFound[key]={level:lv,type:q.type||'mixed',since:today(),reason:'최근 정답률 50% 미만'};
-  if(m.enFound[key]&&h.slice(-3).length===3&&h.slice(-3).every(v=>v===1)){delete m.enFound[key];m.enFoundDone=(m.enFoundDone||0)+1;m.stats.foundDone=(m.stats.foundDone||0)+1;S.foundMsg='영어 기초 쌓기 완성! 최근 문제 3개를 연속으로 맞혔어요.';}}
+  if(m.enFound[key]&&h.slice(-3).length===3&&h.slice(-3).every(v=>v===1)){delete m.enFound[key];m.enFoundDone=(m.enFoundDone||0)+1;m.stats.foundDone=(m.stats.foundDone||0)+1;S.foundMsg='영어 바탕이 튼튼해졌어!';}}
  }
  if(ok){z.streak++;z.bestCombo=Math.max(z.bestCombo,z.streak);m.stats.streak++;m.stats.bestCombo=Math.max(m.stats.bestCombo,m.stats.streak);if(opt.retry)m.stats.retryOk=(m.stats.retryOk||0)+1;}else{z.streak=0;m.stats.streak=0;}
  {const h=new Date().getHours();m.tod=m.tod||{m:0,a:0,e:0};m.tod[h<12?'m':h<18?'a':'e']++;}
