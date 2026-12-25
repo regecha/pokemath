@@ -11693,9 +11693,9 @@ function bossSend(o){try{if(BC.conn&&BC.conn.open)BC.conn.send(o)}catch(e){}}
    연결에 실패한 빨간 안내일 때는 바로 다시 해 볼 수 있게 단추를 남겨요 */
 function roomShow(b,h){const was=b.style.display!=='none';b.style.display='block';b.innerHTML=h;const p=b.closest('.roomPn');if(p)p.classList.toggle('inRoom',h.indexOf('#d9393f')<0);
  if(!was)for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollTop>0)e.scrollTo({top:0,behavior:'smooth'});}
-/* 보스전 규칙: 접었다 펼 수 있고, 접은 상태를 기억해요. 처음에는 펼쳐 두고, 보스전을 한 번이라도 해 봤으면 접어 둬요. k: bh1 턴제 · bh2 동시 */
-const bossHow=(k,three,more)=>{const m=S.meta,v=(m.seen||{})[k],open=v==null?!((m.stats&&m.stats.bossRuns)>0):!v;
- return `<details class=bossHow data-bh="${k}"${open?' open':''}><summary>📖 보스전 규칙<i class=bhO>펼치기</i><i class=bhC>접기</i></summary><ol class=bhow>${three.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><details class=bossMore><summary>❓ 더 알아보기</summary><ul class=bmore>${more.map(t=>`<li>${t}</li>`).join('')}</ul></details></details>`;};
+/* 보스전·친구 대전 규칙: 접었다 펼 수 있고, 접은 상태를 기억해요. 처음에는 펼쳐 두고, 한 번이라도 해 봤으면 접어 둬요. k: bh1 턴제 · bh2 동시 · bh3 1:1 대전 · bh4 2:2 대전 */
+const bossHow=(k,three,more,ttl,ran)=>{const m=S.meta,v=(m.seen||{})[k],open=v==null?!((ran==null?m.stats&&m.stats.bossRuns:ran)>0):!v;
+ return `<details class=bossHow data-bh="${k}"${open?' open':''}><summary>📖 ${ttl||'보스전 규칙'}<i class=bhO>펼치기</i><i class=bhC>접기</i></summary><ol class=bhow>${three.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')}</ol><details class=bossMore><summary>❓ 더 알아보기</summary><ul class=bmore>${more.map(t=>`<li>${t}</li>`).join('')}</ul></details></details>`;};
 function bossHowBind(){const d=$('#view .bossHow');if(!d)return;d.querySelector('summary').onclick=()=>{sfx('tap');const m=S.meta;m.seen=m.seen||{};m.seen[d.dataset.bh]=d.open?1:0;autoSave();};}
 function renderBossCoop(keep){S.screen='bosscoop';if(!keep)bossClose();try{if(window.townReturnClear&&typeof BC!=='undefined'&&!BC.resultHandled&&!BC.left)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><h2>⚔️ 2인 턴제 보스전</h2>
@@ -12907,16 +12907,16 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
  if(it){const m=document.getElementById('emoMenu');if(m)m.remove();if(!B||!B.pvp)return;const now=Date.now();if(now-PV_EMO_T<2500){toast('조금만 있다가 보내요');return;}PV_EMO_T=now;const i=+it.dataset.i;pvpSend({t:'emo',i});pvEmoBub('me',i);sfx('tap');return;}
  if(!t.closest('#emoMenu')){const m=document.getElementById('emoMenu');if(m)m.remove();}});
 
+const pvRjTip='나갔다가 다시 들어올 때는 <b>같은 닉네임</b>을 써야 이어서 할 수 있어요.',pvNetTip=id=>`연결이 안 되나요? <a href="#" id=${id} style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.`;
+const pvCost=team=>{const c=S.meta.coins;return `<p class=bcost>${I('coin')} 참가비 <b>${PVP_COST}개</b> · 이기면 ${team?'한 명당 ':''}<b>${PVP_WIN}개</b></p>${c>=PVP_COST?'':`<p class=bcost style="background:#fff3d6;border-color:#f0a35e">${I('coin')} <b>코인이 ${PVP_COST-c}개 모자라요!</b> 문제를 맞혀 모아요.</p>`}`;};
 function renderPvp1(){S.screen='pvp';pvpClose();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><h2>${I('teacher')} 친구 대전</h2>
   <div class=roomBox id=pvBox style="display:none"></div>
-  <p style="line-height:1.6">인터넷으로 연결된 친구와 <b>내가 모으고 키운 카드</b>로 대전해요. 공격할 때마다 문제를 풀고, 상대가 내 트레이너를 직접 공격하면 <b>방어 문제 정답으로 피해를 1 줄일 수 있어요.</b> 랜덤 카드와 돌 아이템도 등장하고, 트레이너 스킬 중 <b>마나 연구</b>와 <b>공부 강화</b> 패시브도 적용돼요!</p>
-  <div class=explain style="font-size:15px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>씩 내고, <b>이긴 사람이 ${PVP_WIN}개</b>를 가져가요!<br>코인은 오늘의 훈련·야생 포켓몬 포획에서 문제를 맞히면 모여요. (지금 <b>${m.coins}개</b>)</div>
-  ${can?'':`<p style="color:#d9393f;margin-top:8px">코인이 ${PVP_COST-m.coins}개 모자라요. 공부해서 코인을 모아 와요!</p>`}
-  <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=pvHost>방 만들기</button><button class="btn blue big" id=pvJoin>방 들어가기</button></div><button class="btn ghost big" id=pvRj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
-  <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=pvCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div></div>
-  <p class=mut style="font-size:12.5px;margin-top:6px;line-height:1.5">🔁 <b>대전 중에 나갔다면?</b> <b>🔁 다시 들어가기</b> 버튼을 누르고 같은 닉네임으로 방 번호를 넣으면 <b>이어서</b> 할 수 있어요. (방장이었는지 친구였는지 고르면 돼요)</p>
-  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 두 사람 모두 같은 버전의 게임 파일을 써 주세요. <a href="#" id=pvNet style="color:inherit">📶 연결 시험</a><br>친구 대전 기록: ${(m.pvp&&m.pvp.n)||0}판 · ${(m.pvp&&m.pvp.w)||0}승 · 함께한 친구 ${Object.keys((m.pvp&&m.pvp.foes)||{}).length}명 · 내 덱 ${m.deck.length}장 <a href="#" id=pvDeck style="color:inherit">덱 고치기</a></p></div></div>`;
+  ${bossHow('bh3',['번갈아 카드를 내고, <b>문제를 맞혀</b> 공격해요','내가 공격받으면 <b>방어 문제</b>로 피해를 1 줄여요','상대 트레이너의 체력을 <b>0</b>으로 만들면 이겨요!'],
+   ['<b>내가 모으고 키운 카드</b>로 싸워요. 랜덤 카드와 돌 아이템도 나와요.','트레이너 스킬은 <b>마나 연구</b>와 <b>공부 강화</b>만 쓸 수 있어요.',pvRjTip,pvNetTip('pvNet')],'친구 대전 규칙',(m.pvp&&m.pvp.n)||0)}
+  ${pvCost()}
+  <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=pvHost>방 만들기</button><button class="btn blue big" id=pvJoin>방 들어가기</button></div><input class="inp codeIn" id=pvCode maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=pvRj style="width:100%;margin-top:8px">🔁 하던 대전에 다시 들어가기</button></div>
+  <p class=mut style="font-size:13px;margin-top:10px">내 기록 ${(m.pvp&&m.pvp.n)||0}판 ${(m.pvp&&m.pvp.w)||0}승 · 함께한 친구 ${Object.keys((m.pvp&&m.pvp.foes)||{}).length}명 · 내 덱 ${m.deck.length}장 <a href="#" id=pvDeck style="color:inherit">덱 고치기</a></p></div></div>`;bossHowBind();
  bindHud();
  $('#pvDeck').onclick=e=>{e.preventDefault();renderDeck();};
  $('#pvNet').onclick=e=>{e.preventDefault();sfx('tap');showNetTest();};
@@ -20849,7 +20849,7 @@ rlTutorial=function(){
 })();
 </script>
 
-<script id="team2v2" src="team2v2.js"></script>
+<script id="team2v2" src="team2v2.js?v=261233"></script>
 <script id="rm-js">
 /* ===================================================================
    🎲 랜덤 매칭 (지금은 AI 친구와 함께) — 1:1 · 2:2 · 2인 보스전(턴제·동시) · 3인 보스전 · 4인 보스전 · 5인 보스전

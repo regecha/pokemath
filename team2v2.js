@@ -16,12 +16,12 @@ const t2Active=()=>!!(typeof B!=='undefined'&&B&&B.t2);
 /* ------------------------------ 화면: 모드 선택 ------------------------------ */
 function renderPvp(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class=panel><h2>${I('teacher')} 친구 대전</h2>
-  <p style="line-height:1.6">대전 방식을 골라요. 두 방식 모두 인터넷으로 연결되고, 한 판에 <b>코인 ${PVP_COST}개</b>씩 내요. <b>이긴 사람이 ${PVP_WIN}개</b>를 가져가요!</p>
+  <p style="line-height:1.6">친구가 없어도 <b>🎲 랜덤 매칭</b>으로 할 수 있어요.</p>
   <div class=t2modes>
-   <button class="t2mode m1" id=pvM1><span class=t2mi>⚔️</span><b>1:1 대전</b><small>친구 한 명과 일대일로 겨뤄요</small></button>
-   <button class="t2mode m2" id=pvM2><span class=t2mi>🤝</span><b>2:2 팀 대전</b><small>4명이 두 팀으로 나뉘어 팀마다 8칸을 함께 써요</small></button>
+   <button class="t2mode m1" id=pvM1><span class=t2mi>⚔️</span><b>1:1 대전</b><small>친구 한 명과 겨뤄요</small></button>
+   <button class="t2mode m2" id=pvM2><span class=t2mi>🤝</span><b>2:2 팀 대전</b><small>두 명씩 한 팀이 되어 겨뤄요</small></button>
   </div>
-  <p class=mut style="font-size:12px;margin-top:10px">인터넷 연결이 필요해요. <b>학교 와이파이는 작동하지 않을 수 있어요.</b> 모두 같은 버전의 게임 파일을 써 주세요. (지금 코인 ${m.coins}개)</p></div></div>`;
+  ${pvCost()}</div></div>`;
  bindHud();
  $('#pvM1').onclick=()=>{sfx('tap');renderPvp1();};
  $('#pvM2').onclick=()=>{sfx('tap');renderPvp2();};}
@@ -33,13 +33,11 @@ renderPvp1=function(){_renderPvp1.apply(this,arguments);try{const p=document.que
 function renderPvp2(){S.screen='pvp';pvpClose();t2Close();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><div class=row style="align-items:center"><h2 style="margin:0">${I('teacher')} 2:2 팀 대전</h2><span class=hudSp></span><button class="btn ghost sm" id=t2Back>← 모드 선택</button></div>
   <div class=roomBox id=t2Box style="display:none"></div>
-  <p style="line-height:1.65;margin-top:8px">4명이 모여 <b>두 팀(2명씩)</b>으로 싸워요. 팀마다 <b>8칸 필드를 함께</b> 쓰고, 한 팀의 두 사람이 <b>동시에</b> 행동해요. 두 사람이 모두 <b>차례 끝</b>을 누르면 다음 팀의 두 사람이 동시에 시작해요. 상대 트레이너를 공격할 때는 <b>둘 중 한 명</b>을 골라요. 한 명의 체력이 0이 되어도 남은 한 명이 쓰러진 친구의 포켓몬까지 모두 조종하며 전투를 이어가요. <b>팀원 둘 다</b> 체력이 0이 되면 그 팀이 져요.</p>
-  <div class=explain style="font-size:14px">${I('coin')} 한 판에 <b>코인 ${PVP_COST}개</b>씩 내고, <b>이긴 팀은 한 명당 ${PVP_WIN}개</b>를 가져가요! (지금 <b>${m.coins}개</b>)</div>
-  ${can?'':`<p style="color:#d9393f;margin-top:8px">코인이 ${PVP_COST-m.coins}개 모자라요. 공부해서 코인을 모아 와요!</p>`}
-  <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=t2Host>방 만들기 (방장)</button><button class="btn blue big" id=t2Join>방 들어가기</button></div><button class="btn ghost big" id=t2Rj style="width:100%;margin-top:8px">🔁 다시 들어가기 (나갔다 돌아올 때)</button>
-  <div class=row style="margin-top:8px;align-items:center"><input class="inp codeIn" id=t2Code maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="flex:1"></div></div>
-  <p class=mut style="font-size:12.5px;margin-top:8px;line-height:1.5">🔁 <b>전투 중에 나갔다면?</b> <b>🔁 다시 들어가기</b>를 누르고 <b>같은 닉네임</b>으로 방 번호를 넣으면 원래 자리에서 이어서 할 수 있어요. (방장이 껐다면 방장이 「방장이었어요」를 고르고, 남은 친구들은 화면을 켠 채 기다려 주세요 · 방장 손패는 새로 뽑아요)</p>
-  <p class=mut style="font-size:12px;margin-top:10px">방장이 방을 열면 나머지 3명이 같은 방 번호로 들어와요. <a href="#" id=t2Net style="color:inherit">📶 연결 시험</a> · 내 덱 ${m.deck.length}장 <a href="#" id=t2Deck style="color:inherit">덱 고치기</a></p></div></div>`;
+  ${bossHow('bh4',['두 명이 한 팀이 되어 <b>같이</b> 카드를 내요','둘 다 <b>차례 끝</b>을 누르면 상대 팀 차례예요','상대 팀 <b>두 명의 체력</b>을 모두 0으로 만들면 이겨요!'],
+   ['한 팀이 <b>포켓몬 8칸</b>을 함께 써요.','상대 트레이너를 공격할 때는 <b>둘 중 한 명</b>을 골라요.','한 명이 쓰러지면 남은 친구가 그 포켓몬까지 함께 써요.','방장이 방을 열면 나머지 세 명이 <b>같은 방 번호</b>로 들어와요.',pvRjTip,'방장이 나갔다면 친구들은 <b>화면을 켠 채</b> 기다려 주세요. 방장의 손패는 새로 뽑아요.',pvNetTip('t2Net')],'팀 대전 규칙',(m.pvp&&m.pvp.n)||0)}
+  ${pvCost(1)}
+  <div class=roomCtl><div class=row style="margin-top:12px"><button class="btn red big" id=t2Host>방 만들기</button><button class="btn blue big" id=t2Join>방 들어가기</button></div><input class="inp codeIn" id=t2Code maxlength=4 inputmode=numeric placeholder="방 번호 4자리" style="margin-top:8px"><button class="btn ghost big" id=t2Rj style="width:100%;margin-top:8px">🔁 하던 대전에 다시 들어가기</button></div>
+  <p class=mut style="font-size:13px;margin-top:10px">내 덱 ${m.deck.length}장 <a href="#" id=t2Deck style="color:inherit">덱 고치기</a></p></div></div>`;bossHowBind();
  bindHud();
  $('#t2Back').onclick=()=>{sfx('tap');renderPvp();};
  $('#t2Deck').onclick=e=>{e.preventDefault();renderDeck();};
