@@ -237,7 +237,7 @@ function cm(m){
  if(m.t==='wel'){C.tries=0;C.pid=String(m.pid);C.hid=esc(m.hid);if(C.role==='guest')C.rc=esc(m.rc);sv();if(C.phase!=='play'){C.phase='lobby';paintLobby();}}
  else if(m.t==='no'){stat(m.m);toast(esc(m.m));}
  else if(m.t==='lob'){C.pl=m.pl;C.dur=m.dur;C.teamMode=m.tm?1:0;if(C.phase==='lobby')paintLobby();}
- else if(m.t==='go'){if(C.phase!=='play'||!m.re){C.me={own:[],sc:0,tot:0,def:0,sh:0,lock:0,team:''};}C.end=now()+m.left;C.phase='play';C.top=[];C._dexN=null;paintPlay();setTimeout(next,m.re?600:900);}
+ else if(m.t==='go'){if(C.phase!=='play'||!m.re){C.me={own:[],sc:0,tot:0,def:0,sh:0,lock:0,team:''};}C.end=now()+m.left;C.phase='play';C.top=[];C._dexN=null;paintPlay();hbBgm();setTimeout(next,m.re?600:900);}
  else if(m.t==='me'){C.me={own:(Array.isArray(m.own)?m.own:[]).filter(e=>e&&MON[e[0]]).map(e=>[+e[0],+e[1]|0]),sc:+m.sc|0,tot:+m.tot|0,def:m.def?1:0,lock:+m.lock|0,shEnd:now()+(+m.sh||0),team:m.team||'',town:(Array.isArray(m.town)?m.town:[]).filter(e=>e&&MON[e[0]]).map(e=>[+e[0],+e[1]|0])};if(C.phase==='play'){paintMe();if(m.lock&&C.mode!=='mini'&&C.mode!=='warn')mini();}}
  else if(m.t==='snap'){C.snap=m;}
  else if(m.t==='top'){C.order=m.order;C.top=(Array.isArray(m.top)?m.top:[]).map(p=>({n:String(p.n),s:+p.s|0}));C.all=(Array.isArray(m.all)?m.all:[]).map(p=>({id:String(p.id),n:String(p.n),s:+p.s|0}));C.end=now()+m.left;C.away=m.away;C.tm=m.tm||null;if(C.phase==='play')paintTop();}
@@ -1312,7 +1312,7 @@ function quit(){try{S.curQ=null;}catch(e){}try{const mt=document.getElementById(
 /* ---------- 배경음악: 해킹 배틀 전용 곡 (snd/m-hack.js · 마지막 30초에는 빠른 버전 snd/m-hackL.js) ----------
    배경음악 설정(S.meta.settings.bgm)과 음량(bgmVol)은 게임 설정을 그대로 따라요. */
 /* 해킹 배틀 화면에서는 위 곡을 틀어요. 마지막 30초에는 빠른 버전으로 바뀌어요. */
-function hbBgmKey(){const l=C&&C.phase==='play'&&C.end?C.end-now():0;return l>0&&l<=CFG.LAST30_MS?'hackL':'hack';}
+function hbBgmKey(){if(!C||C.phase!=='play')return'porch';const l=C.end?C.end-now():0;return l>0&&l<=CFG.LAST30_MS?'hackL':'hack';} // 기다릴 때는 친구 대전 대기 곡
 try{if(typeof bgmKey==='function'&&!bgmKey._hb){const _bk=bgmKey;bgmKey=function(mode){try{if(!mode&&S.screen==='hb')return hbBgmKey();}catch(e){}return _bk.apply(this,arguments);};bgmKey._hb=1;}}catch(e){console.warn('hb bgmKey',e);}
 const hbBgm=()=>{try{startBgm();}catch(e){}};
 /* 제목줄 오른쪽 🎵 버튼: 해킹 배틀 안에서도 배경음악을 껐다 켤 수 있어요 (게임 전체 설정과 같은 값) */

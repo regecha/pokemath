@@ -132,39 +132,47 @@ const SND=(()=>{
 /* ── 배경음악 ── 완성된 곡을 끊김 없이 되풀이해요. 한 곡 = [앞머리 I초][한 바퀴 L초][이어붙임 여유] */
 const MUS=(()=>{
  let ctx=null,dest=null,out=null,cur=null,want=null,seq=0,dk=0;
- const SONGS={};'adventure study lab stadium battle gym boss pvp hack hackL town arcade sc0 sc1 sc2 sc3 sc4 sc5 sc6 sc7 sc0_i sc1_i sc2_i sc3_i sc4_i sc5_i sc6_i sc7_i'.split(' ').forEach(k=>{SONGS[k]=1;});
- /* 메뉴를 오갈 때 같은 곡이 처음부터 다시 나오지 않게, 잠깐 다녀온 곡은 듣던 자리에서 이어요 (전투 곡은 늘 처음부터) */
- const CALM=/^(adventure|study|lab|stadium|town|arcade|sc\d)$/,POS={};
+ const SONGS={};('adventure hill rain eve star lab town town2 study study2 stadium camp porch arcade battle boss pvp wild rogue rogue_i hack hackL '
+  +[...Array(14)].map((_,i)=>'gym'+i).join(' ')+' '+[...Array(8)].map((_,i)=>'sc'+i+' sc'+i+'_i').join(' ')).split(' ').forEach(k=>{SONGS[k]=1;});
+ /* 장소 곡: 잠깐 다녀오면 듣던 자리에서 잇고, 한 곡이 끝나면 잠깐 조용히 쉬었다가 다음 곡이 나와요 (오래 들어도 귀가 편하게). 전투 곡은 늘 처음부터, 쉬지 않고 되풀이해요 */
+ const CALM=/^(adventure|hill|rain|eve|star|lab|town2?|study2?|stadium|camp|porch|arcade|rogue|sc\d)$/,POS={},REST=k=>k==='arcade'?2500:6000;
+ let next=k=>k,tick=0;   // next(지금 곡) = 다음에 틀 곡 (화면이 정해요)
  const full=(k,i)=>{k=SONGS[k]?k:'adventure';return i&&SONGS[k+'_i']?k+'_i':k;};
  /* 소리 크기를 지금 값에서부터 부드럽게 옮겨요 ('툭' 소리 방지) */
  const glide=(p,v,tc,t)=>{t=t||ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const x=p.value;p.cancelScheduledValues(t);p.setValueAtTime(x,t);}p.setTargetAtTime(v,t,tc);};
  function bind(c,d){if(ctx===c&&dest===d)return;ctx=c;dest=d;out=c.createGain();out.connect(d);cur=null;want=null;}
  const at=c=>{const x=Math.max(0,ctx.currentTime-c.t0),b=c.s.loopEnd;return x<b?x:c.s.loopStart+(x-c.s.loopStart)%c.L;};
  function off(tc){const c=cur;if(!c)return;cur=null;
-  try{if(CALM.test(c.k))POS[c.k]={p:at(c),t:performance.now()};glide(c.g.gain,0,tc);c.s.onended=()=>{try{c.s.disconnect();c.g.disconnect();}catch(e){}};c.s.stop(ctx.currentTime+tc*7);}catch(e){}trim();}
+  try{if(CALM.test(c.k))POS[c.k]={p:at(c),t:performance.now(),h:c.h+ctx.currentTime-c.s0};glide(c.g.gain,0,tc);c.s.onended=()=>{try{c.s.disconnect();c.g.disconnect();}catch(e){}};c.s.stop(ctx.currentTime+tc*7);}catch(e){}trim();}
  /* 풀어 둔 곡은 두 개까지만(작은 기기는 하나) 들고 있고, 받아 둔 원본은 네 곡까지만 들고 있어요 */
  function trim(){const l=Object.values(SND.E).filter(e=>SONGS[e.k]&&e.k!==want&&!(cur&&cur.k===e.k)).sort((a,b)=>(b.used||0)-(a.used||0));
   l.filter(e=>e.buf).slice(SND.small?0:1).forEach(e=>{e.buf=null;});l.filter(e=>e.bytes).slice(4).forEach(e=>{e.bytes=null;if(!e.buf)e.st=0;});}
  function start(k,e){
-  off(CALM.test(k)?.35:.12);
-  const s=ctx.createBufferSource(),g=ctx.createGain(),m=e.meta,t=ctx.currentTime+.03,sv=CALM.test(k)&&POS[k],from=sv&&performance.now()-sv.t<180000?sv.p:0;
+  const calm=CALM.test(k),t=ctx.currentTime+(cur&&calm?.8:.03);off(calm?.25:.12);   // 장소 곡으로 바뀔 때는 앞 곡이 잦아든 다음에
+  const s=ctx.createBufferSource(),g=ctx.createGain(),m=e.meta,sv=calm&&POS[k],near=sv&&performance.now()-sv.t<180000,from=near?sv.p:0;
   s.buffer=e.buf;s.loop=true;s.loopStart=m.I+2.4;s.loopEnd=m.I+2.4+m.L;s.connect(g);g.connect(out);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(m.g,t+(from?.7:.04));
-  s.start(t,from);e.used=performance.now();cur={k,s,g,L:m.L,I:m.I,t0:t-from};trim();}
+  s.start(t,from);e.used=performance.now();cur={k,s,g,L:m.L,I:m.I,t0:t-from,s0:t,h:near?sv.h:0,nx:'',end:0};trim();if(!tick)tick=setInterval(turn,1000);}
+ /* 1초마다: 곡이 끝나 가면 다음 곡을 미리 받아 두고, 마지막 음이 잦아들면 쉬었다가 틀어요 */
+ function turn(){const c=cur;if(!c){clearInterval(tick);tick=0;return;}if(c.end||want!==c.k||!CALM.test(c.k)||ctx.state!=='running')return;
+  const x=ctx.currentTime-c.t0-c.I,left=c.L-x%c.L;if(x<0)return;
+  if(c.h+ctx.currentTime-c.s0+left<60)return;   // 한 곡을 1분쯤은 들려줘요
+  if(!c.nx&&left<25){try{c.nx=next(c.k);}catch(e){}if(!SONGS[c.nx])c.nx=c.k;if(c.nx!==c.k)SND.load(c.nx);}
+  if(c.nx&&left<2.4){c.end=1;setTimeout(()=>{if(cur!==c||want!==c.k){c.end=0;return;}const n=c.nx,my=++seq;want=n;off(.4);delete POS[c.k];delete POS[n];if(n!==c.k)SND.ready(n,()=>{});setTimeout(()=>{if(my===seq)get(n,my);},REST(n));},Math.max(0,left*1000-1200));}}
  function play(key,intense){
   const k=full(key,intense);if(!ctx||!out)return;
   if(want===k)return;   // 이미 나오고 있거나 받는 중이에요
   want=k;const my=++seq;
   // 새 곡이 아직 준비되지 않았으면 지금 곡을 천천히 줄이고 기다려요
-  const w=cur?setTimeout(()=>{if(my===seq)off(.3);},260):0;
-  let tries=0;(function go(){SND.ready(k,e=>{if(my!==seq)return;clearTimeout(w);
+  get(k,my,cur?setTimeout(()=>{if(my===seq)off(.3);},260):0);}
+ function get(k,my,w){let tries=0;(function go(){SND.ready(k,e=>{if(my!==seq)return;clearTimeout(w);
    if(e)start(k,e);else{off(.3);if(tries++<6)setTimeout(()=>{if(my===seq)go();},4000*tries);else want=null;}},true);})();}
  function stop(tc){seq++;want=null;off(tc||.1);}
  /* 팡파르가 나올 때 배경음악을 잠깐 줄여요 */
  function duck(sec,to){if(!out||!cur)return;const t=ctx.currentTime;if(t+sec<dk)return;dk=t+sec;glide(out.gain,to==null?.42:to,.05);out.gain.setTargetAtTime(1,t+sec,.4);}
  /* key 지금 곡 · L 한 바퀴(초) · I 앞머리(초) · at 처음부터 들려준 시간(초) */
  function info(){return cur?{key:cur.k,L:cur.L,I:cur.I,at:ctx.currentTime-cur.t0}:null;}
- return {bind,play,stop,duck,info,SONGS,load:k=>{const n=full(k);SND.load(n);},now:()=>ctx?ctx.currentTime:0,get playing(){return !!want;}};
+ return {bind,play,stop,duck,info,SONGS,load:k=>{const n=full(k);SND.load(n);},now:()=>ctx?ctx.currentTime:0,get playing(){return !!want;},get want(){return want||'';},set next(f){next=f;}};
 })();
 /* 화면이 다 열리고 한가해지면 메뉴 소리와 첫 곡을 미리 받아 둬요 → 첫 터치에 바로 나와요 */
 addEventListener('load',()=>setTimeout(()=>{try{if(SND.saver())return;const s=S.meta.settings;if(s.sound)SND.load('x:ui');if(s.bgm)MUS.load('adventure');}catch(e){}},1200));

@@ -2292,6 +2292,7 @@ function gpHeroLook(){const f=S.meta&&S.meta.pg==='f';return f?{hair:'#7a4a2b',s
 // ---------- 열기 / 닫기 ----------
 function gpOpen(gi,resume){
  const th=GP_THEMES[gi];if(!th)return false;gpCss();gpClose(true);
+ try{if(S.meta.settings.bgm&&!SND.saver())MUS.load('gym'+(gi<9?gi:gi===9?9+(((window.__castleInit||(resume&&GP)||{}).fl)||0):th.base||0));}catch(e){} // 길을 지나는 동안 이 관장의 곡을 미리 받아 둬요
  if(!resume||!GP||GP.gi!==gi||!GP.keep){GP={gi,scene:'out',x:th.out.start[0],y:th.out.start[1],dir:'up',chk:{},fr:0};}
  if(window.__castleInit&&gi===9){Object.assign(GP,window.__castleInit);window.__castleInit=null;}
  GP.open=true;GP.keep=true;GP.busy=false;GP.q=[];GP.dlg=null;

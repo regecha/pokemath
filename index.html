@@ -238,45 +238,39 @@ function sfxBus(c){if(!AU.sfxGain||AU.sfxCtx!==c){AU.sfxCtx=c;AU.sfxGain=c.creat
 function ensureMusicBus(c){if(!AU.musicGain){AU.musicGain=c.createGain();AU.musicGain.gain.value=0;AU.musicGain.connect(c.destination);}return AU.musicGain;}
 // 어떤 화면에서 어떤 곡이 어울리는지 (곡: snd/m-이름.js)
 function bgmKey(mode){
- if(mode==='battle'||(!mode&&S.screen==='battle'&&B&&!B.over)){if(B&&B.pvp)return'pvp';if(B&&B.coop)return'boss';if(B&&(B.gi>=0||B.hard!=null))return'gym';return'battle';}
+ if(mode==='battle'||(!mode&&S.screen==='battle'&&B&&!B.over)){
+  if(!B)return'battle';if(B.rl||B.rl2)return'rogue_i';if(B.pvp)return'pvp';if(B.coop)return'boss';if(B.wildMode)return'wild';
+  if(B.gi>=0||B.hard!=null){const n=B.g?B.g.li:0;return'gym'+(n>=0&&n<14?n:0);} // 관장마다 제 곡 (배지 번호: 0~8 체육관 · 9~12 사천왕 · 13 마스터)
+  return'battle';}
  {const r=document.body.classList;if(r.contains('raidOn'))return r.contains('raidRes')?'stadium':'boss';} // 우리 반 레이드
  if(S.screen==='town'&&window.townBgm)return townBgm(); // 마을 · 오락실 (리듬 게임은 제 음악이 있어서 '' = 음악 끔)
- const m={train:'study',result:'study',dex:'lab',deck:'lab',grow:'lab',ach:'lab',map:'lab',teacher:'lab',season:'stadium',league:'stadium',pvp:'stadium'};
+ if(S.screen==='bosscoop')return RL2P.slot?'rogue':'camp'; // 보스전 대기 장소 (2인 끝없는 모험이면 모험 곡)
+ const m={train:'study',result:'study',dex:'lab',deck:'lab',grow:'lab',ach:'lab',map:'lab',teacher:'lab',trainerSkills:'lab',league:'stadium',pvp:'porch'};
  return m[S.screen]||'adventure';}
-// ===== 배경음악 섞어 듣기: 홈·타이틀 같은 '기본 배경음악' 화면에서 기본 곡과 스토리 곡이 돌아가며 랜덤으로 나와요 =====
-const BGM_POOL=['adventure','sc0','sc1','sc2','sc3','sc4','sc5'];
-const BGM_ROT={cur:'',last:'',nx:'',heard:0,away:0,timer:0,sw:0};
+// ===== 장소마다 어울리는 곡 묶음 ===== 맨 앞이 그 장소의 대표 곡이에요. 한 곡이 끝나면 잠깐 조용히 쉬었다가 묶음의 다음 곡이 나와요 (쉬는 일은 MUS가 해요)
+const BGM_POOL={adventure:['adventure','hill','lab','eve','rain','star'],town:['town','town2','hill','eve'],study:['study','study2','rain'],camp:['camp','star','eve'],porch:['porch','town2','hill'],stadium:['stadium'],arcade:['arcade']};
+const BGM_R={g:'',last:{},bag:{}},bgmGrp=k=>k==='lab'?'adventure':BGM_POOL[k]?k:''; // 덱·도감 같은 메뉴는 홈과 한 묶음: 오가도 듣던 곡이 끊기지 않아요
 function bgmMixOn(){try{return S.meta.settings.bgmMix!==false;}catch(e){return true;}}
-function bgmRotClear(){clearInterval(BGM_ROT.timer);clearTimeout(BGM_ROT.sw);BGM_ROT.timer=0;BGM_ROT.sw=0;if(BGM_ROT.cur){BGM_ROT.cur='';BGM_ROT.away=performance.now();}}
-function bgmPick(except){const l=BGM_POOL.filter(k=>k!==except&&(!SND.saver()||(SND.E[k]&&SND.E[k].bytes)));return l[Math.floor(Math.random()*l.length)]||'adventure';} // 데이터 절약 중이면 이미 받은 곡만 돌려요
-// startBgm이 '기본 곡'을 틀려고 할 때 대신 틀 곡을 알려 줘요 (처음은 메인 테마 · 잠깐 다녀왔으면 듣던 곡을 그대로 이어요)
-function bgmRotKey(key){
- if(key!=='adventure'||!bgmMixOn()){bgmRotClear();return key;}
- if(!BGM_ROT.cur){const near=BGM_ROT.last&&performance.now()-BGM_ROT.away<180000;if(!near)BGM_ROT.heard=0;BGM_ROT.cur=near?BGM_ROT.last:BGM_ROT.last?bgmPick(BGM_ROT.last):'adventure';BGM_ROT.last=BGM_ROT.cur;bgmRotArm();}
- return BGM_ROT.cur;}
-function bgmRotOk(){try{return !!BGM_ROT.cur&&bgmMixOn()&&S.meta.settings.bgm&&AU.musicMode==='adventure'&&bgmKey()==='adventure';}catch(e){return false;}}
-function bgmRotArm(){
- clearInterval(BGM_ROT.timer);BGM_ROT.nx='';
- BGM_ROT.timer=setInterval(()=>{try{
-  if(!bgmRotOk()){bgmRotClear();return;}
-  const inf=MUS.info();if(BGM_ROT.sw||!inf||inf.key!==BGM_ROT.cur||document.hidden)return;
-  BGM_ROT.heard++;
-  const left=inf.L-((inf.at-inf.I)%inf.L+inf.L)%inf.L;  // 이번 바퀴가 끝나기까지 남은 시간(초)
-  if(BGM_ROT.heard+left<75)return;                      // 한 곡을 75초쯤은 들려줘요
-  if(!BGM_ROT.nx&&left<25){BGM_ROT.nx=bgmPick(BGM_ROT.cur);MUS.load(BGM_ROT.nx);}   // 다음 곡을 미리 받아 둬요
-  if(BGM_ROT.nx&&left<2.6){const nx=BGM_ROT.nx;         // 마지막 마디에서 서서히 줄이고, 한숨 쉬었다가 다음 곡
-   BGM_ROT.sw=setTimeout(()=>{MUS.stop(.5);BGM_ROT.cur=BGM_ROT.last=nx;BGM_ROT.nx='';BGM_ROT.heard=0;BGM_ROT.sw=setTimeout(()=>{BGM_ROT.sw=0;if(bgmRotOk())MUS.play(nx,false);},2400);},Math.max(0,left*1000-1400));}
- }catch(e){}},1000);}
-const BGM_NEXT={season:'gym',league:'battle',pvp:'pvp'}; // 곧 나올 전투 곡을 미리 받아 둬요
+function bgmPick(key,cur){const g=bgmGrp(key),ok=k=>k!==cur&&(!SND.saver()||(SND.E[k]&&SND.E[k].bytes));   // 데이터 절약 중이면 이미 받은 곡만
+ let b=(BGM_R.bag[g]||[]).filter(ok);if(!b.length)b=BGM_POOL[g].filter(ok);
+ const k=b.includes(key)?key:b[Math.floor(Math.random()*b.length)]||cur;BGM_R.bag[g]=b.filter(x=>x!==k);return k;} // 묶음을 한 번씩 다 들려준 다음에 다시 섞어요
+function bgmSong(key){const R=BGM_R,g=bgmMixOn()?bgmGrp(key):'',w=MUS.want,now=performance.now();
+ if(g&&g===R.g&&BGM_POOL[g].includes(w))return w;                                  // 같은 장소면 듣던 곡 그대로
+ if(R.g&&g!==R.g&&BGM_POOL[R.g].includes(w))R.last[R.g]={k:w,t:now};R.g=g;if(!g)return key;
+ const l=R.last[g];if(l&&now-l.t<180000)return l.k;                                // 잠깐 다녀왔으면 듣던 자리에서 이어요
+ if(l)return bgmPick(key,l.k);R.last[g]={k:key,t:-1e9};R.bag[g]=BGM_POOL[g].filter(x=>x!==key);return key;} // 처음에는 그 장소의 대표 곡
+MUS.next=k=>{const g=BGM_R.g;return g&&BGM_POOL[g].includes(k)?bgmPick(bgmGrp(bgmKey())===g?bgmKey():g,k):k;};
+const BGM_NEXT={bosscoop:()=>RL2P.slot?'rogue_i':'boss',pvp:()=>'pvp',hb:()=>MUS.want==='hack'?'hackL':'hack',league:()=>{const m=S.meta,a=m.gyms||[],h=m.hard||[];let i=0;while(i<9&&a[i])i++;if(i>8)while(i<13&&h[i-9])i++;return'gym'+i;}}; // 곧 나올 전투 곡을 미리 받아 둬요
 function startBgm(mode){
  if(window.__sim)return;
- if(!S.meta.settings.bgm){bgmRotClear();MUS.stop();AU.musicMode='';return;}
+ const key=bgmKey(mode);if(/^(battle|boss|pvp|wild|rogue_i|gym\d+)$/.test(key))SND.warm(['x:ty','x:bt','x:sg']);else if(SND.small)SND.drop('x:sg'); // 전투 효과음은 배경음악을 꺼 두어도 미리 준비해요 (메모리가 적은 기기는 전투가 끝나면 전용 기술 소리를 내려놔요)
+ if(!S.meta.settings.bgm){MUS.stop();AU.musicMode='';return;}
  const c=ac();if(!c)return;const bus=ensureMusicBus(c);MUS.bind(c,bus);
  bus.gain.cancelScheduledValues(c.currentTime);bus.gain.setTargetAtTime(Math.max(.0001,.36*bgmVol()),c.currentTime,.12);
- const key=bgmKey(mode);AU.musicMode=key;if(!key){bgmRotClear();MUS.stop(.25);return;}
- {const k=bgmRotKey(key);if(!BGM_ROT.sw)MUS.play(k,false);} // 곡과 곡 사이 한숨 쉬는 동안에는 기다려요
- if(/^(battle|gym|boss|pvp)$/.test(key))SND.warm(['x:ty','x:bt','x:sg']);else if(BGM_NEXT[S.screen]&&!SND.saver())MUS.load(BGM_NEXT[S.screen]);}
-function stopBgm(){bgmRotClear();MUS.stop();AU.musicMode='';if(AU.ctx&&AU.musicGain){const c=AU.ctx;AU.musicGain.gain.cancelScheduledValues(c.currentTime);AU.musicGain.gain.setTargetAtTime(.0001,c.currentTime,.06);}}
+ AU.musicMode=key;const k=bgmSong(key);if(!key){MUS.stop(.25);return;}
+ MUS.play(k,false);
+ if(BGM_NEXT[S.screen]&&!SND.saver())MUS.load(BGM_NEXT[S.screen]());}
+function stopBgm(){MUS.stop();AU.musicMode='';if(AU.ctx&&AU.musicGain){const c=AU.ctx;AU.musicGain.gain.cancelScheduledValues(c.currentTime);AU.musicGain.gain.setTargetAtTime(.0001,c.currentTime,.06);}}
 function tone(f,d=.1,type='sine',v=.1,delay=0,f2=0){if(S.meta.settings.sound)SND.tone(f,d,type,v,delay,f2);} // 악기 한 음 (파형 이름 → 악기: modules/sound.js)
 function noise(d=.08,v=.1,freq=1200,delay=0){if(S.meta.settings.sound)SND.noise(d,v,freq,delay);} // 짧은 바람·부딪힘 소리
 function sfx(n,p=0){if(S.meta.settings.sound)SND.sfx(n,p);} // 효과음 (이름 목록: modules/sound.js · 소리: snd/x-ui.js, snd/x-fan.js)
@@ -14666,7 +14660,7 @@ function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(
  {const vb=$('#bgmVol');if(vb){vb.oninput=()=>{st.bgmVol=+vb.value;$('#bgmVolN').textContent=vb.value+'%';applyBgmVol();};vb.onchange=()=>{autoSave();};}}
  const _mb=$(l2?'#mbox2':'#mbox');_mb.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('tap');SET_TAB=b.dataset.tab;showSettings(l2);$(l2?'#mbox2':'#mbox').scrollTop=0;});
  {const d=_mb.querySelector('.setMore');if(d)d.ontoggle=()=>{SET_MORE=d.open;};}
- _mb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;if(k==='lite'){window.__autoLow=false;st.homeLite=+v>0;st.cool=+v>0;st.lowfx=+v>1;}else st[k]=v;if(k==='bgm'){if(v)startBgm();else stopBgm();}if(k==='bgmMix'){bgmRotClear();if(st.bgm)startBgm();}if(k==='enTts'&&!v&&typeof enStop==='function')enStop();autoSave();applySafe();refit();sfx('tap');{const _bx=$(l2?'#mbox2':'#mbox'),_y=_bx.scrollTop;showSettings(l2);_bx.scrollTop=_y;}if(k==='imgs'&&S.screen==='hub')renderHub();});}
+ _mb.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;let v=b.dataset.v;if(v==='true')v=true;else if(v==='false')v=false;if(k==='lite'){window.__autoLow=false;st.homeLite=+v>0;st.cool=+v>0;st.lowfx=+v>1;}else st[k]=v;if(k==='bgm'){if(v)startBgm();else stopBgm();}if(k==='bgmMix'){BGM_R.g='';if(st.bgm)startBgm();}if(k==='enTts'&&!v&&typeof enStop==='function')enStop();autoSave();applySafe();refit();sfx('tap');{const _bx=$(l2?'#mbox2':'#mbox'),_y=_bx.scrollTop;showSettings(l2);_bx.scrollTop=_y;}if(k==='imgs'&&S.screen==='hub')renderHub();});}
 
 // ---- 타이틀 · 입장 ----
 function renderTitle(){S.screen='title';const m=S.meta;$('#battle').classList.remove('on');
@@ -15669,11 +15663,12 @@ function scStopMusic(){if(SC_BGM.timer){SC_BGM.timer=null;SC_BGM.region=-1;MUS.s
 function scMusicStart(region){
  region=Math.max(0,Math.min(7,Number(region)||0));SC.mus=region; /* 0~5 지역곡 · 6 작은 믿음, 거대한 승리 · 7 불멸의 이순신 */
  // 스토리·끝없는 모험 전투 중에는 같은 지역 곡이 더 빠르고 강한 편곡으로 바뀌어요.
- const intense=S.screen==='scenarioBattle'||(S.screen==='battle'&&!!B&&!B.over);SND.warm([intense?'x:bt':'x:st']);
+ const rl=/^scenarioRL/.test(S.screen);bgmSong(''); // 끝없는 모험(로그라이크)은 제 곡이 따로 있어요
+ const intense=rl?S.screen==='scenarioRLBattle':S.screen==='scenarioBattle'||(S.screen==='battle'&&!!B&&!B.over);SND.warm(intense?['x:ty','x:bt','x:sg']:rl?['x:st','x:sg']:['x:st']);
  if(!S.meta.settings.bgm){scStopMusic();MUS.stop();AU.musicMode='';if(AU.musicGain&&AU.ctx)AU.musicGain.gain.setTargetAtTime(.0001,AU.ctx.currentTime,.1);return;}
  const c=ac();if(!c)return;const bus=ensureMusicBus(c);MUS.bind(c,bus);
  bus.gain.cancelScheduledValues(c.currentTime);bus.gain.setTargetAtTime(Math.max(.0001,.36*bgmVol()),c.currentTime,.14);
- SC_BGM.timer=1;SC_BGM.region=region;AU.musicMode='scenario';MUS.play('sc'+region,intense);
+ SC_BGM.timer=1;SC_BGM.region=region;AU.musicMode='scenario';MUS.play(rl?'rogue':'sc'+region,intense);if(!intense&&!SND.saver())MUS.load((rl?'rogue':'sc'+region)+'_i'); // 전투 곡도 미리 받아 둬요
 }
 function scSetWorldMusic(){scMusicStart(SC.mus!=null?SC.mus:(SC.index>=0?SC.index:0));}
 function scBackToHub(){try{rl2ToSolo();}catch(e){}SC.busy=false;scStopMusic();(window.townReturnGo||function(f){f&&f();})(function(){renderHub();startBgm();});}
@@ -18339,7 +18334,7 @@ function rlGenOpts(run){
 let RL_BUSY=false;
 function rlSetBg(v,idx){const run=RUN();const i=idx!=null?idx:(run?run.bg:0);SC.index=i;SC.bgKey=SC_BG_KEYS[i];SC.bgVar=v||'';scMusicStart(i);scApplyBackdrop(i,false,SC.bgKey,SC.bgVar);}
 function rlStatus(run){return `<div class="rl-status"><span class="rl-chip hp">❤️ ${run.hp}/${run.max}</span><span class="rl-chip gold">🪙 ${run.gold}</span><button class="rl-chip" id="rlDeckBtn">🃏 덱 ${run.deck.length}장</button><button class="rl-chip" id="rlRelicBtn">🏺 유물 ${run.relics.length}개</button><span class="rl-chip">🗺️ ${run.floor||1}층 ${Math.min(run.step+1,RL.steps+1)} / ${RL.steps+1}</span></div>`;}
-function rlShell(inner,opt){opt=opt||{};const run=RUN();S.screen=opt.screen||'scenarioRLNode';
+function rlShell(inner,opt){opt=opt||{};const run=RUN();S.screen=opt.screen||'scenarioRLNode';scSetWorldMusic();
  $('#view').innerHTML=`<div class="sc-page scv rl-page"><div class="scv-bar"><button class="btn ghost sm" id="rlBack">${opt.noRun?'트레이너 방':'모험 메뉴'}</button><h2>${I('endlessadv')} 끝없는 모험${run&&!opt.noRun?` <span>· ${esc(SC_REGIONS[run.bg].place)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="rlMusic">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div>${run&&!opt.noRun?rlStatus(run):''}${inner}</div>`;
  $('#rlBack').onclick=()=>{sfx('tap');if(opt.noRun)scBackToHub();else rlRenderEntry();};
  $('#rlMusic').onclick=()=>{sfx('tap');S.meta.settings.bgm=!S.meta.settings.bgm;autoSave();startBgm();const b=$('#rlMusic');b.className='btn '+(S.meta.settings.bgm?'blue sel':'ghost')+' sm';b.textContent=S.meta.settings.bgm?'♪ ON':'♪ OFF';};
