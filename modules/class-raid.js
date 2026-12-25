@@ -791,6 +791,7 @@
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
   document.body.classList.remove('raidRes');
   document.body.classList.add('raidOn');
+  try { startBgm(); } catch (e) {} // 보스전 곡
   applyRaidBattleBg(ov);
   const b = H.boss, m = H.meta;
   ov.innerHTML = `<div class=raidHost>
@@ -1387,6 +1388,7 @@
    if (ov) ov.remove();
    try { if (window.PADX) PADX.closeAll(); } catch (e) {}
    document.body.classList.remove('raidOn', 'raidRes');
+   try { startBgm(); } catch (e) {}
    if (!silent) toast('학급 보스 레이드를 닫았어요');
   }
  }
@@ -1540,6 +1542,7 @@
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
   document.body.classList.remove('raidRes');
   document.body.classList.add('raidOn');
+  try { startBgm(); } catch (e) {} // 보스전 곡
   applyRaidBattleBg(ov);
   const m = ST.meta, ptName = (typeof MON !== 'undefined' && MON[ST.pid] && MON[ST.pid].name) || '파트너';
   const tCol = (typeof TYPE_COL !== 'undefined' && ST.sk && TYPE_COL[ST.sk.t]) || (ST.sk && ST.sk.c2) || '#f7b500';
@@ -2458,6 +2461,7 @@
   let ov = document.getElementById('raidOverlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
   document.body.classList.add('raidRes');
+  try { startBgm(); } catch (e) {}
   try { if (window.PADX) PADX.closeAll(); } catch (e) {}
   clearRaidCanvasFx();
   applyRaidBattleBg(ov);
@@ -2530,6 +2534,7 @@
    if (ov) ov.remove();
    try { if (window.PADX) PADX.closeAll(); } catch (e) {}
    document.body.classList.remove('raidOn', 'raidRes');
+   try { startBgm(); } catch (e) {}
    if (!silent) toast('레이드에서 나왔어요');
   }
  }

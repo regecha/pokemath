@@ -1,0 +1,168 @@
+/* ── 소리 재생기 ──
+   배경음악과 효과음은 모두 '미리 만들어 둔 소리'예요 (snd/ 폴더). 게임 중에는 틀기만 해서 렉·발열이 거의 없어요.
+   · snd/m-곡이름.js : 배경음악 한 곡
+   · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · ty 타입 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
+   · 소리 파일도 일반 <script>로 불러와서 로컬(file://)에서도 그대로 열려요. 필요한 순간에만 받아요.
+   · 게임 효과음:   sfx('이름')            (설정에서 효과음을 끄면 안 나요)
+   · 그 밖의 소리:  SND.go('이름',{g:크기 배율, rate:높이 배율, pan:왼쪽-1~오른쪽1, delay:몇 초 뒤})
+   · 악기 한 음:    tone(높이,길이,파형,크기,지연,끝높이)
+   · 배경음악:      MUS.play('곡 이름',센 편곡이면 true)   곡 목록은 MUS.SONGS
+   · 소리 파일을 바꾸면 index.html의 modules/sound.js?v=… 숫자를 올려 주세요 (소리 파일도 같은 숫자를 써요) */
+const SND=(()=>{
+ const VER=(/[?&]v=([\w.]+)/.exec((document.currentScript&&document.currentScript.src)||'')||[])[1]||'1';
+ const lite=()=>{try{return !!(S.meta.settings&&S.meta.settings.lowfx)||document.documentElement.classList.contains('heatLite')||document.documentElement.classList.contains('cool');}catch(e){return false;}};
+ const soundOn=()=>{try{return !!S.meta.settings.sound;}catch(e){return false;}};
+ const small=(navigator.deviceMemory||8)<=2;                       // 메모리가 적은 기기: 곡을 하나만 들고 있어요
+ const saver=()=>{try{const c=navigator.connection;return !!c&&(c.saveData||/2g/.test(c.effectiveType||''));}catch(e){return false;}};
+ const now=()=>performance.now();
+ /* ── 파일 받기 ── 하나씩 차례로 받고, 급한 것(지금 틀 곡)은 바로 받아요 */
+ const E={},Q=[];let busy=0;
+ const ent=k=>E[k]||(E[k]={k,st:0,w:[],r:[],n:0,t:0});
+ const run=(a,e)=>{const l=a.splice(0);l.forEach(f=>{try{f(e);}catch(x){console.warn('sound',x);}});};
+ const fail=e=>{e.bytes=null;e.st=0;e.n++;e.t=now()+Math.min(60000,3000*Math.pow(2,e.n));};   // 못 받으면 조용히 두었다가 나중에 다시 해 봐요
+ function put(k,meta,b64){const e=ent(k);e.meta=meta;e.b64=b64;}
+ /* 글자(base64) → 소리 바이트. 화면이 멈칫하지 않게 조금씩 나눠서 해요 */
+ function toBytes(s,cb){
+  if(Uint8Array.fromBase64){try{cb(Uint8Array.fromBase64(s).buffer);return;}catch(e){}}
+  const n=s.length,u=new Uint8Array(n/4*3-(s[n-1]==='=')-(s[n-2]==='=')),P=32768;let i=0,o=0;
+  (function go(){const t=now();do{const b=atob(s.substr(i,P)),m=b.length;for(let k=0;k<m;k++)u[o++]=b.charCodeAt(k);i+=P;}while(i<n&&now()-t<3);if(i<n)setTimeout(go,0);else cb(u.buffer);})();}
+ function pull(e){
+  busy++;let done=false;const s=document.createElement('script');
+  const end=ok=>{if(done)return;done=true;clearTimeout(tm);s.onload=s.onerror=null;s.remove();busy--;
+   if(ok&&e.b64){const b=e.b64;e.b64='';toBytes(b,x=>{e.bytes=x;e.st=2;e.n=0;run(e.w,e);});}
+   else{fail(e);run(e.w,null);}
+   next();};
+  const tm=setTimeout(()=>end(false),60000);
+  s.onload=()=>end(true);s.onerror=()=>end(false);s.async=true;
+  s.src='snd/'+(e.k.slice(0,2)==='x:'?'x-'+e.k.slice(2):'m-'+e.k)+'.js?v='+VER;document.head.appendChild(s);}
+ function next(){while(busy<1&&Q.length){const e=Q.shift();if(e.st===1)pull(e);}}
+ function load(k,cb,hurry){const e=ent(k);
+  if(e.bytes||e.buf){cb&&cb(e);return;}
+  if(!e.st&&now()<e.t){cb&&cb(null);return;}
+  if(cb)e.w.push(cb);
+  if(e.st===1){const i=Q.indexOf(e);if(hurry&&i>=0){Q.splice(i,1);pull(e);}return;}
+  e.st=1;if(hurry)pull(e);else{Q.push(e);next();}}
+ /* ── 바로 틀 수 있게 풀기 ── 브라우저가 뒤에서 풀어 줘요 (화면은 안 멈춰요) */
+ function ready(k,cb,hurry){const c=AU.ctx,e=ent(k);
+  if(!c){cb(null);return;}
+  if(e.buf){cb(e);return;}
+  e.r.push(cb);if(e.dec)return;
+  load(k,x=>{if(e.dec||e.buf)return;if(!x||!x.bytes){run(e.r,null);return;}e.dec=1;
+   const song=k.slice(0,2)!=='x:',ab=song?x.bytes.slice(0):x.bytes;if(!song)e.bytes=null;let d=0;   // 곡은 원본을 조금 더 들고 있고(다시 틀 때 바로), 효과음은 풀고 나면 원본을 버려요
+   const ok=b=>{if(d)return;d=1;e.dec=0;e.buf=b;if(e.meta.m)mark(e);run(e.r,e);},no=()=>{if(d)return;d=1;e.dec=0;fail(e);run(e.r,null);};
+   try{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);}catch(x2){no();}},hurry);}
+ /* 묶음 맨 앞 0.05초 자리에 '딱' 표시가 있어요. 기기마다 푸는 방식이 달라 조금씩 밀리는 만큼을 이걸로 맞춰요 */
+ const NM={};
+ function mark(e){const x=e.buf.getChannelData(0),sr=e.buf.sampleRate,n=Math.min(x.length,Math.floor(sr*.16));let m=0,k=0;for(let i=0;i<n;i++){const v=Math.abs(x[i]);if(v>m){m=v;k=i;}}
+  const off=k/sr-.05;Object.keys(e.meta.m).forEach(n2=>{const a=e.meta.m[n2];NM[n2]={e,s:a[0]+off,d:a[1],g:a[2]};});}
+ const PK={};'tap page wrong no coin heal flip summon shake gdPet ball hit thud slam crit faint streak5'.split(' ').forEach(n=>{PK[n]='x:ui';});
+ 'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10 ballM'.split(' ').forEach(n=>{PK[n]='x:fan';});
+ const packOf=n=>PK[n]||(/^ok\d$/.test(n)?'x:ui':/^(ca|fl|hi)\d|^(sl[LMH]|cmb|epic|dmg\d)$/.test(n)?'x:ty':/^[tkos]_|^b_(warn|chG|chB|rel)$/.test(n)?'x:bt':/^[df]_/.test(n)?'x:st':'x:wo');
+ /* ── 효과음 틀기 ── 한꺼번에 너무 많이 나지 않게 해요. 아직 못 받은 소리면 false (받아 두고 다음부터 나요) */
+ const V=[],LAST={};
+ function end(v){const i=V.indexOf(v);if(i>=0)V.splice(i,1);v.n.forEach(x=>{try{x.disconnect();}catch(e){}});}
+ function fx(n,o){
+  o=o||{};if(window.__sim)return true;
+  const c=ac();if(!c)return false;
+  const a=NM[n];if(!a||!a.e.buf){const e=ent(packOf(n));if(!e.r.length&&!e.dec)ready(e.k,()=>{},true);return false;}
+  if(AU.bgOff||!sfxVol())return true;
+  const t=c.currentTime+(o.delay||0);
+  if(!o.multi){if(LAST[n]&&Math.abs(t-LAST[n])<.03)return true;LAST[n]=t;}   // 같은 소리가 겹쳐 나면 하나로
+  const cap=lite()?12:26;
+  if(V.length>=cap){if(!o.pr)return true;const old=V.shift();try{old.g.gain.setTargetAtTime(0,c.currentTime,.02);old.s.stop(c.currentTime+.12);}catch(e){}}
+  const s=c.createBufferSource(),g=c.createGain(),nd=[s,g];s.buffer=a.e.buf;
+  const vr=o.vary==null?.05:o.vary,r=(o.rate||1)*(vr?1+(Math.random()-.5)*vr:1);s.playbackRate.value=r;   // 같은 소리도 매번 아주 조금씩 다르게
+  const v=a.g*(o.g==null?1:o.g),lead=Math.min(.003,a.s);let dur=a.d+lead;
+  g.gain.setValueAtTime(v,t);s.connect(g);let last=g;
+  if((o.pan||o.sw)&&c.createStereoPanner){const p=c.createStereoPanner();if(o.sw){p.pan.setValueAtTime(o.sw[0],t);p.pan.linearRampToValueAtTime(o.sw[1],t+o.sw[2]);}else p.pan.value=o.pan;last.connect(p);last=p;nd.push(p);}
+  last.connect(sfxBus(c));
+  if(o.len&&o.len*r<dur){g.gain.setValueAtTime(v,t+o.len);g.gain.setTargetAtTime(0,t+o.len,.045);dur=Math.min(dur,(o.len+.3)*r);}
+  const x={s,g,n:nd};V.push(x);s.onended=()=>end(x);
+  s.start(t,a.s-lead,dur);return true;}
+ const go=(n,o)=>soundOn()?fx(n,o):true;
+ /* ── 악기 한 음 ── 오락실처럼 음높이를 정해서 내는 소리예요. 파형 이름마다 어울리는 악기: 세모=마림바 · 사인=종 · 네모=게임기 소리 · 톱니=금관
+    미끄러지는 음은 뜻에 맞는 소리로 바꿔요 (낮은 쿵 · 펑 · 실수 · 뿅 · 부스터 …) */
+ const INS={triangle:['mar',[48,60,72,84],.95],sine:['bel',[60,72,84,96],.95],square:['chp',[48,60,72,84],1.5],sawtooth:['brs',[43,55,67],1.1]};
+ const lg=x=>Math.log(x)/Math.LN2;
+ function wave(c,ty){const K='__w'+ty;if(c[K])return c[K];const N=14,re=new Float32Array(N),im=new Float32Array(N);for(let i=1;i<N;i++)im[i]=(ty==='square'?(i&1?1/i:0):1/i)*Math.exp(-i*.16);return c[K]=c.createPeriodicWave(re,im);}
+ function osc(f,d,ty,v,dl,f2){const c=ac();if(!c||V.length>30||AU.bgOff||window.__sim)return;const t=c.currentTime+(dl||0),o=c.createOscillator(),q=c.createBiquadFilter(),g=c.createGain();
+  if(ty==='square'||ty==='sawtooth')o.setPeriodicWave(wave(c,ty));else o.type=ty==='triangle'?'triangle':'sine';
+  o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);
+  q.type='lowpass';q.frequency.value=Math.min(9000,Math.max(f,f2||0)*5);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.008,d*.2));g.gain.setValueAtTime(v,t+d*.35);g.gain.setTargetAtTime(0,t+d*.35,d*.22);
+  o.connect(q);q.connect(g);g.connect(sfxBus(c));const x={s:o,g,n:[o,q,g]};V.push(x);o.onended=()=>end(x);o.start(t);o.stop(t+d+.12);}
+ function noise(d,v,fr,dl){const c=ac();if(!c||V.length>30||AU.bgOff||window.__sim)return;const t=c.currentTime+(dl||0);
+  if(!c.__n1){const n=c.sampleRate,b=c.createBuffer(1,n,n),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;c.__n1=b;}
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=c.__n1;s.loop=true;f.type='bandpass';f.frequency.value=fr;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.setTargetAtTime(0,t+.003,Math.max(.01,d*.24));
+  s.connect(f);f.connect(g);g.connect(sfxBus(c));const x={s,g,n:[s,f,g]};V.push(x);s.onended=()=>end(x);s.start(t,Math.random()*.5);s.stop(t+d+.08);}
+ function tone(f,d,ty,v,dl,f2){
+  if(!(f>0)||!(v>0))return;ty=INS[ty]?ty:'sine';dl=dl||0;
+  const e=E['x:wo'];if(!e||!e.buf){if(!e||(!e.r.length&&!e.dec))ready('x:wo',()=>{});osc(f,d,ty,v*.8,dl,f2);return;}
+  const s=f2?lg(f2/f):0,P=(n,g,rate,len)=>fx(n,{g,rate:Math.max(.5,Math.min(2,rate||1)),len,delay:dl,vary:0});
+  if(ty==='sawtooth'&&d>=.1){
+   if(s<=-.45)return P(f>=400?'a_fall':d>=.28&&f<=180?'a_boom':'a_bad',v*10.5);
+   if(s>=.45)return P(d>=.18?'a_up':'a_spring',v*12,d>=.18?1:f/330);}
+  if(!f2&&d<=.06&&f>=2000)return P(f>=4000?'b_hat':'b_snr',v*(f>=4000?100:60));            // 리듬 게임: 하이햇 · 스네어
+  if(ty==='sine'&&f<=100&&s<-.4)return P('b_kick',v*8);                                      // 리듬 게임: 킥
+  if(ty==='triangle'&&!f2&&f<200&&d>=.25)return P('b_bas',v*13,f/130.8,d*1.1);              // 리듬 게임: 베이스
+  if(f<=260&&(s<-.45&&f2<=130||f<125&&!s&&d<.4))return P('drm',v*.75,f/(s?160:95));          // 낮은 '쿵'
+  if(s>=.45&&f<1100&&ty!=='sine')return P(d>=.12?'a_spring':'w_jump',v*13,f/(d>=.12?330:420));   // 뿅
+  if(Math.abs(s)>.45){osc(f,d,ty,v*.9,dl,f2);return;}
+  const m=69+12*lg(f/440),I=INS[ty];let b=I[1][0];I[1].forEach(x=>{if(Math.abs(x-m)<Math.abs(b-m))b=x;});
+  fx(I[0]+b,{g:v*I[2],rate:Math.pow(2,(m-b)/12),len:Math.max(.1,d*1.2),delay:dl,multi:1,vary:0});}
+ /* ── 게임 효과음 ── 팡파르가 나올 때는 배경음악이 살짝 비켜 줘요 */
+ const DUCK={level:1.5,win:2.5,lose:2.2,evolve:1.8,legend:2.2,legshard:3,streak7:.8,streak10:1.8,ballM:1.6,thunder:1.8};
+ const VARY={tap:.06,hit:.08,thud:.08,slam:.08,shake:.16,flip:.16,page:.16};
+ function sfx(n,p){
+  if(n==='ok')n='ok'+Math.max(0,Math.min(8,Math.round(p)||0));   // 연속 정답일수록 한 음씩 올라가요
+  if(fx(n,{vary:VARY[n]||0,pr:n==='tap'||n==='shake'?0:1})){if(DUCK[n])MUS.duck(DUCK[n]);return;}
+  // 아직 소리를 받는 중이면 아주 짧은 소리로 대신해요
+  if(n==='tap')osc(620,.05,'sine',.03);else if(n.slice(0,2)==='ok'){osc(784,.12,'triangle',.05);osc(1175,.2,'triangle',.05,.07);}else if(n==='wrong')osc(330,.2,'triangle',.05,0,250);else if(n==='coin'||n==='ball')osc(1175,.18,'triangle',.04);else if(n==='hit'||n==='slam'||n==='thud')osc(130,.2,'triangle',.12,0,50);}
+ /* ── 미리 받아 두기 ── 화면이 한가할 때 하나씩 */
+ const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:3000}):setTimeout(f,300);
+ function warm(l){(function go(){if(!l.length||!soundOn())return;const k=l.shift();idle(()=>ready(k,()=>setTimeout(go,150)));})();}
+ /* 이야기에서 나오면 이야기 소리는 내려놔요 (메모리 아끼기) */
+ function drop(k){const e=E[k];if(e&&e.buf&&e.meta&&e.meta.m){Object.keys(e.meta.m).forEach(n=>{delete NM[n];});e.buf=null;e.bytes=null;e.st=0;}}
+ return {put,load,ready,fx,go,osc,noise,tone,sfx,warm,drop,lite,small,saver,E,V,NM};
+})();
+
+/* ── 배경음악 ── 완성된 곡을 끊김 없이 되풀이해요. 한 곡 = [앞머리 I초][한 바퀴 L초][이어붙임 여유] */
+const MUS=(()=>{
+ let ctx=null,dest=null,out=null,cur=null,want=null,seq=0,dk=0;
+ const SONGS={};'adventure study lab stadium battle gym boss pvp hack hackL town arcade sc0 sc1 sc2 sc3 sc4 sc5 sc6 sc7 sc0_i sc1_i sc2_i sc3_i sc4_i sc5_i sc6_i sc7_i'.split(' ').forEach(k=>{SONGS[k]=1;});
+ /* 메뉴를 오갈 때 같은 곡이 처음부터 다시 나오지 않게, 잠깐 다녀온 곡은 듣던 자리에서 이어요 (전투 곡은 늘 처음부터) */
+ const CALM=/^(adventure|study|lab|stadium|town|arcade|sc\d)$/,POS={};
+ const full=(k,i)=>{k=SONGS[k]?k:'adventure';return i&&SONGS[k+'_i']?k+'_i':k;};
+ /* 소리 크기를 지금 값에서부터 부드럽게 옮겨요 ('툭' 소리 방지) */
+ const glide=(p,v,tc,t)=>{t=t||ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const x=p.value;p.cancelScheduledValues(t);p.setValueAtTime(x,t);}p.setTargetAtTime(v,t,tc);};
+ function bind(c,d){if(ctx===c&&dest===d)return;ctx=c;dest=d;out=c.createGain();out.connect(d);cur=null;want=null;}
+ const at=c=>{const x=Math.max(0,ctx.currentTime-c.t0),b=c.s.loopEnd;return x<b?x:c.s.loopStart+(x-c.s.loopStart)%c.L;};
+ function off(tc){const c=cur;if(!c)return;cur=null;
+  try{if(CALM.test(c.k))POS[c.k]={p:at(c),t:performance.now()};glide(c.g.gain,0,tc);c.s.onended=()=>{try{c.s.disconnect();c.g.disconnect();}catch(e){}};c.s.stop(ctx.currentTime+tc*7);}catch(e){}trim();}
+ /* 풀어 둔 곡은 두 개까지만(작은 기기는 하나) 들고 있고, 받아 둔 원본은 네 곡까지만 들고 있어요 */
+ function trim(){const l=Object.values(SND.E).filter(e=>SONGS[e.k]&&e.k!==want&&!(cur&&cur.k===e.k)).sort((a,b)=>(b.used||0)-(a.used||0));
+  l.filter(e=>e.buf).slice(SND.small?0:1).forEach(e=>{e.buf=null;});l.filter(e=>e.bytes).slice(4).forEach(e=>{e.bytes=null;if(!e.buf)e.st=0;});}
+ function start(k,e){
+  off(CALM.test(k)?.35:.12);
+  const s=ctx.createBufferSource(),g=ctx.createGain(),m=e.meta,t=ctx.currentTime+.03,sv=CALM.test(k)&&POS[k],from=sv&&performance.now()-sv.t<180000?sv.p:0;
+  s.buffer=e.buf;s.loop=true;s.loopStart=m.I+2.4;s.loopEnd=m.I+2.4+m.L;s.connect(g);g.connect(out);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(m.g,t+(from?.7:.04));
+  s.start(t,from);e.used=performance.now();cur={k,s,g,L:m.L,I:m.I,t0:t-from};trim();}
+ function play(key,intense){
+  const k=full(key,intense);if(!ctx||!out)return;
+  if(want===k)return;   // 이미 나오고 있거나 받는 중이에요
+  want=k;const my=++seq;
+  // 새 곡이 아직 준비되지 않았으면 지금 곡을 천천히 줄이고 기다려요
+  const w=cur?setTimeout(()=>{if(my===seq)off(.3);},260):0;
+  let tries=0;(function go(){SND.ready(k,e=>{if(my!==seq)return;clearTimeout(w);
+   if(e)start(k,e);else{off(.3);if(tries++<6)setTimeout(()=>{if(my===seq)go();},4000*tries);else want=null;}},true);})();}
+ function stop(tc){seq++;want=null;off(tc||.1);}
+ /* 팡파르가 나올 때 배경음악을 잠깐 줄여요 */
+ function duck(sec,to){if(!out||!cur)return;const t=ctx.currentTime;if(t+sec<dk)return;dk=t+sec;glide(out.gain,to==null?.42:to,.05);out.gain.setTargetAtTime(1,t+sec,.4);}
+ /* key 지금 곡 · L 한 바퀴(초) · I 앞머리(초) · at 처음부터 들려준 시간(초) */
+ function info(){return cur?{key:cur.k,L:cur.L,I:cur.I,at:ctx.currentTime-cur.t0}:null;}
+ return {bind,play,stop,duck,info,SONGS,load:k=>{const n=full(k);SND.load(n);},now:()=>ctx?ctx.currentTime:0,get playing(){return !!want;}};
+})();
+/* 화면이 다 열리고 한가해지면 메뉴 소리와 첫 곡을 미리 받아 둬요 → 첫 터치에 바로 나와요 */
+addEventListener('load',()=>setTimeout(()=>{try{if(SND.saver())return;const s=S.meta.settings;if(s.sound)SND.load('x:ui');if(s.bgm)MUS.load('adventure');}catch(e){}},1200));

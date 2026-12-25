@@ -2260,7 +2260,7 @@ function castleIntro(){
    for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],n=Math.max(Math.abs(bx-ax),Math.abs(by-ay));for(let t=0;t<=n;t++){const x=Math.round(ax+(bx-ax)*t/n),y=Math.round(ay+(by-ay)*t/n);g.fillStyle='rgba(190,170,255,.55)';g.fillRect(x-2,y,5,1);g.fillStyle='#ffffff';g.fillRect(x-1,y,2,1);}}
    for(let t=0;t<9;t++){g.fillStyle='rgba(190,170,255,.5)';g.fillRect(15+t,16+t,3,1);g.fillStyle='#fff';g.fillRect(16+t,16+t,1,1);}
    f.appendChild(bc);el.appendChild(f);el.classList.add('gpShake');
-   try{if(S.meta.settings.sound){noise(.16,.34,7000,0);tone(70,1.4,'sine',.3,.05,26);noise(1.6,.3,260,.28);noise(1.1,.18,170,.95);}}catch(e){}
+   sfx('thunder');
    setTimeout(()=>{f.remove();el.classList.remove('gpShake');},1000);};
   tt=setTimeout(thunder,1400);
  }catch(e){try{GP.busy=false;}catch(_){}}}
@@ -2405,31 +2405,14 @@ function gpMonSizeLine(m){const h=+m.ht||0;
  if(h>=2.4)return '{me}보다 훨씬 커서 올려다봐야 한다. ('+h+'m)';
  if(h>0&&h<=0.4)return '너무 작아서 발밑을 조심해야 한다. ('+h+'m)';
  return '';}
-/* 포켓몬마다 다른 울음소리(소리): 몸무게가 무거울수록 낮고, 타입에 따라 음색이 달라요 */
+/* 포켓몬마다 다른 울음소리: 타입마다 목소리가 다르고(snd/x-wo.js의 y_…), 몸무게가 무거울수록 낮고 느려요 */
+const GP_CRY=['norm','fire','water','grass','elec','ice','fight','poison','rock','fly','psy','bug','rock','ghost','dragon','dark','steel','fairy'];
 function gpCrySfx(id){try{
- if(!(S.meta&&S.meta.settings&&S.meta.settings.sound))return;const m=MON[id];if(!m){sfx('summon');return;}
- const wt=Math.max(.1,+m.wt||10),f0=Math.max(110,Math.min(900,760-210*Math.log10(wt+1))),ty=TYPE_KO[(m.types||[0])[0]]||'노말',n=2+(id%3),big=wt>150;
- const gap=ty==='벌레'||ty==='전기'?.09:big?.26:.15,dir=id%2?1:-1;
- for(let k=0;k<n;k++){const d=k*gap,f=f0*(1+dir*k*.12);
-  switch(ty){
-   case '전기':tone(f*1.4,.07,'sawtooth',.07,d,f*1.9);noise(.05,.05,4200,d);break;
-   case '불꽃':tone(f,.2,'sawtooth',.06,d,f*.7);noise(.18,.06,900,d);break;
-   case '물':tone(f,.16,'sine',.09,d,f*1.5);tone(f*1.5,.1,'sine',.04,d+.05,f*2);break;
-   case '풀':tone(f*1.1,.14,'triangle',.08,d,f*1.3);noise(.1,.04,3200,d);break;
-   case '얼음':tone(f*1.6,.2,'triangle',.07,d,f*1.6);tone(f*3.2,.14,'sine',.03,d+.02);break;
-   case '격투':tone(f*.9,.09,'square',.07,d,f*.6);noise(.06,.09,700,d);break;
-   case '독':tone(f*.8,.2,'sawtooth',.06,d,f*1.1);tone(f*.82,.2,'sawtooth',.04,d,f*1.15);break;
-   case '땅':case '바위':tone(f*.55,.22,'square',.08,d,f*.4);noise(.14,.1,300,d);break;
-   case '비행':tone(f*1.3,.09,'triangle',.08,d,f*2.1);break;
-   case '에스퍼':tone(f*1.2,.3,'sine',.07,d,f*1.2);tone(f*1.26,.3,'sine',.05,d+.12,f*1.26);break;
-   case '벌레':tone(f*1.6,.06,'square',.05,d,f*1.8);tone(f*1.62,.06,'square',.04,d+.03);break;
-   case '고스트':tone(f*1.3,.4,'sine',.08,d,f*.6);tone(f*1.3,.4,'sine',.04,d+.14,f*.6);break;
-   case '드래곤':tone(f*.7,.4,'sawtooth',.08,d,f*.4);noise(.25,.07,500,d);break;
-   case '악':tone(f*.8,.16,'sawtooth',.08,d,f*.5);noise(.08,.05,1500,d);break;
-   case '강철':tone(f*1.3,.16,'square',.05,d,f*1.3);noise(.05,.08,5200,d);break;
-   case '페어리':tone(f*1.5*(1+k*.2),.14,'sine',.08,d);tone(f*3*(1+k*.2),.1,'sine',.03,d+.02);break;
-   default:tone(f,.12,'triangle',.09,d,f*(1+dir*.25));}}
- }catch(e){try{sfx('summon');}catch(e2){}}}
+ const m=MON[id];if(!m){sfx('summon');return;}
+ const wt=Math.max(.1,+m.wt||10),k=GP_CRY[(m.types||[0])[0]]||'norm',r=Math.max(.6,Math.min(1.55,1.32-.2*Math.log10(wt+1)))*(1+((id%7)-3)*.02);
+ if(!SND.go('y_'+k,{rate:r,vary:.03,pr:1})){sfx('summon');return;}
+ if(wt<=150&&id%2)SND.go('y_'+k,{rate:r*(id%3?1.12:.9),delay:.36/r,g:.8,vary:.03,multi:1}); // 가벼운 포켓몬 절반은 두 번 울어요
+ }catch(e){}}
 /* 포켓몬 타입에 맞는 행동 애니메이션 */
 const GP_ACT_CLS={'전기':'shake','벌레':'shake','물':'sway','풀':'sway','얼음':'sway','독':'sway','페어리':'sway','불꽃':'puff','드래곤':'puff','악':'puff','강철':'puff','바위':'puff','땅':'puff','격투':'puff','고스트':'float','에스퍼':'float','비행':'flutter'};
 function gpTalkMon(id,x,y){const m=MON[id];if(!m){return;}
@@ -2778,7 +2761,7 @@ function gpLoop(ts){if(!GP||!GP.open)return;
  if(sl&&ts-(GP._sl||0)<250){GP.raf=requestAnimationFrame(gpLoop);return;}GP._sl=ts;
  const dt=Math.min(60,GP.last?ts-GP.last:16);GP.last=ts;try{gpUpdate(dt);}catch(e){console.warn('gp loop',e);}GP.raf=requestAnimationFrame(gpLoop);}
 function gpAction(){if(!GP||!GP.open||GP.busy)return;if(GP.D.on){gpAdvance();return;}const p=GP.p;if(p.moving){gpJump();return;}const a=GP.act[(p.x+GP_DX[p.dir])+','+(p.y+GP_DY[p.dir])];if(a)gpInteract(a.k);}
-function gpJump(){if(!GP||!GP.open||GP.busy||!GP.me)return;GP.me.classList.add('jump');clearTimeout(GP._jt);GP._jt=setTimeout(()=>{if(GP.me)GP.me.classList.remove('jump');},150);try{if(S.meta.settings.sound)tone(520,.07,'square',.04);}catch(e){}}
+function gpJump(){if(!GP||!GP.open||GP.busy||!GP.me)return;GP.me.classList.add('jump');clearTimeout(GP._jt);GP._jt=setTimeout(()=>{if(GP.me)GP.me.classList.remove('jump');},150);SND.go('w_jump');}
 function gpActJump(){if(!GP||!GP.open||GP.busy)return;if(GP.D.on){gpAdvance();return;}const p=GP.p;if(p.moving){gpJump();return;}const a=GP.act[(p.x+GP_DX[p.dir])+','+(p.y+GP_DY[p.dir])];if(a){gpInteract(a.k);return;}gpJump();}
 function gpBack(){if(GP&&GP.D.on)gpCancel();}
 function gpPlan(tx,ty){const p=GP.p;GP.path.length=0;GP.ptalk=null;if(tx<0||ty<0||tx>=GP_C||ty>=GP_R)return false;

@@ -1309,19 +1309,8 @@ if(me){try{const k=(S.meta.hb=S.meta.hb||{paid:{}});const r=(k.rec=k.rec||{best:
  const show=anim=>{if(!C||C.phase!=='end'||!root)return;const tmHtml=(m.tm&&m.tm.length===2)?'<div class=box style="text-align:center;border-color:#fd2">'+(m.wteam?'<div style="font-size:22px">🏆 '+(m.wteam==='A'?'🔴 A팀':'🔵 B팀')+' 승리!</div>':'<div style="font-size:20px">🤝 무승부!</div>')+m.tm.map(t=>'<div style="margin-top:6px;font-size:16px">'+(t.t==='A'?'🔴':'🔵')+' '+t.t+'팀 — 도감 <b>'+t.k+'</b>종 · <b>'+t.s+'</b>점<br><small>'+t.m.map(esc).join(', ')+'</small></div>').join('')+'</div>':'';
   root.innerHTML='<div class=w><div class=dos><div class=dosH>'+DOTS+'<b>C:\\MONSTUDY\\RESULT.EXE</b></div><div class=dosP><div class="dl ttl s" id=hbTt></div>'+arenaRecLine()+rw+accBox(accW)+tmHtml+'<div class=box>'+m.rank.map(p=>'<div style="padding:4px 0;border-bottom:1px dashed #0a85;'+(p.pid===C.pid?'color:#ff6':'')+'">'+(p.r<=3?['🥇','🥈','🥉'][p.r-1]:p.r+'위')+' <b>'+ttTxt(p.t)+esc(p.n)+'</b>'+(accW&&accW.pid===p.pid?' <span class=dtt>🎯 정답률 1위</span>':'')+' — '+p.s+'점 · 카드 '+p.tot+'장 · ★1~5: '+p.st.join('/')+accRow(p)+'</div>').join('')+'</div><button class="dbt q" data-x=quit>✖ 닫기</button></div></div><div id=hbP class=pop></div></div>';tline($h('#hbTt'),'> 게임 종료'+(m.why==='all'?(m.wteam?' ('+m.wteam+'팀 도감 완성!)':' (모든 포켓몬을 모았어요!)'):''),2);root.onclick=e=>{if(e.target.dataset&&e.target.dataset.x==='quit')quit();};;if(gains.length){const gg=gains.splice(0),rk=me?me.r:0,ttl=rk>=1&&rk<=3?['🥇','🥈','🥉'][rk-1]+' '+rk+'등! 아레나 보상 카드':'🎁 아레나 보상 카드';setTimeout(async()=>{if(!C||C.phase!=='end'||!root)return;document.body.classList.add('hbRw');try{await cardRewardFx(gg,{title:ttl,logo:'ARENA REWARD'});}catch(e){console.warn('hb reward fx',e);}document.body.classList.remove('hbRw');},reduceMo()?200:900);}if(anim&&!reduceMo()){const w0=root.firstChild;if(w0&&w0.classList)w0.classList.add('hkOn');}};endCut(m,show);}
 function quit(){try{S.curQ=null;}catch(e){}try{const mt=document.getElementById('hbMt');if(mt)mt.remove();}catch(e){}clearInterval(uiT);if(H){clearInterval(H.tm);clearInterval(H.botT);try{H.peer.destroy();}catch(e){}H=null;}try{C&&C.peer&&C.peer.destroy();}catch(e){}C=null;root.className='';root.innerHTML='';setTimeout(hbBgm,0);try{S.screen='hub';S.hubTab='adv';(window.townReturnGo||function(f){f&&f();})(function(){renderHub();});}catch(e){}}  /* 해킹 배틀은 모험 탭 메뉴라서 끝나면 모험 탭으로 돌아와요 */
-/* ---------- 배경음악: 해킹 배틀 전용 곡 (게임의 MUS 엔진에 곡만 등록해서 써요) ----------
-   hack  = 사이버 해킹 분위기(프리지안 단조 · 달리는 16분 아르페지오 · 펌핑 톱니파 베이스 · 4박 킥)
-   hackL = 같은 곡의 '마지막 30초' 빠른 버전(템포↑ · 드럼 풀 · 종소리)
+/* ---------- 배경음악: 해킹 배틀 전용 곡 (snd/m-hack.js · 마지막 30초에는 빠른 버전 snd/m-hackL.js) ----------
    배경음악 설정(S.meta.settings.bgm)과 음량(bgmVol)은 게임 설정을 그대로 따라요. */
-(function hbSongs(){try{const SG=MUS&&MUS.SONGS;if(!SG||SG.hack)return;
- const HK={bpm:128,swing:0,scale:'phr',tonic:9,oct:5,seed:97,vol:.88,lift:0,
-  prog:{A:['Am','Bb','Am','Gm','Am','Bb','F','E'],B:['Dm','Am','Bb','Am','Dm','F','Bb','E']},rhyA:['synco','run'],rhyB:['driving','synco'],
-  lead:{w:'pulse',v:.05,vib:0,rev:.15,dly:.3,short:1,cut:3000},arp:{pat:'ud16',w:'square',v:.02,base:57,rev:.1,dly:.15,cut:2200},
-  bass:{st:'pump',w:'sawtooth',v:.1,base:33,cut:520},pad:{w:'sawtooth',v:.016,cut:900,base:52},bell:{v:.045},kit:'rock2',
-  lay:{A:{arp:1,pad:1,bass:1,dr:1},A2:{lead:1,arp:1,pad:1,bass:1,dr:1},B:{lead:1,harm:1,arp:1,pad:1,bass:1,dr:2,bell:1},A3:{lead:1,harm:1,arp:1,pad:1,bass:1,dr:2,bell:1}}};
- const F2={lead:1,harm:1,arp:1,pad:1,bass:1,dr:2,bell:1};
- SG.hack=HK;SG.hackL=Object.assign({},HK,{bpm:148,vol:.92,lay:{A:F2,A2:F2,B:F2,A3:F2}});
-}catch(e){console.warn('hb songs',e);}})();
 /* 해킹 배틀 화면에서는 위 곡을 틀어요. 마지막 30초에는 빠른 버전으로 바뀌어요. */
 function hbBgmKey(){const l=C&&C.phase==='play'&&C.end?C.end-now():0;return l>0&&l<=CFG.LAST30_MS?'hackL':'hack';}
 try{if(typeof bgmKey==='function'&&!bgmKey._hb){const _bk=bgmKey;bgmKey=function(mode){try{if(!mode&&S.screen==='hb')return hbBgmKey();}catch(e){}return _bk.apply(this,arguments);};bgmKey._hb=1;}}catch(e){console.warn('hb bgmKey',e);}

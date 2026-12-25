@@ -1261,7 +1261,7 @@ function townRevSync(){try{if(!TW||!TW.w)return;const q=s=>TW.w.querySelector(s)
 function townSceneUi(){townPackBadge();townRevSync();const sc=TW.scene,q=s=>TW.w.querySelector(s),show=(s,v)=>{const el=q(s);if(el)el.style.display=v?'':'none';};
  if(sc!=='hall'&&sc!=='arcade')TW.arc=0; // 오락실에서 마을로 나왔으면 그때부터는 보통 마을이에요
  const arc=!!TW.arc;['#townStudy','#townDex','#townCenter','#townBag','#townSkill'].forEach(s=>show(s,sc!=='arcade'&&!arc));show('#townExit',sc==='arcade'||arc);show('#townHubB',!arc);show('#townCoin',!arc);show('#townRevB',!arc||!!(S.rev&&S.rev.active));show('#townFurn',sc==='home'&&!TW.moveMode);
- townFirstUi();const h3=q('.tTitle h3')||q('.townBox h3');if(h3)h3.textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'||sc==='hall'?'오락실':ZNAME[ZID];t2Ui();townArcPauseUi();}
+ townFirstUi();const h3=q('.tTitle h3')||q('.townBox h3');if(h3)h3.textContent=sc==='home'?'내 집':sc==='fhome'?'친구 집':sc==='arcade'||sc==='hall'?'오락실':ZNAME[ZID];t2Ui();townArcPauseUi();startBgmSafe();}
 function townFadeTo(fn,after){if(!TW||TW.busy)return;const cur=TW;cur.busy=true;cur.held.length=0;cur.fade.classList.add('on');tmo(()=>{let ok=false;try{ok=fn()!==false;}catch(e){console.warn('마을 화면 전환 오류',e);}finally{if(TW===cur&&cur.fade)cur.fade.classList.remove('on');tmo(()=>{if(TW!==cur)return;cur.busy=false;if(after)try{after(ok);}catch(e){}},260);}},280);}
 function townEnterHome(){townFadeTo(()=>townSetScene('home',HDOOR[0],HH-2,1));}
 // 내 집에 들어갈 때 나올 문(구역·위치)을 기억해요 — 친구 마을 집터에서 들어갔으면 그 집터 문으로 나와요
@@ -2188,7 +2188,7 @@ function townGmBegin(kind,vs){TW.vs=vs||null;TW.gm=null;TW.game=null;
  if(kind==='jump')townJumpInit(g);
  if(kind==='beat')g.hard=!!(vs&&vs.hard);
  if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge')gmNewInit(g);
- TW.gm=g;townArcPauseReset();try{townFit();}catch(e){}}
+ TW.gm=g;townArcPauseReset();try{townFit();}catch(e){}startBgmSafe();}
 function townGmStartRun(g){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 미니게임 시작: 게이트에서 켜 둔 연습장을 끄고 시작해요
  g.st='run';g.rt=0;g.t=0;townArcPauseReset();townMeta().arcade.plays++;if(g.kind==='jump'){g.t0=g.t;}gmTone(523,.08,'square',.05);gmTone(784,.14,'square',.05,.08);if(g.kind==='calc')townCalcNext(g);}
 function townGmAction(){const g=TW.gm;if(!g||TW.busy||townArcIsPaused())return;
@@ -4192,14 +4192,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
 
 // ===== 마을 모드: 소리 (효과음 설정을 따라요) =====
 const soundOn=()=>{try{return !!S.meta.settings.sound;}catch(e){return false;}};
-function townSnd(k){if(!soundOn())return;try{
- if(k==='step'){tone(140+Math.random()*30,.04,'triangle',.035);}
- else if(k==='door'){sfx('ok');}
- else if(k==='chime'){tone(660,.09,'square',.05);tone(880,.12,'square',.05,.08);}
- else if(k==='talk'){sfx('tap');}
- else if(k==='jump'){tone(520,.07,'square',.04);}
- else if(k==='hit'){sfx('wrong');}
-}catch(e){}}
+function townSnd(k){SND.go('w_'+k,k==='step'?{g:.85+Math.random()*.3,vary:.16}:undefined);} // step door chime talk jump hit (소리: snd/x-wo.js)
 
 // ===== 마을 모드: 화면 만들기 / 닫기 =====
 function townCss(){if(document.getElementById('town-css'))return;const st=document.createElement('style');st.id='town-css';st.textContent=`.townBox.dockLow .gf-pad{position:relative}.townBox.dockLow .tDock{position:absolute;left:6px;right:6px;top:4px;bottom:auto;padding:0;pointer-events:auto;z-index:3}.townBox.arcFull .gf-pad,.townBox.clawMob .gf-pad,.townBox.gmOn:not(.dockLow) .gf-pad{display:none!important}.townBox.arcFull .tDock,.townBox.clawMob .tDock,.townBox.gmOn:not(.dockLow) .tDock{top:calc(max(6px,env(safe-area-inset-top)));bottom:auto;left:auto;right:10px;width:auto;padding:0;justify-content:flex-end}.townBox.arcFull .tDockBar,.townBox.clawMob .tDockBar,.townBox.gmOn:not(.dockLow) .tDockBar{width:auto}.townBox.arcFull .tBtn,.townBox.clawMob .tBtn,.townBox.gmOn:not(.dockLow) .tBtn{min-width:44px;flex:none;height:40px;padding:3px 6px}.townBox.gmOn .tHud,.townBox.gmOn .tCtx,.townBox.gmSolo #townFriend{display:none!important}
@@ -4403,6 +4396,8 @@ function townOpen(){
  }catch(e){townFallback(e);return false;}
 }
 const startBgmSafe=()=>{try{startBgm();}catch(e){}};
+// 마을 배경음악: 마을·집 = 햇살 마을 · 오락실 = 별별 오락실 · 리듬 게임은 제 박자 소리가 있어서 음악을 꺼요
+window.townBgm=()=>!TW?'town':TW.scene==='arcade'&&TW.gm&&TW.gm.kind==='beat'?'':TW.scene==='hall'||TW.scene==='arcade'?'arcade':'town';
 function townFallback(e){console.warn('마을 오류 → 기존 로비로 돌아가요',e);townActive=false;townResume=null;townBroken=true;try{townClose();}catch(e2){}
  try{toast('마을을 열 수 없어서 기존 로비로 왔어요');}catch(e3){}}
 function townClose(){
