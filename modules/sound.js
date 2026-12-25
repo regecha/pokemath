@@ -1,10 +1,10 @@
 /* ── 소리 재생기 ──
    배경음악과 효과음은 모두 '미리 만들어 둔 소리'예요 (snd/ 폴더). 게임 중에는 틀기만 해서 렉·발열이 거의 없어요.
    · snd/m-곡이름.js : 배경음악 한 곡
-   · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · ty 타입 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
+   · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · pz 마스터볼·티켓 축하 장면 · ty 타입 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
    · 소리 파일도 일반 <script>로 불러와서 로컬(file://)에서도 그대로 열려요. 필요한 순간에만 받아요.
    · 게임 효과음:   sfx('이름')            (설정에서 효과음을 끄면 안 나요)
-   · 그 밖의 소리:  SND.go('이름',{g:크기 배율, rate:높이 배율, pan:왼쪽-1~오른쪽1, delay:몇 초 뒤})
+   · 그 밖의 소리:  SND.go('이름',{g:크기 배율, rate:높이 배율, pan:왼쪽-1~오른쪽1, delay:몇 초 뒤, at:앞을 몇 초 건너뛰기})   · 나던 소리 부드럽게 끝내기: SND.cut('이름',초)
    · 악기 한 음:    tone(높이,길이,파형,크기,지연,끝높이)
    · 배경음악:      MUS.play('곡 이름',센 편곡이면 true)   곡 목록은 MUS.SONGS
    · 소리 파일을 바꾸면 index.html의 modules/sound.js?v=… 숫자를 올려 주세요 (소리 파일도 같은 숫자를 써요) */
@@ -51,12 +51,12 @@ const SND=(()=>{
    const song=k.slice(0,2)!=='x:',ab=song?x.bytes.slice(0):x.bytes;if(!song)e.bytes=null;let d=0;   // 곡은 원본을 조금 더 들고 있고(다시 틀 때 바로), 효과음은 풀고 나면 원본을 버려요
    const ok=b=>{if(d)return;d=1;e.dec=0;e.buf=b;if(e.meta.m)mark(e);run(e.r,e);},no=()=>{if(d)return;d=1;e.dec=0;fail(e);run(e.r,null);};
    try{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);}catch(x2){no();}},hurry);}
- /* 묶음 맨 앞 0.05초 자리에 '딱' 표시가 있어요. 기기마다 푸는 방식이 달라 조금씩 밀리는 만큼을 이걸로 맞춰요 */
+ /* 묶음 맨 앞에 '딱' 표시가 있어요. 소리 자리(a[0])는 모두 이 표시에서부터 잰 시간이에요. 기기마다 푸는 방식이 달라 조금씩 밀려도 표시를 찾으면 딱 맞아요 */
  const NM={};
  function mark(e){const x=e.buf.getChannelData(0),sr=e.buf.sampleRate,n=Math.min(x.length,Math.floor(sr*.16));let m=0,k=0;for(let i=0;i<n;i++){const v=Math.abs(x[i]);if(v>m){m=v;k=i;}}
-  const off=k/sr-.05;Object.keys(e.meta.m).forEach(n2=>{const a=e.meta.m[n2];NM[n2]={e,s:a[0]+off,d:a[1],g:a[2]};});}
+  const off=k/sr;Object.keys(e.meta.m).forEach(n2=>{const a=e.meta.m[n2];NM[n2]={e,s:a[0]+off,d:a[1],g:a[2]};});}
  const PK={};'tap page wrong no coin heal flip summon shake gdPet ball hit thud slam crit faint streak5'.split(' ').forEach(n=>{PK[n]='x:ui';});
- 'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10 ballD ballM ticket'.split(' ').forEach(n=>{PK[n]='x:fan';});
+ 'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10'.split(' ').forEach(n=>{PK[n]='x:fan';});'ballD ballM ticket'.split(' ').forEach(n=>{PK[n]='x:pz';});
  const packOf=n=>PK[n]||(/^ok\d$/.test(n)?'x:ui':/^(ca|fl|hi)\d|^(sl[LMH]|cmb|epic|dmg\d)$/.test(n)?'x:ty':/^[tkos]_|^b_(warn|chG|chB|rel)$/.test(n)?'x:bt':/^[df]_/.test(n)?'x:st':'x:wo');
  /* ── 효과음 틀기 ── 한꺼번에 너무 많이 나지 않게 해요. 아직 못 받은 소리면 false (받아 두고 다음부터 나요) */
  const V=[],LAST={};
@@ -72,13 +72,15 @@ const SND=(()=>{
   if(V.length>=cap){if(!o.pr)return true;const old=V.shift();try{old.g.gain.setTargetAtTime(0,c.currentTime,.02);old.s.stop(c.currentTime+.12);}catch(e){}}
   const s=c.createBufferSource(),g=c.createGain(),nd=[s,g];s.buffer=a.e.buf;
   const vr=o.vary==null?.05:o.vary,r=(o.rate||1)*(vr?1+(Math.random()-.5)*vr:1);s.playbackRate.value=r;   // 같은 소리도 매번 아주 조금씩 다르게
-  const v=a.g*(o.g==null?1:o.g),lead=Math.min(.003,a.s);let dur=a.d+lead;
+  const v=a.g*(o.g==null?1:o.g),lead=o.at?-o.at:Math.min(.003,a.s);let dur=a.d+lead;
   g.gain.setValueAtTime(v,t);s.connect(g);let last=g;
   if((o.pan||o.sw)&&c.createStereoPanner){const p=c.createStereoPanner();if(o.sw){p.pan.setValueAtTime(o.sw[0],t);p.pan.linearRampToValueAtTime(o.sw[1],t+o.sw[2]);}else p.pan.value=o.pan;last.connect(p);last=p;nd.push(p);}
   last.connect(sfxBus(c));
   if(o.len&&o.len*r<dur){g.gain.setValueAtTime(v,t+o.len);g.gain.setTargetAtTime(0,t+o.len,.045);dur=Math.min(dur,(o.len+.3)*r);}
-  const x={s,g,n:nd};V.push(x);s.onended=()=>end(x);
+  const x={s,g,n:nd,k:n};V.push(x);s.onended=()=>end(x);
   s.start(t,a.s-lead,dur);return true;}
+ /* 나고 있는 소리를 부드럽게 끝내요 (장면을 건너뛸 때) */
+ function cut(n,tc){const c=AU.ctx;if(!c)return;V.filter(x=>x.k===n).forEach(x=>{try{const t=c.currentTime,g=x.g.gain,v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);g.setTargetAtTime(0,t,tc||.05);x.s.stop(t+(tc||.05)*7);}catch(e){}});}
  const go=(n,o)=>soundOn()?fx(n,o):true;
  /* ── 악기 한 음 ── 오락실처럼 음높이를 정해서 내는 소리예요. 파형 이름마다 어울리는 악기: 세모=마림바 · 사인=종 · 네모=게임기 소리 · 톱니=금관
     미끄러지는 음은 뜻에 맞는 소리로 바꿔요 (낮은 쿵 · 펑 · 실수 · 뿅 · 부스터 …) */
@@ -124,7 +126,7 @@ const SND=(()=>{
  function warm(l){(function go(){if(!l.length||!soundOn())return;const k=l.shift();idle(()=>ready(k,()=>setTimeout(go,150)));})();}
  /* 이야기에서 나오면 이야기 소리는 내려놔요 (메모리 아끼기) */
  function drop(k){const e=E[k];if(e&&e.buf&&e.meta&&e.meta.m){Object.keys(e.meta.m).forEach(n=>{delete NM[n];});e.buf=null;e.bytes=null;e.st=0;}}
- return {put,load,ready,fx,go,osc,noise,tone,sfx,warm,drop,lite,small,saver,E,V,NM};
+ return {put,load,ready,fx,cut,go,osc,noise,tone,sfx,warm,drop,lite,small,saver,E,V,NM};
 })();
 
 /* ── 배경음악 ── 완성된 곡을 끊김 없이 되풀이해요. 한 곡 = [앞머리 I초][한 바퀴 L초][이어붙임 여유] */

@@ -99,12 +99,15 @@ const PRIZE=(()=>{
   return new Promise((res,rej)=>{
    let M=null,raf=0,t0=performance.now(),fin=false;o=Object.assign({n:1,add:1},o);
    try{o.low=!!(S.meta.settings&&S.meta.settings.lowfx)||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-    ['streakFx','ballGet'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});M=make(k,o);if(S.meta.settings.sound)MUS.duck((M.END-250)/1000,.22);}catch(e){console.warn('prize',e);const e2=document.getElementById('prizeFx');if(e2)e2.remove();rej(e);return;}
+    ['streakFx','ballGet'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});M=make(k,o);if(S.meta.settings.sound)MUS.duck(Math.max(2.1,(M.END-250)/1000),.08);}catch(e){console.warn('prize',e);const e2=document.getElementById('prizeFx');if(e2)e2.remove();rej(e);return;}
    const GO=M.GO,low=o.low,END=M.END,ex=low?END-220:T[k].out;
-   const cue=low?[[0,k==='master'?'ballM':'ticket']]:CUE[k].map(c=>[c[0]==='go'?GO-40:c[0],c[1]]);
-   const snd=t=>{while(cue.length&&t>=cue[0][0]){const c=cue.shift();if(cue.length&&t>=cue[0][0])continue;try{sfx(c[1]);}catch(e){}}};
+   const cue=low?[[0,k==='master'?'ballM':'ticket+']]:CUE[k].map(c=>[c[0]==='go'?GO-25:c[0],c[1]]);
+   /* 'ticket+' = 티켓이 '탁' 내려앉는 곳부터 틀기: 간단한 화면이거나, 소리를 아직 받는 중이었을 때 */
+   const play=n=>{if(n==='ticket+'){if(!SND.go('ticket',{at:.56,vary:0,pr:1}))sfx('ticket');}else if(n==='ticket'&&!SND.NM.ticket&&S.meta.settings.sound){SND.ready('x:pz',()=>{},true);cue.push([GO-46,'ticket+']);}else sfx(n);};
+   const snd=t=>{while(cue.length&&t>=cue[0][0]){const c=cue.shift();if(cue.length&&t>=cue[0][0])continue;try{play(c[1]);}catch(e){}}};
+   const hush=(n,s)=>{try{SND.cut(n,s);}catch(e){}};   // 건너뛰면 나던 소리도 부드럽게 끝내요
    const done=()=>{if(fin)return;fin=true;cancelAnimationFrame(raf);clearTimeout(tm);removeEventListener('keydown',key,true);M.el.remove();if(cur===me)cur=null;res();};
-   const see=low?600:GO+(k==='master'?900:560),jump=()=>{const t=performance.now()-t0;if(!low&&t<GO-60&&k==='master')t0-=GO-t;else if(t>see&&t<ex)t0-=ex-t;};   // 누르면: 바뀌기 전이면 바로 마스터볼로, 글자까지 다 나왔으면 바로 끝내요
+   const see=low?600:GO+(k==='master'?900:560),jump=()=>{const t=performance.now()-t0;if(!low&&t<GO-60&&k==='master'){t0-=GO-t;hush('ballD',.008);}else if(t>see&&t<ex){t0-=ex-t;hush(k==='master'?'ballM':'ticket',.09);}};   // 누르면: 바뀌기 전이면 바로 마스터볼로, 글자까지 다 나왔으면 바로 끝내요
    const key=e=>{e.stopPropagation();if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();if(!e.repeat)jump();}};
    const tick=()=>{if(fin)return;const t=performance.now()-t0;if(t>=END){done();return;}try{snd(t);M.frame(t);}catch(e){console.warn('prize',e);done();return;}raf=requestAnimationFrame(tick);};
    const me=cur={done},tm=setTimeout(done,END+2500);   // 다른 앱에 다녀와도 꼭 끝나요
