@@ -575,19 +575,6 @@
     border-radius: 10px;
     overflow: hidden;
   }
-  .pv-banner {
-    background: #fff4f4;
-    border-bottom: 1.5px solid #ffc9c9;
-    color: #c92a2a;
-    font-size: 10px;
-    font-weight: 900;
-    padding: 2.5px 6px;
-    text-align: center;
-  }
-  .pv-banner.carry-go { animation: pvCarrySlide 0.8s ease-out both; }
-  .pv-banner.borrow-go { animation: pvBorrowSlide 0.8s ease-out both; }
-  @keyframes pvCarrySlide { 0% { opacity: 0; transform: translateX(24px); } 100% { opacity: 1; transform: translateX(0); } }
-  @keyframes pvBorrowSlide { 0% { opacity: 0; transform: translateX(-24px); } 100% { opacity: 1; transform: translateX(0); } }
   @keyframes pvDropIn {
     0%   { opacity: 0; transform: translateY(-8px) scale(0.84); }
     65%  { opacity: 1; transform: translateY(1px) scale(1.06); }
@@ -698,19 +685,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 18px;
-    height: 18px;
+    min-width: 20px;
+    height: 20px;
     padding: 0 4px;
     border-radius: 5px;
     background: #e03131;
     color: #fff;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 900;
-  }
-  .pv-ca-aux {
-    display: inline-block;
-    opacity: 0;
-    will-change: transform, opacity;
   }
   .pv-ca-nextq {
     display: inline-flex;
@@ -1096,8 +1078,7 @@
   }
   .pv-strike { position: relative; color: #adb5bd; display: inline-block; padding: 0 3px; }
   .pv-strike::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #e03131; transform: rotate(-28deg); }
-  .pv-val-sub { display: inline-block; font-size: 9px; font-weight: 800; color: #2b6e3f; margin-left: 2px; vertical-align: middle; }
-  .pv-val-sub.ones { color: #b06500; }
+  .pv-row-num { display: inline-block; font-size: 9px; font-weight: 900; margin-right: 4px; vertical-align: middle; }
   .pv-op-badge { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); font-size: 12.5px; font-weight: 900; color: #6b537a; }
 
   /* 세로셈 주인공 무대 (5단계 · 직접 입력 세로셈 + 선택적 수모형 힌트) */
@@ -3757,16 +3738,11 @@
     };
     add(correct);
     for (const d of (distractors || [])) add(d);
-    let bump = 1;
-    while (list.length < 3) {
-      const baseNum = Number(correct);
-      if (Number.isFinite(baseNum)) {
-        add(String(baseNum + bump));
-        if (list.length < 3 && baseNum - bump >= 0) add(String(baseNum - bump));
-      } else {
-        add(String(bump));
-      }
-      bump++;
+    // 답이 수일 때만 가까운 수로 채운다. 답이 말이나 식이면 뜻 없는 수를 섞지 않고 있는 보기만 쓴다
+    const baseNum = Number(correct);
+    for (let bump = 1; Number.isFinite(baseNum) && list.length < 3; bump++) {
+      add(String(baseNum + bump));
+      if (list.length < 3 && baseNum - bump >= 0) add(String(baseNum - bump));
     }
     for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -5049,39 +5025,13 @@
   }
 
   /* -------------------- 4) 특수 영역 단계 빌더 (s1 / s3a / s4 분화) -------------------- */
+  // 보기는 온전한 식으로 적는다. 틀린 보기는 보이는 기호를 그대로 쓴 식(□ − 15 = 20 → 20 − 15 = □)과 두 수의 순서를 뒤집은 식이다.
+  // 0이 들어 있어 우연히 답이 같아지는 식은 보기에 넣지 않는다
   function buildBoxRelChoices(parsed) {
-    const { pattern, a, b, c } = parsed;
-    let correct = '';
-    let cands = [];
-    if (pattern === 'a+box=c') {
-      correct = `${c} − ${a}`;
-      cands = a > 0
-        ? [`${c} + ${a}`, `${c} − ${a - 1}`, `${c} + ${a + 1}`]
-        : [`${c} + 1`, `${c} + 2`, `${c} + 3`];
-    } else if (pattern === 'box+b=c') {
-      correct = `${c} − ${b}`;
-      cands = b > 0
-        ? [`${c} + ${b}`, `${c} − ${b - 1}`, `${c} + ${b + 1}`]
-        : [`${c} + 1`, `${c} + 2`, `${c} + 3`];
-    } else if (pattern === 'a-box=c') {
-      correct = `${a} − ${c}`;
-      cands = c > 0
-        ? [`${a} + ${c}`, `${a} − ${c - 1}`, `${a} + ${c + 1}`]
-        : [`${a} + 1`, `${a} + 2`, `${a} + 3`];
-    } else {
-      correct = `${c} + ${b}`;
-      const big = Math.max(b, c);
-      const small = Math.min(b, c);
-      cands = (b > 0 && c > 0)
-        ? [`${big} − ${small}`, `${c} + ${b + 1}`, `${big} + ${small + 2}`]
-        : [`${c} + ${b + 1}`, `${c} + ${b + 2}`, `${c} + ${b + 3}`];
-    }
-    const distractors = [];
-    for (const expr of cands) {
-      if (expr !== correct && !distractors.includes(expr)) distractors.push(expr);
-      if (distractors.length >= 2) break;
-    }
-    return { correct, choices: makeUniqueShuffledChoices(correct, distractors) };
+    const { pattern, b, c, ansI, wholeVal: w, knownPart: k } = parsed, Q = (x, o, y) => ({ t: `${x} ${o} ${y} = □`, v: o === '+' ? x + y : x - y });
+    const L = pattern === 'box-b=c' ? [Q(c, '+', b), Q(c, '−', b), Q(b, '−', c)] : [Q(w, '−', k), Q(w, '+', k), Q(k, '−', w)];
+    const wrong = [...new Set(L.slice(1).filter(q => q.v !== ansI).map(q => q.t))];
+    return { correct: L[0].t, choices: makeUniqueShuffledChoices(L[0].t, wrong) };
   }
 
   function buildUnknownBoxSteps(parsed, stage) {
@@ -5090,9 +5040,10 @@
     if (stage === 's4') return [{ kind: 'boxPure', text: '□에 들어갈 수를 구해 봐요!', eq: qDisplay, ans: String(ansI), note: check }];
     if (stage === 's3a') {
       const rel = buildBoxRelChoices(parsed);
+      // 0만 있는 식(0 + □ = 0)은 고를 것이 하나뿐이므로 바로 구한다
       return [
-        { kind: 'boxRelExpr', text: '덧셈과 뺄셈의 관계로 □를 구하는 식을 골라 봐요!', eq: '□ = ?', choice: rel.choices, ans: rel.correct, note: isWholeBox ? '처음 수(□)는 남은 수와 뺀 수를 더해 구해요!' : '한 부분(□)은 전체에서 아는 부분을 빼서 구해요!' },
-        { kind: 'boxRelSolve', text: '고른 식을 계산해 □를 구해 봐요!', eq: safeRelEq, ans: String(ansI), note: check }
+        ...(rel.choices.length < 2 ? [] : [{ kind: 'boxRelExpr', text: '□를 구하는 식은 어느 것일까요?', eq: qDisplay, asIs: true, choice: rel.choices, ans: rel.correct, note: isWholeBox ? '처음 수(□)는 남은 수와 뺀 수를 더해 구해요!' : '한 부분(□)은 전체에서 아는 부분을 빼서 구해요!' }]),
+        { kind: 'boxRelSolve', text: rel.choices.length < 2 ? '□에 들어갈 수를 구해 봐요!' : '고른 식으로 □를 구해 봐요!', eq: safeRelEq, ans: String(ansI), note: check }
       ];
     }
     // s1 (1단계 · 전체와 부분 막대): 전체가 무엇인지는 화면에서 그림을 고르며 찾고, 여기서는 □를 구한다
@@ -5120,6 +5071,7 @@
       return [{
         kind: 'eqPureJudge',
         text: '양쪽의 크기가 같은지 알아봐요!',
+        asIs: true,
         eq: parsed.qDisplay,
         choice: [okLbl, noLbl],
         ans: parsed.isTrue ? okLbl : noLbl,
@@ -5132,32 +5084,35 @@
       const J = krJosa, fill = parsed.mode === 'fill', T = r ? r.type : '';
       // 양쪽이 같으려면 어떤 수여야 할지 묻는 식: 옳은 식인지 묻는 문제에서도 그 자리를 □로 둔다
       const open = fill ? parsed.qDisplay : `${parsed.left} = ${parsed.c} ${parsed.op2 === '-' ? '−' : '+'} □`;
-      const judge = text => ({ kind: 'eqJudge', text, eq: parsed.qDisplay, choice: [okLbl, noLbl], ans: parsed.isTrue ? okLbl : noLbl, note: parsed.isTrue ? '양쪽 크기가 같아요!' : '양쪽 크기가 달라요!' });
+      const judge = text => ({ kind: 'eqJudge', text, asIs: true, eq: parsed.qDisplay, choice: [okLbl, noLbl], ans: parsed.isTrue ? okLbl : noLbl, note: parsed.isTrue ? '양쪽 크기가 같아요!' : '양쪽 크기가 달라요!' });
       const blank = text => ({ kind: 'eqRelFill', text, eq: parsed.qDisplay, ans: String(parsed.ansI), note: `검산: 양쪽 모두 ${parsed.leftVal}${J(parsed.leftVal, '으로/로')} 같아요!` });
       if (T === 'commute') {
         return [{
           kind: 'eqCommuteRule',
           text: '두 수의 순서를 바꾸어 더하면 합은 어떻게 될까요?',
+          asIs: true,
           eq: fill ? parsed.qDisplay : `${parsed.left}${J(parsed.b, '과/와')} ${parsed.b} + ${parsed.a}`,
           choice: makeUniqueShuffledChoices('항상 같아요', ['항상 달라요', '앞 수가 클 때만 같아요']),
           ans: '항상 같아요',
           note: '덧셈은 두 수의 순서를 바꾸어 더해도 합이 항상 같아요!'
         }, fill ? blank('순서만 바뀌었어요. □에 알맞은 수는?') : judge('그렇다면 이 식은 옳을까요?')];
       }
+      const like = v => `${v}${J(v, '과/와')} 같은 수`;
       if (T === 'sameAnchor') {
         return [{
           kind: 'eqSenseSame',
-          text: `${r.baseAnchor}${J(r.baseAnchor, '은/는')} 그대로예요. 양쪽이 같으려면 □는?`,
+          text: '양쪽이 같으려면 □는 어떤 수일까요?',
+          asIs: true,
           eq: open,
-          choice: makeUniqueShuffledChoices(`${r.baseOther}${J(r.baseOther, '과/와')} 똑같아야 해요`, [`${r.baseOther}보다 커야 해요`, r.baseOther ? `${r.baseOther}보다 작아야 해요` : `${r.baseAnchor || 1}${J(r.baseAnchor || 1, '과/와')} 똑같아야 해요`]),
-          ans: `${r.baseOther}${J(r.baseOther, '과/와')} 똑같아야 해요`,
+          choice: makeUniqueShuffledChoices(like(r.baseOther), [`${r.baseOther}보다 큰 수`, r.baseOther ? `${r.baseOther}보다 작은 수` : like(r.baseAnchor || 1)]),
+          ans: like(r.baseOther),
           note: '한 수가 같을 때는 나머지 수도 같아야 결과가 같아요!'
         }, fill ? blank('□에 알맞은 수는 얼마일까요?') : judge('그렇다면 이 식은 옳을까요?')];
       }
       if (T === 'comp') {
         const n = Math.abs(r.delta), up = r.targetDelta > 0, other = `${r.baseAnchor === r.baseOther ? (r.anchorSide === 'first' ? '뒤의 ' : '앞의 ') : ''}${r.baseOther}${J(r.baseOther, '은/는')}`;
-        // 교과서 말 '○만큼 커져야/작아져야'
-        const need = `${n}만큼 ${up ? '커져야' : '작아져야'} 해요`;
+        // 보기만 읽어도 뜻이 통하게 교과서 말 '○보다 ○만큼 더 큰 수'로 적는다
+        const than = (big, by = n) => `${r.baseOther}보다 ${by}만큼 더 ${big ? '큰' : '작은'} 수`;
         return [{
           kind: 'eqDeltaObs',
           text: `${r.baseAnchor}에서 ${r.newAnchor}${J(r.newAnchor, '으로/로')} 얼마만큼 ${r.delta > 0 ? '커졌을까요' : '작아졌을까요'}?`,
@@ -5166,10 +5121,11 @@
           note: `${r.baseAnchor}에서 ${r.newAnchor}${J(r.newAnchor, '으로/로')} ${n}만큼 ${r.delta > 0 ? '커졌어요' : '작아졌어요'}!`
         }, {
           kind: 'eqSense',
-          text: `양쪽이 같으려면 ${other} 어떻게 바뀌어야 할까요?`,
+          text: '양쪽이 같으려면 □는 어떤 수일까요?',
+          asIs: true,
           eq: open,
-          choice: makeUniqueShuffledChoices(need, [`${n}만큼 ${up ? '작아져야' : '커져야'} 해요`, '그대로여야 해요']),
-          ans: need,
+          choice: makeUniqueShuffledChoices(than(up), [up && r.baseOther < n ? than(true, r.newAnchor) : than(!up), like(r.baseOther)]),
+          ans: than(up),
           note: r.sameOp === '+' ? '덧셈: 한쪽이 커진 만큼 다른 쪽은 작아져야 합이 같아요!' : '뺄셈: 두 수가 똑같이 커지거나 작아져야 차가 같아요!'
         }, fill ? {
           kind: 'eqCompCalc',
@@ -5193,6 +5149,7 @@
       return [{
         kind: 'eqJudge',
         text: '받침을 빼기 전에 생각해 봐요. 양쪽이 같을까요?',
+        asIs: true,
         eq: parsed.qDisplay,
         choice: [okLbl, noLbl],
         ans: parsed.isTrue ? okLbl : noLbl,
@@ -8178,25 +8135,28 @@ function pvMiniFracSvg(kind) {
   return '';
 }
 
+/* 표 칸의 작은 모형. list는 1/d 조각마다의 색이고, d개마다 원(막대) 하나에 담는다. one은 조각이 다 모여 1이 된 것.
+   조각이 잘면(12보다 많이 나누면) 같은 색끼리 한 덩어리로 그리고, 원이 넷보다 많으면 칸에 다 들어가지 않으므로 수만 쓴다 */
+function pvPcs(list, d, one) {
+  const pie = state.fracShape !== 'bar', N = Math.ceil(list.length / d), fine = d > 12, w = 36;
+  if (!N || N > 3) return '';
+  const draw = L => {
+    const runs = []; L.forEach((c, i) => { const z = runs[runs.length - 1]; if (fine && z && z[2] === c) z[1]++; else runs.push([i, i + 1, c]); });
+    if (pie) return `<svg width="24" height="24" viewBox="0 0 36 36" aria-hidden="true">${pieEmptyFrame(18, 18, 15, fine ? 0 : d)}${runs.map(([i, j, c]) => j - i === d ? `<circle cx="18" cy="18" r="15" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.4"/>` : pieSector(18, 18, 15, i * 360 / d, j * 360 / d, c[0], c[1], '', { gap: d > 6 ? 0.3 : 0.7 })).join('')}${one ? '<circle cx="18" cy="18" r="15" fill="none" stroke="#2e9e5b" stroke-width="2"/><text x="18" y="21.5" text-anchor="middle" font-size="11" font-weight="900" fill="#17522a">1</text>' : ''}</svg>`;
+    const u = (w - 0.6) / d, g = Math.min(0.8, u * 0.12);
+    return `<svg width="${w + 2}" height="16" viewBox="0 0 ${w + 2} 16" aria-hidden="true"><rect x="1" y="2" width="${w}" height="12" rx="2.5" fill="#fff" stroke="#d9c596" stroke-width="1.2" stroke-dasharray="2.5 2"/>${runs.map(([i, j, c]) => `<rect x="${(1.5 + i * u).toFixed(1)}" y="2.5" width="${((j - i) * u - g).toFixed(1)}" height="11" rx="${Math.min(2, u / 4).toFixed(1)}" fill="${c[0]}" stroke="${c[1]}" stroke-width="${d > 8 ? 0.8 : 1.1}"/>`).join('')}${one ? `<rect x="1" y="2" width="${w}" height="12" rx="2.5" fill="none" stroke="#2e9e5b" stroke-width="1.6"/>` : ''}</svg>`;
+  };
+  return `<span class="pv-mini-pcs">${Array.from({ length: N }, (_, k) => draw(list.slice(k * d, (k + 1) * d))).join('')}</span>`;
+}
+
 function placeValueTableHtml(kind, stepIdx, isOver, hint) {
   const s = isOver ? 99 : stepIdx;
   if (MB_EX_Q[kind] || (PV_KINDS[kind] && DYN_CTX)) return PV_KINDS[kind](MB_EX_Q[kind] ? mbEx(kind).p : DYN_CTX.p, stepIdx, isOver, hint);
   if (['dynFmatch','dynFunlike','dyn3Term'].includes(kind) && DYN_CTX) return placeValueTableDynUniv(kind, stepIdx, isOver);
   if (kind === 'fmix') {
     const hiCol = (s === 0 || s === 1 || s === 2 || s === 3) ? 'o' : s === 4 ? 't' : 'all';
-    const banner = s === 2
-      ? `<div class="pv-banner">단위분수 ${formatMath('{{1|3}}')}이 3개(${formatMath('{{3|3}}')})가 되면 1이에요! 4개를 3개와 남는 개수로 갈라 봐요</div>`
-      : s === 3
-        ? `<div class="pv-banner carry-go">⬅️ 4개 = 3개 + 1개! ${formatMath('{{1|3}}')} 3조각(${formatMath('{{3|3}}')})이 자연수로 넘어가 <b>올림 1</b>이 됐어요</div>`
-        : s === 4
-          ? `<div class="pv-banner carry-go">✨ 남은 1조각은 ${formatMath('{{1|3}}')}! 이제 자연수(올림 1, 1, 1)를 더해 완성해요</div>`
-          : '';
-    const auxT = s === 3
-      ? `<span class="pv-ca-land">3개(${formatMath('{{3|3}}')}) ➜ <span class="pv-carry-one">1</span>${pvMiniFracSvg('whole3')}</span>`
-      : s > 3
-        ? `<span style="display:inline-flex;align-items:center;gap:2px">올림 1 (${formatMath('{{3|3}}')})${pvMiniFracSvg('whole3')}</span>`
-        : '';
-    const auxO = s === 3 ? `<span class="pv-ca-aux" style="color:#d9480f">4개 = 3개 + 1개</span>` : '';
+    // 받아올림은 붉은 네모 1과 모형만. 글은 쓰지 않는다
+    const auxT = `<span class="${s === 3 ? 'pv-ca-land pv-land-q' : 'pv-frac-inline'}">${pvOne}${pvMiniFracSvg('whole3')}</span>`;
     const r1O = s === 0
       ? `<span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span>`
       : s === 1
@@ -8225,13 +8185,13 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
         ? `<span class="pv-cell-q">?</span>`
         : `<span class="pv-cell-empty">·</span>`;
     const wrapAttr = s === 3 ? 'data-pv-carry="1"' : s === 2 ? 'data-pv-fmerge4="1"' : s === 1 ? 'data-pv-fdrop="1"' : '';
-    return `<div class="pv-table-wrap" ${wrapAttr}>${banner}<table class="pv-table" aria-label="2열 단위분수표">
+    return `<div class="pv-table-wrap" ${wrapAttr}><table class="pv-table" aria-label="2열 단위분수표">
       <thead><tr>
         <th class="col-t ${hiCol === 't' ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th>
         <th class="col-o ${hiCol === 'o' ? 'hi-col' : ''}">단위분수 ${formatMath('{{1|3}}')}</th>
       </tr></thead>
       <tbody>
-        ${s >= 3 ? `<tr class="pv-aux-row"><td class="pv-carry-target">${auxT}</td><td>${auxO}</td></tr>` : ''}
+        ${s >= 3 ? `<tr class="pv-aux-row"><td class="pv-carry-target">${auxT}</td><td></td></tr>` : ''}
         <tr><td class="${hiCol === 't' ? 'hi-t' : ''}">1</td><td class="${hiCol === 'o' ? 'hi-o' : ''}">${r1O}</td></tr>
         <tr><td class="${hiCol === 't' ? 'hi-t' : ''}"><span class="pv-op-badge">+</span>1</td><td class="${hiCol === 'o' ? 'hi-o' : ''}">${r2O}</td></tr>
         <tr class="pv-res-row"><td class="${hiCol === 't' ? 'hi-t' : hiCol === 'all' ? 'hi-all' : ''}">${resT}</td><td class="${hiCol === 'o' ? 'hi-o' : hiCol === 'all' ? 'hi-all' : ''} ${s === 3 ? 'pv-reg-cell' : ''}">${resO}</td></tr>
@@ -8241,27 +8201,15 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
     // 5스텝: s=0(1/3 개수=1개), s=1(1-2 가능?→빌림), s=2(WAAPI 받아내림 + 2-1=1), s=3(WAAPI 합치기 4개 + 4-2=2), s=4(2개→2/3)
     const borrowed = s >= 2;
     const hiCol = (s === 0 || s === 1 || s === 3 || s === 4) ? 'o' : s === 2 ? 't' : s >= 5 ? 'all' : '';
-    const banner = s === 1
-      ? `<div class="pv-banner">⚠️ 단위분수 ${formatMath('{{1|3}}')} 1개에서 2개를 뺄 수 없어요!</div>`
-      : s === 2
-        ? `<div class="pv-banner borrow-go">➡️ 자연수 2에서 1(${formatMath('{{3|3}}')})이 넘어가 <b>+3개</b>가 됐어요!</div>`
-        : s === 3
-          ? `<div class="pv-banner borrow-go">✨ 빌려온 3개와 원래 1개가 합쳐져 <b>4개</b>가 됐어요! (4개 − 2개)</div>`
-          : '';
     const auxT = s >= 3
-      ? `<span class="${s === 3 ? 'pv-anim-in' : ''}">남은 1</span>`
+      ? `<span class="pv-one${s === 3 ? ' pv-anim-in' : ''}">1</span>`
       : s === 2
-        ? `<span class="pv-ca-nextq"><span class="pv-cell-q" style="width:18px;height:18px;font-size:12px">?</span></span>`
+        ? `<span class="pv-ca-nextq"><span class="pv-cell-q pv-q-small">?</span></span>`
         : '';
-    const auxO = s === 2
-      ? `<span class="pv-ca-land">1(${formatMath('{{3|3}}')}) ➜ <span class="pv-carry-one">+3개</span> 빌림</span>`
-      : s === 3
-        ? `<span class="pv-m10-pill" data-m10-src="1">+ 빌린 3개</span>`
-        : borrowed
-          ? `<span style="color:#adb5bd;font-weight:700">(+3개 합침)</span>`
-          : '';
+    // 빌려온 1은 조각 3개로 풀려 옆 칸에 적히고, 다음 물음에서 원래 1개와 합쳐진다
+    const auxO = s === 2 ? `<span class="pv-ca-land pv-land-q">${pvIn('3개')}${pvMiniFracSvg('three')}</span>` : s === 3 ? pvDown(`3개${pvMiniFracSvg('three')}`) : '';
     const r1T = s === 2
-      ? `<span class="pv-borrow-src"><span class="pv-strike pv-strike-anim">2</span><span class="pv-ca-carry pv-b-pill">1 (${formatMath('{{3|3}}')})</span></span>`
+      ? `<span class="pv-borrow-src"><span class="pv-strike pv-strike-anim">2</span><span class="pv-ca-carry pv-b-pill">1</span></span>`
       : borrowed
         ? `<span class="pv-strike">2</span>`
         : `2`;
@@ -8270,9 +8218,9 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
       : s === 1
         ? `<span data-pv-drop1="1" class="pv-frac-inline"><span data-pv-cnt1="1" style="opacity:0">0</span><span class="pv-cnt-unit" data-pv-unit1="1" style="opacity:0">개</span>${pvMiniFracSvg('fsub_r1_anim')}</span>`
         : s === 3
-          ? `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig"><span class="pv-frac-inline">1<span class="pv-cnt-unit">개</span>${pvMiniFracSvg('one')}</span></span><span class="pv-m11-res"><span class="pv-frac-inline"><span class="pv-m11-num">4</span><span class="pv-cnt-unit">개</span><span class="pv-val-sub ones">(3+1)</span>${pvMiniFracSvg('three')}${pvMiniFracSvg('one')}</span></span></span>`
+          ? `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig"><span class="pv-frac-inline">1<span class="pv-cnt-unit">개</span>${pvMiniFracSvg('one')}</span></span><span class="pv-m11-res"><span class="pv-frac-inline"><span class="pv-m11-num">4</span><span class="pv-cnt-unit">개</span>${pvMiniFracSvg('three')}${pvMiniFracSvg('one')}</span></span></span>`
           : s > 3
-            ? `<span class="pv-frac-inline"><span class="pv-m11-num">4</span><span class="pv-cnt-unit">개</span><span class="pv-val-sub ones">(3+1)</span>${pvMiniFracSvg('three')}${pvMiniFracSvg('one')}</span>`
+            ? `<span class="pv-frac-inline"><span class="pv-m11-num">4</span><span class="pv-cnt-unit">개</span>${pvMiniFracSvg('three')}${pvMiniFracSvg('one')}</span>`
             : `<span class="pv-frac-inline">1<span class="pv-cnt-unit">개</span>${pvMiniFracSvg('one')}</span>`;
     const r2O = s === 0
       ? `<span class="pv-cell-empty">·</span>`
@@ -8287,7 +8235,7 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
           ? `<span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span>`
           : `<span class="pv-cell-empty">·</span>`;
     const resT = s >= 5 ? `<span class="pv-cell-filled">0</span>` : `<span class="pv-cell-empty">·</span>`;
-    return `<div class="pv-table-wrap" ${s === 1 ? 'data-pv-fdrop="1" data-r1-cnt="1" data-r2-cnt="2"' : s === 2 ? 'data-pv-borrow="1"' : s === 3 ? 'data-pv-merge11="1"' : ''}>${banner}<table class="pv-table" aria-label="2열 단위분수 뺄셈표">
+    return `<div class="pv-table-wrap" ${s === 1 ? 'data-pv-fdrop="1" data-r1-cnt="1" data-r2-cnt="2"' : s === 2 ? 'data-pv-borrow="1"' : s === 3 ? 'data-pv-merge11="1"' : ''}><table class="pv-table" aria-label="2열 단위분수 뺄셈표">
       <thead><tr>
         <th class="col-t ${hiCol === 't' ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th>
         <th class="col-o ${hiCol === 'o' ? 'hi-col' : ''}">단위분수 ${formatMath('{{1|3}}')}</th>
@@ -8311,25 +8259,18 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
     // s=4: WAAPI 합치기(5개) -> 단위분수 1/6이 5개 = 분수로 얼마?(5/6)
     const unitReady = s >= 1;
     const hiCol = 'o';
-    const banner = s === 0
-      ? `<div class="pv-banner">⚠️ ${formatMath('{{1|2}}')}과 ${formatMath('{{1|3}}')}은 조각 크기가 달라 바로 셀 수 없어요! 먼저 같은 크기로 통분해요</div>`
-      : s === 1
-        ? `<div class="pv-banner borrow-go">✨ 조각의 크기가 같아졌어요! ${formatMath('{{1|6}}')} 조각을 <b>1개</b>로 세어 봐요</div>`
-        : s === 3
-          ? `<div class="pv-banner carry-go">✨ 조각 크기가 ${formatMath('{{1|6}}')}로 같아졌으니 이제 개수를 더할 수 있어요!</div>`
-          : '';
     const thUnit = unitReady
       ? `단위분수 ${formatMath('{{1|6}}')}<span class="pv-th-unit">(세는 단위: 1개)</span>`
       : `단위분수 ?<span class="pv-th-unit">(크기 맞추기 전)</span>`;
     const r1O = s === 0
-      ? `<span class="pv-cell-empty">크기 다름 (${formatMath('{{1|2}}')})</span>`
+      ? pvPcs([[C1T, C1TS]], 2)
       : s === 1
         ? `<span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span>`
         : s === 2
           ? `<span class="pv-frac-inline" data-pv-f6r1="1"><span data-pv-f6cnt="1" style="opacity:0">0</span><span class="pv-cnt-unit" data-pv-f6unit="1" style="opacity:0">개</span>${pvMiniFrac6Svg('r1_anim')}</span>`
           : `<span class="pv-frac-inline">3<span class="pv-cnt-unit">개</span>${pvMiniFrac6Svg('r1')}</span>`;
     const r2O = s <= 1
-      ? `<span class="pv-cell-empty">${s === 0 ? `크기 다름 (${formatMath('{{1|3}}')})` : '·'}</span>`
+      ? s === 0 ? pvPcs([[C2O, C2OS]], 3) : `<span class="pv-cell-empty">·</span>`
       : s === 2
         ? `<span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span>`
         : s === 3
@@ -8344,14 +8285,14 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
           : `<span class="pv-cell-empty">·</span>`;
     const resT = s >= 4 ? `<span class="pv-cell-empty">0</span>` : `<span class="pv-cell-empty">·</span>`;
     const animAttr = s === 2 ? 'data-pv-f6drop="r1"' : s === 3 ? 'data-pv-f6drop="r2"' : s === 4 ? 'data-pv-f6merge="1"' : '';
-    return `<div class="pv-table-wrap" ${animAttr}>${banner}<table class="pv-table" aria-label="2열 단위분수 자릿값표">
+    return `<div class="pv-table-wrap" ${animAttr}><table class="pv-table" aria-label="2열 단위분수 자릿값표">
       <thead><tr>
         <th class="col-t">자연수<span class="pv-th-unit">(1)</span></th>
         <th class="col-o ${hiCol === 'o' ? 'hi-col' : ''}">${thUnit}</th>
       </tr></thead>
       <tbody>
-        <tr><td><span class="pv-val-sub" style="margin-right:4px;color:#2b8a3e;font-weight:900">${formatMath('{{1|2}}')}</span><span style="color:#adb5bd">0</span></td><td class="${s === 0 ? 'hi-warn' : 'hi-o'}">${r1O}</td></tr>
-        <tr><td><span class="pv-op-badge">+</span><span class="pv-val-sub" style="margin-right:4px;color:#d9480f;font-weight:900">${formatMath('{{1|3}}')}</span><span style="color:#adb5bd">0</span></td><td class="${s === 0 ? 'hi-warn' : 'hi-o'}">${r2O}</td></tr>
+        <tr><td><span class="pv-row-num" style="color:#2b8a3e">${formatMath('{{1|2}}')}</span><span style="color:#adb5bd">0</span></td><td class="${s === 0 ? 'hi-warn' : 'hi-o'}">${r1O}</td></tr>
+        <tr><td><span class="pv-op-badge">+</span><span class="pv-row-num" style="color:#d9480f">${formatMath('{{1|3}}')}</span><span style="color:#adb5bd">0</span></td><td class="${s === 0 ? 'hi-warn' : 'hi-o'}">${r2O}</td></tr>
         <tr class="pv-res-row"><td>${resT}</td><td class="${s >= 4 ? 'hi-all' : 'hi-o'}">${resO}</td></tr>
       </tbody></table></div>`;
   }
@@ -9469,21 +9410,20 @@ const mbZeroNote = ans => `<div class="v-sub-note done">맨 앞자리의 0은 �
 
 /* ── 자릿값표 (3단계) ──
    그림과 같은 칸, 같은 너비를 쓴다. 힌트를 펼치면 모형이 같은 표 안의 한 줄로 들어온다.
-   배너와 '10 ➜ 1' 같은 글은 쓰지 않는다. 13이 10과 3으로 갈라져 10이 왼쪽 자리 위에 작은 1로 적히고, 그동안 모형 10개도 제 크기로 붙어 함께 옮겨 간다.
-   적힌 1에는 다른 숫자처럼 값을 달아 1 (10)이라고 쓴다: 10이 1로 줄어든 것이 아니라 십의 자리의 1이라는 뜻이다 */
-const pvNum = (d, unit) => String(unit).includes('.') ? (d * unit).toFixed(String(unit).split('.')[1].length) : String(d * unit);
-const pvVal = (d, unit) => `${d}<span class="pv-val-sub${+unit === 1 ? ' ones' : ''}">(${pvNum(d, unit)})</span>`;
-const pvOne = unit => `<span class="pv-one">1<span class="pv-val-sub">(${unit})</span></span>`;
+   배너와 '10 ➜ 1' 같은 글은 쓰지 않는다. 13이 10과 3으로 갈라져 10이 왼쪽 자리 위에 붉은 네모 1로 적히고, 그동안 모형 10개도 제 크기로 붙어 함께 옮겨 간다.
+   칸에는 숫자만 쓴다. 얼마를 나타내는 숫자인지는 머리글의 (100) (10) (1)과 모형이 말해 주므로 7 (700)처럼 값을 덧붙이지 않는다 */
+const pvIn = x => `<span class="pv-carry-one">${x}</span>`, pvOne = pvIn(1);
 const pvAsk = a => `<span class="pv-cell-q">${String(a === undefined ? '' : a).length > 1 ? '??' : '?'}</span>`;
 const pvFull = (v, cls = '') => `<span class="pv-cell-filled${cls ? ` ${cls}` : ''}">${v}</span>`;
 const PV_NONE = '<span class="pv-cell-empty">·</span>';
 // 받아올림: 13이 10 + 3으로 갈라지고 10은 날아가고 3이 남는다
 const pvSplit = (sum, rem) => `<div class="pv-reg-stage"><span class="pv-ca-orig">${sum}</span><span class="pv-ca-split"><span class="pv-ca-carry">10</span><span class="pv-ca-plus">+</span><span class="pv-ca-rem">${pvFull(rem)}</span></span></div>`;
 // 받아내림: 큰 자리의 1이 떨어져 나와 오른쪽 자리로 간다
-const pvLend = (d, unit, moving) => moving ? `<span class="pv-borrow-src"><span class="pv-strike pv-strike-anim">${d}</span><span class="pv-ca-carry pv-b-pill">1 (${unit})</span></span>` : `<span class="pv-strike">${d}</span>`;
+const pvLend = (d, moving) => moving ? `<span class="pv-borrow-src"><span class="pv-strike pv-strike-anim">${d}</span><span class="pv-ca-carry pv-b-pill">1</span></span>` : `<span class="pv-strike">${d}</span>`;
 // 받은 10이 내려와 원래 수와 합쳐진다: 10 + 7 → 17
-const pvJoin = (d, unit) => `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig">${pvVal(d, unit)}</span><span class="pv-m11-res">${pvGot(d)}</span></span>`;
-const pvGot = d => `<span class="pv-m11-num">${10 + d}</span><span class="pv-val-sub ones">(10+${d})</span>`;
+const pvDown = x => `<span class="pv-m10-pill" data-m10-src="1">${x}</span>`;
+const pvJoin = d => `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig">${d}</span><span class="pv-m11-res">${pvGot(d)}</span></span>`;
+const pvGot = d => `<span class="pv-m11-num">${10 + d}</span>`;
 /* R = {aux, a, b, res}: 칸마다의 글(글 또는 [글, class]), 한 줄을 통째로 쓰면 {wide: 글}.
    o.hot 밝게 볼 칸, o.model 모형 줄 {svg, note, ink}, o.attr 움직임 이름, o.over 다 풀었을 때, o.dot 소수점을 찍을 칸 */
 function pvTab(p, R, o = {}) {
@@ -9508,41 +9448,41 @@ const pvMove = (hint, draw) => {
 // 자연수: 자리마다 차례로 (793 + 142, 824 − 356, 9 + 8 …)
 function pvWhole(p, stepIdx, isOver, hint) {
   const S = mbSpec(p), { nCols, cols, aDigs, bDigs, rDigs } = dynW3ColSpec(p, pvFrame(p).cols.length), steps = SCENARIOS.dyn.s2.steps, cur = steps[Math.min(stepIdx, steps.length - 1)] || {}, off = nCols - S.n;
-  const meta = cur.pvMeta || {}, ac = isOver ? -1 : meta.activeCol, val = (d, i) => d === null ? '' : pvVal(d, cols[i].unit), col = f => cols.map((_, i) => f(i)), full = i => pvFull(rDigs[i] === null ? 0 : rDigs[i]);
-  const done = i => meta.filledCols && meta.filledCols.includes(i), tab = (R, o) => pvTab(p, { b: col(i => val(bDigs[i], i)), ...R }, { hot: ac, over: isOver, ...o });
+  const meta = cur.pvMeta || {}, ac = isOver ? -1 : meta.activeCol, val = d => d === null ? '' : d, col = f => cols.map((_, i) => f(i)), full = i => pvFull(rDigs[i] === null ? 0 : rDigs[i]);
+  const done = i => meta.filledCols && meta.filledCols.includes(i), tab = (R, o) => pvTab(p, { b: bDigs.map(val), ...R }, { hot: ac, over: isOver, ...o });
   if (p.op === '+') {
     // 두 수에 없던 큰 자리로 올라간 수는 작은 1로 적지 않고 답 칸에 바로 쓴다
     const go = isOver ? null : meta.animCarry, top = i => aDigs[i] === null && bDigs[i] === null, placed = isOver ? {} : meta.carriesPlaced || {};
     if (isOver) for (let c = nCols - 1, up = 0; c > 0; c--) { up = up + (aDigs[c] || 0) + (bDigs[c] || 0) > 9 ? 1 : 0; if (up) placed[c - 1] = 1; }
-    const aux = col(i => top(i) ? '' : go && go.toCol === i ? [`<span class="pv-ca-land">${pvOne(cols[i].unit)}</span>`, 'pv-carry-target'] : placed[i] ? pvOne(cols[i].unit) : '');
-    return tab({ aux: aux.some(Boolean) ? aux : null, a: col(i => val(aDigs[i], i)),
+    const aux = col(i => top(i) ? '' : go && go.toCol === i ? [`<span class="pv-ca-land pv-land-q">${pvOne}</span>`, 'pv-carry-target'] : placed[i] ? pvOne : '');
+    return tab({ aux: aux.some(Boolean) ? aux : null, a: aDigs.map(val),
       res: col(i => isOver ? (rDigs[i] === null ? '' : full(i)) : go && go.fromCol === i ? [pvSplit(go.sum, go.rem), 'pv-reg-cell'] : done(i) ? full(i) : ac !== i ? PV_NONE : meta.splits ? `<span class="pv-overflow-pill">${meta.splits}</span>` : go && top(i) ? [`<span class="pv-ca-land pv-land-q">${pvAsk(cur.ans)}</span>`, 'pv-carry-target'] : go ? `<span class="pv-ca-nextq">${pvAsk(cur.ans)}</span>` : pvAsk(cur.ans)) },
       { attr: go ? 'data-pv-carry="1"' : '', model: go ? pvMove(hint, () => mbCarry(S, S.moves.findIndex(m => m.i === go.fromCol - off), true)) : hint });
   }
   const go = isOver ? null : meta.animBorrow, lent = meta.borrowedFrom || {}, got = meta.receivedTen || {}, from = go ? go.toCol - 1 : -1, join = isOver ? -1 : meta.joinCol, first = aDigs.findIndex(d => d !== null);
   // 빌려주고 남은 수는 위에 작게, 받은 10도 위에 작게. 합치고 나면 받은 10은 지우고 합친 수로 쓴다
-  const small = (d, i, G) => `<span class="pv-one">${G !== undefined ? `${G}<span class="pv-val-sub">(10+${d})</span>` : d === 0 && i === first ? '' : pvVal(d, cols[i].unit)}</span>`;
-  const aux = i => { const L = lent[i], G = got[i]; if (go && go.toCol === i) return [`<span class="pv-ca-land"><span class="pv-one">10</span></span>${L ? `<span class="pv-one"> + ${L}</span>` : ''}`, 'pv-borrow-target']; if (join === i) return ['<span class="pv-m10-pill" data-m10-src="1">10</span>', 'pv-borrow-target']; return L === undefined ? '' : small(L, i, G); };
-  const a = i => aDigs[i] === null ? '' : lent[i] !== undefined ? [pvLend(aDigs[i], cols[i].unit, from === i), from === i ? 'pv-reg-cell' : ''] : join === i ? pvJoin(aDigs[i], cols[i].unit) : got[i] !== undefined && !(go && go.toCol === i) ? pvGot(aDigs[i]) : val(aDigs[i], i);
+  const small = (d, i, G) => `<span class="pv-one">${G !== undefined ? G : d === 0 && i === first ? '' : d}</span>`;
+  const aux = i => { const L = lent[i], G = got[i]; if (go && go.toCol === i) return [`<span class="pv-ca-land pv-land-q">${pvIn(10)}</span>${L ? `<span class="pv-one"> + ${L}</span>` : ''}`, 'pv-borrow-target']; if (join === i) return [pvDown(10), 'pv-borrow-target']; return L === undefined ? '' : small(L, i, G); };
+  const a = i => aDigs[i] === null ? '' : lent[i] !== undefined ? [pvLend(aDigs[i], from === i), from === i ? 'pv-reg-cell' : ''] : join === i ? pvJoin(aDigs[i]) : got[i] !== undefined && !(go && go.toCol === i) ? pvGot(aDigs[i]) : aDigs[i];
   const lead = i => rDigs[i] === null && steps.some(s => s.pvMeta && s.pvMeta.activeCol === i), res = col(i => isOver ? (lead(i) ? mbZero : rDigs[i] === null ? '' : full(i)) : done(i) ? full(i) : ac === i ? (meta.sums ? PV_NONE : pvAsk(cur.ans)) : PV_NONE);
   return `${isOver && res.includes(mbZero) ? mbZeroNote(p.ansI) : ''}${tab({ aux: go || Object.keys(lent).length || Object.keys(got).length ? col(aux) : null, a: col(a), res }, { attr: go ? 'data-pv-borrow="1"' : join >= 0 ? 'data-pv-merge11="1"' : '', model: go ? pvMove(hint, take => mbUnb(S, S.moves.reduce((k, m, x) => m.to === go.toCol - off ? x : k, 0), true, { past: true, take })) : hint })}`;
 }
 
 // 두 자리 수의 받아올림·받아내림: 예시 25 + 26, 51 − 28과 같은 여섯 물음
 function pvTwo(p, s, isOver, hint) {
-  const S = mbSpec(p), [t1, o1] = S.a, [t2, o2] = S.b, k = pvFrame(p).blank, L = (t, o) => [...Array(k).fill(''), t, o], T = k, O = k + 1, ten = isOver || s > 0 ? pvVal(t1, 10) : `${t1}<span class="pv-val-sub">(?)</span>`;
+  const S = mbSpec(p), [t1, o1] = S.a, [t2, o2] = S.b, k = pvFrame(p).blank, L = (t, o) => [...Array(k).fill(''), t, o], T = k, O = k + 1, ten = s > 0 || isOver ? t1 : `<span class="pv-m11-num">${t1}</span>`; // 첫 물음은 이 숫자가 얼마를 나타내는지 묻는다
   if (isOver) s = 9;
   if (p.op === '+') {
     const sum = o1 + o2, rem = sum - 10, all = t1 + t2 + 1;
-    return pvTab(p, { aux: s < 4 ? null : L([s === 4 ? `<span class="pv-ca-land">${pvOne(10)}</span>` : pvOne(10), 'pv-carry-target'], ''), a: L(ten, pvVal(o1, 1)), b: L(pvVal(t2, 10), s === 1 ? pvAsk(o2) : pvVal(o2, 1)),
+    return pvTab(p, { aux: s < 4 ? null : L([s === 4 ? `<span class="pv-ca-land pv-land-q">${pvOne}</span>` : pvOne, 'pv-carry-target'], ''), a: L(ten, o1), b: L(t2, s === 1 ? pvAsk(o2) : o2),
       res: L(s > 4 ? pvFull(all, s === 5 ? 'pv-anim-in' : '') : s === 4 ? `<span class="pv-ca-nextq">${pvAsk(all)}</span>` : PV_NONE, s > 4 ? pvFull(rem) : s === 4 ? [pvSplit(sum, rem), 'pv-reg-cell'] : s === 3 ? `<span class="pv-overflow-pill pv-anim-in">${sum}</span>` : s === 2 ? pvAsk(sum) : PV_NONE) },
       { hot: s === 0 || s === 4 ? T : s < 4 ? O : s === 5 ? [T, O] : -1, over: isOver, attr: s === 4 ? 'data-pv-carry="1"' : '', model: s === 4 ? pvMove(hint, () => mbCarry(S, 0, true)) : hint });
   }
   const remT = t1 - 1 - t2, remO = 10 + o1 - o2, warn = x => s === 1 ? [x, 'hi-warn'] : x;
   return `${isOver && !remT ? mbZeroNote(remO) : ''}${pvTab(p, {
-    aux: s < 2 ? null : L(s === 2 ? '<span class="pv-ca-nextq"><span class="pv-cell-q pv-q-small">?</span></span>' : `<span class="pv-one${s === 3 ? ' pv-anim-in' : ''}">${pvVal(t1 - 1, 10)}</span>`, [s === 2 ? '<span class="pv-ca-land"><span class="pv-one">10</span></span>' : s === 3 ? '<span class="pv-m10-pill" data-m10-src="1">10</span>' : '', 'pv-borrow-target']),
-    a: L(s < 2 ? ten : [pvLend(t1, 10, s === 2), s === 2 ? 'pv-reg-cell' : ''], s === 3 ? pvJoin(o1, 1) : s > 3 ? pvGot(o1) : warn(pvVal(o1, 1))),
-    b: L(pvVal(t2, 10), warn(pvVal(o2, 1))),
+    aux: s < 2 ? null : L(s === 2 ? '<span class="pv-ca-nextq"><span class="pv-cell-q pv-q-small">?</span></span>' : `<span class="pv-one${s === 3 ? ' pv-anim-in' : ''}">${t1 - 1}</span>`, [s === 2 ? `<span class="pv-ca-land pv-land-q">${pvIn(10)}</span>` : s === 3 ? pvDown(10) : '', 'pv-borrow-target']),
+    a: L(s < 2 ? ten : [pvLend(t1, s === 2), s === 2 ? 'pv-reg-cell' : ''], s === 3 ? pvJoin(o1) : s > 3 ? pvGot(o1) : warn(o1)),
+    b: L(t2, warn(o2)),
     res: L(isOver && !remT ? mbZero : s > 4 ? pvFull(remT, s === 5 ? 'pv-anim-in' : '') : s === 4 ? pvAsk(remT) : PV_NONE, s > 3 ? pvFull(remO, s === 4 ? 'pv-anim-in' : '') : s === 3 ? pvAsk(remO) : PV_NONE) },
     { hot: s === 0 || s === 2 || s === 4 ? T : s === 3 ? O : s === 5 ? [T, O] : -1, over: isOver, attr: s === 2 ? 'data-pv-borrow="1"' : s === 3 ? 'data-pv-merge11="1"' : '', model: s === 2 ? pvMove(hint, () => mbUnb(S, 0, true)) : hint })}`;
 }
@@ -9552,17 +9492,17 @@ function pvTwo(p, s, isOver, hint) {
 function pvDec(p, stepIdx, isOver, hint) {
   const F = pvFrame(p), S = mbSpec(p), n = F.cols.length, dp = p.dp, one = n - 1 - dp, off = n - S.n, steps = SCENARIOS[state.prob].s2.steps, cur = steps[Math.min(stepIdx, steps.length - 1)] || {}, conv = p.mixMeta && !isOver && !stepIdx;
   const k = isOver || conv ? '' : cur.engKind, at = t => n - 1 - t.engCol, here = isOver || conv || cur.engCol < 0 ? -1 : at(cur), past = steps.slice(0, isOver ? steps.length : stepIdx), did = (kind, j) => past.some(t => t.engKind === kind && (j === undefined || at(t) === j));
-  const dig = v => F.cols.map((_, j) => { const r = Math.pow(10, n - 1 - j); return j < one && v < r ? null : j ? Math.floor(v / r) % 10 : Math.floor(v / r); }), a = dig(p.ai), b = dig(p.bi), r = dig(p.ansI), unit = j => F.cols[j][1], col = f => F.cols.map((_, j) => f(j));
+  const dig = v => F.cols.map((_, j) => { const r = Math.pow(10, n - 1 - j); return j < one && v < r ? null : j ? Math.floor(v / r) % 10 : Math.floor(v / r); }), a = dig(p.ai), b = dig(p.bi), r = dig(p.ansI), col = f => F.cols.map((_, j) => f(j));
   // 3을 3.0으로, 3.2를 3.20으로 맞춘 0은 흐리게
-  const typed = raw => (String(raw).split('.')[1] || '').length, put = (L, raw) => col(j => L[j] === null ? '' : j - one > typed(raw) ? `<span class="pv-pad0">0</span>` : pvVal(L[j], unit(j)));
+  const typed = raw => (String(raw).split('.')[1] || '').length, put = (L, raw) => col(j => L[j] === null ? '' : j - one > typed(raw) ? `<span class="pv-pad0">0</span>` : L[j]);
   const A = put(a, p.mixMeta && p.mixMeta.fracSide === 'a' ? p.mixMeta.decStr : p.rawA), B = put(b, p.mixMeta && p.mixMeta.fracSide === 'b' ? p.mixMeta.decStr : p.rawB), wide = side => conv && p.mixMeta.fracSide === side ? { wide: `${formatMath(p.mixMeta.fracToken)} = ${pvAsk('')}` } : null;
-  const chip = p.mixMeta ? `<div class="pv-chip">${formatMath(conv ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr}`)}</div>` : '', low = col((j) => j).filter(j => j > one), said = did('dconv'), grid = mbDecOn(p) && state.decMode !== 'line';
-  const full = j => pvFull(r[j] === null ? 0 : r[j]) + (said && j > one ? `<span class="pv-val-sub">(${pvNum(r[j], unit(j))})</span>` : ''), hot = conv ? -1 : k === 'dconv' ? low : here, tab = (R, o) => pvTab(p, { ...R, a: wide('a') || R.a, b: wide('b') || R.b }, { hot, over: isOver, dot: one, top: chip, ...o });
+  const chip = p.mixMeta ? `<div class="pv-chip">${formatMath(conv ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr}`)}</div>` : '', low = col((j) => j).filter(j => j > one), grid = mbDecOn(p) && state.decMode !== 'line';
+  const full = j => pvFull(r[j] === null ? 0 : r[j]), hot = conv ? -1 : k === 'dconv' ? low : here, tab = (R, o) => pvTab(p, { ...R, a: wide('a') || R.a, b: wide('b') || R.b }, { hot, over: isOver, dot: one, top: chip, ...o });
   if (k === 'dunitInit') { A[here] = `${pvAsk(String(cur.ans).replace('개', ''))}<span class="pv-cnt-unit">개</span>`; B[here] = PV_NONE; }
   if (p.op === '+') {
     const sum = [], up = []; for (let j = n - 1, c = 0; j >= 0; j--) { sum[j] = (a[j] || 0) + (b[j] || 0) + c; c = sum[j] > 9 ? 1 : 0; up[j] = c && j > 0; }
     const prev = past[past.length - 1], go = !isOver && prev && prev.engKind === 'pvRem' ? at(prev) : -1, top = j => a[j] === null && b[j] === null, sent = j => j < n && up[j] && did('pvRem', j);
-    const aux = col(j => top(j) || !sent(j + 1) ? '' : go === j + 1 ? [`<span class="pv-ca-land">${pvOne(unit(j))}</span>`, 'pv-carry-target'] : pvOne(unit(j))), mi = S.moves.findIndex(m => m.i === go - off);
+    const aux = col(j => top(j) || !sent(j + 1) ? '' : go === j + 1 ? [`<span class="pv-ca-land pv-land-q">${pvOne}</span>`, 'pv-carry-target'] : pvOne), mi = S.moves.findIndex(m => m.i === go - off);
     const res = col(j => isOver ? (r[j] === null ? '' : full(j)) : go === j ? [pvSplit(sum[j], sum[j] - 10), 'pv-reg-cell'] : (up[j] ? did('pvRem', j) : did('pv', j)) ? full(j) : here !== j || k === 'dunitInit' ? PV_NONE : k === 'pvRem' ? `<span class="pv-overflow-pill">${sum[j]}</span>` : go === j + 1 && top(j) ? [`<span class="pv-ca-land pv-land-q">${pvAsk(cur.ans)}</span>`, 'pv-carry-target'] : go >= 0 ? `<span class="pv-ca-nextq">${pvAsk(cur.ans)}</span>` : pvAsk(cur.ans));
     return tab({ aux: aux.some(Boolean) ? aux : null, a: A, b: B, res }, { attr: go >= 0 ? 'data-pv-carry="1"' : '', model: go >= 0 && grid && mi >= 0 ? pvMove(hint, () => mbCarry(S, mi, true)) : hint });
   }
@@ -9576,11 +9516,11 @@ function pvDec(p, stepIdx, isOver, hint) {
     w[j] += 10; if (on) got[j] = orig; ev.push(e);
   }
   const go = isOver || conv ? null : ev.find(e => e.t === stepIdx), join = isOver || conv ? null : ev.find(e => e.ask >= 0 && e.pv === stepIdx), mi = go ? S.moves.reduce((x, m, i) => m.to === go.j - off ? i : x, -1) : -1, asksLend = k === 'pvLend';
-  const first = a.findIndex(d => d !== null), aux = col(j => go && go.j === j ? [`<span class="pv-ca-land"><span class="pv-one">10</span></span>${lent[j] ? `<span class="pv-one"> + ${lent[j]}</span>` : ''}`, 'pv-borrow-target'] : join && join.j === j ? ['<span class="pv-m10-pill" data-m10-src="1">10</span>', 'pv-borrow-target'] : lent[j] === undefined ? '' : asksLend && here === j ? '<span class="pv-ca-nextq"><span class="pv-cell-q pv-q-small">?</span></span>' : got[j] !== undefined ? `<span class="pv-one">${10 + got[j]}<span class="pv-val-sub">(10+${got[j]})</span></span>` : !lent[j] && j === first && j < one ? '' : `<span class="pv-one">${lent[j]}</span>`);
+  const first = a.findIndex(d => d !== null), aux = col(j => go && go.j === j ? [`<span class="pv-ca-land pv-land-q">${pvIn(10)}</span>${lent[j] ? `<span class="pv-one"> + ${lent[j]}</span>` : ''}`, 'pv-borrow-target'] : join && join.j === j ? [pvDown(10), 'pv-borrow-target'] : lent[j] === undefined ? '' : asksLend && here === j ? '<span class="pv-ca-nextq"><span class="pv-cell-q pv-q-small">?</span></span>' : got[j] !== undefined ? `<span class="pv-one">${10 + got[j]}</span>` : !lent[j] && j === first && j < one ? '' : `<span class="pv-one">${lent[j]}</span>`);
   const warn = (x, j) => k === 'pvBorrowWhy' && here === j ? [x, 'hi-warn'] : x, src = go ? go.j - 1 : -1, lead = j => r[j] === null && steps.some(t => t.engKind === 'pv' && at(t) === j);
   const res = col(j => isOver ? (lead(j) ? mbZero : r[j] === null ? '' : full(j)) : did('pv', j) ? full(j) : k === 'pv' && here === j ? pvAsk(cur.ans) : PV_NONE);
   return `${isOver && res.includes(mbZero) ? mbZeroNote(p.ansStr) : ''}${tab({ aux: Object.keys(lent).length ? aux : null, b: col(j => warn(B[j], j)), res,
-    a: col(j => lent[j] !== undefined ? [pvLend(a[j], unit(j), src === j), src === j ? 'pv-reg-cell' : ''] : join && join.j === j ? pvJoin(a[j], unit(j)) : got[j] !== undefined && !(go && go.j === j) ? pvGot(a[j]) : warn(A[j], j)) },
+    a: col(j => lent[j] !== undefined ? [pvLend(a[j], src === j), src === j ? 'pv-reg-cell' : ''] : join && join.j === j ? pvJoin(a[j]) : got[j] !== undefined && !(go && go.j === j) ? pvGot(a[j]) : warn(A[j], j)) },
     { hot: k === 'pvBorrowWhy' ? -1 : hot, attr: go ? 'data-pv-borrow="1"' : join ? 'data-pv-merge11="1"' : '', model: go && grid && mi >= 0 ? pvMove(hint, take => mbUnb(S, mi, true, { past: true, take })) : hint })}`;
 }
 
@@ -11525,17 +11465,12 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
   const p = DYN_CTX.p;
   if (kind === 'dynFmatch' || kind === 'dynFunlike') {
     const E = window.MonsterdyAddSubEngine, P = E.fracPlan(p, DYN_CTX && DYN_CTX.chosenDen), { add, d, lend, top, left, sum, up, rest, W, whole } = P;
+    const CA = [C1O, C1OS], CB = [C2O, C2OS], ten = [...Array(P.A.N).fill(CA), ...Array(P.B.N).fill(CB)].slice(0, up * d); // 모여서 1이 되는 조각
     const s2Steps = (SCENARIOS.dyn && SCENARIOS.dyn.s2 && SCENARIOS.dyn.s2.steps) || [];
     const curS = s2Steps[Math.min(stepIdx, Math.max(0, s2Steps.length - 1))] || {}, k = isOver ? '' : (curS.engKind || '');
     const doneKinds = new Set(s2Steps.slice(0, stepIdx).map(s => s.engKind)), did = x => isOver || doneKinds.has(x);
     const unit = formatMath(`{{1|${d}}}`), F = (w, n) => n || !w ? formatMath(w ? `{{${w}|${n}|${d}}}` : n ? `{{${n}|${d}}}` : '0') : String(w);
     const q = `<span class="pv-cell-q">${String(curS.ans || '').length === 2 ? '??' : '?'}</span>`, pcs = n => `${n}<span class="pv-cnt-unit">개</span>`, full = x => `<span class="pv-cell-filled pv-wide">${x}</span>`, none = '<span class="pv-cell-empty">·</span>';
-    const say = (t, cls) => `<div class="pv-banner ${cls || ''}">${formatMath(mbKeep(t))}</div>`, u = `{{1|${d}}}`, asksUp = (k === 'fwhole' && !whole) || (k === 'fcarry' && !rest);
-    const banner = k === 'fborrowWhy' ? say(P.A.N ? `⚠️ 단위분수 ${u} ${P.A.N}개에서 ${P.B.N}개를 뺄 수 없어요!` : `⚠️ ${u} 조각이 없어서 ${P.B.N}개를 뺄 수 없어요!`)
-      : k === 'fcarry' && rest ? say(`⚠️ ${u}이 ${up * d}개보다 많아요! ${up * d}개와 남는 개수로 갈라 봐요`)
-      : k === 'fwhole' && whole && add && up ? say(`⬆️ 단위분수에서 받아올림한 ${up}${krJosa(up, '을/를')} 자연수에 함께 더해요!`, 'carry-go')
-      : k === 'borrowO' ? say(`➡️ 자연수 ${P.A.w}에서 1을 빌려왔어요! ${u} 조각으로 바꿔 봐요`, 'borrow-go')
-      : k === 'merge' || (k === 'borrowT' && lend) ? say(`➡️ 자연수 ${P.A.w}에서 1({{${d}|${d}}})이 넘어가 +${d}개가 됐어요!`, 'borrow-go') : '';
     if (kind === 'dynFunlike') {
       const conv = Boolean(p.mixMeta && !isOver && stepIdx === 0), raw = (r, x) => formatMath(p.mixMeta && conv && r.includes('.') ? r : E.typedTok(x)), merged = did('borrowT') && lend;
       const convRow = p.mixMeta ? `<div style="text-align:center;margin-bottom:6px"><span style="display:inline-block;margin-top:6px;font-size:12px;font-weight:900;color:#0b7285;background:#e3fafc;border:1px solid #66d9e8;border-radius:99px;padding:3px 10px">${formatMath(`🔄 ${p.mixMeta.decRaw} = ${conv ? '?' : p.mixMeta.fracToken}`)}</span></div>` : '';
@@ -11548,36 +11483,52 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
         : k === 'fwhole' && whole ? `자연수 ${q} · 분수 ${F(0, rest)}`
         : k === 'fcarry' && rest ? `${F(0, sum)} = ${up} + ${formatMath(`{{?|${d}}}`)}`
         : k === 'fcarry' ? `${F(0, sum)} = ${q}` : k === 'fwhole' ? `${unit} ${pcs(sum)} → 1이 ${q}개` : `${unit} ${pcs(sum)}`;
-      return `<div class="pv-table-wrap">${convRow}${banner}<table class="pv-table" aria-label="2열 통분표">
+      // 받아올림한 1은 자연수끼리 더하는 물음부터 보인다. 앞의 물음에서는 답이 된다
+      const aux = add && up && whole && (k === 'fwhole' || isOver) ? `<tr class="pv-aux-row"><td></td><td><span class="pv-frac-inline">${pvIn(up)}${pvPcs(ten, d, true)}</span></td></tr>` : '';
+      return `<div class="pv-table-wrap">${convRow}<table class="pv-table" aria-label="2열 통분표">
       <thead><tr><th class="col-t">원래 수</th><th class="col-o ${k === 'commonDen' ? 'hi-col' : ''}">통분한 수<span class="pv-th-unit">(분모 ${did('commonDen') ? d : '?'})</span></th></tr></thead>
-      <tbody>
+      <tbody>${aux}
         <tr><td>${raw(p.mixMeta ? p.mixMeta.origRawA : '', p.a)}</td><td class="${['scale1', 'borrowT', 'fborrowWhy'].includes(k) ? 'hi-o' : ''}">${conv ? none : cellA}</td></tr>
         <tr><td style="position:relative"><span class="pv-op-badge">${add ? '+' : '−'}</span>${raw(p.mixMeta ? p.mixMeta.origRawB : '', p.b)}</td><td class="${k === 'scale2' ? 'hi-o' : ''}">${conv ? none : cell(P.B, 'scale2')}</td></tr>
         <tr class="pv-res-row"><td colspan="2" class="${isOver || ['fnum', 'fcarry', 'fwhole'].includes(k) ? 'hi-all' : ''}">${conv ? none : res}</td></tr>
       </tbody></table></div>`;
     }
-    // 가분수를 대분수로 바꾸기 전에는 적은 그대로
-    const [a, b] = [[P.A, 'normA'], [P.B, 'normB']].map(([x, me]) => x.out && !did(me) ? { w: x.w - x.out, N: x.N + x.out * d } : x);
-    const borrowed = lend && did('fborrowWhy'), merged = did('merge') || did('borrowO'), asksLeft = lend && !b.w && left > 0 && !did('fwhole'), leftTxt = asksLeft ? '?' : left;
-    const carried = add && up && (k === 'fcarry' || did('fcarry') || asksUp), hasWholeQ = s2Steps.some(s => s.engKind === 'fwhole');
-    // 몇 개인지 묻는 동안에는 그 칸을 비워 둔다
-    const asksCount = k === 'funitInit', asksCell = `${q}<span class="pv-cnt-unit">개</span>`;
-    const topN = asksCount && a.N ? asksCell : lend && merged ? `<b>${top}</b><span class="pv-cnt-unit">개</span>` : k === 'merge' ? `${a.N} + ${d}<span class="pv-cnt-unit">개</span>` : pcs(a.N);
-    const resN = isOver ? full(F(0, rest))
-      : k === 'fcarry' && rest ? `${q}<span class="pv-cnt-unit">개</span>`
-      : did('fcarry') ? full(pcs(rest))
-      : did('fnum') ? full(pcs(sum))
-      : k === 'fnum' ? `${q}<span class="pv-cnt-unit">개</span>` : none;
-    const resW = isOver || did('fwhole') || (!hasWholeQ && did('fnum') && !up) ? full(W) : k === 'fwhole' || (asksUp && !whole) ? q : none;
-    const aux = carried ? `<tr class="pv-aux-row"><td><span class="pv-carry-one">+${asksUp ? '?' : up}</span> 올림</td><td style="color:#d9480f">${asksUp ? '' : rest ? `${sum}개 = ${up * d}개 + ${did('fcarry') ? rest : '?'}개` : `${sum}개 = 자연수 ${up}`}</td></tr>`
-      : borrowed ? `<tr class="pv-aux-row"><td>남은 ${leftTxt}</td><td style="color:#d9480f">+${k === 'borrowO' ? '?' : d}개 빌림</td></tr>` : '';
-    return `<div class="pv-table-wrap">${banner}<table class="pv-table" aria-label="2열 단위분수표">
-      <thead><tr><th class="col-t ${k === 'fwhole' ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th><th class="col-o ${['funitInit', 'fnum', 'fcarry', 'borrowO', 'merge', 'fconv'].includes(k) ? 'hi-col' : ''}">단위분수 ${unit}</th></tr></thead>
-      <tbody>
-        ${aux}
-        <tr><td>${borrowed ? `<span class="pv-strike">${a.w}</span> → <b>${leftTxt}</b>` : a.w}</td><td class="${k === 'borrowO' || k === 'merge' ? 'hi-o' : ''}">${topN}</td></tr>
-        <tr><td style="position:relative"><span class="pv-op-badge">${add ? '+' : '−'}</span>${b.w}</td><td>${asksCount ? (a.N ? none : asksCell) : pcs(b.N)}</td></tr>
-        <tr class="pv-res-row"><td class="${isOver ? 'hi-all' : k === 'fwhole' ? 'hi-t' : ''}">${resW}</td><td class="${isOver ? 'hi-all' : k === 'fnum' || k === 'fcarry' ? 'hi-o' : ''}">${resN}</td></tr>
+    /* 분모가 같은 분수: 예시 1⅔ + 1⅔, 2⅓ − 1⅔의 표와 같은 칸, 같은 움직임.
+       조각의 수 옆에는 모형을 놓고, 옆 칸에서 옮겨 온 수는 붉은 네모로 쓴다. 가분수를 대분수로 바꾸기 전에는 적은 그대로 놓는다 */
+    const [a, b] = [[P.A, 'normA'], [P.B, 'normB']].map(([x, me]) => x.out && !did(me) ? { w: x.w - x.out, N: x.N + x.out * d } : x), prev = isOver ? '' : (s2Steps[stepIdx - 1] || {}).engKind;
+    const n = (m, list) => `<span class="pv-frac-inline">${pcs(m)}${pvPcs(list, d)}</span>`, pa = Array(a.N).fill(CA), pb = Array(b.N).fill(CB), askN = `${q}<span class="pv-cnt-unit">개</span>`, small = '<span class="pv-cell-q pv-q-small">?</span>', land = x => `<span class="pv-ca-land pv-land-q">${x}</span>`, next = x => `<span class="pv-ca-nextq">${x}</span>`;
+    const w0 = x => whole ? x : `<span style="color:#adb5bd">${x}</span>`, hasWholeQ = s2Steps.some(s => s.engKind === 'fwhole');
+    let aux = null, attr = '', topW = k === 'normA' ? q : w0(a.w), topN = k === 'funitInit' && a.N ? askN : n(a.N, pa), all = [...pa, ...pb].slice(0, sum), src = '', to = '';
+    if (add && up && whole) {
+      const go = prev === 'fcarry', one = `${pvIn(up)}${pvPcs(ten, d, true)}`;
+      if (go) { attr = 'data-pv-carry="1"'; to = 'pv-carry-target'; }
+      if (k === 'fcarry' && !rest) aux = [small, '']; else if (did('fcarry')) aux = [go ? land(one) : `<span class="pv-frac-inline">${one}</span>`, ''];
+    } else if (lend && did('fborrowWhy')) {
+      // 빌려준 1이 조각 d개로 풀려 옆 칸으로 가고, 다음 물음에서 원래 조각과 합쳐진다
+      const lent = prev === 'fborrowWhy', join = prev === 'merge' || prev === 'borrowO', open = Array(d).fill(CB), leftQ = !b.w && left > 0, now = `<span class="pv-frac-inline"><span class="pv-m11-num">${top}</span><span class="pv-cnt-unit">개</span>${pvPcs([...open, ...pa], d)}</span>`;
+      const keep = leftQ && !did('fwhole') ? (k === 'fwhole' ? small : '') : left ? `<span class="pv-one">${left}</span>` : '';
+      aux = [lent && keep ? next(keep) : keep, lent ? land(k === 'borrowO' ? askN : `${pvIn(`${d}개`)}${pvPcs(open, d)}`) : join ? pvDown(`${d}개${pvPcs(open, d)}`) : ''];
+      attr = lent ? 'data-pv-borrow="1"' : join ? 'data-pv-merge11="1"' : ''; src = lent ? 'pv-reg-cell' : ''; topW = pvLend(a.w, lent);
+      if (!lent) topN = join ? `<span class="pv-m11-stage" data-m11-dst="1"><span class="pv-m11-orig">${n(a.N, pa)}</span><span class="pv-m11-res">${now}</span></span>` : now;
+      all = [...pa, ...open].slice(0, sum);
+    } else if (!add) all = pa.slice(0, sum);
+    // 자연수가 없는 식은 모인 1을 답 칸에 바로 쓴다
+    const goAns = add && up && !whole && prev === 'fwhole' && rest, restList = all.slice(up * d), split = r => `<div class="pv-reg-stage"><span class="pv-ca-orig">${n(sum, all)}</span><span class="pv-ca-split"><span class="pv-ca-carry">${n(up * d, ten)}</span><span class="pv-ca-plus">+</span><span class="pv-ca-rem">${r}</span></span></div>`;
+    const oneCell = `<span class="pv-frac-inline">${up}${pvPcs(ten, d, true)}</span>`; if (goAns) attr = 'data-pv-carry="1"';
+    const done1 = did(rest || whole ? 'fcarry' : 'fnum');
+    const resN = isOver ? full(rest ? `<span class="pv-frac-inline">${F(0, rest)}${pvPcs(restList, d)}</span>` : 0)
+      : goAns ? split(askN) : attr === 'data-pv-carry="1"' ? split(full(rest ? n(rest, restList) : 0))
+      : k === 'fnum' ? askN : !did('fnum') ? none
+      : up && !done1 || k === 'fcarry' ? `<span class="pv-overflow-pill">${n(sum, all)}</span>` : full(rest ? n(rest, restList) : 0);
+    const wAsk = k === 'fwhole' && !(lend && !b.w && left > 0) || (k === 'fcarry' && !rest && !whole);
+    const resW = wAsk ? (attr === 'data-pv-carry="1"' ? next(q) : q) : goAns ? land(full(oneCell)) : isOver || did('fwhole') || (!hasWholeQ && did('fnum') && !up) ? full(up && !whole ? oneCell : W) : none;
+    const colW = k === 'fwhole' || k.startsWith('norm'), colN = ['funitInit', 'fnum', 'fcarry', 'borrowO', 'merge', 'fconv'].includes(k), tint = k === 'fborrowWhy' ? 'hi-warn' : colN ? 'hi-o' : '', tintW = colW ? 'hi-t' : '';
+    return `<div class="pv-table-wrap" ${attr}><table class="pv-table" aria-label="2열 단위분수표">
+      <thead><tr><th class="col-t ${colW ? 'hi-col' : ''}">자연수<span class="pv-th-unit">(1)</span></th><th class="col-o ${colN ? 'hi-col' : ''}">단위분수 ${unit}</th></tr></thead>
+      <tbody>${aux ? `<tr class="pv-aux-row"><td class="${to}">${aux[0]}</td><td class="pv-borrow-target">${aux[1]}</td></tr>` : ''}
+        <tr><td class="${tintW} ${src}">${topW}</td><td class="${tint}">${topN}</td></tr>
+        <tr><td class="${tintW}"><span class="pv-op-badge">${add ? '+' : '−'}</span>${k === 'normB' ? q : w0(b.w)}</td><td class="${tint}">${k === 'funitInit' ? (a.N ? none : askN) : n(b.N, pb)}</td></tr>
+        <tr class="pv-res-row"><td class="${isOver ? 'hi-all' : tintW} ${goAns ? 'pv-carry-target' : ''}">${resW}</td><td class="${isOver ? 'hi-all' : tint} ${attr === 'data-pv-carry="1"' ? 'pv-reg-cell' : ''}">${resN}</td></tr>
       </tbody></table></div>`;
   }
   if (kind === 'dyn3Term') {
@@ -11587,7 +11538,6 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
     const qMid = String(p.mid).length > 1 ? '??' : '?';
     const qAns = String(p.ansI).length > 1 ? '??' : '?';
     return `<div class="pv-table-wrap">
-      <div class="pv-banner ${midDone ? 'carry-go' : ''}">${midDone ? `② 이제 구한 <b>${p.mid}</b>${p.op2 === '-' ? '에서' : '에'} ${p.ci}${krJosa(p.ci,'을/를')} 이어서 ${p.op2 === '-' ? '빼요' : '더해요'}!` : `① 앞의 두 수 <b>${p.ai} ${s1} ${p.bi}</b>${krJosa(p.bi,'을/를')} 먼저 계산해요!`}</div>
       <table class="pv-table" aria-label="세 수의 차례대로 계산표">
         <thead><tr><th class="col-t ${!midDone ? 'hi-col' : ''}">① 앞의 두 수</th><th class="col-o ${midDone && !ansDone ? 'hi-col' : ''}">② 세 번째 수</th></tr></thead>
         <tbody>
@@ -12116,44 +12066,40 @@ function svgThreeTermCompare(parsed, strategy, stepIdx, isOver) {
   return svgWrap(inner, 156);
 }
 
-/* [2수01-09] □ 구하기 부분–전체 막대 모델 SVG */
-function svgUnknownBoxModel(p, _, over) {
-  const whole = p.pattern === 'box-b=c', part1 = String(whole ? p.b : p.knownPart), part2 = whole ? String(p.c) : over ? String(p.ansI) : '□';
-  const W = 264, x0 = 38, w1 = Math.round(W * Math.max(0.28, Math.min(0.72, Number(part1) / Math.max(1, p.wholeVal)))), H = over ? 160 : 128;
-  // 구할 자리는 노란 점선 칸이다
-  const bar = (x, y, w, txt, c, open, size) => `<rect x="${x}" y="${y}" width="${w}" height="34" rx="7" fill="${open ? '#fff3bf' : c[0]}" stroke="${open ? '#e67700' : c[1]}" stroke-width="2"${open ? ' stroke-dasharray="5,3"' : ''}/><text x="${x + w / 2}" y="${y + 22}" font-size="${size}" font-weight="900" fill="${open ? '#b06500' : c[2]}" text-anchor="middle">${txt}</text>`;
-  return svgWrap(`<rect x="6" y="6" width="328" height="${H - 12}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/><text x="170" y="24" font-size="10.5" font-weight="900" fill="#5f3dc4" text-anchor="middle">전체와 부분</text>`
-    + bar(x0, 34, W, `전체: ${whole && !over ? '□' : p.wholeVal}`, ['#e5dbff', '#5f3dc4', '#3b2478'], whole && !over, 14)
-    + bar(x0, 76, w1 - 2, part1, ['#d3f9d8', '#2b8a3e', '#1b5e20'], false, 13.5) + bar(x0 + w1 + 2, 76, W - w1 - 2, part2, ['#d0ebff', '#1971c2', '#1864ab'], !whole && !over, 13.5)
-    + (over ? `<text x="170" y="138" font-size="11.5" font-weight="900" fill="#2b8a3e" text-anchor="middle">🎉 ${p.qDisplay.replace('□', p.ansI)}</text>` : ''), H);
+/* [2수01-09] □ 구하기: 위는 전체, 아래는 두 부분. 구할 자리는 노란 점선 칸이다.
+   힌트에서는 두 부분이 올라가 전체를 채우거나(전체가 □), 전체에서 아는 부분을 덜어내고 남은 만큼이 □로 내려온다(부분이 □) */
+const UB = { all: ['#e5dbff', '#5f3dc4', '#3b2478'], p1: ['#d3f9d8', '#2b8a3e', '#1b5e20'], p2: ['#d0ebff', '#1971c2', '#1864ab'], box: ['#fff3bf', '#e67700', '#b06500'], done: ['#ebfbee', '#2f9e44', '#1b6e35'], out: ['#fff5f5', '#e03131', '#c92a2a'] };
+const ubChip = (x, y, w, h, t, c, size = 15) => `<rect x="${mbN(x)}" y="${y}" width="${mbN(w)}" height="${h}" rx="7" fill="${c[0]}" stroke="${c[1]}" stroke-width="2"${c === UB.box || c === UB.out ? ' stroke-dasharray="5,3"' : ''}/>${mbText(x + w / 2, y + h / 2 + size * 0.36, t, c[2], { size })}`;
+function ubBars(p, over, y, h) {
+  const all = p.pattern === 'box-b=c', W = 264, x0 = 38, y2 = y + h + 8, w1 = Math.round(W * Math.max(0.28, Math.min(0.72, (all ? p.b : p.knownPart) / Math.max(1, p.wholeVal)))), w2 = W - w1, box = over ? [p.ansI, UB.done] : ['□', UB.box];
+  const one = [all ? p.b : p.knownPart, UB.p1], two = all ? [p.c, UB.p2] : box, whole = all ? box : [p.wholeVal, UB.all];
+  const left = (yy, q) => ubChip(x0, yy, w1 - 2, h, ...q), right = (yy, q) => ubChip(x0 + w1 + 2, yy, w2 - 2, h, ...q), go = (s, dy, t) => `<g class="anim-glide" style="--dx:0px;--dy:${dy}px;${mbLate(t)}">${s}</g>`, late = (s, t) => `<g class="anim-zone" style="animation-duration:calc(var(--dur) * 0.4);${mbLate(t)}">${s}</g>`;
+  const move = !over && hintMove(), cut = move && !all;
+  let s = mbText(20, y + h / 2 + 4, '전체', UB.all[2], { size: 11 }) + mbText(20, y2 + h / 2 + 4, '부분', UB.p1[2], { size: 11 }) + ubChip(x0, y, W, h, cut ? '' : whole[0], whole[1]) + left(y2, one) + right(y2, cut ? ['', UB.box] : two);
+  // 옮겨 가는 것은 위에 그린다
+  if (cut) { const n = String(whole[0]).length * 9 + 14; s += go(left(y, one), h + 8, 0.2) + late(left(y, ['', UB.out]), 1.25) + go(late(right(y2, two), 1.7), -h - 8, 2.1) + `<rect x="${mbN(x0 + W / 2 - n / 2)}" y="${y + h / 2 - 10}" width="${n}" height="20" rx="10" fill="${UB.all[0]}" stroke="${UB.all[1]}" stroke-width="1.2"/>${mbText(x0 + W / 2, y + h / 2 + 5.4, whole[0], UB.all[2], { size: 15 })}`; }
+  else if (move) s += go(left(y, one), h + 8, 0.2) + go(right(y, two), h + 8, 1);
+  return s;
 }
-
-/* [2수01-09] □ 구하기 4단계(s3a) 전용 — 덧셈↔뺄셈 관계식 변환 카드 SVG */
-function svgUnknownBoxRelation(p, stepIdx, isOver) {
-  const isWholeBox = p.pattern === 'box-b=c';
-  const relClean = p.relEq.replace(/\s*=\s*[□?]/g, '').trim();
-  const showRel = isOver || stepIdx >= 1;
-  const bottomTxt = isOver
-    ? `□ = ${relClean} = ${p.ansI}`
-    : (showRel ? `□ = ${relClean}` : '□ = ?');
-
-  let b = `<rect x="6" y="6" width="328" height="148" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>`;
-  b += `<text x="170" y="23" font-size="10.5" font-weight="900" fill="#1864ab" text-anchor="middle">덧셈과 뺄셈의 관계</text>`;
-
-  b += `<rect x="48" y="32" width="244" height="36" rx="10" fill="#e7f5ff" stroke="#339af0" stroke-width="1.8"/>`;
-  b += `<text x="170" y="55" font-size="16" font-weight="900" fill="#1864ab" text-anchor="middle">${p.qDisplay}</text>`;
-
-  b += `<line x1="170" y1="68" x2="170" y2="91" stroke="#f08c00" stroke-width="2.4"/>`;
-  b += `<polygon points="170,96 164,87 176,87" fill="#f08c00"/>`;
-  b += `<rect x="112" y="71" width="116" height="19" rx="9.5" fill="#fff3bf" stroke="#f08c00" stroke-width="1.3"/>`;
-  b += `<text x="170" y="84.6" font-size="11" font-weight="900" fill="#b05a00" text-anchor="middle">${isWholeBox ? '덧셈으로 바꾸면' : p.pattern === 'a-box=c' ? '다른 뺄셈식으로' : '뺄셈으로 바꾸면'}</text>`;
-
-  const botFill = isOver ? '#ebfbee' : (showRel ? '#fff9db' : '#f8f9fa');
-  const botStroke = isOver ? '#2f9e44' : (showRel ? '#f08c00' : '#adb5bd');
-  const botColor = isOver ? '#1b6e35' : (showRel ? '#b05a00' : '#868e96');
-  b += `<rect x="48" y="100" width="244" height="38" rx="10" fill="${botFill}" stroke="${botStroke}" stroke-width="2" ${!showRel ? 'stroke-dasharray="4,3"' : ''}/>`;
-  b += `<text x="170" y="124" font-size="15.5" font-weight="900" fill="${botColor}" text-anchor="middle">${bottomTxt}</text>`;
-  return svgWrap(b, 160);
+const ubCard = (s, H, label) => `<svg class="mb-svg ub-svg" viewBox="0 0 340 ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}"><rect x="1" y="1" width="338" height="${H - 2}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>${s}</svg>`;
+const ubSay = (p, over) => { const all = p.pattern === 'box-b=c', v = over ? p.ansI : '□'; return all ? `전체 ${v}, 부분 ${p.b}${krJosa(p.b, '과/와')} ${p.c}` : `전체 ${p.wholeVal}, 부분 ${p.knownPart}${krJosa(p.knownPart, '과/와')} ${v}`; };
+function svgUnknownBoxModel(p, _, over) {
+  return ubCard(ubBars(p, over, 14, 38) + (over ? mbText(170, 124, `🎉 ${p.qDisplay.replace('□', p.ansI)}`, '#2b8a3e', { size: 13 }) : ''), over ? 138 : 112, ubSay(p, over));
+}
+/* 4단계: 같은 세 수가 자리를 옮겨 다른 식이 된다(□ − 15 = 20 → 20 + 15 = □). 식의 수는 막대와 같은 색이다.
+   어떤 셈이 되는지는 학생이 고른 다음에 보인다 */
+function svgUnknownBoxRelation(p, i, over) {
+  if (!i && !over) return svgUnknownBoxModel(p);
+  const still = over || HM.on; // 힌트에서는 막대가 움직이므로 식은 가만히 둔다
+  const all = p.pattern === 'box-b=c', box = over ? [p.ansI, UB.done] : ['□', UB.box], one = [all ? p.b : p.knownPart, UB.p1], big = all ? [p.c, UB.p2] : [p.wholeVal, UB.all];
+  const from = { 'box-b=c': [box, one, big], 'a+box=c': [one, box, big], 'box+b=c': [box, one, big], 'a-box=c': [big, box, one] }[p.pattern], to = [big, one, box], sign = [p.op === '+' ? '+' : '−', all ? '+' : '−'];
+  const wide = q => Math.max(32, String(q[0]).length * 10 + 14), row = L => { let x = 186 - (L.reduce((s, q) => s + wide(q), 0) + 48) / 2; return L.map(q => { const at = x; x += wide(q) + 24; return at; }); }, A = row(from), B = row(to), y1 = 88, y2 = 126, h = 27;
+  const say = (y, t) => mbText(14, y + 18, t, '#6b5839', { size: 11.5, anchor: 'start' }), op = (L, X, k, y, t) => mbText(X[k] + wide(L[k]) + 12, y + 19.5, t, '#2d2618', { size: 17 }), name = s => s === '+' ? '덧셈식' : '뺄셈식';
+  let s = ubBars(p, over, 10, 27) + say(y1, name(sign[0])) + say(y2, name(sign[1])) + from.map((q, k) => ubChip(A[k], y1, wide(q), h, ...q)).join('') + op(from, A, 0, y1, sign[0]) + op(from, A, 1, y1, '=');
+  // 앞의 수부터 하나씩 내려온다
+  s += to.map((q, k) => { const c = ubChip(B[k], y2, wide(q), h, ...q); return still ? c : `<g class="anim-glide" style="--dx:${mbN(A[from.indexOf(q)] - B[k])}px;--dy:${y1 - y2}px;${mbLate(0.15 + k * 0.7)}">${c}</g>`; }).join('');
+  s += [sign[1], '='].map((t, k) => { const c = op(to, B, k, y2, t); return still ? c : `<g class="anim-mb-n" style="${mbLate(1.7 + k * 0.7)}">${c}</g>`; }).join('');
+  return ubCard(s, 164, `${p.qDisplay.replace('□', over ? p.ansI : '□')}${krJosa(p.c, '을/를')} ${name(sign[1])}으로 나타낸 그림. ${ubSay(p, over)}`);
 }
 
 /* 오답 크기 직관 대면(Reasonableness Confrontation) 렌더러 및 통합 연결 계층 */
@@ -12595,6 +12541,7 @@ function buildUniversalDynScenario(p) {
       text: s.text,
       eq: s.eq,
       ans: s.ans,
+      asIs: s.asIs,
       choice: s.choice,
       note: s.note,
       model: () => svgFn ? svgFn(p, idx, state.over) : ''
@@ -13404,6 +13351,8 @@ SCENARIOS.dsub = {
 
 // 소수 예시의 표·나누어 계산하기·세로셈: 지금 셈하는 자리의 그림을 자동 단계와 같은 곳에서 고른다. 수직선 보기(line)는 손으로 만든 장면 그대로다
 ['dadd', 'dsub'].forEach(k => ['s2', 's3a', 's3b'].forEach(s => mbDecHints(mbEx(k).p, s, SCENARIOS[k][s].steps)));
+// 식 → 그림 고르기는 예시에도 자동 단계와 같은 자리에 하나씩 둔다
+Object.keys(PRESET_PROBLEM_EXPRS).forEach(k => { const t = SCENARIOS[k].s1; t.steps = withPick(PACT_EX(PRESET_PROBLEM_EXPRS[k]), t.steps); });
 
 const ALL_STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 function getAllowedStagesForProblem(p) {
@@ -14189,6 +14138,8 @@ function stepField(s, field) {
 }
 function eqHtml(s, isDone, isCur) {
   if (s.action || s.drag) return isDone ? `<span class="step-ans">${formatMath(stepField(s, 'doneLabel'))}</span>` : '';
+  // 답이 말이거나 다른 식이면 □에 넣지 않는다: 식을 그대로 두고, 다 푼 뒤에는 화살표 뒤에 답을 적는다
+  if (s.asIs) return formatMath(isDone ? `${s.eq} → <b class="step-ans">${s.ans.replace(/^.*\((.+)\)$/, '$1')}</b>` : s.eq); // 같아요 (옳은 식) → 옳은 식
   const inFrac = /\{\{[^}]*□[^}]*\}\}/.test(s.eq);
   let replacement = '□';
   if (isDone) {
@@ -14209,11 +14160,13 @@ function eqHtml(s, isDone, isCur) {
     state.t3DropKey = key;
     return t3Stair(s.stair.rows, s.stair.at, replacement, drop);
   }
-  if (state.prob === 'dyn' && s.eq === '□ = ?') return formatMath(s.eq.replace('?', replacement));
   if (s.eq.includes('□')) return formatMath((state.prob === 'dyn' ? s.eq.replace(/□개/g, '<span class="eq-keep">□개</span>') : s.eq).replace(/[□?]/g, replacement));
   if (s.eq.includes('?')) return formatMath(s.eq.replace(/\?/, replacement));
   return formatMath(s.eq);
 }
+
+// 맞는 보기를 고른 순간의 식
+const eqRight = s => formatMath(s.asIs ? s.eq : s.eq.replace(/[□?]/g, `<span class="step-blank ok">${s.ans}</span>`));
 
 function updateInputUI() {
   const sc = getSc(), s = sc.steps[state.cur];
@@ -14863,18 +14816,14 @@ function runPvCarryAnims() {
       const rem = wrap.querySelector('.pv-ca-rem');
       const target = wrap.querySelector('.pv-carry-target');
       const land = wrap.querySelector('.pv-ca-land');
-      const aux = wrap.querySelector('.pv-ca-aux');
       const nextQ = wrap.querySelector('.pv-ca-nextq');
       if (!stage || !orig || !split || !carry || !rem || !target || !land || !carry.animate) return;
 
-      const sR = stage.getBoundingClientRect();
-      const cR = carry.getBoundingClientRect();
-      const rR = rem.getBoundingClientRect();
-      const tR = target.getBoundingClientRect();
-
-      const dxCarry = (tR.left + tR.width / 2) - (cR.left + cR.width / 2);
-      const dyCarry = (tR.top + tR.height / 2) - (cR.top + cR.height / 2);
-      const dxRem = (sR.left + sR.width / 2) - (rR.left + rR.width / 2);
+      // 갈라진 두 수가 칸보다 넓으면(좁은 화면의 '12개 + 4개') 그동안만 칸에 맞게 줄이고, 남는 수는 제 크기로 되돌린다
+      const mid = el => { const R = el.getBoundingClientRect(); return [R.left + R.width / 2, R.top + R.height / 2]; };
+      const fit = Math.min(1, (stage.parentElement.clientWidth - 8) / split.offsetWidth), O = mid(split);
+      const way = (to, from) => mid(to).map((v, i) => (v - O[i]) / fit - (mid(from)[i] - O[i]));
+      const [dxCarry, dyCarry] = way(target, carry), [dxRem] = way(stage, rem);
 
       // Beat 1 (0~760ms): 합계(4/3 또는 11) 표시 후 양옆으로 살짝 벌어지며 사라짐
       mvMark(orig.animate([
@@ -14886,16 +14835,9 @@ function runPvCarryAnims() {
 
       // Beat 2 (620~1420ms): 3/3 + 1/3 (또는 10 + 1) 분해 상태로 자연스럽게 나타남
       mvMark(split.animate([
-        { opacity: 0, transform: 'scale(0.86)' },
-        { opacity: 1, transform: 'scale(1)' }
+        { opacity: 0, transform: `scale(${(0.86 * fit).toFixed(3)})` },
+        { opacity: 1, transform: `scale(${fit.toFixed(3)})` }
       ], { delay: ms(620), duration: ms(300), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }), 1);
-
-      if (aux) {
-        aux.animate([
-          { opacity: 0, transform: 'translateY(-3px)' },
-          { opacity: 1, transform: 'translateY(0)' }
-        ], { delay: ms(780), duration: ms(340), easing: 'ease-out', fill: 'both' });
-      }
 
       // Beat 3 (1420~2240ms): +는 부드럽게 사라지고, 남는 수(1/3, 1)는 칸 중앙으로 미끄러져 고정
       if (plus) {
@@ -14907,8 +14849,8 @@ function runPvCarryAnims() {
 
       rem.animate([
         { transform: 'translateX(0px) scale(1)' },
-        { transform: `translateX(${dxRem.toFixed(1)}px) scale(1.06)`, offset: 0.72 },
-        { transform: `translateX(${dxRem.toFixed(1)}px) scale(1)` }
+        { transform: `translateX(${dxRem.toFixed(1)}px) scale(${(1.06 / fit).toFixed(3)})`, offset: 0.72 },
+        { transform: `translateX(${dxRem.toFixed(1)}px) scale(${(1 / fit).toFixed(3)})` }
       ], { delay: ms(1420), duration: ms(480), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
 
       // Beat 3 (1420~2260ms): 올림 알약(3/3 또는 10)이 포물선 궤적으로 실측 목표 칸 중앙까지 비행
@@ -14920,7 +14862,7 @@ function runPvCarryAnims() {
         { opacity: 0, transform: `translate(${dxCarry.toFixed(1)}px, ${dyCarry.toFixed(1)}px) scale(0.7)`, offset: 1 }
       ], { delay: ms(1420), duration: ms(840), fill: 'both' });
 
-      // Beat 4 (2140~2560ms): 목표 칸에서 '3/3 ➜ 1 올림' / '10 ➜ 1 올림'으로 변신 착지
+      // Beat 4 (2140~2560ms): 목표 칸에 붉은 네모 1로 내려앉음
       land.animate([
         { opacity: 0, transform: 'scale(0.72)', boxShadow: '0 0 0 0 rgba(224,49,49,0)' },
         { opacity: 1, transform: 'scale(1.1)', boxShadow: '0 0 0 5px rgba(224,49,49,0.22)', offset: 0.55 },
@@ -15730,7 +15672,7 @@ document.addEventListener('click', e => {
     if (Array.isArray(s.choice)) {
       state.okChoice = s.choice.indexOf(s.ans);
       const eqEl = document.querySelector('.eq-focus-card .step-eq, .cur-card .step-eq');
-      if (eqEl) eqEl.innerHTML = formatMath(s.eq.replace(/[□?]/g, `<span class="step-blank ok">${s.ans}</span>`));
+      if (eqEl) eqEl.innerHTML = eqRight(s);
       updateChoiceUI();
     } else {
       updateInputUI();
@@ -15906,7 +15848,7 @@ document.addEventListener('click', e => {
       state.msg = '맞았어요!';
       state.msgKind = 'ok';
       const eqEl = document.querySelector('.eq-focus-card .step-eq, .cur-card .step-eq');
-      if (eqEl) eqEl.innerHTML = formatMath(s.eq.replace(/[□?]/g, `<span class="step-blank ok">${s.ans}</span>`));
+      if (eqEl) eqEl.innerHTML = eqRight(s);
       updateChoiceUI();
       const _chDelay = Math.max(scaledMs(620), state.lastWaapiMs ? Math.min(scaledMs(1850), state.lastWaapiMs + 220) : 0);
       state.okTimer = setTimeout(() => {
@@ -16226,7 +16168,7 @@ syncCpDrawerUI();
   .step-vert.compact .v-dig, .step-vert.compact .v-box { height: 26px; }
   .step-vert.compact .v-aux-cell { height: 20px; }
   .step-vert.compact .v-line { margin: 2px 0 3px; }
-  .hint-open .fl.todo, .hint-open .fl.past, .hint-open .pv-banner { display: none !important; }
+  .hint-open .fl.todo, .hint-open .fl.past { display: none !important; }
   .step-msg { font-size: 13px; line-height: 1.4; min-height: 18px; word-break: keep-all; text-wrap: balance; }
   /* 1 약속하기: 그림이 있는 보기와 표에 차례로 적히는 수 */
   .step-choices.pics { grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 7px; }
@@ -16269,9 +16211,8 @@ syncCpDrawerUI();
   .pv-model-row svg { display: block; width: 100%; height: auto; }
   .pv-same.has-model .pv-table tbody tr.pv-note-row td { font-size: 12.5px; padding: 3px 6px; background: #fff; word-break: keep-all; }
   .pv-one { color: #e03131; font-weight: 900; font-size: 15px; line-height: 1; }
-  .pv-one .pv-val-sub { color: #c2410c; }
-  .pv-same .pv-ca-land { padding: 2px 8px; }
-  .pv-same .pv-land-q { padding: 0; border: 0; background: none; }
+  .pv-ca-land.pv-land-q { padding: 0; border: 0; background: none; }
+  .pv-aux-row .pv-cnt-unit { font-size: 13px; color: #2d2618; }
   .pv-q-small { width: 18px; min-width: 18px; height: 18px; min-height: 18px; padding: 0; font-size: 12px; }
   .pv-pad0 { color: #b8a9c4; }
   .pv-table td.pv-dot::after { content: ''; position: absolute; right: -4px; bottom: 7px; width: 6px; height: 6px; border-radius: 50%; background: #e03131; z-index: 3; }
@@ -16333,7 +16274,6 @@ syncCpDrawerUI();
   .keys .vf-in { height: 24px; }
   .keys .frac-bridge { padding: 1px 9px; margin-bottom: 2px; }
   .keys .pv-table tbody tr td { height: 28px; padding-top: 1px; padding-bottom: 1px; }
-  .keys .pv-same td:not(.pv-hot) .pv-m11-num + .pv-val-sub { display: none; } /* 지금 셈하지 않는 칸의 (10+2)는 접는다 */
   .keys .step-choices { gap: 4px; }
   .keys .step-choice:not(.pic) { min-height: 36px; padding-top: 3px; padding-bottom: 3px; font-size: 14px; }
   @media (max-width: 340px) { .keys .step-choice:not(.pic) { font-size: 13px; padding-left: 4px; padding-right: 4px; letter-spacing: -.03em; } }

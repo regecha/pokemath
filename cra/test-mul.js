@@ -254,17 +254,23 @@ for(const q of ['4×(5×2)','12+3×4','24÷4×3'])if(E.reorderChain(P(q),!P(q).r
  console.log(`  세 수의 식 ${n}개 확인(놓기 ${hand}, 견줄 식 ${pair}, 모양 ${seen.size}가지)`);if(seen.size!==14)note('그리지 못하는 모양',[...seen].join())}
 
 // 등호·빈칸: 구구단 범위의 모든 식에서 '수가 어떻게 바뀌었는지'의 셈이 맞는지
+// 답이 다른 식이나 말인 물음(24 ÷ 4 = □, 3의 2배, 3과 같은 수): 보기를 하나씩 셈해서 맞는 것이 하나뿐이고 그것이 답인지 본다. 식 칸에는 주어진 식이 □인 채로 남는다
+const recOf=require('./load-mul.js')(E,process.argv[2]).record;let picked=0;const say2num=c=>{let m;if((m=c.match(/^(\d+) ([÷×−+]) (\d+) = □$/)))return m[2]==='÷'?m[1]/m[3]:m[2]==='×'?m[1]*m[3]:m[2]==='−'?m[1]-m[3]:+m[1]+ +m[3];if((m=c.match(/^(\d+)의 (?:(\d+)배|(절반))$/)))return m[3]?m[1]/2:m[1]*m[2];if((m=c.match(/^(\d+)[을를] (\d+)(?:으로|로) 나눈 수$/)))return m[1]/m[2];if((m=c.match(/^(\d+)[과와] 같은 수$/)))return +m[1];if((m=c.match(/^(\d+)보다 (\d+)만큼 더 큰 수$/)))return +m[1]+ +m[2];return NaN};
+const pickOne=(q,t,N)=>{picked++;const v=t.choices.map(say2num),right=t.choices.filter((c,i)=>v[i]===N);if(v.some(x=>!(x>=0)))note('셈할 수 없거나 0보다 작은 보기',q+' '+t.choices);else if(right.length!==1||right[0]!==t.answer||new Set(t.choices).size!==t.choices.length||t.choices.length<2)note('맞는 보기가 하나가 아님',q+' □='+N+': '+t.choices);
+ if(recOf(t)!==`${q.replace(/([×=])/g,' $1 ')}  →  ${t.answer}`)note('고른 뒤의 식 칸',q+' '+recOf(t))};
 {let n=0;const kinds={},op={'×':(x,k)=>x*k,'÷':(x,k)=>x/k,'+':(x,k)=>x+k,'-':(x,k)=>x-k,'':x=>x};
  const look=(q,p)=>{const l=E.buildStageSteps(p,'s3a'),c=l.find(t=>t.chg)?.chg,last=l.at(-1);if(last.answer!==p.answer)note('원리 찾기의 마지막 답',q);if(!c)return;n++;kinds[p.domain+' '+c.type]=(kinds[p.domain+' '+c.type]||0)+1;
   const N=p.domain==='box'?+p.answer:0,rd=a=>a.map(v=>v==='□'?N:+v),u=rd(p.sides[c.top]),d=rd(p.sides[1-c.top]);
   if(c.links.length!==2||c.links.some(([i,j,o,k])=>op[o](u[i],k)!==d[j])||c.links[0][0]===c.links[1][0]||c.links[0][1]===c.links[1][1])note('수의 변화가 맞지 않음',q+' '+JSON.stringify(c));
   if((c.type==='shift')!==(u[0]*u[1]!==d[0]*d[1]))note('같다·다르다와 변화의 종류가 어긋남',q+' '+c.type);
   if(p.domain==='box'&&p.sides[1-c.top][c.links[1][1]]!=='□')note('□로 이어지는 줄이 뒤에 있지 않음',q);
+  if(p.domain==='box')for(const s of ['s2','quick'])for(const t of E.buildStageSteps(p,s))if(t.asIs)pickOne(q,t,N);
   for(const t of l){if(t.rec&&/□ =/.test(t.rec)){const [x,o,k]=t.rec.replace('□ = ','').split(' ');if(op[o](+x,+k)!==N)note('식으로 옮긴 말이 틀림',q+' '+t.rec)}
    if(t.kind==='times'&&(c.links[t.ask][3]!==+t.answer||c.links[t.ask][2]!=='×'))note('몇 배인지 묻는 줄이 어긋남',q);
-   if(t.kind==='howChange'&&new Set(t.choices).size!==2)note('어떻게 바뀌어야 하는지 보기',q+' '+t.choices)}};
+   if(t.asIs)pickOne(q,t,N)}};
  for(let a=1;a<=9;a++)for(let b=1;b<=9;b++)for(let c=1;c<=9;c++)for(let d=1;d<=9;d++){look(`${a}×${b}=${c}×${d}`,P(`${a}×${b}=${c}×${d}`));if(a*b===c*d)for(const q of [`□×${b}=${c}×${d}`,`${a}×□=${c}×${d}`,`${a}×${b}=□×${d}`,`${a}×${b}=${c}×□`])look(q,P(q))}
- console.log(`  수의 변화 ${n}번 확인 ${JSON.stringify(kinds)}`)}
+ for(let a=0;a<=12;a++)for(let b=1;b<=12;b++)for(const q of [`□×${b}=${a*b}`,...(a?[`${a}×□=${a*b}`]:[])]){const p=P(q);for(const s of ['s2','s3a','quick'])for(const t of E.buildStageSteps(p,s))if(t.asIs)pickOne(q,t,+p.answer)}
+ console.log(`  수의 변화 ${n}번 확인 ${JSON.stringify(kinds)}, 말이나 식을 고르는 물음 ${picked}번`)}
 // 빈칸이 있는 식의 첫 화면: 내가 쓴 수를 넣은 값과 기울기의 방향
 for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','294',1],['3×4=2×□','24',1],['24=□×6','3',-1],['□×8=0','8',1]]){const p=P(q),c=E.buildReasonablenessConfrontation(p,w);
  if(!c?.pic||c.pic.v!==w*p.known||Math.sign(c.pic.d)!==(p.idx?s:-s)||!c.why.includes(s>0?'커요':'작아요'))note('첫 화면의 저울',q+' '+w+' '+JSON.stringify(c?.pic))}
@@ -306,7 +312,7 @@ for(const [q,w,s] of [['□×4=24','20',1],['□×4=24','5',-1],['7×□=42','29
     if(!good&&(!t.why[c]||t.why[c].includes(t.answer)))note('틀린 그림의 설명',at+' '+t.why[c])}
    for(const x of [t.text,t.eq,t.hint])if(cs.some(c=>x.includes(c)))note('물음에 고를 그림을 말함',q+' '+x);
    if(V.record(t)!==t.eq||/NaN|undefined/.test(V.pickView(p,t,true)))note('고른 뒤의 화면',q);if(right.type==='scene'&&right.q!==p.qText)note('식과 다른 그림',q)}
-  if(k==='chain')for(const t of E.buildStageSteps(p,'s3a',{suppressWarmup:true}))if(t.kind==='pair'){const pics=[p,t.mate].map(x=>({type:'scene',q:x.qText}));for(const x of pics)drawn(x,pics,q+' 원리');for(const ok of [false,true])if(/NaN|undefined/.test(V.mxPairView(p,t,ok)))note('견주는 그림',q);if(V.record(t)!==t.answer)note('고른 식의 기록',q+' '+V.record(t))}}
+  if(k==='chain')for(const t of E.buildStageSteps(p,'s3a',{suppressWarmup:true}))if(t.kind==='pair'){const pics=[p,t.mate].map(x=>({type:'scene',q:x.qText}));for(const x of pics)drawn(x,pics,q+' 원리');for(const ok of [false,true])if(/NaN|undefined/.test(V.mxPairView(p,t,ok)))note('견주는 그림',q);if(V.record(t)!=='그림 → '+t.answer)note('고른 식의 기록',q+' '+V.record(t))}}
  console.log('  식 → 그림 고르기: '+Object.entries(seen).map(([k,[n,m,g]])=>`${k} ${m}/${n}(모형 ${g})`).join(', '));
  for(const [k,min] of [['whole',.95],['decimal',.9],['fraction',.85],['mix',.8],['box',.85],['chain',.5]])if(!((seen[k]?.[1]||0)/(seen[k]?.[0]||1)>=min))note('그림 고르기가 적음',k+' '+seen[k])}
 // (두 자리 수) × (몇십): ×10 상자를 지난 뒤 몇 번 모은다. 0을 곱한 줄이나 24 × 10 + 24 × 3(= 312) 같은 식이 없고, 두 상자의 순서는 어느 쪽이나 맞다
