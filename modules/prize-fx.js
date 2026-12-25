@@ -96,10 +96,10 @@ const PRIZE=(()=>{
  let cur=null;
  function show(k,o){
   if(!T[k]||window.__sim)return Promise.resolve();if(cur)cur.done();
-  return new Promise(res=>{
+  return new Promise((res,rej)=>{
    let M=null,raf=0,t0=performance.now(),fin=false;o=Object.assign({n:1,add:1},o);
    try{o.low=!!(S.meta.settings&&S.meta.settings.lowfx)||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-    ['streakFx','ballGet'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});M=make(k,o);if(S.meta.settings.sound)MUS.duck((M.END-250)/1000,.22);}catch(e){console.warn('prize',e);const e2=document.getElementById('prizeFx');if(e2)e2.remove();res();return;}
+    ['streakFx','ballGet'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});M=make(k,o);if(S.meta.settings.sound)MUS.duck((M.END-250)/1000,.22);}catch(e){console.warn('prize',e);const e2=document.getElementById('prizeFx');if(e2)e2.remove();rej(e);return;}
    const GO=M.GO,low=o.low,END=M.END,ex=low?END-220:T[k].out;
    const cue=low?[[0,k==='master'?'ballM':'ticket']]:CUE[k].map(c=>[c[0]==='go'?GO-40:c[0],c[1]]);
    const snd=t=>{while(cue.length&&t>=cue[0][0]){const c=cue.shift();if(cue.length&&t>=cue[0][0])continue;try{sfx(c[1]);}catch(e){}}};

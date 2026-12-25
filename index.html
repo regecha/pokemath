@@ -6732,7 +6732,7 @@ function ballDrop(){ // 정답일 때마다 한 번 굴려요. 마스터볼·티
   if(k!=='master'){ballPop(k);try{sfx('ball');}catch(e){}}saveLocal();return k;}catch(e){console.warn('ballDrop',e);return null;}}
 /* 마스터볼·보스전 티켓 축하 장면. 다 보여 주고 나서 다음으로 넘어가요. 걸린 시간(ms)을 돌려줘요 → 훈련 시간 기록에서 빼요 */
 async function prizeShow(k,add=1){if(k!=='master'&&k!=='ticket')return 0;const t=performance.now();
- try{await PRIZE.show(k,{n:k==='ticket'?bossTickets():ballN(k),add});}catch(e){console.warn('prize',e);}
+ try{await PRIZE.show(k,{n:k==='ticket'?bossTickets():ballN(k),add});}catch(e){console.warn('prize',e);try{sfx('ball');toast(k==='ticket'?`보스전 티켓 획득! · 지금 ${bossTickets()}장`:`마스터볼 획득! · 지금 ${ballN(k)}개`);}catch(_){}}   // 장면을 못 불러왔으면 짧은 알림으로
  return performance.now()-t;}
 function ballGotHTML(){const g=S.ballGot||{};S.ballGot={};const tq=S.ticketGot||0;S.ticketGot=0;const ks=BALL_ORDER.filter(k=>g[k]);if(!ks.length&&!tq)return '';
  return `<div class=explain style="text-align:left;font-size:14px;margin-top:10px;background:#fff4f4;border-color:#f0a3a3"><b style="color:#b8283c">🎁 이번에 얻은 것</b><div class=row style="gap:6px;margin-top:6px;flex-wrap:wrap">${ks.map(k=>`<span class=pill>${ballIcon(k)} ${BALLS[k].n} ×${g[k]}</span>`).join('')}${tq?`<span class=pill>🎟️ 보스전 티켓 ×${tq}</span>`:''}</div><div class=mut style="margin-top:4px">지금 가진 볼 ${ballTotal()}개 · 🎟️ 보스전 티켓 ${bossTickets()}장 · 볼은 야생 포켓몬을 포획할 때 써요</div></div>`;}
