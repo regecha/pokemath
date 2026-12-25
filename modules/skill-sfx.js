@@ -4,6 +4,7 @@
    · 명중할 때는 타입 소리 위에 '타격 층(slL 가벼움 · slM 보통 · slH 묵직함)'이 겹쳐요. 단단한 타입일수록 묵직해요.
    · 세기 단계: 오답(약한 공격) = 작고 짧게 / 정답 = 기본 / 3연속 콤보 = 한 번 더 '탁!' + 종소리(cmb) / 5성급 = 쿠웅 하는 큰 울림(epic)
    · 왼쪽에서 때리면 왼쪽에서, 오른쪽에서 때리면 오른쪽에서 들려요.
+   · 대표 포켓몬의 전용 기술(85가지)은 장면마다 제 소리가 따로 있어요 → modules/sig-sfx.js
    · 설정에서 소리를 끄면 나지 않아요. */
 (function(){try{
 const on=()=>{try{return !!S.meta.settings.sound&&!window.__sim;}catch(e){return false;}};
@@ -14,15 +15,19 @@ const P=(n,g,o)=>SND.fx(n,Object.assign({g:g,pr:1},o));
 const WT=[1,.7,.35,.4,.6,.35,1.4,.5,1.5,.5,.3,.45,1.3,.35,1.3,1,1.1,.2];
 /* 몸으로 부딪치는 기술은 달려가는 만큼 늦게 소리를 내요 */
 const DL={0:.1,6:.1,8:.12,12:.17,16:.12},FLY=[0,1,2,3,5,7,9,10,11,13,14,17];
-const ST={t:0,n:0,bolt:0};
+const ST={t:0,n:0,bolt:0,c:0,own:0,sig:0};
 const ty=t=>{t=t|0;return t>=0&&t<18?t:0;};
 /* 기 모으기·발사 */
-function cast(t,pw,cb,epic,d,px,vol){if(!on())return;t=ty(t);const ok=pw>=1;
- P('ca'+t,(ok?(epic?1.3:1):.5)*(vol||1),{rate:ok?(epic?.9:1):1.1,pan:panOf(px),delay:(d||0)+(DL[t]||0)});}
+function cast(t,pw,cb,epic,d,px,vol){if(!on())return;t=ty(t);const ok=pw>=1,id=++ST.c;
+ Promise.resolve().then(()=>{if(ST.own===id)return;   // 바로 이어 전용 기술이 시작되면 그 기술의 모으는 소리가 대신 나요
+  P('ca'+t,(ok?(epic?1.3:1):.5)*(vol||1),{rate:ok?(epic?.9:1):1.1,pan:panOf(px),delay:(d||0)+(DL[t]||0)});});}
+/* 전용 기술(modules/sig-sfx.js)이 알려 줘요: 0 제 소리로 시작함 · 1 지금이 가장 크게 맞는 순간 · 2 연출이 끝남(바로 이어지는 타입 명중 소리는 건너뛰어요) */
+function own(m){if(m===0)ST.own=ST.c;else if(m===1)ST.t=performance.now();else ST.sig=performance.now();}
 /* 날아가는 소리: 공격한 쪽에서 맞는 쪽으로 소리가 움직여요 */
 function flight(t,pw,ax,bx){if(!on())return;t=ty(t);const n=FLY.indexOf(t)<0?0:t;P('fl'+n,pw>=1?1:.5,{sw:[panOf(ax),panOf(bx),.4]});}
 /* 명중. 여러 마리가 잇달아 맞으면 뒤로 갈수록 작게 내서 시끄럽지 않아요 */
 function hit(t,pw,cb,epic,d,px,vol){if(!on())return;t=ty(t);d=d||0;const ok=pw>=1,w=WT[t],now=performance.now(),gap=now-ST.t,pan=panOf(px);
+ if(ST.sig){const s=now-ST.sig<60;ST.sig=0;if(s)return;}
  ST.n=gap<450?ST.n+1:0;ST.t=now;const v=(vol||1)/Math.sqrt(1+ST.n*.7);
  if(gap<90){P(ok?'slM':'slL',(ok?.8:.5)*v,{pan:pan,delay:d,multi:1});return;}
  if(!ok){if(!P('hi'+t,.4*v,{rate:1.12,pan:pan,delay:d,len:.32,pr:0}))soft(d,.05);P('slL',.6*v,{pan:pan,delay:d,pr:0});return;}
@@ -37,7 +42,7 @@ function epicBoom(t,d){if(!on())return;P('epic',1,{delay:d||0,vary:0});MUS.duck(
 /* 트레이너 스킬 · 돌 카드 */
 function tr(k){if(on())P('t_'+k,1,{vary:0});}
 function stone(k){if(!on())return;P('s_'+k,1,{vary:0});MUS.duck(1.4,.55);ST.t=performance.now()+(k==='fire'?600:0);}
-window.SKSND={cast,hit,flight,dmg,epicBoom,tr,stone,recent:()=>performance.now()-ST.t<700};
+window.SKSND={cast,hit,flight,dmg,epicBoom,tr,stone,own,recent:()=>performance.now()-ST.t<700};
 
 /* 이미 있는 연출 함수에 소리를 붙여요 (연출 코드는 그대로, 호출될 때 소리만 함께 나요) */
 const wrap=(n,fn)=>{const f=window[n];if(typeof f!=='function'||f.__sk)return;const w=function(...a){try{if(on())fn.apply(this,a);}catch(e){}return f.apply(this,a);};w.__sk=1;window[n]=w;};

@@ -1,7 +1,7 @@
 /* ── 소리 재생기 ──
    배경음악과 효과음은 모두 '미리 만들어 둔 소리'예요 (snd/ 폴더). 게임 중에는 틀기만 해서 렉·발열이 거의 없어요.
    · snd/m-곡이름.js : 배경음악 한 곡
-   · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · pz 마스터볼·티켓 축하 장면 · ty 타입 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
+   · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · pz 마스터볼·티켓 축하 장면 · ty 타입 기술 · sg 전용 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
    · 소리 파일도 일반 <script>로 불러와서 로컬(file://)에서도 그대로 열려요. 필요한 순간에만 받아요.
    · 게임 효과음:   sfx('이름')            (설정에서 효과음을 끄면 안 나요)
    · 그 밖의 소리:  SND.go('이름',{g:크기 배율, rate:높이 배율, pan:왼쪽-1~오른쪽1, delay:몇 초 뒤, at:앞을 몇 초 건너뛰기})   · 나던 소리 부드럽게 끝내기: SND.cut('이름',초)
@@ -57,7 +57,7 @@ const SND=(()=>{
   const off=k/sr;Object.keys(e.meta.m).forEach(n2=>{const a=e.meta.m[n2];NM[n2]={e,s:a[0]+off,d:a[1],g:a[2]};});}
  const PK={};'tap page wrong no coin heal flip summon shake gdPet ball hit thud slam crit faint streak5'.split(' ').forEach(n=>{PK[n]='x:ui';});
  'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10'.split(' ').forEach(n=>{PK[n]='x:fan';});'ballD ballM ticket'.split(' ').forEach(n=>{PK[n]='x:pz';});
- const packOf=n=>PK[n]||(/^ok\d$/.test(n)?'x:ui':/^(ca|fl|hi)\d|^(sl[LMH]|cmb|epic|dmg\d)$/.test(n)?'x:ty':/^[tkos]_|^b_(warn|chG|chB|rel)$/.test(n)?'x:bt':/^[df]_/.test(n)?'x:st':'x:wo');
+ const packOf=n=>PK[n]||(/^ok\d$/.test(n)?'x:ui':/^(ca|fl|hi)\d|^(sl[LMH]|cmb|epic|dmg\d)$/.test(n)?'x:ty':/^[tkos]_|^b_(warn|chG|chB|rel)$/.test(n)?'x:bt':/^[df]_/.test(n)?'x:st':/^v_/.test(n)?'x:sg':'x:wo');
  /* ── 효과음 틀기 ── 한꺼번에 너무 많이 나지 않게 해요. 아직 못 받은 소리면 false (받아 두고 다음부터 나요) */
  const V=[],LAST={};
  function end(v){const i=V.indexOf(v);if(i>=0)V.splice(i,1);v.n.forEach(x=>{try{x.disconnect();}catch(e){}});}
