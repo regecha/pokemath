@@ -18,7 +18,7 @@ const report=(c,f)=>{
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
   console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번, 식 → 그림 고르기 ${c.고른그림}번(${Object.keys(c).filter(k=>k.startsWith('고르기 ')).map(k=>`${k.slice(4)} ${c[k]}${c['고르기없음 '+k.slice(4)]?`/${c[k]+c['고르기없음 '+k.slice(4)]}`:''}`).join(', ')})${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`힌트: 그림 ${c.힌트그림}장(이어 세는 것 ${c.세는힌트}장, 식과 견준 자리의 셈 ${c.자리힌트}장), 글 ${c.힌트글}개`);
-  console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄`);
+  console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄. 그림 속 분수가 든 글 ${c.분수줄}줄`);
   console.log(`세 수의 계산: 그림 ${c.세수그림}장. 6단계의 마지막 답 ${c.마지막답}개`);
   console.log(`양팔저울: 그림 ${c.저울}장, 원리 찾기의 띠 ${c.띠}장. 첫 안내 창: 물음 ${c.첫안내}개`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
@@ -119,6 +119,7 @@ function checkPact(q,t,p,look){
     if(unit){const F=nums.map(v=>({n:v.n%v.d,d:v.d}));let both=0;t.choice.forEach((c,i)=>{const m=+c.match(/\|(\d+)/)[1],fits=F.filter(f=>f.n*m%f.d===0).length;if(fits===2){both++;if(i!==ok)say('맞는 조각이 둘')}if(rows.includes(i))F.forEach((f,c)=>{const x=f.n*m/f.d,want=Number.isInteger(x)?x+'개':x<1?'넘쳐요':'남아요';if(C[''+i+c]?.[0]!==want)say(`${c+1}째 분수를 1/${m}로 재면 ${want} (표 ${C[''+i+c]})`)})});if(both!==1)say('둘 다 맞는 조각이 없음');continue}
     const cap=textsIn(svg).slice(0,4).join('|').match(/^이 (?:그림|점)이 ?(\d+(?:\.\d+)?)?(?:\|(\d+)\|(\d+)\|)?/),value=(+cap[1]||0)+(cap[2]?cap[2]/cap[3]:0),frac=/^f/.test(p.domain),size=j=>frac?j?1/p.commonDen:1:10**-j,own=nums.map((v,k)=>frac?v.w+v.n/v.d:(k?p.bi:p.ai)/p.scale);
     if(!own.some(v=>near(v,value)||near(v%1,value)))say(`${value}은 식에 없는 수`);
+    if(cap[2]){const low=+svg.match(/<line x1[^>]*\/><text[^>]* y="([\d.]+)"/)[1],top=Math.min(...[...svg.matchAll(/<g data-pact-shape="0">/g)].flatMap(m=>[...blockOf(svg,m.index).matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)"|<rect x="[\d.]+" y="([\d.]+)"/g)].map(c=>c[3]?+c[3]:c[1]-c[2])));if(low>top-1)say(`글의 분모(${low})가 그림(${top})에 닿음`)}
     if(S.decMode!=='line'||frac){const c=t.choice.map((_,j)=>(svg.match(new RegExp(`data-pact-shape="${j}"`,'g'))||[]).length),sum=c.reduce((s,n,j)=>s+n*size(j),0);if(!near(sum,value))say(`그림은 ${sum}, 글은 ${value}`)}
     for(const i of rows){t.choice.forEach((_,j)=>{const v=valOf(C[''+i+j]||[]);if(!near(v,size(j)/size(i)))say(`${i+1}째 줄 ${j+1}째 칸 ${v}`)});const s=valOf(C[i+'sum']||[]);if(!near(s,value/size(i)))say(`${i+1}째 줄 모두 ${s}`);if(i!==ok&&near(s,value))say('틀린 약속인데 값이 같음')}}
   Object.assign(S,{tried:[],acted:false});pacts++}
@@ -177,7 +178,7 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
     // 살펴보기: 값이 그대로인가, 한 번에 하나만 바뀌는가, 장면이 이어지는가
     if(r.allowed.includes('s1')){clear();S.prob=PROB;S.stage='s1';let last=null,swaps=0,took=0,cards=false;
       if(!r.sc.s1.steps.some(t=>t.pact&&!t.pick)&&p.domain!=='whole')note('1 약속하기가 없음',q);
-      r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag||t.pick)return;if(t.pact){for(const d of p.domain==='decimal'?['grid','line']:[dec]){S.decMode=d;checkPact(q,t,p,`${shape} ${d}`)}S.decMode=dec;return}const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}
+      r.sc.s1.steps.forEach((t,i)=>{S.cur=i;if(t.drag||t.pick)return;if(t.pact){S.fracShape=shape;for(const d of p.domain==='decimal'?['grid','line']:[dec]){S.decMode=d;checkPact(q,t,p,`${shape} ${d}`)}S.decMode=dec;return}const x=draw(t,false),a=tally(x);if(!a.any){if(END&&!/변환|바꾸기|→분수/.test(t.short+(t.action||'')))note('모형을 셀 수 없는 그림',`${q} s1-${i+1} ${t.text}`);return}
         const isCard=/통분$|^공통분모/.test(t.short);if(!near(a.sum,isCard?A+B:took?END:add?END:A))note('모형의 값이 식과 다름',`${q} s1-${i+1}: ${a.sum} (식 ${isCard?A+B:took?END:add?END:A})`);
         if(last!==null&&!cards&&last!==spots(x))note('앞 장면과 다음 장면의 모형이 다름',`${q} s1-${i+1} ${t.text}`);
         cards=isCard;last=spots(x);
@@ -257,8 +258,12 @@ const unit개=x=>x.replace(/(\{\{[^}]*\}\}|\b\d+(?:\.\d+)?)이 (\d+)개 ([+−])
 const hasEq=(t,e)=>{for(let k=t.indexOf(e);k>=0;k=t.indexOf(e,k+1))if(!/[\d.]/.test(t[k+e.length]||''))return true;return false};
 // 글에 나오는 자연수들
 const numsIn=x=>String(x??'').match(/\d+/g)||[];
+// 그림 속 한 줄 글에서 분수의 가로줄이 옆 글자를 덮지 않는가. 덮으면 2⅓이 2−처럼 보인다 (글자의 폭은 어림한 값)
+const wideOf=(t,z)=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?.92:c===' '?.26:/[()!,.·]/.test(c)?.4:.61),0)*z,seenLine=new Set();let lines=0;
+const checkLine=(q,where,html)=>{for(const m of html.matchAll(/<g(?: class="[^"]*")?>((?:<text[^>]*>[^<]*<\/text>|<g><text[^>]*>[^<]*<\/text><line[^>]*\/><text[^>]*>[^<]*<\/text><\/g>){2,})<\/g>/g)){if(seenLine.has(m[1])||!m[1].includes('<line'))continue;seenLine.add(m[1]);lines++;let end=-1e9;
+  for(const x of m[1].matchAll(/<g>[\s\S]*?<line x1="([-\d.]+)"[^>]*x2="([-\d.]+)"[\s\S]*?<\/g>|<text x="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)<\/text>/g)){const w=x[1]?x[2]-x[1]:wideOf(x[6],+x[4]),a=x[1]?+x[1]:x[3]-(x[5]==='end'?w:x[5]==='middle'?w/2:0);if(a<end+.4){note('분수의 가로줄이 옆 글자에 닿음',`${q} ${where}: ${textsIn(m[1]).join(' ')} (${(a-end).toFixed(1)})`);break}end=a+w}}};
 let askedN=0,solved=0,screensN=0,hinted=0;const seenText=new Map();
-const readWords=(q,where,html)=>{screensN++;for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
+const readWords=(q,where,html)=>{screensN++;checkLine(q,where,html);for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
   for(const [re,name] of BAD)if(re.test(t))note(`쓰지 않는 말: ${name}`,`${q} ${where}: ${t.slice(0,90)}`);
   if(/(^|[^\d{|×.])\d+\/\d+/.test(t.replace(/\{\{[^}]*\}\}/g,'')))note('빗금으로 쓴 분수',`${q} ${where}: ${t.slice(0,90)}`);
   for(const x of josaBad(t))note('조사가 틀림',`${q} ${where}: ${x} ← ${t.slice(0,80)}`);
@@ -294,7 +299,7 @@ for(const [q,w] of CASES){
     if(p.domain==='whole3term'&&s==='s3a')sc.steps.forEach((t,i)=>{const R=t.stair&&t.stair.rows;if(!R||R.length!==2||R[0][3]!==R[1][0]||R[1][3]!==p.ansI||String(R[t.stair.at][3])!==t.ans)note('두 줄 쓰기가 식과 다름',`${q} ${JSON.stringify(R)}`)});
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen());S.showVertHint=false}
 }
-add개('글화면',screensN);add개('물음',askedN);add개('셈한식',solved);add개('힌트글',hinted);
+add개('글화면',screensN);add개('분수줄',lines);add개('물음',askedN);add개('셈한식',solved);add개('힌트글',hinted);
 
 // ───────── 3-1) 양팔저울과 띠 그림 ─────────
 // 접시마다 모형을 세어 식과 견준다. 저울은 양쪽의 차이가 클수록 더 기울고 같을 때만 기울지 않아야 한다(받침을 괴어 둔 동안은 빼고).

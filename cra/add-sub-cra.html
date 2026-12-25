@@ -9772,7 +9772,8 @@ function mfText(x, y, str, fill, o = {}) {
   const parts = String(str).replace(/\{\{(\d+)\|(\d+\|\d+)\}\}/g, '$1{{$2}}').split(/(\{\{\d+\|\d+\}\})/).filter(Boolean);
   if (parts.length === 1 && !/^\{\{/.test(parts[0])) return mbText(x, y, str, fill, o);
   const z = o.size || 11;
-  const P = parts.map(t => { const m = t.match(/^\{\{(\d+)\|(\d+)\}\}$/); return m ? { m, w: Math.max(m[1].length, m[2].length) * z * 0.53 + 6 } : { t, w: mfWide(t, z) }; });
+  // 분수의 폭은 가로줄(svgFrac: 글자 크기의 1.35배)에 양옆 틈을 더한 것이다. 틈이 없으면 줄이 옆 글자에 닿아 2⅓이가 2−이처럼 보인다
+  const P = parts.map(t => { const m = t.match(/^\{\{(\d+)\|(\d+)\}\}$/); return m ? { m, w: Math.max(10, z * 1.161, Math.max(m[1].length, m[2].length) * z * 0.53) + 3 } : { t, w: mfWide(t, z) }; });
   let at = x - P.reduce((s, q) => s + q.w, 0) / 2, s = '';
   P.forEach((q, i) => {
     if (q.m) s += svgFrac(+mbN(at + q.w / 2), +mbN(y - z * 0.36), q.m[1], q.m[2], { sz: +mbN(z * 0.86), fill });
@@ -10169,8 +10170,8 @@ const pactMark = (x, y, ok) => ok ? `<path d="M${x - 5} ${y}l3.6 4.2L${x + 5.4} 
 const pactTried = done => { const L = state.tried || []; return { L, last: L[L.length - 1], done }; };
 function pactOneSvg(p, done) {
   const Q = pactNow(p), n = Q.n, { L, last } = pactTried(done), line = pactLine(Q), at = line ? '점' : '그림', name = Q.c.name;
-  const w = n === 3 ? 68 : 92, cols = [...Array.from({ length: n }, (_, j) => 20 + w * (j + 1)), 320], cx = j => 20 + w * (j + 0.5), tx = (cols[n - 1] + 320) / 2, y = 98, rows = [y + 32, ...Array.from({ length: n }, (_, i) => y + 32 + 23 * (i + 1))], H = rows[n] + 9;
-  let s = `<rect x="6" y="5" width="328" height="${H - 10}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>${mfText(170, 24, `이 ${at}이 ${name}${krJosa(name, '이/가')} 되려면?`, '#3a2d1c', { size: 14 })}${pactFigure(Q, 33, 58)}${pactGrid(y, cols, rows, done ? 0 : -1)}`;
+  const w = n === 3 ? 68 : 92, cols = [...Array.from({ length: n }, (_, j) => 20 + w * (j + 1)), 320], cx = j => 20 + w * (j + 0.5), tx = (cols[n - 1] + 320) / 2, dn = Q.frac && state.fracShape !== 'bar' && /\|/.test(name) ? 6 : 0, y = 98 + dn, rows = [y + 32, ...Array.from({ length: n }, (_, i) => y + 32 + 23 * (i + 1))], H = rows[n] + 9;
+  let s = `<rect x="6" y="5" width="328" height="${H - 10}" rx="14" fill="#fffaf0" stroke="#e6d6b3" stroke-width="2"/>${mfText(170, 24, `이 ${at}이 ${name}${krJosa(name, '이/가')} 되려면?`, '#3a2d1c', { size: 14 })}${pactFigure(Q, 33 + dn, 58)}${pactGrid(y, cols, rows, done ? 0 : -1)}`; // dn: 글에 분수가 있으면 분모가 원에 닿지 않게 내린다
   for (let j = 0; j < n; j++) s += pactIcon(Q, j, cx(j), y + 16, 25);
   s += mbText(tx, y + 21, `이 ${at}`, '#3a2d1c', { size: 12.5 });
   for (let i = 0; i < n; i++) {
@@ -16368,6 +16369,8 @@ syncCpDrawerUI();
   .spk-meta-tools { display: flex; align-items: center; gap: 5px; flex-shrink: 0; margin-left: auto; }
   .meta-wrap .goal-keep { white-space: nowrap; }
   .choice-keep .step-choice { word-break: keep-all; }
+  /* 단추는 글꼴을 물려받지 않아 이 셋만 기기의 기본 글꼴로 보였다. 숫자판·곱셈 엔진과 같은 글꼴로 맞춘다 */
+  .step-choice, .drag-reset-btn, .mis-confront-btn { font-family: inherit; }
   .mb-status { gap: 8px; }
   .mb-pills { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
   .mb-status .drag-reset-btn { flex-shrink: 0; white-space: nowrap; }
