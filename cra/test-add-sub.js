@@ -17,7 +17,7 @@ const report=(c,f)=>{
   const kinds=Object.keys(c).filter(k=>k.startsWith('식 ')).map(k=>`${k.slice(2)} ${c[k]}`).join(', ');
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
   console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번, 식 → 그림 고르기 ${c.고른그림}번(${Object.keys(c).filter(k=>k.startsWith('고르기 ')).map(k=>`${k.slice(4)} ${c[k]}${c['고르기없음 '+k.slice(4)]?`/${c[k]+c['고르기없음 '+k.slice(4)]}`:''}`).join(', ')})${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
-  console.log(`힌트: 그림 ${c.힌트그림}장(이어 세는 것 ${c.세는힌트}장, 식과 견준 자리의 셈 ${c.자리힌트}장), 글 ${c.힌트글}개`);
+  console.log(`힌트: 그림 ${c.힌트그림}장(이어 세는 것 ${c.세는힌트}장, 식과 견준 자리의 셈 ${c.자리힌트}장), 글 ${c.힌트글}개(그림과 방법을 견준 것 ${c.같은방법}개)`);
   console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄. 그림 속 분수가 든 글 ${c.분수줄}줄`);
   console.log(`세 수의 계산: 그림 ${c.세수그림}장. 6단계의 마지막 답 ${c.마지막답}개`);
   console.log(`양팔저울: 그림 ${c.저울}장, 원리 찾기의 띠 ${c.띠}장. 첫 안내 창: 물음 ${c.첫안내}개`);
@@ -108,6 +108,17 @@ function checkColumn(q,s,i,t,html,N,p){
   for(const [name,x] of [['힌트',html],['처음',(S.hintLv=0,S.showVertHint=false,U.screen())]]){const T=tableOf(x),svg=(x.match(/<tr class="pv-model-row">[\s\S]*?<\/tr>/)||[''])[0];if(!T||!svg)continue;
     const c=bag(tally(svg).L),k=p.scale||1;T.res.forEach((r,j)=>{if(r===null||r>9)return;const have=c[Math.round(T.unit[j]*k)]||0;if(have!==r)say('답을 채운 자리의 모형 수가 다름',`${name} ${T.unit[j]}의 자리 답 ${r}, 모형 ${have}개`)})}
 }
+// 두 번째 힌트의 글이 첫 번째 힌트의 그림과 같은 방법을 말하는가: 같은 수에서 이어 세고(5 + 6의 그림이 5를 채워 10을 만들면 글도 5부터),
+// 빼는 글에서 먼저 빼는 수는 그림에서 먼저 빠지는 낱개의 수다. 푼 10개에서 빠지는 것은 남은 것과 색이 같고 뒤이어 빠진다
+let ways=0;
+function sameWay(at,t,html,N){
+  const h=U.stepHint(t)||'',say=m=>note('글 힌트와 그림의 방법이 다름',`${at} ${t.eq}: "${h}" ${m}`),from=(h.match(/^(\d+)(?:이|가) \d+(?:이|가) 되려면/)||h.match(/^(\d+)에서 \d+만큼 이어서/)||[])[1];
+  if(from&&N.length){ways++;if(N[0]!==from&&!(+N[0]<+from&&from===(String(t.eq).match(/^(\d+) \+/)||[])[1]))say(`그림은 ${N.join(' ')}`)}
+  const cut=h.match(/^(\d+)에서 (\d+)(?:을|를) 먼저 빼(?:면 10이에요\. (\d+))?/);if(!cut)return;ways++;
+  const left=new Set([...html.matchAll(/<g data-v="[^"]*"[^>]*><\w+[^>]* fill="([^"]+)"/g)].map(m=>m[1])),out=[...html.matchAll(/<g data-ghost="1" class="[^"]*anim-mb-(?:out|late)"([^>]*)><\w+[^>]* fill="([^"]+)"/g)].map(m=>({ten:left.has(m[2]),late:/animation-delay|--mb-late/.test(m[1])})),ten=out.filter(x=>x.ten),own=out.length-ten.length;
+  if(own!==(cut[3]?+cut[2]:0)||ten.length!==(cut[3]?+cut[3]:+cut[2]))say(`그림은 낱개 ${own}개와 푼 10개에서 ${ten.length}개`);
+  else if(own&&ten.some(x=>!x.late))say('그림이 한꺼번에 빠짐');
+}
 // 1 약속하기의 표: 고른 모양이 1일 때 다른 모양과 그림이 얼마인지를 모양의 크기만 보고 다시 셈해 견준다
 const blockOf=(t,from)=>{let d=0;for(const m of t.slice(from).matchAll(/<(\/?)g\b[^>]*>/g)){d+=m[1]?-1:1;if(!d)return t.slice(from,from+m.index+m[0].length)}return t.slice(from)};
 const textsIn=x=>[...x.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map(m=>m[1].replace(/<[^>]*>/g,'').trim()),valOf=L=>L.length===1?+L[0]:L.length===2?L[0]/L[1]:+L[0]+L[1]/L[2];
@@ -157,7 +168,7 @@ function checkThree(q,r){
   for(const s of ['s2','s3a','s3b'])if(r.allowed.includes(s)){if(r.sc[s].steps.length!==2)say(s,`물음이 ${r.sc[s].steps.length}개`);
     // 10이 되는 두 수가 있으면 원리 찾기는 수를 묶는 그림이다: 세 수가 식의 차례대로 있고, 묶은 수는 답한 뒤에만 보인다
     if(s==='s3a'&&p.make10Pair){r.sc[s].steps.forEach((t,i)=>{clear();Object.assign(S,{prob:'dyn',stage:s,cur:i});const T=textsIn(String(t.model(false))),pair=i?String(t.stair.rows[0][3]):'?';if(T.slice(0,3).join()!==[p.ai,p.bi,p.ci].join()||T[5]!==pair)say(`${s}-${i+1}`,T.join(' '))});clear();continue}
-    r.sc[s].steps.forEach((t,i)=>{const [A,op,B,Z]=LEGS[i],at=`${s}-${i+1}`;for(const h of [0,1]){clear();Object.assign(S,{prob:'dyn',stage:s,cur:i,hintLv:h,showVertHint:!!h});const x=h?U.screen():String(t.model(false)),a=see(x,at+(h?' 힌트':''));want(a,at+(h?' 힌트':''),h||op==='+'?Z:A);if(h&&textsIn(x).includes(t.ans)&&![p.ai,p.bi,p.ci,p.mid].map(String).includes(t.ans))say(at,`그림에 답 ${t.ans}`)}
+    r.sc[s].steps.forEach((t,i)=>{const [A,op,B,Z]=LEGS[i],at=`${s}-${i+1}`;for(const h of [0,1]){clear();Object.assign(S,{prob:'dyn',stage:s,cur:i,hintLv:h,showVertHint:!!h});const x=h?U.screen():String(t.model(false)),a=see(x,at+(h?' 힌트':''));if(h)sameWay(`${q} ${at}`,t,x,[]);want(a,at+(h?' 힌트':''),h||op==='+'?Z:A);if(h&&textsIn(x).includes(t.ans)&&![p.ai,p.bi,p.ci,p.mid].map(String).includes(t.ans))say(at,`그림에 답 ${t.ans}`)}
       clear()});
     clear();Object.assign(S,{prob:'dyn',stage:s,cur:2,over:true});const a=see(String(r.sc[s].steps[1].model(true)),s+' 끝');want(a,s+' 끝',p.ansI);if(!same(bag(a.L),exp10(p.ansI,V)))say(s+' 끝',JSON.stringify(bag(a.L)));clear()}}
 const seenKinds={};let cases=0,scenes=0,noModel=0,tables=0,exBoard=0,moved=0,counted=0;
@@ -220,12 +231,12 @@ for(const [q,w,ex] of [...EX_BOARD,...CASES]){
       // 분수의 낮은 띠: 조각을 세는 물음에서는 묻는 수 하나만, 크기를 견주는 물음에서는 두 수의 분수 부분만 그린다
       const E=t.engPart,only=!/mf-thin/.test(y)?null:E==='commonDen'?A-p.a.w*unit+B-p.b.w*unit:E==='scale1'?A:E==='scale2'?B:E==='count'&&add?(p.a.n?A:B):null;
       if(only!==null?!near(only,b.sum):!ok.some(v=>near(v,b.sum))&&!(!add&&b.sum<A&&b.sum>=END))note('힌트 그림의 값이 식과 다름',`${q} ${s}-${i+1} 움직인 뒤 ${t.text}: ${b.sum}${only===null?'':` (묻는 수 ${only})`}`);
-      const N=[...y.matchAll(/<g class="anim-mb-n"[^>]*>(?:<(?:circle|rect)[^>]*>)?<text[^>]*>([^<]*)<\/text>/g)].map(m=>m[1]);if(!frac&&dec==='grid'&&s!=='s3a')checkColumn(q,s,i,t,y,N,p);if(!N.length)return;counted++;
+      const N=[...y.matchAll(/<g class="anim-mb-n"[^>]*>(?:<(?:circle|rect)[^>]*>)?<text[^>]*>([^<]*)<\/text>/g)].map(m=>m[1]);S.hintLv=1;S.showVertHint=true;sameWay(`${q} ${s}-${i+1}`,t,y,N);S.hintLv=0;S.showVertHint=false;if(!frac&&dec==='grid'&&s!=='s3a')checkColumn(q,s,i,t,y,N,p);if(!N.length)return;counted++;
       const runs=[];N.forEach((x,j)=>{if(j&&N[j-1]!=='?'&&(x==='?'||+x===+N[j-1]+1))runs.at(-1).push(x);else runs.push([x])});
       if(runs.some(R=>R.at(-1)==='?'?R.length<2:R[0]!=='1'||R.at(-1)===String(t.ans)))note('세는 수가 이어지지 않거나 답을 말함',`${q} ${s}-${i+1} 답 ${t.ans}: ${N.join(' ')}`)})}
   }
 }
-add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('약속',pacts);add개('고른그림',picks);add개('안센힌트',noModel);add개('표',tables);add개('힌트그림',moved);add개('세는힌트',counted);add개('자리힌트',columns);
+add개('식',cases);add개('예시판',exBoard);for(const k in seenKinds)add개('식 '+k,seenKinds[k]);add개('그림',scenes);add개('약속',pacts);add개('고른그림',picks);add개('안센힌트',noModel);add개('표',tables);add개('힌트그림',moved);add개('세는힌트',counted);add개('자리힌트',columns);add개('같은방법',ways);
 
 let lasts=0;const valueIn2=x=>{const m=String(x).match(/^(?:(\d+) )?(\d+)\/(\d+)$/);return m?(+m[1]||0)+m[2]/m[3]:+x};
 // 열리는 단계: 5 + 2와 6 − 3은 나누어 계산하기·세로셈 없이, 한 자리 수 세 수는 표·세로셈 없이, 9 + 8과 17 − 9는 여섯 단계 모두

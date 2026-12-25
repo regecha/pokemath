@@ -8920,7 +8920,8 @@ function mbApart(S, o = {}) {
 function mbStill(S, st, o = {}) {
   const G = o.G || mbGeo(S, 's'), out = o.out && st.some((L, i) => L.some(it => o.out(it, i))) && hintMove() ? o.out : () => false; let s = mbBoard(G, o) + mbFrames(G, st, o.red);
   if (o.under) s += o.under(G);
-  st.forEach((L, i) => { for (const it of L) s += mbItem(G, it, { dim: o.focus !== undefined && !mbIn(o.focus, i), ...(o.each ? o.each(it, G) : {}), ...(out(it, i) ? { cls: 'anim-mb-out', ghost: true } : {}) }); });
+  // 덜어낼 때는 낱개로 있던 것이 먼저 빠지고, 이어서 푼 10개에서 나머지가 빠진다 (15 − 7: 5개를 빼면 10개, 2개를 더 뺀다)
+  st.forEach((L, i) => { const two = L.some(x => x.src !== 'f' && out(x, i)); for (const it of L) s += mbItem(G, it, { dim: o.focus !== undefined && !mbIn(o.focus, i), ...(o.each ? o.each(it, G) : {}), ...(out(it, i) ? { cls: 'anim-mb-out', ghost: true, ...(two && it.src === 'f' ? { style: mbLate(1) } : {}) } : {}) }); });
   if (o.over) s += o.over(G);
   if (o.ask !== undefined) st.forEach((L, i) => { if (mbIn(o.ask, i)) s += mbCountOn(G, i, L, o.have || L.filter(x => x.src === L[0].src).length); });
   s += o.tally ? mbTally(G, st) : o.cnt === false ? '' : mbRow(G, o.cnt || S.cnt(st), { old: o.old, red: o.red, cls: o.cls });
@@ -8999,7 +9000,7 @@ function mbUnb(S, m, acted, o = {}) {
   const v = S.moves[m], at = k => o.past ? mbPast(S, S.at[k], v.why) : S.at[k];
   if (!acted && !(o.hint && hintMove())) return mbStill(S, at(m), { ...o, ask: undefined, each: it => it === v.gone ? { look: MB_OUT, dash: true, thick: true } : {}, ...(o.hint ? { note: o.ask || mbWhy(S, m).text, ink: '#c92a2a' } : {}) });
   const G = mbGeo(S, 's'), sn = mbSnug(G, v.to, v.ten[0].blk);
-  return mbStill(S, at(m + 1), { G, ...(o.hint ? { hot: o.hot, note: o.ask || `${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${v.to === S.one ? mbUnit(S, v.to, 10) : `${S.name(v.to)} 10개`}로 풀려요!`, ink: o.ink || '#c92a2a', cnt: S.vals.map((_, x) => x === o.hot ? '?' : '') } : { note: o.say, ink: o.ink, old: S.cnt(S.at[m]), cnt: S.cnt(S.at[m + 1]).map((c, i) => i === v.to && S.moves.length > 1 ? `10+${S.at[m][i].length}` : c) }), each: it => { const j = v.ten.indexOf(it), f = j < 0 ? {} : { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') }; return o.take && S.take[v.to].has(it.id) ? { ...f, ghost: true, cls: `${f.cls || ''} anim-mb-late` } : f; },
+  return mbStill(S, at(m + 1), { G, ...(o.hint ? { hot: o.hot, note: o.ask || `${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${v.to === S.one ? mbUnit(S, v.to, 10) : `${S.name(v.to)} 10개`}로 풀려요!`, ink: o.ink || '#c92a2a', cnt: S.vals.map((_, x) => x === o.hot ? '?' : '') } : { note: o.say, ink: o.ink, old: S.cnt(S.at[m]), cnt: S.cnt(S.at[m + 1]).map((c, i) => i === v.to && S.moves.length > 1 ? `10+${S.at[m][i].length}` : c) }), each: it => { const j = v.ten.indexOf(it), f = j < 0 ? {} : { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') }; return o.take && S.take[v.to].has(it.id) ? { ...f, ghost: true, cls: `${f.cls || ''} anim-mb-late`, ...(j >= 0 && S.a[v.to] ? { style: `${f.style};--mb-late:2.3` } : {}) } : f; },
     over: () => { const q = G.pos(v.gone); return mbItem(G, v.gone, { ghost: true, look: MB_OUT, thick: true, cls: 'anim-rod-dissolve', style: `--dx:${mbN(sn.box.x - q.x)}px;--dy:${mbN(sn.box.y - q.y)}px` }); } });
 }
 function mbTake(S, acted, o = {}) {
@@ -13508,21 +13509,24 @@ function defaultMsg(curStep) {
    글은 물음의 식을 읽어 '무엇을 볼지' 한 문장만 말한다. 답은 말하지 않는다 */
 const hintJ = (x, j) => `${x}${krJosa(x, j)}`;
 const HINT_CARRY = '받아올림한 1을 잊지 말고 더해요.';
-function hintAdd(a, b) {
-  const hi = Math.max(a, b), lo = Math.min(a, b), need = 10 - hi % 10;
-  if (!lo) return '0을 더하면 그대로예요.';
+// 모형 그림이 있는 물음(pic)의 글은 그림과 같은 차례로 말한다: 첫째 수에 이어 모으고, 낱개로 있던 것부터 덜어낸다.
+// 그림이 없으면 머리로 셈하기 쉬운 쪽을 말한다: 큰 수에 이어 더하고, 10에서 먼저 뺀다
+function hintAdd(a, b, pic) {
+  const [x, y] = a < b && !(pic && b < 10) ? [b, a] : [a, b], need = 10 - x % 10;
+  if (!a || !b) return '0을 더하면 그대로예요.';
   for (const u of [100, 10]) if (a % u === 0 && b % u === 0) return `${hintJ(u, '이/가')} ${a / u}개와 ${b / u}개예요.`;
-  if (hi < 100 && hi % 10 === 0) return lo < 10 ? `10이 ${hi / 10}개, 1이 ${lo}개인 수예요.` : `${hi}에 ${hintJ(lo - lo % 10, '을/를')} 더하고 ${hintJ(lo % 10, '을/를')} 더해 봐요.`;
-  if (lo < 10) return lo > need ? `${hintJ(hi, '이/가')} ${hintJ(hi + need, '이/가')} 되려면 ${hintJ(need, '이/가')} 더 필요해요.` : `${hi}에서 ${lo}만큼 이어서 세어 봐요.`;
+  if (x % 10 === 0 && y < 10) return `${[1000, 100, 10].map(u => [u, Math.floor(x / u) % 10]).filter(d => d[1]).map(d => `${d[0]}이 ${d[1]}개, `).join('')}1이 ${y}개인 수예요.`;
+  if (x % 10 === 0 && x < 100) return `${x}에 ${hintJ(y - y % 10, '을/를')} 더하고 ${hintJ(y % 10, '을/를')} 더해 봐요.`;
+  if (y < 10) return y > need ? `${hintJ(x, '이/가')} ${hintJ(x + need, '이/가')} 되려면 ${hintJ(need, '이/가')} 더 필요해요.` : `${x}에서 ${y}만큼 이어서 세어 봐요.`;
   return a % 10 + b % 10 > 9 || a % 100 + b % 100 > 99 ? '일의 자리부터 더해요. 받아올림한 1을 잊지 말아요.' : '같은 자리의 수끼리 더해요.';
 }
-function hintSub(a, b) {
+function hintSub(a, b, pic) {
   const o = a % 10;
   if (!b) return '0을 빼면 그대로예요.';
   for (const u of [100, 10]) if (a > u && a % u === 0 && b % u === 0) return `${hintJ(u, '이/가')} ${a / u}개 있어요. ${b / u}개를 빼 봐요.`;
   if (a === 10) return `${b}에 몇을 더하면 10이 될까요?`;
   if (b < 10 && b <= o) return `${a}에서 ${b}만큼 거꾸로 세어 봐요.`;
-  if (b < 10 && a < 20) return `10에서 ${hintJ(b, '을/를')} 먼저 빼고 ${hintJ(o, '을/를')} 더해 봐요.`;
+  if (b < 10 && a < 20) return pic ? `${a}에서 ${hintJ(o, '을/를')} 먼저 빼면 10이에요. ${hintJ(b - o, '을/를')} 더 빼 봐요.` : `10에서 ${hintJ(b, '을/를')} 먼저 빼고 ${hintJ(o, '을/를')} 더해 봐요.`;
   return o < b % 10 || a % 100 < b % 100 ? '일의 자리부터 빼요. 빌려준 1을 잊지 말아요.' : '같은 자리의 수끼리 빼요.';
 }
 function stepHint(s) {
@@ -13670,9 +13674,11 @@ function stepHint(s) {
   // 두 수나 세 수의 셈
   if ((m = E.match(/(\d+) ([+−]) (\d+)(?: \+ (\d+))? = [□?]/) || T.match(/(\d+)개? ([+−]) (\d+)개?(?: \+ (\d+))?/))) {
     const [a, b, c] = [m[1], m[3], m[4]].map(Number);
-    if (/받아올림/.test(T) && (a === 1 || c)) return HINT_CARRY;
+    if (/받아올림(?!이 있)/.test(T) && (a === 1 || c)) return HINT_CARRY;
     if (m[4]) return a % 100 === 0 && b < 100 && c < 10 ? `100이 ${a / 100}개, 10이 ${b / 10}개, 1이 ${c}개인 수예요.` : `${a}에 ${hintJ(b, '을/를')} 먼저 더하고 ${hintJ(c, '을/를')} 더해 봐요.`;
-    return m[2] === '+' ? hintAdd(a, b) : hintSub(a, b);
+    // 6단계, □ 식과 등식, 수 카드만 있는 세 수(4 + 6 + 8)에는 모형이 없다
+    const pic = state.stage !== 's4' && dom !== 'unknownBox' && dom !== 'equivalence' && !(p.make10Pair && state.stage === 's3a');
+    return m[2] === '+' ? hintAdd(a, b, pic) : hintSub(a, b, pic);
   }
   return /받아올림/.test(T) ? HINT_CARRY : '';
 }
@@ -14754,7 +14760,7 @@ const justMoved = () => Date.now() - state.movedAt < 400; // 단추가 자리를
    그림 안의 움직임을 모두 모아 한 시계로 다룬다. 시계는 가장 늦게 끝나는 움직임이다 */
 const MV = { on: [], clock: null, end: 0, beats: [], rate: 1, open: false, hold: false, step: false, want: false, from: 0, tick: 0 };
 // 움직임 안에서 뜻이 바뀌는 때(0~1). 적지 않은 움직임은 장면을 나누지 않는다. 표와 세로셈의 움직임은 mvMark로 적는다
-const MV_BEAT = { rodCarryExact: [0.37, 0.51], rodUnbundleMove: [0.45], snapRadial: [0.38], mbCount: [0.42], mbPact: [1], pvStrikeDraw: [1], eqBeam: [1], eqGrow: [1] };
+const MV_BEAT = { rodCarryExact: [0.37, 0.51], rodUnbundleMove: [0.45], snapRadial: [0.38], mbCount: [0.42], mbOut: [1], mbPact: [1], pvStrikeDraw: [1], eqBeam: [1], eqGrow: [1] };
 const MV_ICO = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.6" y="4.6" width="4.6" height="14.8" rx="1.5" fill="currentColor"/><rect x="13.8" y="4.6" width="4.6" height="14.8" rx="1.5" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 4.9v14.2a1 1 0 0 0 1.5.86l11.6-7.1a1 1 0 0 0 0-1.72L8.9 4.04a1 1 0 0 0-1.5.86z" fill="currentColor"/></svg>',
@@ -16246,8 +16252,8 @@ syncCpDrawerUI();
   /* 덜어내기: 옆 자리로 가는 것처럼 보이지 않게 제 칸에서 아래로 빠진다 */
   @keyframes mbOut { 0% { transform: translate(0, 0); opacity: 1; } 24% { transform: translate(0, -4px); opacity: 1; } 78% { transform: translate(0, 34px); opacity: 0.3; } 100% { transform: translate(0, 46px); opacity: 0; } }
   .anim-mb-out { animation: mbOut var(--dur) cubic-bezier(.4, 0, .5, 1) both; }
-  .anim-mb-late { animation: mbOut var(--dur) calc(var(--dur) * 1.3) cubic-bezier(.4, 0, .5, 1) both; }
-  .anim-split-after.anim-mb-late { animation: splitAfter calc(var(--dur) * 1.2) cubic-bezier(.25, .75, .35, 1) both, mbOut var(--dur) calc(var(--dur) * 1.3) cubic-bezier(.4, 0, .5, 1) forwards; }
+  .anim-mb-late { animation: mbOut var(--dur) calc(var(--dur) * var(--mb-late, 1.3)) cubic-bezier(.4, 0, .5, 1) both; }
+  .anim-split-after.anim-mb-late { animation: splitAfter calc(var(--dur) * 1.2) cubic-bezier(.25, .75, .35, 1) both, mbOut var(--dur) calc(var(--dur) * var(--mb-late, 1.3)) cubic-bezier(.4, 0, .5, 1) forwards; }
   /* 같은 판이 이어질 때는 깜빡이지 않게 한다 */
   .pinned-visual.same-board .step-model { animation: none; }
   /* 자릿값표: 모형 판과 같은 칸 (3단계) */
