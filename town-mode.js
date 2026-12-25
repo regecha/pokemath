@@ -48,7 +48,7 @@ function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={
  {const sl=t.plaza.slots;while(sl.length<6)sl.push(null);if(sl.length>6)sl.length=6;
   for(let i=0;i<6;i++){const v=sl[i];const ok=Array.isArray(v)&&((v[0]==='p'&&Number.isInteger(v[1]))||(v[0]==='t'&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=12)||(v[0]==='f'&&typeof v[1]==='string'&&FURN[v[1]]));if(!ok)sl[i]=null;}}
  // arcade: 오락실 '포켓몬 점프' 최고 점수와 한 횟수 (점수만 저장해요. 보상·카드팩·경험치와는 연결하지 않아요)
- if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
+ if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
  if(typeof t.skin!=='string')t.skin=''; // ''=자동(12월엔 눈, 10~11월엔 단풍) · 'snow' · 'autumn' · 'normal'  (선생님 확인용으로 바꿀 수 있어요)
  // coin: 코인 (잔액·누적·오늘 받은 몫·오락실 시작 횟수·의뢰 받음) · shop.own: 산 물건 · home.wall/floor · plaza.ped: 꾸밈
  if(!t.coin||typeof t.coin!=='object')t.coin={};{const c=t.coin;c.bal=Math.max(0,c.bal|0);c.total=Math.max(c.bal,c.total|0);if(typeof c.d!=='string')c.d='';c.paid=Math.max(0,Math.min(30,c.paid|0));c.p0=Math.max(0,c.p0|0);c.qn=Math.max(0,c.qn|0);c.lv=Math.max(0,Math.min(6,c.lv|0));
@@ -1534,7 +1534,7 @@ function townArcPauseUi(){
    if(mt&&g){
     const parts=['<span>점수 '+(g.score|0)+'</span>'];
     if(TW.gm&&TW.gm.kind==='merge')parts.push('<span>최고 '+(MG_T[TW.gm.maxT|0]?MG_T[TW.gm.maxT|0].n:'피츄')+'</span>');
-    else if(TW.gm&&TW.gm.kind!=='jump'&&TW.gm.kind!=='race')parts.push('<span>남은 시간 '+Math.ceil(Math.max(0,GM_LIMIT-TW.gm.rt)/1000)+'초</span>');
+    else if(TW.gm&&TW.gm.kind!=='jump'&&TW.gm.kind!=='race')parts.push('<span>남은 시간 '+Math.ceil(Math.max(0,gmLim(TW.gm)-TW.gm.rt)/1000)+'초</span>');
     mt.innerHTML=parts.join('');
    }
   }
@@ -1557,6 +1557,7 @@ function townArcPause(on,opts){
  if(TW.gm&&TW.gm.kind==='jump')TW.gm.hold=0;
  if(TW.gm&&TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);
  if(TW.gm&&TW.gm.kind==='merge')TW.gm._mAim=0;
+ if(TW.gm&&TW.gm.kind==='pang')TW.gm._pDrag=null;
  try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}
  if(!(opts&&opts.silent)){gmTone(523,.06,'triangle',.04);gmTone(392,.08,'triangle',.04,.05);}
  townArcPauseUi();
@@ -1645,11 +1646,11 @@ function townGameDraw(ts){
 // 오락실 문으로 들어가면 안쪽 방이 나와요. 벽 쪽 오락기는 혼자 하고, 가운데 오락기는 양쪽 자리에 마주 앉아 대결해요.
 // 점수만 주고받아요 (보상·카드팩과는 연결하지 않아요). 같은 문제·같은 순서로 나오도록 씨앗 숫자를 나눠 써요.
 const HLW=15,HLH=11,HLDOOR=[7,10];
-const HSOLO=[{x:5,y:4,k:'jump',c:'#ff7ad9'},{x:9,y:4,k:'calc',c:'#7ad7ff'},{x:11,y:4,k:'catch',c:'#ffd23f'},{x:13,y:4,k:'whack',c:'#9be58f'},{x:13,y:7,k:'merge',c:'#ff7e9d'}];
+const HSOLO=[{x:5,y:4,k:'jump',c:'#ff7ad9'},{x:9,y:4,k:'calc',c:'#7ad7ff'},{x:11,y:4,k:'catch',c:'#ffd23f'},{x:13,y:4,k:'whack',c:'#9be58f'},{x:13,y:7,k:'merge',c:'#ff7e9d'},{x:1,y:7,k:'pang',c:'#6be5ff'}];
 const HSTA=[{x:3,y:7},{x:10,y:7}]; // 가운데 오락기 (두 칸 너비 · 아래 두 자리 x, x+1)
 const HDECO=[{x:1,y:4,s:'race',k:'race',w:16,tw:1,up:0,say:'레이싱 게임 기계예요! 곧 달릴 수 있을 거예요. 🏎️'},{x:3,y:4,s:'claw',k:'claw',w:20,tw:1,up:0,say:'인형이 가득한 인형뽑기 기계예요! 🧸'},{x:6,y:4,s:'dance',k:'beat',w:38,tw:3,up:0,say:'댄스 기계예요! 발판이 반짝반짝~ 곧 춤출 수 있어요. 💃'}]; // 맨 윗줄 장식 (지나갈 수 없어요)
-const GMI={jump:{n:'포켓몬 점프',ic:'🐾',d:'장애물을 점프로 피해요'},calc:{n:'번개 계산',ic:'➕',d:'45초 동안 정답을 빨리 골라요'},catch:{n:'볼 받기',ic:'🧺',d:'떨어지는 볼을 받고 폭탄은 피해요'},whack:{n:'포켓몬 두더지',ic:'🔨',d:'튀어나온 포켓몬을 톡톡!'},race:{n:'레이싱',ic:'🏎️',d:'차선을 바꿔 코인을 모아요'},claw:{n:'인형 뽑기',ic:'🧸',d:'타이밍 맞춰 인형을 뽑아요'},beat:{n:'리듬 댄스',ic:'🎵',d:'박자에 맞춰 화살표를 눌러요'},merge:{n:'포켓몬 합치기',ic:'🍉',d:'같은 포켓몬을 합쳐 전설로 진화!'}};
-const GMK=['jump','calc','catch','whack','race','claw','beat','merge'],GM_LIMIT=45000;
+const GMI={jump:{n:'포켓몬 점프',ic:'🐾',d:'장애물을 점프로 피해요'},calc:{n:'번개 계산',ic:'➕',d:'45초 동안 정답을 빨리 골라요'},catch:{n:'볼 받기',ic:'🧺',d:'떨어지는 볼을 받고 폭탄은 피해요'},whack:{n:'포켓몬 두더지',ic:'🔨',d:'튀어나온 포켓몬을 톡톡!'},race:{n:'레이싱',ic:'🏎️',d:'차선을 바꿔 코인을 모아요'},claw:{n:'인형 뽑기',ic:'🧸',d:'타이밍 맞춰 인형을 뽑아요'},beat:{n:'리듬 댄스',ic:'🎵',d:'박자에 맞춰 화살표를 눌러요'},merge:{n:'포켓몬 합치기',ic:'🍉',d:'같은 포켓몬을 합쳐 전설로 진화!'},pang:{n:'포켓몬 팡',ic:'💎',d:'60초 동안 3마리씩 맞춰 팡팡!'}};
+const GMK=['jump','calc','catch','whack','race','claw','beat','merge','pang'],GM_LIMIT=45000,gmLim=g=>(g&&g.kind==='pang'?60000:GM_LIMIT);
 function townHallSolid(x,y){if(x<1||x>HLW-2||y<4||y>HLH-1)return !(x===HLDOOR[0]&&y===HLDOOR[1]);if(y===HLH-1)return x!==HLDOOR[0];
  if(HSOLO.some(o=>o.x===x&&o.y===y)||HSTA.some(o=>(o.y===y||o.y-1===y)&&(o.x===x||o.x+1===x))||HDECO.some(d=>x>=d.x&&x<d.x+d.tw&&y<=d.y&&y>=d.y-d.up))return true;return false;}
 function townHallSeat(x,y){for(let i=0;i<HSTA.length;i++){const s=HSTA[i];if(y===s.y+1&&x===s.x)return{i,side:'w',ox:s.x+1,oy:s.y+1,face:1};if(y===s.y+1&&x===s.x+1)return{i,side:'e',ox:s.x,oy:s.y+1,face:1};}return null;}
@@ -1672,7 +1673,7 @@ const HALL_SPR={};
 function townHallSprImg(n){let o=HALL_SPR[n];if(!o){o=HALL_SPR[n]=new Image();o.src='data:image/png;base64,'+HALL_SP[n];}return o;}
 function townHallSpr(g,n,cx,by,w){const im=townHallSprImg(n);if(!im.complete||!im.naturalWidth)return;const h=w*im.naturalHeight/im.naturalWidth;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,Math.round(cx-w/2),Math.round(by-h),w,h);g.restore();}
 function townHallCab(g,X,Y,col,ic,ts,on,k){
- const nm={jump:'red',calc:'blue',whack:'purple',catch:'hoop',merge:'red'}[k]||'red';g.fillStyle='rgba(0,0,0,.28)';g.fillRect(X+1,Y+T-2,14,2);
+ const nm={jump:'red',calc:'blue',whack:'purple',catch:'hoop',merge:'red',pang:'blue'}[k]||'red';g.fillStyle='rgba(0,0,0,.28)';g.fillRect(X+1,Y+T-2,14,2);
  townHallSpr(g,nm,X+8,Y+T-1,16);
  const bob=on?Math.round(Math.sin(ts/260)*1):0;g.fillStyle='rgba(20,16,42,.85)';g.fillRect(X+3,Y-26+bob,10,10);g.fillStyle=col;g.fillRect(X+3,Y-26+bob,10,1);g.font='8px Galmuri11, Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(ic,X+8,Y-20.5+bob);}
 function townHallStation(g,X,Y,ts,a,b){ // 가운데 오락기: 두 칸 너비, 아래 두 자리에 나란히 앉아요
@@ -1994,7 +1995,7 @@ function townVsHud(tx,vw,vh,yo,over,score){const v=TW.vs;if(!v)return;
   else{v.l1='상대가 끝나길 기다려요…';v.l1c='#bfe3ff';v.l2=null;}}}
 // ===== 오락실 미니게임: 번개 계산 · 볼 받기 · 포켓몬 두더지 (콤보 · 아이템 · 효과 · 별 등급) =====
 // 같은 씨앗(seed)이면 문제·아이템이 같은 순서로 나와요. 효과(반짝이·글씨)는 Math.random을 써서 순서에 영향을 주지 않아요.
-const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500]};
+const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500],pang:[400,1100,2200]};
 const WK_PIDS=[25,133,1,4,7,39,52,54,92,63];
 function gmTone(f,d,type,v,delay,f2){try{if(soundOn())tone(f,d,type||'square',v||.05,delay||0,f2||0);}catch(e){}}
 function gmStars(k,sc){const a=GM_STAR[k]||[10,20,30];return sc>=a[2]?3:sc>=a[1]?2:sc>=a[0]?1:0;}
@@ -2187,7 +2188,7 @@ function townGmBegin(kind,vs){TW.vs=vs||null;TW.gm=null;TW.game=null;
  if(kind==='whack'){g.holes=[];g.nxt=800;g.hm=null;g.fz=0;g.wfever=0;}
  if(kind==='jump')townJumpInit(g);
  if(kind==='beat')g.hard=!!(vs&&vs.hard);
- if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge')gmNewInit(g);
+ if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge'||kind==='pang')gmNewInit(g);
  TW.gm=g;townArcPauseReset();try{townFit();}catch(e){}}
 function townGmStartRun(g){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 미니게임 시작: 게이트에서 켜 둔 연습장을 끄고 시작해요
  g.st='run';g.rt=0;g.t=0;townArcPauseReset();townMeta().arcade.plays++;if(g.kind==='jump'){g.t0=g.t;}gmTone(523,.08,'square',.05);gmTone(784,.14,'square',.05,.08);if(g.kind==='calc')townCalcNext(g);}
@@ -2208,13 +2209,13 @@ function townGmUpdate(dt){const g=TW.gm;if(!g)return;g.t+=dt;townVsPush(g.score,
  if(!g.spec&&!g._nbPop&&g._best0>0&&g.score>g._best0){g._nbPop=1;g._nbT=1700;gmTone(784,.08,'triangle',.055);gmTone(1046,.09,'triangle',.055,.07);gmTone(1318,.15,'triangle',.06,.14);}
  if(g.kind==='jump'){if(g.spec)townJumpSpectate(g,dt);else townJumpUpdate(g,dt);return;}
  if(g.kind==='merge'){townMergeUpdate(g,dt);return;}
- const left=GM_LIMIT-g.rt,sec=Math.ceil(left/1000);if(sec<=5&&sec!==g.sec&&sec>0){g.sec=sec;gmTone(sec<=2?988:740,.05,'square',.04);}
+ const lim=gmLim(g),left=lim-g.rt,sec=Math.ceil(left/1000);if(sec<=5&&sec!==g.sec&&sec>0){g.sec=sec;gmTone(sec<=2?988:740,.05,'square',.04);}
  if(g.kind==='race'){if(g.spec)townRaceSpectate(g,dt);else townRaceUpdate(g,dt);return;}
- if(g.kind==='claw'||g.kind==='beat')gmNewUpdate(g,dt);
+ if(g.kind==='claw'||g.kind==='beat'||g.kind==='pang')gmNewUpdate(g,dt);
  if(g.kind==='calc')townCalcUpdate(g,dt);
  if(g.kind==='catch')townCatchUpdate(g,dt);
  if(g.kind==='whack')townWhackUpdate(g,dt);
- if(g.rt>=GM_LIMIT&&g.st==='run'){g.st='timeup';g.tuAt=g.t;townArcPauseUi();gmTone(220,.4,'sawtooth',.05,0,110);}}
+ if(g.rt>=lim&&g.st==='run'){g.st='timeup';g.tuAt=g.t;townArcPauseUi();gmTone(220,.4,'sawtooth',.05,0,110);}}
 // ---- ➕ 번개 계산 ----
 function townCalcQ(r,n){let gr=3;try{gr=parseInt(String(S.meta.gs).split('-')[0])||3;}catch(e){}const lv=Math.min(3,Math.floor((n||0)/6)),m=1+lv*.4,ri=(a,b)=>a+Math.floor(r()*(Math.max(a,Math.floor(b*m))-a+1));let a,b,ans,txt;const kind=r();
  if(gr<=2){if(kind<.55){a=ri(1,20);b=ri(1,20);ans=a+b;txt=a+' + '+b;}else{a=ri(5,30);b=ri(1,a);ans=a-b;txt=a+' − '+b;}}
@@ -2287,7 +2288,7 @@ function townGmPointer(ev,kind){const g=TW.gm;if(!g||townArcIsPaused())return;co
  if(g.st==='ready'||g.st==='over'){if(kind===0)townGmAction();return;}
  if(g.st!=='run')return;
  if(g.kind==='jump'){if(kind===0)townJumpPress(g);return;}
- if(g.kind==='race'||g.kind==='claw'||g.kind==='beat'||g.kind==='merge'){gmNewPointer(g,x,y,kind);return;}
+ if(g.kind==='race'||g.kind==='claw'||g.kind==='beat'||g.kind==='merge'||g.kind==='pang'){gmNewPointer(g,x,y,kind);return;}
  if(g.kind==='catch'){g.tx=x;return;}
  if(kind!==0)return;
  if(g.kind==='calc'&&g.btn){g.btn.forEach((b,i)=>{if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)townCalcPick(g,i);});}
@@ -2299,7 +2300,7 @@ function townGmPointer(ev,kind){const g=TW.gm;if(!g||townArcIsPaused())return;co
 function townGmKey(e,k){const g=TW.gm;if(!g||townArcIsPaused())return false;
  if(g.spec&&(k==='b'||k==='B'||k==='Escape')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townRaceSpecEnd(g);return true;}
  if(g.kind==='jump'&&g.st==='run'&&!g.dead&&(k==='ArrowDown'||k==='s'||k==='S')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&g.h>4&&g.vy>-180){g.vy=-270;g.stomp=1;gmTone(240,.06,'triangle',.04,0,120);}return true;}
- if((g.kind==='race'||g.kind==='claw'||g.kind==='beat'||g.kind==='merge')&&gmNewKey(e,k,g))return true;
+ if((g.kind==='race'||g.kind==='claw'||g.kind==='beat'||g.kind==='merge'||g.kind==='pang')&&gmNewKey(e,k,g))return true;
  if(g.kind==='catch'&&(k in KM)&&KM[k]>=2){e.preventDefault();e.stopImmediatePropagation();setHeld(KM[k],true);return true;}
  if(g.kind==='calc'&&g.st==='run'){const m={'1':0,'2':1,'3':2,ArrowLeft:0,a:0,A:0,ArrowDown:1,s:1,S:1,ArrowRight:2,d:2,D:2}[k];if(m!==undefined){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townCalcPick(g,m);return true;}}
  if(g.kind==='whack'&&g.st==='run'){if(/^[1-9]$/.test(k)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat){const n=+k,i=(2-Math.floor((n-1)/3))*3+((n-1)%3);townWhackHit(g,i);}return true;}const wm={q:0,Q:0,w:1,W:1,e:2,E:2,a:3,A:3,s:4,S:4,d:5,D:5,z:6,Z:6,x:7,X:7,c:8,C:8}[k];if(wm!==undefined){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townWhackHit(g,wm);return true;}}
@@ -2358,14 +2359,14 @@ function gmHud(g,G,tx,vw,vh,yo,ts,best,timed,left){
  const sc=String(G.score),cw=Math.max(46,22+sc.length*8),pop=G.sp>0?1+G.sp/900:1;
  gmChip(g,6,yo-3,cw,15,'#ffd23f');gmSpr(g,'coin',15,yo+4.5,1);tx(sc,22,yo+5,Math.round(10*pop),'#fff','left');
  const bs=String(best),bw=Math.max(40,20+bs.length*7);gmChip(g,vw-6-bw,yo-3,bw,15,'#ff9aa8');gmSpr(g,'crown',vw-6-bw+10,yo+4,1);tx(bs,vw-10,yo+5,9,'#ffd23f','right');
- if(timed&&(G.st==='run'||G.st==='timeup')){const w=vw-12,x=6,y=yo+15,warn=left<5000&&G.st==='run'&&((ts/180)|0)%2,col=warn?'#ff4d6d':left<10000?'#ff9a3c':'#7ad7ff',fw=Math.round((w-2)*left/GM_LIMIT);
+ if(timed&&(G.st==='run'||G.st==='timeup')){const w=vw-12,x=6,y=yo+15,warn=left<5000&&G.st==='run'&&((ts/180)|0)%2,col=warn?'#ff4d6d':left<10000?'#ff9a3c':'#7ad7ff',fw=Math.round((w-2)*left/gmLim(G));
   gmBox(g,x,y,w,8,'rgba(8,4,28,.85)','#46387e',false);g.fillStyle=col;g.fillRect(x+1,y+1,fw,6);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(x+1,y+1,fw,2);g.fillStyle='rgba(0,0,0,.28)';for(let i=1;i<10;i++)g.fillRect(x+Math.round(w*i/10),y+1,1,6);
   tx(Math.ceil(left/1000)+'',vw/2,y+4,7,left<6000?'#ffd0d6':'#fff');}
  if(G.st==='run'&&G.combo>=2){const y=yo+(timed?30:(G.kind==='race'?37:21)),pp=G.cp>0?1.18:1,lb=G.combo+'연속 ×'+G.mul,cw2=Math.max(48,22+lb.length*5);gmChip(g,6,y-6,cw2,13,G.mul>1?'#ff9a3c':'#7a6fb0');gmSpr(g,'flame',14,y,1);tx(lb,20,y+1,Math.round(7*pp),G.mul>1?'#ffd23f':'#dfe6ff','left');}
- if(G.st==='run'&&G._nbT>0){const al=Math.min(1,G._nbT/320),dy=G._nbT>1450?Math.round((G._nbT-1450)/250*-6):0,isM=G.kind==='merge',y=yo+(isM?4.5:(timed?30:20))+dy,nw=isM?58:66;g.save();g.globalAlpha=al;gmBox(g,Math.round(vw/2-nw/2),y-7,nw,14,'rgba(44,24,78,.92)','#ffd23f',true);tx('🏆 신기록!',vw/2,y+.5,isM?7:7.5,'#ffd23f');g.restore();}}
+ if(G.st==='run'&&G._nbT>0){const al=Math.min(1,G._nbT/320),dy=G._nbT>1450?Math.round((G._nbT-1450)/250*-6):0,isTop=G.kind==='merge'||G.kind==='pang',y=yo+(isTop?4.5:(timed?30:20))+dy,nw=isTop?58:66;g.save();g.globalAlpha=al;gmBox(g,Math.round(vw/2-nw/2),y-7,nw,14,'rgba(44,24,78,.92)','#ffd23f',true);tx('🏆 신기록!',vw/2,y+.5,isTop?7:7.5,'#ffd23f');g.restore();}}
 // ---- 시작 · 카운트 · 결과 화면 ----
-const GMHELP={calc:['빠르게 맞히면 ⚡ 보너스!','연속으로 맞히면 점수 ×2, ×3'],catch:['볼은 받고 폭탄은 피해요','자석 · 2배 아이템도 잡아요'],whack:['금색 5점 · 큰 포켓몬은 두 번','폭탄을 누르면 점수가 깎여요'],jump:['탭으로 점프 · 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],race:['하트 2개! 2번 부딪히면 끝나요','코인·🚀·💖하트 먹고 콘·차는 피해요'],claw:['빨간 버튼을 눌러 집게를 내려요','가운데에 맞출수록 정확! 보너스'],beat:['화살표가 선에 닿을 때 눌러요','PERFECT를 이어 가면 점수가 쑥쑥!'],merge:['같은 포켓몬끼리 닿으면 진화 합체!','점선 위로 넘치지 않게 뮤츠를 만들어요']};
-const GMCOL={calc:'#7ad7ff',catch:'#ffd23f',whack:'#9be58f',jump:'#ff7ad9',race:'#ff7a3c',claw:'#ff9aff',beat:'#7ad7ff',merge:'#ff7e9d'};
+const GMHELP={calc:['빠르게 맞히면 ⚡ 보너스!','연속으로 맞히면 점수 ×2, ×3'],catch:['볼은 받고 폭탄은 피해요','자석 · 2배 아이템도 잡아요'],whack:['금색 5점 · 큰 포켓몬은 두 번','폭탄을 누르면 점수가 깎여요'],jump:['탭으로 점프 · 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],race:['하트 2개! 2번 부딪히면 끝나요','코인·🚀·💖하트 먹고 콘·차는 피해요'],claw:['빨간 버튼을 눌러 집게를 내려요','가운데에 맞출수록 정확! 보너스'],beat:['화살표가 선에 닿을 때 눌러요','PERFECT를 이어 가면 점수가 쑥쑥!'],merge:['같은 포켓몬끼리 닿으면 진화 합체!','점선 위로 넘치지 않게 뮤츠를 만들어요'],pang:['같은 포켓몬 3마리를 맞춰 팡팡!','4·5매치 특수 블록과 🔥피버로 대폭발!']};
+const GMCOL={calc:'#7ad7ff',catch:'#ffd23f',whack:'#9be58f',jump:'#ff7ad9',race:'#ff7a3c',claw:'#ff9aff',beat:'#7ad7ff',merge:'#ff7e9d',pang:'#6be5ff'};
 function gmOverlay(g,G,tx,vw,vh,yo,ts){const cy=Math.round(vh*.4),big=Math.max(9,Math.min(11,Math.round(vw/20))),col=GMCOL[G.kind]||'#7ad7ff';
  if(G.st==='ready'){const isB=G.kind==='beat',pw=Math.min(vw-16,210),px=Math.round((vw-pw)/2),ph=isB?114:92,py=cy-(isB?48:40);gmPanel(g,px,py,pw,ph,isB&&G.hard?'#ff6b9d':col);
   tx(GMI[G.kind].n,vw/2,py+14,big+2,'#ffd23f');g.fillStyle=isB&&G.hard?'#ff6b9d':col;g.fillRect(px+16,py+25,pw-32,1);
@@ -2397,7 +2398,7 @@ function gmOverlay(g,G,tx,vw,vh,yo,ts){const cy=Math.round(vh*.4),big=Math.max(9
   {const bx=vw/2-56,by=oy+94+vsx,bw=112,bh=16;G._lbBtn={x:bx,y:by,w:bw,h:bh};gmBox(g,bx,by,bw,bh,'#2d2166','#ffd23f',true);tx('🏆 TOP 10 순위표',vw/2,by+8.5,7.5,'#ffd23f');}
   if(ph>900){tx(G.vs?'A · 터치: 오락실로':'A · 터치: 다시 하기',vw/2,oy+118+vsx,Math.max(8,big-4),'#fff');tx('B · Esc: 나가기',vw/2,oy+128+vsx,Math.max(7,big-6),'#a9b8e8');}}}
 function townGmDraw(ts){const t=TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;const low=!!S.meta.settings.lowfx,yo=Math.ceil(78/t.s),tx=gmTx(g);
- const A=townMeta().arcade,best=Math.max(G.kind==='jump'?(A.best|0):(A.g[G.kind]|0),G.score),left=Math.max(0,GM_LIMIT-G.rt);
+ const A=townMeta().arcade,best=Math.max(G.kind==='jump'?(A.best|0):(A.g[G.kind]|0),G.score),left=Math.max(0,gmLim(G)-G.rt);
  let sx=0,sy=0;if(G.shake>0&&!low){sx=Math.round((Math.random()-.5)*4);sy=Math.round((Math.random()-.5)*4);}TW._shx=sx;TW._shy=sy;
  g.save();g.translate(sx,sy);
  if(G.kind==='calc')townCalcDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='catch')townCatchDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='whack')townWhackDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='jump')townJumpDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);else gmNewDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);
@@ -2410,22 +2411,25 @@ function townGmDraw(ts){const t=TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;con
  if(G.spec&&G.kind==='race'){const bx=vw-64,by=yo+18,bw=58,bh=14;G._specExitBtn={x:bx,y:by,w:bw,h:bh};gmBox(g,bx,by,bw,bh,'rgba(14,10,36,.85)','#ff9aa8',true);tx('✕ 관전 나가기',bx+bw/2,by+7,7,'#ffd0d6');}}
 function gmHex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];}
 function gmMix(a,b,t){const A=gmHex(a),B=gmHex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
-// ===== 오락실 신작 4종: 🏎️ 레이싱 · 🧸 인형뽑기 · 🎵 리듬 · 🍉 포켓몬 합치기 =====
+// ===== 오락실 신작 5종: 🏎️ 레이싱 · 🧸 인형뽑기 · 🎵 리듬 · 🍉 포켓몬 합치기 · 💎 포켓몬 팡 =====
 function gmNewInit(g){
  if(g.kind==='race')townRaceInit(g);
  if(g.kind==='claw')townClawInit(g);
  if(g.kind==='beat')townBeatInit(g);
- if(g.kind==='merge')townMergeInit(g);}
+ if(g.kind==='merge')townMergeInit(g);
+ if(g.kind==='pang')townPangInit(g);}
 function gmNewUpdate(g,dt){
  if(g.kind==='race')townRaceUpdate(g,dt);
  if(g.kind==='claw')townClawUpdate(g,dt);
  if(g.kind==='beat')townBeatUpdate(g,dt);
- if(g.kind==='merge')townMergeUpdate(g,dt);}
+ if(g.kind==='merge')townMergeUpdate(g,dt);
+ if(g.kind==='pang')townPangUpdate(g,dt);}
 function gmNewDraw(g,G,tx,vw,vh,yo,ts){
  if(G.kind==='race')townRaceDraw(g,G,tx,vw,vh,yo,ts);
  if(G.kind==='claw')townClawDraw(g,G,tx,vw,vh,yo,ts);
  if(G.kind==='beat')townBeatDraw(g,G,tx,vw,vh,yo,ts);
- if(G.kind==='merge')townMergeDraw(g,G,tx,vw,vh,yo,ts);}
+ if(G.kind==='merge')townMergeDraw(g,G,tx,vw,vh,yo,ts);
+ if(G.kind==='pang')townPangDraw(g,G,tx,vw,vh,yo,ts);}
 function gmNewPointer(g,x,y,kind){
  if(g.kind==='race'){
   const Q=townRaceGeo();
@@ -2458,6 +2462,42 @@ function gmNewPointer(g,x,y,kind){
   if(kind===2&&g._mAim){g._mAim=0;g.ax=toAx();townMergeDrop(g);return true;}
   return true;
  }
+ if(g.kind==='pang'){
+  const Q=townPangGeo();
+  const hit=(px,py)=>{const c=Math.floor((px-Q.bx)/Q.cs),r=Math.floor((py-Q.by)/Q.cs);return(r>=0&&r<PG_N&&c>=0&&c<PG_N)?{r,c}:null;};
+  if(kind===0){
+   g._kbOn=0;
+   const cell=hit(x,y);
+   if(!cell){g.sel=null;g._pDrag=null;return true;}
+   g._pDrag={r:cell.r,c:cell.c,x,y,sw:0};
+   return true;
+  }
+  if(kind===1&&g._pDrag&&!g._pDrag.sw&&g.phase==='idle'){
+   const d=g._pDrag,dx=x-d.x,dy=y-d.y;
+   if(Math.hypot(dx,dy)>=Q.cs*.34){
+    d.sw=1;
+    const dr=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):0,dc=Math.abs(dx)>=Math.abs(dy)?(dx>0?1:-1):0;
+    townPangTrySwap(g,d.r,d.c,d.r+dr,d.c+dc);
+   }
+   return true;
+  }
+  if(kind===2&&g._pDrag){
+   const d=g._pDrag;g._pDrag=null;
+   if(d.sw||g.phase!=='idle')return true;
+   const t=g.grid&&g.grid[d.r]&&g.grid[d.r][d.c];
+   if(g.sel){
+    if(Math.abs(g.sel.r-d.r)+Math.abs(g.sel.c-d.c)===1){townPangTrySwap(g,g.sel.r,g.sel.c,d.r,d.c);return true;}
+    if(g.sel.r===d.r&&g.sel.c===d.c){
+     if(t&&t.sp>=1)townPangTapSpecial(g,d.r,d.c);else g.sel=null;
+     return true;
+    }
+   }
+   if(t&&t.sp>=1){townPangTapSpecial(g,d.r,d.c);return true;}
+   g.sel={r:d.r,c:d.c};gmTone(520,.03,'triangle',.03);
+   return true;
+  }
+  return true;
+ }
  return false;}
 function gmNewKey(e,k,g){
  const stop=()=>{e.preventDefault();e.stopImmediatePropagation();};
@@ -2467,6 +2507,32 @@ function gmNewKey(e,k,g){
  if(g.kind==='merge'){
   if(k==='ArrowLeft'||k==='a'||k==='A'||k==='ArrowRight'||k==='d'||k==='D'){stop();setHeld(KM[k],true);return true;}
   if(k===' '||k==='Enter'||k==='ArrowDown'||k==='s'||k==='S'||k==='z'||k==='Z'){stop();if(!e.repeat){if(g.st==='run')townMergeDrop(g);else townGmAction();}return true;}
+ }
+ if(g.kind==='pang'){
+  const dm={ArrowUp:[-1,0],w:[-1,0],W:[-1,0],ArrowDown:[1,0],s:[1,0],S:[1,0],ArrowLeft:[0,-1],a:[0,-1],A:[0,-1],ArrowRight:[0,1],d:[0,1],D:[0,1]}[k];
+  if(dm){
+   stop();
+   if(!e.repeat&&g.st==='run'){
+    g._kbOn=1;const cu=g.cur||(g.cur={r:3,c:3,grab:0});
+    if(cu.grab){
+     const nr=cu.r+dm[0],nc=cu.c+dm[1];cu.grab=0;g.sel=null;
+     if(nr>=0&&nr<PG_N&&nc>=0&&nc<PG_N){townPangTrySwap(g,cu.r,cu.c,nr,nc);cu.r=nr;cu.c=nc;}
+    }else{
+     cu.r=Math.max(0,Math.min(PG_N-1,cu.r+dm[0]));cu.c=Math.max(0,Math.min(PG_N-1,cu.c+dm[1]));
+    }
+   }
+   return true;
+  }
+  if(k===' '||k==='Enter'||k==='z'||k==='Z'){
+   stop();
+   if(!e.repeat){
+    if(g.st!=='run'){townGmAction();return true;}
+    g._kbOn=1;const cu=g.cur||(g.cur={r:3,c:3,grab:0}),t=g.grid&&g.grid[cu.r]&&g.grid[cu.r][cu.c];
+    if(cu.grab){cu.grab=0;g.sel=null;if(t&&t.sp>=1)townPangTapSpecial(g,cu.r,cu.c);}
+    else{cu.grab=1;g.sel={r:cu.r,c:cu.c};gmTone(520,.03,'triangle',.03);}
+   }
+   return true;
+  }
  }
  return false;}
 
@@ -2825,7 +2891,7 @@ function townBeatUpdate(g,dt){
   else{gmTone(6200,.022,'square',.01);if(sc>=1)gmTone(65.4*4*Math.pow(2,rt/12),.1,'triangle',.03);}
   if(sc>=1&&!half)gmTone(6200,.022,'square',.008,.25);}
 }
-function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'★ 하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';return '';}
+function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'★ 하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';return '';}
 function townBeatDraw(g,G,tx,vw,vh,yo,ts){const L=townBeatLayout(),{lw,x0,top,line}=L,pu=G.pulse>0?G.pulse/160:0,lf=G.lineFlash>0?G.lineFlash/180:0,low=!!S.meta.settings.lowfx,fev=G.fever,tt=G.tt||BT.TT,beatMs=G.beatMs||BT.BEAT;
  const bg=g.createLinearGradient(0,0,0,vh);bg.addColorStop(0,fev?'#290d4a':(G.hard?'#1c0c33':'#0e0b26'));bg.addColorStop(.55,fev?'#421361':(G.hard?'#29124a':'#191442'));bg.addColorStop(1,'#09071a');g.fillStyle=bg;g.fillRect(0,0,vw,vh);
  const cols=['#ff6b9d','#5ce1e6','#ffd23f','#7dffb0'];
@@ -3194,6 +3260,627 @@ function townMergeDraw(g,G,tx,vw,vh,yo,ts){
  if(G.st==='ready')tx(TW.touch?'좌우로 조준하고 손을 떼면 떨어져요!':'마우스·방향키로 조준, 놓거나 Space로 떨어뜨려요!',vw/2,wide?vh-16:by+bh-10,7,'#bfe3ff');
 }
 
+// =====================================================================
+// 💎 포켓몬 팡 — 7×7 매치3 퍼즐 (줄 번개 · 폭탄 · 마스터볼 · 피버 타임)
+// =====================================================================
+const PG_N=7;
+const PG_T=[
+ {id:25,n:'피카츄',bg:'#ffe359',ed:'#d48200',gl:'#fff6b8'},
+ {id:4,n:'파이리',bg:'#ff9260',ed:'#cc3a14',gl:'#ffc8ad'},
+ {id:7,n:'꼬부기',bg:'#74e3ff',ed:'#1978d4',gl:'#c7f4ff'},
+ {id:1,n:'이상해씨',bg:'#7ef09a',ed:'#1b8c42',gl:'#c6fad2'},
+ {id:39,n:'푸린',bg:'#ffa2d2',ed:'#cf3a8a',gl:'#ffd6eb'},
+ {id:94,n:'팬텀',bg:'#c59aff',ed:'#672fd6',gl:'#e4d0ff'}
+];
+const PG_NOTES=[523,587,659,784,880,1046,1175,1318,1568,1760];
+function townPangGeo(){
+ const vw=TW.vw,vh=TW.vh,yo=Math.ceil(78/(TW.s||2));
+ const tryTop=yo+29,tryBot=8,tryCs=Math.floor(Math.min(vh-tryTop-tryBot,vw-196)/PG_N);
+ const wide=tryCs>=22&&(vw-tryCs*PG_N)/2>=86;
+ if(wide){
+  const cs=Math.max(18,tryCs),bw=cs*PG_N,bh=bw;
+  const bx=Math.round((vw-bw)/2),by=Math.round(tryTop+Math.max(0,(vh-tryTop-tryBot-bh)/2));
+  return{vw,vh,yo,cs,bw,bh,bx,by,wide:true,fevY:0,legY:0};
+ }
+ const top=yo+55,bot=28,cs=Math.max(18,Math.floor(Math.min(vw-12,vh-top-bot)/PG_N)),bw=cs*PG_N,bh=bw;
+ const bx=Math.round((vw-bw)/2),by=Math.round(top+Math.max(0,(vh-top-bot-bh)/2));
+ return{vw,vh,yo,cs,bw,bh,bx,by,wide:false,fevY:by-17,legY:Math.min(vh-12,by+bh+15)};
+}
+function townPangTile(k,sp,dy){return{k,sp:sp||0,dy:dy||0,vy:0,land:0};}
+function townPangCellMatches(gr,r,c){
+ const t=gr[r]&&gr[r][c];if(!t||t.sp===4)return false;const k=t.k;
+ let h=1;for(let j=c-1;j>=0&&gr[r][j]&&gr[r][j].sp!==4&&gr[r][j].k===k;j--)h++;for(let j=c+1;j<PG_N&&gr[r][j]&&gr[r][j].sp!==4&&gr[r][j].k===k;j++)h++;
+ if(h>=3)return true;
+ let v=1;for(let i=r-1;i>=0&&gr[i][c]&&gr[i][c].sp!==4&&gr[i][c].k===k;i--)v++;for(let i=r+1;i<PG_N&&gr[i][c]&&gr[i][c].sp!==4&&gr[i][c].k===k;i++)v++;
+ return v>=3;
+}
+function townPangFindMatches(gr){
+ const runs=[];
+ for(let r=0;r<PG_N;r++){
+  let c=0;
+  while(c<PG_N){
+   const t=gr[r][c];
+   if(!t||t.sp===4){c++;continue;}
+   let e=c+1;while(e<PG_N&&gr[r][e]&&gr[r][e].sp!==4&&gr[r][e].k===t.k)e++;
+   if(e-c>=3){const cs=[];for(let j=c;j<e;j++)cs.push([r,j]);runs.push({k:t.k,dir:0,len:e-c,cells:cs});}
+   c=e;
+  }
+ }
+ for(let c=0;c<PG_N;c++){
+  let r=0;
+  while(r<PG_N){
+   const t=gr[r][c];
+   if(!t||t.sp===4){r++;continue;}
+   let e=r+1;while(e<PG_N&&gr[e][c]&&gr[e][c].sp!==4&&gr[e][c].k===t.k)e++;
+   if(e-r>=3){const cs=[];for(let i=r;i<e;i++)cs.push([i,c]);runs.push({k:t.k,dir:1,len:e-r,cells:cs});}
+   r=e;
+  }
+ }
+ if(!runs.length)return[];
+ // 겹치는 같은 색 런을 연결 그룹으로 병합 (ㄱ·T자 폭탄 판정용)
+ const used=new Array(runs.length).fill(0),groups=[];
+ const cellRunMap=new Map();
+ runs.forEach((rn,idx)=>rn.cells.forEach(([r,c])=>{const ky=r*PG_N+c;if(!cellRunMap.has(ky))cellRunMap.set(ky,[]);cellRunMap.get(ky).push(idx);}));
+ for(let i=0;i<runs.length;i++){
+  if(used[i])continue;
+  used[i]=1;const q=[i],cmap=new Map(),hSet=new Set(),vSet=new Set();
+  let maxH=0,maxV=0,k=runs[i].k;
+  while(q.length){
+   const cur=runs[q.shift()];
+   if(cur.dir===0)maxH=Math.max(maxH,cur.len);else maxV=Math.max(maxV,cur.len);
+   for(const [r,c] of cur.cells){
+    const ky=r*PG_N+c;cmap.set(ky,[r,c]);
+    if(cur.dir===0)hSet.add(ky);else vSet.add(ky);
+    const adj=cellRunMap.get(ky)||[];
+    for(const ni of adj){if(!used[ni]&&runs[ni].k===k){used[ni]=1;q.push(ni);}}
+   }
+  }
+  let crossCell=null;
+  hSet.forEach(ky=>{if(!crossCell&&vSet.has(ky))crossCell=cmap.get(ky);});
+  groups.push({k,cells:Array.from(cmap.values()),maxH,maxV,crossCell});
+ }
+ return groups;
+}
+function townPangFindHint(g){
+ const gr=g.grid;if(!gr)return null;
+ // 1순위: 일반 스왑으로 3매치가 생기는 쌍
+ for(let r=0;r<PG_N;r++){
+  for(let c=0;c<PG_N;c++){
+   const a=gr[r][c];if(!a)continue;
+   if(c+1<PG_N&&gr[r][c+1]){
+    const b=gr[r][c+1];
+    if(a.k!==b.k||a.sp===4||b.sp===4){
+     if(a.sp===4||b.sp===4||(a.sp>=1&&b.sp>=1))return{r1:r,c1:c,r2:r,c2:c+1};
+     gr[r][c]=b;gr[r][c+1]=a;
+     const ok=townPangCellMatches(gr,r,c)||townPangCellMatches(gr,r,c+1);
+     gr[r][c]=a;gr[r][c+1]=b;
+     if(ok)return{r1:r,c1:c,r2:r,c2:c+1};
+    }
+   }
+   if(r+1<PG_N&&gr[r+1][c]){
+    const b=gr[r+1][c];
+    if(a.k!==b.k||a.sp===4||b.sp===4){
+     if(a.sp===4||b.sp===4||(a.sp>=1&&b.sp>=1))return{r1:r,c1:c,r2:r+1,c2:c};
+     gr[r][c]=b;gr[r+1][c]=a;
+     const ok=townPangCellMatches(gr,r,c)||townPangCellMatches(gr,r+1,c);
+     gr[r][c]=a;gr[r+1][c]=b;
+     if(ok)return{r1:r,c1:c,r2:r+1,c2:c};
+    }
+   }
+  }
+ }
+ // 2순위: 단독 탭으로 터뜨릴 수 있는 특수 블록
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)if(gr[r][c]&&gr[r][c].sp>=1)return{r1:r,c1:c,r2:r,c2:c};
+ return null;
+}
+function townPangFillBoard(g){
+ const rng=g.rng||Math.random;
+ for(let att=0;att<24;att++){
+  const gr=[];
+  for(let r=0;r<PG_N;r++){
+   const row=[];
+   for(let c=0;c<PG_N;c++){
+    const bad=[];
+    if(c>=2&&row[c-1].k===row[c-2].k)bad.push(row[c-1].k);
+    if(r>=2&&gr[r-1][c].k===gr[r-2][c].k)bad.push(gr[r-1][c].k);
+    const pool=[];for(let k=0;k<PG_T.length;k++)if(bad.indexOf(k)<0)pool.push(k);
+    const pk=pool[Math.floor(rng()*pool.length)]|0;
+    row.push(townPangTile(pk,0,-(PG_N-r)*.35));
+   }
+   gr.push(row);
+  }
+  g.grid=gr;
+  if(townPangFindHint(g))return;
+ }
+ // 극히 드문 경우 확실한 매치 가능 패턴 보장
+ const gr=g.grid,k0=gr[3][2].k;gr[3][3].k=k0;gr[2][4].k=k0;
+}
+function townPangInit(g){
+ PG_T.forEach(t=>{try{townPetImg(t.id);}catch(e){}});
+ g.phase='idle';g.sel=null;g.cur={r:3,c:3,grab:0};g.sw=null;g.popList=[];g.spawns=[];g.popT=0;
+ g.beams=[];g.rings=[];g.feverG=0;g.fever=0;g.fevCnt=0;
+ g.combo=0;g.comboT=0;g.cascade=0;g.cleared=0;g.spMade=0;g.idleT=0;g.hint=null;g.shufPop=0;g._pDrag=null;g._kbOn=0;
+ townPangFillBoard(g);
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)g.grid[r][c].dy=0;
+}
+function townPangShuffle(g){
+ const rng=g.rng||Math.random,gr=g.grid,norm=[];
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)if(gr[r][c]&&gr[r][c].sp===0)norm.push([r,c,gr[r][c].k]);
+ for(let att=0;att<30;att++){
+  for(let i=norm.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const tmp=norm[i][2];norm[i][2]=norm[j][2];norm[j][2]=tmp;}
+  for(const [r,c,k] of norm)gr[r][c].k=k;
+  if(!townPangFindMatches(gr).length&&townPangFindHint(g))break;
+ }
+ if(townPangFindMatches(gr).length||!townPangFindHint(g)){
+  townPangFillBoard(g);
+  for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)g.grid[r][c].dy=0;
+ }
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)if(g.grid[r][c])g.grid[r][c].land=200;
+ g.shufPop=1250;g.idleT=0;g.hint=null;
+ gmTone(440,.06,'triangle',.05);gmTone(554,.06,'triangle',.05,.05);gmTone(659,.09,'triangle',.05,.1);
+}
+function townPangMostColor(gr){
+ const cnt=new Array(PG_T.length).fill(0);
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++){const t=gr[r][c];if(t&&t.sp!==4)cnt[t.k]++;}
+ let best=0;for(let k=1;k<PG_T.length;k++)if(cnt[k]>cnt[best])best=k;
+ return best;
+}
+function townPangTrigger(g,baseCells,spawns,opts){
+ const gr=g.grid,Q=townPangGeo(),o=opts||{};
+ const popSet=new Set(),q=[],spawnMap=new Map();
+ (spawns||[]).forEach(s=>spawnMap.set(s.r*PG_N+s.c,s));
+ const add=(r,c)=>{
+  if(r<0||r>=PG_N||c<0||c>=PG_N||!gr[r][c])return;
+  const ky=r*PG_N+c;
+  if(popSet.has(ky))return;
+  popSet.add(ky);q.push([r,c]);
+ };
+ baseCells.forEach(([r,c])=>add(r,c));
+ const skipSet=new Set((o.skipChain||[]).map(([r,c])=>r*PG_N+c));
+ const cellXY=(r,c)=>[Q.bx+(c+.5)*Q.cs,Q.by+(r+.5)*Q.cs];
+ let bigFx=!!o.bigFx;
+ while(q.length){
+  const [r,c]=q.shift(),ky=r*PG_N+c,t=gr[r][c];
+  if(!t||!t.sp||skipSet.has(ky))continue;
+  bigFx=true;
+  const [cx,cy]=cellXY(r,c);
+  if(t.sp===1){
+   g.beams.push({k:'h',r,c,t:240,m:240,col:'#7ad7ff'});
+   for(let j=0;j<PG_N;j++)add(r,j);
+  }else if(t.sp===2){
+   g.beams.push({k:'v',r,c,t:240,m:240,col:'#7ad7ff'});
+   for(let i=0;i<PG_N;i++)add(i,c);
+  }else if(t.sp===3){
+   g.rings.push({x:cx,y:cy,r:Q.cs*1.65,col:'#ff8a5b',t:280,m:280});
+   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
+  }else if(t.sp===4){
+   const tk=o.rainColor!=null?o.rainColor:townPangMostColor(gr);
+   for(let i=0;i<PG_N;i++)for(let j=0;j<PG_N;j++){
+    if(gr[i][j]&&gr[i][j].k===tk&&gr[i][j].sp!==4){
+     const [tx2,ty2]=cellXY(i,j);
+     g.beams.push({k:'arc',x1:cx,y1:cy,x2:tx2,y2:ty2,t:260,m:260,col:PG_T[tk].bg});
+     add(i,j);
+    }
+   }
+  }
+ }
+ // 피버 보너스: 매치 옆 인접 칸 1~2개 추가 폭발
+ if(g.fever>0&&!o.noFeverExtra&&popSet.size>0&&popSet.size<PG_N*PG_N){
+  const adj=[];
+  popSet.forEach(ky=>{
+   const r=Math.floor(ky/PG_N),c=ky%PG_N;
+   for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const nr=r+dr,nc=c+dc,nk=nr*PG_N+nc;
+    if(nr>=0&&nr<PG_N&&nc>=0&&nc<PG_N&&gr[nr][nc]&&gr[nr][nc].sp===0&&!popSet.has(nk)&&!spawnMap.has(nk))adj.push([nr,nc]);
+   }
+  });
+  for(let n=0;n<Math.min(2,adj.length);n++){const [nr,nc]=adj[Math.floor(Math.random()*adj.length)];add(nr,nc);}
+ }
+ const list=[];let sx=0,sy=0;
+ popSet.forEach(ky=>{
+  const r=Math.floor(ky/PG_N),c=ky%PG_N;
+  list.push([r,c]);sx+=Q.bx+(c+.5)*Q.cs;sy+=Q.by+(r+.5)*Q.cs;
+ });
+ if(!list.length){g.phase='idle';return;}
+ sx/=list.length;sy/=list.length;
+ g.combo=g.comboT>0?g.combo+1:1;g.comboT=2600;g.cascade++;
+ const cmul=Math.min(3,1+(g.combo-1)*.25),fmul=g.fever>0?2:1;
+ g.mul=Math.round(cmul*fmul*10)/10;
+ if(g.combo>g.maxc)g.maxc=g.combo;
+ const base=list.length*10+Math.max(0,list.length-3)*8+(spawns?spawns.length*25:0)+(o.bonus||0);
+ const pts=Math.round(base*cmul*fmul);
+ g.score+=pts;g.cleared+=list.length;g.sp=220;g.cp=220;
+ if(spawns&&spawns.length)g.spMade+=spawns.length;
+ // 피버 게이지 충전 & 발동
+ if(g.fever<=0){
+  g.feverG=Math.min(100,g.feverG+list.length*3.6+(g.combo>=3?6:0));
+  if(g.feverG>=100){
+   g.fever=7000;g.feverG=100;g.fevCnt++;g.flash=260;g.fc='#ffd23f';g.shake=170;
+   gmPop(g,Q.bx+Q.bw/2,Q.by+Q.bh*.25,'🔥 FEVER TIME! ×2','#ffd23f',13);
+   gmTone(587,.08,'triangle',.065);gmTone(784,.09,'triangle',.065,.06);gmTone(1046,.12,'triangle',.07,.12);gmTone(1568,.2,'triangle',.075,.18);
+  }
+ }
+ const fq=PG_NOTES[Math.min(PG_NOTES.length-1,g.combo-1)];
+ gmTone(fq,.09,'triangle',.055,0,fq*1.16);
+ if(bigFx){gmTone(fq*1.5,.14,'sawtooth',.04,.03,fq*.8);g.shake=Math.max(g.shake,135);}
+ if(spawns&&spawns.length)gmTone(1318,.12,'sine',.055,.05,1760);
+ const cols=list.slice(0,5).map(([r,c])=>PG_T[(gr[r][c]&&gr[r][c].k)|0].bg);
+ gmBurst(g,sx,sy,cols.length?cols:['#ffd23f','#fff'],Math.min(26,7+list.length*2),bigFx?105:72);
+ if(o.banner)gmPop(g,Q.bx+Q.bw/2,Q.by+Q.bh*.43,o.banner,'#ffd23f',11);
+ const popY=o.banner?Math.max(sy+12,Q.by+Q.bh*.58):(sy-6);
+ gmPop(g,sx,popY,(g.combo>=2?g.combo+'콤보 ':'')+'+'+pts,g.fever>0?'#ffd23f':(g.combo>=3?'#ff9aff':'#7dffb0'),list.length>=6||bigFx?11:9);
+ g.popList=list;g.spawns=spawns||[];g.popT=165;g.phase='pop';g.idleT=0;g.hint=null;
+}
+function townPangGroupsToTrigger(g,groups,swInfo){
+ const baseCells=[],spawns=[];
+ for(const grp of groups){
+  grp.cells.forEach(p=>baseCells.push(p));
+  let sp=0;
+  if(grp.maxH>=5||grp.maxV>=5)sp=4;
+  else if(grp.maxH>=3&&grp.maxV>=3)sp=3;
+  else if(grp.maxH===4)sp=1;
+  else if(grp.maxV===4)sp=2;
+  if(sp){
+   let anchor=grp.crossCell||grp.cells[Math.floor(grp.cells.length/2)];
+   if(swInfo){
+    const hit=grp.cells.find(([r,c])=>(r===swInfo.r2&&c===swInfo.c2)||(r===swInfo.r1&&c===swInfo.c1));
+    if(hit)anchor=hit;
+   }
+   spawns.push({r:anchor[0],c:anchor[1],k:grp.k,sp});
+  }
+ }
+ townPangTrigger(g,baseCells,spawns,{});
+}
+function townPangDropAndFill(g){
+ const gr=g.grid,rng=g.rng||Math.random;
+ const spMap=new Map();(g.spawns||[]).forEach(s=>spMap.set(s.r*PG_N+s.c,s));
+ for(const [r,c] of g.popList){
+  const ky=r*PG_N+c;
+  if(spMap.has(ky)){const s=spMap.get(ky);gr[r][c]=townPangTile(s.k,s.sp,0);gr[r][c].land=220;}
+  else gr[r][c]=null;
+ }
+ g.popList=[];g.spawns=[];
+ let anyFall=false;
+ for(let c=0;c<PG_N;c++){
+  let wr=PG_N-1;
+  for(let r=PG_N-1;r>=0;r--){
+   if(gr[r][c]){
+    if(wr!==r){
+     const t=gr[r][c];gr[wr][c]=t;gr[r][c]=null;
+     t.dy-=(wr-r);t.vy=0;anyFall=true;
+    }
+    wr--;
+   }
+  }
+  let topN=0;
+  for(let r=wr;r>=0;r--){
+   topN++;
+   const k=Math.floor(rng()*PG_T.length)|0;
+   const t=townPangTile(k,0,-(wr+1));t.vy=0;
+   gr[r][c]=t;anyFall=true;
+  }
+ }
+ g.phase=anyFall?'fall':'idle';
+}
+function townPangTapSpecial(g,r,c){
+ if(!g||g.spec||g.st!=='run'||g.phase!=='idle')return false;
+ const t=g.grid[r]&&g.grid[r][c];if(!t||!t.sp)return false;
+ g.sel=null;g.cascade=0;
+ if(t.sp===4){
+  const tk=townPangMostColor(g.grid);
+  townPangTrigger(g,[[r,c]],[],{rainColor:tk,bigFx:true,banner:'🌈 마스터볼 팡!'});
+ }else{
+  townPangTrigger(g,[[r,c]],[],{bigFx:true});
+ }
+ return true;
+}
+function townPangTrySwap(g,r1,c1,r2,c2){
+ if(!g||g.spec||g.st!=='run'||g.phase!=='idle')return false;
+ if(r1<0||r1>=PG_N||c1<0||c1>=PG_N||r2<0||r2>=PG_N||c2<0||c2>=PG_N)return false;
+ if(Math.abs(r1-r2)+Math.abs(c1-c2)!==1)return false;
+ if(!g.grid[r1][c1]||!g.grid[r2][c2])return false;
+ g.sel=null;g.idleT=0;g.hint=null;g.cascade=0;
+ g.sw={r1,c1,r2,c2,t:0,d:120,back:0};
+ g.phase='swap';
+ gmTone(420,.04,'triangle',.04,0,560);
+ return true;
+}
+function townPangResolveSwap(g){
+ const sw=g.sw,{r1,c1,r2,c2}=sw,gr=g.grid,Q=townPangGeo();
+ const a=gr[r1][c1],b=gr[r2][c2];
+ gr[r1][c1]=b;gr[r2][c2]=a; // 이제 (r1,c1)=b, (r2,c2)=a
+ g.sw=null;
+ const cellXY=(r,c)=>[Q.bx+(c+.5)*Q.cs,Q.by+(r+.5)*Q.cs];
+ // 1. 무지개 마스터볼 조합 (sp===4)
+ if(a.sp===4&&b.sp===4){
+  const all=[];for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)all.push([r,c]);
+  g.flash=300;g.fc='#f5b5ff';
+  townPangTrigger(g,all,[],{skipChain:[[r1,c1],[r2,c2]],bigFx:true,bonus:180,noFeverExtra:true,banner:'🌈 초대형 올클리어!'});
+  return;
+ }
+ if(a.sp===4||b.sp===4){
+  const rbR=a.sp===4?r2:r1,rbC=a.sp===4?c2:c1,ot=a.sp===4?b:a,tk=ot.k;
+  const [rx,ry]=cellXY(rbR,rbC),cells=[[r1,c1],[r2,c2]];
+  let alt=0;
+  for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++){
+   if(gr[r][c]&&gr[r][c].k===tk&&!(r===rbR&&c===rbC)){
+    if(ot.sp>=1&&ot.sp<=3)gr[r][c].sp=(ot.sp===3?3:((alt++)%2?1:2));
+    const [tx2,ty2]=cellXY(r,c);
+    g.beams.push({k:'arc',x1:rx,y1:ry,x2:tx2,y2:ty2,t:280,m:280,col:PG_T[tk].bg});
+    cells.push([r,c]);
+   }
+  }
+  g.flash=240;g.fc=PG_T[tk].bg;
+  townPangTrigger(g,cells,[],{skipChain:[[rbR,rbC]],bigFx:true,bonus:ot.sp?100:50,banner:ot.sp?'🌈⚡ 슈퍼 마스터 콤보!':'🌈 '+PG_T[tk].n+' 올클리어!'});
+  return;
+ }
+ // 2. 특수 + 특수 조합 (줄 번개 / 폭탄)
+ if(a.sp>=1&&b.sp>=1){
+  const cells=[[r1,c1],[r2,c2]],[cx,cy]=cellXY(r2,c2);
+  if(a.sp===3&&b.sp===3){
+   g.rings.push({x:cx,y:cy,r:Q.cs*2.6,col:'#ff6b5b',t:320,m:320});
+   for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)if(r2+dr>=0&&r2+dr<PG_N&&c2+dc>=0&&c2+dc<PG_N)cells.push([r2+dr,c2+dc]);
+   townPangTrigger(g,cells,[],{skipChain:[[r1,c1],[r2,c2]],bigFx:true,bonus:90,banner:'💣 초대형 5×5 폭발!'});
+  }else if(a.sp===3||b.sp===3){
+   for(let d=-1;d<=1;d++){
+    if(r2+d>=0&&r2+d<PG_N){g.beams.push({k:'h',r:r2+d,c:c2,t:260,m:260,col:'#ffd23f'});for(let j=0;j<PG_N;j++)cells.push([r2+d,j]);}
+    if(c2+d>=0&&c2+d<PG_N){g.beams.push({k:'v',r:r2,c:c2+d,t:260,m:260,col:'#ffd23f'});for(let i=0;i<PG_N;i++)cells.push([i,c2+d]);}
+   }
+   townPangTrigger(g,cells,[],{skipChain:[[r1,c1],[r2,c2]],bigFx:true,bonus:100,banner:'⚡💣 메가 십자 팡!'});
+  }else{
+   g.beams.push({k:'h',r:r2,c:c2,t:260,m:260,col:'#7ad7ff'});
+   g.beams.push({k:'v',r:r2,c:c2,t:260,m:260,col:'#7ad7ff'});
+   for(let j=0;j<PG_N;j++)cells.push([r2,j]);for(let i=0;i<PG_N;i++)cells.push([i,c2]);
+   townPangTrigger(g,cells,[],{skipChain:[[r1,c1],[r2,c2]],bigFx:true,bonus:60,banner:'⚡ 크로스 번개 팡!'});
+  }
+  return;
+ }
+ // 3. 일반 3매치 확인
+ const groups=townPangFindMatches(gr);
+ if(groups.length){townPangGroupsToTrigger(g,groups,{r1,c1,r2,c2});return;}
+ // 매치 없으면 원위치 튕김
+ gr[r1][c1]=a;gr[r2][c2]=b;
+ g.sw={r1,c1,r2,c2,t:0,d:115,back:1};g.phase='swap';
+ gmTone(210,.06,'triangle',.04,0,155);
+}
+function townPangUpdate(g,dt){
+ const s=Math.min(dt,45)/1000;
+ if(g.comboT>0){g.comboT-=dt;if(g.comboT<=0){g.combo=0;g.mul=1;}}
+ if(g.cp>0)g.cp=Math.max(0,g.cp-dt);
+ if(g.shufPop>0)g.shufPop=Math.max(0,g.shufPop-dt);
+ if(g.fever>0){g.fever=Math.max(0,g.fever-dt);g.feverG=Math.round(g.fever/7000*100);if(g.fever<=0)g.feverG=0;}
+ for(let i=g.beams.length-1;i>=0;i--){g.beams[i].t-=dt;if(g.beams[i].t<=0)g.beams.splice(i,1);}
+ for(let i=g.rings.length-1;i>=0;i--){g.rings[i].t-=dt;if(g.rings[i].t<=0)g.rings.splice(i,1);}
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++){const t=g.grid[r][c];if(t&&t.land>0)t.land=Math.max(0,t.land-dt);}
+ if(g.phase==='swap'&&g.sw){
+  g.sw.t+=dt;
+  if(g.sw.t>=g.sw.d){
+   if(g.sw.back){g.sw=null;g.phase='idle';}
+   else townPangResolveSwap(g);
+  }
+ }else if(g.phase==='pop'){
+  g.popT-=dt;
+  if(g.popT<=0)townPangDropAndFill(g);
+ }else if(g.phase==='fall'){
+  let moving=false;
+  for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++){
+   const t=g.grid[r][c];
+   if(t&&t.dy<0){
+    t.vy+=38*s;t.dy+=t.vy*s;
+    if(t.dy>=0){t.dy=0;t.vy=0;t.land=115;}else moving=true;
+   }
+  }
+  if(!moving){
+   const groups=townPangFindMatches(g.grid);
+   if(groups.length)townPangGroupsToTrigger(g,groups,null);
+   else{
+    g.phase='idle';g.cascade=0;
+    if(!townPangFindHint(g))townPangShuffle(g);
+   }
+  }
+ }else if(g.phase==='idle'){
+  g.idleT+=dt;
+  if(g.idleT>=3600&&!g.hint)g.hint=townPangFindHint(g);
+ }
+}
+function townPangTileDraw(g,t,cx,cy,cs,ts,low,popK){
+ const T=PG_T[t.k|0]||PG_T[0],pad=1.6,sz=cs-pad*2;
+ let scx=1,scy=1,al=1;
+ if(popK>0){const u=1-popK;scx=scy=1+Math.sin(u*Math.PI)*.32-u*.55;al=Math.max(0,popK*1.15);}
+ else if(t.land>0){const u=t.land/120;scx=1+Math.sin(u*Math.PI)*.1;scy=1-Math.sin(u*Math.PI)*.1;}
+ g.save();g.globalAlpha=al;g.translate(cx,cy);g.scale(scx,scy);
+ const x=-sz/2,y=-sz/2,rad=Math.max(4,sz*.24);
+ if(t.sp===4){
+  // 🌈 마스터볼 무지개 블록
+  const hue=(ts/8)%360;
+  g.fillStyle='#140b2c';gmRRect(g,x-1,y-1,sz+2,sz+2,rad+1);g.fill();
+  const rg=g.createLinearGradient(x,y,x+sz,y+sz);
+  rg.addColorStop(0,'hsl('+hue+',95%,70%)');rg.addColorStop(.5,'hsl('+((hue+120)%360)+',95%,68%)');rg.addColorStop(1,'hsl('+((hue+240)%360)+',95%,68%)');
+  g.fillStyle=rg;gmRRect(g,x,y,sz,sz,rad);g.fill();
+  g.fillStyle='rgba(255,255,255,.32)';gmRRect(g,x+2,y+1.5,sz-4,sz*.36,rad*.6);g.fill();
+  g.fillStyle='#1d103c';g.beginPath();g.arc(0,0,sz*.3,0,6.283);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(0,0,sz*.21,0,6.283);g.fill();
+  g.fillStyle='#b84dff';g.font='bold '+Math.max(7,Math.round(sz*.32))+'px Galmuri11, Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('M',0,.5);
+  if(!low){for(let i=0;i<3;i++){const a=ts/360+i*2.094;g.fillStyle='#fff';g.beginPath();g.arc(Math.cos(a)*sz*.42,Math.sin(a)*sz*.42,1.2,0,6.283);g.fill();}}
+  g.restore();return;
+ }
+ // 보석 타일 바탕
+ g.fillStyle='rgba(10,6,28,.65)';gmRRect(g,x,y+1.2,sz,sz,rad);g.fill();
+ const gr=g.createLinearGradient(0,y,0,y+sz);
+ gr.addColorStop(0,T.gl);gr.addColorStop(.32,T.bg);gr.addColorStop(1,T.ed);
+ g.fillStyle=gr;gmRRect(g,x,y,sz,sz,rad);g.fill();
+ g.fillStyle='rgba(255,255,255,.32)';gmRRect(g,x+2,y+1.2,sz-4,sz*.32,rad*.5);g.fill();
+ // 특수 블록 바탕 빛 효과
+ if(t.sp===1||t.sp===2){
+  const pu=.55+.45*Math.sin(ts/120);
+  g.strokeStyle='rgba(255,255,255,'+pu+')';g.lineWidth=1.8;gmRRect(g,x+.5,y+.5,sz-1,sz-1,rad);g.stroke();
+  g.fillStyle='rgba(122,215,255,'+(.38+pu*.3)+')';
+  if(t.sp===1)g.fillRect(x+1,-2.2,sz-2,4.4);else g.fillRect(-2.2,y+1,4.4,sz-2);
+ }else if(t.sp===3){
+  const pu=.5+.5*Math.sin(ts/110);
+  g.strokeStyle='rgba(255,95,70,'+(.7+pu*.3)+')';g.lineWidth=2.1;gmRRect(g,x+.3,y+.3,sz-.6,sz-.6,rad);g.stroke();
+ }
+ // 포켓몬 스프라이트
+ const im=townPetImg(T.id);
+ if(im&&im.complete&&im.naturalWidth){
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  const ps=sz*.88;g.drawImage(im,-ps/2,-ps/2,ps,ps);
+  g.imageSmoothingEnabled=false;
+ }else{
+  g.fillStyle='#1d1236';g.font=Math.max(7,Math.round(sz*.45))+'px Galmuri11, Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(T.n[0],0,1);
+ }
+ // 특수 블록 아이콘 배지
+ if(t.sp===1||t.sp===2){
+  g.fillStyle='rgba(16,12,42,.88)';g.beginPath();g.arc(sz*.33,-sz*.33,sz*.19,0,6.283);g.fill();
+  g.fillStyle='#7ad7ff';g.font=Math.max(6,Math.round(sz*.28))+'px Galmuri11, Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(t.sp===1?'↔':'↕',sz*.33,-sz*.32);
+ }else if(t.sp===3){
+  g.fillStyle='rgba(50,12,24,.9)';g.beginPath();g.arc(sz*.33,-sz*.33,sz*.2,0,6.283);g.fill();
+  g.fillStyle='#ffd23f';g.font=Math.max(6,Math.round(sz*.26))+'px Galmuri11, Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('💣',sz*.33,-sz*.31);
+ }
+ g.restore();
+}
+function townPangDraw(g,G,tx,vw,vh,yo,ts){
+ const Q=townPangGeo(),{cs,bw,bh,bx,by,wide,fevY,legY}=Q,low=!!S.meta.settings.lowfx,fev=G.fever>0;
+ const bg=g.createLinearGradient(0,0,0,vh);
+ bg.addColorStop(0,fev?'#2c1048':'#140f36');bg.addColorStop(.55,fev?'#461868':'#231954');bg.addColorStop(1,'#0e0a26');
+ g.fillStyle=bg;g.fillRect(0,0,vw,vh);
+ if(!low){
+  for(let i=0;i<14;i++){
+   const sx=(i*41+17)%vw,sy=(i*29+13)%vh,tw=.25+.75*Math.abs(Math.sin(ts/(420+i*60)+i));
+   g.fillStyle=fev?(i%2?'#ffd23f':'#ff9aff'):'#c4d4ff';g.globalAlpha=tw*(fev?.5:.28);
+   g.fillRect(sx,sy,1.5,1.5);
+  }
+  g.globalAlpha=1;
+ }
+ // 보드 프레임 & 체커보드 바탕
+ const pad=4,frCol=fev?'hsl('+((ts/6)%360)+',95%,68%)':'#ffd23f';
+ g.fillStyle='rgba(8,6,26,.88)';gmRRect(g,bx-pad,by-pad,bw+pad*2,bh+pad*2,8);g.fill();
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++){
+  g.fillStyle=(r+c)%2?'rgba(255,255,255,.045)':'rgba(255,255,255,.018)';
+  g.fillRect(bx+c*cs,by+r*cs,cs,cs);
+ }
+ // 힌트 하이라이트
+ if(G.phase==='idle'&&G.hint&&G.st==='run'){
+  const pu=.45+.55*Math.sin(ts/170),h=G.hint;
+  g.save();g.strokeStyle='rgba(255,218,80,'+pu+')';g.lineWidth=2;
+  gmRRect(g,bx+h.c1*cs+1.5,by+h.r1*cs+1.5,cs-3,cs-3,5);g.stroke();
+  if(h.r1!==h.r2||h.c1!==h.c2){gmRRect(g,bx+h.c2*cs+1.5,by+h.r2*cs+1.5,cs-3,cs-3,5);g.stroke();}
+  g.restore();
+ }
+ // 타일 렌더링 (보드 내부로 클리핑하여 위에서 떨어질 때 자연스럽게 등장)
+ const popMap=new Set((G.popList||[]).map(([r,c])=>r*PG_N+c));
+ const popK=G.phase==='pop'?Math.max(0,G.popT/165):0;
+ g.save();gmRRect(g,bx-1,by-1,bw+2,bh+2,5);g.clip();
+ for(let r=0;r<PG_N;r++){
+  for(let c=0;c<PG_N;c++){
+   const t=G.grid&&G.grid[r][c];if(!t)continue;
+   let cx=bx+(c+.5)*cs,cy=by+(r+.5+t.dy)*cs;
+   if(G.phase==='swap'&&G.sw){
+    const sw=G.sw,k=Math.min(1,sw.t/sw.d),e=sw.back?(1-k):k;
+    if(r===sw.r1&&c===sw.c1){cx=bx+(sw.c1+(sw.c2-sw.c1)*e+.5)*cs;cy=by+(sw.r1+(sw.r2-sw.r1)*e+.5)*cs;}
+    else if(r===sw.r2&&c===sw.c2){cx=bx+(sw.c2+(sw.c1-sw.c2)*e+.5)*cs;cy=by+(sw.r2+(sw.r1-sw.r2)*e+.5)*cs;}
+   }
+   townPangTileDraw(g,t,cx,cy,cs,ts,low,popMap.has(r*PG_N+c)?popK:0);
+  }
+ }
+ // 번개 빔 & 마스터볼 무지개 아크 & 폭탄 링
+ for(const bm of G.beams){
+  const k=bm.t/bm.m;g.save();g.globalAlpha=k;
+  if(bm.k==='h'){
+   const y=by+(bm.r+.5)*cs;
+   g.fillStyle=bm.col;g.fillRect(bx,y-4*k,bw,8*k);
+   g.fillStyle='#fff';g.fillRect(bx,y-1.6*k,bw,3.2*k);
+  }else if(bm.k==='v'){
+   const x=bx+(bm.c+.5)*cs;
+   g.fillStyle=bm.col;g.fillRect(x-4*k,by,8*k,bh);
+   g.fillStyle='#fff';g.fillRect(x-1.6*k,by,3.2*k,bh);
+  }else if(bm.k==='arc'){
+   g.strokeStyle=bm.col;g.lineWidth=3.2*k;g.lineCap='round';
+   g.beginPath();g.moveTo(bm.x1,bm.y1);g.lineTo(bm.x2,bm.y2);g.stroke();
+   g.strokeStyle='#fff';g.lineWidth=1.2*k;
+   g.beginPath();g.moveTo(bm.x1,bm.y1);g.lineTo(bm.x2,bm.y2);g.stroke();
+  }
+  g.restore();
+ }
+ for(const rg of G.rings){
+  const k=1-rg.t/rg.m;g.save();g.globalAlpha=(1-k)*.9;g.strokeStyle=rg.col;g.lineWidth=2.8;
+  g.beginPath();g.arc(rg.x,rg.y,6+k*rg.r,0,6.283);g.stroke();g.restore();
+ }
+ g.restore();
+ // 보드 외곽 골드/피버 테두리
+ g.strokeStyle=frCol;g.lineWidth=fev?2.4:2;gmRRect(g,bx-pad,by-pad,bw+pad*2,bh+pad*2,8);g.stroke();
+ // 선택 프레임 & 키보드 커서
+ if(G.sel&&G.st==='run'){
+  const sx=bx+G.sel.c*cs,sy=by+G.sel.r*cs,pu=1+.5*Math.sin(ts/120);
+  g.strokeStyle='#ffd23f';g.lineWidth=2+pu*.4;gmRRect(g,sx+1,sy+1,cs-2,cs-2,5);g.stroke();
+ }
+ if(G._kbOn&&G.cur&&G.st==='run'){
+  const sx=bx+G.cur.c*cs,sy=by+G.cur.r*cs;
+  g.strokeStyle=G.cur.grab?'#ff7ad9':'#7ad7ff';g.lineWidth=1.8;gmRRect(g,sx+.5,sy+.5,cs-1,cs-1,5);g.stroke();
+ }
+ // 자동 셔플 알림
+ if(G.shufPop>0&&G.st==='run'){
+  const al=Math.min(1,G.shufPop/260),pw=106,px=Math.round(bx+bw/2-pw/2),py=Math.round(by+bh/2-10);
+  g.save();g.globalAlpha=al;gmBox(g,px,py,pw,20,'rgba(36,16,74,.94)','#7ad7ff',true);
+  tx('🔀 포켓몬 섞는 중!',bx+bw/2,py+10.5,8,'#fff');g.restore();
+ }
+ // FEVER 게이지 & 특수 블록 가이드 (데스크톱 좌·우 사이드 / 모바일 상·하 콤팩트 바)
+ const fFrac=Math.max(0,Math.min(1,(G.feverG||0)/100));
+ if(wide){
+  const lw2=82,lx=bx-lw2-10,ly1=by+18;
+  gmBox(g,lx,ly1,lw2,62,'rgba(16,12,42,.88)',fev?frCol:'#ff9a3c',true);
+  tx(fev?'🔥 FEVER ×2':'🔥 FEVER',lx+lw2/2,ly1+11,7,fev?'#ffd23f':'#ffb470');
+  const bbw=lw2-14,bbx=lx+7,bby=ly1+22;
+  g.fillStyle='rgba(255,255,255,.14)';gmRRect(g,bbx,bby,bbw,11,5);g.fill();
+  if(fFrac>0){
+   const fg=g.createLinearGradient(bbx,0,bbx+bbw,0);fg.addColorStop(0,'#ff6b9d');fg.addColorStop(.5,'#ffd23f');fg.addColorStop(1,'#7dffb0');
+   g.fillStyle=fg;gmRRect(g,bbx,bby,Math.max(6,Math.round(bbw*fFrac)),11,5);g.fill();
+  }
+  tx(fev?(Math.ceil(G.fever/1000)+'초 남음!'):(Math.round(G.feverG||0)+'%'),lx+lw2/2,ly1+44,7,fev?'#ffd23f':'#dfe6ff');
+  tx(fev?'점수 2배 + 추가 팡!':'매치해서 채워요',lx+lw2/2,ly1+54,5.6,'#a9b8e8');
+  // 왼쪽 하단: 기록 카드
+  gmBox(g,lx,ly1+68,lw2,46,'rgba(16,12,42,.86)','#7ad7ff',true);
+  tx('클리어 '+(G.cleared|0),lx+lw2/2,ly1+82,7,'#fff');
+  tx('최고 '+(G.maxc|0)+'콤보',lx+lw2/2,ly1+96,6.8,'#ffd23f');
+  tx('특수 '+(G.spMade|0)+'회',lx+lw2/2,ly1+107,5.8,'#9bd0ff');
+  // 오른쪽 패널: 특수 블록 가이드
+  const rw2=88,rx=bx+bw+10,ry1=by+4;
+  gmBox(g,rx,ry1,rw2,140,'rgba(16,12,42,.88)','#ff9aff',true);
+  tx('특수 포켓몬',rx+rw2/2,ry1+12,7,'#ffb8ff');
+  const guide=[
+   ['⚡','4칸 매치','가로·세로 한 줄 팡!','#7ad7ff'],
+   ['💣','ㄱ·T 매치','주변 3×3 폭발!','#ff9a68'],
+   ['🌈','5칸 매치','같은 포켓몬 올클!','#f5b5ff'],
+   ['💥','특수+특수','초대형 콤보 폭발!','#ffd23f']
+  ];
+  guide.forEach((it,i)=>{
+   const gy=ry1+30+i*27;
+   tx(it[0],rx+13,gy+3,10,it[3]);
+   tx(it[1],rx+24,gy-1,6.8,it[3],'left');
+   tx(it[2],rx+24,gy+9,5.6,'#dfe6ff','left');
+  });
+ }else{
+  // 모바일: 보드 바로 위 가로 FEVER 바
+  const fh=13,fy=fevY-fh/2;
+  gmBox(g,bx,fy,bw,fh,'rgba(16,12,42,.88)',fev?frCol:'#ff9a3c',false);
+  const bx2=bx+44,bw2=bw-48;
+  tx(fev?'🔥 ×2':'🔥FEVER',bx+22,fevY+.5,6.2,fev?'#ffd23f':'#ffb470');
+  g.fillStyle='rgba(255,255,255,.14)';gmRRect(g,bx2,fy+3,bw2,fh-6,3);g.fill();
+  if(fFrac>0){
+   const fg=g.createLinearGradient(bx2,0,bx2+bw2,0);fg.addColorStop(0,'#ff6b9d');fg.addColorStop(.5,'#ffd23f');fg.addColorStop(1,'#7dffb0');
+   g.fillStyle=fg;gmRRect(g,bx2,fy+3,Math.max(4,Math.round(bw2*fFrac)),fh-6,3);g.fill();
+  }
+  tx(fev?(Math.ceil(G.fever/1000)+'초'):(Math.round(G.feverG||0)+'%'),bx2+bw2/2,fevY+.5,5.8,'#fff');
+  // 모바일: 보드 아래 콤팩트 특수 블록 띠
+  const lh=18,ly2=legY-lh/2;
+  gmBox(g,bx,ly2,bw,lh,'rgba(16,12,42,.86)','rgba(255,154,255,.55)',false);
+  tx('4칸 ⚡줄번개 · ㄱ/T 💣폭탄 · 5칸 🌈마스터볼',bx+bw/2,legY+.5,6,'#e8ddff');
+ }
+ if(G.st==='ready')tx(TW.touch?'같은 포켓몬 3마리를 밀거나 눌러서 맞춰요!':'마우스로 밀거나 방향키+Space로 3마리를 맞춰요!',vw/2,wide?vh-16:by+bh-10,7,'#bfe3ff');
+}
+
 // ===== 오락실 기존 4게임 업그레이드: 🐾 점프 · ➕ 번개 계산 · 🧺 볼 받기 · 🔨 두더지 =====
 const GOBS2={rock:{w:14,hh:10},bush:{w:18,hh:11},stump:{w:10,hh:16},bird:{w:16,hh:9},pit:{w:26,hh:0},tower:{w:14,hh:52}};
 function townJumpInit(g){g.x=0;g.speed=84;g.h=0;g.vy=0;g.jumps=0;g.jbuf=0;g.coyote=0;g.j2At=0;g.obs=[];g.coinsL=[];g.pows=[];g.next=90;g.bonus=0;g.coins=0;g.dust=0;g.sqy=1;g.dead=0;g.dt=0;g.ms=100;g.cp=0;g.chain=0;g.chainT=0;g.rot=0;g.shield=0;g.inv=0;g.pits=0;g.shields=0;g.mag=0;g.boost=0;g.stomp=0;g.djFx=0;g.djX=0;g.djY=0;g.stompLandT=0;g.stompLandX=0;g.shBlockT=0;g.nmCnt=0;}
@@ -3530,7 +4217,8 @@ function townVsGhostPack(g){const pid=g.pid|0,r=v=>Math.round((+v||0)*10)/10;
  case'calc':return[g.evn|0,g.evok|0,g.combo|0,g.n|0,g.lock>0?1:0,0,0,pid];
  case'claw':return[r(g.cx),r(g.cy),['sweep','drop','grab','rise','carry','release'].indexOf(g.cs),r(g.open),g.held?1:0,0,0,pid];
  case'beat':return[g.evn|0,g.evq|0,g.combo|0,g.fever?1:0,g.lastLane|0,0,0,pid];
- case'merge':return[g.maxT|0,g.merges|0,(g.balls&&g.balls.length)|0,Math.round(g.ax||100),g.overT>0?1:0,0,0,pid];}
+ case'merge':return[g.maxT|0,g.merges|0,(g.balls&&g.balls.length)|0,Math.round(g.ax||100),g.overT>0?1:0,0,0,pid];
+ case'pang':return[g.cleared|0,g.combo|0,g.fever>0?1:0,g.spMade|0,0,0,0,pid];}
  return null;}
 function townVsGhostSend(g){const v=TW.vs;if(!v||!t2On()||g.st!=='run'&&g.st!=='timeup')return;const n=performance.now();if(n-(v.glt||0)<80)return;v.glt=n;if(n-(v.pgt||0)>1000){v.pgt=n;t2Dm(v.peer,{t:'pg',s:Math.floor(n%1000000000)});}const a=townVsGhostPack(g);if(a)t2Dm(v.peer,{t:'gh',k:g.kind,a});}
 function townVsGhostRecv(v,m){if(m.k!==v.kind||!Array.isArray(m.a)||m.a.length!==8||!m.a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<1e7))return;
@@ -3583,6 +4271,10 @@ function townVsGhostDraw(g,G,tx,vw,vh,yo,ts){const v=TW.vs;if(!v||!v.gh||!G.vs||
   g.globalAlpha=.85;gmPetDraw(g,pid,px,py+Math.sin(ts/240)*1.5,Q.wide?22:17,true,1);g.globalAlpha=1;
   tag(px,py-(Q.wide?16:12),s[4]?'#ff9aa8':'#9bd0ff');
   tx((s[4]?'⚠️ ':'')+mt.n,px,py+(Q.wide?12:8),6.5,s[4]?'#ff9aa8':'#bfe3ff');}
+ else if(G.kind==='pang'){const Q=townPangGeo(),px=Q.wide?Math.round(Q.bx-48):vw-24,py=Q.wide?Math.round(Q.by+Q.bh-28):yo+37;
+  g.globalAlpha=.85;gmPetDraw(g,pid,px,py+Math.sin(ts/200)*1.5,Q.wide?22:17,true,1);g.globalAlpha=1;
+  tag(px,py-(Q.wide?16:12),s[2]?'#ffd23f':'#9bd0ff');
+  tx((s[2]?'🔥 ':'')+'콤보 '+s[1],px,py+(Q.wide?12:8),6.5,s[2]?'#ffd23f':'#bfe3ff');}
  g.restore();}
 
 
@@ -4443,7 +5135,7 @@ function townParticles(){const pc=SK.particles,off=!!S.meta.settings.lowfx||!tow
 function townDockPlace(){try{const d=TW.w.querySelector('.tDock'),box=TW.w.querySelector('.townBox');if(!d||!box)return;
  const mob=matchMedia('(pointer:coarse),(max-width:720px)').matches;
  TW.touch=matchMedia('(pointer:coarse)').matches;
- const arcFull=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&(TW.gm.kind==='beat'||TW.gm.kind==='race'||TW.gm.kind==='whack'||TW.gm.kind==='calc'||TW.gm.kind==='catch'||TW.gm.kind==='merge'));
+ const arcFull=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&(TW.gm.kind==='beat'||TW.gm.kind==='race'||TW.gm.kind==='whack'||TW.gm.kind==='calc'||TW.gm.kind==='catch'||TW.gm.kind==='merge'||TW.gm.kind==='pang'));
  const isClawMob=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&TW.gm.kind==='claw');
  TW.clawMob=isClawMob;
  box.classList.toggle('arcFull',arcFull);
@@ -4535,7 +5227,7 @@ function townBind(){
   if(gax==='x'&&ay>ax*1.3)gax='y';else if(gax==='y'&&ax>ay*1.3)gax='x';else if(!gax)gax=ax>=ay?'x':'y';
   gset(gax==='x'?(dx<0?2:3):(dy<0?1:0));
   const L=46,len=Math.hypot(dx,dy);if(len>L){const kk=L/len;ox=ev.clientX-dx*kk;oy=ev.clientY-dy*kk;}});
- const gend=ev=>{if(arcPtrs.has(ev.pointerId)){const info=arcPtrs.get(ev.pointerId);arcPtrs.delete(ev.pointerId);if(info.kind==='beat'&&TW&&TW.gm&&TW.gm.kind==='beat'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='beat'&&v.lane===info.lane)still=true;});if(!still)townBeatRelease(TW.gm,info.lane);}return;}if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){if(ev.type==='pointerup'&&!townArcIsPaused()&&(TW.gm.kind==='race'||TW.gm.kind==='claw'||TW.gm.kind==='merge'))townGmPointer(ev,2);if(!townArcIsPaused())townJumpRelease(TW.gm);if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
+ const gend=ev=>{if(arcPtrs.has(ev.pointerId)){const info=arcPtrs.get(ev.pointerId);arcPtrs.delete(ev.pointerId);if(info.kind==='beat'&&TW&&TW.gm&&TW.gm.kind==='beat'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='beat'&&v.lane===info.lane)still=true;});if(!still)townBeatRelease(TW.gm,info.lane);}return;}if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){if(ev.type==='pointerup'&&!townArcIsPaused()&&(TW.gm.kind==='race'||TW.gm.kind==='claw'||TW.gm.kind==='merge'||TW.gm.kind==='pang'))townGmPointer(ev,2);if(!townArcIsPaused())townJumpRelease(TW.gm);if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
  stage.addEventListener('pointerup',gend);stage.addEventListener('pointercancel',gend);stage.addEventListener('lostpointercapture',gend);
  // 상단·독·보조 메뉴 버튼
  const on=(sel,fn)=>{const el=w.querySelector(sel);if(el)el.onclick=fn;};
@@ -4917,7 +5609,7 @@ function townMillBlades(g,X,Y){const low=S.meta.settings.lowfx,a=low?.5:(perform
  for(let k=0;k<4;k++){g.save();g.rotate(k*Math.PI/2);g.fillStyle=w.d2;g.fillRect(-1,-17,2,17);g.fillStyle=b.d;g.fillRect(1,-17,6,9);g.fillStyle=b.m;g.fillRect(1,-17,5,8);g.fillStyle=b.h;g.fillRect(1,-17,5,1);g.fillStyle=w.m;g.fillRect(0,-17,1,17);g.restore();}
  g.fillStyle=w.d2;g.beginPath();g.arc(0,0,3,0,Math.PI*2);g.fill();g.fillStyle=ramp('#ffd23f').m;g.beginPath();g.arc(0,0,1.8,0,Math.PI*2);g.fill();g.restore();}
 window.townCoinApi={sync:townCoinSync,quests:townQuests,weekly:townWeeklyMenu,weeklyReady:townWeeklyReady,weeklyPending:townWeeklyPending,shop:townShop,npc:townNpcMenu,talk:townNpcTalk,inter:townInteract,decoSync:townDecoSync,objs:()=>{TW.objs=townObjs();},has:townHas,spr:{deco:townDecoSpr,npc:townNpcSpr,walk:townNpcWalkSpr,stall:townStallSpr,mark:townBoardSpr,wboard:townWeeklyBoardSpr},meta:townMeta,badges:townBadges,decoObjs:()=>{TW.objs=townObjs();townDecoSync();}};
-Object.assign(window.townCoinApi,{hall:()=>({solid:townHallSolid,seat:townHallSeat,opp:townHallOpp,peers:townHallPeers}),gm:()=>TW.gm,vs:()=>TW.vs,hallAct:townHallAction,gmBegin:townGmBegin,calcQ:townCalcQ,dm:townDmRx,GMK,calcPick:townCalcPick,whackHit:townWhackHit,gmStart:townGmStartRun,gmStars,raceMove:(g,d)=>townRaceMove(g,d),clawPress:(g)=>townClawPress(g),beatHit:(g,l)=>townBeatHit(g,l),mergeDrop:(g)=>townMergeDrop(g),MG_T,arcPause:townArcPause,arcResume:townArcResume,arcIsPaused:townArcIsPaused});
+Object.assign(window.townCoinApi,{hall:()=>({solid:townHallSolid,seat:townHallSeat,opp:townHallOpp,peers:townHallPeers}),gm:()=>TW.gm,vs:()=>TW.vs,hallAct:townHallAction,gmBegin:townGmBegin,calcQ:townCalcQ,dm:townDmRx,GMK,calcPick:townCalcPick,whackHit:townWhackHit,gmStart:townGmStartRun,gmStars,raceMove:(g,d)=>townRaceMove(g,d),clawPress:(g)=>townClawPress(g),beatHit:(g,l)=>townBeatHit(g,l),mergeDrop:(g)=>townMergeDrop(g),MG_T,pangSwap:(g,r1,c1,r2,c2)=>townPangTrySwap(g,r1,c1,r2,c2),PG_T,arcPause:townArcPause,arcResume:townArcResume,arcIsPaused:townArcIsPaused});
 // ===== 마을 모드: 마을 레벨 · 마을 업적 · 도감 손님 포켓몬 · 계절 꾸미기 (읽기만 하는 학습 기록으로 계산해요) =====
 const LVS=[0,20,60,120,200,300];             // 레벨 1~6이 되는 '번 코인' 누적 (쓴 코인은 줄지 않아요)
 const LVN=['새싹 마을','작은 마을','활기찬 마을','북적이는 마을','아름다운 마을','전설의 마을'];
