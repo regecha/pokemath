@@ -56,7 +56,7 @@ const SND=(()=>{
  function mark(e){const x=e.buf.getChannelData(0),sr=e.buf.sampleRate,n=Math.min(x.length,Math.floor(sr*.16));let m=0,k=0;for(let i=0;i<n;i++){const v=Math.abs(x[i]);if(v>m){m=v;k=i;}}
   const off=k/sr-.05;Object.keys(e.meta.m).forEach(n2=>{const a=e.meta.m[n2];NM[n2]={e,s:a[0]+off,d:a[1],g:a[2]};});}
  const PK={};'tap page wrong no coin heal flip summon shake gdPet ball hit thud slam crit faint streak5'.split(' ').forEach(n=>{PK[n]='x:ui';});
- 'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10 ballM'.split(' ').forEach(n=>{PK[n]='x:fan';});
+ 'level win lose rare evolve legend legshard thunder streak7 streak10 gdCharge gdCharge10 ballD ballM ticket'.split(' ').forEach(n=>{PK[n]='x:fan';});
  const packOf=n=>PK[n]||(/^ok\d$/.test(n)?'x:ui':/^(ca|fl|hi)\d|^(sl[LMH]|cmb|epic|dmg\d)$/.test(n)?'x:ty':/^[tkos]_|^b_(warn|chG|chB|rel)$/.test(n)?'x:bt':/^[df]_/.test(n)?'x:st':'x:wo');
  /* ── 효과음 틀기 ── 한꺼번에 너무 많이 나지 않게 해요. 아직 못 받은 소리면 false (받아 두고 다음부터 나요) */
  const V=[],LAST={};
@@ -112,13 +112,13 @@ const SND=(()=>{
   const m=69+12*lg(f/440),I=INS[ty];let b=I[1][0];I[1].forEach(x=>{if(Math.abs(x-m)<Math.abs(b-m))b=x;});
   fx(I[0]+b,{g:v*I[2],rate:Math.pow(2,(m-b)/12),len:Math.max(.1,d*1.2),delay:dl,multi:1,vary:0});}
  /* ── 게임 효과음 ── 팡파르가 나올 때는 배경음악이 살짝 비켜 줘요 */
- const DUCK={level:1.5,win:2.5,lose:2.2,evolve:1.8,legend:2.2,legshard:3,streak7:.8,streak10:1.8,ballM:1.6,thunder:1.8};
+ const DUCK={level:1.5,win:2.5,lose:2.2,evolve:1.8,legend:2.2,legshard:3,streak7:.8,streak10:1.8,ballM:2,ticket:2,thunder:1.8};
  const VARY={tap:.06,hit:.08,thud:.08,slam:.08,shake:.16,flip:.16,page:.16};
  function sfx(n,p){
   if(n==='ok')n='ok'+Math.max(0,Math.min(8,Math.round(p)||0));   // 연속 정답일수록 한 음씩 올라가요
   if(fx(n,{vary:VARY[n]||0,pr:n==='tap'||n==='shake'?0:1})){if(DUCK[n])MUS.duck(DUCK[n]);return;}
   // 아직 소리를 받는 중이면 아주 짧은 소리로 대신해요
-  if(n==='tap')osc(620,.05,'sine',.03);else if(n.slice(0,2)==='ok'){osc(784,.12,'triangle',.05);osc(1175,.2,'triangle',.05,.07);}else if(n==='wrong')osc(330,.2,'triangle',.05,0,250);else if(n==='coin'||n==='ball')osc(1175,.18,'triangle',.04);else if(n==='hit'||n==='slam'||n==='thud')osc(130,.2,'triangle',.12,0,50);}
+  if(n==='tap')osc(620,.05,'sine',.03);else if(n.slice(0,2)==='ok'){osc(784,.12,'triangle',.05);osc(1175,.2,'triangle',.05,.07);}else if(n==='wrong')osc(330,.2,'triangle',.05,0,250);else if(n==='coin'||n==='ball'||n==='ballM'||n==='ticket')osc(1175,.18,'triangle',.04);else if(n==='hit'||n==='slam'||n==='thud')osc(130,.2,'triangle',.12,0,50);}
  /* ── 미리 받아 두기 ── 화면이 한가할 때 하나씩 */
  const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:3000}):setTimeout(f,300);
  function warm(l){(function go(){if(!l.length||!soundOn())return;const k=l.shift();idle(()=>ready(k,()=>setTimeout(go,150)));})();}
