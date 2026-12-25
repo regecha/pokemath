@@ -39,7 +39,7 @@ if(typeof window!=='undefined'&&!window.__sim){let i=0;const idle=f=>window.requ
 
 /* ---------- 그림판 ---------- */
 let W=0,H=0,D=null,IM=null,CV=null,CX=null,POST=[];
-function begin(){const S=F.S(),w=ceil(VW()/S),h=ceil(VH()/S);if(w!==W||h!==H||!CV){W=w;H=h;CV=document.createElement('canvas');CV.width=w;CV.height=h;CX=CV.getContext('2d',{willReadFrequently:true});IM=CX.createImageData(w,h);D=new Uint32Array(IM.data.buffer);}D.fill(0);POST=[];}
+function begin(){const S=F.S(),w=ceil(VW()/S),h=ceil(VH()/S);W=w;H=h;if(!CV||CV.width!==w||CV.height!==h){CV=document.createElement('canvas');CV.width=w;CV.height=h;CX=CV.getContext('2d',{willReadFrequently:true});IM=CX.createImageData(w,h);D=new Uint32Array(IM.data.buffer);}D.fill(0);POST=[];}
 function end(){CX.putImageData(IM,0,0);P.blit(CV,0,0);if(POST.length){P.blend('lighter');for(const h of POST)P.halo(h[0],h[1],h[2],h[3],h[4]);P.blend();}}
 /* 빛무리: hal=그림 뒤에 깔리는 빛, bloom=그림 위로 번지는 빛 (색마다 한 장씩 구워 둔 그림이라 가벼워요) */
 const hal=(x,y,r,c,a)=>{if(NQ>6&&a<.4)return;P.halo(x,y,r,c,a);},bloom=(x,y,r,c,a)=>{if(a>(NQ>6?.3:.03)&&POST.length<(NQ>6?5:20))POST.push([x,y,r,c,a]);};
@@ -121,17 +121,18 @@ function gather(x,y,R,n,k,cols,sd,o){o=o||{};if(k<=0||k>=1)return;if(thin())n=ce
 function bits(x,y,n,t,o,draw){if(t<0)return;const sd=o.sd||0,g=o.g==null?120:o.g,dr=o.dr==null?1.6:o.dr;if(thin())n=ceil(n*.65);for(let i=0;i<n;i++){const z=sd+i*9,life=o.life*(.65+.5*r1(z)),k=t/life;if(k>=1)continue;const a=(o.a0==null?0:o.a0)+(r1(z+1)-.5)*(o.aw==null?TAU:o.aw),s=o.sp*(.4+.8*r1(z+2)),u=t/1000,e=dr?(1-Math.exp(-dr*u))/dr:u;draw(x+(o.rx||0)*(r1(z+3)-.5)*2+cos(a)*s*e+(o.sway?sin(u*6+z)*o.sway*u:0),y+(o.ry||0)*(r1(z+4)-.5)*2+sin(a)*s*e+g*u*u*.5,r1(z+5)*TAU+u*(r1(z+6)-.5)*(o.sp2||14),i,k);}}
 
 /* ---------- 틀 ---------- */
-const mk=c=>{const S=F.S(),ax=c.x0/S,ay=c.y0/S,bx=c.x1/S,by=c.y1/S,L=hypot(bx-ax,by-ay)||1;return{S,ax,ay,bx,by,L,ux:(bx-ax)/L,uy:(by-ay)/L,ang:atan2(by-ay,bx-ax),v:by<=ay?-1:1,sc:cl(c.pw||1,.6,1.8),R:max(c.mini?8:14,c.R/S)*(c.rs||1),mini:!!c.mini,epic:!!c.epic,big:(c.pw||1)>=1,sd:Math.random()*900|0};};
+/* 단체 보스전 학생 화면(화면 꼭대기를 겨눔)에서는 문제를 덜 가리게 조금 작게 */
+const mk=c=>{const S=F.S();if(!DRY){W=ceil(VW()/S);H=ceil(VH()/S);}const ax=c.x0/S,ay=c.y0/S,bx=c.x1/S,by=c.y1/S,L=hypot(bx-ax,by-ay)||1;return{S,ax,ay,bx,by,L,ux:(bx-ax)/L,uy:(by-ay)/L,ang:atan2(by-ay,bx-ax),v:by<=ay?-1:1,sc:cl(c.pw||1,.6,1.8),R:max(c.mini?8:14,c.R/S)*(c.rs||1)*(c.mini&&c.y1<20?.85:1),mini:!!c.mini,epic:!!c.epic,big:(c.pw||1)>=1,sd:Math.random()*900|0};};
 const shk=()=>{try{shakeBoard();}catch(e){}};
 const lift=(el,dy,ms)=>{try{if(el&&el.animate)el.animate([{transform:'none'},{transform:`translateY(${-dy}px) rotate(-2deg)`,offset:.35},{transform:`translateY(${-dy*.8}px) rotate(2deg)`,offset:.7},{transform:'none'}],{duration:ms,easing:'ease-in-out'});}catch(e){}};
 /* 이펙트 틀기. ev=[[시각,할 일],…] 은 그 시각이 되면 한 번 해요 (흔들림 등)
    여러 이펙트가 한꺼번에 나와도(단체 보스전 등) 그림판 한 장에 모아 그려서 화면에는 한 프레임에 한 번만 올려요 */
-let SHM=null,DRY=null,LN=0;const RAW={};
+let SHM=null,DRY=null,LN=0,LT=1;const RAW={};
 /* 한꺼번에 많이 겹칠 때(단체 보스전에서 스무 명이 같이 때릴 때 등)는 스스로 가벼워져요:
    여섯 개가 넘으면 알갱이를 줄이고 맞은 뒤 흩어지는 끝 장면을 빨리 감고, 그래도 무거우면 가장 오래된 끝 장면부터 정리해요 */
-function play(dur,draw,ev,dl,back){prep();if(DRY){DRY.push(draw,dur);return;}ev=(ev||[]).slice().sort((a,b)=>a[0]-b[0]);const now=performance.now(),e={t:-(dl||0),dur,draw,ev,i:0,tl:(ev.length?ev[ev.length-1][0]:dur*.4)+240,st:LN};
+function play(dur,draw,ev,dl,back){prep();if(DRY){DRY.push(draw,dur);return;}ev=(ev||[]).slice().sort((a,b)=>a[0]-b[0]);const now=performance.now(),e={t:-(dl||0),dur,draw,ev,i:0,tl:(ev.length?ev[ev.length-1][0]:dur*.4)+240,st:LN,ts:LT};
  if(!SHM||SHM.off||now-SHM.at>400){const old=SHM;if(old)old.dead=1;const M=SHM={q:old&&!old.off?old.q:[],at:now,last:0,off:0,dead:0,ms:0};F.add(0,1e9,0,0,(P_,p)=>{if(M.dead){p.dur=0;return;}const dt=p.age-M.last,ov=NQ-6,t0=performance.now();M.last=p.age;M.at=t0;begin();let n=0,on=0,cut=M.ms>4&&ov>0?1:0;
-   for(let j=0;j<M.q.length;j++){const g=M.q[j],tail=g.t>g.tl;g.t+=tail&&ov>0?dt*min(3,1.4+ov*.2):dt;while(g.i<g.ev.length&&g.t>=g.ev[g.i][0]){const f=g.ev[g.i++][1];try{f();}catch(x){}}if(g.t>=g.dur)continue;if(cut&&tail){cut=0;continue;}M.q[n++]=g;if(g.t<g.st)continue;on++;try{g.draw(g.t);}catch(x){if(!g.er){g.er=1;console.warn('sigfx2',x);}}}
+   for(let j=0;j<M.q.length;j++){const g=M.q[j],tail=g.t>g.tl;g.t+=tail?dt*max(g.ts,ov>0?min(3,1.4+ov*.2):1):dt;while(g.i<g.ev.length&&g.t>=g.ev[g.i][0]){const f=g.ev[g.i++][1];try{f();}catch(x){}}if(g.t>=g.dur)continue;if(cut&&tail){cut=0;continue;}M.q[n++]=g;if(g.t<g.st)continue;on++;try{g.draw(g.t);}catch(x){if(!g.er){g.er=1;console.warn('sigfx2',x);}}}
    M.q.length=n;NQ=on;end();M.ms+=(performance.now()-t0-M.ms)*.2;if(!n){M.off=1;NQ=0;p.dur=0;}},{nf:1});}
  if(back)SHM.q.unshift(e);else SHM.q.push(e);}
 {const c0=F.clear;F.clear=function(){if(SHM)SHM.dead=1;SHM=null;NQ=0;return c0.apply(F,arguments);};}
@@ -168,20 +169,21 @@ function foam(x,y,rx,ry,k,n,r,rp,sd){if(k<=0||k>=1)return;if(thin())n=ceil(n*.6)
 /* 파도타기: 화면을 가로지르는 큰 파도가 솟아 상대에게 밀려가 부서져요 */
 FX.surf=c=>{const m=mk(c),{ax,ay,bx,by,R,sd}=m,tH=1345,far=abs(by-ay)<R*2.2,v=far?-1:m.v,ys=far?by+R*3.4:ay-v*R*1.6,ye=by-v*R*.2;
  const F0=['#ffffff','#ecfbff','#c6eeff','#93d2fa','#5fa8e8'].map(C),B=['#0a2a78','#1246ae','#1b66d8','#2f8df2','#58b8ff','#8edcff','#c2f3ff'].map(C),SH=C('#04143c');
+ const WD=m.mini?R*5:1e4; /* 단체 보스전에서는 파도 폭을 좁혀서 옆 글씨와 문제를 덜 가려요 */
  const wave=(t,lag,amp,al)=>{const T=t-lag,k=q(T,60,tH-60),z=pow(k,1.55),out=q(T,tH,760),y0=lerp(ys,ye,z)+v*R*1.9*eo(out),hW=R*(.5+1.75*eo(q(T,0,tH*.8)))*amp*(1-out),ln_=R*(1.2+4.6*k)*amp,er=out*out*300;if(T<0||out>=1)return;
-  const up=v<0,fr=T*.05,x0=0,x1=W-1,cr=new Float32Array(W);let lo=1e9,hi=-1e9;
-  for(let x=0;x<W;x++){const e=(x-lerp(ax,bx,k))/W,bow=R*1.5*e*e*4*(1-k*.55);cr[x]=y0-v*bow+sin(x*.085+T*.0035+lag)*R*.16+sin(x*.21-T*.006)*R*.07;}
+  const up=v<0,fr=T*.05,cm=lerp(ax,bx,k),wd=m.mini?WD*2:W,x0=max(0,floor(cm-WD)),x1=min(W-1,ceil(cm+WD)),cr=new Float32Array(W);let lo=1e9,hi=-1e9;
+  for(let x=x0;x<=x1;x++){const e=(x-cm)/wd,bow=R*1.5*e*e*4*(1-k*.55);cr[x]=y0-v*bow+sin(x*.085+T*.0035+lag)*R*.16+sin(x*.21-T*.006)*R*.07;}
   if(up){ // 뒤에서 본 파도: 거품 마루 → 솟은 등줄기 → 뒤따르는 물판
-   for(let x=x0;x<=x1;x++){const yc=cr[x],fm=R*(.34+.5*N8[((T*.02|0)&127)<<7|(x*1&127)]/255)*amp*(1-out*.6),top=ceil(yc-fm),bot=min(H-1,floor(yc+hW+ln_));
-    for(let y=max(0,top);y<=bot;y++){const s=y-yc,i=y*W+x;let c;
+   for(let x=x0;x<=x1;x++){const ed=(WD-abs(x-cm))/(R*1.6)*255,yc=cr[x],fm=R*(.34+.5*N8[((T*.02|0)&127)<<7|(x*1&127)]/255)*amp*(1-out*.6),top=ceil(yc-fm),bot=min(H-1,floor(yc+hW+ln_));
+    for(let y=max(0,top);y<=bot;y++){if(ed<255&&N8[((y*2-fr*2)&127)<<7|((x*3)&127)]>ed)continue;const s=y-yc,i=y*W+x;let c;
      if(s<fm*.15){const n=N8[((y*1+fr*2)&127)<<7|(x&127)];c=n>150?F0[0]:n>86?F0[1]:n>34?F0[2]:F0[3];}
      else if(s<hW){const u=s/hW,n=N8[((y*.55-fr*3)&127)<<7|((x*2)&127)],g=u*5.6+(n-128)/128*1.1;c=n>214&&u<.75?F0[2]:B[cl(6-g|0,0,6)];if(u<.16&&n>90)c=F0[2];}
      else{const u=(s-hW)/ln_,n=N16[((y+fr)&127)<<7|(x&127)],w=abs(N16[((y*2-fr*1.6)&127)<<7|((x+40)&127)]-128);if(n<u*u*250+er)continue;c=w<9?F0[u<.35?2:3]:w<18?B[5]:n>190?B[3]:u<.3?B[1]:B[2];
       if(u>.25){bl(i,c,.86-u*.55);continue;}}
      if(er&&N8[(y&127)<<7|(x&127)]<er)continue;D[i]=c;}}
   }else{ // 앞에서 본 파도: 말린 거품 마루 → 속이 비치는 물벽 → 바닥 거품
-   for(let x=x0;x<=x1;x++){const yb=cr[x],fm=R*(.3+.42*N8[((T*.02|0)&127)<<7|(x&127)]/255)*amp,top=ceil(yb-hW-fm),t2=max(0,ceil(yb-hW-ln_));
-    for(let y=t2,b=min(H-1,floor(yb+fm*.7));y<=b;y++){const s=yb-y,i=y*W+x;let c;
+   for(let x=x0;x<=x1;x++){const ed=(WD-abs(x-cm))/(R*1.6)*255,yb=cr[x],fm=R*(.3+.42*N8[((T*.02|0)&127)<<7|(x&127)]/255)*amp,top=ceil(yb-hW-fm),t2=max(0,ceil(yb-hW-ln_));
+    for(let y=t2,b=min(H-1,floor(yb+fm*.7));y<=b;y++){if(ed<255&&N8[((y*2+fr*2)&127)<<7|((x*3)&127)]>ed)continue;const s=yb-y,i=y*W+x;let c;
      if(s>hW+fm){const u=(s-hW-fm)/ln_,n=N16[((y-fr)&127)<<7|(x&127)],w=abs(N16[((y*2+fr*1.6)&127)<<7|((x+40)&127)]-128);if(n<u*u*250+er)continue;c=w<9?F0[2]:n>190?B[3]:B[2];bl(i,c,.86-u*.6);continue;}
      if(s<0){const n=N8[((y-fr*2)&127)<<7|(x&127)];if(n<70)continue;c=n>170?F0[0]:F0[2];}
      else if(s>hW*.8){const n=N8[((y-fr*2)&127)<<7|(x&127)],dr=N8[((T*.012)&127)<<7|((x*2)&127)];if(s<hW*(1-.0016*dr)&&s<hW*.92){const u=s/hW;c=B[u>.86?6:5];}else c=n>140?F0[0]:n>60?F0[1]:F0[2];}
@@ -192,7 +194,7 @@ FX.surf=c=>{const m=mk(c),{ax,ay,bx,by,R,sd}=m,tH=1345,far=abs(by-ay)<R*2.2,v=fa
   const k=q(t,60,tH-60),z=pow(k,1.55),yc=lerp(ys,ye,z);
   wave(t,150,.72);const w=wave(t,0,1);
   // 마루에서 튀는 물방울
-  if(w&&k<1&&k>.05)for(let j=0;j<(thin()?16:30);j++){const T0=(t+j*97)%520,ph=T0/520,x=r1(j*5+floor((t+j*97)/520))*W,y=w[0]+(v<0?0:-w[1])-R*(.3+1.5*r1(j*3+1))*(ph*2.2-ph*ph*2.4)*(.4+k);pset(x,y,j%3?F0[0]:F0[2]);if(j%4===0)pset(x,y+1,F0[1]);}
+  if(w&&k<1&&k>.05)for(let j=0;j<(thin()?16:30);j++){const T0=(t+j*97)%520,ph=T0/520,x=m.mini?lerp(ax,bx,k)+(r1(j*5+floor((t+j*97)/520))-.5)*WD*1.7:r1(j*5+floor((t+j*97)/520))*W,y=w[0]+(v<0?0:-w[1])-R*(.3+1.5*r1(j*3+1))*(ph*2.2-ph*ph*2.4)*(.4+k);pset(x,y,j%3?F0[0]:F0[2]);if(j%4===0)pset(x,y+1,F0[1]);}
   // 부딪히는 순간: 물기둥이 솟고 물보라가 쏟아져요
   const h=t-tH;if(h>=0){const by0=by+R*1.05,g=eo(q(h,0,620));
    splash(bx,by0-R*.5,R*3.1,R*4.6,q(h,0,760),sd);splash(bx+R*.5,by0+R*.1,R*2.5,R*2.9,q(h,60,640),sd+5);
@@ -1962,9 +1964,10 @@ if(typeof OB.skShoot==='function'&&typeof OB.skBurst==='function'){
 }
 /*FX-END*/
 /* 예전 이펙트를 새 그림으로 바꾸기 (기다리는 시간은 예전과 같아요) */
+/* 단체 보스전(mini)에서는 다음 문제가 바로 뜨니까, 맞은 뒤 흩어지는 장면을 1.9배로 빨리 지나가게 해요 */
 /* 기 모으기를 생략하는 자리(단체 보스전 선생님 화면 · 거다이맥스 일제 공격)에서는 이 시각(ms)부터 그려요. sig-sfx.js 시각표의 발사 순간 바로 앞이에요 */
 const NCT={solarbeam:840,daimonji:410,hydrocannon:440,bugbuzz:390,crosspoison:120,bravebird:180,thunder100k:590,earthquake:350,moonblast:390,psycho:390,closecombat:205,sludgebomb:380,icebeam:365,shadowball:590,stoneedge:720,hyperbeam:482,xscissor:115,swift:450,overheat:650,blueflare:650,triattack:510,ancientpower:958,outrage:330,darkpulse:590,megahorn:390,aeroblast:410,sacredfire:370,leafblade:410,aurasphere:550,dracometeor:300,cometpunch:540,icelance:352,mistball:430,luster:430,originpulse:420,precipice:550,dragonascent:530,wishstar:480,psychoboost:510,blizzard:420,psyorb:470,heartwave:510,willstar:510,roartime:589,spacialrend:315,moonlight:510,bubblepulse:430,aquaspiral:440,petalstorm:390,judgment:590,vgenerate:490,sacredsword:130,tornadus:450,shuriken:420,venomblast:470,nightclaw:160,diamondstorm:490,multiattack:380,terapagosrush:380,tapukoko:450,tapulele:450,tapubulu:470,tapufini:470,stardust:450,sunsteel:640,moongeist:640,prismlaser:640,fleurcannon:460,pyroball:510,zaciansword:420,shieldbash:510,eternabeam:650,voltdrive:380,ruinwo:510,ruinchien:330,ruinting:510,ruinchi:510,collisioncourse:390,okidogi:510,munkidori:510,fezandipiti:470,pecharunt:490};
-Object.keys(FX).forEach(k=>{const old=SIGFX[k];SIGFX[k]=function(c){LN=c&&c.nocharge?NCT[k]|0:0;try{return FX[k](c);}catch(e){console.warn('sigfx2',k,e);return old?old.call(this,c):wait(900);}finally{LN=0;}};});
+Object.keys(FX).forEach(k=>{const old=SIGFX[k];SIGFX[k]=function(c){LN=c&&c.nocharge?NCT[k]|0:0;LT=c&&c.mini?1.9:1;try{return FX[k](c);}catch(e){console.warn('sigfx2',k,e);return old?old.call(this,c):wait(900);}finally{LN=0;LT=1;}};});
 
 /* ---------- 몰래 연습 ----------
    브라우저는 처음 쓰는 그림 코드를 그 자리에서 준비하느라 잠깐 멈칫해요. 그래서 전투에 나온 몬스터의 기술을
