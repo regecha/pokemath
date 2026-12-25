@@ -402,21 +402,37 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  console.log(`  풀이 정리 ${n}번, 자연수 × 분수의 차례 ${m}번, 어림 ${o}번 확인`);if(n<5000||m<1500||o<300)note('풀이 정리 검사가 모자람',[n,m,o].join(' '))}
 
 // 힌트 두 단계: 첫 번째는 그림이 묶음마다 센 수를 켜고 마지막 수는 '?'로 남긴다(답은 켜지 않는다). 두 번째는 짧은 글이다
-{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set(all);let n=0,m=0;const seen={},T=h=>[...h.matchAll(/<text[^>]*>([^<>]+)<\/text>/g)].map(x=>x[1].trim());
+{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set(all);let n=0,m=0,c=0;const seen={},T=h=>[...h.matchAll(/<text[^>]*>([^<>]+)<\/text>/g)].map(x=>x[1].trim());
  for(let i=0;i<60;i++)for(const q of [`${ri(11,999)}×${ri(2,9)}`,`${ri(11,99)}×${ri(11,99)}`,`${ri(2,9)}×${ri(11,99)}`,`${ri(1,99)/10}×${ri(2,40)}`,`${ri(1,30)/10}×${ri(1,30)/10}`,(d=>`${ri(1,2*d)}/${d}×${ri(2,12)}`)(ri(2,9)),(d=>`${ri(2,24)}×${ri(1,d-1)}/${d}`)(ri(2,9)),((d,k)=>`${ri(1,d-1)}/${d}×${ri(1,k-1)}/${k}`)(ri(2,8),ri(2,8)),`${ri(2,9)}×${ri(2,9)}×${ri(2,6)}`])L.add(q);
  for(const q of L){const p=P(q);if(!p.ok)continue;for(const s of STAGES){const l=E.buildStageSteps(p,s,{});l.forEach((t,i)=>{const at=`${q} [${s}-${i+1}/${t.kind}]`;m++;if(t.hint.length>54)note('긴 힌트',at+' '+t.hint);
+  // 글은 지금 묻는 것을 말한다: 다 쓴 세로셈만 읽으라고 하고, 정리한 모형은 있는 자리만 세고, 약분한 다음에는 다시 곱하라고 하지 않는다
+  const odd=(c,x)=>c&&note('힌트가 지금 묻는 것과 다름',at+' '+x+' » '+t.hint);
+  odd(t.final&&/세로셈/.test(t.text)&&/완성되었어요/.test(t.text)!==/읽어요/.test(t.hint)&&!/의 10배예요/.test(t.hint),'다 쓴 답만 읽음');
+  odd(/^두 줄을 더해/.test(t.text)&&!/더해요\.$/.test(t.hint),'두 줄을 더하는 물음');
+  odd(t.final&&l.some(x=>x.kind==='simplify-den')&&!/^약분한|^분모가 1이면/.test(t.hint),'약분한 다음');
+  if(p.domain==='decimal'&&s==='s1b'&&t.final&&/개예요\. 모두|바꾸었어요\. 모두|바꿀 수 없어요\. 모두/.test(t.text)){const u=[...t.text.split('10개가 안')[0].matchAll(/([\d.]+)이 \d+개/g)].map(x=>x[1]),h=(t.hint.match(/^[\d., ]+/)||[''])[0].split(', ');c++;if(!u.length)odd(/\d\.\d/.test(t.hint),'한 가지뿐인 모형의 값을 말함');else odd(u.some(x=>!h.includes(x)),'있는 자리를 빠뜨림');if(u.length)odd(Math.min(...h.map(Number))<Math.min(1,...u.map(Number)),'없는 자리를 셈')}
   const {can,was,now}=V.hintPair(p,t,l.slice(0,i),s);if(!can)return;n++;seen[t.view]=1;
   const had=T(was),has=T(now),add=has.filter(x=>{const j=had.indexOf(x);if(j<0)return true;had.splice(j,1);return false}).filter(x=>/^\d+(\.\d+)?$/.test(x)).map(Number).sort((x,y)=>x-y);
   if(/NaN|undefined|Infinity|null/.test(now))note('힌트 그림이 깨짐',at);if(!has.includes('?'))note('힌트의 마지막 수가 물음표가 아님',at+' '+add.join(' '));
   if(add.includes(+t.answer)&&!(t.eq+t.text).includes(t.answer))note('힌트 그림에 답이 켜짐',at+' '+add.join(' ')+' 답 '+t.answer);
   if(t.view!=='convert'&&add.some((x,j)=>Math.abs(x-add[0]*(j+1))>1e-9)&&add.some(x=>x!==add[0]))note('힌트가 같은 수만큼 이어 세지 않음',at+' '+add.join(' '))})}}
- console.log(`  힌트 글 ${m}개, 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
+ console.log(`  힌트 글 ${m}개(정리한 소수 모형을 읽는 것 ${c}개), 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(c<60)note('소수 모형을 읽는 힌트가 모자람',c);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
 
 // 비슷한 문제: 몇째 자리에서 올리는지까지 같은가. 올리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다
 {const up=(A,b)=>{let c=0,s='';for(let i=0;i<5;i++){c=Math.floor((Math.floor(A/10**i)%10*b+c)/10);s+=c?1:0}return s},ups=p=>{const [A,B]=p.domain==='decimal'?[p.a.n,p.b.n]:[p.A,p.B];return p.domain+' '+String(B).split('').reverse().map(d=>up(A,+d)).join('/')};let n=0;
  const L=E.presets.flatMap(g=>g.items);for(let k=0;k<250;k++){const A=ri(11,999),B=A>99||rnd()<.5?ri(2,9):ri(11,99);L.push(`${A}×${B}`)}for(let k=0;k<120;k++)L.push(`${(ri(11,99)/10).toFixed(1)}×${ri(2,9)}`);
  for(const q of L){const p=P(q);if(!p.ok||p.story||!['whole','decimal'].includes(p.domain)||p.domain==='decimal'&&!p.work)continue;for(let i=0;i<3;i++){const r=E.generateRetryProblem(p,rnd);if(!r)continue;n++;const z=P(r);if(!z.ok||z.domain!==p.domain||ups(z)!==ups(p))note('비슷한 문제가 다른 유형',q+' → '+r)}}
- console.log(`  비슷한 문제 ${n}개의 올리는 자리 확인`);if(n<1000)note('비슷한 문제 검사가 모자람',n)}
+ console.log(`  비슷한 문제 ${n}개의 올리는 자리 확인`);if(n<1000)note('비슷한 문제 검사가 모자람',n);
+ // 세 수·□·등식: 기호와 괄호, □의 자리가 같고, 처음에 없던 0과 1이 끼어들지 않고, 양쪽 두 식의 사이(자리 바꾸기, 몇 배와 나누기, 더한 값만 같음)도 같은가
+ const nums=z=>z.sides.map(t=>t.map(u=>u==='□'?z.result.N:+u)),shape=z=>z.domain==='chain'?z.qText.replace(/\d+/g,'n'):z.sides.map(t=>t.map(u=>u==='□'?u:'n').join('×')).join('=')+z.answer.replace(/\d+/,''),easy=z=>(z.domain==='chain'?[z.a,z.b,z.c,z.v,z.z]:nums(z).flat()).filter(x=>x<2);
+ const tie=z=>{if(z.domain==='chain')return '';const [l,r]=nums(z);if(l.length+r.length<4||[...l,...r].includes(0))return '한쪽';const [a,b]=l,[c,d]=r,by=(x,y)=>x!==y&&(x%y===0||y%x===0);return a===c&&b===d?'똑같음':a===d&&b===c?'자리':a*b===c*d?by(a,c)||by(a,d)?'몇 배':'같음':a+b===c+d&&Math.abs(a-c)<=3?'합만 같음':'다름'};
+ const M=E.presets.flatMap(g=>g.items);for(let k=0;k<60;k++){const a=ri(2,9),b=ri(2,9),c=ri(2,9),d=ri(11,40);M.push(`${a}×${b}×${c}`,`${d}+${a}×${b}`,`(${d}-${a})×${b}`,`${a}×(${b}+${c})`,`${a*b}÷${b}×${c}`,`${d+a*b}-${a}×${b}`,`□×${a}=${a*b}`,`${d}×□=${d*a}`,`${a*b}=${a}×□`,`${a*b}×${c}=${a}×□`,`□×${a}=${a*b}×${c}`,`${a}×${b}=${b}×${a}`,`${a*b}×${c}=${a}×${b*c}`,`${a}×${b}=${a+1}×${b-1}`,`${a}×${b}=${c}×${ri(2,9)}`,`${a}×${b}=${a*b+ri(-3,3)}`)}
+ let m=0,none=0;for(const q of M){const p=P(q);if(!p.ok||p.story||!['chain','box','equal'].includes(p.domain))continue;for(let i=0;i<3;i++){const r=E.generateRetryProblem(p,rnd),z=r&&P(r);if(!r){none++;continue}m++;if(!z.ok||z.qText===p.qText||shape(z)!==shape(p)||easy(z).some(x=>!easy(p).includes(x))||tie(z)!==tie(p))note('비슷한 문제가 다른 유형',q+' → '+r+(z.ok?` (${tie(p)} → ${tie(z)})`:''))}}
+ console.log(`  세 수·□·등식의 비슷한 문제 ${m}개의 꼴 확인`);if(m<2000)note('비슷한 문제 검사가 모자람','세 수·□·등식 '+m);if(none)note('비슷한 문제가 없음','세 수·□·등식 '+none);
+ // 분수: 진분수·가분수·대분수의 짝이 같고, 기약분수로 낸 문제 다음에 약분이 덜 된 분수나 12보다 큰 분모가 나오지 않는가
+ const G=E.presets.flatMap(g=>g.items),cd=(a,b)=>b?cd(b,a%b):a,ft=x=>x.d>1&&!x.k?x.w?'대':x.n<x.d?'진':'가':x.type;let f=0;for(let k=0;k<60;k++){const d=ri(2,9),e=ri(2,9);G.push(`${ri(1,d-1)}/${d}×${ri(2,9)}`,`${ri(2,20)}×${ri(1,d-1)}/${d}`,`${ri(1,d-1)}/${d}×${ri(1,e-1)}/${e}`,`${ri(1,4)} ${ri(1,d-1)}/${d}×${ri(2,9)}`,`${ri(1,3)} ${ri(1,d-1)}/${d}×${ri(1,e-1)}/${e}`,`${ri(1,d-1)}/${d}×0.${ri(1,9)}`)}
+ for(const q of G){const p=P(q);if(!p.ok||p.story||!['fraction','mix'].includes(p.domain))continue;for(let i=0;i<3;i++){const r=E.generateRetryProblem(p,rnd);if(!r)continue;f++;const z=P(r);for(const k of ['a','b']){const x=p[k],y=z[k];if(ft(x)!==ft(y)||y.d>1&&!y.k&&(y.d>Math.max(12,x.d)||y.n&&cd(x.n,x.d)===1&&cd(y.n,y.d)>1))note('비슷한 문제가 다른 유형',q+' → '+r)}}}
+ console.log(`  분수의 비슷한 문제 ${f}개의 분모 확인`);if(f<1000)note('비슷한 문제 검사가 모자람','분수 '+f)}
 
 console.log('\n문제 목록');const ks=Object.keys(fails);if(!ks.length)console.log('  없음');for(const k of ks)console.log('  ✗',k,fails[k].n,'\n     '+fails[k].ex.join('\n     '));
 process.exit(ks.length?1:0);

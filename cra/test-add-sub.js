@@ -394,7 +394,7 @@ const kindOf=p=>{const f=(x,y,add)=>add?(x+y>1+1e-9?'1보다 큼':x+y>1-1e-9?'1'
   if(p.domain==='fmatch'||p.domain==='funlike')return p.op+f(part(p.a),part(p.b),p.op==='+');
   if(p.domain==='whole3term')return p.op1+places(p.ai,p.bi,p.op1==='+')+p.op2+places(p.mid,p.ci,p.op2==='+');
   if(p.domain==='unknownBox')return p.pattern+(p.pattern==='box-b=c'?places(p.c,p.b,true):places(p.wholeVal,p.knownPart,false));
-  return [p.mode,p.op1,places(p.a,p.b,p.op1==='+'),p.op2,p.mode==='judge'?p.isTrue:''].join(' ')};
+  return [p.mode,p.op1,places(p.a,p.b,p.op1==='+'),p.op2,p.mode==='judge'?p.isTrue:p.ansI?'':'답이 0'].join(' ')};
 let again=0;
 for(const [q] of CASES){const p=U.E.parseAddSubProblem(q);if(!p||!p.ok)continue;for(let k=0;k<4;k++){again++;const r=U.E.generateRetryProblem(p),z=U.E.parseAddSubProblem(r);
   if(!z||!z.ok){note('새 문제를 읽지 못함',`${q} → ${r}`);continue}

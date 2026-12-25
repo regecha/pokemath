@@ -3304,6 +3304,7 @@ function baseSteps(p,stage='s1',opts={}){
   return j===1&&!(W.rows[1].digit===1&&W.rows[0].digit); // 두 자리 수를 곱할 때 새로 배우는 줄. 1을 곱하는 줄은 한 번에 묻는다
  }
  const openSum=W=>W.rows.length>1&&W.rows[0].digit>0&&(unfolded.has('sum')||opts.diag?.code==='SUM-CARRY');
+ const rowHint=(x,digit,cols)=>x<10?`${J(x,'을/를')} ${digit}번 모아요.`:cols.some(c=>c.carry)?'일의 자리부터 차례로 곱하고, 올린 수는 한 번만 더해요.':'일의 자리부터 차례로 곱해요.';
  function vertical(W,full,sub=false){
   let {rows,sums,A:x,B:y}=W,carryAsked=false;
   const tens=rows.length>1&&!rows[0].digit; // 24 × 30: 일의 자리에 0을 쓰고, 십의 자리부터 24 × 3을 쓴다
@@ -3314,7 +3315,7 @@ function baseSteps(p,stage='s1',opts={}){
   for(let row of tens?full&&rows[1].digit>1?[rows[1]]:[]:rows){
    let {j,digit,cols,base,value}=row,h=places[j],tag={j,W};
    if(full&&!tens&&!openRow(W,j,sub)){
-    put('row',rows.length===1?`먼저 자연수의 곱을 구해요. ${x} × ${digit}${krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${J(digit,'은/는')} ${J(digit*10,'을/를')} 나타내요. 둘째 줄은 얼마인가요?`:`일의 자리 ${J(digit,'으로/로')} 곱한 첫째 줄은 얼마인가요?`,`${x} × ${digit*10**j} = □`,value,j?`${digit>1?`${x} × ${digit}`:x}의 10배예요. 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`:'일의 자리부터 차례로 곱하고, 올린 수는 한 번만 더해요.','vertical',{...tag,full,fold:'row'+j});
+    put('row',rows.length===1?`먼저 자연수의 곱을 구해요. ${x} × ${digit}${krJosa(digit,'은/는')} 얼마인가요?`:j?`아래 수의 십의 자리 ${J(digit,'은/는')} ${J(digit*10,'을/를')} 나타내요. 둘째 줄은 얼마인가요?`:`일의 자리 ${J(digit,'으로/로')} 곱한 첫째 줄은 얼마인가요?`,`${x} × ${digit*10**j} = □`,value,j?`${digit>1?`${x} × ${digit}`:x}의 10배예요. 숫자가 왼쪽으로 한 자리씩 옮겨 가요.`:rowHint(x,digit,cols),'vertical',{...tag,full,fold:'row'+j});
    }else if(full){
     if(j&&!tens)put('row-place',`아래 수의 ${h}의 자리 숫자 ${krText(digit)} 얼마를 나타낼까요?`,`${digit} × ${10**j} = □`,digit*10**j,`${h}의 자리 숫자는 ${10**j}이 몇 개인지를 나타내요.`,'vertical',tag);
     const det=opts.diag?.detail||{};
@@ -3329,7 +3330,7 @@ function baseSteps(p,stage='s1',opts={}){
     }
    }else if(rows.length>1||sub){
     if(j>0&&digit>1&&digit!==rows[0].digit)put('unshifted',`먼저 ${digit}배를 구해요.`,`${x} × ${digit} = □`,base,'아직 10배 하기 전이에요.','vertical',{...tag,full});
-    put('row',j?'십의 자리로 곱한 줄의 실제 값은 얼마인가요?':rows.length===1?'자연수로 바꾸어 계산한 곱은 얼마인가요?':'일의 자리로 곱한 줄을 완성해요.',j?`${base} × 10 = □`:`${x} × ${digit} = □`,value,j?'각 숫자가 왼쪽으로 한 자리씩 옮겨 가요.':'맨 앞의 0은 생략해도 가운데와 끝의 0은 남겨요.','vertical',{...tag,full});
+    put('row',j?'십의 자리로 곱한 줄의 실제 값은 얼마인가요?':rows.length===1?'자연수로 바꾸어 계산한 곱은 얼마인가요?':'일의 자리로 곱한 줄을 완성해요.',j?`${base} × 10 = □`:`${x} × ${digit} = □`,value,j?'각 숫자가 왼쪽으로 한 자리씩 옮겨 가요.':x>9&&/0/.test(value)?'맨 앞의 0은 생략해도 가운데와 끝의 0은 남겨요.':rowHint(x,digit,cols),'vertical',{...tag,full});
    }
   }
   if(full&&openSum(W)){
@@ -3507,7 +3508,7 @@ function baseSteps(p,stage='s1',opts={}){
     }
     end(/^10+$/.test(num)?'모형을 모두 바꾸어 정리했어요. 모두 얼마인가요?':`정리하면 ${comp(num)}예요. 모두 얼마인가요?`,'모형마다 나타내는 수를 생각해요. 없는 자리에는 0을 써요.','placeBlocks',{all:true,sorted:true});return finish();
    }
-   if(B<10)put('buildSets',`한 상자에 연필이 ${A}자루씩 있어요. 상자 ${B}개를 모아 봐요.`,`${A}자루씩 □상자`,B,'상자를 한 개 옮길 때마다 한 상자에 든 양만큼 늘어나요.','make',act(B,'한 상자','set',{A}));
+   if(B<10)put('buildSets',`한 상자에 연필이 ${A}자루씩 있어요. 상자 ${B}개를 모아 봐요.`,`${A}자루씩 □상자`,B,B?'상자를 한 개 옮길 때마다 한 상자에 든 양만큼 늘어나요.':'상자를 옮기지 않고 [확인]을 눌러요.','make',act(B,'한 상자','set',{A}));
    else{
     const td=rs[1].digit,ones=B%10;
     put('pack',`${flip}${J(B,'은/는')} 10이 몇 개인 수일까요? 10상자 묶음을 놓아 봐요.`,eqTens(B,ones),td,'상자를 10개씩 묶으면 몇 묶음이 되는지 생각해요.','make',act(td,'10상자','pack',{unit:10}));
@@ -3517,7 +3518,7 @@ function baseSteps(p,stage='s1',opts={}){
     put('part',`남은 ${ones}상자에는 몇 자루인가요?`,`${A} × ${ones} = □`,rs[0].value,`${A}자루씩 ${ones}번 모아요.`,'packs',{row:rs[0],j:0});
     end(`${rs[1].value}자루와 ${rs[0].value}자루를 모으면 모두 몇 자루인가요?`,'같은 자리끼리 맞추어 더해요.','packs');return finish();
    }
-   end('전체 연필 수를 구해요.',coach,'packs');
+   end('전체 연필 수를 구해요.',num?`${A}자루씩 ${B}번이에요.`:'0을 곱하면 곱은 항상 0이에요.','packs');
   }
   if(s===3&&B<10&&num){
    // 자릿값표: 숫자가 실제로 나타내는 수 → 자리마다 곱하기 → 10이 넘으면 갈라 왼쪽 자리로 → 자리의 수를 모으기
@@ -3569,9 +3570,10 @@ function baseSteps(p,stage='s1',opts={}){
    }
   }
   if(s===5||s===6){
-   if(s===5||!opts.compact&&A&&B)vertical(work,s===5);
+   const two=rs.length>1&&num;
+   if(s===5||num)vertical(work,s===5);
    if(s===5&&rs.length>1&&A&&B&&!openSum(work))end(`두 줄 ${J(rs[0].value,'과/와')} ${J(rs[1].value,'을/를')} 더하면 전체 곱은 얼마인가요?`,flip+'같은 자리끼리 맞추어 일의 자리부터 더해요.','vertical',{W:work,full:true,fold:'sum'});
-   else end(s===6?(rs.length>1&&A&&B?'두 줄을 더해 전체 곱을 구해요.':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`):'세로셈이 완성되었어요. 곱은 얼마인가요?',flip+(rs.length>1?'십의 자리로 곱한 줄은 일의 자리부터 쓰지 않아요.':'가로줄 아래의 숫자를 왼쪽부터 차례로 읽어요.'),'vertical',{W:work,full:s===5,keepFilled:s===5});
+   else end(s===6?(two?'두 줄을 더해 전체 곱을 구해요.':`${p.qText}${krJosa(B,'을/를')} 세로셈으로 계산해요. 곱은 얼마인가요?`):'세로셈이 완성되었어요. 곱은 얼마인가요?',flip+(s===5?`${rs.length>1?'맨 아래 줄':'가로줄 아래'}의 숫자를 왼쪽부터 차례로 읽어요.`:!num?'0을 곱하면 곱은 항상 0이에요.':two?'같은 자리끼리 맞추어 일의 자리부터 더해요.':rowHint(A,B,rs[0].cols)),'vertical',{W:work,full:s===5,keepFilled:s===5});
   }
   return finish();
  }
@@ -3590,6 +3592,13 @@ function baseSteps(p,stage='s1',opts={}){
   const rawHint=`곱이 ${den}배가 되었으니 1/${den}배로 되돌려요.${num<den?' 앞의 빈 자리에는 0을 써요.':num%10===0?' 소수점 아래 끝의 0은 지워도 돼요.':''}`;
   const unitHint=num===1?`오른쪽 끝 숫자가 소수 ${['','첫째','둘째','셋째','넷째'][k]} 자리에 오도록 써요.`:num===10?'같은 것이 10개 모이면 한 자리 왼쪽으로 올라가요.':/^10*$/.test(String(num))?`${J(U,'이/가')} 10개이면 ${dec(10,k)}${beJosa(dec(10,k))}.${num>100?` 100개이면 ${dec(100,k)}${beJosa(dec(100,k))}.`:''}`:`${U} 10개가 모이면 ${dec(10,k)}${beJosa(dec(10,k))}. ${num<den?'빈 자리에는 0을 써요.':'10개씩 묶어 생각해요.'}`;
   const lone=traded=>/^\d0*$/.test(String(num))&&num>9?(traded?`${J(U,'을/를')} 남김없이 바꾸었어요.`:`${dec(10**(String(num).length-1),k)} 모형만 있어요.`):`${traded?'정리하면':'세어 보면'} ${comp(num)}예요.`; // 모형이 한 가지뿐이면 개수를 말하는 순간 답이 되므로 말하지 않는다
+  // 정리한 모형을 수로 읽는 힌트: 있는 자리만 말한다. 1.7 × 6 = 10.2는 10, 1, 0.1. 모형이 한 가지뿐이면 그 값을 말하지 않는다
+  const readHint=()=>{
+   if(/^\d0+$/.test(num))return `모형 1개가 얼마인지 보고, 몇 개인지 세어 봐요.${num<den?' 없는 자리에는 0을 써요.':''}`;
+   const z=String(num),top=Math.max(z.length-1,k),low=Math.min(k,z.length-z.replace(/0+$/,'').length),at=[];
+   for(let i=top;i>=low;i--)at.push([un(i),+(z[z.length-1-i]||0)]);
+   return `${J(at.map(x=>x[0]).join(', '),'이/가')} 몇 개인지 차례로 써요.${at.some(x=>!x[1])?' 없는 자리에는 0을 써요.':''}`;
+  };
   // 한 칸은 작아져도 곱은 커질 수 있다: 단위의 크기와 곱의 크기를 나누어 말한다
   const zeroOk=num%10===0?`끝의 0을 지워 ${J(p.scaled,'을/를')} ${J(p.answer,'으로/로')} 써요.`:'';
   const sizeOk=a.k&&!b.k?'':b.n<b.d?`${a.s}의 1배보다 작은 ${b.s}배라서 곱은 ${a.s}보다 작아요.`:b.n===b.d?'':a.k?`한 ${w1}은 ${J(U,'으로/로')} 작아졌지만 ${num}${w1==='칸'?'칸이':'개'}나 모여서 곱은 ${a.s}보다 커요.`:`${a.s}의 1배보다 큰 ${b.s}배라서 곱은 ${a.s}보다 커요.`;
@@ -3657,7 +3666,7 @@ function baseSteps(p,stage='s1',opts={}){
      put('trade',`${J(u,'이/가')} ${c.t}개예요. 10개씩 묶어 ${J(up,'으로/로')} 바꾸어 봐요.`,eqTens(c.t,c.write),c.carry,`${J(u,'이/가')} 10개이면 ${up}과 크기가 같아요.`,'make',act(c.carry,'10개 바꾸기','trade',{stock:c.t,ci:c.i,limit:Math.min(12,Math.floor(c.t/10)+1)}));
     }
    }
-   end(`${lone(traded)} 모두 얼마인가요?`,'1, 0.1, 0.01이 몇 개인지 차례로 써요. 없는 자리에는 0을 써요.','placeBlocks',{all:true,sorted:true,...doneMsg});return finish();
+   end(`${lone(traded)} 모두 얼마인가요?`,readHint(),'placeBlocks',{all:true,sorted:true,...doneMsg});return finish();
   }
   if(s===2&&area){
    // 가로 칠하기 → 세로 칠하기 → 겹친 칸 세기 → 10칸(100칸)씩 모으기 → 합치기
@@ -3671,7 +3680,7 @@ function baseSteps(p,stage='s1',opts={}){
    overlap();
    const size=num>=100?100:10,g=Math.floor(num/size);
    if(k===2&&g)put('gather',size===10?`0.01이 ${num}칸이에요. 10칸씩 모아 0.1로 바꾸어 봐요.`:`0.01이 ${num}칸이에요. 100칸씩 모아 1로 바꾸어 봐요.`,`${num} = ${size} × □${num%size?` + ${num%size}`:''}`,g,size===10?'0.01이 10칸이면 0.1과 크기가 같아요.':'0.01이 100칸이면 넓이가 1이에요.','make',act(g,`${size}칸 모으기`,'areaC',{size,limit:g}));
-   end(one||(num<10?`${J(U,'이/가')} ${num}개예요. 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:`${lone(true)} 모두 얼마인가요?`),unitHint,'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
+   end(one||(num<10?`${J(U,'이/가')} ${num}개예요. 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:`${lone(true)} 모두 얼마인가요?`),one?unitHint:readHint(),'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
   }
   if(s===2){
    for(let x of [a,b])if(x.k)put('shift-factor',`${J(x.s,'이/가')} 자연수 ${J(x.n,'이/가')} 되도록 10배 카드를 놓아 봐요.`,`${x.s} → ${x.n}`,x.k,/0$/.test(x.s)?'이때는 끝의 0도 한 자리로 세어요.':'10배를 한 번 하면 0.1은 1이 되고, 0.01은 0.1이 돼요.','make',act(x.k,'10배','scale',{x}));
@@ -3707,7 +3716,7 @@ function baseSteps(p,stage='s1',opts={}){
    put('dp',(hasWhole?`${J(decOp.s,'은/는')} ${decN(decOp.k)}이고 ${J(wholeOp.s,'은/는')} 자연수예요.`:a.s===b.s?`${J(a.s,'은/는')} ${decN(a.k)}예요.`:a.k===b.k?`${J(a.s,'과/와')} ${J(b.s,'은/는')} 모두 ${decN(a.k)}예요.`:`${J(a.s,'은/는')} ${decN(a.k)}, ${J(b.s,'은/는')} ${decN(b.k)}예요.`)+' 곱은 소수점 아래 몇 자리로 쓸까요?',`${a.k} + ${b.k} = □`,k,'1/10배 할 때마다 소수점 아래 자리가 하나씩 늘어요.'+(num%10===0?' 끝의 0도 세어요.':''),'decimal');
    end(`자연수의 곱 ${num}에 소수점을 찍어 처음 식의 곱을 구해요.`,rawHint,'shift');return finish();
   }
-  if(s===6&&num&&!opts.compact)calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
+  if(s===6&&num)calc('note','소수점은 나중에 정하고, 자연수의 곱셈으로 먼저 계산해요.');
   end(num?(s===6?'소수점 위치를 정해 처음 식의 곱을 구해요.':'처음 크기로 되돌리면 곱은 얼마인가요?'):'처음 식의 곱을 구해요.',num?rawHint:'0을 곱하면 곱은 항상 0이에요.',s<6?'shift':'note');
   return finish();
  }
@@ -3903,8 +3912,8 @@ function baseSteps(p,stage='s1',opts={}){
    }
    if(p.result.N>p.result.D&&p.result.D>1)put('mixed','대분수로 나타내면 자연수 부분은 얼마인가요?',`${str(p.result)} = □ + ${p.result.N%p.result.D}/${p.result.D}`,Math.floor(p.result.N/p.result.D),'분자 안에 분모가 몇 번 들어가는지 세어 봐요.');
   }
-  if(s===6&&!opts.compact)conversions();
-  end('두 수의 곱을 구해요.',wh?'자연수는 분자에 곱하고 분모는 그대로 두어요.':'분자끼리, 분모끼리 곱해요.',s<=3?'grid':'note',{ask:'last'});
+  if(s===6)conversions();
+  end('두 수의 곱을 구해요.',s===5&&num&&gcd(num,den)>1?p.result.D===1?'분모가 1이면 분자만 써서 자연수로 나타내요.':'약분한 분자와 분모를 써요.':wh?'자연수는 분자에 곱하고 분모는 그대로 두어요.':'분자끼리, 분모끼리 곱해요.',s<=3?'grid':'note',{ask:'last'});
   return finish();
  }
 
@@ -3973,7 +3982,7 @@ function baseSteps(p,stage='s1',opts={}){
  if(domain==='chain'){
   let {c,first,last,right,par,priority,v,all}=p;
   const reason=par?'괄호 안부터 계산해요.':all?'곱셈만 있으면 어느 두 수를 먼저 곱해도 결과가 같아요.':priority?'곱셈을 덧셈과 뺄셈보다 먼저 해요.':'+-'.includes(p.p)?'곱셈부터 계산해요.':'곱셈과 나눗셈만 있으면 앞에서부터 계산해요.';
-  const sc=chainScene(p),order=misStep?.mode==='chainOrder',stop=misStep?.misCode==='STOP',firstEq=first.join(' ')+' = □',lastHint=last.join(' ')+'에서 남은 기호를 살펴봐요.';
+  const sc=chainScene(p),order=misStep?.mode==='chainOrder',stop=misStep?.misCode==='STOP',firstEq=first.join(' ')+' = □',lastHint=`남은 계산은 ${J(last.join(' '),'이에요/예요')}.`;
   // 살펴보기와 직접 조작: 식이 나타내는 양을 보고, 바구니를 놓아 본다
   if((s===1||s===2)&&sc){
    askPick();
@@ -4047,12 +4056,20 @@ function signature(p,loose){
  if(!p?.ok)return '';
  let tag=x=>x.type+(x.type==='whole'?(x.n<2?'='+x.n:digits(x.n)):x.k?`${x.k}:${!x.n?'0':x.N<x.D?'s':x.N===x.D?'one':'b'}:${x.n%10===0}`:!x.n?'0':x.w?'M':x.n<x.d?'P':x.n===x.d?'1':'I');
  let d=p.domain;
- if(d==='chain')return [d,p.o,p.p,p.all&&!p.par?'':p.right,p.par].join(':'); // 곱셈만 있으면 어느 쪽부터 풀었는지는 따지지 않는다
- if(d==='equal'||d==='box')return [d,p.sides.map(x=>x.length).join(''),p.idx,p.left,d==='equal'?p.answer:p.target===0,p.ext].join(':');
+ // 30-4×6 다음에 30-4×0이, 절반과 2배를 보는 6×4=3×8 다음에 자리만 바꾼 8×6=6×8이 나오지 않게 수의 크기와 두 식의 사이도 본다
+ const size=(x,ten)=>x<2?'='+x:digits(x)+(ten&&x%10===0?'0':'');
+ if(d==='chain'){
+  const free=p.all&&!p.par; // 곱셈만 있으면 어느 쪽부터 풀었는지는 따지지 않는다
+  return [d,p.o,p.p,free?'':p.right,p.par,...(loose?[]:[...[p.a,p.b,p.c].map(x=>size(x,1)),free?[p.a*p.b,p.b*p.c].some(x=>x%10===0):size(p.v,p.all),p.z<2])].join(':');
+ }
+ if(d==='equal'||d==='box'){
+  const [l,r]=p.sides.map(t=>t.map(u=>u==='□'?p.result.N:+u)),ten=t=>t.map(u=>size(u,t.length>1));
+  return [d,l.length,r.length,p.idx,p.left,d==='equal'?p.answer:p.target===0,p.ext,...(loose?[]:[ten(l),ten(r),l.some(u=>r.includes(u)),changeOf(p)?.type])].join(':'); // 양쪽에 같은 수가 있는지: 3×6=3×□는 계산 없이 보인다
+ }
  let k=[d,tag(p.a),tag(p.b)];
  if(d==='whole')k.push(carryAt(p.work),p.work.sums.some(c=>c.carry),String(p.A).replace(/[1-9]/g,'1'),String(p.B).replace(/[1-9]/g,'1'));
  if(d==='decimal'){let n=p.a.n*p.b.n;k.push(p.work?carryAt(p.work):n>9,!!n&&n%10===0)} // 끝의 0을 지우는 곱(0.25×4)도 가린다
- if(d==='fraction'||d==='mix'){let over=(x,y)=>!!x.w&&y.type==='whole'&&x.f*y.n>=x.d;k.push(gcd(p.num,p.den)>1,p.result.D===1);if(!loose)k.push(Math.sign(p.num-p.den),over(p.a,p.b)||over(p.b,p.a))} // 1보다 작은지 큰지, 분수 부분에서 1이 만들어지는지
+ if(d==='fraction'||d==='mix'){let over=(x,y)=>!!x.w&&y.type==='whole'&&x.f*y.n>=x.d;k.push(gcd(p.num,p.den)>1,p.result.D===1,...[p.a,p.b].map(x=>frac(x)&&x.n>0&&[gcd(x.n,x.d)>1,x.d>12]));if(!loose)k.push(Math.sign(p.num-p.den),over(p.a,p.b)||over(p.b,p.a))} // 약분이 덜 된 분수나 12보다 큰 분모가 끼어드는지, 1보다 작은지 큰지, 분수 부분에서 1이 만들어지는지
  return k.join(':');
 }
 
@@ -4065,25 +4082,19 @@ function retry(p,rng=Math.random){
 function retryLike(p,rng,loose){
  let sig=signature(p,loose),bag=[];
  const take=q=>{let y=parseMultiplyProblem(q);if(y.ok&&y.qText!==p.qText&&signature(y,loose)===sig&&!bag.includes(y.qText))bag.push(y.qText)};
- if(p.domain==='box'){
-  const ks=p.ext?[12,14,15,16,18,20,24,25]:[1,2,3,4,5,6,7,8,9];
-  const ansRange=p.ext?[6,7,8,9,11,12,13,14,15]:[0,1,2,3,4,5,6,7,8,9];
-  for(const i of ks)for(const j of ansRange){
-   let l=p.left?`□×${i}`:`${i}×□`,r=p.other.length===1?i*j:`${j}×${i}`;
-   take(p.idx?r+'='+l:l+'='+r);
+ const near=n=>n<2?[n]:n<10?[2,3,4,5,6,7,8,9]:Array.from({length:25},(_,i)=>n-12+i).filter(x=>x>9),pick=n=>{const l=near(n);return l[Math.floor(rng()*l.length)%l.length]};
+ if(p.domain==='box'||p.domain==='equal'){
+  // 한쪽 식 F의 두 수를 새로 고르고 다른 쪽 G를 맞춘다. 양쪽이 다른 식은 다른 만큼도 처음과 비슷하게 둔다
+  const N=p.sides.map(t=>t.map(u=>u==='□'?p.result.N:+u)),box=p.domain==='box',f=box?(N[1-p.idx].length>1?1-p.idx:p.idx):N[0].length>1?0:1,g=1-f;
+  const val=t=>t.reduce((x,y)=>x*y,1),gap=val(N[g])-val(N[f]),shift=changeOf(p)?.type==='shift',e=N[g][0]-N[f][0];
+  for(let i=0;i<3000&&bag.length<6;i++){
+   const F=N[f].map(pick),x=pick(N[g][0]),G=N[g].length<2?[val(F)+gap]:shift?[F[0]+e,F[1]-e]:gap?N[g].map(pick):[x,x?val(F)/x:pick(N[g][1])],S=f?[G,F]:[F,G];
+   if(G.some(x=>!Number.isInteger(x)||x<0)||Math.abs(val(G)-val(F))>Math.max(gap&&5,Math.abs(gap)))continue;
+   if(box)S[p.idx][p.left?0:1]='□';
+   take(S.map(t=>t.join('×')).join('='));
   }
- }else if(p.domain==='equal'&&p.answer==='O'){
-  if(p.sides.some(x=>x.length===1)){
-   for(let j=2;j<10;j++){let u=`${j}×${j+1}`,v=String(j*(j+1));take(p.sides[0].length===1?v+'='+u:u+'='+v)}
-  }else{
-   // 교환 및 보상 동치 문항 생성
-   for(let a=2;a<=9;a++)for(let b=2;b<=9;b++){
-    if(a!==b)take(`${a}×${b}=${b}×${a}`);
-    if(a%2===0&&b*2<=12)take(`${a}×${b}=${a/2}×${b*2}`);
-   }
-  }
- }else if(['chain','equal'].includes(p.domain)){
-  for(let j=0;j<3;j++)for(let i=0;i<=12;i++){let h=0;take(p.qText.replace(/\d+/g,v=>h++===j?String(i):v))}
+ }else if(p.domain==='chain'){
+  [p.a,p.b,p.c].forEach((n,j)=>near(n).forEach(i=>{let h=0;take(p.qText.replace(/\d+/g,v=>h++===j?i:v))}));
  }else{
   // 0은 0으로 두고 나머지 숫자만 새로 골라 본다. 올리는 자리가 같은 것만 남는다
   if(!frac(p.a)&&!frac(p.b)){const digit=s=>String(s).replace(/[1-9]/g,()=>1+Math.floor(rng()*9)%9);for(let i=0;i<700&&bag.length<6;i++)take(digit(p.a.s)+'×'+digit(p.b.s))}
@@ -8557,7 +8568,7 @@ function renderFinish(vpCls, spkSegs, stageIdx, stageName) {
   R_EL('btnAgain').onclick = () => selectStage(st.stage, true);
   if (R_EL('btnFull')) R_EL('btnFull').onclick = () => selectStage('s1', true);
   if (R_EL('btnSolo')) R_EL('btnSolo').onclick = () => selectStage('s4', true);
-  if (R_EL('btnRetry')) R_EL('btnRetry').onclick = () => init(retry, '', { ...opts, story: undefined, answer: undefined, stage: 's4', compact: true });
+  if (R_EL('btnRetry')) R_EL('btnRetry').onclick = () => init(retry, '', { ...opts, story: undefined, answer: undefined, stage: 's4' });
   if (R_EL('btnCloseGame')) R_EL('btnCloseGame').onclick = () => api.close();
   const tfFin = R_EL('btnTeacherTools');
   if (tfFin) {
