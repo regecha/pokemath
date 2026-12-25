@@ -1083,7 +1083,7 @@ function mount(run){
   fx={type:'out',t:0,dur:520,cb:()=>{try{teardownForText();const r=RUN();if(r){r.clr=null;rlSave();}__adv();}catch(err){console.warn('portal next',err);try{rlRenderMap();}catch(e2){}}}};}
  function teardownForText(){try{dispose();}catch(er){}try{wrap.remove();}catch(er){}try{if(gfSp&&gfSp.parentNode)gfSp.remove();}catch(er){}document.body.classList.remove('gfBig');ST=null;window.__rlHudPing=null;}
  function action(){if(locked||fx||gact)return;if(D.on){advance();return;}const t=[p.x+DX[p.dir],p.y+DY[p.dir]],e=entAt(t[0],t[1]);if(e&&!p.moving)talk(e);}
- function jumpSnd(){SND.go('w_jump');}
+ function jumpSnd(){try{SND.go('w_jump');}catch(er){}}
  // 점프(스페이스·A): 앞이 뭔가면 말 걸기, 아무것도 없으면 제자리 점프. 필드 몬스터는 부딪히면 바로 대화가 떠서 '이동키를 누른 채 넘어가기'가 안 통해요 — 몬스터를 넘어가며 전투를 피우는 건 게임 설계 문제라, 사용자 확인 전까지 볼트는 안 넣어요 (점프 모션만).
  function fieldActJump(){if(locked||fx||gact)return;if(D.on){advance();return;}
   if(p.moving){if(!p.vault&&!p.jh){p.jhop=1;p.jt=0;p.jh=1;jumpSnd();}return;}

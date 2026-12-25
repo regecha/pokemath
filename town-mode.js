@@ -4192,7 +4192,7 @@ function t2Panel(force){if(!TW)return;if(!force&&!document.getElementById('t2Mar
 
 // ===== 마을 모드: 소리 (효과음 설정을 따라요) =====
 const soundOn=()=>{try{return !!S.meta.settings.sound;}catch(e){return false;}};
-function townSnd(k){SND.go('w_'+k,k==='step'?{g:.85+Math.random()*.3,vary:.16}:undefined);} // step door chime talk jump hit (소리: snd/x-wo.js)
+function townSnd(k){try{SND.go('w_'+k,k==='step'?{g:.85+Math.random()*.3,vary:.16}:undefined);}catch(e){}} // step door chime talk jump hit (소리: snd/x-wo.js) · 예전 화면을 켜 둔 채로 이 파일만 새로 받아도 멈추지 않게 감싸 둬요
 
 // ===== 마을 모드: 화면 만들기 / 닫기 =====
 function townCss(){if(document.getElementById('town-css'))return;const st=document.createElement('style');st.id='town-css';st.textContent=`.townBox.dockLow .gf-pad{position:relative}.townBox.dockLow .tDock{position:absolute;left:6px;right:6px;top:4px;bottom:auto;padding:0;pointer-events:auto;z-index:3}.townBox.arcFull .gf-pad,.townBox.clawMob .gf-pad,.townBox.gmOn:not(.dockLow) .gf-pad{display:none!important}.townBox.arcFull .tDock,.townBox.clawMob .tDock,.townBox.gmOn:not(.dockLow) .tDock{top:calc(max(6px,env(safe-area-inset-top)));bottom:auto;left:auto;right:10px;width:auto;padding:0;justify-content:flex-end}.townBox.arcFull .tDockBar,.townBox.clawMob .tDockBar,.townBox.gmOn:not(.dockLow) .tDockBar{width:auto}.townBox.arcFull .tBtn,.townBox.clawMob .tBtn,.townBox.gmOn:not(.dockLow) .tBtn{min-width:44px;flex:none;height:40px;padding:3px 6px}.townBox.gmOn .tHud,.townBox.gmOn .tCtx,.townBox.gmSolo #townFriend{display:none!important}
