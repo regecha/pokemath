@@ -8198,15 +8198,15 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
         : '';
     const auxO = s === 3 ? `<span class="pv-ca-aux" style="color:#d9480f">4개 = 3개 + 1개</span>` : '';
     const r1O = s === 0
-      ? `<span class="pv-cell-q">?</span><span class="pv-val-sub ones">개</span>`
+      ? `<span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span>`
       : s === 1
-        ? `<span data-pv-drop1="1" style="display:inline-flex;align-items:center"><span data-pv-cnt1="1" style="opacity:0">0</span><span class="pv-val-sub ones" data-pv-unit1="1" style="opacity:0">개</span>${pvMiniFracSvg('r1_anim')}</span>`
-        : `<span style="display:inline-flex;align-items:center">2<span class="pv-val-sub ones">개</span>${pvMiniFracSvg('r1')}</span>`;
+        ? `<span data-pv-drop1="1" style="display:inline-flex;align-items:center"><span data-pv-cnt1="1" style="opacity:0">0</span><span class="pv-cnt-unit" data-pv-unit1="1" style="opacity:0">개</span>${pvMiniFracSvg('r1_anim')}</span>`
+        : `<span style="display:inline-flex;align-items:center">2<span class="pv-cnt-unit">개</span>${pvMiniFracSvg('r1')}</span>`;
     const r2O = s === 0
       ? `<span class="pv-cell-empty">·</span>`
       : s === 1
-        ? `<span data-pv-drop2="1" style="display:inline-flex;align-items:center"><span data-pv-cnt2="1" style="opacity:0">0</span><span class="pv-val-sub ones" data-pv-unit2="1" style="opacity:0">개</span>${pvMiniFracSvg('r2_anim')}</span>`
-        : `<span style="display:inline-flex;align-items:center">2<span class="pv-val-sub ones">개</span>${pvMiniFracSvg('r2')}</span>`;
+        ? `<span data-pv-drop2="1" style="display:inline-flex;align-items:center"><span data-pv-cnt2="1" style="opacity:0">0</span><span class="pv-cnt-unit" data-pv-unit2="1" style="opacity:0">개</span>${pvMiniFracSvg('r2_anim')}</span>`
+        : `<span style="display:inline-flex;align-items:center">2<span class="pv-cnt-unit">개</span>${pvMiniFracSvg('r2')}</span>`;
     const resO = s >= 4
       ? `<span class="${s === 4 ? 'pv-anim-in' : ''}" style="display:inline-flex;align-items:center;color:#1a7a3a">${formatMath('{{1|3}}')}${pvMiniFracSvg('rem1')}</span>`
       : s === 3
@@ -8217,7 +8217,7 @@ function placeValueTableHtml(kind, stepIdx, isOver, hint) {
         : s === 2
           ? `<span class="pv-overflow-pill" data-pv-merge4-dst="1" style="opacity:0;gap:2px">4개${pvMiniFracSvg('sum22')}</span>`
           : s === 1
-            ? `<span class="pv-ca-nextq" data-pv-dropq="1"><span class="pv-cell-q">?</span><span class="pv-val-sub ones">개</span></span>`
+            ? `<span class="pv-ca-nextq" data-pv-dropq="1"><span class="pv-cell-q">?</span><span class="pv-cnt-unit">개</span></span>`
             : `<span class="pv-cell-empty">·</span>`;
     const resT = s >= 5
       ? `<span class="pv-cell-filled ${s === 5 ? 'pv-anim-in' : ''}">3</span>`
@@ -8686,7 +8686,7 @@ function pvFrame(p) {
     const tens = big >= 10 * p.scale;
     F.w = tens ? (p.dp === 2 ? [42, 58, 90, 78, 64] : [42, 70, 118, 102]) : p.dp === 2 ? [38, 118, 100, 76] : [38, 186, 108];
     F.cols = [...(tens ? [['십의 자리', '10', PV_TONE.십]] : []), ['일의 자리', '1', PV_TONE[1]], [p.dp === 2 ? '소수 첫째' : '소수 첫째 자리', '0.1', PV_TONE[0.1]], ...(p.dp === 2 ? [['소수 둘째', '0.01', PV_TONE[0.01]]] : [])];
-    F.blank = tens ? 1 : 0;
+    F.blank = tens && !mbDecBig(p) ? 1 : 0;
   } else {
     const o = x => x % 10, re = p.op === '+' ? o(p.ai) + o(p.bi) > 9 : o(p.ai) < o(p.bi), first = p.op === '+' ? p.ai < 10 && p.bi < 10 : p.ai < 20 && p.bi < 10, hund = big >= 100 || (re && !first);
     F.w = big >= 1000 ? [42, 72, 104, 66, 48] : big >= 100 ? [38, 132, 96, 66] : hund ? [38, 72.6, 110.7, 110.7] : [38, 147, 147];
@@ -8699,11 +8699,11 @@ function pvFrame(p) {
 }
 function mbTheme(dec) {
   return dec ? {
-    name: { plate: '1', rod: '0.1', cube: '0.01' },
-    zone: { plate: PV_TONE[1], rod: PV_TONE[0.1], cube: PV_TONE[0.01] },
-    a: { plate: [C_DW1, S_DW1], rod: [C1O, C1OS], cube: [C_DH1, S_DH1] },
-    b: { plate: [C_DW2, S_DW2], rod: [C2O, C2OS], cube: [C_DH2, S_DH2] },
-    f: { rod: [C2O, C2OS], cube: [C_DH2, S_DH2] }
+    name: { block: '10', plate: '1', rod: '0.1', cube: '0.01' },
+    zone: { block: PV_TONE.십, plate: PV_TONE[1], rod: PV_TONE[0.1], cube: PV_TONE[0.01] },
+    a: { block: [C_DW1, S_DW1, '#e3fafc', '#99e9f2'], plate: [C_DW1, S_DW1], rod: [C1O, C1OS], cube: [C_DH1, S_DH1] },
+    b: { block: [C_DW2, S_DW2, '#e7f5ff', '#a5d8ff'], plate: [C_DW2, S_DW2], rod: [C2O, C2OS], cube: [C_DH2, S_DH2] },
+    f: { plate: [C_DW2, S_DW2], rod: [C2O, C2OS], cube: [C_DH2, S_DH2] }
   } : {
     name: { block: '천 모형', plate: '백 모형', rod: '십 모형', cube: '일 모형' },
     zone: { block: PV_TONE.천, plate: PV_TONE.백, rod: PV_TONE.십, cube: PV_TONE.일 },
@@ -8718,13 +8718,14 @@ const MB_SPECS = new WeakMap();
 function mbSpec(p) {
   if (MB_SPECS.has(p)) return MB_SPECS.get(p);
   const dec = p.domain === 'decimal', add = p.op === '+', big = Math.max(p.ai, p.bi, p.ansI, p.most || 0);
-  const vals = dec ? (p.dp === 2 ? [100, 10, 1] : [10, 1]) : [1000, 100, 10, 1].filter(v => v === 1 || big >= v);
+  const one = dec ? +mbDecBig(p) : -1; // 소수에서 일의 자리가 몇 번째 칸인지: 11부터는 앞에 십의 자리가 있다
+  const vals = dec ? [1000, 100, 10, 1].slice(3 - one - p.dp) : [1000, 100, 10, 1].filter(v => v === 1 || big >= v);
   const n = vals.length, dig = m => vals.map((v, i) => i ? Math.floor(m / v) % 10 : Math.floor(m / v));
-  const kinds = (dec ? ['plate', 'rod', 'cube'].slice(0, n) : ['block', 'plate', 'rod', 'cube'].slice(4 - n));
+  const kinds = dec ? ['block', 'plate', 'rod', 'cube'].slice(1 - one).slice(0, n) : ['block', 'plate', 'rod', 'cube'].slice(4 - n);
   const a = dig(p.ai), b = dig(p.bi), T = mbTheme(dec), small = !dec && n < 3;
-  const S = { p, F: pvFrame(p), dec, add, n, vals, a, b, kinds, T, small, moves: [], at: [], max: [], take: [] };
+  const S = { p, F: pvFrame(p), dec, one, add, n, vals, a, b, kinds, T, small, moves: [], at: [], max: [], take: [] };
   S.name = i => small ? (kinds[i] === 'rod' ? '긴 막대' : '낱개') : T.name[kinds[i]];
-  S.place = i => dec ? ['일의 자리', '소수 첫째 자리', '소수 둘째 자리'][i] : ['천', '백', '십', '일'][4 - n + i] + '의 자리';
+  S.place = i => dec ? ['십의 자리', '일의 자리', '소수 첫째 자리', '소수 둘째 자리'][i + 1 - one] : ['천', '백', '십', '일'][4 - n + i] + '의 자리';
   const it = (i, src, k, blk, j) => ({ i, src, k, blk, j, id: `${src}${i}_${k}`, v: vals[i] });
   let cur;
   if (add) {
@@ -8775,7 +8776,7 @@ function mbSpec(p) {
 let MB_LOW = false; // 세로셈 위에 함께 놓을 때는 낮은 판으로 그린다
 function mbGeo(S, mode, top = 0) {
   const { n, F, kinds: K, max } = S, bare = mode === 's' && MB_BARE, two2 = S.add && (bare ? bare.two : mode === 's' && !MB_LOW), card = mode === 'd' || bare, G = { S, mode, top, i: K.reduce((o, k, i) => (o[k] = i, o), {}) };
-  const u = G.u = bare ? (n === 1 ? 11 : n === 4 ? 4.2 : 5) : n === 1 ? 14 : n === 4 ? (card ? 4.4 : 4.6) : card ? 5.5 : n === 2 ? (S.dec ? 6.6 : 7.4) : 6.2, L = 10 * u, cp = G.cp = n === 1 ? (bare ? 15.6 : 20) : 1.36 * u;
+  const u = G.u = S.dec && K[0] === 'block' ? (n === 4 ? 4.15 : 5) : bare ? (n === 1 ? 11 : n === 4 ? 4.2 : 5) : n === 1 ? 14 : n === 4 ? (card ? 4.4 : 4.6) : card ? 5.5 : n === 2 ? (S.dec ? 6.6 : 7.4) : 6.2, L = 10 * u, cp = G.cp = n === 1 ? (bare ? 15.6 : 20) : 1.36 * u;
   const two = K.some((k, i) => (k === 'rod' && max[i] > 10) || (k === 'plate' && max[i] > 5)), row = K[0] === 'block' ? 13 * u + 4 : n === 1 ? 44 : L + 10;
   G.two = two2; G.y = top + 26; G.h = two2 ? 2 * row : Math.max((two ? 2 : 1) * (K[0] === 'block' ? L + 8 : row), n === 1 ? 52 : G.i.cube !== undefined ? 10 * cp + 12 : 0, K[0] === 'block' ? row : 0);
   G.H = G.y + G.h + 26;
@@ -8800,7 +8801,7 @@ function mbGeo(S, mode, top = 0) {
       const per = m > 10 ? 10 : m > 5 ? 5 : Math.max(1, m), fit = c => c > 1 ? Math.min(L + 5, (z.w - 12 - L) / (c - 1)) : 0, sp = G.pp = fit(per), x0 = G.px = cx - ((per - 1) * sp + L) / 2, fs = fit(most), f0 = cx - ((most - 1) * fs + L) / 2;
       return { at: it => ({ x: x0 + (m > 10 ? it.j : it.j % 5) * sp, y: (m > 10 ? (it.blk === 't' ? up : dn) : m > 5 ? (it.j < 5 ? up : dn) : mid) - L / 2 }), from: it => ({ x: f0 + it.k * fs, y: band(it.src === 'b') - L / 2 }) };
     }
-    const sp = m > 1 ? Math.min(13 * u + 2, (G.h - 6 - 13 * u) / (m - 1)) : 0, x = cx - 6.5 * u;
+    const sp = m > 1 ? Math.min(13 * u + 2, (G.h - 6 - 13 * u) / (m - 1)) : 0, x = cx - 6.5 * u; G.bp = sp || 99;
     return { at: it => ({ x, y: mid - ((m - 1) * sp + 13 * u) / 2 + it.j * sp }), from: it => ({ x, y: band(it.src === 'b') - 6.5 * u + it.k * 3 }) };
   });
   G.pos = it => P[it.i].at(it);
@@ -8811,7 +8812,7 @@ function mbGeo(S, mode, top = 0) {
 
 // 모형 하나. look = [면, 선], o: v(값) cls style dash dim hatch thick ghost
 function mbShape(kind, x, y, u, look, o = {}) {
-  const [f, s] = look, L = 10 * u, X = mbN(x), Y = mbN(y), sw = mbN((o.thick ? 1.7 : 1.15) * Math.max(0.75, Math.min(1, u / 8))), da = o.dash ? ' stroke-dasharray="3,2"' : '';
+  const [f, s, top = '#fff3bf', side = '#ffec99'] = look, L = 10 * u, X = mbN(x), Y = mbN(y), sw = mbN((o.thick ? 1.7 : 1.15) * Math.max(0.75, Math.min(1, u / 8))), da = o.dash ? ' stroke-dasharray="3,2"' : '';
   const at = `${o.ghost ? ' data-ghost="1"' : ` data-v="${o.v}"`}${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''}${o.dim ? ' opacity="0.24"' : ''}`;
   const box = (w, h, r) => `<rect x="${X}" y="${Y}" width="${mbN(w)}" height="${mbN(h)}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="${sw}"${da}/>${o.hatch ? `<rect x="${X}" y="${Y}" width="${mbN(w)}" height="${mbN(h)}" rx="${r}" fill="url(#patB)" pointer-events="none"/>` : ''}`;
   if (kind === 'cube') return `<g${at}>${box(u, u, mbN(u * 0.2))}</g>`;
@@ -8825,11 +8826,11 @@ function mbShape(kind, x, y, u, look, o = {}) {
   // 천 모형: 백 모형 10개를 쌓은 것. (x, y)는 앞면의 왼쪽 위에서 3u 올라간 곳
   const d = 3 * u, fy = y + d, P = (q, c) => `<path d="M${q.map(([a, b]) => mbN(x + a) + ' ' + mbN(y + b)).join('L')}Z" fill="${c}" stroke="${s}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   const lay = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => `M${mbN(x + d * k / 10)} ${mbN(fy - d * k / 10)}h${mbN(L)}v${mbN(L)}`).join('');
-  return `<g${at}>${P([[0, d], [d, 0], [L + d, 0], [L, d]], '#fff3bf')}${P([[L, d], [L + d, 0], [L + d, L], [L, L + d]], '#ffec99')}<path d="${lay}" fill="none" stroke="${s}" stroke-width="0.6" opacity="0.5"/>${mbShape('plate', x, fy, u, look, { ghost: true, thick: o.thick, plain: o.plain }).replace(' data-ghost="1"', '')}</g>`;
+  return `<g${at}>${P([[0, d], [d, 0], [L + d, 0], [L, d]], top)}${P([[L, d], [L + d, 0], [L + d, L], [L, L + d]], side)}<path d="${lay}" fill="none" stroke="${s}" stroke-width="0.6" opacity="0.5"/>${mbShape('plate', x, fy, u, look, { ghost: true, thick: o.thick, plain: o.plain }).replace(' data-ghost="1"', '')}</g>`;
 }
 function mbItem(G, it, o = {}) {
   const S = G.S, k = S.kinds[it.i], q = o.at || G.pos(it), look = o.look || (it.src === 'n' ? MB_NEW : S.T[it.src][k]);
-  return mbShape(k, q.x, q.y, o.u || G.u, look, { v: it.v, hatch: it.src === 'b' && !S.dec && !o.look, thick: it.src === 'n', plain: S.dec && S.vals[it.i] === (k === 'plate' ? 10 : 1), ...o });
+  return mbShape(k, q.x, q.y, o.u || G.u, look, { v: it.v, hatch: it.src === 'b' && !S.dec && !o.look, thick: it.src === 'n', plain: S.dec && S.vals[it.i] === ({ block: 100, plate: 10 }[k] || 1), ...o });
 }
 const mbText = (x, y, s, fill, o = {}) => `<text x="${mbN(x)}" y="${mbN(y)}" font-size="${o.size || 11}" font-weight="900" fill="${fill}" text-anchor="${o.anchor || 'middle'}"${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''}>${s}</text>`;
 
@@ -8859,7 +8860,7 @@ function mbBoard(G, o = {}) {
   if (MB_BARE) return `<rect x="4" y="${mbN(y)}" width="332" height="${mbN(G.h)}" fill="#fff"/><!--hot--><path d="${F.x.map(x => `M${x} ${mbN(y)}V${mbN(e)}`).join('')}" fill="none" stroke="${PV_LINE}" stroke-width="2"/>${o.two === true ? `<path d="M4 ${mbN(G.mid)}H336" fill="none" stroke="#cdbfd8" stroke-width="1.3" stroke-dasharray="4,3"/>${mbNums(G)}` : ''}`;
   let s = `<rect x="4" y="${mbN(t)}" width="332" height="${mbN(b - t)}" rx="8" fill="#fff"/>`, lines = `M4 ${mbN(y)}H336M4 ${mbN(e)}H336M${4 + w0} ${mbN(t)}V${mbN(b)}`;
   F.cols.forEach(([name, unit, c], j) => {
-    const x = F.x[j], w = F.w[j + 1], i = j - F.blank, last = j === F.cols.length - 1, hot = i >= 0 && mbIn(o.hot, i), d = i >= 0 && o.dz && o.dz[i], z = w < 70 ? 10.2 : 11;
+    const x = F.x[j], w = F.w[j + 1], i = j - F.blank, last = j === F.cols.length - 1, hot = i >= 0 && mbIn(o.hot, i), d = i >= 0 && o.dz && o.dz[i], z = w < 60 || (w < 70 && unit.length > 3) ? 9.3 : w < 70 ? 10.2 : 11;
     s += last ? `<path d="M${x} ${mbN(t)}H${x + w - 8}a8 8 0 0 1 8 8V${mbN(y)}H${x}Z" fill="${c[0]}"/>` : `<rect x="${x}" y="${mbN(t)}" width="${w}" height="${mbN(y - t)}" fill="${c[0]}"/>`;
     if (hot) s += `<rect x="${x}" y="${mbN(y)}" width="${w}" height="${mbN(e - y)}" fill="${c[0]}"/><rect x="${x + 1}" y="${mbN(y - 3.4)}" width="${w - 2}" height="2.8" fill="#f08c00"/>`;
     if (d) s += `<rect class="dz-rect ${d.ok ? 'dz-ok' : ''}" data-dz="${d.id}" x="${x + 3}" y="${mbN(y + 3)}" width="${w - 6}" height="${mbN(e - y - 6)}" rx="7" fill="${c[0]}" stroke="${c[3]}" stroke-width="2" stroke-dasharray="5,3"/>`;
@@ -8883,7 +8884,7 @@ function mbRow(G, cnt, o = {}) {
   if (MB_BARE) return '';
   const S = G.S, y = G.y + G.h + 16.8, put = (i, t, cls, red) => { const z = G.z[i]; return mbText(z.x + z.w / 2, y, t, t === '?' ? PV_ASK : red ? '#e03131' : S.T.zone[S.kinds[i]][2], { size: 15, cls }); };
   // 맨 앞의 0은 쓰지 않는다. 사이에 있는 0(3 | 0 | 0)은 그 자리가 비었다는 뜻이므로 쓴다
-  const clean = L => { let on = false; return L.map((t, i) => { on = on || (t !== 0 && t !== ''); return !on && t === 0 && i < L.length - 1 && !(S.dec && !i) ? '' : t; }); };
+  const clean = L => { let on = false; return L.map((t, i) => { on = on || (t !== 0 && t !== ''); return !on && t === 0 && i < L.length - 1 && i !== S.one ? '' : t; }); };
   cnt = clean(cnt); const was = o.old && clean(o.old);
   return cnt.map((t, i) => { const old = was && String(was[i]) !== String(t); return (old && was[i] !== '' ? put(i, was[i], 'anim-mb-old', i === o.red) : '') + (t === '' || t === null || t === undefined ? '' : put(i, t, old || (o.cls && !was) ? 'anim-pop-end' : '', !was && i === o.red)); }).join('');
 }
@@ -8899,7 +8900,7 @@ const mbNote = (G, o) => { if (!o.note) return ''; if (MB_BARE) { MB_BARE.note =
 const mbWrap = (G, s, o = {}) => MB_BARE && G.S && !G.S.frac && !o.drag ? (MB_BARE.on = true, `<svg class="mb-svg mb-bare" viewBox="4 ${mbN(G.y)} 332 ${mbN(G.h)}" xmlns="http://www.w3.org/2000/svg" aria-label="${o.label || '수 모형'}">${s}</svg>`) : `<svg${o.drag ? ' class="drag-svg mb-svg"' : ' class="mb-svg"'}${o.attr || ''} viewBox="0 0 340 ${mbN((o.H || G.H) + (o.note ? 15 : 0))}" xmlns="http://www.w3.org/2000/svg" aria-label="${o.label || '수 모형'}">${s}</svg>`;
 
 // "백 모형 8개, 십 모형 3개, 일 모형 6개", "1이 2개, 0.1이 7개" — 0개인 것은 말하지 않는다
-const mbUnit = (S, i, c) => S.dec && !i ? (c > 1 ? `전체 1 ${c}개` : '전체 1') : `${S.name(i)}${c === undefined ? '' : ` ${c}개`}`;
+const mbUnit = (S, i, c) => i === S.one ? (c === 10 ? '1 열 개' : c > 1 ? `전체 1 ${c}개` : '전체 1') : i < S.one && c === 1 ? '10 한 개' : `${S.name(i)}${c === undefined ? '' : ` ${c}개`}`;
 const mbHas = (S, i, c) => S.dec ? `${S.name(i)}이 ${c}개` : mbUnit(S, i, c);
 function mbCount(S, cnt, brief) { const L = cnt.map((c, i) => c ? (brief ? mbHas(S, i, c).replace(' 모형', '') : mbHas(S, i, c)) : '').filter(Boolean); return L.length ? L.join(', ') : `${S.name(S.n - 1)} 0개`; }
 
@@ -8931,24 +8932,24 @@ function mbStill(S, st, o = {}) {
    can: 이 그림에 그런 움직임이 있다, on: 지금 보여 준다 */
 const HM = { on: false, can: false }, hintMove = () => (HM.can = true, HM.on), mbLate = t => `animation-delay:calc(var(--dur) * ${mbN(t)})`;
 // 모형 하나에 붙는 몇째인지 알리는 작은 수
-function mbBadge(G, i, q, n, t, hot) {
-  const S = G.S, u = G.u, k = S.kinds[i], ink = hot || S.T.zone[k][2], rw = Math.min(5.6, (G.rp || 9) / 2 - 0.4), strip = Math.min(G.pp || 99, 10 * u), wide = Math.min(8, Math.max(5, strip / 2 - 0.6));
-  return `<g class="anim-mb-n" style="${mbLate(t)}">` + (k === 'plate' ? `<circle cx="${mbN(q.x + (strip > 9 * u ? 5 * u : Math.max(strip / 2, wide + 0.6)))}" cy="${mbN(q.y + 5 * u)}" r="${mbN(wide)}" fill="#fff" stroke="${ink}" stroke-width="1"/>${mbText(q.x + (strip > 9 * u ? 5 * u : Math.max(strip / 2, wide + 0.6)), q.y + 5 * u + wide * 0.44, n, ink, { size: mbN(wide * 1.25) })}`
-    : k === 'block' ? `<circle cx="${mbN(q.x + 5 * u)}" cy="${mbN(q.y + 8 * u)}" r="8" fill="#fff" stroke="${ink}" stroke-width="1"/>${mbText(q.x + 5 * u, q.y + 8 * u + 3.6, n, ink, { size: 10 })}`
+function mbBadge(G, i, q, n, t, hot, j = 0) {
+  const S = G.S, u = G.u, k = S.kinds[i], ink = hot || S.T.zone[k][2], rw = Math.min(5.6, (G.rp || 9) / 2 - 0.4), strip = Math.min(G.pp || 99, 10 * u), zig = k === 'plate' ? strip < 11 : k === 'block' && G.bp < 15, wide = zig ? 6.6 : Math.min(8, Math.max(5, strip / 2 - 0.6)), px = q.x + (strip > 9 * u ? 5 * u : Math.max(strip / 2, wide + 0.6)), py = q.y + (zig ? [2.2, 5, 7.8][j % 3] : 5) * u, bx = q.x + (zig ? [2.2, 7.8][j % 2] : 5) * u, br = zig ? 6.6 : 8;
+  return `<g class="anim-mb-n" style="${mbLate(t)}">` + (k === 'plate' ? `<circle cx="${mbN(px)}" cy="${mbN(py)}" r="${mbN(wide)}" fill="#fff" stroke="${ink}" stroke-width="1"/>${mbText(px, py + wide * 0.44, n, ink, { size: mbN(wide * 1.25) })}`
+    : k === 'block' ? `<circle cx="${mbN(bx)}" cy="${mbN(q.y + 8 * u)}" r="${br}" fill="#fff" stroke="${ink}" stroke-width="1"/>${mbText(bx, q.y + 8 * u + br * 0.45, n, ink, { size: mbN(br * 1.25) })}`
     : k === 'rod' ? `<rect x="${mbN(q.x + u / 2 - rw)}" y="${mbN(q.y + 5 * u - rw * 1.25)}" width="${mbN(2 * rw)}" height="${mbN(2.5 * rw)}" rx="${mbN(rw * 0.7)}" fill="#fff" stroke="${ink}" stroke-width="0.8"/>${mbText(q.x + u / 2, q.y + 5 * u + rw * 0.8, n, ink, { size: mbN(rw * (n > 9 ? 1.6 : 2.15)) })}`
     : mbText(q.x + u + (S.n === 2 ? 5 : 3.6), q.y + u * 0.5 + 2.9, n, ink, { size: mbN(Math.min(S.n === 2 ? 9 : 7.6, G.cp * 1.1) * (hot ? 1.3 : 1)) })) + '</g>';
 }
 // 이어 세기: 앞의 have개는 이미 센 것으로 보고 그다음부터 센다. 마지막 수는 학생이 말하도록 '?'로 둔다
 function mbCountOn(G, i, L, have = 1, at = G.pos) {
   if (L.length < 2 || !hintMove()) return '';
-  return L.slice(Math.max(1, Math.min(have, L.length - 1)) - 1).map((it, j, R) => mbBadge(G, i, at(it), j === R.length - 1 ? '?' : L.length - R.length + j + 1, 0.12 + j * 0.2, j === R.length - 1 && '#1c64c2')).join('');
+  return L.slice(Math.max(1, Math.min(have, L.length - 1)) - 1).map((it, j, R) => mbBadge(G, i, at(it), j === R.length - 1 ? '?' : L.length - R.length + j + 1, 0.12 + j * 0.2, j === R.length - 1 && '#1c64c2', L.length - R.length + j)).join('');
 }
 // 하나, 둘, 셋 … 차례로 센다: 모형마다 몇째인지 작은 수가 켜지고, 한 자리를 다 세면 아래에 개수가 나온다
 function mbTally(G, st) {
   const all = st.reduce((n, L) => n + L.length, 0), step = Math.min(0.15, 2.4 / Math.max(1, all)); let t = 0.12, s = '';
   st.forEach((L, i) => {
     const ink = G.S.T.zone[G.S.kinds[i]][2], z = G.z[i];
-    L.forEach((it, j) => { s += mbBadge(G, i, G.pos(it), j + 1, t); t += step; });
+    L.forEach((it, j) => { s += mbBadge(G, i, G.pos(it), j + 1, t, '', j); t += step; });
     s += mbText(z.x + z.w / 2, G.y + G.h + 16.8, L.length, ink, { size: 15, cls: 'anim-mb-n', style: mbLate(t) }); t += 0.2;
   });
   return s;
@@ -8991,12 +8992,14 @@ function mbWhy(S, m) {
   const v = S.moves[m], i = v.why, have = S.at[m][i].length, need = S.b[i], nm = S.name(i), J = krJosa;
   return { have, need, nm, via: v.to !== i, text: have ? `${nm}${J(nm, '이/가')} ${have}개뿐이라 ${need}개를 덜어낼 수 없어요!` : `${nm}${J(nm, '이/가')} 없어서 ${need}개를 덜어낼 수 없어요!` };
 }
-// 받아내림: 큰 모형 1개가 오른쪽 자리로 가서 제 크기 그대로 10개로 풀린다
+// 자리마다 차례로 뺄 때(표·세로셈) 이미 뺀 오른쪽 자리에는 남은 모형만 둔다
+const mbPast = (S, st, i) => st.map((L, x) => x > i ? L.filter(y => !S.take[x].has(y.id)) : L);
+// 받아내림: 큰 모형 1개가 오른쪽 자리로 가서 제 크기 그대로 10개로 풀린다. o.past: 자리마다 차례로 빼는 중인지, o.take: 풀린 다음에 그 자리에서 덜어낼지
 function mbUnb(S, m, acted, o = {}) {
-  const v = S.moves[m];
-  if (!acted && !(o.hint && hintMove())) return mbStill(S, S.at[m], { ...o, ask: undefined, each: it => it === v.gone ? { look: MB_OUT, dash: true, thick: true } : {}, ...(o.hint ? { note: o.ask || mbWhy(S, m).text, ink: '#c92a2a' } : {}) });
+  const v = S.moves[m], at = k => o.past ? mbPast(S, S.at[k], v.why) : S.at[k];
+  if (!acted && !(o.hint && hintMove())) return mbStill(S, at(m), { ...o, ask: undefined, each: it => it === v.gone ? { look: MB_OUT, dash: true, thick: true } : {}, ...(o.hint ? { note: o.ask || mbWhy(S, m).text, ink: '#c92a2a' } : {}) });
   const G = mbGeo(S, 's'), sn = mbSnug(G, v.to, v.ten[0].blk);
-  return mbStill(S, S.at[m + 1], { G, ...(o.hint ? { hot: o.hot, note: o.ask || `${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${S.name(v.to)} 10개로 풀려요!`, ink: o.ink || '#c92a2a', cnt: S.vals.map((_, x) => x === o.hot ? '?' : '') } : { note: o.say, ink: o.ink, old: S.cnt(S.at[m]), cnt: S.cnt(S.at[m + 1]).map((c, i) => i === v.to && S.moves.length > 1 ? `10+${S.at[m][i].length}` : c) }), each: it => { const j = v.ten.indexOf(it); return j < 0 ? {} : { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') }; },
+  return mbStill(S, at(m + 1), { G, ...(o.hint ? { hot: o.hot, note: o.ask || `${mbUnit(S, v.i, 1)}${krJosa(mbUnit(S, v.i, 1), '이/가')} ${v.to === S.one ? mbUnit(S, v.to, 10) : `${S.name(v.to)} 10개`}로 풀려요!`, ink: o.ink || '#c92a2a', cnt: S.vals.map((_, x) => x === o.hot ? '?' : '') } : { note: o.say, ink: o.ink, old: S.cnt(S.at[m]), cnt: S.cnt(S.at[m + 1]).map((c, i) => i === v.to && S.moves.length > 1 ? `10+${S.at[m][i].length}` : c) }), each: it => { const j = v.ten.indexOf(it), f = j < 0 ? {} : { cls: 'anim-split-after', style: mbGo(sn.at(j), G.pos(it), '--sx', '--sy') }; return o.take && S.take[v.to].has(it.id) ? { ...f, ghost: true, cls: `${f.cls || ''} anim-mb-late` } : f; },
     over: () => { const q = G.pos(v.gone); return mbItem(G, v.gone, { ghost: true, look: MB_OUT, thick: true, cls: 'anim-rod-dissolve', style: `--dx:${mbN(sn.box.x - q.x)}px;--dy:${mbN(sn.box.y - q.y)}px` }); } });
 }
 function mbTake(S, acted, o = {}) {
@@ -9008,8 +9011,8 @@ function mbTake(S, acted, o = {}) {
 function mbDone(S, mode, end) {
   const own = mode === 'd' && !S.add && state.mbTaken && state.mbTaken.p === S.p ? state.mbTaken.ids : null;
   const st = own ? S.end.map(L => L.filter(x => !own.has(x.id))) : S.left;
-  const o = end ? {} : mbSolo(S) ? { cnt: S.cnt(st).map((c, i) => i === S.n - 1 || (S.dec && !i) ? '?' : '') } : { tally: true };
-  if (S.dec) { const G = mbGeo(S, 's'), k = S.p.scale; Object.assign(o, { G, H: G.H + 54, over: () => decNumberLine(S.p.ai / k, S.p.bi / k, S.p.op, S.p.ansI / k, G.H + 3, { hideAns: !state.over }) }); }
+  const o = end ? {} : mbSolo(S) ? { cnt: S.cnt(st).map((c, i) => i === S.n - 1 || i === S.one ? '?' : '') } : { tally: true };
+  if (S.dec && !S.one) { const G = mbGeo(S, 's'), k = S.p.scale; Object.assign(o, { G, H: G.H + 54, over: () => decNumberLine(S.p.ai / k, S.p.bi / k, S.p.op, S.p.ansI / k, G.H + 3, { hideAns: !state.over }) }); }
   return mbStill(S, st, o);
 }
 
@@ -9027,10 +9030,11 @@ function mbCol(p, unit, phase) {
   }
   // 이 자리에 오려고 한 풀기, 이 자리의 1개를 보내는 풀기
   const into = S.moves.findIndex(m => m.to === i), out = S.moves.findIndex(m => m.i === i);
-  if (phase === 'lend' && out >= 0) return mbUnb(S, out, false, { hint: true, hot: i, cnt: S.cnt(S.at[out]), ask: `1개를 풀면 몇 개 남을까요?` });
-  if (phase === 'ten' && into >= 0) { const note = `${one}${J(one, '을/를')} 풀면 ${nm}${J(nm, '이/가')} 몇 개일까요?`; return hintMove() ? mbUnb(S, into, true, { hint: true, hot: i, ask: note, ink }) : show(S.at[into + 1], note); }
-  if (phase === 'merge' && into >= 0) return show(S.at[into + 1].map((L, x) => x === i ? [...L].sort((a, b) => (b.src === 'f') - (a.src === 'f')) : L), `풀어 놓은 10개와 원래 있던 ${S.a[i]}개`, { ask: i, have: 10 });
-  const k = S.moves.filter(m => m.why >= i).length, st = S.at[k].map((L, x) => x > i ? L.filter(y => !S.take[x].has(y.id)) : L);
+  const past = k => mbPast(S, S.at[k], S.moves[into].why);
+  if (phase === 'lend' && out >= 0) return mbUnb(S, out, false, { hint: true, past: true, hot: i, cnt: S.cnt(mbPast(S, S.at[out], S.moves[out].why)), ask: `1개를 풀면 몇 개 남을까요?` });
+  if (phase === 'ten' && into >= 0) { const note = `${one}${J(one, '을/를')} 풀면 ${nm}${J(nm, '이/가')} 몇 개일까요?`; return hintMove() ? mbUnb(S, into, true, { hint: true, past: true, hot: i, ask: note, ink }) : show(past(into + 1), note); }
+  if (phase === 'merge' && into >= 0) return show(past(into + 1).map((L, x) => x === i ? [...L].sort((a, b) => (b.src === 'f') - (a.src === 'f')) : L), `풀어 놓은 10개와 원래 있던 ${S.a[i]}개`, { ask: i, have: 10 });
+  const k = S.moves.filter(m => m.why >= i).length, st = mbPast(S, S.at[k], i);
   return show(st, !S.b[i] ? `${nm}${J(nm, '은/는')} 덜어내지 않아요.` : `${S.dec ? `${mbHas(S, i, st[i].length)} 있어요. ` : `${nm} ${st[i].length}개에서 `}${S.b[i]}개를 덜어내면?`, S.b[i] ? { out: (it, x) => x === i && S.take[i].has(it.id) } : { ask: i });
 }
 // 소수의 맨 앞 자리가 10개를 채웠을 때(7.6 + 7.6): 힌트를 누르면 1 10개가 쌓여 왼쪽의 십의 자리로 간다
@@ -9279,7 +9283,7 @@ function mbBindTake(svg) {
 }
 // 몇 개째인지 알려 주는 짧은 이름: 소수는 '0.1 3/7'처럼 수가 이어져 보이지 않게 자리 이름으로 쓴다
 // 몇 개째인지 알려 주는 짧은 이름: 소수는 '0.1 3/7'처럼 수가 이어져 보이지 않게 자리 이름으로 쓴다
-const mbTab = (S, i, long) => S.dec ? ['일의 자리', '소수 첫째', '소수 둘째'][i] : S.small ? mbShort(S.name(i)) : long && S.n < 4 ? S.name(i) : S.place(i)[0];
+const mbTab = (S, i, long) => S.dec ? ['십의 자리', '일의 자리', '소수 첫째', '소수 둘째'][i + 1 - S.one] : S.small ? mbShort(S.name(i)) : long && S.n < 4 ? S.name(i) : S.place(i)[0];
 // 끌기 아래의 상태 이름표. 놓은 수는 판의 아래 줄에 바로 보이므로 다시 쓰지 않는다
 function mbStatus(t) {
   const S = mbNow(), c = mbDragConfig(t), num = L => L.reduce((s, q) => s + (q.count || 1), 0), on = f => num(c.pieces.filter(q => f(q) && state.dragPlaced.has(q.id))), pill = (cls, s) => `<span class="drag-pill ${cls}">${s}</span>`;
@@ -9300,7 +9304,7 @@ const mbTip = t => {
 /* ── 물음과 단추 ──
    화면에는 할 일 한 줄만 짧게 쓴다. 몇 개인지는 판의 아래 줄에, 까닭은 힌트에 있다 */
 // 답이 낱개뿐이면 낱개의 수가 곧 답이므로 몇 개인지 말하지 않는다
-const mbSolo = S => (S.dec ? S.left.slice(1) : S.left.slice(0, -1)).every(L => !L.length);
+const mbSolo = S => (S.dec ? S.left.slice(S.one + 1) : S.left.slice(0, -1)).every(L => !L.length);
 const mbShort = nm => nm.replace('긴 ', '');
 function mbList(S, cnt) {
   const L = cnt.map((c, i) => c ? `${S.small ? mbShort(S.name(i)) : S.name(i)} ${c}개` : '').filter(Boolean);
@@ -9355,8 +9359,10 @@ function mbSteps(p) {
 
 /* ── 소수의 물음과 단추 ──
    모눈 보기는 자릿값판, 수직선 보기는 한 번 누를 때마다 이어서 뛴다. 뛰어서 닿은 곳이 답이면 물음 앞에서 말하지 않는다.
-   모형으로 놓을 수 없는 큰 수(38 + 49.9)는 수직선으로만 보여 준다 */
+   11부터(38 + 49.9)는 십의 자리에 10(큰 네모 10장을 쌓은 큰 상자)을 놓는다. 모형이 많아 살펴보기와 직접 놓기는 없고, 표부터 쓴다 */
 const mbDecOk = p => p.dp <= 2 && Math.max(p.ai, p.bi) < 11 * p.scale;
+const mbDecBig = p => !mbDecOk(p) && p.dp <= 2 && Math.max(p.ai, p.bi, p.ansI) < 100 * p.scale;
+const mbDecOn = p => mbDecOk(p) || mbDecBig(p);
 const mbHops = p => computeDecNlHops(p.ai, p.bi, p.op, p.dp).length;
 function mbLine(p, t, last, acted) {
   const H = mbHops(p), from = Math.min(t, H), to = t >= last ? H : Math.min(t + 1, H);
@@ -9419,18 +9425,18 @@ function mbDecHints(p, stage, steps) {
   const part = t => t.engPart;
   steps.forEach((t, idx) => { t.model = () => {
     // 수직선: 자연수를 묻는 물음에서는 자연수만큼, 소수를 묻는 물음에서는 이어서 소수만큼 뛰는 곳을, 합치는 물음에서는 다 뛴 그림을 보여 준다
-    if (!mbDecOk(p) || state.decMode === 'line') { const w = computeDecNlHops(p.ai, p.bi, p.op, p.dp).findIndex(h => h.delta % p.scale), j = w > 0 && (part(t) === 'frac' || (t.engCol >= 0 && t.engCol < p.dp)) ? w : 0; return part(t) === 'join' ? mbLine(p, 1, 0, false) : mbLine(p, j, j || 1, false); }
-    const S = mbSpec(p), k = t.engKind, i = S.n - 1 - t.engCol, at = (j, ph) => mbCol(p, S.vals[j], ph), low = S.vals.map((_, j) => j).slice(1), ink = '#0b7285', ask = f => S.vals.map((_, j) => mbIn(f, j) ? '?' : '');
+    if (!mbDecOn(p) || state.decMode === 'line') { const w = computeDecNlHops(p.ai, p.bi, p.op, p.dp).findIndex(h => h.delta % p.scale), j = w > 0 && (part(t) === 'frac' || (t.engCol >= 0 && t.engCol < p.dp)) ? w : 0; return part(t) === 'join' ? mbLine(p, 1, 0, false) : mbLine(p, j, j || 1, false); }
+    const S = mbSpec(p), k = t.engKind, i = S.n - 1 - t.engCol, at = (j, ph) => mbCol(p, S.vals[j], ph), all = S.vals.map((_, j) => j), low = all.slice(S.one + 1), ink = '#0b7285', ask = f => S.vals.map((_, j) => mbIn(f, j) ? '?' : '');
     if (stage === 's3a') {
       const me = part(t), before = steps.slice(0, idx).map(part), st = S.add ? S.at[0] : before.includes('lend') ? S.end : S.at[0];
-      const lend = S.moves.findIndex(m => !m.i), say = '1 하나를 소수 쪽으로 보내면 소수 쪽은 얼마일까요?', join = '자연수 부분과 소수 부분을 합치면?';
-      if (me === 'lend') return lend >= 0 && hintMove() ? mbUnb(S, lend, true, { hint: true, ask: say }) : mbStill(S, st, { each: it => it === st[0][st[0].length - 1] ? { look: MB_OUT, dash: true, thick: true } : {}, note: say, ink: '#c92a2a' });
+      const lend = S.moves.findIndex(m => m.i === S.one), src = st[S.one].length ? S.one : 0, say = `${src === S.one ? '1 하나를' : '10 한 개를 풀어 1 하나를'} 소수 쪽으로 보내면 소수 쪽은 얼마일까요?`, join = '자연수 부분과 소수 부분을 합치면?';
+      if (me === 'lend') return lend >= 0 && hintMove() ? mbUnb(S, lend, true, { hint: true, ask: say }) : mbStill(S, st, { each: it => it === st[src][st[src].length - 1] ? { look: MB_OUT, dash: true, thick: true } : {}, note: say, ink: '#c92a2a' });
       if (me === 'join') return S.add && S.moves.length && hintMove() ? mbCarry(S, 0, true, { hint: true, note: join, ink }) : mbStill(S, S.add ? st : S.left, { note: join, ink });
-      const f = me === 'one' ? 0 : low, gone = j => !S.add && before.includes(j ? 'frac' : 'one');
-      return mbStill(S, st.map((L, j) => gone(j) ? L.filter(x => !S.take[j].has(x.id)) : L), { hot: f, focus: f, cnt: ask(f), ...(S.add ? { ask: f } : { out: (it, j) => mbIn(f, j) && S.take[j].has(it.id) }), note: S.add ? '' : me === 'one' ? (S.b[0] ? `1을 ${S.b[0]}개 덜어내면 얼마가 남을까요?` : '덜어낼 1이 없어요.') : S.b.some((v, j) => v && j) ? `${mbWith(S, S.b.map((v, j) => j ? v : 0))}를 덜어내면 얼마가 남을까요?` : '덜어낼 소수 부분이 없어요.', ink });
+      const f = me === 'one' ? all.slice(0, S.one + 1) : low, gone = j => !S.add && before.includes(j > S.one ? 'frac' : 'one');
+      return mbStill(S, st.map((L, j) => gone(j) ? L.filter(x => !S.take[j].has(x.id)) : L), { hot: f, focus: f, cnt: ask(f), ...(S.add ? { ask: f } : { out: (it, j) => mbIn(f, j) && S.take[j].has(it.id) }), note: S.add ? '' : me === 'one' ? (S.one ? `자연수 ${Math.floor(p.bi / p.scale)}만큼 덜어내면 얼마가 남을까요?` : S.b[0] ? `1을 ${S.b[0]}개 덜어내면 얼마가 남을까요?` : '덜어낼 1이 없어요.') : S.b.some((v, j) => v && j > S.one) ? `${mbWith(S, S.b.map((v, j) => j > S.one ? v : 0))}를 덜어내면 얼마가 남을까요?` : '덜어낼 소수 부분이 없어요.', ink });
     }
     if (k === 'dunitInit') { const u = S.n - 1, o = { hot: u, note: `${S.name(u)}을 세어 봐요!`, ink }; return S.add ? mbApart(S, { ...o, ask: u }) : mbStill(S, S.at[0], { ...o, ask: u, have: 1, cnt: ask(u) }); }
-    if (k === 'pvBorrowWhy') return mbUnb(S, Math.max(0, S.moves.findIndex(m => m.why === i)), false, { hint: true });
+    if (k === 'pvBorrowWhy') return mbUnb(S, Math.max(0, S.moves.findIndex(m => m.why === i)), false, { hint: true, past: true });
     if (k === 'dconv') return mbStill(S, S.left, { hot: low, focus: low });
     if (i < 0) return S.add ? mbTens(S, true) : mbStill(S, S.at[0], { hot: 0, note: '10은 1이 10개예요. 여기에서 1을 풀어요.', ink });
     if (k === 'pvRem') return at(i, 'rem');
@@ -9444,7 +9450,7 @@ function mbDecHints(p, stage, steps) {
   // 표의 처음 두 물음은 모형 줄을 펼친 채 시작한다: 0.1을 세고, 그 모형이 모이는 것을 본다. 무엇을 풀어야 하는지는 힌트에서만 표시한다
   const ask = stage === 's2' && steps[0] ? ['pv', 'dunitInit'].indexOf(steps[0].engKind) + 1 : 0;
   steps.slice(0, ask).forEach((t, i) => { t.open = () => {
-    if (!mbDecOk(p) || state.decMode === 'line') return '';
+    if (!mbDecOn(p) || state.decMode === 'line') return '';
     const S = mbSpec(p), o = { hot: S.n - 1 }; return !S.add ? mbStill(S, S.at[0], o) : ask === 1 || i ? mbGather(S, true) : mbApart(S, o);
   }; });
   return steps;
@@ -9491,8 +9497,12 @@ function pvTab(p, R, o = {}) {
     ${row(R.aux, 'pv-aux-row')}${row(R.a)}${row(R.b, '', `<span class="pv-op-badge">${p.op === '+' ? '+' : '−'}</span>`)}${row(R.res, 'pv-res-row')}</tbody></table></div>`;
 }
 const PV_KINDS = { dynW3: pvWhole, dynAdd: pvTwo, dynSub: pvTwo, dynDec: pvDec, add: pvTwo, sub: pvTwo, dadd: pvDec, dsub: pvDec };
-// 받아올림·받아내림을 하는 물음에서는 힌트를 펼치지 않아도 모형이 함께 움직인다
-const pvMove = (hint, draw) => { const m = mbBare(draw); return m.plain ? hint : { ...m, note: hint ? hint.note : '', ink: hint ? hint.ink : '' }; };
+/* 받아올림·받아내림을 하는 물음에서는 힌트를 펼치지 않아도 모형이 함께 움직인다. 힌트를 누르면 옮겨 간 다음에 이어서 세거나 덜어낸다.
+   세는 수는 칸이 같으므로 힌트 그림의 것을 그대로 쓰고 시작만 늦춘다. draw(take): 풀고 나서 덜어낼 것인지 */
+const pvMove = (hint, draw) => {
+  const m = mbBare(() => draw(Boolean(hint && hint.svg.includes('anim-mb-out')))), n = hint && hint.svg.match(/<g class="anim-mb-n"[\s\S]*?<\/g>/g);
+  return m.plain ? hint : { ...m, svg: n ? m.svg.replace('</svg>', n.join('').replace(/\* ([\d.]+)\)/g, (_, t) => `* ${mbN(+t + 1.35)})`) + '</svg>') : m.svg, note: hint ? hint.note : '', ink: hint ? hint.ink : '' };
+};
 
 // 자연수: 자리마다 차례로 (793 + 142, 824 − 356, 9 + 8 …)
 function pvWhole(p, stepIdx, isOver, hint) {
@@ -9514,7 +9524,7 @@ function pvWhole(p, stepIdx, isOver, hint) {
   const aux = i => { const L = lent[i], G = got[i]; if (go && go.toCol === i) return [`<span class="pv-ca-land"><span class="pv-one">10</span></span>${L ? `<span class="pv-one"> + ${L}</span>` : ''}`, 'pv-borrow-target']; if (join === i) return ['<span class="pv-m10-pill" data-m10-src="1">10</span>', 'pv-borrow-target']; return L === undefined ? '' : small(L, i, G); };
   const a = i => aDigs[i] === null ? '' : lent[i] !== undefined ? [pvLend(aDigs[i], cols[i].unit, from === i), from === i ? 'pv-reg-cell' : ''] : join === i ? pvJoin(aDigs[i], cols[i].unit) : got[i] !== undefined && !(go && go.toCol === i) ? pvGot(aDigs[i]) : val(aDigs[i], i);
   const lead = i => rDigs[i] === null && steps.some(s => s.pvMeta && s.pvMeta.activeCol === i), res = col(i => isOver ? (lead(i) ? mbZero : rDigs[i] === null ? '' : full(i)) : done(i) ? full(i) : ac === i ? (meta.sums ? PV_NONE : pvAsk(cur.ans)) : PV_NONE);
-  return `${isOver && res.includes(mbZero) ? mbZeroNote(p.ansI) : ''}${tab({ aux: go || Object.keys(lent).length || Object.keys(got).length ? col(aux) : null, a: col(a), res }, { attr: go ? 'data-pv-borrow="1"' : join >= 0 ? 'data-pv-merge11="1"' : '', model: go ? pvMove(hint, () => mbUnb(S, S.moves.reduce((k, m, x) => m.to === go.toCol - off ? x : k, 0), true)) : hint })}`;
+  return `${isOver && res.includes(mbZero) ? mbZeroNote(p.ansI) : ''}${tab({ aux: go || Object.keys(lent).length || Object.keys(got).length ? col(aux) : null, a: col(a), res }, { attr: go ? 'data-pv-borrow="1"' : join >= 0 ? 'data-pv-merge11="1"' : '', model: go ? pvMove(hint, take => mbUnb(S, S.moves.reduce((k, m, x) => m.to === go.toCol - off ? x : k, 0), true, { past: true, take })) : hint })}`;
 }
 
 // 두 자리 수의 받아올림·받아내림: 예시 25 + 26, 51 − 28과 같은 여섯 물음
@@ -9545,7 +9555,7 @@ function pvDec(p, stepIdx, isOver, hint) {
   // 3을 3.0으로, 3.2를 3.20으로 맞춘 0은 흐리게
   const typed = raw => (String(raw).split('.')[1] || '').length, put = (L, raw) => col(j => L[j] === null ? '' : j - one > typed(raw) ? `<span class="pv-pad0">0</span>` : pvVal(L[j], unit(j)));
   const A = put(a, p.mixMeta && p.mixMeta.fracSide === 'a' ? p.mixMeta.decStr : p.rawA), B = put(b, p.mixMeta && p.mixMeta.fracSide === 'b' ? p.mixMeta.decStr : p.rawB), wide = side => conv && p.mixMeta.fracSide === side ? { wide: `${formatMath(p.mixMeta.fracToken)} = ${pvAsk('')}` } : null;
-  const chip = p.mixMeta ? `<div class="pv-chip">${formatMath(conv ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr}`)}</div>` : '', low = col((j) => j).filter(j => j > one), said = did('dconv'), grid = mbDecOk(p) && state.decMode !== 'line';
+  const chip = p.mixMeta ? `<div class="pv-chip">${formatMath(conv ? `🔄 ${p.mixMeta.fracToken} = ?` : `🔄 ${p.mixMeta.fracToken} = ${p.mixMeta.decStr}`)}</div>` : '', low = col((j) => j).filter(j => j > one), said = did('dconv'), grid = mbDecOn(p) && state.decMode !== 'line';
   const full = j => pvFull(r[j] === null ? 0 : r[j]) + (said && j > one ? `<span class="pv-val-sub">(${pvNum(r[j], unit(j))})</span>` : ''), hot = conv ? -1 : k === 'dconv' ? low : here, tab = (R, o) => pvTab(p, { ...R, a: wide('a') || R.a, b: wide('b') || R.b }, { hot, over: isOver, dot: one, top: chip, ...o });
   if (k === 'dunitInit') { A[here] = `${pvAsk(String(cur.ans).replace('개', ''))}<span class="pv-cnt-unit">개</span>`; B[here] = PV_NONE; }
   if (p.op === '+') {
@@ -9570,7 +9580,7 @@ function pvDec(p, stepIdx, isOver, hint) {
   const res = col(j => isOver ? (lead(j) ? mbZero : r[j] === null ? '' : full(j)) : did('pv', j) ? full(j) : k === 'pv' && here === j ? pvAsk(cur.ans) : PV_NONE);
   return `${isOver && res.includes(mbZero) ? mbZeroNote(p.ansStr) : ''}${tab({ aux: Object.keys(lent).length ? aux : null, b: col(j => warn(B[j], j)), res,
     a: col(j => lent[j] !== undefined ? [pvLend(a[j], unit(j), src === j), src === j ? 'pv-reg-cell' : ''] : join && join.j === j ? pvJoin(a[j], unit(j)) : got[j] !== undefined && !(go && go.j === j) ? pvGot(a[j]) : warn(A[j], j)) },
-    { hot: k === 'pvBorrowWhy' ? -1 : hot, attr: go ? 'data-pv-borrow="1"' : join ? 'data-pv-merge11="1"' : '', model: go && grid && mi >= 0 ? pvMove(hint, () => mbUnb(S, mi, true)) : hint })}`;
+    { hot: k === 'pvBorrowWhy' ? -1 : hot, attr: go ? 'data-pv-borrow="1"' : join ? 'data-pv-merge11="1"' : '', model: go && grid && mi >= 0 ? pvMove(hint, take => mbUnb(S, mi, true, { past: true, take })) : hint })}`;
 }
 
 /* ============================================================
@@ -10786,7 +10796,7 @@ function mbEnd() {
   const ex = MB_EX_Q[state.prob], p = ex ? mbEx(state.prob).p : state.prob === 'dyn' && DYN_CTX && DYN_CTX.p, mode = state.stage === 's1b' ? 'd' : undefined;
   if (!state.over || !p) return '';
   if (p.domain === 'fmatch' || p.domain === 'funlike') return mfDone(mfSpec(p), mode, true);
-  if (p.domain === 'decimal' && (state.decMode === 'line' || !mbDecOk(p))) return svgDecNumberLineStage(p, { end: true });
+  if (p.domain === 'decimal' && (state.decMode === 'line' || !mbDecOn(p))) return svgDecNumberLineStage(p, { end: true });
   if (p.domain === 'whole3term') return state.stage === 's1' ? mbDone(t3Specs(p)[1], undefined, true) : '';
   return p.domain === 'decimal' || p.domain === 'whole' ? mbDone(mbSpec(p), mode, true) : '';
 }
@@ -13174,6 +13184,7 @@ const state = {
   actLocked: false,
   lastWaapiMs: 0,
   stepEnteredAt: 0,
+  movedAt: 0,
   typed: '',
   wrongShow: '',
   wrongChoice: -1,
@@ -13649,7 +13660,7 @@ function stepHint(s) {
   if (/^\d+ \+ □ = 10$/.test(E)) return '10칸 틀의 빈칸을 세어 봐요.';
   if (/자리에 남는 숫자|칸에 남는 숫자/.test(T)) return '10을 올려 보내고 남은 수를 써요.';
   if ((m = T.match(/^(\d+)의 일의 자리 숫자를/))) return `${hintJ(m[1], '은/는')} 10과 몇일까요?`;
-  if ((m = T.match(/ (\d+)의 (.)의 자리 숫자를 그대로/))) return `${hintJ(m[1], '은/는')} ${{ 백: 100, 십: 10 }[m[2]]}이 몇 개인 수일까요?`;
+  if ((m = T.match(/ ([\d.]+)의 (.)의 자리 숫자를 그대로/))) { const u = { 백: 100, 십: 10 }[m[2]]; return dec ? `${m[1]}에는 ${u}이 몇 개 들어 있을까요?` : `${hintJ(m[1], '은/는')} ${u}이 몇 개인 수일까요?`; }
   if ((m = T.match(/빌려주고 남은 (.)의 자리 숫자를/))) return `1개를 빌려주고 남은 ${M[m[1]]}의 수예요.`;
   if (/^받아올림한 10은/.test(T)) return `10은 ${M.십} 몇 개와 같을까요?`;
   if ((m = T.match(/^받아올림한 수를 (.)의 자리/))) return dec ? `${m[1] === '백' ? 10 : 1}이 10개 모이면 ${m[1] === '백' ? 100 : 10}이 몇 개 될까요?` : gather(M[UP[m[1]]], M[m[1]]);
@@ -14483,7 +14494,7 @@ function render() {
     .replace(/\s*\[\d+수[^\]]*\]\s*/g, '')
     .trim();
   // 분수는 위아래로 겹쳐 쓰므로 긴 쪽의 글자 수만 센다
-  const isLongGoal = goalAnchorText.replace(/\{\{([^}]*)\}\}/g, (_, q) => { const a = q.split('|'), f = a.slice(-2); return (a.length > 2 ? a[0] : '') + (f[0].length > f[1].length ? f[0] : f[1]); }).length >= (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && /^(whole3term|equivalence|unknownBox)$/.test(DYN_CTX.p.domain) ? 20 : 16);
+  const isLongGoal = goalAnchorText.replace(/\{\{([^}]*)\}\}/g, (_, q) => { const a = q.split('|'), f = a.slice(-2); return (a.length > 2 ? a[0] : '') + (f[0].length > f[1].length ? f[0] : f[1]); }).length >= (state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && /^(whole3term|equivalence|unknownBox|decimal)$/.test(DYN_CTX.p.domain) ? 20 : 16);
   const heroGoalHtml = state.over
     ? `<div class="hero-goal is-over">잘 풀었어요! 정답: ${formatMath(probData.ans)}</div>`
     : `<div class="hero-goal">${highlightHeroMath(mbKeep(stepField(curStep, 'text')))}</div>`;
@@ -14725,6 +14736,18 @@ function fitScreen() {
   const o = over(), hs = pics.map(x => x.getBoundingClientRect().height), h = hs.reduce((s, x) => s + x, 0);
   if (o > 1 && h) pics.forEach((x, i) => { x.style.maxHeight = `${Math.floor(hs[i] * Math.max(0.5, (h - o - 1) / h))}px`; });
 }
+
+// 조각이 표로 다 내려오면 위 그림을 접는다. 그만큼 단추가 올라가므로 크기를 다시 맞추고, 답하기 시작했으면 접지 않는다
+function foldPic(pv, key) {
+  const w = pv.isConnected && pv.dataset.k === key && pv.querySelector('[data-pv-autofold="1"]');
+  if (!w || state.typed || state.wrongCnt || state.okLock) return;
+  const g = mount.querySelector('.hero-goal'), cs = g && getComputedStyle(g);
+  if (g) Object.assign(g.style, { fontSize: cs.fontSize, lineHeight: cs.lineHeight }); // 읽고 있는 물음은 줄이 바뀌지 않게
+  w.style.transition = 'none'; w.classList.add('collapsed'); fitScreen();
+  w.classList.remove('collapsed'); void w.offsetHeight; w.style.transition = ''; w.classList.add('collapsed');
+  state.movedAt = Date.now();
+}
+const justMoved = () => Date.now() - state.movedAt < 400; // 단추가 자리를 옮기는 동안에 누른 것은 세지 않는다
 
 /* ── 움직임 다루기: 멈춤, 이어 보기, 다시 보기, 한 장면씩, 천천히 ──
    그림 안의 움직임을 모두 모아 한 시계로 다룬다. 시계는 가장 늦게 끝나는 움직임이다 */
@@ -15013,8 +15036,7 @@ function runPvCarryAnims() {
           { opacity: 1, transform: 'scale(1)' }
         ], { delay: endAt, duration: ms(360), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
       }
-      const foldWrap = pvBox.querySelector('[data-pv-autofold="1"]');
-      if (foldWrap) mvAfter(pvBox, endAt + ms(300), () => { if (pvBox.isConnected && pvBox.dataset.k === animTag) foldWrap.classList.add('collapsed'); });
+      if (pvBox.querySelector('[data-pv-autofold="1"]')) mvAfter(pvBox, endAt + ms(300), () => foldPic(pvBox, animTag));
     });
 
     // 3단계 소수 2/5 스텝(7개 입력 직후): 상단 0.1 막대 묶음이 1행·2행 표 칸으로 부드럽게 내려와 안착 후 상단 SVG 자동 접힘
@@ -15074,10 +15096,7 @@ function runPvCarryAnims() {
           cntEl.animate([{ transform: 'scale(1.25)', color: '#d9480f' }, { transform: 'scale(1)', color: '#2d2618' }], { duration: ms(260), easing: 'ease-out' });
         }), 1);
       }
-      if (mode === 'r2') {
-        const foldWrap = pvBox.querySelector('[data-pv-autofold="1"]');
-        if (foldWrap) mvAfter(pvBox, ms(1900), () => { if (pvBox.isConnected && pvBox.dataset.k === animTag) foldWrap.classList.add('collapsed'); });
-      }
+      if (mode === 'r2' && pvBox.querySelector('[data-pv-autofold="1"]')) mvAfter(pvBox, ms(1900), () => foldPic(pvBox, animTag));
     });
 
     // 3단계 이분모 통분 5/5 스텝(3개+2개=5개 입력 직후): 1행 3조각·2행 2조각이 합계 5개로 합쳐짐
@@ -15862,7 +15881,7 @@ document.addEventListener('click', e => {
     render(); return;
   }
   if (b.dataset.ch !== undefined) {
-    if (state.over || state.okLock) return;
+    if (state.over || state.okLock || justMoved()) return;
     const sc = getSc(), s = sc.steps[state.cur], idx = +b.dataset.ch;
     if (s.pact) {
       // 1 약속하기: 틀린 것도 해 보는 일이므로 틀린 횟수로 세지 않고, 고른 대로 되는 모습을 표에 적어 보인다
@@ -15906,7 +15925,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (b.dataset.padKey !== undefined) {
-    if (state.over || state.wrongShow || state.okLock) return;
+    if (state.over || state.wrongShow || state.okLock || justMoved()) return;
     const sc = getSc(), s = sc.steps[state.cur], k = b.dataset.padKey;
     if (k === 'del') { state.typed = state.typed.slice(0, -1); updateInputUI(); return; }
     if (k === 'enter') { if (state.typed) checkNum(); return; }
@@ -16226,6 +16245,8 @@ syncCpDrawerUI();
   /* 덜어내기: 옆 자리로 가는 것처럼 보이지 않게 제 칸에서 아래로 빠진다 */
   @keyframes mbOut { 0% { transform: translate(0, 0); opacity: 1; } 24% { transform: translate(0, -4px); opacity: 1; } 78% { transform: translate(0, 34px); opacity: 0.3; } 100% { transform: translate(0, 46px); opacity: 0; } }
   .anim-mb-out { animation: mbOut var(--dur) cubic-bezier(.4, 0, .5, 1) both; }
+  .anim-mb-late { animation: mbOut var(--dur) calc(var(--dur) * 1.3) cubic-bezier(.4, 0, .5, 1) both; }
+  .anim-split-after.anim-mb-late { animation: splitAfter calc(var(--dur) * 1.2) cubic-bezier(.25, .75, .35, 1) both, mbOut var(--dur) calc(var(--dur) * 1.3) cubic-bezier(.4, 0, .5, 1) forwards; }
   /* 같은 판이 이어질 때는 깜빡이지 않게 한다 */
   .pinned-visual.same-board .step-model { animation: none; }
   /* 자릿값표: 모형 판과 같은 칸 (3단계) */
