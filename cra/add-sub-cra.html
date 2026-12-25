@@ -3362,9 +3362,9 @@
     return sign + `{{${w}|${rem}|${r.d}}}`;
   }
 
-  // 학생이 쓴 분수를 고치지 않고 쌓은 모양으로만 바꾼다: 2 4/6 → {{2|4|6}}, 14/3 → {{14|3}}
+  // 학생이 쓴 분수를 고치지 않고 쌓은 모양으로만 바꾼다: 2 4/6 → {{2|4|6}}, 14/3 → {{14|3}}, 게임의 오답 보기 -1 7/9 → −{{1|7|9}}
   function typedToken(raw) {
-    return String(raw === undefined || raw === null ? '' : raw).trim().replace(/^(?:(\d+)\s*(?:과|와|\s)\s*)?(\d+)\s*\/\s*(\d+)$/, (_, w, n, d) => `{{${w ? `${w}|` : ''}${n}|${d}}}`);
+    return String(raw === undefined || raw === null ? '' : raw).trim().replace(/^([-−]\s*)?(?:(\d+)\s*(?:과|와|\s)\s*)?(\d+)\s*\/\s*(\d+)$/, (_, s, w, n, d) => `${s ? '−' : ''}{{${w ? `${w}|` : ''}${n}|${d}}}`);
   }
 
   function parseFractionOrInt(raw) {
@@ -3980,7 +3980,8 @@
       const bImpScaled = b.imp * m2;
       const ansImp = op === '+' ? aImpScaled + bImpScaled : aImpScaled - bImpScaled;
       if (ansImp < 0) return { ok: false, error: '초등 범위에서는 결과가 0 이상인 뺄셈만 지원합니다.' };
-      if (enforceBounds && (a.d > 12 || b.d > 12 || lcm(a.d, b.d) > 36 || Math.floor(a.imp / a.d) > 9 || Math.floor(b.imp / b.d) > 9)) return { ok: false, error: '초등 교육과정 분수 범위(분모 12 이하, 공통분모 36 이하, 자연수 9 이하)를 초과했습니다.' };
+      // 공통분모는 막지 않는다: [6수01-08]에 분모의 크기를 정한 말이 없고, 게임의 5-1 문제도 분모 2~9라 공통분모가 72까지 나온다
+      if (enforceBounds && (a.d > 12 || b.d > 12 || Math.floor(a.imp / a.d) > 9 || Math.floor(b.imp / b.d) > 9)) return { ok: false, error: '초등 교육과정 분수 범위(분모 12 이하, 자연수 9 이하)를 초과했습니다.' };
       const reduced = toReduced(ansImp, commonDen);
       const shouldReduceAns = unlike;
       const ansToken = fracToMathToken(ansImp, commonDen, shouldReduceAns);
@@ -5900,7 +5901,7 @@
       const rel = p.op === '+' ? (A + B < D ? '1보다 작음' : A + B === D ? '1' : '1보다 큼') : A < B ? '받아내림' : A === B ? '같음' : '';
       const [lo, hi] = [p.a.d, p.b.d].sort((x, y) => x - y), dens = p.domain === 'fmatch' ? '' : hi % lo === 0 ? '배수' : gcd(lo, hi) === 1 ? '서로소' : '공약수';
       // 공통분모와 자연수가 크면 열리는 단계가 달라진다
-      const size = [p.domain === 'funlike' && D > 12 ? '큰 공통분모' : '', Math.max(p.a.w, p.b.w) >= 6 ? '큰 자연수' : ''], low = x => x.n && gcd(x.n, x.d) > 1 ? '약분' : '';
+      const size = [p.domain === 'funlike' && D > 12 ? `공통분모 ${D <= 36 ? 36 : D <= 72 ? 72 : 132}까지` : '', Math.max(p.a.w, p.b.w) >= 6 ? '큰 자연수' : ''], low = x => x.n && gcd(x.n, x.d) > 1 ? '약분' : '';
       return make([p.op, kind(p.a), kind(p.b), rel, dens, ...(p.mixMeta ? [] : size)], [p.ansImp < D ? '1보다 작음' : '', p.ansImp % D && gcd(p.ansImp % D, D) > 1 ? '약분' : '', low(p.a) + low(p.b), ...(p.mixMeta ? size : []), p.a.d < p.b.d], p.needsCarry || p.needsBorrow ? 1 : 0, p.op, ['fraction']);
     }
     if (p.domain === 'whole3term') {
@@ -5942,7 +5943,8 @@
     if (p.domain === 'whole') return () => `${digits(p.ai)} ${op} ${digits(p.bi)}`;
     if (p.domain === 'decimal') return () => `${digits(p.rawA)} ${op} ${digits(p.rawB)}`;
     if (p.domain === 'fmatch') return () => { const d = randInt(Math.max(2, p.commonDen - 3), Math.min(12, p.commonDen + 3)); return `${frac(p.a, d)} ${op} ${frac(p.b, d)}`; };
-    return () => `${frac(p.a, randInt(2, 12))} ${op} ${frac(p.b, randInt(2, 12))}`;
+    const top = Math.max(p.a.d, p.b.d) > 9 ? 12 : 9; // 구구단으로 통분하던 문제는 새 문제도 구구단으로 통분한다
+    return () => `${frac(p.a, randInt(2, top))} ${op} ${frac(p.b, randInt(2, top))}`;
   }
 
   function generateRetryProblem(parsed) {
@@ -9683,7 +9685,7 @@ function mfWhole(G, q, v, look, o = {}) {
 }
 // 1/den 조각 하나. s = 틀 안에서 몇째 칸인지(0부터)
 function mfPart(G, q, den, s, v, look, o = {}) {
-  const [f, c] = look, g = mfGap(den), sw = o.sw || mbN(den <= 12 ? 1.3 : den <= 24 ? 0.8 : 0.5); let b;
+  const [f, c] = look, g = mfGap(den), sw = o.sw || mbN(den <= 12 ? 1.3 : den <= 24 ? 0.8 : den <= 36 ? 0.5 : 20 / den); let b;
   if (G.pie) {
     const m = mfRad((s + 0.5) * 360 / den), x = q.x + g * Math.cos(m), y = q.y + g * Math.sin(m), r = G.R - g, a = mfRad(s * 360 / den), e = mfRad((s + 1) * 360 / den);
     b = den === 1 ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}" fill="${f}" stroke="${c}" stroke-width="${sw}"/>` : `<path d="M${mbN(x)} ${mbN(y)}L${mbN(x + r * Math.cos(a))} ${mbN(y + r * Math.sin(a))}A${mbN(r)} ${mbN(r)} 0 0 1 ${mbN(x + r * Math.cos(e))} ${mbN(y + r * Math.sin(e))}Z" fill="${f}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"/>`;
@@ -9702,7 +9704,7 @@ function mfItem(G, it, o = {}) {
 // 조각이 들어갈 빈 틀(전체 1)
 function mfFrame(G, q, den, o = {}) {
   const box = G.pie ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R)}"` : `<rect x="${mbN(q.x)}" y="${mbN(q.y)}" width="${mbN(G.W)}" height="${mbN(G.Hb)}" rx="5"`;
-  return `<g${o.cls ? ` class="${o.cls}"` : ''}${o.dim ? ' opacity="0.35"' : ''}>${box} fill="#fff" stroke="#cdbb92" stroke-width="1.4" stroke-dasharray="4,2.5"/>${den > 1 && den <= 36 ? `<path d="${mfLines(G, q, den)}" fill="none" stroke="#dcd3bd" stroke-width="${den <= 12 ? 1 : 0.6}" stroke-dasharray="2,2"/>` : ''}</g>`;
+  return `<g${o.cls ? ` class="${o.cls}"` : ''}${o.dim ? ' opacity="0.35"' : ''}>${box} fill="#fff" stroke="#cdbb92" stroke-width="1.4" stroke-dasharray="4,2.5"/>${den > 1 ? `<path d="${mfLines(G, q, den)}" fill="none" stroke="${den > 36 ? '#e6dfcd' : '#dcd3bd'}" ${den > 36 ? `stroke-width="${mbN(20 / den)}"` : `stroke-width="${den <= 12 ? 1 : 0.6}" stroke-dasharray="2,2"`}/>` : ''}${o.old ? `<path d="${mfLines(G, q, o.old)}" fill="none" stroke="#cdbb92" stroke-width="1.3" stroke-dasharray="4,2.5"/>` : ''}</g>`;
 }
 // 꽉 찬 틀이나 풀 1을 가리키는 빨간 점선
 const mfRing = (G, q, o = {}) => `<g${o.cls ? ` class="${o.cls}"` : ''}>${G.pie ? `<circle cx="${mbN(q.x)}" cy="${mbN(q.y)}" r="${mbN(G.R + 4)}"` : `<rect x="${mbN(q.x - 4)}" y="${mbN(q.y - 4)}" width="${mbN(G.W + 8)}" height="${mbN(G.Hb + 8)}" rx="7"`} fill="${o.fill || 'none'}" stroke="#e03131" stroke-width="2" stroke-dasharray="4,2.5"/></g>`;
@@ -9753,12 +9755,12 @@ function mfApart(S, o = {}) {
     s += o.name === 'swap' && v.u !== v.n ? name(C, v, v.n, v.d, 'anim-frame-vanish') + name(C, v, v.u, S.L, 'anim-pop-end') : o.name === 'new' ? name(C, v, v.u, S.L) : name(C, v, v.n, v.d);
     for (let k = 0; k < v.w; k++) { const q = C.w0(k); G.from[`${C.src}0_${k}`] = q; s += mfWhole(G, q, S.L, S.look[C.src][0], { den: cut ? S.L : v.d, dim }); }
     if (!v.n) return;
-    for (let f = 0; f < Math.ceil(n / den); f++) s += mfFrame(G, C.f(f), den);
+    for (let f = 0; f < Math.ceil(n / den); f++) s += mfFrame(G, C.f(f), den, { old: o.edge && !dim && den > 36 ? v.d : 0 });
     for (let k = 0; k < n; k++) { const q = { ...C.f(Math.floor(k / den)), s: k % den }; if (cut) G.from[`${C.src}1_${k}`] = q; s += mfPart(G, q, den, q.s, S.L / den, S.look[C.src][1], { dim, plain: o.lines }); }
     if (o.edge && !dim && v.d !== S.L) for (let k = 0; k < v.n; k++) s += mfPart(G, C.f(Math.floor(k / v.d)), v.d, k % v.d, 0, ['none', S.look[C.src][1][1]], { ghost: true, plain: true, sw: 2.4 });
     if (o.lines && v.d !== S.L) {
       for (let k = 0; k < v.n; k++) s += mfPart(G, C.f(Math.floor(k / v.d)), v.d, k % v.d, 0, S.look[C.src][1], { ghost: true, cls: 'anim-frame-vanish', plain: true });
-      for (let f = 0; f < Math.ceil(n / den); f++) s += `<path class="anim-zone" d="${mfLines(G, C.f(f), S.L, 2)}" fill="none" stroke="#e03131" stroke-width="${S.L <= 12 ? 1.5 : 0.8}" stroke-dasharray="3,2"/>`;
+      for (let f = 0; f < Math.ceil(n / den); f++) s += `<path class="anim-zone" d="${mfLines(G, C.f(f), S.L, 2)}" fill="none" stroke="#e03131" ${S.L > 24 ? `stroke-width="${mbN(24 / S.L)}"` : `stroke-width="${S.L <= 12 ? 1.5 : 0.8}" stroke-dasharray="3,2"`}/>`; // 잘게 나누면 점선이 겹쳐 과녁처럼 보이므로 실선
     }
   });
   if (o.note) s += mfText(170, G.note, o.note, o.ink || '#2d2618', { cls: o.cls, size: G.nz });
@@ -9985,8 +9987,8 @@ function mfSteps(p) {
       s1b.push({ short: '자연수1 직접풀기', text: `[자연수 1]을 [분수] 칸으로 끌어 ${u} ${L}조각으로 풀어요!`, drag: `mbMove${k}`, doneLabel: `자연수 1을 ${u} ${L}조각으로 풀었어요!` });
     });
     const w = mfCount(S.b, L), o = J(w, '을/를'), tb2 = tok(B, B.u, L);
-    s1.push({ short: `${tb2} 덜어내기`, text: `${w}${o} 덜어내 봐요!`, action: `✂️ ${w} 덜어내기`, doneLabel: `${w}${o} 덜어냈어요! 남은 모형을 세어 봐요.`, model: a => mfTake(S, a, { enter: !S.like && !S.moves.length }) });
-    s1b.push({ short: `${tb2} 직접빼기`, text: `${w}${o} [덜어내기] 칸으로 빼 봐요!`, drag: 'mbTake', doneLabel: `${w}${o} 직접 덜어냈어요! 남은 모형을 세어 봐요.` });
+    s1.push({ short: `${tb2} 덜어내기`, text: `${w}${o} 덜어내 봐요!`, action: `✂️ ${w} 덜어내기`, doneLabel: `${w}${o} 덜어냈어요! ${L > 36 ? '무엇이 남았는지' : '남은 모형을 세어'} 봐요.`, model: a => mfTake(S, a, { enter: !S.like && !S.moves.length }) });
+    s1b.push({ short: `${tb2} 직접빼기`, text: `${w}${o} [덜어내기] 칸으로 빼 봐요!`, drag: 'mbTake', doneLabel: `${w}${o} 직접 덜어냈어요! ${L > 36 ? '무엇이 남았는지' : '남은 모형을 세어'} 봐요.` });
   }
   const [cw, cu] = cnt, q = { short: S.add ? ans : `남은 ${ans}`, eq: S.add ? '모두 □' : cu ? '남은 분수 → □' : '남은 수 → □', ans, choice,
     text: !cu ? (S.add ? '모인 수는 모두 얼마일까요?' : '남은 것은 얼마일까요?') : `${S.add ? '' : '남은 '}${cw ? `자연수 ${cw}개 + ` : ''}${u} ${cu}조각은 ${cw ? '대분수' : '분수'}로 얼마일까요?` };
@@ -10015,14 +10017,14 @@ function mfHints(p, steps) {
     t.model = () => {
       const S = mfSpec(p), me = list[idx], was = list.slice(0, idx), sh = mfShape(), up = S.moves[0], gold = '#b06500', J = krJosa;
       if (me === 'commonDen') return mfPair(S, { note: mfDiffer(), ink: '#e03131' });
-      if (/^scale/.test(me)) { const c = me === 'scale2' ? 1 : 0, v = c ? S.B : S.A, k = S.L / v.d, src = c ? 'b' : 'a', one = `${MF_THIN ? '' : `{{1|${v.d}}} `}한 조각`, { G, s } = mfApart(S, { cut: true, edge: true, name: 'old', focus: c, note: k > 1 ? (String(t.ans) === String(k) ? `${one}을 몇 개로 쪼갰는지 세어 봐요!` : `${one}을 ${k}개로 쪼갰어요!`) : '조각의 크기가 그대로예요!', ink: gold }); return mfWrap(G, s + mfCountOn(G, Array.from({ length: v.u }, (_, j) => ({ i: 1, j, src, id: `${src}1_${j}` })), 1, it => G.from[it.id])); }
+      if (/^scale/.test(me)) { const c = me === 'scale2' ? 1 : 0, v = c ? S.B : S.A, k = S.L / v.d, src = c ? 'b' : 'a', one = `${MF_THIN ? '' : `{{1|${v.d}}} `}한 조각`, { G, s } = mfApart(S, { cut: true, edge: true, name: 'old', focus: c, note: k > 1 ? (String(t.ans) !== String(k) ? `${one}을 ${k}개로 쪼갰어요!` : S.L > 36 ? `${v.d}조각을 똑같이 쪼개 ${S.L}조각이 됐어요!` : `${one}을 몇 개로 쪼갰는지 세어 봐요!`) : '조각의 크기가 그대로예요!', ink: gold }); return mfWrap(G, s + mfCountOn(G, Array.from({ length: v.u }, (_, j) => ({ i: 1, j, src, id: `${src}1_${j}` })), 1, it => G.from[it.id])); }
       if (S.add) {
         if (me === 'count') { const c = S.A.n ? 'a' : 'b', { G, s } = mfApart(S, { focus: S.A.n ? 0 : 1, note: '색칠한 조각이 몇 개인지 세어 봐요!', ink: gold }); return mfWrap(G, s + (S.like ? mfCountOn(G, S.at[0][1].filter(x => x.src === c), 1, it => G.from[it.id]) : '')); }
         if (me === 'full' && up) return mfCarry(S, false, { hint: true, hot: 1, note: `꽉 찬 ${sh}${J(sh, '은/는')} 자연수 몇과 같을까요?` });
         const done = was.some(k => k === 'full' || k === 'rest' || k === 'wholeUp') || me === 'rest' || me === 'wholeUp' || me === 'read', st = done ? S.end : S.at[0];
         if (me === 'whole' || me === 'wholeUp') return mfBoard(S, st, { hot: 0, focus: 0, ask: 0, note: '자연수를 모두 세어 봐요!', ink: '#226b32' });
-        if (me === 'rest' && up && st[1].length < 13 && hintMove()) return mfCarry(S, true, { hint: true, hot: 1, note: '1로 바꾸고 남은 조각을 세어 봐요!', ink: gold });
-        return mfBoard(S, st, { hot: 1, focus: 1, ask: 1, have: me === 'read' ? 1 : 0, note: me === 'read' ? '모은 조각은 분수로 얼마일까요?' : me === 'rest' ? `1로 바꾸고 남은 조각${st[1].length > 12 ? '이에요!' : '을 세어 봐요!'}` : st[1].length > 12 ? `${S.a[1]}조각과 ${S.b[1]}조각을 모았어요!` : '모은 조각을 모두 세어 봐요!', ink: gold });
+        if (me === 'rest' && up && st[1].length < 13 && hintMove()) return mfCarry(S, true, { hint: true, hot: 1, note: `1로 바꾸고 남은 조각${S.L > 36 ? '이에요!' : '을 세어 봐요!'}`, ink: gold });
+        return mfBoard(S, st, { hot: 1, focus: 1, ask: 1, have: me === 'read' ? 1 : 0, note: me === 'read' ? '모은 조각은 분수로 얼마일까요?' : me === 'rest' ? `1로 바꾸고 남은 조각${st[1].length > 12 || S.L > 36 ? '이에요!' : '을 세어 봐요!'}` : st[1].length > 12 || S.L > 36 ? `${S.a[1]}조각과 ${S.b[1]}조각을 모았어요!` : '모은 조각을 모두 세어 봐요!', ink: gold });
       }
       const k = S.moves.length, open = k && (me === 'open' || me === 'merge' || me === 'lend' || me === 'why' || was.some(x => x === 'open' || x === 'merge' || x === 'why') || S.at[0][1].length < S.b[1]);
       if (me === 'count') return mfBoard(S, S.at[0], { hot: 1, focus: 1, ask: 1, have: 1, note: '조각이 몇 개인지 세어 봐요!', ink: gold });
@@ -13549,7 +13551,11 @@ function stepHint(s) {
     if (/이 \d+개 → □/.test(E)) return '조각의 수를 분자에 써요.';
     if ((m = E.match(/\|(\d+)\}\} = \{\{\d+×□/))) return `${m[1]}씩 뛰어 세면 몇 번 만에 ${hintJ(cd, '이/가')} 될까요?`;
     if ((m = T.match(/×(\d+)!/))) return `분모에 ${hintJ(m[1], '을/를')} 곱했으니 분자에도 ${hintJ(m[1], '을/를')} 곱해요.`;
-    if ((m = E.match(/^0\.(\d+) = □/))) return `0.${m[1]}${krJosa(m[1], '은/는')} {{${Number(m[1])}|${10 ** m[1].length}}}${krJosa(m[1], '이에요/예요')}. 약분해 봐요.`;
+    if ((m = E.match(/^(\d+)\.(\d+) = □/))) {
+      // 1.7 → 자연수 1은 그대로, 0.7은 1/10이 7개. 5/10처럼 약분할 것이 남을 때만 분수를 써 준다
+      const n = Number(m[2]), d = 10 ** m[2].length, part = `${m[1] > 0 ? `자연수 ${hintJ(m[1], '은/는')} 그대로, ` : ''}0.${m[2]}${krJosa(m[2], '은/는')}`;
+      return window.MonsterdyAddSubEngine.gcd(n, d) > 1 ? `${part} {{${n}|${d}}}${krJosa(n, '이에요/예요')}. 약분해 봐요.` : `${part} {{1|${d}}}이 ${n}개예요.`;
+    }
     if (/^자연수 부분 = □/.test(E)) return own ? `분모를 ${hintJ(cd, '으로/로')} 맞추고 분수끼리 먼저 ${act}.` : sub ? '분수끼리 뺄 수 있는지 먼저 봐요.' : '분수끼리 더하면 1이 넘는지 먼저 봐요.';
     if ((m = E.match(/^(\d+)(?: = \d+ \+ \{\{□| = \{\{(?:\d+\|)?□)/))) return '분자와 분모가 같으면 1이에요.';
     if ((m = E.match(/^\{\{(\d+)\|(\d+)\|(\d+)\}\} = (□|\d+ \+ \{\{□|\{\{\d+\|□)/))) return m[4] === '□' ? `${hintJ(m[1], '을/를')} ${hintJ(m[1] - 1, '과/와')} 1로 갈라요. 1은 {{${m[3]}|${m[3]}}}${krJosa(m[3], '이에요/예요')}.` : `1은 {{${m[3]}|${m[3]}}}${krJosa(m[3], '이에요/예요')}. 원래 {{${m[2]}|${m[3]}}}${krJosa(m[2], '과/와')} 합쳐 봐요.`;

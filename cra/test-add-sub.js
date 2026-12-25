@@ -311,9 +311,10 @@ for(const [q,w] of CASES){
     sc.steps.forEach((t,i)=>{clear();S.prob='dyn';S.stage=s;S.cur=i;S.maxSolved=i;
       const at=`${s}-${i+1}`,open=U.screen();let hint='';readWords(q,at,open);
       if(!t.action&&!t.drag&&!t.pact){S.showVertHint=true;S.hintLv=1;hint=U.screen();readWords(q,at+' 힌트',hint);S.showVertHint=false;S.hintLv=0}
+      if(frac&&p.commonDen>36&&/(?:조각|모형|쪼갰는지)[^.!?<]{0,12}세어/.test(open+hint+(t.doneLabel||'')))note('셀 수 없게 잔 조각을 세라고 함',`${q} ${at}`);
       if(!t.action&&!t.drag){const h=U.stepHint(t)||'',say=String(t.ans),sayRe=new RegExp(`(^|[^\\d.])${say} ?(?:개|조각)?(?:이에요|예요|이 돼요|가 돼요|이 남|가 남)|= ?${say}(?![\\d.])`);hinted++;readWords(q,at+' 글 힌트',U.formatMath(h));
         if(!h)note('글 힌트가 없음',`${q} ${at} ${t.text}`);if(h.replace(/\{\{(?:(\d+)\|)?(\d+)\|(\d+)\}\}/g,'$1$2$3').length>36)note('글 힌트가 긺',`${q} ${at}: ${h}`);
-        if(/^[\d.]+$/.test(say)&&!numsIn(t.text+' '+t.eq).includes(say)&&!/^두 수 모두/.test(h)&&sayRe.test(h))note('글 힌트가 답을 말함',`${q} ${at} 답 ${say}: ${h}`)}
+        if(/^[\d.]+$/.test(say)&&!numsIn(t.text+' '+t.eq).includes(say)&&!/^두 수 모두/.test(h)&&sayRe.test(h)||/^\{\{/.test(say)&&!(t.text+' '+t.eq).includes(say)&&h.includes(say))note('글 힌트가 답을 말함',`${q} ${at} 답 ${say}: ${h}`)}
       if(t.action){S.acted=true;readWords(q,at+' 누른 뒤',U.screen());S.acted=false}
       if(decimal){S.decMode='line';readWords(q,at+' 수직선',U.screen());S.decMode='grid'}
       if(t.pact)for(const [f,d] of [['pie','grid'],['bar','grid'],['pie','line']])for(const [name,L] of pactPicks(t)){const i=L[L.length-1],ok=t.choice[i]===t.ans;Object.assign(S,{fracShape:f,decMode:d,tried:L,acted:ok,msg:U.formatMath(ok?t.yes():t.no(i))});readWords(q,`${at} 약속 ${name}`,U.screen());Object.assign(S,{fracShape:'pie',decMode:'grid',tried:[],acted:false,msg:''})}
