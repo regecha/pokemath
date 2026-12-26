@@ -14930,7 +14930,9 @@ function runPvCarryAnims() {
         curDelay += ms(620);
       }
       const endAt = curDelay + ms(360);
-      wrap.querySelectorAll('.no-a, .no-b').forEach(td => td.style.setProperty('--no-wait', `${endAt}ms`)); // 조각이 다 내려온 다음에 못 뺀다고 알린다
+      const folds = pvBox.querySelector('[data-pv-autofold="1"]');
+      // 조각이 다 내려오고 위 그림이 접혀 표가 제자리에 선 다음에 못 뺀다고 알린다
+      wrap.querySelectorAll('.no-a, .no-b').forEach(td => td.style.setProperty('--no-wait', `${endAt + (folds ? ms(300) + 480 : 0)}ms`));
 
       // 모두 안착한 뒤 합계 ?개 칸 강조 + 상단 SVG 부드럽게 접기
       if (dstQ) {
@@ -14940,7 +14942,7 @@ function runPvCarryAnims() {
           { opacity: 1, transform: 'scale(1)' }
         ], { delay: endAt, duration: ms(360), easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' });
       }
-      if (pvBox.querySelector('[data-pv-autofold="1"]')) mvAfter(pvBox, endAt + ms(300), () => foldPic(pvBox, animTag));
+      if (folds) mvAfter(pvBox, endAt + ms(300), () => foldPic(pvBox, animTag));
     });
 
     // 3단계 소수 2/5 스텝(7개 입력 직후): 상단 0.1 막대 묶음이 1행·2행 표 칸으로 부드럽게 내려와 안착 후 상단 SVG 자동 접힘
