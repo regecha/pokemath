@@ -10359,7 +10359,7 @@ const eqSay = (S, v) => S.ones || v < 10 ? `${v}개` : `${v}만큼`;
 
 /* 문제를 저울 위의 장면으로. 장면 q의 갈래: put 놓아서 같게, take 덜어내어 같게, quota 정한 수만큼 덜어내기(act는 단추로), group 두 수의 모형 올리기, ask 묻기
    맞출 쪽은 언제나 학생이 십과 일의 모형을 하나씩 올리거나 내린다. 기우는 정도로 10과 1의 무게를 느낀다.
-   20보다 큰 수를 덜어내는 장면만 단추로 한꺼번에 하고, 저울이 어떻게 될지 먼저 생각하게 한다 */
+   덜어낼 모형이 다섯 개보다 많거나 막대를 풀어야 하는 큰 수만 단추로 한꺼번에 덜어내고, 저울이 어떻게 될지 먼저 생각하게 한다 */
 function eqSpec(p) {
   if (EQ_S.has(p)) return EQ_S.get(p);
   const J = krJosa, g = o => o === '-' ? '−' : '+', cut = [p.op1 === '-', p.op2 === '-'], fill = p.mode === 'fill', a = p.a, b = p.b, c = p.boxC ? p.ansI : p.c, d = p.boxD ? p.ansI : p.d, L = p.leftVal, R = cut[1] ? c - d : c + d;
@@ -10367,7 +10367,7 @@ function eqSpec(p) {
   const S = { p, a, b, c, d, L, R, most, ones, small, cut, left, right, solved: `${c} ${g(p.op2)} ${d}`, Q: [] };
   // 수를 막대와 낱개로. need만큼 덜어낼 때 낱개가 모자라면 막대 하나를 낱개 10개로 푼다(split: 그 장면이 시작될 때 풀리는 것이 보인다)
   const num = S.num = (n, need = 0) => { const s = !ones && n >= 10 && need % 10 > n % 10 ? 1 : 0; return ones ? { r: 0, k: n } : { r: Math.floor(n / 10) - s, k: n % 10 + 10 * s }; };
-  const quota = n => { const q = num(n); return { 10: q.r, 1: q.k }; }, add = q => S.Q.push(q);
+  const quota = n => { const q = num(n); return { 10: q.r, 1: q.k }; }, add = q => S.Q.push(q), hand = (n, y) => small || y % 10 <= n % 10 && Math.floor(y / 10) + y % 10 < 6;
   const whole = (n, look = 'a') => ({ ...num(n), look }), live = (n, need = 0) => ({ live: true, look: 'a', goal: num(n, need), split: num(n, need).k > 9 && !ones }), sides = i => { const [x, y, v] = i ? [c, d, R] : [a, b, L]; return cut[i] ? { g: [whole(v)], out: num(y) } : { g: [whole(x), ...(y ? [whole(y, 'b')] : [])] }; };
   S.sides = sides;
   if (fill) {
@@ -10375,7 +10375,7 @@ function eqSpec(p) {
     // 18 = 모형
     if (!b0 && a > 0) add({ t: 'put', tag: [`${a}`, '?'], end: [`${a}`, `${a}`], L: { g: [whole(a)] }, R: { g: [live(a)] }, side: 1, have: { 10: 0, 1: 0 }, cap: room(a, small ? 14 : 19), text: `${a}${J(a, '과/와')} 같게 모형을 놓아 봐요!`, done: `${a}만큼 모형을 놓았어요!`, ok: `기울지 않아요! ${a}${J(a, '과/와')} 같아요.` });
     // 18 − 3: 왼쪽에서 덜어내면 가벼워져 기운다
-    if (cut[0] && b > 0) add(small ? { t: 'quota', side: 0, tag: [left, `${a}`], end: [left, `${a}`], L: { g: [live(a, b)] }, R: { g: [whole(a)] }, have: num(a, b), quota: quota(b), text: `왼쪽에서 ${eqSay(S, b)}${b < 10 || ones ? '를' : ''} 덜어내 봐요!`, done: `왼쪽에서 ${b}${J(b, '을/를')} 덜어냈어요!`, ok: '왼쪽이 가벼워져서 기울었어요!' }
+    if (cut[0] && b > 0) add(hand(a, b) ? { t: 'quota', side: 0, tag: [left, `${a}`], end: [left, `${a}`], L: { g: [live(a, b)] }, R: { g: [whole(a)] }, have: num(a, b), quota: quota(b), text: `왼쪽에서 ${eqSay(S, b)}${b < 10 || ones ? '를' : ''} 덜어내 봐요!`, done: `왼쪽에서 ${b}${J(b, '을/를')} 덜어냈어요!`, ok: '왼쪽이 가벼워져서 기울었어요!' }
       : { t: 'act', side: 0, tag: [left, `${a}`], L: sides(0), was: { g: [{ ...live(a, b), live: false, ...num(a, b) }] }, R: { g: [whole(a)] }, text: `왼쪽에서 ${b}만큼 덜어내면 저울은 어떻게 될까요?`, action: `${b}만큼 덜어내기`, done: `왼쪽이 가벼워져서 기울었어요!` });
     // 18 − 3 = 모형
     if (!p.single) add({ t: 'put', tag: [left, '?'], end: [left, `${L}`], L: sides(0), R: { g: [{ ...live(L), split: !b0 && live(a, cut[0] ? b : 0).split }] }, side: 1, have: b0 ? { 10: 0, 1: 0 } : num(a, cut[0] ? b : 0), cap: room(Math.max(a, L), 19), fresh: !cut[0] && b > 0, text: `${left}${lt} 같게 오른쪽을 맞춰 봐요!`, done: small ? `${left}${lt} 같은 모형은 ${L}개예요!` : `${left}${lt} ${L}${J(L, '은/는')} 같아요!`, ok: `기울지 않아요! ${left}${lt} ${L}${J(L, '은/는')} 같아요.` });
@@ -10390,7 +10390,7 @@ function eqSpec(p) {
     const zero = { g: [] }, full = i => ({ g: [whole(i ? c : a)] }), tag = [left, right], nm = ['왼쪽', '오른쪽'];
     [0, 1].forEach(i => {
       const y = i ? d : b, x = i ? c : a, other = i ? sides(0) : cut[1] ? full(1) : zero, put = q => add({ held: true, side: i, tag, end: tag, [i ? 'L' : 'R']: other, ...q });
-      if (cut[i] && y > 0) put(small ? { t: 'quota', [i ? 'R' : 'L']: { g: [live(x, y)] }, have: num(x, y), quota: quota(y), text: `${nm[i]}에서 ${eqSay(S, y)}${y < 10 || ones ? '를' : ''} 덜어내 봐요!`, done: `${nm[i]}에서 ${y}${J(y, '을/를')} 덜어냈어요!`, ok: `${nm[i]}에서 ${y}${J(y, '을/를')} 모두 덜어냈어요!` }
+      if (cut[i] && y > 0) put(hand(x, y) ? { t: 'quota', [i ? 'R' : 'L']: { g: [live(x, y)] }, have: num(x, y), quota: quota(y), text: `${nm[i]}에서 ${eqSay(S, y)}${y < 10 || ones ? '를' : ''} 덜어내 봐요!`, done: `${nm[i]}에서 ${y}${J(y, '을/를')} 덜어냈어요!`, ok: `${nm[i]}에서 ${y}${J(y, '을/를')} 모두 덜어냈어요!` }
         : { t: 'act', [i ? 'R' : 'L']: sides(i), was: { g: [{ ...live(x, y), live: false, ...num(x, y) }] }, text: `${nm[i]}에서 ${y}만큼 덜어내 봐요!`, action: `${y}만큼 덜어내기`, done: `${nm[i]}에서 ${y}${J(y, '을/를')} 덜어냈어요!` });
       if (i && !cut[1]) put({ t: 'group', R: { g: [whole(c), ...(d ? [whole(d, 'b')] : [])] }, text: d ? `오른쪽에 ${c}${J(c, '과/와')} ${d}${J(d, '을/를')} 올려 봐요!` : `오른쪽에 ${c}${J(c, '을/를')} 올려 봐요!`, done: `오른쪽에 ${right}만큼 올렸어요!`, ok: '다 올렸어요!' });
     });
