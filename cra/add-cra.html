@@ -1645,6 +1645,8 @@
   .anim-ten-box { animation: tenBox calc(var(--dur) * 2.2) linear both; }
   .anim-ten-one { animation: tenOne calc(var(--dur) * 2.2) linear both; }
   .after-fill { animation-delay: calc(var(--dur) * 1.25); }
+  @keyframes tenMade { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+  .anim-ten-made { animation: tenMade calc(var(--dur) * .7) linear both; }
   .anim-zone { animation: zoneReveal var(--dur) ease-out both; }
   .anim-frame-fade { animation: frameFadeOut calc(var(--dur) * 1.25) ease-in-out both; }
   .anim-frame-vanish { animation: frameFadeZero calc(var(--dur) * 1.25) ease-in-out both; }
@@ -8383,7 +8385,8 @@
         let a = randInt(lo, hi);
         let b = randInt(lo, hi);
         if (p.op === '-' && a <= b) { const t = a; a = b + randInt(5, 25); b = t; }
-        if (maxLen <= 1 && p.op === '+' && p.ai + p.bi === 10) { a = randInt(1, 9); b = 10 - a; }
+        if (maxLen <= 1 && p.op === '+' && (p.ai === 0 || p.bi === 0)) { a = randInt(1, 9); b = 0; if (Math.random() < 0.5) { b = a; a = 0; } }
+        else if (maxLen <= 1 && p.op === '+' && p.ai + p.bi === 10) { a = randInt(1, 9); b = 10 - a; }
         else if (maxLen <= 1 && p.op === '+' && a + b === 10) continue;
         cand = `${a} ${p.op} ${b}`;
       } else if (p.domain === 'decimal') {
@@ -14851,8 +14854,10 @@ function getUniversalDynDragConfig(dragType) {
         x += oStep;
       }
     } else if (isUnitAdd(p) && p.ansI >= 10) {
-      const all = pairUnits(p);
+      // 먼저 옮긴 수는 묶음째, 나머지 수는 한 개씩 옮겨 10을 만든다
+      const all = pairUnits(p), first = ['wa', 'wb'].find(id => state.dragPlaced.has(id));
       [['wa', 0, p.ai], ['wb', p.ai, p.ansI]].forEach(([id, s, e]) => {
+        if (first && first !== id) return all.slice(s, e).forEach((u, i) => pieces.push({ id: id + i, kind: 'ones', subKind: 'unit', label: '낱개', units: [u], w: 21, h: 21, ...u }));
         const units = all.slice(s, e), xs = units.map(u => u.x), ys = units.map(u => u.y), x = Math.min(...xs) - 5, y = Math.min(...ys) - 4;
         pieces.push({ id, kind: 'ones', subKind: 'pack', label: `낱개 ${e - s}개`, units, x, y, w: Math.max(...xs) + 26 - x, h: Math.max(...ys) + 25 - y, fill: units[0].fill, stroke: units[0].stroke });
       });
@@ -15416,10 +15421,12 @@ function svgTenDrag(dragType, cfg, placedSet) {
   const wrap = (b, t) => `<svg class="drag-svg${dragType === 'dynW3Carry' ? ' long-q' : ''}" viewBox="10 9 320 318" xmlns="http://www.w3.org/2000/svg" aria-label="${t}">${b}</svg>`;
   if (dragType === 'dynW3Sort') {
     const S = 1.5, gx = 170 - S * 170, gy = z.y + z.h - 9 - S * BASE_Y;
+    const put = [...placedSet].map(id => cfg.pieces.find(pc => pc.id === id)).filter(Boolean), cnt = put.reduce((k, pc) => k + pc.units.length, 0);
     let b = pairBoxes(p) + zone + `<text x="170" y="${z.y + 19}" font-size="14" font-weight="900" fill="${z.stroke}" text-anchor="middle" pointer-events="none">${z.label}</text>`;
-    b += `<g pointer-events="none" transform="translate(${gx},${gy}) scale(${S})">${vertTenFrame(165)}`;
+    // 10개가 되면 다음 장면의 [낱개 10개 묶음]처럼 붉은 점선으로 묶인다
+    b += `<g pointer-events="none" transform="translate(${gx},${gy}) scale(${S})">${cnt > 10 ? '' : vertTenFrame(165)}${cnt < 10 ? '' : `<g paint-order="stroke"${cnt === 10 ? ' class="anim-ten-made"' : ''}>${vertTenFrame(165, { redBox: true })}</g>`}`;
     let i = 0;
-    [...placedSet].map(id => cfg.pieces.find(pc => pc.id === id)).filter(Boolean).forEach(pc => pc.units.forEach(u => {
+    put.forEach(pc => pc.units.forEach(u => {
       const j = i - 10, x = i < 10 ? 165 : 186 + Math.floor(j / 5) * 14, y = unitY(i < 10 ? i : j % 5);
       const moving = drop && drop.pid === pc.id;
       b += unit(x, y, u.fill, u.stroke, moving ? { cls: 'anim-drop', style: `--dx:${((u.x + drop.dx + 3 - gx) / S - x).toFixed(1)}px;--dy:${((u.y + drop.dy + 3 - gy) / S - y).toFixed(1)}px` } : {});
@@ -15428,6 +15435,7 @@ function svgTenDrag(dragType, cfg, placedSet) {
     b += '</g>';
     cfg.pieces.forEach(pc => {
       if (placedSet.has(pc.id)) return;
+      if (pc.subKind === 'unit') { b += `<g class="drag-piece" data-pid="${pc.id}" data-kind="${pc.kind}">${hit(pc.x - 7, pc.y - 7, 35, 35)}${unit(pc.x, pc.y, pc.fill, pc.stroke, { sz: 21 })}</g>`; return; }
       b += `<g class="drag-piece" data-pid="${pc.id}" data-kind="${pc.kind}">${hit(pc.x - 6, pc.y - 6, pc.w + 12, pc.h + 12)}<rect x="${pc.x}" y="${pc.y}" width="${pc.w}" height="${pc.h}" rx="7" fill="none" stroke="${pc.stroke}" stroke-width="1.6" stroke-dasharray="4,3"/>${pc.units.map(u => unit(u.x, u.y, u.fill, u.stroke, { sz: 21 })).join('')}</g>`;
     });
     return wrap(b, '낱개를 일의 자리에 모으기');
@@ -15448,6 +15456,8 @@ function svgTenDrag(dragType, cfg, placedSet) {
   }
   return wrap(b, '낱개 10개 묶음을 십의 자리로 옮기기');
 }
+// 2단계에서 지금까지 일의 자리에 모은 낱개의 수
+const movedOnes = cfg => cfg.pieces.reduce((n, pc) => n + (state.dragPlaced.has(pc.id) ? pc.units.length : 0), 0);
 function pairBoxes(p) {
   const two = p.ansI >= 10; // 낱개가 두 줄이면 수를 조금 위로
   const box = (x, n, fill, stroke, ink) => `<rect x="${x}" y="12" width="148" height="86" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><text x="${x + 74}" y="${two ? 31 : 35}" font-size="${two ? 18 : 19}" font-weight="900" fill="${ink}" text-anchor="middle">${n}</text>`;
@@ -16402,7 +16412,7 @@ function buildDynW3VertSteps(p, modelFn) {
         vertMeta: { phase: 'carry', activeCol: 1, carryToCol: 0, overflowSum: p.ansI, filledCols: [], auxCarries: {} },
         model: () => svgTenAdd('regroup', true)
       },
-      {
+      ...(oDig === 0 ? [] : [{
         short: `일 답 ${oDig}`,
         slot: 'ones',
         text: '일의 자리 답 칸에 남는 숫자를 써 봐요!',
@@ -16410,14 +16420,14 @@ function buildDynW3VertSteps(p, modelFn) {
         ans: String(oDig),
         vertMeta: { phase: 'rem', activeCol: 1, carryToCol: 0, overflowSum: p.ansI, animCarry: true, filledCols: [], auxCarries: { 0: 1 } },
         model: () => svgTenAdd('regroup', true)
-      },
+      }]),
       {
         short: `십 답 ${tDig}`,
         slot: 'vcol_0',
         text: '십의 자리 숫자를 써서 완성해 봐요!',
         eq: '십의 자리 □',
         ans: String(tDig),
-        vertMeta: { phase: 'digit', activeCol: 0, filledCols: [1], auxCarries: { 0: 1 } },
+        vertMeta: { phase: 'digit', activeCol: 0, filledCols: [1], auxCarries: { 0: 1 }, ...(oDig === 0 ? { carryToCol: 0, overflowSum: p.ansI, animCarry: true } : {}) },
         model: () => svgTenAdd('regroup', true)
       }
     ];
@@ -17041,7 +17051,8 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
 
       const ansRow = rDigs.map((d, i) => {
         if (isOver) return `<span class="v-box fill"><span>${d === null ? '' : d}</span></span>`;
-        if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"><span>${d}</span></span>`;
+        const zeroLeft = m.animCarry && m.phase === 'digit'; // 10이 올라가고 0만 남는 장면
+        if (m.filledCols && m.filledCols.includes(i)) return `<span class="v-box fill"${zeroLeft && i === m.carryToCol + 1 ? ' data-v-from="1"' : ''}><span>${d}</span></span>`;
         if (i === ac) {
           if (m.phase === 'carry') {
             return `<span class="v-ov-wrap"><span class="v-box v-ov-box">${m.overflowSum}</span><span class="v-ov-callout"><span class="v-ov-bang">!</span><span>${isUnitAdd(p) ? '10은 올려요' : '10 이상 · 올림'}</span></span></span>`;
@@ -17052,7 +17063,7 @@ function vertHtmlDynUniv(kind, cur, isOver, compact) {
           if (m.phase === 'rem') {
             return `<span class="v-box cur-box ${liveCls}" data-vslot="ones" data-v-from="1">${live || '?'}</span>`;
           }
-          return `<span class="v-box cur-box ${liveCls}" data-vslot="vcol_${i}">${live || '?'}</span>`;
+          return `<span class="v-box cur-box ${liveCls}" data-vslot="vcol_${i}"${zeroLeft ? ' data-v-tens="1"' : ''}>${live || '?'}</span>`;
         }
         const tensAttr = (m.animCarry && m.carryToCol === i) ? ' data-v-tens="1"' : '';
         return `<span class="v-box"${tensAttr}></span>`;
@@ -19726,6 +19737,9 @@ function updateInputUI() {
     const live = state.wrongShow || state.typed;
     document.querySelectorAll(`[data-vslot="${s.slot}"]`).forEach(slotEl => {
       slotEl.textContent = live || (String(s.ans).length > 1 ? '??' : '?');
+      // 1이 올라가는 동안 먼저 쓰면 움직임을 끝내고 쓴 숫자를 보여 준다
+      const board = live && slotEl.dataset.vTens && slotEl.closest('[data-v-anim]');
+      if (board && board.getAnimations) board.getAnimations({ subtree: true }).forEach(a => { if (!a.animationName) a.finish(); });
       slotEl.classList.toggle('has', Boolean(state.typed));
       slotEl.classList.toggle('ok', Boolean(state.okLock));
       slotEl.classList.toggle('wrong', Boolean(state.wrongShow));
@@ -19764,7 +19778,8 @@ function dragStatusHtml(dragType) {
   const total = cfg.pieces.length;
   const done = cfg.pieces.filter(p => state.dragPlaced.has(p.id)).length;
   if (getSc().clear) {
-    return `<div class="drag-status-bar"><span>끌어서 옮겨요</span><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
+    const n = dragType === 'dynW3Sort' && DYN_CTX.p.ansI >= 10 ? movedOnes(cfg) : 0;
+    return `<div class="drag-status-bar"><span>${!n || done === total ? '끌어서 옮겨요' : n < 10 ? '한 개씩 끌어서 10을 만들어요' : '남은 낱개도 한 개씩 끌어요'}</span><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
   }
   if (dragType === 'dynW3Sort') {
     const pills = cfg.zones.map(z => {
@@ -19859,6 +19874,7 @@ function initDragTray(dragType) {
           .map(p => ({ fill: p.fill, stroke: p.stroke }));
       }
       const _pLbl = piece.label || '모형'; const _c = _pLbl.charCodeAt(_pLbl.length - 1); const _josa = (_c >= 0xAC00 && _c <= 0xD7A3) ? (((_c - 0xAC00) % 28 !== 0) ? '을' : '를') : '를'; state.msg = allDone ? '잘했어요! 알맞게 모두 조작했어요 👏' : `${_pLbl}${_josa} 알맞게 옮겼어요! 👍`;
+      if (dragType === 'dynW3Sort' && isUnitAdd(DYN_CTX.p) && DYN_CTX.p.ansI >= 10 && movedOnes(cfg) === 10) state.msg = '잘했어요! 10을 만들었어요 👏';
       state.msgKind = 'ok';
       render();
     } else if (zone) {
@@ -20976,6 +20992,12 @@ function runPvCarryAnims() {
         tokOne.style.height = mR.height.toFixed(1) + 'px';
         tokOne.style.left = mxTens.toFixed(1) + 'px';
         tokOne.style.top = myTens.toFixed(1) + 'px';
+
+        if (tensEl.dataset.vslot && !state.typed) tensEl.animate([
+          { color: 'transparent', backgroundColor: '#f8f9fa', borderColor: '#ced4da', boxShadow: 'none', offset: 0 },
+          { color: 'transparent', backgroundColor: '#f8f9fa', borderColor: '#ced4da', boxShadow: 'none', offset: 0.9 },
+          { offset: 1 }
+        ], { duration: ms(2560) });
 
         const dxFromOnes = fx - mxTens;
         const dyFromOnes = fy - myTens;

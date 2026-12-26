@@ -12,13 +12,12 @@ const CHANGES = require('./changes.js');
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
 const LOCKED = [
-  { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: '580869d', pick: (a, b) => a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
-  { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: '580869d', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
+  { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
+  { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
+  { q: '6 + 4', name: '합이 10인 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b === 10, look: ['6 + 4', '1 + 9', '5 + 5'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
-// 검토 전이지만 한 자리 덧셈이라 5 + 2의 틀을 이미 쓰는 유형
-const SHARED = ['5 + 0'];
 const SIZES = [[402, 685], [402, 556], [375, 540], [820, 1100]];
 
 const ROOT = path.join(__dirname, '..', '..'), NOW = path.resolve(process.argv[2] || path.join(ROOT, 'cra', 'add-cra.html'));
@@ -79,6 +78,7 @@ const collect = ({ list, stages, look }) => {
   const run = async (file, arg, [w, h] = [402, 685]) => {
     const p = await b.newPage({ viewport: { width: w, height: h } }), er = [];
     p.on('pageerror', e => er.push(e.message));
+    await p.route(/^https?:/, r => r.abort()); // 웹 글꼴이 늦게 와서 크기가 달라지지 않게 한다
     await p.goto('file://' + file);
     await p.addStyleTag({ content: '.sim-bar,.sim-drawer,.custom-prob-bar{display:none!important}.game-viewport{height:100dvh!important}' });
     const r = await p.evaluate(collect, arg);
@@ -118,7 +118,7 @@ const collect = ({ list, stages, look }) => {
   for (const half of [0, 1]) jobs.push(async () => {
     const f = old(ORIG), src = fs.readFileSync(f, 'utf8'), A = src.indexOf('const ALL_ELEM_CASES = [');
     const cases = [...src.slice(A, src.indexOf('\n];', A)).matchAll(/q:\s*'([^']+)'/g)].map(m => m[1]);
-    const seen = new Set([...Object.keys(CHANGES), ...SHARED].map(q => kind(q)));
+    const seen = new Set(Object.keys(CHANGES).map(q => kind(q)));
     const list = [...new Set([...TYPES.map(t => t.expr), ...cases])].filter(q => !seen.has(kind(q))).filter((_, i) => i % 2 === half);
     const arg = { list, stages: ALL };
     diff(await run(f, arg), await run(NOW, arg), `아직 검토하지 않은 유형 = 처음 파일 (${half + 1}/2)`, ` · 식 ${list.length}개`);

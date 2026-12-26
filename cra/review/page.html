@@ -30,6 +30,8 @@
   .stages { flex: 1; display: flex; gap: 4px; }
   .stages button { flex: 1; padding: 0; font-size: min(14px, 3.4vw); position: relative; }
   .stages .on { background: #fff; color: var(--navy); }
+  .stages.few button { flex: 0 0 46px; }
+  .stages p { flex: 1; margin: 0 0 0 4px; font-size: 13px; line-height: 1.25; align-self: center; color: #dfe3ee; }
   .stages .ok::after, .stages .has::after { content: '✓'; position: absolute; top: -5px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #2b8a3e; color: #fff; font-size: 10px; line-height: 15px; }
   .stages .has::after { content: ''; top: -2px; right: -1px; width: 10px; height: 10px; background: #ff922b; border: 2px solid var(--navy); }
 
@@ -105,6 +107,7 @@
   const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const exprs = Object.keys(CHANGES), last = exprs[exprs.length - 1];
   // 저장소의 문서 이름: 9 + 8의 2단계 → 9p8-s1b
+  const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
   const step = stage => STAGES.indexOf(stage) + 1 + '단계';
 
@@ -122,7 +125,7 @@
     if (!m.now || !want[i]) return;
     seen[i] = m.now;
     // 엔진 안의 단추로 단계가 바뀌면 위 단추도 따라간다
-    if (i === at.ver && STAGES.includes(m.now.stage) && m.now.stage !== at.stage) { at.stage = m.now.stage; paint(); }
+    if (i === at.ver && stagesOf(at.expr).includes(m.now.stage) && m.now.stage !== at.stage) { at.stage = m.now.stage; paint(); }
   });
   function show(expr, stage, scene) {
     at.expr = expr; at.stage = stage;
@@ -210,10 +213,18 @@
       li.append(b); return li;
     }));
   }
+  let shownTab = '';
   function paint(typing = false) {
-    $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.e === at.expr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('tabs').querySelectorAll('button').forEach(b => {
+      const on = b.dataset.e === at.expr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      // 유형이 늘어도 고른 탭이 늘 보이게 가운데로 민다
+      if (on && shownTab !== at.expr) { shownTab = at.expr; const t = $('tabs'), r = b.getBoundingClientRect(), w = t.getBoundingClientRect(); t.scrollLeft += r.left + r.width / 2 - w.left - w.width / 2; }
+    });
     document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
-    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const have = stagesOf(at.expr), few = have.length < STAGES.length;
+    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('stages').classList.toggle('few', few); $('few').hidden = !few;
+    $('few').textContent = `처음 설계부터 ${have.map(s => STAGES.indexOf(s) + 1).join('·')}단계만 있어요`;
     frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver));
     paintMemo(typing);
   }
@@ -254,9 +265,10 @@
     try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     const s = saved && saved.at ? saved : old;
     stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
-    if (s.at && CHANGES[s.at.expr] && STAGES.includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
+    if (s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
     exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (e !== last) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
     STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
+    const few = make('p'); few.id = 'few'; $('stages').append(few);
     document.querySelectorAll('[data-v]').forEach(b => {
       b.onclick = () => {
         const to = +b.dataset.v; if (to === at.ver) return;
