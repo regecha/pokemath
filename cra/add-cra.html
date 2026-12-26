@@ -5344,8 +5344,8 @@
         return { isCorrect: false, code: 'THREE_TERM_DROP_C', label: '세 번째 수 누락', entryStage: 's1', studentMsg: msg, message: msg };
       }
       if (Number.isFinite(w) && w === 10 && parsed.ansI !== 10 && (parsed.make10Pair === 'bc' || parsed.make10Pair === 'ac')) {
-        const rem = parsed.make10Pair === 'bc' ? parsed.ai : parsed.bi;
-        const msg = `합이 10이 되는 두 수만 더하고 남은 수 ${rem}${krJosa(rem, '을/를')} 더하는 걸 깜빡했어요.`;
+        const [x, y, rem] = parsed.make10Pair === 'bc' ? [parsed.bi, parsed.ci, parsed.ai] : [parsed.ai, parsed.ci, parsed.bi];
+        const msg = `합이 10이 되는 ${x}${krJosa(x, '과/와')} ${y}만 더하고 ${rem}${krJosa(rem, '을/를')} 빠뜨렸어요.`;
         return { isCorrect: false, code: 'THREE_TERM_DROP_REM', label: '10 만들기 후 남은 수 누락', entryStage: 's3a', studentMsg: msg, message: msg };
       }
       const lastTwo = parsed.op2 === '+' ? parsed.bi + parsed.ci : Math.abs(parsed.bi - parsed.ci);
@@ -5358,7 +5358,10 @@
         const msg = `두 번째 기호(${parsed.op2 === '-' ? '−' : '+'})를 반대로 계산했어요. 기호를 잘 보고 이어서 계산해 봐요.`;
         return { isCorrect: false, code: 'THREE_TERM_OP_MIX', label: '덧셈·뺄셈 기호 혼동', entryStage: 's2', studentMsg: msg, message: msg };
       }
-      const msg = '앞의 두 수를 먼저 계산한 뒤, 그 결과에 세 번째 수를 이어서 계산해 봐요.';
+      const { ai, bi, ci } = parsed;
+      const msg = isTripleAdd(parsed) && easyPair(parsed) === 'bc' // 1단계에서 먼저 모으는 두 수와 같게
+        ? `합이 10이 되는 ${bi}${krJosa(bi, '과/와')} ${ci}${krJosa(ci, '을/를')} 먼저 더한 뒤, ${ai}${krJosa(ai, '을/를')} 더해 봐요.`
+        : '앞의 두 수를 먼저 계산한 뒤, 그 결과에 세 번째 수를 이어서 계산해 봐요.';
       return { isCorrect: false, code: 'THREE_TERM_GENERAL', label: '세 수 차례대로 계산 오류', entryStage: 's1', studentMsg: msg, message: msg };
     }
 
@@ -8415,6 +8418,12 @@
         // 앞의 두 수로 10이 되는 식도 같은 유형끼리만
         let q;
         do { const a = randInt(1, 9); q = `${a} + ${10 - a} + ${randInt(1, 9)}`; } while (q === parsed.qText);
+        return q;
+      }
+      if (parsed.op1 === '+' && parsed.op2 === '+' && !twoDigit && parsed.bi + parsed.ci === 10) {
+        // 뒤의 두 수로 10이 되는 식도 같은 유형끼리만
+        let a, b, q;
+        do { a = randInt(1, 9); b = randInt(1, 9); q = `${a} + ${b} + ${10 - b}`; } while (q === parsed.qText || a + b === 10);
         return q;
       }
       for (let t = 0; t < 40; t++) {
@@ -15476,8 +15485,10 @@ function svgTenAdd(phase, acted) {
   return `<svg viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${b}</svg>`;
 }
 
-// 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지, 7 + 3 + 6: 앞의 두 수로 10)
-function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && (p.ansI < 10 || p.mid === 10); }
+// 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지, 7 + 3 + 6: 앞의 두 수로 10, 3 + 4 + 6: 뒤의 두 수로 10)
+function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && (p.ansI < 10 || p.mid === 10 || p.bi + p.ci === 10); }
+// 먼저 더할 두 수: 뒤의 두 수로만 10이 되면 'bc', 그 밖에는 앞의 두 수 'ab'
+const easyPair = p => p.mid !== 10 && p.bi + p.ci === 10 ? 'bc' : 'ab';
 // 먼저 더하는 두 수 x·y와 나중에 더하는 z ('ab' 앞의 두 수 먼저, 'bc' 뒤의 두 수 먼저)
 function tripleOrder(first = 'ab') {
   const { ai, bi, ci } = DYN_CTX.p, [x, y, z] = first === 'bc' ? [bi, ci, ai] : [ai, bi, ci];
@@ -15580,14 +15591,14 @@ function stairHtml(s) {
     + `<span${wait}>+</span><span${wait}>${z}</span><span${wait}>=</span>${at === 0 ? '<b class="wait"></b>' : at === 1 ? slot : got(ansI)}</div>`;
 }
 
-// 밑줄 도식(세 수의 덧셈 5단계, 6단계의 힌트): 앞의 두 수에 밑줄을 긋고 이어 □, 그 □와 셋째 수에 밑줄을 긋고 이어 □, 마지막 □에서 답 칸으로 화살표
+// 밑줄 도식(세 수의 덧셈 5단계, 6단계의 힌트): 먼저 더하는 두 수에 밑줄을 긋고 이어 □, 그 □와 남은 수에 밑줄을 긋고 이어 □, 마지막 □에서 답 칸으로 화살표
 // 길이는 모두 글자 크기의 배수(1em = 100)라서 화면이 달라도 숫자와 선이 어긋나지 않는다
 function treeHtml(s) {
-  const { ai, bi, ci, mid, ansI } = DYN_CTX.p, over = state.over, hint = getSc().pure, open = !hint || state.showVertHint;
+  const { ai, bi, ci, ansI } = DYN_CTX.p, back = easyPair(DYN_CTX.p) === 'bc', over = state.over, hint = getSc().pure, open = !hint || state.showVertHint;
   const ask = `<span data-stair-slot="1">${eqHtml({ ...s, eq: '□' }, false, true)}</span>`, got = v => `<b class="got">${v}</b>`;
   let x = 0;
   const words = [ai, '+', bi, '+', ci, '='].map(t => { const w = 60.9 * String(t).length, mid = x + w / 2; x += w + 28; return { t, w, mid }; });
-  const [a, , b, , c] = words.map(k => k.mid), ans = x + 111, p1 = (a + b) / 2, p2 = (p1 + c) / 2;
+  const at3 = [0, 2, 4].map(i => words[i].mid), [a, b, c] = back ? [at3[1], at3[2], at3[0]] : at3, ans = x + 111, p1 = (a + b) / 2, p2 = (p1 + c) / 2;
   const upto = hint || over ? 3 : state.cur + 1, from = hint ? 1 : upto; // 어디까지 그릴지 · 어디부터 움직이며 그릴지
   const at = (lv, t) => `--a:${(Math.max(lv - from, 0) * .75 + t).toFixed(2)}`, on = lv => lv < from ? '' : ' draw';
   const path = (lv, t, len, d) => `<path pathLength="1" class="${on(lv)}" style="${at(lv, t)};--t:${len}" d="${d}"/>`;
@@ -15596,7 +15607,7 @@ function treeHtml(s) {
   let lines = '', boxes = '';
   if (upto >= 1) {
     lines += under(1, 0, a, 60.9, 108) + under(1, .1, b, 60.9, 108) + path(1, .2, .3, `M${a} 108V138H${b}V108`);
-    boxes += box(1, p1, 149, over || state.cur > 0 ? got(mid) : hint ? '<b></b>' : ask);
+    boxes += box(1, p1, 149, over || state.cur > 0 ? got(back ? bi + ci : ai + bi) : hint ? '<b></b>' : ask);
   }
   if (upto >= 2) {
     lines += under(2, 0, p1, 60.9, 273) + under(2, .1, c, 60.9, 108) + path(2, .2, .3, `M${p1} 273V302H${c}V108`);
@@ -18414,14 +18425,16 @@ function buildUniversalDynScenario(p) {
   // 0) 3-Term Whole Numbers (세 수의 덧셈·뺄셈: 3 + 4 + 5, 12 - 5 + 3 등)
   if (isTripleAdd(p)) {
     const { ai: a, bi: b, ci: c, mid, ansI } = p, and = (x, y) => `${x}${krJosa(x, '과/와')} ${y}`, the = (x, y) => and(x, y) + krJosa(y, '을/를'), ten = ansI >= 10;
+    // 1·5단계에서 먼저 더하는 두 수 x·y와, 그다음에 더하는 두 수 u·v(그림에 놓인 차례)
+    const easy = easyPair(p), [x, y] = easy === 'bc' ? [b, c] : [a, b], [u, v] = easy === 'bc' ? [a, b + c] : [mid, c];
     const total = ten ? { text: '모인 수모형은 모두 얼마일까요?', eq: '모두 □' } : { text: '낱개는 모두 몇 개일까요?', eq: '모두 □개' };
     const base = { qSym: `${p.qText} = ?`, qConcrete: `${p.qText} (${p.standard})`, ans: String(ansI) };
     return Object.assign(base, {
       s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, clear: true, steps: [
-        { short: `${a}+${b}`, text: `먼저 ${the(a, b)} 한곳에 모아 봐요!`, action: `👐 ${and(a, b)} 모으기`, doneLabel: `${the(a, b)} 한곳에 모았어요!`, model: acted => svgTriple('first', acted) },
-        ...(ten ? [{ short: '10개→막대', text: '낱개 10개를 붙여 긴 막대 1개로 바꿔 봐요!', action: '✨ 낱개 10개 붙여 막대 1개로 바꾸기', doneLabel: '낱개 10개가 긴 막대 1개로 바뀌었어요!', model: acted => svgTriple('regroup', acted) }] : []),
-        { short: `${mid}+${c}`, text: `이제 ${the(mid, c)} 한곳에 모아 봐요!`, action: `👐 ${and(mid, c)} 모으기`, doneLabel: `${the(mid, c)} 한곳에 모았어요!`, model: acted => svgTriple('second', acted) },
-        { short: `모두 ${ansI}`, ...total, ans: String(ansI), model: () => svgTriple('done') }
+        { short: `${x}+${y}`, text: `먼저 ${the(x, y)} 한곳에 모아 봐요!`, action: `👐 ${and(x, y)} 모으기`, doneLabel: `${the(x, y)} 한곳에 모았어요!`, model: acted => svgTriple('first', acted, easy) },
+        ...(ten ? [{ short: '10개→막대', text: '낱개 10개를 붙여 긴 막대 1개로 바꿔 봐요!', action: '✨ 낱개 10개 붙여 막대 1개로 바꾸기', doneLabel: '낱개 10개가 긴 막대 1개로 바뀌었어요!', model: acted => svgTriple('regroup', acted, easy) }] : []),
+        { short: `${u}+${v}`, text: `이제 ${the(u, v)} 한곳에 모아 봐요!`, action: `👐 ${and(u, v)} 모으기`, doneLabel: `${the(u, v)} 한곳에 모았어요!`, model: acted => svgTriple('second', acted, easy) },
+        { short: `모두 ${ansI}`, ...total, ans: String(ansI), model: () => svgTriple('done', false, easy) }
       ] },
       s1b: { badge: '✋ 2단계 · 직접 드래그 조작', badgeCls: 's1b', concrete: true, clear: true, steps: [
         { short: '낱개 직접모으기', text: '같은 크기의 모형끼리 한곳에 모아 봐요!', drag: 'dynW3Sort', doneLabel: '낱개를 한곳에 모두 모았어요!', model: (_, pl) => renderDragSvg('dynW3Sort', pl) },
@@ -18432,13 +18445,13 @@ function buildUniversalDynScenario(p) {
         { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 합치면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => svgTriple('join1') },
         { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 합치면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => svgTriple('join2') }
       ] },
-      s3a: { badge: '⚡ 4단계 · 순서를 바꾸어 더하기', badgeCls: 's3a', clear: true, stair: true, first: 'bc', doneText: ten && b + c !== 10 ? `둘 다 ${ansI}! 10을 먼저 만들면 쉬워요!` : `어느 두 수를 먼저 더해도 ${ansI}${krJosa(ansI, '이에요/예요')}!`, steps: [
+      s3a: { badge: '⚡ 4단계 · 순서를 바꾸어 더하기', badgeCls: 's3a', clear: true, stair: true, first: 'bc', doneText: ten && (mid === 10) !== (b + c === 10) ? `둘 다 ${ansI}! 10을 먼저 만들면 쉬워요!` : `어느 두 수를 먼저 더해도 ${ansI}${krJosa(ansI, '이에요/예요')}!`, steps: [
         { short: `${b}+${c}=□`, text: `${the(b, c)} 먼저 합치면 얼마일까요?`, eq: `${b} + ${c} = □`, ans: String(b + c), model: () => svgTriple('join1', false, 'bc') },
         { short: `${b + c}+${a}=□`, text: `이제 ${the(b + c, a)} 합치면 얼마일까요?`, eq: `${b + c} + ${a} = □`, ans: String(ansI), model: () => svgTriple(state.over ? 'same' : 'join2', false, 'bc') }
       ] },
       s3b: { badge: '✏️ 5단계 · 밑줄 그어 더하기', badgeCls: 's3b', clear: true, tree: true, steps: [
-        { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 더하면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => '' },
-        { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 더하면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => '' }
+        { short: `${x}+${y}=□`, text: `먼저 ${the(x, y)} 더하면 얼마일까요?`, eq: `${x} + ${y} = □`, ans: String(x + y), model: () => '' },
+        { short: `${u}+${v}=□`, text: `이제 ${the(u, v)} 더하면 얼마일까요?`, eq: `${u} + ${v} = □`, ans: String(ansI), model: () => '' }
       ] },
       s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, tree: true, steps: [
         { short: `답 ${ansI}`, text: `${a}${krJosa(a, '이랑/랑')} ${b}${krJosa(b, '이랑/랑')} ${c}${krJosa(c, '을/를')} 더해 주면?`, eq: `${p.qText} = □`, ans: String(ansI), model: () => '' }
