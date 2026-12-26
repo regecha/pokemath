@@ -14,6 +14,8 @@ const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
 const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const both = (A, B) => A.flatMap(a => B.flatMap(b => [`${a} + ${b}`, `${b} + ${a}`]));
+// 유형 k의 0~99 두 수 식을 step개마다 하나씩 고르게 뽑는다
+const two = (k, step) => Array.from({ length: 10000 }, (_, i) => `${Math.floor(i / 100)} + ${i % 100}`).filter(q => kind(q) === k).filter((_, i) => i % step === 0);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -27,6 +29,9 @@ const LOCKED = [
   { q: '8 + 7 + 4', name: '앞의 두 수가 10을 넘을 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 앞넘음', look: ['8 + 7 + 4', '9 + 9 + 0', '9 + 2 + 6'] },
   { q: '8 + 7 + 9', name: '10을 두 번 만들 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 20', look: ['8 + 7 + 9', '2 + 9 + 9', '9 + 9 + 9'] },
   { q: '30 + 4', name: '몇십과 몇', at: '06afaf4', list: both(TENS, ONES), look: ['30 + 4', '7 + 90', '60 + 0'] },
+  { q: '23 + 4', name: '받아올림 없는 두 자리 + 한 자리', at: 'dbac1c9', list: two('2+1 없음', 7), look: ['23 + 4', '4 + 23', '98 + 1'] },
+  { q: '20 + 50', name: '몇십끼리', at: 'dbac1c9', list: two('2+2 몇십', 1), look: ['20 + 50', '10 + 80'] },
+  { q: '23 + 45', name: '받아올림 없는 두 자리끼리', at: 'dbac1c9', list: [...two('2+2 없음', 11), '36 + 41'], look: ['23 + 45', '20 + 45', '81 + 11', '48 + 51'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -43,7 +48,7 @@ const old = ref => {
 // 페이지 안에서: 식마다, 단계마다, 장면마다, 상태마다 화면을 모은다
 const collect = ({ list, stages, look }) => {
   const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
-  const out = {};
+  const out = {}, bank = new Map(), code = s => bank.get(s) ?? (bank.set(s, bank.size), bank.size - 1); // 되풀이되는 모양 글은 한 번만 담고 번호로 적는다
   // 물려받은 변수와, 폭·높이를 이름만 바꿔 되풀이하는 성질은 뺀다
   const skip = /^--|^(min-|max-)?(inline|block)-size$|-(block|inline)(-|$)/;
   const styles = box => {
@@ -75,14 +80,14 @@ const collect = ({ list, stages, look }) => {
             if (put.length && state.dragPlaced) { state.dragPlaced.clear(); put.forEach(id => state.dragPlaced.add(id)); }
             render();
             const box = document.querySelector('.mbox');
-            out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box) : box.outerHTML.replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
+            out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box).map(code) : box.outerHTML.replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
           }
         }
       }
     } catch (e) { throw Error(q + ' ' + state.stage + ' ' + e.message); }
   }
-  if (look) for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs) if (r.type === CSSRule.KEYFRAMES_RULE) out['움직임|' + r.name] = [r.cssText]; }
-  return out;
+  if (look) for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs) if (r.type === CSSRule.KEYFRAMES_RULE) out['움직임|' + r.name] = [code(r.cssText)]; }
+  return { out, bank: [...bank.keys()] };
 };
 
 (async () => {
@@ -93,10 +98,11 @@ const collect = ({ list, stages, look }) => {
     await p.route(/^https?:/, r => r.abort()); // 웹 글꼴이 늦게 와서 크기가 달라지지 않게 한다
     await p.goto('file://' + file);
     await p.addStyleTag({ content: '.sim-bar,.sim-drawer,.custom-prob-bar{display:none!important}.game-viewport{height:100dvh!important}' });
-    const r = await p.evaluate(collect, arg);
+    const { out, bank } = await p.evaluate(collect, arg);
     await p.close();
     if (er.length) throw Error(er[0]);
-    return r;
+    for (const k in out) if (Array.isArray(out[k])) out[k] = out[k].map(i => bank[i]);
+    return out;
   };
   // 글자 폭을 잴 때 생기는 0.05px까지의 오차는 같은 것으로 본다
   const NUM = /-?\d+(\.\d+)?/g, near = (x, y) => {
