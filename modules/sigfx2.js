@@ -131,7 +131,7 @@ function play(dur,draw,ev,dl,back){prep();if(DRY){DRY.push(draw,dur);return;}ev=
  if(!SHM||SHM.off||now-SHM.at>400){const old=SHM;if(old)old.dead=1;const M=SHM={q:old&&!old.off?old.q:[],at:now,last:0,off:0,dead:0,ms:0};F.add(0,1e9,0,0,(P_,p)=>{if(M.dead){p.dur=0;return;}const dt=p.age-M.last,ov=NQ-6,t0=performance.now();M.last=p.age;M.at=t0;begin();let n=0,on=0,cut=M.ms>4&&ov>0?1:0;
    for(let j=0;j<M.q.length;j++){const g=M.q[j],tail=g.t>g.tl;g.t+=tail?dt*max(g.ts,ov>0?min(3,1.4+ov*.2):1):dt;while(g.i<g.ev.length&&g.t>=g.ev[g.i][0]){const f=g.ev[g.i++][1];try{f();}catch(x){}}if(g.t>=g.dur)continue;if(cut&&tail){cut=0;continue;}M.q[n++]=g;if(g.t<g.st)continue;on++;try{g.draw(g.t);}catch(x){if(!g.er){g.er=1;console.warn('sigfx2',x);}}}
    M.q.length=n;NQ=on;end();M.ms+=(performance.now()-t0-M.ms)*.2;if(!n){M.off=1;NQ=0;p.dur=0;}},{nf:1});}
- if(back)SHM.q.unshift(e);else SHM.q.push(e);}
+ if(back)SHM.q.unshift(e);else SHM.q.push(e);return e;}
 {const c0=F.clear;F.clear=function(){if(SHM)SHM.dead=1;SHM=null;NQ=0;return c0.apply(F,arguments);};}
 /* 화면 가라앉히기: a 진하기, t0~t1 동안 */
 const dim=(t,c,a,t0,t1,m)=>{if(NQ>4&&m&&m.mini)return;const k=min(q(t,t0,180),1-q(t,t1-260,260));if(k>0)P.fill(c,a*k*(m&&m.mini?.5:1));};

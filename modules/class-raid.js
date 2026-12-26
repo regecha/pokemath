@@ -364,6 +364,7 @@
  window.addEventListener('resize', () => {
   const ov = document.getElementById('raidOverlay');
   if (ov && (H.active || ST.active)) applyRaidBattleBg(ov);
+  if (ov && H.active) { clearTimeout(H.rsT); H.rsT = setTimeout(() => { if (H.active) layoutHostBoard(); }, 120); }
  });
 
  function raidCenter(el) {
@@ -409,7 +410,7 @@
   const isHostSide = (mode === 'host' || mode === 'boss');
   const isStuSide = (mode === 'student' || mode === 'incoming');
   const isTargetImpactMode = (mode === 'host' || mode === 'boss' || mode === 'incoming');
-  const canPlay = () => isHostSide ? (H.active && !H.result) : isStuSide ? (ST.active && !ST.finished) : true;
+  const canPlay = () => isHostSide ? (H.active && (!H.result || H.finale)) : isStuSide ? (ST.active && !ST.finished) : true;
   if (!canPlay()) return;
   let fired = false;
   const fireImpactOnce = () => {
@@ -421,8 +422,8 @@
 
   let sk = resolveRaidSkill(opts && opts.k ? Object.assign({ pid, sf }, opts.k, { skName: opts.k.n }) : { pid, sf });
   if (opts && opts.k) sk = Object.assign({}, sk, opts.k);
-  const pw = crit ? 1.25 : 0.98;
-  const cb = !!crit;
+  const pw = (opts && opts.pw) || (crit ? 1.25 : 0.98);
+  const cb = opts && opts.cb != null ? !!opts.cb : !!crit;
   const lite = (typeof skLite === 'function' && skLite()) || !!heavyDowngrade;
   if (lite && sk.sig && typeof SKLITE_HEAVY !== 'undefined' && SKLITE_HEAVY.has(sk.fx)) {
    sk = Object.assign({}, sk, { sig: 0, fx: sk.bfx || 'fire', m: sk.bm || 'proj' });
@@ -456,7 +457,7 @@
      pw, cb, epic: false,
      k: sk, toEl, fromEl, sf: sf || 0,
      mini: true, nocharge: mode === 'host' || mode === 'student',
-     rs: isHostSide ? 0.72 : 0.76
+     rs: (opts && opts.rs) || (isHostSide ? 0.72 : 0.76)
     });
     if (isTargetImpactMode) {
      Promise.resolve(p).then(() => { clearTimeout(capTid); fireImpactOnce(); }, () => { clearTimeout(capTid); fireImpactOnce(); });
@@ -526,6 +527,16 @@
   }
  }
 
+ /* 보스 필살기의 속성과 이름. 장면은 modules/ultfx.js의 속성별 18가지를 써요 */
+ function bossUlt(b) {
+  const sk = resolveRaidSkill({ pid: b.baseId }), U = window.ULTFX || {};
+  const t = b.baseId === 890 ? 14 : (Number(sk.t) || 0);
+  return { t, n: (b.cat === 'gmax' && U.GNAME && U.GNAME[b.baseId]) || (U.BNAME && U.BNAME[t]) || sk.n || '보스 필살기' };
+ }
+ const bossShort = b => String((b && b.name) || '보스').replace(/^거다이맥스 /, '').replace(/ \(.*\)$/, '');
+ const jo = (w, p) => { try { return typeof josa === 'function' ? josa(w, p) : w; } catch (e) { return w; } };
+ const rsnd = (n, o) => { try { SND.go(n, o || { pr: 1, vary: 0 }); } catch (e) {} };
+
  // ==========================================================================
  // 1. 선생님 레이드 설정 모달 & 전자칠판 전투 화면
  // ==========================================================================
@@ -541,77 +552,81 @@
    durMin: savedPref.durMin || 5,
    patSec: savedPref.patSec != null ? savedPref.patSec : 60,
    players: Math.max(1, stuCount || savedPref.players || 20),
+   plTouched: false,
    diff: savedPref.diff || 'normal',
    customHp: 0,
+   adv: false,
    rtdbUrl: getSavedRtdbUrl()
   };
 
   const renderModal = () => {
    const list = RAID_BOSSES.filter(b => b.cat === st.cat);
    if (!list.some(b => b.id === st.bossId)) st.bossId = list[0].id;
-   const curBoss = bossById(st.bossId);
+   const curBoss = bossById(st.bossId), ult = bossUlt(curBoss);
    const autoHp = calcRaidMaxHp(st.players, st.durMin, st.diff);
    const useHp = st.customHp > 0 ? st.customHp : autoHp;
-   const hasPeer = !!(window.REV && REV.t && REV.t.peer);
    const rtdbReady = /^https:\/\/[^\s]+$/i.test(st.rtdbUrl);
+   const oldSc = document.querySelector('#mbox .rsScroll'), keepY = oldSc ? oldSc.scrollTop : 0;
 
-   const html = `<h2 style="margin:0 0 6px">👹 학급 보스 레이드 소환</h2>
-    <p class=mut style="text-align:center;font-size:12.5px;margin:0 0 8px">복습 범위: <b>${R_esc((window.REV && REV.cfgSummary) ? REV.cfgSummary(getCfgForRev()) : '현재 복습 범위')}</b> · 격파 시 <b>5문제+ 정답</b> 학생 전원 전설 조각 1개!</p>
-    <div style="max-height:66vh;overflow-y:auto;padding:2px">
+   const html = `<h2 style="margin:0 0 6px">👹 학급 보스 레이드</h2>
+    <p class=mut style="text-align:center;font-size:12.5px;margin:0 0 8px">문제 범위: <b>${R_esc((window.REV && REV.cfgSummary) ? REV.cfgSummary(getCfgForRev()) : '현재 복습 범위')}</b> · 이기면 5문제 이상 맞힌 친구 모두 전설 조각 1개!</p>
+    <div class=rsScroll style="max-height:72vh;overflow-y:auto;padding:2px">
      <div class=raidSetSec>
-      <div class=raidSetLbl><span>① 보스 포켓몬 선택</span>
+      <div class=raidSetLbl><span>① 보스</span>
        <div class=tcSeg>
         <button type=button class="btn sm ${st.cat === 'gmax' ? 'purple sel' : 'ghost'}" data-rcat=gmax>🌋 거다이맥스</button>
         <button type=button class="btn sm ${st.cat === 'leg' ? 'purple sel' : 'ghost'}" data-rcat=leg>⭐ 전설·특수</button>
        </div>
       </div>
       <div class=raidSetBossGrid>
-       ${list.map(b => `<button type=button class="raidBossOpt${b.id === st.bossId ? ' on' : ''}" data-rboss="${b.id}">${monSpriteHtml(b.id, 'front')}<b>${R_esc(b.name.replace('거다이맥스 ', ''))}</b></button>`).join('')}
+       ${list.map(b => `<button type=button class="raidBossOpt${b.id === st.bossId ? ' on' : ''}" data-rboss="${b.id}">${monSpriteHtml(b.id, 'front')}<b>${R_esc(bossShort(b))}</b></button>`).join('')}
       </div>
      </div>
      <div class=raidSetSec>
-      <div class=raidSetLbl><span>② 레이드 제한 시간 (분)</span><span class=mut style="font-size:11.5px">${st.durMin}분</span></div>
+      <div class=raidSetLbl><span>② 시간</span></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
        ${[3, 5, 7, 10].map(m => `<button type=button class="btn sm ${st.durMin === m ? 'blue sel' : 'ghost'}" data-rdur="${m}">${m}분</button>`).join('')}
        <input type=number class=inp id=rdDurIn min=1 max=30 value="${st.durMin}" style="width:68px;padding:5px 8px;font-size:14px;text-align:center"> <small class=mut>분</small>
       </div>
      </div>
      <div class=raidSetSec>
-      <div class=raidSetLbl><span>③ 보스 특수 패턴 (광역기 방어 문제)</span><span class=mut style="font-size:11.5px">오답 시 10초 기절</span></div>
+      <div class=raidSetLbl><span>③ 보스 필살기 · ${R_esc(ult.n)}</span><span class=mut style="font-size:11.5px">모두에게 방어 문제가 나가요 · 틀리면 10초 어질어질</span></div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
        <button type=button class="btn sm ${st.patSec === 60 ? 'red sel' : 'ghost'}" data-rpat="60">⚡ 1분마다</button>
        <button type=button class="btn sm ${st.patSec === 120 ? 'red sel' : 'ghost'}" data-rpat="120">⚡ 2분마다</button>
-       <button type=button class="btn sm ${st.patSec === 0 ? 'blue sel' : 'ghost'}" data-rpat="0">끄기</button>
+       <button type=button class="btn sm ${st.patSec === 0 ? 'blue sel' : 'ghost'}" data-rpat="0">안 써요</button>
       </div>
      </div>
      <div class=raidSetSec>
-      <div class=raidSetLbl><span>④ 참여 인원 & 난이도 (HP 자동 계산)</span><span class=mut style="font-size:11.5px">${stuCount ? '복습 접속 ' + stuCount + '명 감지됨' : '직접 조정 가능'}</span></div>
+      <div class=raidSetLbl><span>④ 난이도와 인원</span><span class=mut style="font-size:11.5px">${stuCount ? '지금 복습 방에 ' + stuCount + '명 있어요' : '들어온 인원에 맞춰 체력이 정해져요'}</span></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-       <input type=number class=inp id=rdPlIn min=1 max=100 value="${st.players}" style="width:72px;padding:5px 8px;font-size:14px;text-align:center"> <span style="font-size:13px">명</span>
        ${[['easy', '쉬움'], ['normal', '보통'], ['hard', '도전']].map(([k, n]) => `<button type=button class="btn sm ${st.diff === k ? 'green sel' : 'ghost'}" data-rdiff="${k}">${n}</button>`).join('')}
+       <input type=number class=inp id=rdPlIn min=1 max=100 value="${st.players}" style="width:72px;padding:5px 8px;font-size:14px;text-align:center"> <span style="font-size:13px">명</span>
       </div>
       <div class=raidHpPreview>
-       <span>선택 보스: <b>${R_esc(curBoss.name)}</b></span>
-       <span>자동 HP: <b>${fmtNum(useHp)}</b> <small>(${st.players}명×${st.durMin}분 기준)</small></span>
+       <span><b>${R_esc(curBoss.name)}</b></span>
+       <span>체력 <b>${fmtNum(useHp)}</b> <small>(${st.players}명 · ${st.durMin}분${st.plTouched ? '' : ' · 시작할 때 들어온 인원으로 다시 맞춰요'})</small></span>
       </div>
      </div>
-     <div class=raidSetSec style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px">
-      <div class=raidSetLbl style="margin-bottom:4px"><span>📡 실시간 동기화 방식</span><span class="pill ${rtdbReady ? 'g' : ''}" style="font-size:11px">${rtdbReady ? '🟢 Firebase RTDB 준비됨' : (hasPeer ? '🔵 복습 PeerJS 채널 사용' : '🔵 PeerJS / URL 입력 가능')}</span></div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-       <input class=inp id=rdUrlIn placeholder="Firebase RTDB URL (선택: https://...-rtdb.firebaseio.com)" value="${R_esc(st.rtdbUrl)}" style="flex:1;min-width:190px;font-size:12px;padding:6px 8px">
+     <details class=raidSetAdv${st.adv ? ' open' : ''}>
+      <summary>고급 설정 · 연결 방식</summary>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+       <input class=inp id=rdUrlIn placeholder="Firebase RTDB 주소 (비워 둬도 돼요)" value="${R_esc(st.rtdbUrl)}" style="flex:1;min-width:190px;font-size:12px;padding:6px 8px">
        <button type=button class="btn ghost sm" id=rdUrlSave>저장</button>
       </div>
-      <div class=mut style="font-size:11px;margin-top:4px;line-height:1.4">RTDB 주소가 비어 있으면 추가 설정 없이 기존 복습 모드 PeerJS 채널로 바로 실행됩니다.</div>
-     </div>
+      <div class=mut style="font-size:11.5px;margin-top:4px;line-height:1.45">${rtdbReady ? '지금은 서버(Firebase)로 이어져요.' : '지금은 복습 방 연결을 그대로 써요.'} 주소를 비우면 복습 방 연결로 바로 시작돼요.</div>
+     </details>
     </div>
     <div class=mbtns>
-     <button type=button class="btn purple big" id=rdSummonBtn>👹 보스 소환!</button>
+     <button type=button class="btn purple big" id=rdSummonBtn>👹 보스 부르기!</button>
      <button type=button class="btn ghost" data-a=x>닫기</button>
     </div>`;
 
    M(html, { x: () => closeM(), _close: () => closeM() }, { wide: true });
    const bx = document.getElementById('mbox');
    if (!bx) return;
+   const sc = bx.querySelector('.rsScroll');
+   if (sc) sc.scrollTop = keepY;
    bx.querySelectorAll('[data-rcat]').forEach(b => b.onclick = () => { st.cat = b.dataset.rcat; renderModal(); });
    bx.querySelectorAll('[data-rboss]').forEach(b => b.onclick = () => { st.bossId = Number(b.dataset.rboss); renderModal(); });
    bx.querySelectorAll('[data-rdur]').forEach(b => b.onclick = () => { st.durMin = Number(b.dataset.rdur); st.customHp = 0; renderModal(); });
@@ -620,13 +635,15 @@
    const di = bx.querySelector('#rdDurIn');
    if (di) di.onchange = () => { st.durMin = Math.max(1, Math.min(30, Number(di.value) || 5)); renderModal(); };
    const pi = bx.querySelector('#rdPlIn');
-   if (pi) pi.onchange = () => { st.players = Math.max(1, Math.min(100, Number(pi.value) || 1)); renderModal(); };
+   if (pi) pi.onchange = () => { st.players = Math.max(1, Math.min(100, Number(pi.value) || 1)); st.plTouched = true; renderModal(); };
+   const ad = bx.querySelector('.raidSetAdv');
+   if (ad) ad.ontoggle = () => { st.adv = ad.open; };
    const us = bx.querySelector('#rdUrlSave');
    if (us) us.onclick = () => {
     const val = (bx.querySelector('#rdUrlIn').value || '').trim().replace(/\/+$/, '');
     st.rtdbUrl = val;
     try { localStorage.setItem(RAID_URL_KEY, val); } catch (e) {}
-    toast(val ? 'RTDB 주소를 저장했어요' : 'RTDB 주소를 비우고 PeerJS 기본 모드로 뒀어요');
+    toast(val ? '서버 주소를 저장했어요' : '서버 주소를 비웠어요. 복습 방 연결로 시작해요');
     renderModal();
    };
    const sm = bx.querySelector('#rdSummonBtn');
@@ -635,7 +652,7 @@
     st.rtdbUrl = uIn;
     if (uIn) { try { localStorage.setItem(RAID_URL_KEY, uIn); } catch (e) {} }
     try { localStorage.setItem(RAID_CFG_KEY, JSON.stringify({ cat: st.cat, bossId: st.bossId, durMin: st.durMin, patSec: st.patSec, players: st.players, diff: st.diff })); } catch (e) {}
-    const opt = { bossId: st.bossId, durMin: st.durMin, patSec: st.patSec, players: st.players, diff: st.diff, maxHp: calcRaidMaxHp(st.players, st.durMin, st.diff), rtdbUrl: st.rtdbUrl };
+    const opt = { bossId: st.bossId, durMin: st.durMin, patSec: st.patSec, players: st.players, diff: st.diff, maxHp: calcRaidMaxHp(st.players, st.durMin, st.diff), rtdbUrl: st.rtdbUrl, wait: true, autoPl: !st.plTouched };
     closeM();
     await startHostRaid(opt);
    };
@@ -651,13 +668,14 @@
   const now = Date.now();
   const durMs = Math.max(60000, Math.round((opt.durMin || 5) * 60000));
   const maxHp = Math.max(500, Number(opt.maxHp) || calcRaidMaxHp(opt.players || 20, opt.durMin || 5, opt.diff || 'normal'));
+  const wait = !!opt.wait; // 준비 단계: 친구들이 모이면 선생님이 [전투 시작!]을 눌러요
   const cfgSum = (window.REV && REV.cfgSummary) ? REV.cfgSummary(getCfgForRev()) : '복습 문제';
   const hostRoom = (window.REV && REV.t && REV.t.room) || '';
   const rtdbUrl = (opt && opt.rtdbUrl !== undefined) ? String(opt.rtdbUrl || '').trim().replace(/\/+$/, '') : getSavedRtdbUrl();
 
   const meta = {
    raidId,
-   status: 'active',
+   status: wait ? 'wait' : 'active',
    bossId: boss.id,
    baseId: boss.baseId,
    bossName: boss.name,
@@ -686,7 +704,9 @@
    lastBatchAt: 0, batchTimer: 0, tickTimer: 0,
    patActive: false, patSeq: 0, lastPatAt: now, curPat: null,
    lastHitUid: '', lastHitName: '', lastSndAt: 0, lastHitAnimAt: 0,
-   cleanupTimer: 0, result: null, net: null
+   cleanupTimer: 0, result: null, net: null,
+   cells: {}, spots: null, geo: null, crewN: 0, popAt: 0, fullAt: 0, uiT: 0, msgT: 0, chg: null,
+   phase: 0, early: 0, lastAtk: null, finale: false, counting: false, introUntil: 0, autoPl: wait && !!opt.autoPl
   });
 
   // RTDB 연결 시도 (URL 있고 성공 시 rtdb, 아니면 PeerJS 폴백)
@@ -761,7 +781,6 @@
   } catch (e) {}
 
   H.tickTimer = setInterval(() => hostTick(), 500);
-  try { window.SKSND && SKSND.epicBoom(0, 0); } catch (e) {}
  }
 
  function getInvitePayload() {
@@ -782,6 +801,7 @@
    startAt: H.meta.startAt,
    endAt: H.meta.endAt,
    patSec: H.meta.patSec,
+   status: H.meta.status,
    cfgSummary: H.meta.cfgSummary
   };
  }
@@ -790,54 +810,53 @@
   let ov = document.getElementById('raidOverlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
   document.body.classList.remove('raidRes');
-  document.body.classList.add('raidOn');
+  document.body.classList.add('raidOn', 'raidHostOn');
   try { startBgm(); } catch (e) {} // 보스전 곡
   applyRaidBattleBg(ov);
-  const b = H.boss, m = H.meta;
-  ov.innerHTML = `<div class=raidHost>
+  const b = H.boss, m = H.meta, wait = m.status === 'wait';
+  H.cells = {}; H.spots = null; H.crewN = 0; H.popAt = 0;
+  ov.innerHTML = `<div class="raidHost rb${b.cat === 'gmax' ? ' gm' : ''}${wait ? ' wait' : ''}">
+   <div class=raidArena id=raidArena>
+    <i class=rbShadow id=raidBossShadow></i>
+    <div class=raidBossWrap id=raidBossWrap><div class=sp>${monSpriteHtml(b.id, 'anim', 'raidBossImg')}</div></div>
+    <div class=raidCrew id=raidCrew></div>
+    <div class=raidDmgLayer id=raidDmgLayer></div>
+   </div>
    <div class=raidHostTop>
     <div class=raidHostBossMeta>
      <div class=raidHostBossRow>
-      <span class="raidPill gold">👹 ${R_esc(b.tag)}</span>
-      <span class=raidHostBossName>${R_esc(b.name)}</span>
+      <span class="raidPill gold">${R_esc(b.tag)}</span>
+      <span class=raidHostBossName>${R_esc(bossShort(b))}</span>
       <span class=raidPill>${R_esc(m.cfgSummary || '')}</span>
      </div>
      <div class=raidHpBar>
       <div class=raidHpLag id=raidHostHpLag style="width:100%"></div>
       <div class=raidHpFill id=raidHostHpFill style="width:100%"></div>
+      <i class=rbMk style="left:50%"></i><i class=rbMk style="left:25%"></i>
       <div class=raidHpTxt id=raidHostHpTxt>${fmtNum(m.hp)} / ${fmtNum(m.maxHp)} (100%)</div>
      </div>
     </div>
     <div class=raidHostRightTop>
-     <span class="raidPill ${H.mode === 'rtdb' ? 'rtdb' : 'peer'}">${H.mode === 'rtdb' ? '🟢 RTDB' : '🔵 PeerJS'}</span>
      <span class=raidPill id=raidHostMemCnt>👥 0명</span>
-     <div class=raidTimer id=raidHostTimer>${fmtMMSS(m.endAt - Date.now())}</div>
-     <button type=button class="btn red sm" id=raidHostPatBtn title="보스 특수 패턴 즉시 발동">⚡ 패턴</button>
+     <div class=raidTimer id=raidHostTimer>${fmtMMSS(m.endAt - m.startAt)}</div>
+     <button type=button class="btn red sm" id=raidHostPatBtn title="보스 필살기를 지금 써요"${wait ? ' disabled' : ''}>⚡ 필살기</button>
      <button type=button class="btn ghost sm" id=raidHostFsBtn title="전체 화면">⛶</button>
      <button type=button class="btn ghost sm" id=raidHostEndBtn>⏹ 종료</button>
     </div>
    </div>
-   <div class=raidHostGrid>
-    <div class=raidArena id=raidArena>
-     <div class=raidWarnBanner id=raidWarnBanner>⚠️ 보스 필살기 발동! 전 학급 방어 문제 출제!</div>
-     <div class=raidArenaStage>
-      <div class=raidFloorRing></div>
-      <div class=raidBossWrap id=raidBossWrap>${monSpriteHtml(b.id, 'anim', 'raidBossImg')}</div>
-     </div>
-     <div class=raidDmgLayer id=raidDmgLayer></div>
-     <div class=raidLaunchDock id=raidLaunchDock></div>
-    </div>
-    <div class=raidSide>
-     <div class=raidCardPanel>
-      <div class=raidPanelTitle><span>🏆 실시간 데미지 TOP 5</span><small id=raidTotDmg class=raidPanelSub>총 0</small></div>
-      <div class=raidRankList id=raidRankList><div class=raidEmptyMsg>학생들의 공격을 기다리는 중…</div></div>
-     </div>
-     <div class="raidCardPanel raidFeedBox">
-      <div class=raidPanelTitle><span>⚔️ 실시간 공격 로그</span></div>
-      <div class=raidFeedList id=raidFeedList></div>
-     </div>
-    </div>
+   <div class="raidCardPanel raidWarnBanner" id=raidWarnBanner></div>
+   <div class="raidCardPanel rbTop" id=raidTopPanel>
+    <div class=raidPanelTitle><span>🏆 TOP 5</span><small id=raidTotDmg class=raidPanelSub></small></div>
+    <div class=raidRankList id=raidRankList><div class=raidEmptyMsg>첫 공격을 기다려요…</div></div>
    </div>
+   ${wait ? `<div class="raidCardPanel rbReady" id=raidReady>
+    <div class=rbReadyT>친구들이 모이고 있어요</div>
+    <div class=rbReadyN><b id=raidReadyN>0</b>명</div>
+    ${m.hostRoom ? `<div class=rbReadyR>복습 모드 번호 <b>${R_esc(m.hostRoom)}</b></div>` : ''}
+    <button type=button class="btn gold big" id=raidGoBtn>전투 시작!</button>
+    <small>시작한 뒤에도 들어올 수 있어요</small>
+   </div>` : ''}
+   <div class=rbMsg id=raidMsg></div>
   </div>`;
 
   ov.querySelector('#raidHostPatBtn').onclick = () => { try { sfx('tap'); } catch (e) {} triggerBossPattern(); };
@@ -847,7 +866,154 @@
    const ok = typeof confirmBox === 'function' ? await confirmBox('지금 학급 보스 레이드를 종료할까요?', '종료하기', '계속하기') : true;
    if (ok && H.active) finishHostRaid('manual');
   };
-  updateHostUi();
+  const go = ov.querySelector('#raidGoBtn');
+  if (go) go.onclick = () => { try { sfx('tap'); } catch (e) {} beginHostBattle(); };
+  layoutHostBoard();
+  updateHostUi(true);
+  hostEntrance();
+ }
+
+ /* 보스를 위 발판에, 우리 반 포켓몬을 아래쪽에 세워요. 화면 크기가 바뀌면 다시 불러요 */
+ function layoutHostBoard() {
+  const ov = document.getElementById('raidOverlay'), bw = document.getElementById('raidBossWrap'), F = window.RAIDFX;
+  if (!ov || !bw || !F) return;
+  const g = F.pads(ov);
+  H.geo = g;
+  // 글자 크기를 먼저 정해야 위쪽 막대 높이를 바르게 잴 수 있어요
+  ov.style.setProperty('--rbu', Math.max(0.72, Math.min(1.7, Math.max(Math.min(g.W / 1280, g.H / 720), Math.min(g.W / 760, g.H / 1000)))).toFixed(3));
+  const bar = ov.querySelector('.raidHostTop'), barB = bar ? bar.offsetHeight : 70, by = Math.round(g.up + g.H * 0.035);
+  ov.style.setProperty('--rbBar', barB + 'px');
+  document.body.style.setProperty('--rbBar', barB + 'px');
+  F.stand(bw, { cx: Math.round(g.x), by, mw: Math.min(g.rx * 1.45, g.W * 0.5), mh: Math.min(by - barB - g.H * 0.012, g.H * 0.5), sh: document.getElementById('raidBossShadow'), ok() { if (H.boss && H.boss.cat === 'gmax') F.ring(bw, H.boss.baseId === 890); } });
+  const mg = document.getElementById('raidMsg');
+  if (mg) mg.style.top = Math.round(by + g.H * 0.052) + 'px';
+  H.spots = null;
+  layoutCrew();
+ }
+
+ /* 보스 등장 */
+ function hostEntrance() {
+  const bw = document.getElementById('raidBossWrap'), F = window.RAIDFX, id = H.raidId;
+  if (!bw || !F) return;
+  const im = bw.querySelector('img'), sp = bw.querySelector('.sp'), sh = document.getElementById('raidBossShadow');
+  const cut = F.off();
+  if (!cut) { sp.style.visibility = 'hidden'; if (sh) sh.style.visibility = 'hidden'; }
+  H.introUntil = performance.now() + (cut ? 0 : 3600);
+  const ready = !im || im.complete ? Promise.resolve() : new Promise(r => { im.addEventListener('load', r, { once: true }); setTimeout(r, 1500); });
+  ready.then(() => new Promise(r => setTimeout(r, 120))).then(() => {
+   if (!H.active || H.raidId !== id || !bw.isConnected) return;
+   sp.style.visibility = ''; if (sh) sh.style.visibility = '';
+   H.introUntil = performance.now() + (cut ? 0 : 2000);
+   F.enter(bw, { field: document.getElementById('raidArena'), sh, big: H.boss.cat === 'gmax', onRoar() { hostMsg(`앗! ${jo(bossShort(H.boss), '이가')} 나타났다!`, 2300); } });
+   if (cut) hostMsg(`앗! ${jo(bossShort(H.boss), '이가')} 나타났다!`, 2300);
+  });
+ }
+
+ function hostMsg(txt, ms, cls) {
+  const el = document.getElementById('raidMsg');
+  if (!el) return;
+  clearTimeout(H.msgT);
+  el.className = 'rbMsg on' + (cls ? ' ' + cls : '');
+  el.textContent = txt;
+  H.msgT = setTimeout(() => { el.classList.remove('on'); }, ms || 2000);
+ }
+
+ /* 준비가 끝나면 3 · 2 · 1 → 시작. 시간은 이때부터 흘러요 */
+ function beginHostBattle() {
+  if (!H.active || !H.meta || H.result || H.meta.status !== 'wait' || H.counting) return;
+  H.counting = true;
+  const m = H.meta, ov = document.getElementById('raidOverlay'), id = H.raidId;
+  const durMs = Math.max(60000, Math.round((m.durMin || 5) * 60000)), n = getActiveHostMemberUids().length;
+  if (H.autoPl && n > 0) { m.expPlayers = n; m.maxHp = calcRaidMaxHp(n, m.durMin, m.diff); m.hp = Math.max(1, m.maxHp - (H.early || 0)); }
+  const CD = 3000;
+  m.startAt = Date.now() + CD; m.endAt = m.startAt + durMs; m.updatedAt = Date.now(); m.status = 'active';
+  if (H.mode === 'rtdb' && H.net) {
+   try { H.net.D.update(H.net.D.ref(H.net.rtdb, H.net.raidPath + '/meta'), { status: 'active', startAt: m.startAt, endAt: m.endAt, maxHp: m.maxHp, hp: m.hp, updatedAt: m.updatedAt }); } catch (e) {}
+  }
+  try { if (window.REV && typeof REV.sendToAll === 'function') REV.sendToAll({ t: 'raid_go', raidId: H.raidId, startAt: m.startAt, endAt: m.endAt, hp: m.hp, maxHp: m.maxHp, cd: CD }); } catch (e) {}
+  const rd = document.getElementById('raidReady');
+  if (rd) { rd.classList.add('out'); setTimeout(() => rd.remove(), 320); }
+  const cd = document.createElement('div');
+  cd.className = 'rbCount';
+  if (ov) ov.appendChild(cd);
+  const step = k => {
+   if (!H.active || H.raidId !== id || H.result) { cd.remove(); return; }
+   if (k > 0) {
+    cd.innerHTML = `<b>${k}</b>`; rsnd('mar60', { pr: 1, vary: 0 });
+    setTimeout(() => step(k - 1), CD / 3);
+    return;
+   }
+   cd.innerHTML = '<b class=go>시작!</b>'; rsnd('mar84'); rsnd('v_roar', { pr: 1, rate: 0.9, vary: 0 });
+   H.counting = false;
+   H.lastPatAt = Date.now();
+   const h = ov && ov.querySelector('.raidHost');
+   if (h) h.classList.remove('wait');
+   const pb = document.getElementById('raidHostPatBtn');
+   if (pb) pb.disabled = false;
+   layoutCrew();
+   updateHostUi(true);
+   scheduleHostBatch(true);
+   setTimeout(() => cd.remove(), 700);
+  };
+  layoutCrew();
+  updateHostUi(true);
+  step(3);
+ }
+
+ // ----- 우리 반 포켓몬 -----
+ /* 많은 포켓몬이 함께 서니까, 움직이는 그림 대신 가벼운 뒷모습 도트를 써요 */
+ function crewSprite(pid) {
+  const n = Number(pid) || 25;
+  let u = '';
+  try { if (S.meta.settings.imgs && n < 10000) u = SPR_BASE + 'back/' + n + '.png'; } catch (e) {}
+  return u ? `<img class=rcImg src="${u}" data-id="${n}" data-k="crew" alt="" draggable="false" onerror="imgFail(this)">` : monSpriteHtml(n, 'back', 'rcImg');
+ }
+
+ function ensureCell(m) {
+  const box = document.getElementById('raidCrew');
+  if (!box || !m) return null;
+  let c = H.cells[m.uid];
+  if (!c) {
+   c = document.createElement('div');
+   c.className = 'rcCell hid';
+   let ball = '';
+   try { ball = typeof ballIcon === 'function' ? ballIcon('monster') : ''; } catch (e) {}
+   c.innerHTML = `<div class=rcMon><div class=rcIn>${crewSprite(m.pid)}</div><i class=rcDome></i><i class=rcDz></i></div><b class=rcNm></b><span class=rcBall>${ball}</span>`;
+   c.__pid = m.pid;
+   H.cells[m.uid] = c;
+   box.appendChild(c);
+   const F = window.RAIDFX, now = performance.now(), at = Math.max(now, H.popAt || 0);
+   H.popAt = at + 85;
+   setTimeout(() => { c.classList.remove('hid'); if (F) F.popIn(c, { ball: 1, quiet: at - now > 400 }); }, at - now);
+  } else if (c.__pid !== m.pid) {
+   c.__pid = m.pid;
+   c.querySelector('.rcIn').innerHTML = crewSprite(m.pid);
+  }
+  const nm = c.querySelector('.rcNm');
+  if (nm.textContent !== m.name) nm.textContent = m.name;
+  c.classList.toggle('away', m.online === false);
+  return c;
+ }
+
+ function layoutCrew() {
+  const box = document.getElementById('raidCrew'), F = window.RAIDFX, g = H.geo;
+  if (!box || !F || !g || !H.meta) return;
+  const list = Object.values(H.members), n = list.length;
+  const N = Math.max(1, n, H.meta.status === 'wait' ? (H.meta.expPlayers | 0) : 0);
+  if (!H.spots || H.crewN !== N || H.crewW !== (H.meta.status === 'wait')) {
+   H.crewW = H.meta.status === 'wait';
+   const by = parseFloat((document.getElementById('raidBossShadow') || { style: {} }).style.top) || g.up;
+   H.spots = F.spots(N, { W: g.W, H: g.H, top: by + g.H * 0.015, bot: g.H * 0.988 - (g.W <= 620 && H.meta.status === 'wait' ? 150 : 0), pad: g.dn, tag: 21 * (parseFloat(getComputedStyle(document.getElementById('raidOverlay')).getPropertyValue('--rbu')) || 1) });
+   H.crewN = N;
+  }
+  list.forEach((m, i) => {
+   const c = ensureCell(m), s = H.spots[i];
+   if (!c || !s) return;
+   c.__row = s.row;
+   const st = c.style;
+   st.left = s.x.toFixed(1) + 'px'; st.top = s.y.toFixed(1) + 'px'; st.zIndex = s.z;
+   st.setProperty('--s', s.s.toFixed(1) + 'px'); st.setProperty('--w', s.gap.toFixed(1) + 'px');
+  });
  }
 
  function computeTop5() {
@@ -857,7 +1023,7 @@
    .map(s => ({ uid: s.uid, name: s.name, pid: s.pid || 25, dmg: s.dmg || 0, ok: s.ok || 0 }));
  }
 
- function updateHostUi() {
+ function updateHostUi(now) {
   if (!H.active || !H.meta || H.result) return;
   const pct = Math.max(0, Math.min(100, (H.meta.hp / H.meta.maxHp) * 100));
   const fill = document.getElementById('raidHostHpFill');
@@ -875,35 +1041,40 @@
    bw.classList.toggle('rage50', pct <= 50 && pct > 25);
    bw.classList.toggle('rage25', pct <= 25);
   }
+  const memN = Object.keys(H.members).length;
   const mc = document.getElementById('raidHostMemCnt');
-  const memList = Object.values(H.members);
-  if (mc) mc.textContent = `👥 ${memList.length}명`;
+  if (mc) mc.textContent = `👥 ${memN}명`;
+  const rn = document.getElementById('raidReadyN');
+  if (rn && rn.textContent !== String(memN)) rn.textContent = memN;
+  // 순위와 포켓몬 자리는 한꺼번에 몰려도 조금씩만 다시 그려요
+  if (now) { clearTimeout(H.uiT); H.uiT = 0; drawHostSide(); }
+  else if (!H.uiT) H.uiT = setTimeout(() => { H.uiT = 0; drawHostSide(); }, 220);
+ }
 
-  const top5 = computeTop5();
-  const topDmg = Math.max(1, (top5[0] && top5[0].dmg) || 1);
-  const totDmg = memList.reduce((s, x) => s + (x.dmg || 0), 0);
-  const td = document.getElementById('raidTotDmg');
-  if (td) td.textContent = `총 ${fmtNum(totDmg)}`;
-
+ function drawHostSide() {
+  if (!H.active || !H.meta || H.result) return;
+  layoutCrew();
+  const memList = Object.values(H.members), top5 = computeTop5().filter(r => r.dmg > 0);
+  const td = document.getElementById('raidTotDmg'), okN = memList.reduce((s, x) => s + (x.ok || 0), 0);
+  if (td) td.innerHTML = okN ? `함께 맞힌 문제 <b>${fmtNum(okN)}</b>` : '';
   const rl = document.getElementById('raidRankList');
-  if (rl) {
-   if (!top5.length) rl.innerHTML = '<div class=raidEmptyMsg>학생들의 공격을 기다리는 중…</div>';
-   else rl.innerHTML = top5.map((r, i) => {
-    const share = Math.round(((r.dmg || 0) / topDmg) * 100);
-    const medal = i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
-    return `<div class="raidRankRow r${i + 1}">
-     <div class=raidRankBar style="width:${share}%"></div>
-     <span class=raidRankNum>${medal}</span>
+  if (!rl || !top5.length) return;
+  const topDmg = Math.max(1, top5[0].dmg), key = top5.map(r => r.uid + ':' + r.pid + ':' + r.name).join('|');
+  if (rl.__key !== key) {
+   rl.__key = key;
+   rl.innerHTML = top5.map((r, i) => `<div class="raidRankRow r${i + 1}">
+     <div class=raidRankBar></div>
+     <span class=raidRankNum>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1)}</span>
      <span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span>
-     <div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답</div></div>
-     <span class=raidRankDmg>${fmtNum(r.dmg)}</span>
-    </div>`;
-   }).join('');
+     <div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div></div>
+     <span class=raidRankDmg></span>
+    </div>`).join('');
   }
-  const fl = document.getElementById('raidFeedList');
-  if (fl) {
-   fl.innerHTML = H.feed.slice(0, 12).map(f => `<div class=raidFeedItem><span><i class=raidTypeDot style="background:${R_esc(f.dot || '#a97c2f')}"></i><b>${R_esc(f.name)}</b> · ${R_esc(f.skName)}</span><span style="color:${f.crit ? '#c4202a' : '#2f62b5'};font-weight:800;white-space:nowrap">${f.dmg > 0 ? `-${fmtNum(f.dmg)}${f.crit ? '⚡' : ''}` : '🔥 발동'}</span></div>`).join('');
-  }
+  [...rl.children].forEach((el, i) => {
+   const r = top5[i];
+   el.querySelector('.raidRankBar').style.width = Math.round((r.dmg / topDmg) * 100) + '%';
+   el.querySelector('.raidRankDmg').textContent = fmtNum(r.dmg);
+  });
  }
 
  function scheduleHostBatch(immediate) {
@@ -945,79 +1116,109 @@
 
  function drainHostFx() {
   if (!H.active || H.result || !H.fxQueue.length) { H.fxDrainTimer = 0; return; }
+  const hold = (H.introUntil || 0) - performance.now(); // 보스가 등장하는 동안은 기다렸다가 공격해요
+  if (hold > 0) { H.fxDrainTimer = setTimeout(drainHostFx, hold); return; }
   const atk = H.fxQueue.shift();
   playHostAttackAnim(atk);
-  const gap = H.fxQueue.length > 8 ? 110 : H.fxQueue.length > 3 ? 160 : 210;
+  const gap = H.fxQueue.length > 8 ? 80 : H.fxQueue.length > 3 ? 130 : 200;
   H.fxDrainTimer = setTimeout(drainHostFx, gap);
  }
 
+ /* 맞는 자리: 큰 보스의 몸 곳곳에 나눠 맞게, 맞는 곳마다 작은 표적을 잠깐 둬요. 가운데는 맞는 곳, 아래쪽은 보스 발끝이에요 */
+ function hitSpot(x, y, w, foot) {
+  const ar = document.getElementById('raidArena');
+  if (!ar) return null;
+  const r = zRect(ar), h = Math.max(w, (foot - y) * 2), el = document.createElement('i');
+  el.className = 'rbSpot';
+  el.style.cssText = `left:${(x - w / 2 - r.left).toFixed(1)}px;top:${(y - h / 2 - r.top).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
+  ar.appendChild(el);
+  setTimeout(() => el.remove(), 2800);
+  return el;
+ }
+
  function playHostAttackAnim(atk) {
-  const ov = document.getElementById('raidOverlay');
   const bw = document.getElementById('raidBossWrap');
-  const dl = document.getElementById('raidDmgLayer');
-  const dock = document.getElementById('raidLaunchDock');
-  const arena = document.getElementById('raidArena') || ov;
-  if (!ov || !bw) return;
-
+  if (!bw || bw.querySelector('.sp').style.visibility === 'hidden') return;
   const k = atk.sk || resolveRaidSkill(atk);
-  const typeCol = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
-  const laneFrac = 0.14 + ((hashSeed(atk.uid + ':' + Math.random()) % 72) / 100);
-
-  let chip = null;
-  if (dock) {
-   chip = document.createElement('div');
-   chip.className = 'raidAttackerChip';
-   chip.style.left = Math.round(laneFrac * 100) + '%';
-   chip.style.setProperty('--chipC', typeCol);
-   chip.innerHTML = `<span class=raidChipMon>${monSpriteHtml(atk.pid || 25, 'back')}</span><b>${R_esc(atk.name)}</b><small class=raidChipSk style="background:${R_esc(typeCol)}">${R_esc(atk.skName || k.n || '공격')}</small>`;
-   dock.appendChild(chip);
-   setTimeout(() => chip && chip.remove(), 1450);
+  const col = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
+  const cell = H.cells[atk.uid], mon = cell && cell.querySelector('.rcMon');
+  const rb = window.ULTFX ? ULTFX.bodyRect(bw) : zRect(bw);
+  let x0 = window.innerWidth / 2, y0 = window.innerHeight * 0.8;
+  if (mon) {
+   const r = zRect(mon);
+   x0 = r.left + r.width / 2; y0 = r.top + r.height * 0.38;
+   crewStrike(cell, mon, String(atk.skName || k.n || '공격'), col);
   }
-
-  const rAr = arena ? (typeof zRect === 'function' ? zRect(arena) : arena.getBoundingClientRect()) : { left: 0, bottom: window.innerHeight * 0.85, width: window.innerWidth * 0.65 };
-  const rBw = typeof zRect === 'function' ? zRect(bw) : bw.getBoundingClientRect();
-  const [bx0, by0] = raidCenter(bw);
-  const [cx0, cy0] = chip ? raidCenter(chip) : [rAr.left + rAr.width * laneFrac, rAr.bottom - 28];
-  const x0 = cx0;
-  const y0 = cy0;
-  const x1 = bx0 + (Math.random() - 0.5) * Math.min(220, Math.max(70, (rBw.width || 220) * 0.42));
-  const y1 = by0 + (Math.random() - 0.5) * Math.min(160, Math.max(50, (rBw.height || 180) * 0.34));
-
-  playRaidSkillFx({
+  const x1 = rb.left + rb.width * (0.5 + (Math.random() - 0.5) * 0.44), y1 = rb.top + rb.height * (0.5 + (Math.random() - 0.5) * 0.36);
+  const fin = !!H.finale, u = H.geo ? Math.max(0.8, H.geo.W / 1280) : 1, t0 = performance.now();
+  /* 큰 기술은 한 번에 하나만: 여럿이 몰려도 보스가 가려지지 않게, 그 사이의 공격은 작은 구슬로 날아가요. 마지막 한 방은 크게! */
+  const full = fin || !window.RAIDFX || !RAIDFX.shot || t0 - (H.fullAt || -1e9) > (atk.crit ? 1500 : 2300);
+  const hit = (hx, hy) => {
+   const now = performance.now();
+   bossKnock(!!atk.crit);
+   if (now - H.lastSndAt > 95) {
+    H.lastSndAt = now;
+    try { window.SKSND && SKSND.hit(k.t || 0, full ? (atk.crit ? 1.5 : 1) : 0.8, full && !!atk.crit, full && !!atk.crit, 0, hx); } catch (e) {}
+   }
+   popHostDmg(hx, hy, atk);
+  };
+  if (!full) {
+   setTimeout(() => { if (H.active && !H.result) RAIDFX.shot(x0, y0, x1, y1, k.t || 0, { crit: !!atk.crit, onHit: () => { if (H.active && !H.result) hit(x1, y1); } }); }, mon ? 130 : 0);
+   return;
+  }
+  H.fullAt = t0;
+  setTimeout(() => playRaidSkillFx({
    pid: atk.pid || 25,
    sf: atk.sf || 0,
    k,
-   fromEl: chip || dock || arena,
-   toEl: bw,
+   fromEl: null,
+   toEl: fin ? bw : hitSpot(x1, y1, (atk.crit ? 80 : 100) * u, rb.top + rb.height) || bw,
    x0, y0, x1, y1,
    crit: !!atk.crit,
+   pw: fin ? 1.3 : atk.crit ? 1 : 0.98,
+   cb: fin,
+   rs: fin ? 0.86 : (atk.crit ? 0.78 : 0.66) * Math.min(1.3, u),
    mode: 'host',
-   heavyDowngrade: H.fxQueue.length > 6,
-   onImpact(hx, hy) {
-    const now = performance.now();
-    if (now - H.lastHitAnimAt > 120) {
-     H.lastHitAnimAt = now;
-     bw.classList.remove('hit');
-     void bw.offsetWidth;
-     bw.classList.add('hit');
-     setTimeout(() => bw && bw.classList.remove('hit'), 380);
-    }
-    if (now - H.lastSndAt > 95) {
-     H.lastSndAt = now;
-     try { window.SKSND && SKSND.hit(k.t || 0, atk.crit ? 1.5 : 1, !!atk.crit, !!atk.crit, 0, hx); } catch (e) {}
-    }
-    if (dl) {
-     const rDl = typeof zRect === 'function' ? zRect(dl) : dl.getBoundingClientRect();
-     const pop = document.createElement('div');
-     pop.className = 'raidDmgPop' + (atk.crit ? ' crit' : '');
-     pop.style.left = Math.round(hx - rDl.left) + 'px';
-     pop.style.top = Math.round(hy - rDl.top) + 'px';
-     pop.innerHTML = `${atk.crit ? '⚡ ' : ''}-${fmtNum(atk.dmg)}<small>${R_esc(atk.name)} · ${R_esc(atk.skName || k.n || '공격')}</small>`;
-     dl.appendChild(pop);
-     setTimeout(() => pop.remove(), 950);
-    }
-   }
-  });
+   heavyDowngrade: false,
+   onImpact: hit
+  }), mon ? 130 : 0);
+ }
+
+ /* 공격한 친구의 포켓몬이 폴짝 뛰고, 이름표에 불이 들어오고, 머리 위에 기술 이름이 잠깐 떠요 */
+ function crewStrike(cell, mon, name, col) {
+  let sk = cell.querySelector('.rcSk');
+  if (!sk) { sk = document.createElement('span'); sk.className = 'rcSk'; cell.appendChild(sk); }
+  sk.textContent = name; sk.style.background = col;
+  try {
+   mon.animate([{ transform: 'none' }, { transform: 'translateY(4%) scale(1.06,.92)', offset: 0.18 }, { transform: 'translateY(-24%) scale(.97,1.05)', offset: 0.46 }, { transform: 'translateY(0) scale(1.03,.96)', offset: 0.8 }, { transform: 'none' }], { duration: 430, easing: 'ease-out' });
+   sk.animate([{ opacity: 0, transform: 'translate(-50%,6px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: 0.1 }, { opacity: 1, transform: 'translate(-50%,-2px)', offset: 0.8 }, { opacity: 0, transform: 'translate(-50%,-6px)' }], { duration: 1100, easing: 'ease-out' });
+   cell.querySelector('.rcNm').animate([{ background: col, color: '#fff' }, { background: col, color: '#fff', offset: 0.75 }, {}], { duration: 1000 });
+  } catch (e) {}
+ }
+
+ function bossKnock(crit) {
+  const sp = document.querySelector('#raidBossWrap .sp'), now = performance.now();
+  if (!sp || now - H.lastHitAnimAt < 240) return;
+  H.lastHitAnimAt = now;
+  const a = crit ? 1.5 : 1, d = Math.random() < 0.5 ? -1 : 1, lite = typeof skLite === 'function' && skLite();
+  const f = v => (lite ? {} : { filter: `brightness(${v})` });
+  try {
+   sp.animate([Object.assign({ transform: 'none' }, f(1)), Object.assign({ transform: `translate(${d * 4 * a}px,${-2 * a}px) scale(${1 - 0.012 * a},${1 + 0.008 * a})`, offset: 0.28 }, f(crit ? 1.3 : 1.18)), Object.assign({ transform: 'none' }, f(1))], { duration: 230, easing: 'ease-out' });
+  } catch (e) {}
+ }
+
+ function popHostDmg(hx, hy, atk) {
+  const dl = document.getElementById('raidDmgLayer');
+  if (!dl) return;
+  while (dl.childElementCount > 8) dl.firstElementChild.remove();
+  const r = zRect(dl), i = H.popLane = ((H.popLane | 0) + 1) % 6, u = H.geo ? H.geo.W / 1280 : 1;
+  const pop = document.createElement('div');
+  pop.className = 'raidDmgPop' + (atk.crit ? ' crit' : '');
+  pop.style.left = Math.round(hx - r.left + [-46, 34, -14, 62, 6, -66][i] * u) + 'px';
+  pop.style.top = Math.round(hy - r.top + [-6, -26, 10, -2, -34, 14][i] * u) + 'px';
+  pop.textContent = fmtNum(atk.dmg);
+  dl.appendChild(pop);
+  setTimeout(() => pop.remove(), 960);
  }
 
  function handleHostAttack(atk) {
@@ -1033,33 +1234,49 @@
   mem.maxCombo = Math.max(mem.maxCombo || 0, Number(atk.combo) || 0);
 
   const k = resolveRaidSkill(atk);
-  const dotCol = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
   H.meta.hp = Math.max(0, (H.meta.hp | 0) - dmg);
-  H.feed.unshift({ name: mem.name, skName: String(atk.skName || k.n || '공격').slice(0, 24), dmg, crit: !!atk.crit, dot: dotCol });
-  if (H.feed.length > 25) H.feed.length = 25;
-
-  enqueueHostFx(Object.assign({}, atk, { uid, name: mem.name, dmg, sf: Number(atk.sf) || 0, sk: k }));
-  updateHostUi();
+  if (H.meta.status === 'wait') { H.early = (H.early || 0) + dmg; H.meta.hp = Math.max(1, H.meta.hp); }
+  const fx = Object.assign({}, atk, { uid, name: mem.name, dmg, sf: Number(atk.sf) || 0, sk: k });
 
   if (H.meta.hp <= 0) {
    H.lastHitUid = uid;
    H.lastHitName = mem.name;
+   H.lastAtk = fx;
+   updateHostUi(true);
    scheduleHostBatch(true);
    finishHostRaid('win');
   } else {
+   enqueueHostFx(fx);
+   updateHostUi();
+   checkHostPhase();
    scheduleHostBatch(false);
   }
  }
 
+ /* 보스 체력이 절반, 4분의 1이 되면 한 번씩 화를 내요 (보이는 모습만 바뀌고 세기는 그대로예요) */
+ function checkHostPhase() {
+  if (H.meta.status === 'wait') return;
+  const p = H.meta.hp / H.meta.maxHp, st = p <= 0.25 ? 2 : p <= 0.5 ? 1 : 0;
+  if (st <= (H.phase || 0)) return;
+  H.phase = st;
+  const bw = document.getElementById('raidBossWrap'), F = window.RAIDFX;
+  if (bw && F && !H.patActive && performance.now() > (H.introUntil || 0)) {
+   bw.classList.add('raging');
+   setTimeout(() => bw.classList.remove('raging'), F.rage(bw, st, { field: document.getElementById('raidArena') }) || 0);
+  }
+  hostMsg(st > 1 ? '거의 다 왔어요! 조금만 더!' : '보스 체력이 절반 남았어요!', 2400);
+ }
+
  function hostTick() {
-  if (!H.active || !H.meta || H.result) return;
+  if (!H.active || !H.meta || H.result || H.meta.status === 'wait') return;
   const now = Date.now();
-  const rem = Math.max(0, H.meta.endAt - now);
+  const rem = Math.min(H.meta.endAt - H.meta.startAt, Math.max(0, H.meta.endAt - now));
   const tm = document.getElementById('raidHostTimer');
   if (tm) {
    tm.textContent = fmtMMSS(rem);
    tm.classList.toggle('warn', rem <= 30000);
   }
+  if (H.counting) return;
   if (rem <= 0) { finishHostRaid('time'); return; }
   const patMs = (H.meta.patSec | 0) * 1000;
   if (patMs > 0 && !H.patActive && rem > 33000 && now - H.lastPatAt >= patMs) {
@@ -1068,6 +1285,7 @@
  }
 
  function clearHostPatternTimers() {
+  if (H.chg) { H.chg.stop(); H.chg = null; }
   if (!H.curPat) return;
   clearTimeout(H.curPat.deadlineTimer);
   clearTimeout(H.curPat.allDoneTimer);
@@ -1080,21 +1298,28 @@
   return Object.keys(H.members).filter(uid => H.members[uid] && H.members[uid].online !== false);
  }
 
+ /* 필살기 알림: 보스를 가리지 않게 왼쪽에 떠요 */
  function updateHostPatternBanner() {
-  const wb = document.getElementById('raidWarnBanner');
-  if (!wb || !H.curPat) return;
-  if (H.curPat.attackFired) {
-   const p = H.curPat.payload;
-   wb.className = 'raidWarnBanner on strike';
-   wb.textContent = `🔥 ${(H.boss && H.boss.name) || '보스'}의 전체 공격 — ${p.bossSkName || '필살기'}!!`;
+  const wb = document.getElementById('raidWarnBanner'), cp = H.curPat;
+  if (!wb || !cp) return;
+  const p = cp.payload;
+  if (cp.attackFired) {
+   wb.className = 'raidCardPanel raidWarnBanner on strike';
+   wb.innerHTML = `<div class=rbUltT>⚡ ${R_esc(p.bossSkName || '필살기')}!</div>`;
    return;
   }
-  const activeUids = getActiveHostMemberUids();
-  const doneCnt = activeUids.filter(u => !!H.curPat.answered[u]).length;
-  wb.className = 'raidWarnBanner on';
-  wb.textContent = activeUids.length
-   ? `⚠️ 보스 필살기 준비! 방어 문제 풀이 중 (${doneCnt}/${activeUids.length}명 완료)`
-   : '⚠️ 보스 필살기 발동! 전 학급 방어 문제 출제!';
+  const act = getActiveHostMemberUids(), done = act.filter(u => !!cp.answered[u]).length;
+  if (wb.__pid !== cp.id) {
+   wb.__pid = cp.id;
+   wb.className = 'raidCardPanel raidWarnBanner on';
+   const left = Math.max(0, (p.durationMs || 30000) - (Date.now() - p.at));
+   wb.innerHTML = `<div class=rbUltT>⚡ ${R_esc(p.bossSkName || '필살기')}</div>
+    <div class=rbUltS>보스가 힘을 모으고 있어요!<br>방어 문제를 풀어 막아요</div>
+    <div class=rbUltBar><i style="animation-duration:${left}ms"></i></div>
+    <div class=rbUltN>푼 친구 <b>0</b>명</div>`;
+  }
+  const n = wb.querySelector('.rbUltN');
+  if (n) n.innerHTML = act.length ? `푼 친구 <b>${done}</b> / ${act.length}명` : '친구들을 기다려요';
  }
 
  function checkAllPatternAnswered() {
@@ -1112,7 +1337,10 @@
   if (!H.active || H.result || !H.curPat || H.curPat.attackFired) return;
   if (patId && patId !== H.curPat.id) return;
   if (!H.members[uid]) return;
+  const first = !H.curPat.answered[uid];
   H.curPat.answered[uid] = ok ? 'ok' : 'fail';
+  const c = H.cells[uid];
+  if (c && ok && first) { c.classList.add('gd'); const now = performance.now(); if (now - (H.gdSnd || 0) > 130) { H.gdSnd = now; rsnd('k_shield', { pr: 1, rate: 1.1, vary: 0.05, g: 0.5 }); } }
   checkAllPatternAnswered();
  }
 
@@ -1140,69 +1368,32 @@
    }
   } catch (e) {}
 
-  const bw = document.getElementById('raidBossWrap');
-  const arena = document.getElementById('raidArena');
-  const dock = document.getElementById('raidLaunchDock');
-  const bossSk = resolveRaidSkill({
-   pid: H.boss.baseId,
-   skName: atkPayload.bossSkName,
-   fx: atkPayload.bossFx,
-   m: atkPayload.bossM,
-   sig: atkPayload.bossSig,
-   t: atkPayload.bossT,
-   c: atkPayload.bossC,
-   c2: atkPayload.bossC2
-  });
-
-  if (bw) {
-   bw.classList.remove('cast');
-   void bw.offsetWidth;
-   bw.classList.add('cast');
-   setTimeout(() => bw && bw.classList.remove('cast'), 750);
-   try { if (typeof skName === 'function') skName({ n: bossSk.n || '보스 필살기', t: bossSk.t || 0 }, bw, 1.45, true); } catch (e) {}
-  }
-  try { window.SKSND && SKSND.epicBoom(0, 0); } catch (e) {}
-
-  if (bw && arena) {
-   const rAr = typeof zRect === 'function' ? zRect(arena) : arena.getBoundingClientRect();
-   const [bx0, by0] = raidCenter(bw);
-   const fracs = [0.22, 0.5, 0.78];
-   fracs.forEach((f, idx) => {
-    setTimeout(() => {
-     if (!H.active || H.result) return;
-     const tx = rAr.left + rAr.width * f;
-     const ty = rAr.bottom - 26;
-     playRaidSkillFx({
-      pid: H.boss.baseId,
-      sf: 0,
-      k: bossSk,
-      fromEl: bw,
-      toEl: dock || arena,
-      x0: bx0,
-      y0: by0,
-      x1: tx,
-      y1: ty,
-      crit: true,
-      mode: 'boss'
-     });
-    }, idx * 95);
-   });
-  }
-
-  const activeUids = getActiveHostMemberUids();
-  let okCnt = 0, failCnt = 0;
-  activeUids.forEach(u => {
-   if (cp.answered[u] === 'ok') okCnt += 1;
-   else failCnt += 1;
-  });
-  H.feed.unshift({
-   name: `👹 ${(H.boss && H.boss.name) || '보스'}`,
-   skName: `${bossSk.n || '전체 공격'} (방어 ${okCnt}명 · 피격 ${failCnt}명)`,
-   dmg: 0,
-   crit: true,
-   dot: bossSk.c2 || '#d9404f'
-  });
-  if (H.feed.length > 25) H.feed.length = 25;
+  if (H.chg) { H.chg.stop(); H.chg = null; }
+  const bw = document.getElementById('raidBossWrap'), field = document.getElementById('raidArena'), F = window.RAIDFX, id = H.raidId;
+  const act = getActiveHostMemberUids(), okN = act.filter(u => cp.answered[u] === 'ok').length;
+  const cells = act.map(u => H.cells[u] && { c: H.cells[u], el: H.cells[u].querySelector('.rcMon'), row: H.cells[u].__row, ok: cp.answered[u] === 'ok' }).filter(Boolean);
+  const done = () => {
+   if (!H.active || H.raidId !== id || H.result) return;
+   cells.forEach(c => c.c.classList.remove('gd'));
+   const wb = document.getElementById('raidWarnBanner');
+   if (wb) wb.classList.remove('on', 'strike');
+   if (act.length) hostMsg(okN === act.length ? '모두 막아 냈어요!' : okN ? `${okN}명이 막아 냈어요!` : '어질어질… 다시 일어나요!', 2200, okN ? 'gold' : '');
+  };
+  if (bw && F) {
+   const guard = F.guards();
+   F.strike(bw, atkPayload.bossT | 0, cells, {
+    field,
+    onHit(c) {
+     if (c.hit) return;
+     c.hit = 1;
+     if (c.ok) guard.add(c.el);
+     else { c.c.classList.add('dz'); setTimeout(() => c.c.classList.remove('dz'), 3400); }
+     try {
+      c.el.animate(c.ok ? [{ transform: 'none' }, { transform: 'translateY(3%) scale(1.03,.96)', offset: 0.3 }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'translate(-6%,2%) rotate(-6deg)', offset: 0.16 }, { transform: 'translate(6%,3%) rotate(5deg)', offset: 0.38 }, { transform: 'translate(-3%,3%) rotate(-3deg)', offset: 0.62 }, { transform: 'none' }], { duration: c.ok ? 260 : 520, easing: 'ease-out' });
+     } catch (e) {}
+    }
+   }).then(done, done);
+  } else done();
   updateHostUi();
 
   cp.endTimer = setTimeout(() => {
@@ -1212,11 +1403,11 @@
    H.lastPatAt = Date.now();
    const w2 = document.getElementById('raidWarnBanner');
    if (w2) { w2.classList.remove('on', 'strike'); }
-  }, 2400);
+  }, 3400);
  }
 
  function triggerBossPattern() {
-  if (!H.active || !H.meta || H.result || H.patActive) return;
+  if (!H.active || !H.meta || H.result || H.patActive || H.counting || H.meta.status === 'wait') return;
   let q = pickRaidQuestion();
   for (let t = 0; t < 11 && q; t++) {
    if (String(q.q || '').length <= 600 && String(q.a || '').length <= 200) break;
@@ -1227,7 +1418,7 @@
   H.patActive = true;
   H.lastPatAt = Date.now();
   const patId = 'pat_' + (++H.patSeq) + '_' + Date.now().toString(36);
-  const bossSk = resolveRaidSkill({ pid: H.boss ? H.boss.baseId : 890 });
+  const ult = bossUlt(H.boss || RAID_BOSSES[0]), bossSk = resolveRaidSkill({ pid: H.boss ? H.boss.baseId : 890 });
   const skName = (typeof SKM !== 'undefined' && SKM[q.sk] && SKM[q.sk].n) || q.iqType || q.type || '방어 문제';
   const durMs = 30000;
   const qFull = String(q.q || '');
@@ -1252,11 +1443,11 @@
    bossId: H.boss ? H.boss.id : 20890,
    baseId: H.boss ? H.boss.baseId : 890,
    bossName: H.boss ? H.boss.name : '보스',
-   bossSkName: bossSk.n || '보스 필살기',
+   bossSkName: ult.n,
    bossFx: bossSk.fx || 'dragon',
    bossM: bossSk.m || 'proj',
    bossSig: bossSk.sig ? 1 : 0,
-   bossT: Number(bossSk.t) || 0,
+   bossT: ult.t,
    bossC: bossSk.c || (H.boss && H.boss.c) || '#ff7aa0',
    bossC2: bossSk.c2 || (H.boss && H.boss.c2) || '#c0143c'
   };
@@ -1281,9 +1472,9 @@
   };
   updateHostPatternBanner();
 
-  const bw = document.getElementById('raidBossWrap');
-  try { if (bw && typeof bossWarnFx === 'function') bossWarnFx(bw, (H.boss && H.boss.c2) || '#d9404f'); } catch (e) {}
-  try { window.SKSND && SKSND.epicBoom(0, 0); } catch (e) {}
+  const bw = document.getElementById('raidBossWrap'), F = window.RAIDFX;
+  if (bw && F) { if (H.chg) H.chg.stop(); H.chg = F.charging(bw, ult.t, durMs); }
+  rsnd('b_warn', { pr: 1, rate: 0.95, vary: 0 });
 
   if (H.mode === 'rtdb' && H.net) {
    try { H.net.D.set(H.net.D.ref(H.net.rtdb, H.net.raidPath + '/pattern'), payload); } catch (e) {}
@@ -1295,6 +1486,26 @@
   } catch (e) {}
  }
 
+ /* 상은 되도록 여러 친구에게 돌아가게 나눠요 */
+ function raidAwards(list, victory) {
+  const used = {}, out = [];
+  const give = (title, cands, sub) => {
+   if (!cands.length) return;
+   const s = cands.find(x => !used[x.uid]) || (list.length < 4 ? cands[0] : null);
+   if (!s) return;
+   used[s.uid] = 1;
+   out.push({ title, name: s.name, pid: s.pid, sub: sub(s) });
+  };
+  const by = (f, ok) => list.filter(ok).sort((a, b) => f(b) - f(a));
+  if (victory && H.lastHitName) give('⚡ 마지막 한 방', list.filter(s => s.uid === H.lastHitUid), () => '보스를 쓰러뜨렸어요!');
+  give('👑 최고 데미지', by(s => s.dmg || 0, s => s.dmg > 0), s => `${fmtNum(s.dmg)} 데미지`);
+  give('🛡️ 방어왕', by(s => (s.defOk || 0) * 10 - (s.defFail || 0), s => (s.defOk || 0) > 0), s => `필살기를 ${s.defOk}번 막았어요`);
+  give('🔥 연속 정답왕', by(s => s.maxCombo || 0, s => (s.maxCombo || 0) >= 2), s => `${s.maxCombo}문제 연속 정답`);
+  give('🎯 명사수', by(s => s.acc * 1000 + (s.ok || 0), s => (s.ok || 0) >= 3 && s.acc >= 60), s => `정답률 ${s.acc}%`);
+  give('💪 끈기왕', by(s => (s.ok || 0) + (s.wrong || 0), s => (s.ok || 0) + (s.wrong || 0) >= 3), s => `${(s.ok || 0) + (s.wrong || 0)}문제에 도전했어요`);
+  return out;
+ }
+
  function buildRaidResult(reason) {
   const m = H.meta;
   const victory = m.hp <= 0;
@@ -1303,15 +1514,6 @@
    const acc = totQ ? Math.round((s.ok / totQ) * 100) : 0;
    return Object.assign({}, s, { acc });
   }).sort((a, b) => (b.dmg || 0) - (a.dmg || 0) || (b.ok || 0) - (a.ok || 0));
-
-  const mvp = list[0] ? { title: '👑 최다 데미지 MVP', name: list[0].name, pid: list[0].pid, sub: `${fmtNum(list[0].dmg)} 데미지` } : null;
-  const lastHit = victory && H.lastHitName ? { title: '⚡ 마지막 일격', name: H.lastHitName, pid: (H.members[H.lastHitUid] && H.members[H.lastHitUid].pid) || 25, sub: '보스 마무리!' } : null;
-  const shieldC = list.filter(s => (s.defOk || 0) > 0).sort((a, b) => ((a.defFail === 0 ? 1 : 0) - (b.defFail === 0 ? 1 : 0)) * -1 || (b.defOk - a.defOk))[0];
-  const shield = shieldC ? { title: shieldC.defFail === 0 ? '🛡️ 보스 패턴 완벽 방어' : '🛡️ 철벽 방어왕', name: shieldC.name, pid: shieldC.pid, sub: `방어 ${shieldC.defOk}회 성공` } : null;
-  const comboC = list.filter(s => (s.maxCombo || 0) >= 2).sort((a, b) => b.maxCombo - a.maxCombo)[0];
-  const combo = comboC ? { title: '🔥 최장 콤보왕', name: comboC.name, pid: comboC.pid, sub: `최대 ${comboC.maxCombo}연속 정답` } : null;
-  const accC = list.filter(s => (s.ok || 0) >= 3).sort((a, b) => b.acc - a.acc || b.ok - a.ok)[0];
-  const accuracy = accC ? { title: '🎯 백발백중 명사수', name: accC.name, pid: accC.pid, sub: `정답률 ${accC.acc}%` } : null;
 
   return {
    raidId: m.raidId,
@@ -1327,7 +1529,7 @@
    elapsedSec: Math.max(1, Math.round((Date.now() - m.startAt) / 1000)),
    totalDmg: list.reduce((s, x) => s + (x.dmg || 0), 0),
    totalOk: list.reduce((s, x) => s + (x.ok || 0), 0),
-   awards: [mvp, lastHit, shield, combo, accuracy].filter(Boolean),
+   awards: raidAwards(list, victory),
    ranking: list.slice(0, 30)
   };
  }
@@ -1337,10 +1539,10 @@
   clearInterval(H.tickTimer); H.tickTimer = 0;
   clearTimeout(H.batchTimer); H.batchTimer = 0;
   clearTimeout(H.fxDrainTimer); H.fxDrainTimer = 0;
+  clearTimeout(H.uiT); H.uiT = 0;
   clearHostPatternTimers();
   H.fxQueue = [];
   H.meta.status = 'finished';
-  clearRaidCanvasFx();
 
   const result = buildRaidResult(reason);
   H.result = result;
@@ -1359,9 +1561,72 @@
     REV.sendToAll({ t: 'raid_end', raidId: H.raidId, result });
    }
   } catch (e) {}
+  hostEnding(result, reason);
+ }
 
-  renderResultScreen(result, true);
-  try { sfx(result.victory ? 'level' : 'tap'); if (result.victory && typeof confetti === 'function') confetti(70); } catch (e) {}
+ /* 끝나는 장면: 이기면 마지막 한 방 → 보스가 쓰러지고, 시간이 다 되면 보스가 돌아가요. 그다음에 결과가 나와요 */
+ function hostEnding(result, reason) {
+  const id = H.raidId, F = window.RAIDFX, bw = document.getElementById('raidBossWrap');
+  const alive = () => H.active && H.raidId === id && H.result === result;
+  const show = () => { if (alive()) renderHostResult(result); };
+  const host = document.querySelector('#raidOverlay .raidHost');
+  if (host) host.classList.add('ending');
+  document.querySelectorAll('#raidOverlay .rbCount').forEach(x => x.remove());
+  if (!F || F.off() || !bw || (reason !== 'win' && reason !== 'time')) { clearRaidCanvasFx(); show(); return; }
+  const o = { sh: document.getElementById('raidBossShadow'), field: document.getElementById('raidArena'), gmax: H.boss && H.boss.cat === 'gmax' };
+  if (result.victory) {
+   H.finale = !!H.lastAtk;
+   if (H.finale) { playHostAttackAnim(H.lastAtk); hostMsg(`마지막 한 방! ${H.lastHitName}`, 1500, 'gold'); }
+   setTimeout(() => {
+    if (!alive()) return;
+    H.finale = false;
+    o.onBoom = () => { hostMsg('우리 반이 이겼어요!', 2600, 'gold'); crewCheer(); };
+    F.defeat(bw, o).then(() => setTimeout(show, 450));
+   }, H.finale ? 760 : 60);
+  } else {
+   hostMsg(`시간이 다 됐어요! ${jo(bossShort(H.boss), '이가')} 돌아가요`, 2600);
+   F.flee(bw, o).then(() => setTimeout(show, 500));
+  }
+ }
+
+ function crewCheer() {
+  const box = document.getElementById('raidCrew');
+  if (!box) return;
+  [...box.children].forEach((c, i) => c.style.setProperty('--i', (i * 7) % 11));
+  box.classList.add('cheer');
+ }
+
+ const fmtDur = s => (s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60 ? (s % 60) + '초' : ''}`.trim() : `${s}초`);
+ const awardCards = list => list.map(a => `<div class=raidAwardCard><div class=raT>${R_esc(a.title)}</div><div class=raM>${monSpriteHtml(a.pid || 25, 'front')}</div><b>${R_esc(a.name)}</b><small>${R_esc(a.sub)}</small></div>`).join('');
+
+ /* 선생님 화면의 결과: 보스가 있던 자리에 상장이 뜨고, 아래에는 우리 반 포켓몬이 그대로 서 있어요 */
+ function renderHostResult(result) {
+  let ov = document.getElementById('raidOverlay');
+  if (!ov || !ov.querySelector('.raidHost')) { renderHostScreen(); ov = document.getElementById('raidOverlay'); }
+  document.body.classList.add('raidRes');
+  try { startBgm(); } catch (e) {}
+  try { if (window.PADX) PADX.closeAll(); } catch (e) {}
+  clearRaidCanvasFx();
+  const vic = !!result.victory, host = ov.querySelector('.raidHost'), pct = Math.round((1 - result.remainingHp / Math.max(1, result.maxHp)) * 100);
+  ['.raidHostTop', '#raidWarnBanner', '#raidTopPanel', '#raidReady', '#raidMsg', '#raidBossWrap', '#raidBossShadow', '.rbRes'].forEach(q => { const e = host.querySelector(q); if (e) e.remove(); });
+  host.classList.add('res');
+  if (vic) crewCheer();
+  const canReport = !!(window.CLASS_REPORT && CLASS_REPORT.canRaid && CLASS_REPORT.canRaid(result, H.meta));
+  const box = document.createElement('div');
+  box.className = 'raidCardPanel rbRes' + (vic ? '' : ' lose');
+  box.innerHTML = `<div class=rbResHero><small>${R_esc(result.bossName || '학급 보스')}</small><h1>${vic ? '🏆 우리 반이 이겼어요!' : result.reason === 'time' ? '멋진 도전이었어요!' : '레이드를 마쳤어요'}</h1>${vic ? '' : `<p>보스 체력을 <b>${pct}%</b> 깎았어요${pct >= 50 ? '. 다음엔 꼭 이겨요!' : ''}</p>`}</div>
+   <div class=rbResStat>
+    <div><b>${fmtNum(result.totalOk)}</b><span>함께 맞힌 문제</span></div>
+    <div><b>${fmtNum(result.totalDmg)}</b><span>총 데미지</span></div>
+    <div><b>${fmtDur(result.elapsedSec)}</b><span>걸린 시간</span></div>
+   </div>
+   ${result.awards.length ? `<div class=raidAwardGrid>${awardCards(result.awards)}</div>` : ''}
+   <div class=rbResBtn>${canReport ? '<button type=button class="btn" id=raidResTeachBtn>📋 학습 정리</button>' : ''}<button type=button class="btn gold big" id=raidResCloseBtn>확인 · 돌아가기</button></div>`;
+  host.appendChild(box);
+  box.querySelector('#raidResCloseBtn').onclick = () => { try { sfx('tap'); } catch (e) {} hostStop(true); };
+  const tb = box.querySelector('#raidResTeachBtn');
+  if (tb) tb.onclick = () => { try { sfx('tap'); } catch (e) {} CLASS_REPORT.openRaid(result, H.meta); };
+  try { sfx(vic ? 'level' : 'tap'); if (vic && typeof confetti === 'function') confetti(60); } catch (e) {}
  }
 
  function hostStop(silent, syncNow) {
@@ -1369,6 +1634,7 @@
   clearTimeout(H.batchTimer); H.batchTimer = 0;
   clearTimeout(H.fxDrainTimer); H.fxDrainTimer = 0;
   clearTimeout(H.cleanupTimer); H.cleanupTimer = 0;
+  clearTimeout(H.uiT); H.uiT = 0; clearTimeout(H.msgT); H.counting = false; H.finale = false;
   clearHostPatternTimers();
   H.fxQueue = [];
   clearRaidCanvasFx();
@@ -1387,7 +1653,7 @@
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
    try { if (window.PADX) PADX.closeAll(); } catch (e) {}
-   document.body.classList.remove('raidOn', 'raidRes');
+   document.body.classList.remove('raidOn', 'raidRes', 'raidHostOn');
    try { startBgm(); } catch (e) {}
    if (!silent) toast('학급 보스 레이드를 닫았어요');
   }
@@ -1540,7 +1806,7 @@
  function renderStudentScreen() {
   let ov = document.getElementById('raidOverlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
-  document.body.classList.remove('raidRes');
+  document.body.classList.remove('raidRes', 'raidHostOn');
   document.body.classList.add('raidOn');
   try { startBgm(); } catch (e) {} // 보스전 곡
   applyRaidBattleBg(ov);
@@ -2533,7 +2799,7 @@
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
    try { if (window.PADX) PADX.closeAll(); } catch (e) {}
-   document.body.classList.remove('raidOn', 'raidRes');
+   document.body.classList.remove('raidOn', 'raidRes', 'raidHostOn');
    try { startBgm(); } catch (e) {}
    if (!silent) toast('레이드에서 나왔어요');
   }
@@ -2608,6 +2874,7 @@
   triggerPattern: triggerBossPattern,
   firePatternAttack: fireBossPatternAttack,
   finishHost: finishHostRaid,
+  begin: beginHostBattle,
   showInvite: showStudentInvite,
   startStudent: startStudentRaid,
   studentLeave,

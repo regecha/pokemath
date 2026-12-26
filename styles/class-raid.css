@@ -4,6 +4,10 @@ body.raidOn #cloudChip,
 body.raidRes #pxfx {
   display: none !important;
 }
+/* 선생님 큰 화면 : 기술 그림이 위쪽 체력 막대와 시간을 덮지 않게 */
+body.raidHostOn #pxfx {
+  clip-path: inset(var(--rbBar, 78px) 0 0 0);
+}
 body.raidOn.revLocked .modal,
 body.raidOn.revLocked #modal2 {
   top: var(--vt, 0px) !important;
@@ -207,26 +211,27 @@ body.raidOn.revLocked #modal2 {
   vertical-align: middle;
 }
 
-/* ----- 선생님 전자칠판 (16:9 가로 최적화 · 크림 금테 프레임) ----- */
+/* ----- 선생님 큰 화면 : 위 발판에 보스, 아래에 우리 반 포켓몬 -----
+   --rbu : 화면 크기에 맞춘 글자 배율 (1280×720에서 1) */
 .raidHost {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .raidHostTop {
-  flex: 0 0 auto;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 16px;
+  padding: 9px 16px 10px;
   background: linear-gradient(180deg, rgba(251, 250, 245, 0.96), rgba(238, 232, 215, 0.95));
   border-bottom: 2.5px solid #a97c2f;
   box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgba(60, 42, 14, 0.18);
-  z-index: 15;
+  z-index: 60;
 }
 .raidHostBossMeta {
   flex: 1 1 auto;
@@ -239,10 +244,11 @@ body.raidOn.revLocked #modal2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 .raidHostBossName {
-  font-size: clamp(18px, 2.4vw, 26px);
+  font-size: calc(24px * var(--rbu, 1));
+  line-height: 1.15;
   font-weight: 800;
   color: #3d2e1a;
   text-shadow: 0 1px 0 #fff;
@@ -250,11 +256,24 @@ body.raidOn.revLocked #modal2 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.raidHostBossRow .raidPill {
+  font-size: calc(12.5px * var(--rbu, 1));
+  flex: 0 0 auto;
+}
 .raidHostTop .raidHpBar {
-  height: 24px;
+  height: calc(25px * var(--rbu, 1));
 }
 .raidHostTop .raidHpTxt {
-  font-size: 13.5px;
+  font-size: calc(14px * var(--rbu, 1));
+}
+.rbMk {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 246, 214, 0.55);
+  z-index: 1;
 }
 
 .raidHostRightTop {
@@ -262,11 +281,18 @@ body.raidOn.revLocked #modal2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+}
+.raidHostRightTop .raidPill {
+  font-size: calc(14px * var(--rbu, 1));
+}
+.raidHostTop .btn.sm {
+  font-size: calc(14px * var(--rbu, 1)) !important;
+}
+.raidHostTop .btn:disabled {
+  opacity: 0.45;
 }
 .raidTimer {
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: calc(30px * var(--rbu, 1));
   line-height: 1;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -288,131 +314,285 @@ body.raidOn.revLocked #modal2 {
   50% { transform: scale(1.05); }
 }
 
-.raidHostGrid {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
-  gap: 12px;
-  padding: 12px 16px;
-}
-
 .raidArena {
-  position: relative;
-  border-radius: 18px;
-  border: 2px solid rgba(169, 124, 47, 0.55);
-  background: radial-gradient(circle at 50% 42%, rgba(255, 250, 232, 0.14), rgba(0, 0, 0, 0.04) 72%);
-  box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.35), 0 4px 16px rgba(45, 32, 12, 0.12);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
 }
 
-.raidArenaStage {
-  position: relative;
-  flex: 1 1 auto;
+/* 보스 : 자리와 크기는 modules/raid-fx.js(stand)가 그림의 진짜 몸에 맞춰 정해요 */
+.raidBossWrap {
+  position: absolute;
+  z-index: 8;
+}
+.raidBossWrap .sp {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.raidBossImg {
+  display: block;
   width: 100%;
   height: 100%;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 10px 56px;
+  object-fit: contain;
+  object-position: 50% 100%;
+  transform-origin: 50% 100%;
+  image-rendering: pixelated;
 }
-
-.raidFloorRing {
+.raidBossImg[src*=".webp"] {
+  image-rendering: auto;
+}
+.raidBossWrap .sp.rfGone {
+  z-index: 2;
+}
+.rbShadow {
   position: absolute;
-  width: min(78%, 700px);
-  height: clamp(78px, 13vh, 130px);
-  bottom: 42px;
+  z-index: 6;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(60, 48, 22, 0.34), rgba(60, 48, 22, 0.12) 56%, transparent 74%);
-  border: 2px dashed rgba(201, 176, 117, 0.75);
-  box-shadow: 0 4px 18px rgba(42, 33, 20, 0.18);
+  background: radial-gradient(ellipse at center, rgba(36, 44, 16, 0.5) 0, rgba(36, 44, 16, 0.4) 55%, rgba(36, 44, 16, 0) 72%);
   pointer-events: none;
-  animation: raidRingGlow 3s ease-in-out infinite;
 }
-@keyframes raidRingGlow {
-  0%, 100% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.04); opacity: 1; }
+/* 거다이맥스 보스 : 어깨 뒤를 도는 구름 고리 */
+.raidBossWrap.gx .sp::before {
+  content: '';
+  position: absolute;
+  left: var(--gcx);
+  top: var(--gcy);
+  width: var(--gcw);
+  height: var(--gch);
+  transform: translate(-50%, -50%);
+  background: var(--gcb) 0 0 / 1700% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: -1;
+  animation: gcSpin 5.2s steps(16) infinite;
 }
-
-.raidBossWrap {
-  position: relative;
-  width: min(96%, clamp(360px, 84vh, 1040px));
-  height: min(98%, clamp(320px, 73vh, 800px));
-  max-width: 100%;
-  max-height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  z-index: 8;
-  transition: filter 0.2s;
+html.lowfx .raidBossWrap.gx .sp::before {
+  animation: none;
 }
+/* 화가 난 보스 : 등 뒤의 붉은 기운 */
 .raidBossWrap::before {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 10%;
-  width: 82%;
-  height: 74%;
-  transform: translateX(-50%);
+  top: 54%;
+  height: 112%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 64, 96, 0.38), rgba(255, 130, 50, 0.14) 52%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 92, 54, 0.55) 0, rgba(255, 92, 54, 0.26) 40%, rgba(255, 92, 54, 0) 68%);
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
+  opacity: 0;
 }
-html.lowfx .raidBossWrap::before {
+.raidBossWrap.rage50::before {
+  animation: rbAura 1.5s ease-in-out infinite;
+}
+.raidBossWrap.rage25::before {
+  background: radial-gradient(circle, rgba(214, 34, 40, 0.78) 0, rgba(255, 66, 40, 0.4) 42%, rgba(255, 66, 40, 0) 70%);
+  animation: rbAura 0.85s ease-in-out infinite;
+}
+.raidBossWrap.raging::before {
+  animation: none;
+}
+.raidBossWrap.gone::before,
+.raidBossWrap.gone .sp::before {
   display: none;
 }
-.raidBossWrap.rage50 {
-  filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.72));
-}
-.raidBossWrap.rage25 {
-  filter: drop-shadow(0 0 24px rgba(220, 38, 38, 0.88));
-}
-.raidBossImg {
-  position: relative;
+/* 친구들의 기술이 맞는 자리 (보이지 않는 표적) */
+.rbSpot {
+  position: absolute;
   z-index: 1;
+  pointer-events: none;
+}
+@keyframes rbAura {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+html.lowfx .raidBossWrap.rage50::before,
+html.lowfx .raidBossWrap.rage25::before {
+  animation: none;
+  opacity: 0.7;
+}
+
+/* 우리 반 포켓몬 한 칸 : --s 그림 크기, --w 칸 너비 */
+.raidCrew {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+.rcCell {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transition: left 0.38s ease, top 0.38s ease;
+}
+.rcCell.hid {
+  visibility: hidden;
+}
+.rcCell.away {
+  opacity: 0.45;
+}
+.rcMon {
+  position: absolute;
+  left: calc(var(--s) / -2);
+  bottom: 0;
+  width: var(--s);
+  height: var(--s);
+  transform-origin: 50% 100%;
+}
+.rcMon::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -4%;
+  height: 13%;
+  border-radius: 50%;
+  background: rgba(36, 44, 16, 0.32);
+}
+.rcIn {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+.rcImg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: 50% 88%;
+  object-position: 50% 100%;
   image-rendering: pixelated;
-  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.42));
-  animation: raidBossFloat 3.2s ease-in-out infinite;
 }
-.raidBossImg[src*=".webp"],
-.raidBossImg[src*=".gif"] {
-  image-rendering: auto;
+.rcNm {
+  position: absolute;
+  left: 0;
+  top: calc(-1px * var(--rbu, 1));
+  transform: translateX(-50%);
+  max-width: calc(var(--w) - 3px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 7px 2px;
+  font: 400 calc(14.5px * var(--rbu, 1)) / 1.2 'Jua', 'Noto Sans KR', sans-serif;
+  color: #3d2e1a;
+  background: #fffaec;
+  border-radius: 3px;
+  box-shadow: 0 -1.5px 0 0 #8a6428, 0 1.5px 0 0 #8a6428, -1.5px 0 0 0 #8a6428, 1.5px 0 0 0 #8a6428;
+  z-index: 3;
 }
-@keyframes raidBossFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
+.rcSk {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--s) * 0.98);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 8px 3px;
+  font: 400 calc(13.5px * var(--rbu, 1)) / 1.15 'Jua', sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  border-radius: 3px;
+  box-shadow: 0 -1.5px 0 0 #fffaec, 0 1.5px 0 0 #fffaec, -1.5px 0 0 0 #fffaec, 1.5px 0 0 0 #fffaec;
+  opacity: 0;
+  z-index: 5;
 }
-.raidBossWrap.hit {
-  animation: raidBossShake 0.36s cubic-bezier(.25, .8, .25, 1);
+/* 방어막 · 어질어질 별 (그림은 raid-fx.js가 한 번만 그려 둬요) */
+.rcDome {
+  position: absolute;
+  left: -9%;
+  top: -7%;
+  width: 118%;
+  height: 118%;
+  background: var(--rfDome) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
 }
-.raidBossWrap.hit .raidBossImg {
-  filter: brightness(2.2) saturate(1.35) drop-shadow(0 0 18px #fff);
+.rcCell.gd .rcDome {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.12s, transform 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.raidBossWrap.cast .raidBossImg {
-  animation: raidBossCast 0.72s ease-out;
+.rcDz {
+  position: absolute;
+  left: 50%;
+  top: -6%;
+  width: 62%;
+  aspect-ratio: 2;
+  transform: translateX(-50%);
+  background: var(--rfDizzy) 0 0 / 800% 100% no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes raidBossCast {
-  0% { transform: scale(1); filter: brightness(1.1); }
-  38% { transform: translateY(-14px) scale(1.08); filter: brightness(1.45) drop-shadow(0 0 26px #ff4a6e); }
-  100% { transform: scale(1); filter: brightness(1); }
+.rcCell.dz .rcDz {
+  opacity: 1;
+  animation: rcDz 0.8s steps(8) infinite;
 }
-@keyframes raidBossShake {
-  0% { transform: translate(0, 0) scale(1); }
-  20% { transform: translate(-11px, -5px) scale(0.95); }
-  45% { transform: translate(12px, 4px) scale(1.03); }
-  70% { transform: translate(-7px, 2px) scale(0.98); }
-  100% { transform: translate(0, 0) scale(1); }
+@keyframes rcDz {
+  from { background-position: 0 0; }
+  to { background-position: 114.2857% 0; }
+}
+/* 볼이 톡 떨어져 열리며 나와요 */
+.rcBall {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--s) * 0.26);
+  height: calc(var(--s) * 0.26);
+  margin-left: calc(var(--s) * -0.13);
+  opacity: 0;
+}
+.rcBall svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rcCell.rcPop .rcBall {
+  animation: rcBall 0.56s linear both;
+}
+.rcCell.rcPop .rcIn {
+  animation: rcIn 0.95s linear both;
+}
+.rcCell.rcPop .rcNm {
+  animation: rcNmIn 0.95s linear both;
+}
+.rcCell.rcPop .rcMon::before {
+  animation: rcNmIn 0.95s linear both;
+}
+@keyframes rcBall {
+  0% { opacity: 1; transform: translateY(-170%) rotate(-140deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  46% { opacity: 1; transform: translateY(0) rotate(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  66% { opacity: 1; transform: translateY(-42%) rotate(20deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  85% { opacity: 1; transform: translateY(0) rotate(0); }
+  96% { opacity: 1; transform: scale(1.25, 0.9); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+@keyframes rcIn {
+  0%, 52% { opacity: 0; transform: scale(0.1); }
+  56% { opacity: 1; transform: scale(0.35, 0.5); filter: brightness(2); }
+  74% { opacity: 1; transform: scale(0.94, 1.12); filter: brightness(1.25); }
+  86% { transform: scale(1.05, 0.94); filter: none; }
+  100% { transform: none; }
+}
+@keyframes rcNmIn {
+  0%, 62% { opacity: 0; }
+  80%, 100% { opacity: 1; }
+}
+/* 이겼을 때 폴짝폴짝 */
+.raidCrew.cheer .rcIn {
+  animation: rcCheer 0.62s calc(var(--i, 0) * -0.09s) infinite;
+}
+@keyframes rcCheer {
+  0%, 100% { transform: scale(1.05, 0.93); animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); }
+  45% { transform: translateY(-15%) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  88% { transform: none; }
+}
+html.lowfx .raidCrew.cheer .rcIn {
+  animation: none;
 }
 
 .raidDmgLayer {
@@ -420,150 +600,420 @@ html.lowfx .raidBossWrap::before {
   inset: 0;
   pointer-events: none;
   z-index: 35;
-  overflow: hidden;
 }
 .raidDmgPop {
   position: absolute;
   transform: translate(-50%, -50%);
   font-family: 'Black Han Sans', 'Jua', sans-serif;
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: calc(29px * var(--rbu, 1));
+  line-height: 1;
   color: #fff;
-  -webkit-text-stroke: 2px #c4202a;
+  -webkit-text-stroke: 4px #a8323a;
   paint-order: stroke fill;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
   white-space: nowrap;
-  text-align: center;
   animation: raidDmgUp 0.95s ease-out forwards;
 }
 .raidDmgPop.crit {
-  font-size: clamp(30px, 3.8vw, 44px);
+  font-size: calc(39px * var(--rbu, 1));
   color: #ffe066;
-  -webkit-text-stroke: 2.5px #8e1f2c;
-}
-.raidDmgPop small {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 1px 8px;
-  border-radius: 7px;
-  background: linear-gradient(180deg, #3d3120, #2a2114);
-  border: 1px solid #c9b075;
-  font-family: 'Jua', 'Noto Sans KR', sans-serif;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #ffe88c;
-  -webkit-text-stroke: 0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  -webkit-text-stroke: 5px #8e1f2c;
 }
 @keyframes raidDmgUp {
-  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
-  18% { opacity: 1; transform: translate(-50%, -14px) scale(1.16); }
-  70% { opacity: 1; transform: translate(-50%, -46px) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -74px) scale(0.92); }
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.6); }
+  16% { opacity: 1; transform: translate(-50%, -70%) scale(1.14); }
+  30% { transform: translate(-50%, -80%) scale(1); }
+  72% { opacity: 1; transform: translate(-50%, -125%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(0.96); }
 }
 
-.raidWarnBanner {
+/* 가운데 한 줄 말 : 보스 발밑과 우리 반 사이 */
+.rbMsg {
   position: absolute;
-  top: 12px;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: 25;
-  padding: 8px 18px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #d9404f, #991b1b);
-  border: 2px solid #ffd23f;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 4px 16px rgba(142, 31, 44, 0.45);
-  display: none;
-  align-items: center;
-  gap: 8px;
+  top: 58%;
+  transform: translate(-50%, -30%) scale(0.92);
+  opacity: 0;
+  padding: 6px calc(20px * var(--rbu, 1)) 8px;
+  font: 400 calc(25px * var(--rbu, 1)) / 1.2 'Jua', sans-serif;
+  color: #3d2e1a;
+  background: #fffaec;
+  border-radius: 4px;
+  box-shadow: 0 -3px 0 0 #8a6428, 0 3px 0 0 #8a6428, -3px 0 0 0 #8a6428, 3px 0 0 0 #8a6428, 0 8px 0 0 rgba(60, 42, 14, 0.22);
   white-space: nowrap;
-  max-width: calc(100% - 24px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: raidBannerPulse 0.7s ease-in-out infinite;
+  max-width: 92%;
+  z-index: 45;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
 }
-@keyframes raidBannerPulse {
-  0%, 100% { transform: translateX(-50%) scale(1); }
-  50% { transform: translateX(-50%) scale(1.04); }
+.rbMsg.on {
+  opacity: 1;
+  transform: translate(-50%, -50%);
 }
-.raidWarnBanner.on {
-  display: inline-flex;
-}
-.raidWarnBanner.strike {
-  background: linear-gradient(180deg, #f97316, #b91c1c);
-  border-color: #fff3b0;
-  box-shadow: 0 0 24px rgba(249, 115, 22, 0.75);
+.rbMsg.gold {
+  background: #ffe48a;
+  color: #5a3b00;
 }
 
-.raidLaunchDock {
+/* 필살기 알림 : 왼쪽 위 */
+.raidWarnBanner.raidCardPanel {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 10px;
-  height: 46px;
-  pointer-events: none;
-  z-index: 20;
-  overflow: visible;
+  left: 14px;
+  top: calc(var(--rbBar, 78px) + 13px * var(--rbu, 1));
+  width: calc(262px * var(--rbu, 1));
+  padding: 11px 14px 12px;
+  border-color: #b8323c;
+  z-index: 40;
+  display: none;
 }
-.raidAttackerChip {
+.raidWarnBanner.raidCardPanel.on {
+  display: block;
+  animation: rbSlideL 0.24s ease-out;
+}
+@keyframes rbSlideL {
+  from { opacity: 0; transform: translateX(-26px); }
+  to { opacity: 1; transform: none; }
+}
+.rbUltT {
+  font-size: calc(23px * var(--rbu, 1));
+  line-height: 1.2;
+  font-weight: 800;
+  color: #b0202e;
+}
+.rbUltS {
+  margin-top: 4px;
+  font-size: calc(15px * var(--rbu, 1));
+  line-height: 1.4;
+  color: #5a4a2a;
+}
+.rbUltBar {
+  height: calc(11px * var(--rbu, 1));
+  margin: 8px 0 6px;
+  border-radius: 6px;
+  background: #e3d6bb;
+  border: 1.5px solid #a97c2f;
+  overflow: hidden;
+}
+.rbUltBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f0a823, #d9404f);
+  transform-origin: 0 50%;
+  animation: rbUltBar 30s linear forwards;
+}
+@keyframes rbUltBar {
+  to { transform: scaleX(0); }
+}
+.rbUltN {
+  font-size: calc(16px * var(--rbu, 1));
+  color: #453a2a;
+}
+.rbUltN b {
+  font-size: 1.25em;
+  color: #174a8a;
+}
+
+/* 오른쪽 위 : 준비할 때는 모인 친구, 싸울 때는 TOP 5 */
+.rbTop.raidCardPanel,
+.rbReady.raidCardPanel {
   position: absolute;
-  bottom: 0;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
+  right: 14px;
+  top: calc(var(--rbBar, 78px) + 13px * var(--rbu, 1));
+  width: calc(232px * var(--rbu, 1));
+  padding: 9px 11px 11px;
+  z-index: 40;
+}
+.raidHost.wait .rbTop {
+  visibility: hidden;
+}
+.rbTop .raidPanelTitle {
+  font-size: calc(16px * var(--rbu, 1));
+  margin-bottom: 6px;
+}
+.rbTop .raidPanelSub {
+  font-size: calc(12.5px * var(--rbu, 1));
+}
+.rbTop .raidPanelSub b {
+  color: #174a8a;
+  font-size: 1.15em;
+}
+.rbTop .raidRankList {
+  gap: 5px;
+}
+.rbTop .raidRankRow {
+  padding: 4px 8px;
   gap: 6px;
-  padding: 3px 9px 3px 5px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #fbfaf5, #eee8d7);
-  border: 2px solid var(--chipC, #a97c2f);
-  color: #3d2e1a;
-  font-size: 12px;
-  white-space: nowrap;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(45, 32, 12, 0.28);
-  animation: raidChipPop 1.45s ease-out forwards;
 }
-.raidChipMon {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
+.rbTop .raidRankNum {
+  width: calc(20px * var(--rbu, 1));
+  font-size: calc(14px * var(--rbu, 1));
+}
+.rbTop .raidRankMon {
+  width: calc(30px * var(--rbu, 1));
+  height: calc(30px * var(--rbu, 1));
+}
+.rbTop .raidRankMon img {
+  width: 94%;
+  height: 94%;
+}
+.rbTop .raidRankName {
+  font-size: calc(15px * var(--rbu, 1));
+}
+.rbTop .raidRankDmg {
+  font-size: calc(15px * var(--rbu, 1));
+}
+.rbReady.raidCardPanel {
+  text-align: center;
+  align-items: center;
+  padding: 14px 14px 12px;
+  gap: 6px;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.rbReady.out {
+  opacity: 0;
+  transform: translateX(26px);
+}
+.rbReadyT {
+  font-size: calc(18px * var(--rbu, 1));
+  color: #5a3b00;
+}
+.rbReadyN {
+  font-size: calc(24px * var(--rbu, 1));
+  line-height: 1;
+  color: #3d2e1a;
+}
+.rbReadyN b {
+  font-size: calc(46px * var(--rbu, 1));
+  color: #174a8a;
+  font-variant-numeric: tabular-nums;
+}
+.rbReadyR {
+  font-size: calc(15px * var(--rbu, 1));
+  color: #5a4a2a;
+}
+.rbReadyR b {
+  font-size: 1.4em;
+  letter-spacing: 1px;
+  color: #b0202e;
+}
+.rbReady .btn {
+  width: 100%;
+  font-size: calc(21px * var(--rbu, 1)) !important;
+  padding: calc(10px * var(--rbu, 1)) 8px !important;
+}
+.rbReady small {
+  font-size: calc(12.5px * var(--rbu, 1));
+  color: #7c6540;
+}
+
+/* 3 · 2 · 1 · 시작! */
+.rbCount {
+  position: absolute;
+  inset: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  background: #fffdf6;
-  border: 1px solid #d7c696;
-  border-radius: 7px;
-  overflow: hidden;
-  flex: none;
+  z-index: 70;
+  pointer-events: none;
 }
-.raidChipMon img {
-  width: 24px;
-  height: 24px;
+.rbCount b {
+  font: 400 calc(170px * var(--rbu, 1)) / 1 'Black Han Sans', 'Jua', sans-serif;
+  color: #ffd23f;
+  -webkit-text-stroke: calc(14px * var(--rbu, 1)) #5a3b00;
+  paint-order: stroke fill;
+  animation: rbCount 1s ease-out both;
+}
+.rbCount b.go {
+  font-size: calc(120px * var(--rbu, 1));
+  animation-duration: 0.7s;
+}
+@keyframes rbCount {
+  0% { opacity: 0; transform: scale(1.7); }
+  16% { opacity: 1; transform: scale(0.94); }
+  28% { transform: scale(1); }
+  76% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.86); }
+}
+.raidHost.ending .rbTop,
+.raidHost.ending .raidWarnBanner {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.raidHost.ending .raidHostTop .btn {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+/* 결과 : 보스가 있던 자리에 상장 */
+.rbRes.raidCardPanel {
+  position: absolute;
+  left: 50%;
+  top: calc(18px * var(--rbu, 1));
+  transform: translateX(-50%);
+  width: min(94%, calc(1000px * var(--rbu, 1)));
+  max-height: 60%;
+  padding: calc(14px * var(--rbu, 1)) calc(20px * var(--rbu, 1)) calc(14px * var(--rbu, 1));
+  gap: calc(11px * var(--rbu, 1));
+  overflow: auto;
+  z-index: 40;
+  animation: rbResIn 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes rbResIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-24px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+.rbResHero {
+  text-align: center;
+}
+.rbResHero small {
+  font-size: calc(15px * var(--rbu, 1));
+  color: #7c6236;
+}
+.rbResHero h1 {
+  margin: 2px 0 0;
+  font-size: calc(38px * var(--rbu, 1));
+  line-height: 1.15;
+  color: #b45309;
+}
+.rbRes.lose .rbResHero h1 {
+  color: #2f5a8a;
+}
+.rbResHero p {
+  margin: 4px 0 0;
+  font-size: calc(17px * var(--rbu, 1));
+  color: #5a4a2a;
+}
+.rbResStat {
+  display: flex;
+  justify-content: center;
+  gap: calc(12px * var(--rbu, 1));
+}
+.rbResStat > div {
+  flex: 0 1 calc(230px * var(--rbu, 1));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px 7px;
+  background: #fffdf7;
+  border: 1.5px solid #dfd3b8;
+  border-radius: 10px;
+}
+.rbResStat b {
+  font-size: calc(25px * var(--rbu, 1));
+  line-height: 1.15;
+  color: #174a8a;
+}
+.rbResStat span {
+  font-size: calc(13.5px * var(--rbu, 1));
+  color: #7c6540;
+}
+.rbRes .raidAwardGrid {
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(8px * var(--rbu, 1));
+  margin: 0;
+}
+.rbRes .raidAwardCard {
+  flex: 1 1 calc(138px * var(--rbu, 1));
+  max-width: calc(190px * var(--rbu, 1));
+  padding: calc(7px * var(--rbu, 1)) 6px;
+}
+.raidAwardCard .raT {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: calc(14px * var(--rbu, 1));
+  font-weight: 800;
+  color: #7c6236;
+}
+.rbRes .raidAwardCard .raT img,
+.rbRes .raidAwardCard .raT svg {
+  flex: none;
+  width: calc(22px * var(--rbu, 1));
+  height: calc(22px * var(--rbu, 1));
+}
+.raidAwardCard .raM {
+  height: calc(52px * var(--rbu, 1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0;
+}
+.raidAwardCard .raM img {
+  height: 100%;
+  width: auto;
+  max-width: 90%;
   object-fit: contain;
   image-rendering: pixelated;
 }
-.raidChipSk {
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+.rbRes .raidAwardCard b {
+  font-size: calc(18px * var(--rbu, 1));
 }
-@keyframes raidChipPop {
-  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.82); }
-  12% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
-  82% { opacity: 1; transform: translate(-50%, -3px) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+.rbRes .raidAwardCard small {
+  font-size: calc(12.5px * var(--rbu, 1));
+}
+.rbResBtn {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.rbResBtn .btn {
+  font-size: calc(17px * var(--rbu, 1)) !important;
+  padding: calc(8px * var(--rbu, 1)) calc(22px * var(--rbu, 1)) !important;
 }
 
-/* ----- 우측 순위표 + 피드 (크림 금테 패널) ----- */
-.raidSide {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
+/* 선생님이 휴대폰(세로)으로 볼 때 : 위쪽 정보를 두 줄로, 순위는 작게, 시작 단추는 아래로 */
+@media (max-width: 620px) {
+  .raidHostTop {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 7px 10px 8px;
+  }
+  .raidHostBossMeta {
+    flex: 1 1 100%;
+  }
+  .raidHostRightTop {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+  .raidHostRightTop .raidTimer {
+    margin-right: auto;
+  }
+  .raidHost .rbTop {
+    width: 138px;
+    padding: 7px;
+  }
+  .rbTop .raidPanelSub,
+  .rbTop .raidRankMon,
+  .rbTop .raidRankRow:nth-child(n + 4) {
+    display: none;
+  }
+  .raidHost .raidWarnBanner {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: calc(var(--rbBar, 78px) + 6px);
+    padding: 5px 10px 6px;
+  }
+  .raidHost .raidWarnBanner .rbUltS {
+    display: none;
+  }
+  .raidWarnBanner.on ~ .rbTop {
+    visibility: hidden;
+  }
+  .raidHost .rbReady {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    z-index: 64;
+  }
 }
+
+/* ----- 순위 줄 · 크림 금테 패널 (선생님 화면과 결과 화면이 함께 써요) ----- */
 .raidCardPanel {
   background: linear-gradient(180deg, rgba(251, 250, 245, 0.96), rgba(238, 232, 215, 0.95));
   border: 2px solid #a97c2f;
@@ -680,58 +1130,6 @@ html.lowfx .raidBossWrap::before {
   color: #b45309;
   font-variant-numeric: tabular-nums;
   flex: none;
-}
-
-.raidFeedBox {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.raidFeedList {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12.5px;
-}
-.raidFeedItem {
-  padding: 5px 8px;
-  border-radius: 8px;
-  background: #fffdf7;
-  border: 1px solid #e6dcc3;
-  color: #453a2a;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.raidFeedItem b {
-  color: #3d2e1a;
-}
-
-@media (max-width: 900px) {
-  .raidHostGrid {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(260px, 1.3fr) minmax(0, 1fr);
-    padding: 8px 10px;
-    gap: 8px;
-  }
-  .raidHostTop {
-    flex-wrap: wrap;
-    padding: 8px 10px;
-    gap: 8px;
-  }
-  .raidSide {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-}
-@media (max-width: 600px) {
-  .raidSide {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ----- 학생 전투 화면 (모바일 세로 / 가로 · 태블릿) ----- */
@@ -1722,6 +2120,18 @@ html.lowfx .raidComboPop {
   border-color: #a97c2f;
   background: #fff3d6;
   box-shadow: 0 0 0 2px rgba(169, 124, 47, 0.25);
+}
+/* 자주 안 쓰는 설정은 접어 둬요 */
+.raidSetAdv {
+  margin: 2px 0 4px;
+  text-align: left;
+  font-size: 13px;
+  color: #6b5836;
+}
+.raidSetAdv summary {
+  padding: 7px 2px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .raidHpPreview {
   display: flex;

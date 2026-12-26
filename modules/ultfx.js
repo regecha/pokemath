@@ -316,7 +316,7 @@ function volley(srcEl,tgtEls,sk,pw,id){if(!srcEl||!tgtEls||!tgtEls.length||pxFxO
    try{skName({n:GNAME[id]||DNAME[ty],t:id===52?0:ty},srcEl.querySelector('.us')||srcEl,ok?1.5:.6,false);}catch(e){}/* 이름은 얼굴을 가리지 않게 발밑에 */
    /* 몸을 낮췄다가 힘을 터뜨리며 앞으로 내지르고 돌아와요 */
    const d=g.up?1:-1;try{srcEl.animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.015,.97)`,offset:.3},{transform:`translateY(${4*d}px) scale(1.02,.955)`,offset:.6},{transform:`translateY(${-9*d}px) scale(1,1.035)`,offset:.68},{transform:`translateY(${-6*d}px) scale(1,1.02)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
-   const r=strike(ty,g,{ch:CH,sc:id===52?COINS:id===133?HEARTS:null,onRel(){SND_('b_rel',{pr:ok?1:1.2,vary:0});if(ok){try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}F.hold(50);shakeBoard();}},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(sk.t,pw,true,true,0,u.x*g.S);}catch(e){}jolt(tgtEls[i],ok);if(ok&&i===g.tg.length-1)try{screenShake(5);}catch(e){}}});
+   const r=strike(ty,g,{ch:CH,sc:id===52?COINS:id===133?HEARTS:null,onRel(){SND_('b_rel',{pr:1,rate:ok?1:1.2,vary:0});if(ok){try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}F.hold(50);shakeBoard();}},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(sk.t,pw,true,true,0,u.x*g.S);}catch(e){}jolt(tgtEls[i],ok);if(ok&&i===g.tg.length-1)try{screenShake(5);}catch(e){}}});
    setTimeout(fin,r.last+(ok?560:380));
   }catch(e){console.warn('ultfx volley',e);fin();}});}
 
@@ -327,15 +327,18 @@ const BNAME=['포효 충격파','불바다','큰 파도','덩굴 습격','낙뢰
 const BB=new Map(),imOf=el=>el&&el.querySelector?el.querySelector('.sp img'):null;
 function bodyPre(el){try{const im=imOf(el),s=im&&(im.currentSrc||im.src);if(!s||BB.has(s)||typeof gifBBox!=='function')return;BB.set(s,null);gifBBox(s).then(b=>BB.set(s,b));}catch(e){}}
 function bodyRect(el){const r=fxRect(el);try{const im=imOf(el),b=im&&BB.get(im.currentSrc||im.src);if(!b||!(r.width>8))return r;const f=min(r.width/b.w,r.height/b.h),cs=getComputedStyle(im),fl=/^matrix\(-/.test(cs.transform),oy=/ (\d+)%/.exec(cs.objectPosition),l=r.left+(r.width-b.w*f)/2,t=r.top+(r.height-b.h*f)*(oy?+oy[1]/100:.5);return{left:l+(fl?b.w-1-b.x1:b.x0)*f,top:t+b.y0*f,width:(b.x1-b.x0+1)*f,height:(b.y1-b.y0+1)*f};}catch(e){return r;}}
+/* 기술이 나가는 입(또는 손) 자리: 몸 상자 왼쪽 위에서 [가로 %, 세로 %]. 여기 없는 포켓몬은 몸 가운데에서 나가요 */
+const MOUTH={6:[23,43],59:[28,31],136:[9,70],146:[48,28],149:[35,30],150:[14,34],157:[40,38],244:[20,35],250:[27,35],257:[43,22],330:[9,34],373:[27,55],380:[25,30],381:[6,43],382:[48,62],383:[20,38],384:[34,36],392:[30,45],445:[42,20],467:[47,35],483:[20,31],484:[11,21],485:[45,42],487:[30,20],493:[10,18],500:[45,25],612:[22,25],635:[32,42],643:[36,17],644:[36,36],646:[6,74],655:[52,25],706:[36,20],718:[30,40],721:[50,68],727:[55,20],784:[28,23],800:[60,25],806:[47,20],815:[45,25],851:[35,32],887:[12,16],895:[47,58],911:[12,50],936:[42,22],937:[50,25],994:[47,25],998:[40,16],1005:[48,47],1008:[47,36],1020:[45,45],10301:[48,34],19150:[14,34],20003:[50,84],20006:[34,30],20009:[90,31],20812:[50,74],20815:[43,70],20890:[36,78],20892:[45,38]};
+function mouth(g,el){try{const im=imOf(el),m=im&&MOUTH[+(im.dataset.mgid||im.dataset.id)||0];if(!m)return;const fl=/^matrix\(-/.test(getComputedStyle(im).transform);g.mx=g.src.x+g.src.w*((fl?1-m[0]/100:m[0]/100)-.5);g.my=g.src.y+g.src.h*(m[1]/100-.5);}catch(e){}}
 const mine=()=>[...document.querySelectorAll('#myLane .slot .unit')],spOf=el=>el.querySelector('.sp')||el;
 /* 보스(srcEl)가 우리 포켓몬 모두를 공격해요. 못 그리면 null. 약속(Promise)은 마지막 포켓몬이 맞은 바로 뒤에 끝나요 */
 function bossHit(srcEl,ty,big){const els=mine();if(!srcEl||!els.length||pxFxOff()||!SC[ty])return null;
  return new Promise(res=>{let done=0;const fin=()=>{if(!done){done=1;res();}};
-  try{const CH=760,g=geo(bodyRect(srcEl),els.map(fxRect)),sx=g.src.x*g.S,pw=big?1.55:1.25;if(big)g.dimA=.4;else g.U*=.9;
+  try{const CH=760,g=geo(bodyRect(srcEl),els.map(fxRect)),sx=g.src.x*g.S,pw=big?1.55:1.25;mouth(g,srcEl);if(big)g.dimA=.4;else g.U*=.9;
    SND_('b_chB');try{window.SKSND&&SKSND.cast(ty,pw,false,!!big,0,sx);}catch(e){}
    try{skName({n:BNAME[ty],t:ty},spOf(srcEl),pw,false);}catch(e){}
    const d=g.up?1:-1;try{spOf(srcEl).animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.02,.965)`,offset:.32},{transform:`translateY(${4*d}px) scale(1.03,.95)`,offset:.6},{transform:`translateY(${-11*d}px) scale(1.05)`,offset:.69},{transform:`translateY(${-7*d}px) scale(1.03)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
-   const r=strike(ty,g,{ch:CH,onRel(){SND_('b_rel',{pr:big?.88:1,vary:0});if(big)try{window.SKSND&&SKSND.epicBoom(ty,0);}catch(e){}F.hold(50);shakeBoard();},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(ty,pw,true,!!big,0,u.x*g.S);}catch(e){}jolt(els[i],big);if(i===g.tg.length-1)try{screenShake(big?7:4);}catch(e){}}});
+   const r=strike(ty,g,{ch:CH,onRel(){SND_('b_rel',{pr:1,rate:big?.88:1,vary:0});if(big)try{window.SKSND&&SKSND.epicBoom(ty,0);}catch(e){}F.hold(50);shakeBoard();},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(ty,pw,true,!!big,0,u.x*g.S);}catch(e){}jolt(els[i],big);if(i===g.tg.length-1)try{screenShake(big?7:4);}catch(e){}}});
    setTimeout(fin,r.last+300);
   }catch(e){console.warn('ultfx boss',e);fin();}});}
 /* 예고: 보스가 숨을 들이마시며 힘을 모으고, 우리 포켓몬 발밑에 점선 고리와 느낌표가 떠요 */
@@ -355,7 +358,7 @@ function glowUp(el,c,c2,dur,two){const sp=spOf(el);if(!sp.animate)return;const n
 function bossRage(srcEl,st){if(!srcEl||pxFxOff())return false;const r=bodyRect(srcEl);if(!r.width||!r.height)return false;const g=geo(r,[r],{minW:1}),s=g.src,two=st>=2,dur=two?1550:1200,w=s.w*.5,sd=g.sd,yh=s.t+s.h*.2,lite=thin(),UP=190;
  try{const A=two?3:2;spOf(srcEl).animate([{transform:'translate(0,0)'},{transform:'translate(0,2px) scale(1.04,.94)',offset:.1},{transform:'translate(0,2px) scale(1.045,.93)',offset:.14},{transform:`translate(0,-3px) scale(${two?1.12:1.08})`,offset:.2},...Array.from({length:12},(_,i)=>({transform:`translate(${(i&1?-1:1)*A*(1-i/16)}px,${i%3?-1:0}px) scale(${(two?1.09:1.06)-i*.003})`,offset:.24+i*.04})),{transform:'translate(0,0)'}],{duration:dur,easing:'linear'});}catch(e){}
  glowUp(srcEl,two?'224,42,28':'255,90,48',two?'255,70,30':'255,140,60',dur,two);
- SND_('v_roar',{pr:two?.84:1.06,vary:0});setTimeout(()=>{SND_(two?'slam':'thud',{pr:two?.78:.95});try{two?(shakeBoard(),screenShake(7)):screenShake(4);}catch(e){}},UP);setTimeout(bossDeco,dur+50);
+ SND_('v_roar',{pr:1,rate:two?.84:1.06,vary:0});setTimeout(()=>{SND_(two?'slam':'thud',{pr:two?.78:.95});try{two?(shakeBoard(),screenShake(7)):screenShake(4);}catch(e){}},UP);setTimeout(bossDeco,dur+50);
  play(dur,t=>{const a=q(t,60,160)*(1-q(t,dur-380,380));P.fill(two?'#1c0408':'#200a06',(two?.34:.2)*a);const T=t-UP;
   // 울부짖는 순간 땅을 따라 번지는 바람 고리
   for(let b=0;b<(two?3:2);b++){const k=(T-b*150)/520;if(k<=0||k>=1)continue;const rx=w*(.5+1.5*eo(k)),ry=max(2,rx*.24),n=round(rx*2.6),z=1-k;for(let j=0;j<n;j++){if((j*7+b*3)%5===0)continue;const an=j/n*TAU,X=s.x+cos(an)*rx,Y=s.b-1+sin(an)*ry;pset(X,Y,CA(two?'#ffd9b0':'#fff2dc',.85*z));pset(X,Y+1,CA('#8a6a4a',.45*z));}}
@@ -405,10 +408,10 @@ function cine(o){return new Promise(res=>{const lite=skLite(),pal=o.et?ETP:GMP,o
  let t0=0,fl=0,ph=-1,end=0,lastF=-99,ih=GH,iw=GH*.8;const crx=min(GH*.56,w*.41),nim=b0.querySelector('img');
  const fire=()=>{if(fl)return;fl=1;try{o.onFlash&&o.onFlash();}catch(x){}};
  const done=()=>{if(end)return;end=1;fire();e.remove();if(!document.getElementById('megaFx'))document.documentElement.classList.remove('megaBusy');res();};
- SND_('b_chG',{pr:.92,vary:0});
+ SND_('b_chG',{pr:1,rate:.92,vary:0});
  const step=now=>{if(end)return;if(!t0)t0=now;const t=now-t0;if(t>=T2||!e.isConnected){done();return;}requestAnimationFrame(step);if(lite&&t-lastF<30)return;lastF=t;
   // 몇 번째 쿵인지, 지금 크기
-  let j=0;while(j<3&&t>=T[j])j++;if(j!==ph){ph=j;if(j>0){SND_(j<3?'slam':'b_rel',{pr:j===1?1:j===2?.84:1,vary:0});if(j===3)SND_('slam',{pr:.7,vary:0});}if(j===3){fire();a0.style.opacity=a1.style.opacity=0;b0.style.opacity=1;b1.style.opacity=1;}}
+  let j=0;while(j<3&&t>=T[j])j++;if(j!==ph){ph=j;if(j>0){SND_(j<3?'slam':'b_rel',{pr:j===1?1:j===2?.84:1,vary:0});if(j===3)SND_('slam',{pr:1,rate:.7,vary:0});}if(j===3){fire();a0.style.opacity=a1.style.opacity=0;b0.style.opacity=1;b1.style.opacity=1;}}
   const s=j?lerp(SCL[j-1],SCL[j],bk(q(t,T[j-1],j<3?230:300))):SCL[0],br=j===3?1+.008*sin((t-T[2])*.0045):1,tr=t<T[0]?0:0;mon.style.transform=`translate(-50%,-100%) scale(${(s*(2-br)).toFixed(4)},${(s*br).toFixed(4)})`;
   if(j<3){const gk=sm(q(t,190,330));a1.style.opacity=(gk*.94).toFixed(3);}else b1.style.opacity=(.95*(1-sm(q(t,T[2]+90,430)))).toFixed(3);
   // 쿵 할 때마다 땅이 흔들려요
@@ -441,7 +444,7 @@ const DUSK=rampA([['#4a2a3a',.7],['#6e4048',.76],['#965a54',.8],['#bc7a64',.84],
 function release(el,faint){if(!el||pxFxOff())return false;const r=fxRect(el);if(!r.width||!r.height)return false;const im=el.querySelector('.sp img'),S=F.S(),x=(r.left+r.width/2)/S,yb=(r.top+r.height*.95)/S,R=max(r.width,r.height)/S*.5,sd=Math.random()*300|0,cr=(el.classList.contains('eterna')?ETP:GMP).cr,rp=rampA(cr.map((c,i)=>[c,.66+.05*i]).concat([['#fff4ee',.9]]));
  if(im&&im.tagName==='IMG'){const b=im.getBoundingClientRect(),c=document.createElement('img');c.src=im.currentSrc||im.src;c.className='gxGone';c.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;document.body.appendChild(c);try{c.animate([{transform:'scale(1)',filter:'brightness(1)',opacity:1},{transform:'scale(1.05)',filter:'brightness(1.5)',offset:.2},{transform:'scale(.62)',filter:'brightness(2)',opacity:.95,offset:.55},{transform:'scale(.34)',filter:'brightness(2.4)',opacity:0}],{duration:620,easing:'ease-in',fill:'forwards'});}catch(e){}setTimeout(()=>c.remove(),640);}
  play(1150,t=>{const k=q(t,0,520);hal(x,yb-R,R*(1.5-.9*k),faint?'#8a6a78':'#ff6a6a',.4*(1-q(t,300,500)));for(let i=0;i<(thin()?9:15);i++){const a=i/15*TAU+t*.002,e=1-.55*eio(k)+.5*eo(q(t,480,560)),kk=q(t,420,620)*.72+.24;puff(x+cos(a)*R*1.15*e,yb-R*(1.5-1.05*k)+sin(a)*R*.4*e,R*(.2+.1*r1(i+sd)),kk,faint?R_SMK:rp,i*7+sd,{nz:G.N8,grow:1});}sparks(x,yb-R*.5,22,t-470,{sd,sp:R*3.4,g:R*2,life:560,cols:[WHT,C('#ffd0b8'),C('#ff7a7a')],w:.9});});
- try{SND.go('summon',{pr:.9});}catch(e){}return true;}
+ try{SND.go('summon',{pr:1,rate:.9});}catch(e){}return true;}
 
 /* ---------- 전투 중인 거다이맥스 포켓몬의 어깨 뒤를 도는 구름 고리 ----------
    한 번만 그려 둔 그림 띠를 CSS로 넘겨요 (.sp::before). 화면이 다시 그려져도 이어서 돌아요.
@@ -463,7 +466,7 @@ function land(el){if(!el||pxFxOff())return false;const sp=el.querySelector('.sp'
  try{sp.animate([{transform:'translateY(-7%)',transformOrigin:o},{transform:'translateY(0) scale(1.035,.95)',transformOrigin:o,offset:.34},{transform:'scale(.99,1.02)',transformOrigin:o,offset:.64},{transform:'none',transformOrigin:o}],{duration:430,easing:'ease-out'});}catch(e){}
  const S=F.S(),x=(r.left+r.width/2)/S,yb=(r.top+r.height*.97)/S,w=r.width/S*.5,R=cl(w*.2,4,14),sd=Math.random()*300|0,n=thin()?8:14;
  play(760,t=>{for(let i=0;i<n;i++){const d=i&1?1:-1,u=.5+.6*r1(i+sd),k=(t-130-40*r1(i*3+sd))/(420+160*r1(i*5+sd));if(k>0&&k<1)puff(x+d*w*(.35+u*.75*eo(k)),yb-R*(.15+.7*k)*u,R*(.6+.6*r1(i*7+sd)),k,R_DSA,i*3+sd,{nz:G.N8});}});
- setTimeout(()=>{try{SND.go('thud',{pr:.8});screenShake(4);}catch(e){}},140);return true;}
+ setTimeout(()=>{try{SND.go('thud',{pr:1,rate:.8});screenShake(4);}catch(e){}},140);return true;}
 
-window.ULTFX={geo,strike,volley,bossHit,bossWarn,bossRage,bossDeco,BNAME,cine,release,land,crown,crownW,SC,TH,COINS,HEARTS,GNAME,DNAME};
+window.ULTFX={geo,strike,volley,bossHit,bossWarn,bossRage,bossDeco,BNAME,cine,release,land,crown,crownW,crownBake,SC,TH,MOTE,COINS,HEARTS,GNAME,DNAME,CA,rampA,R_DSA,EXS,bodyRect,bodyPre,mouth};
 })();
