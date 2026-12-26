@@ -11,6 +11,8 @@ const on=()=>{try{return !!S.meta.settings.sound&&!window.__sim;}catch(e){return
 const panOf=x=>{try{return x==null?0:Math.max(-.7,Math.min(.7,(x/VW()-.5)*1.4));}catch(e){return 0;}};
 const panEl=el=>{try{return el&&el.getBoundingClientRect?panOf(center(el)[0]):0;}catch(e){return 0;}};
 const P=(n,g,o)=>SND.fx(n,Object.assign({g:g,pr:1},o));
+/* 물대포(2)·벌레 떼(11)는 선생님이 고르신 예전 소리(snd/x-od.js)로 나요. 아직 못 받았으면 지금 소리로 */
+const Q=(t,n,g,o)=>((t===2||t===11)&&P('q_'+n,g,o))||P(n,g,o);
 /* 타입별 '묵직함'(0 가벼움 ~ 1.5 아주 묵직) */
 const WT=[1,.7,.35,.4,.6,.35,1.4,.5,1.5,.5,.3,.45,1.3,.35,1.3,1,1.1,.2];
 /* 몸으로 부딪치는 기술은 달려가는 만큼 늦게 소리를 내요 */
@@ -20,19 +22,19 @@ const ty=t=>{t=t|0;return t>=0&&t<18?t:0;};
 /* 기 모으기·발사 */
 function cast(t,pw,cb,epic,d,px,vol){if(!on())return;t=ty(t);const ok=pw>=1,id=++ST.c;
  Promise.resolve().then(()=>{if(ST.own===id)return;   // 바로 이어 전용 기술이 시작되면 그 기술의 모으는 소리가 대신 나요
-  P('ca'+t,(ok?(epic?1.3:1):.5)*(vol||1),{rate:ok?(epic?.9:1):1.1,pan:panOf(px),delay:(d||0)+(DL[t]||0)});});}
+  Q(t,'ca'+t,(ok?(epic?1.3:1):.5)*(vol||1),{rate:ok?(epic?.9:1):1.1,pan:panOf(px),delay:(d||0)+(DL[t]||0)});});}
 /* 전용 기술(modules/sig-sfx.js)이 알려 줘요: 0 제 소리로 시작함 · 1 지금이 가장 크게 맞는 순간 · 2 연출이 끝남(바로 이어지는 타입 명중 소리는 건너뛰어요) */
 function own(m){if(m===0)ST.own=ST.c;else if(m===1)ST.t=performance.now();else ST.sig=performance.now();}
 /* 날아가는 소리: 공격한 쪽에서 맞는 쪽으로 소리가 움직여요 */
-function flight(t,pw,ax,bx){if(!on())return;t=ty(t);const n=FLY.indexOf(t)<0?0:t;P('fl'+n,pw>=1?1:.5,{sw:[panOf(ax),panOf(bx),.4]});}
+function flight(t,pw,ax,bx){if(!on())return;t=ty(t);const n=FLY.indexOf(t)<0?0:t;Q(n,'fl'+n,pw>=1?1:.5,{sw:[panOf(ax),panOf(bx),.4]});}
 /* 명중. 여러 마리가 잇달아 맞으면 뒤로 갈수록 작게 내서 시끄럽지 않아요 */
 function hit(t,pw,cb,epic,d,px,vol){if(!on())return;t=ty(t);d=d||0;const ok=pw>=1,w=WT[t],now=performance.now(),gap=now-ST.t,pan=panOf(px);
  if(ST.sig){const s=now-ST.sig<60;ST.sig=0;if(s)return;}
  ST.n=gap<450?ST.n+1:0;ST.t=now;const v=(vol||1)/Math.sqrt(1+ST.n*.7);
- if(gap<90){P(ok?'slM':'slL',(ok?.8:.5)*v,{pan:pan,delay:d,multi:1});return;}
- if(!ok){if(!P('hi'+t,.4*v,{rate:1.12,pan:pan,delay:d,len:.32,pr:0}))soft(d,.05);P('slL',.6*v,{pan:pan,delay:d,pr:0});return;}
- if(!P('hi'+t,(epic?1.15:1)*v,{pan:pan,delay:d}))soft(d,.12);
- P(w>=1?'slH':w>=.5?'slM':'slL',.75*v,{pan:pan,delay:d});if(cb)combo(d,pan);}
+ if(gap<90){Q(t,ok?'slM':'slL',(ok?.8:.5)*v,{pan:pan,delay:d,multi:1});return;}
+ if(!ok){if(!Q(t,'hi'+t,.4*v,{rate:1.12,pan:pan,delay:d,len:.32,pr:0}))soft(d,.05);Q(t,'slL',.6*v,{pan:pan,delay:d,pr:0});return;}
+ if(!Q(t,'hi'+t,(epic?1.15:1)*v,{pan:pan,delay:d}))soft(d,.12);
+ Q(t,w>=1?'slH':w>=.5?'slM':'slL',.75*v,{pan:pan,delay:d});if(cb)combo(d,pan);}
 const combo=(d,pan)=>P('cmb',1,{pan:pan||0,delay:(d||0)+.07});
 const soft=(d,v)=>SND.osc(150,.2,'triangle',v,d,48);   // 아직 소리를 받는 중일 때만 쓰는 짧은 '퍽'
 /* 피해량에 맞춘 묵직함: 큰 피해일수록 화면 흔들림에 맞춰 저음이 깊게 울려요 */

@@ -4,7 +4,8 @@
    · 시각은 modules/sigfx.js 연출을 재서 맞춘 거예요. 연출 길이를 바꾸면 여기 시각도 같이 바꿔 주세요.
      (휘두르는 소리는 '맞는 순간'이 소리 안에 0.1초쯤 뒤에 있어서, 그만큼 먼저 시작해요: sl1·sl2·slX·sword·pnB·stab·rise·kick)
    · 오답(약한 공격)은 작게, 3연속 콤보와 5성급은 명중 순간에 한 겹 더 (modules/skill-sfx.js와 같은 규칙)
-   · 소리를 아직 못 받았으면 타입 소리(skill-sfx.js)가 대신 나요. */
+   · 소리를 아직 못 받았으면 타입 소리(skill-sfx.js)가 대신 나요.
+   · q_ 로 시작하는 소리(snd/x-od.js)는 선생님이 '고치기 전'으로 고르신 기술의 그때 소리예요. stoneedgeL = 전설이 쓰는 스톤에지 */
 (function(){try{
 if(typeof SND==='undefined'||!window.SKSND)return;
 const T={
@@ -16,7 +17,7 @@ const T={
  bravebird:'597|0 gWind .9 1.15 a;230 dive 1 1.3 s;597 gust 1 1 b;597 slH .9 1 b;640 feath .7 1 b',
  thunder100k:'872|0 gElec 1 1 a;330 arc .55 1.05 a;640 arc .5 1.15 s;872 thund 1 1 b;1080 arc .5 .95 b;1300 arc .4 1.1 b',
  earthquake:'800|392 slH 1 .9 a;400 quake .95 1 s;800 crash 1 1 b;1080 crash .45 .85 b;1410 crash .3 .8 b',
- moonblast:'842|0 gStar .9 .92 a;440 orb .8 1.25 s;842 moon 1 1 b;842 slM .9 1 b',
+ moonblast:'825|0 q_gStar .9 .92 a;440 q_orb .8 1.25 s;825 q_moon 1 1 b;825 q_slM .9 1 b',
  surf:'1360|0 gWat .7 .85 a;30 wave 1.05 1 s;1360 splash 1.05 .9 b;1360 slH .85 .92 b',
  psycho:'1792|60 gPsy 1 1 a;440 orb .75 1.1 s;800 hold .8 1 b;1792 psy 1.05 1 b;1792 slM .8 1 b',
  closecombat:'1310|0 gKi 1 1 a;499 pn1 .75 1 b;598 pn2 .75 1.05 b;680 pn1 .8 .97 b;764 pn2 .75 1.08 b;847 pn1 .8 1.02 b;930 pn2 .85 .97 b;1014 pn1 .8 1.08 b;1097 pn2 .85 1 b;1182 pn1 .9 1.05 b;1240 pnB 1.1 1 b;1612 crash .4 .9 b',
@@ -24,6 +25,7 @@ const T={
  icebeam:'1692|0 gIce .9 1 a;415 ice 1 1 s;675 frz .75 1 b;1080 frz .5 1.12 b;1692 shat 1.1 1 b;1692 slM .75 1 b',
  shadowball:'1075|0 gDark 1 1 a;640 fl13 1.1 1 s;1075 dark 1 1 b;1075 slM .5 .9 b',
  stoneedge:'1842|0 gRock 1 1 a;913 rise .6 1.08 b;1057 rise .65 1 b;1193 rise .75 1.05 b;1273 rise .7 .95 b;1337 rise 1 .85 b;1842 crash 1.05 1 b;2128 crash .4 .85 b',
+ stoneedgeL:'1812|0 q_gRock 1 1 a;1020 q_rise .75 1.05 b;1135 q_rise .75 .97 b;1180 q_rise .8 1.1 b;1260 q_rise .8 .95 b;1340 q_rise .85 1.04 b;1420 q_rise .85 .92 b;1500 q_rise 1 .85 b;1812 q_crash 1.05 1 b',
  hyperbeam:'1490|60 roar .55 1.12 a;80 gEng 1 1 a;532 beam 1.05 1 s;757 blast .5 1 b;1490 boom 1.1 1 b;1775 crash .35 .9 b',
  xscissor:'877|180 shing .75 1.1 a;380 sl1 1 1 b;587 sl2 1 1 b;752 slX 1 1 b;877 blast .7 1.1 b',
  swift:'1600|0 gStar 1 1 a;500 dash .35 1.5 s;922 twk .6 1 b;1012 twk .65 1.12 b;1083 twk .7 1.26 b;1152 twk .65 1.33 b;1200 twk .7 1.12 b;1265 twk .75 1.5 b;1317 twk .7 1.26 b;1383 twk .75 1.33 b;1450 twk .75 1.5 b;1517 twk .8 1.68 b;1578 star 1.1 1 b;1600 slM .5 1.1 b',
@@ -56,7 +58,7 @@ const T={
  roartime:'880|0 time 1 1 a;440 roar .95 .92 a;880 boom 1 1 b;1165 ghost .45 1.2 b',
  spacialrend:'383|0 gEng .8 1.1 a;383 tear 1.1 1 s;556 slX .7 .8 b;860 blast .8 .9 b',
  moonlight:'925|0 gStar .9 .85 a;560 orb .6 1.35 s;925 moon 1.05 1.06 b;925 slM .8 1 b',
- bubblepulse:'880|0 gWat .8 1.12 a;480 orb .6 1.3 s;880 splash .9 1.12 b;880 slM .5 1 b;980 bubs .85 1 b;1610 splash .45 1.25 b',
+ bubblepulse:'862|0 q_gWat .8 1.12 a;480 q_orb .6 1.3 s;862 q_splash .85 1.12 b;980 q_bubs .9 1 b',
  aquaspiral:'742|0 gWat 1 1.05 a;490 hydro .9 1.08 s;742 splash 1 1.02 b;742 slM .8 1 b;1478 splash .6 .92 b',
  petalstorm:'1025|0 gWind .7 1.1 a;440 petal 1 1 s;1025 petal .8 1.12 b;1025 gust .8 1.05 b;1025 slM .5 1.1 b;1240 leaf .45 1.1 b',
  judgment:'992|0 gem .45 .8 a;300 gSun .6 1.35 a;640 light .85 1.05 s;992 holy 1.1 1 b;992 boom .8 1.05 b',
@@ -66,7 +68,7 @@ const T={
  relicsong:'912|0 song 1.05 1 s;890 star .7 1 b;912 slM .8 1 b',
  shuriken:'1425|0 gWat .7 1.25 a;470 spin .7 1.1 s;572 sl1 .6 1.1 b;693 stab .45 1.2 b;773 sl2 .65 1.15 b;879 stab .45 1.1 b;957 sl1 .7 1.1 b;1040 spin .8 .85 s;1078 stab .45 1.2 b;1300 slX 1 1 b;1425 splash .75 1.1 b',
  venomblast:'958|0 gTox .9 .85 a;80 gDark .6 1 a;520 ghost .8 1.12 s;958 tox 1.1 .92 b;958 blast .8 .95 b',
- nightclaw:'1042|60 gDark .9 1.06 a;368 sl1 .95 .85 b;526 sl2 1 .82 b;721 slX .9 .85 b;1042 dark 1.05 1.05 b;1042 slM .6 .9 b;1120 feath .5 .85 b',
+ nightclaw:'1017|60 q_gDark .9 1.06 a;460 q_sl1 .95 .82 b;622 q_sl2 1 .8 b;805 q_slX .9 .82 b;1017 q_dark 1.05 1.05 b',
  diamondstorm:'960|0 gem .5 1 a;0 gStar .5 1 a;540 gem .5 1.2 s;560 dash .5 1.2 s;960 gem 1.1 .95 b;960 blast .8 1.05 b',
  multiattack:'1458|0 gEng .9 1.05 a;430 dash .7 1.3 s;543 pn1 .8 1 b;647 pn2 .85 1.03 b;763 pn1 .85 .98 b;881 pn2 .9 1.05 b;997 pn1 .9 1 b;1113 pn2 .95 .97 b;1290 dash .8 1.1 s;1388 pnB 1.1 1 b;1508 star .75 1 b',
  terapagosrush:'1108|0 gem .5 1.1 a;0 gEng .8 1.1 a;430 dash .7 1.25 s;543 pn1 .8 1 b;560 gem .3 1.2 b;647 pn2 .85 1 b;763 pn1 .9 .97 b;940 dash .8 1.1 s;1038 pnB 1.1 1 b;1120 gem .9 1 b;1410 crash .35 1.1 b',
@@ -98,10 +100,11 @@ const T={
 };
 const on=()=>{try{return !!S.meta.settings.sound&&!window.__sim;}catch(e){return false;}};
 const panOf=x=>{try{return x==null?0:Math.max(-.7,Math.min(.7,(x/VW()-.5)*1.4));}catch(e){return 0;}};
-const have=()=>{const e=SND.E['x:sg'];if(e&&e.buf)return true;if(on()&&(!e||(!e.r.length&&!e.dec)))SND.ready('x:sg',()=>{});return false;};
+const have=p=>{p=p||'x:sg';const e=SND.E[p];if(e&&e.buf)return true;if(on()&&(!e||(!e.r.length&&!e.dec)))SND.ready(p,()=>{});return false;};
+const was=k=>/ q_/.test(T[k]);   // 그때 소리를 쓰는 기술인지
 const read=s=>s.split(';').map(e=>{const p=e.trim().split(' ');return{t:+p[0],n:'v_'+p[1] in SND.NM?'v_'+p[1]:p[1],g:+p[2],r:+p[3],s:p[4]||'b'};}).sort((a,b)=>a.t-b.t);
 /* 멀티어택·메테오 드라이브는 몬스터 그림이 직접 날아가는 장면과, 그림이 없을 때 쓰는 장면의 시각이 달라요 (오른쪽이 그림이 없을 때) */
-const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAlt'},own=(k,c)=>{if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return BODY[k];};
+const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAlt'},own=(k,c)=>{if(k==='stoneedge'&&c.lg)return'stoneedgeL';if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return BODY[k];};
 /* 교실 레이드처럼 힘 모으기를 건너뛰면(nocharge) 그림이 이만큼(ms) 먼저 나와요 → 소리도 같이 당겨요 */
 const CUT={daimonji:490,fleurcannon:490,collisioncourse:410,sunsteel:450,sunsteelAlt:660,moongeist:660,prismlaser:660};
 const C={},plan=k=>C[k]||(C[k]=(a=>({hit:+a[0],ev:read(a[1])}))(T[k].split('|')));
@@ -119,14 +122,14 @@ function play(ev,o){const t0=performance.now(),L=lag(),mine=[];let i=0;
 /* ① 전용 기술 */
 let live=0,nest=0;
 function start(k,c){
- if(!T[k]||!on()||!have())return false;
+ if(!T[k]||!on())return false;const w=own(k,c),od=was(w);if(!have(od?'x:od':''))return false;
  const few=SND.lite(),ok=(c.pw||1)>=1;
  if(live>=(c.mini||few?1:2))return false;                         // 여럿이 한꺼번에 쏘면 나머지는 짧은 타입 소리로
- const w=own(k,c),p=plan(w),a=panOf(c.x0),b=panOf(c.x1),g=(ok?1:.5)*(c.mini?.6:1),q=c.nocharge&&CUT[w]||0;let ev=p.ev;
+ const p=plan(w),a=panOf(c.x0),b=panOf(c.x1),g=(ok?1:.5)*(c.mini?.6:1),q=c.nocharge&&CUT[w]||0;let ev=p.ev;
  if(q)ev=ev.filter(e=>e.t>=q-150).map(e=>Object.assign({},e,{t:Math.max(0,e.t-q)}));
  if(few)ev=ev.filter(e=>e.g>=.45);                                // 느린 기기: 작은 소리는 빼요
  ev=ev.concat({t:p.hit-q,f:()=>{SKSND.own(1);                        // 가장 크게 맞는 순간: 콤보 '탁!' · 5성급 울림
-   if(ok&&c.cb)SND.fx('cmb',{g:c.mini?.6:1,pr:1,pan:b,delay:.12});if(ok&&c.epic){SND.fx('epic',{g:.5,pr:1,vary:0,delay:.05});MUS.duck(1.2,.6);}}}).sort((x,y)=>x.t-y.t);
+   if(ok&&c.cb)SND.fx('cmb',{g:c.mini?.6:1,pr:1,pan:b,delay:.12});if(ok&&c.epic){SND.fx(od?'q_epic':'epic',{g:.5,pr:1,vary:0,delay:.05});MUS.duck(1.2,.6);}}}).sort((x,y)=>x.t-y.t);
  live++;play(ev,{g,rate:ok?1:1.06,a,b,end:()=>{live--;}});return true;}
 Object.keys(SIGFX).forEach(k=>{const f=SIGFX[k];if(typeof f!=='function'||!T[k])return;
  SIGFX[k]=function(c){if(nest)return f.apply(this,arguments);        // 다른 기술 연출을 빌려 쓰는 기술(테라클러스터 등)은 소리를 한 번만
