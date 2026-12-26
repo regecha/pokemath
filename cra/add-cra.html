@@ -3347,6 +3347,35 @@
   .mbox.q .pure-big .step-blank { min-width: 74px; height: 66px; font-size: 42px; margin-left: 14px; }
   .game-viewport .mbox.q .pure-big.long .step-eq { font-size: min(36px, 9.2vw); }
   .mbox.q .pure-big.long .step-blank { min-width: 60px; height: 56px; font-size: 34px; margin: 0 0 0 10px; }
+  /* 밑줄 도식(세 수의 덧셈): 큰 식 바로 아래에 밑줄과 □를 그린다 */
+  .pure-big.tree { position: relative; box-sizing: border-box; }
+  .tree .tk { position: relative; display: inline-block; width: .609em; line-height: 1; text-align: center; }
+  .tree .tk + .tk { margin-left: .28em; }
+  .tree .tree-ans { margin-left: .28em; }
+  .tree.open .tree-ans { margin-left: .558em; }
+  .tree-ov, .tree-ov svg { position: absolute; left: 0; top: 0; }
+  .tree-ov svg { width: 7.6em; height: 4.2em; overflow: visible; fill: none; stroke: #e67700; stroke-width: 8; stroke-linejoin: round; }
+  .tree-box { position: absolute; display: flex; transform: translateX(-50%); }
+  .tree b.got, .tree-box b, .tree .wait { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 3px solid #e67700; border-radius: 5px; background: #fff; vertical-align: middle; }
+  .tree .wait { border: 3px dashed #cbbd9f; }
+  .tree b.got { border: 2px solid #2f9e44; background: #ebfbee; color: #1b5e20; }
+  .mbox.q .tree .tree-box > b, .mbox.q .pure-big.tree .tree-box .step-blank { min-width: 1.44em; height: 1.26em; padding: 0 .12em; font-size: .86em; margin: 0; }
+  .mbox.q .tree .tree-ans b, .mbox.q .pure-big.tree.open .tree-ans .step-blank { box-sizing: border-box; min-width: 1.765em; height: 1.647em; padding: 0 .12em; font-size: .9445em; margin: 0; }
+  .game-viewport .mbox.q .pure-big.tree.open .step-eq { padding-bottom: 2.82em; font-size: min(36px, 9.2vw); font-size: max(17px, min(36px, 9.2vw, calc((100dvh - 445px) / 4.44))); }
+  .game-viewport .mbox.q .pure-big.tree.open:not(.hint) .step-eq { font-size: min(42px, 10.7vw); font-size: max(17px, min(42px, 10.7vw, calc((100dvh - 445px) / 4.44))); }
+  .tree-land { display: inline-grid; vertical-align: middle; }
+  .tree-land > * { grid-area: 1 / 1; }
+  .tree-land .got { animation: treeLand calc(var(--dur) * .16) calc(var(--dur) * .45) ease-out both; }
+  .tree.hint .pv-action-row { position: absolute; left: 0; bottom: 6px; }
+  .tree.hint.open .step-eq { animation: treeUp calc(var(--dur) * .25) ease-out both; }
+  @media (min-height: 641px) { .pure-big.tree.hint.open { padding-bottom: 34px; } }
+  @media (max-height: 640px) { .tree.hint.open .pv-action-row { display: none; } }
+  @keyframes treeUp { from { transform: translateY(1.41em); } to { transform: none; } }
+  @keyframes treeDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes treeLand { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes treePop { from { opacity: 0; transform: translateX(-50%) scale(.6); } to { opacity: 1; transform: translateX(-50%); } }
+  .tree path.draw { stroke-dasharray: 1; animation: treeDraw calc(var(--dur) * var(--t)) calc(var(--dur) * var(--a)) linear both; }
+  .tree-box.draw { animation: treePop calc(var(--dur) * .14) calc(var(--dur) * var(--a)) ease-out both; }
   /* 낮은 화면: 숫자판을 조금 낮추고, 남는 자리만큼 그림을 키운다 */
   @media (max-height: 620px) {
     .mbox.q .has-table:has(.has-aux) .step-model svg { max-height: 66px; }
@@ -3382,6 +3411,7 @@
     .after-fill { animation-delay: 0s !important; }
     .anim-glide, .anim-zone, .anim-snap-cube, .anim-snap-radial,
     [class*="anim-pair-"], [class*="anim-late-"], [class*="anim-ten-"], .anim-drop, .anim-stair-drop,
+    .tree.hint.open .step-eq, .tree path.draw, .tree-box.draw, .tree-land .got,
     .anim-snap-inplace, .anim-rod-fuse, .anim-carry-rod, .anim-carry-merge,
     .anim-carry-arc3, .anim-rod-dissolve, .anim-rod-split-inplace,
     .anim-split-cube, .anim-split-after, .anim-cube-spread-inplace,
@@ -3393,6 +3423,7 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
     }
+    .tree path.draw, .tree-box.draw, .tree-land .got { animation-delay: 0s !important; }
     .v-box.cur-box, .pv-cell-q, .v-box.v-ov-box, .vf-in.cur-box, .v-merge-slot { animation: none !important; }
   }
 
@@ -14932,7 +14963,7 @@ function getUniversalDynDragConfig(dragType) {
         { id: 'tens', label: '십의 자리 (10)', x: 119, y: 84, w: 102, h: 106, fill: '#ebfbee', stroke: '#2f9e44' },
         { id: 'ones', label: '일의 자리 (1)', x: 228, y: 84, w: 102, h: 106, fill: '#fff9db', stroke: '#e67700' }
       ] : (!hasRod ? [
-        isUnitAdd(p)
+        isUnitAdd(p) || isTripleAdd(p)
           ? { id: 'ones', label: '일의 자리', x: 40, y: 108, w: 260, h: 216, fill: '#fff9db', stroke: '#e67700' }
           : { id: 'ones', label: '일의 자리', x: 40, y: 84, w: 260, h: 106, fill: '#fff9db', stroke: '#e67700' }
       ] : [
@@ -15422,45 +15453,86 @@ function svgTenAdd(phase, acted) {
 
 // 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지)
 function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && p.ansI < 10; }
+// 먼저 더하는 두 수 x·y와 나중에 더하는 z ('ab' 앞의 두 수 먼저, 'bc' 뒤의 두 수 먼저)
+function tripleOrder(first = 'ab') {
+  const { ai, bi, ci } = DYN_CTX.p, [x, y, z] = first === 'bc' ? [bi, ci, ai] : [ai, bi, ci];
+  return { x, y, z, mid: x + y };
+}
 
-// 세 수의 덧셈(2 + 4 + 3)의 그림: 세 상자 → 앞의 두 수를 한 상자에 → 모두 한 상자에
-// first·second 눌러서 모으기(1단계) · join1·join2 저절로 합쳐지기(4단계) · done 모두 모인 낱개
-function svgTriple(phase, acted) {
-  const { ai: a, bi: b, mid, ci: c, ansI: n } = DYN_CTX.p, S = 1.5, H = 246, L = 61, M = 170, R = 279, LM = 115.5;
+// 세 수의 덧셈(2 + 4 + 3)의 그림: 세 상자 → 먼저 더하는 두 수를 한 상자에 → 모두 한 상자에
+// first·second 눌러서 모으기(1단계) · join1·join2 저절로 합쳐지기(3·4단계) · done 모두 모인 낱개 · same 두 순서의 결과 견주기
+function svgTriple(phase, acted, first = 'ab') {
+  const { ai: a, bi: b, ci: c, ansI: n } = DYN_CTX.p, back = first === 'bc', { x, mid } = tripleOrder(first);
+  const S = 1.5, H = 246, L = 61, M = 170, R = 279, PAIR = back ? 224.5 : 115.5, LAST = back ? L : R;
   const Y = ['#fff9db', '#ffe066', '#b06500'], O = ['#fff4e6', '#ffc078', '#d9480f'], V = ['#f3f0ff', '#b197fc', '#5f3dc4'];
   const range = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i)).join('');
   const ground = (cx, inner) => `<g transform="translate(${(cx - S * 170).toFixed(1)},${(H - 24 - S * BASE_Y).toFixed(1)}) scale(${S})">${inner}</g>`;
   const text = (cx, y, t, ink, cls) => `<text${cls ? ` class="${cls}"` : ''} x="${cx}" y="${y}" font-size="20" font-weight="900" fill="${ink}" text-anchor="middle">${t}</text>`;
   const box = (cx, w, c, t = '') => `<rect x="${cx - w / 2}" y="14" width="${w}" height="${H - 28}" rx="11" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/>` + (t === '' ? '' : text(cx, 34, t, c[2]));
-  const plus = x => text(x, H / 2 + 7, '+', '#6e5f4f');
+  const sign = (cx, t = '+') => text(cx, H / 2 + 7, t, '#6e5f4f');
   const tray = (cx, w) => box(cx, w, ['#fff9db', '#ffec99']) + ground(cx, vertTenFrame(165));
-  // 낱개의 자리 [상자의 가운데, 아래에서 몇째]: 셋으로 · 둘로 · 하나로
-  const three = i => i < a ? [L, i] : i < mid ? [M, i - a] : [R, i - mid], two = i => i < mid ? [LM, i] : [R, i - mid], one = i => [M, i];
-  const hue = i => i < a ? [C1O, C1OS] : i < mid ? [C2O, C2OS] : ['#d0bfff', '#5f3dc4'];
+  // 낱개는 더하는 차례대로 아래부터 쌓는다. 자리 [상자의 가운데, 아래에서 몇째]: 셋으로 · 둘로 · 하나로
+  const at = back ? [M, R, L] : [L, M, R], ink = [[C1O, C1OS], [C2O, C2OS], ['#d0bfff', '#5f3dc4']], who = i => i < x ? 0 : i < mid ? 1 : 2;
+  const three = i => [at[who(i)], i - [0, x, mid][who(i)]], two = i => i < mid ? [PAIR, i] : [LAST, i - mid], one = i => [M, i];
+  const hue = i => ink[back ? (who(i) + 1) % 3 : who(i)];
   const cubes = (from, to, at, was, cls) => range(from, to, i => {
     const p1 = at(i), p0 = was && was(i);
     return ground(p1[0], unit(165, unitY(p1[1]), ...hue(i), p0 ? { cls, style: `--dx:${((p0[0] - p1[0]) / S).toFixed(1)}px;--dy:${(p1[1] - p0[1]) * U_PITCH}px` } : {}));
   });
-  const boxes = box(L, 94, Y, a) + plus(LM) + box(M, 94, O, b), last = plus(224.5) + box(R, 94, V, c), sum = cls => text(LM, 34, mid, '#b06500', cls);
-  const pair = tray(LM, 203) + sum() + last, all = tray(M, 212);
+  const boxes = back ? box(M, 94, O, b) + sign(224.5) + box(R, 94, V, c) : box(L, 94, Y, a) + sign(115.5) + box(M, 94, O, b);
+  const last = back ? box(L, 94, Y, a) + sign(115.5) : sign(224.5) + box(R, 94, V, c), sum = cls => text(PAIR, 34, mid, '#b06500', cls);
+  const pair = tray(PAIR, 203) + sum() + last, all = tray(M, 212);
   let s = '';
   if (phase === 'first' && !acted) s = boxes + last + cubes(0, n, three);
-  else if (phase === 'first') s = `<g class="anim-zone">${tray(LM, 203)}</g>${sum('anim-pop-end')}${last}` + cubes(0, mid, two, three, 'anim-glide') + cubes(mid, n, two);
+  else if (phase === 'first') s = `<g class="anim-zone">${tray(PAIR, 203)}</g>${sum('anim-pop-end')}${last}` + cubes(0, mid, two, three, 'anim-glide') + cubes(mid, n, two);
   else if (phase === 'second' && !acted) s = pair + cubes(0, n, two);
   else if (phase === 'second') s = `<g class="anim-zone">${all}</g>` + cubes(0, n, one, two, 'anim-glide');
-  else if (phase === 'join1') s = `<g class="anim-pair-out">${boxes}</g><g class="anim-pair-in">${tray(LM, 203)}</g>${last}` + cubes(0, mid, two, three, 'anim-pair-join') + cubes(mid, n, two);
+  else if (phase === 'join1') s = `<g class="anim-pair-out">${boxes}</g><g class="anim-pair-in">${tray(PAIR, 203)}</g>${last}` + cubes(0, mid, two, three, 'anim-pair-join') + cubes(mid, n, two);
   else if (phase === 'join2') s = `<g class="anim-pair-out">${pair}</g><g class="anim-pair-in">${all}</g>` + cubes(0, n, one, two, 'anim-pair-join');
-  else s = all + cubes(0, n, one);
+  else if (phase === 'same') {
+    const tower = (cx, t, nums, inks) => box(cx, 140, ['#fff9db', '#ffec99', '#6e5f4f'], t) + ground(cx - 14, vertTenFrame(165) + inks.flatMap((k, i) => Array(nums[i]).fill(k)).map((k, i) => unit(165, unitY(i), ...ink[k])).join(''))
+      + `<text x="${cx + 34}" y="${H - 24 - S * n * U_PITCH / 2 + 10}" font-size="30" font-weight="900" fill="#2b8a3e" text-anchor="middle">${n}</text>`;
+    s = tower(84, `${a} + ${b} 먼저`, [a, b, c], [0, 1, 2]) + sign(170, '=') + tower(256, `${b} + ${c} 먼저`, [b, c, a], [1, 2, 0]);
+  } else s = all + cubes(0, n, one);
   return `<svg viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${s}</svg>`;
 }
 
-// 두 줄 계단식(세 수의 덧셈 4단계): 첫 줄의 답이 바로 아래로 내려와 둘째 줄의 첫 수가 된다
+// 두 줄 계단식(세 수의 덧셈 3·4단계): 첫 줄의 답이 바로 아래로 내려와 둘째 줄의 첫 수가 된다
 function stairHtml(s) {
-  const { ai: a, bi: b, mid, ci: c, ansI } = DYN_CTX.p, at = state.over ? 2 : state.cur, wait = at ? '' : ' class="wait"';
+  const { x, y, z, mid } = tripleOrder(getSc().first), ansI = DYN_CTX.p.ansI, at = state.over ? 2 : state.cur, wait = at ? '' : ' class="wait"';
   const slot = `<span data-stair-slot="1">${eqHtml({ ...s, eq: '□' }, false, true)}</span>`, got = (v, cls = '') => `<b class="got${cls}">${v}</b>`;
-  return `<div class="stair"><span>${a}</span><span>+</span><span>${b}</span><span>=</span>${at ? got(mid) : slot}`
+  return `<div class="stair"><span>${x}</span><span>+</span><span>${y}</span><span>=</span>${at ? got(mid) : slot}`
     + (at ? got(mid, ` turn${at === 1 && !state.wrongCnt ? ' anim-stair-drop' : ''}`) : '<b class="turn wait"></b>')
-    + `<span${wait}>+</span><span${wait}>${c}</span><span${wait}>=</span>${at === 0 ? '<b class="wait"></b>' : at === 1 ? slot : got(ansI)}</div>`;
+    + `<span${wait}>+</span><span${wait}>${z}</span><span${wait}>=</span>${at === 0 ? '<b class="wait"></b>' : at === 1 ? slot : got(ansI)}</div>`;
+}
+
+// 밑줄 도식(세 수의 덧셈 5단계, 6단계의 힌트): 앞의 두 수에 밑줄을 긋고 이어 □, 그 □와 셋째 수에 밑줄을 긋고 이어 □, 마지막 □에서 답 칸으로 화살표
+// 길이는 모두 글자 크기의 배수(1em = 100)라서 화면이 달라도 숫자와 선이 어긋나지 않는다
+function treeHtml(s) {
+  const { ai, bi, ci, mid, ansI } = DYN_CTX.p, over = state.over, hint = getSc().pure, open = !hint || state.showVertHint;
+  const ask = `<span data-stair-slot="1">${eqHtml({ ...s, eq: '□' }, false, true)}</span>`, got = v => `<b class="got">${v}</b>`;
+  let x = 0;
+  const words = [ai, '+', bi, '+', ci, '='].map(t => { const w = 60.9 * String(t).length, mid = x + w / 2; x += w + 28; return { t, w, mid }; });
+  const [a, , b, , c] = words.map(k => k.mid), ans = x + 111, p1 = (a + b) / 2, p2 = (p1 + c) / 2;
+  const upto = hint || over ? 3 : state.cur + 1, from = hint ? 1 : upto; // 어디까지 그릴지 · 어디부터 움직이며 그릴지
+  const at = (lv, t) => `--a:${(Math.max(lv - from, 0) * .75 + t).toFixed(2)}`, on = lv => lv < from ? '' : ' draw';
+  const path = (lv, t, len, d) => `<path pathLength="1" class="${on(lv)}" style="${at(lv, t)};--t:${len}" d="${d}"/>`;
+  const under = (lv, t, mid, w, y) => path(lv, t, .1, `M${mid - w / 2 - 6} ${y}H${mid + w / 2 + 6}`);
+  const box = (lv, mid, y, inner) => `<span class="tree-box${on(lv)}" style="left:${(mid / 100).toFixed(3)}em;top:${y / 100}em;${at(lv, .5)}">${inner}</span>`;
+  let lines = '', boxes = '';
+  if (upto >= 1) {
+    lines += under(1, 0, a, 60.9, 108) + under(1, .1, b, 60.9, 108) + path(1, .2, .3, `M${a} 108V138H${b}V108`);
+    boxes += box(1, p1, 149, over || state.cur > 0 ? got(mid) : hint ? '<b></b>' : ask);
+  }
+  if (upto >= 2) {
+    lines += under(2, 0, p1, 60.9, 273) + under(2, .1, c, 60.9, 108) + path(2, .2, .3, `M${p1} 273V302H${c}V108`);
+    boxes += box(2, p2, 313, over ? got(ansI) : hint ? '<b></b>' : ask);
+  }
+  if (upto >= 3) lines += path(3, 0, .35, `M${p2 + 74} 367H${ans}V176`) + path(3, .33, .1, `M${ans - 22} 198L${ans} 172L${ans + 22} 198`);
+  const draw = open ? `<span class="tree-ov"><svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${lines}</svg>${boxes}</span>` : '';
+  const last = !over ? (hint ? ask : '<b class="wait"></b>') : hint ? got(ansI) : `<span class="tree-land"><b class="wait"></b>${got(ansI)}</span>`;
+  return `<div class="pure-big long tree${open ? ' open' : ''}${hint ? ' hint' : ''}"><div class="step-eq">${over && !open ? eqHtml(s, true, false) : words.map((k, i) => `<span class="tk"${k.w > 61 ? ` style="width:${k.w / 100}em"` : ''}>${k.t}${i ? '' : draw}</span>`).join('') + `<span class="tree-ans">${last}</span>`}</div>`
+    + (hint && !over ? `<div class="pv-action-row"><button type="button" class="vert-hint-btn${open ? ' on' : ''}" data-toggle-vhint="1">${open ? '힌트 접기' : '힌트 보기'}</button></div>` : '') + '</div>';
 }
 
 // 누운 긴 막대 (자릿값표의 힌트)
@@ -15527,12 +15599,25 @@ function svgTenDrag(dragType, cfg, placedSet) {
 // 2단계에서 지금까지 일의 자리에 모은 낱개의 수
 const movedOnes = cfg => cfg.pieces.reduce((n, pc) => n + (state.dragPlaced.has(pc.id) ? pc.units.length : 0), 0);
 function pairBoxes(p) {
+  if (p.domain === 'whole3term') {
+    const box = (x, n, fill, stroke, ink) => `<rect x="${x}" y="12" width="94" height="86" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><text x="${x + 47}" y="32" font-size="19" font-weight="900" fill="${ink}" text-anchor="middle">${n}</text>`;
+    const plus = x => `<text x="${x}" y="62" font-size="19" font-weight="900" fill="#6e5f4f" text-anchor="middle">+</text>`;
+    return box(14, p.ai, '#fff9db', '#ffe066', '#b06500') + plus(115.5) + box(123, p.bi, '#fff4e6', '#ffc078', '#d9480f') + plus(224.5) + box(232, p.ci, '#f3f0ff', '#b197fc', '#5f3dc4');
+  }
   const two = p.ansI >= 10; // 낱개가 두 줄이면 수를 조금 위로
   const box = (x, n, fill, stroke, ink) => `<rect x="${x}" y="12" width="148" height="86" rx="11" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><text x="${x + 74}" y="${two ? 31 : 35}" font-size="${two ? 18 : 19}" font-weight="900" fill="${ink}" text-anchor="middle">${n}</text>`;
   return box(14, p.ai, '#fff9db', '#ffe066', '#b06500') + box(178, p.bi, '#fff4e6', '#ffc078', '#d9480f')
     + '<text x="170" y="62" font-size="19" font-weight="900" fill="#6e5f4f" text-anchor="middle">+</text>';
 }
 function pairUnits(p) {
+  if (p.domain === 'whole3term') {
+    const wide = Math.max(p.ai, p.bi, p.ci) > 6 ? 4 : 3, gap = wide === 4 ? 23 : 28;
+    const put = (n, cx, fill, stroke) => {
+      const row = n === 4 ? 2 : Math.min(n, wide); // 4는 2개씩 두 줄
+      return Array.from({ length: n }, (_, i) => ({ x: cx - (row * gap - gap + 21) / 2 + (i % row) * gap, y: (n > row ? 41 : 54) + Math.floor(i / row) * 27, fill, stroke }));
+    };
+    return put(p.ai, 61, C1O, C1OS).concat(put(p.bi, 170, C2O, C2OS), put(p.ci, 279, '#d0bfff', '#5f3dc4'));
+  }
   const put = (n, cx, fill, stroke) => Array.from({ length: n }, (_, i) => ({ x: cx - (Math.min(n, 5) * 28 - 7) / 2 + (i % 5) * 28, y: (n > 5 ? 42 : 56) + Math.floor(i / 5) * 28, fill, stroke }));
   return put(p.ai, 88, C1O, C1OS).concat(put(p.bi, 252, C2O, C2OS));
 }
@@ -18248,11 +18333,23 @@ function buildUniversalDynScenario(p) {
         { short: `${mid}+${c}`, text: `이제 ${the(mid, c)} 한곳에 모아 봐요!`, action: `👐 ${and(mid, c)} 모으기`, doneLabel: `${the(mid, c)} 한곳에 모았어요!`, model: acted => svgTriple('second', acted) },
         { short: `모두 ${ansI}`, text: '낱개는 모두 몇 개일까요?', eq: '모두 □개', ans: String(ansI), model: () => svgTriple('done') }
       ] },
-      s3a: { badge: '⚡ 4단계 · 두 줄 계단식', badgeCls: 's3a', clear: true, stair: true, steps: [
+      s1b: { badge: '✋ 2단계 · 직접 드래그 조작', badgeCls: 's1b', concrete: true, clear: true, steps: [
+        { short: '낱개 직접모으기', text: '같은 크기의 모형끼리 한곳에 모아 봐요!', drag: 'dynW3Sort', doneLabel: '낱개를 한곳에 모두 모았어요!', model: (_, pl) => renderDragSvg('dynW3Sort', pl) },
+        { short: `모두 ${ansI}`, text: '낱개는 모두 몇 개일까요?', eq: '모두 □개', ans: String(ansI), model: () => svgTriple('done') }
+      ] },
+      s2: { badge: '📝 3단계 · 두 줄 계단식', badgeCls: 's2', clear: true, stair: true, steps: [
         { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 합치면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => svgTriple('join1') },
         { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 합치면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => svgTriple('join2') }
       ] },
-      s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, steps: [
+      s3a: { badge: '⚡ 4단계 · 순서를 바꾸어 더하기', badgeCls: 's3a', clear: true, stair: true, first: 'bc', doneText: `어느 두 수를 먼저 더해도 ${ansI}${krJosa(ansI, '이에요/예요')}!`, steps: [
+        { short: `${b}+${c}=□`, text: `${the(b, c)} 먼저 합치면 얼마일까요?`, eq: `${b} + ${c} = □`, ans: String(b + c), model: () => svgTriple('join1', false, 'bc') },
+        { short: `${b + c}+${a}=□`, text: `이제 ${the(b + c, a)} 합치면 얼마일까요?`, eq: `${b + c} + ${a} = □`, ans: String(ansI), model: () => svgTriple(state.over ? 'same' : 'join2', false, 'bc') }
+      ] },
+      s3b: { badge: '✏️ 5단계 · 밑줄 그어 더하기', badgeCls: 's3b', clear: true, tree: true, steps: [
+        { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 더하면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => '' },
+        { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 더하면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => '' }
+      ] },
+      s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, tree: true, steps: [
         { short: `답 ${ansI}`, text: `${a}${krJosa(a, '이랑/랑')} ${b}${krJosa(b, '이랑/랑')} ${c}${krJosa(c, '을/를')} 더해 주면?`, eq: `${p.qText} = □`, ans: String(ansI), model: () => '' }
       ] }
     });
@@ -19241,8 +19338,8 @@ const ALL_STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 function getAllowedStagesForProblem(p) {
   if (!p || !p.ok) return ALL_STAGES.slice();
   if (p.domain === 'unknownBox' || p.domain === 'equivalence') return ['s1', 's3a', 's4'];
-  // 한 자리 세 수의 덧셈은 자릿값표와 세로셈 없이 두 줄 계단식(4단계)으로만 쓴다
-  if (isTripleAdd(p)) return ['s1', 's3a', 's4'];
+  // 한 자리 세 수의 덧셈은 자릿값표와 세로셈 대신 두 줄 계단식(3·4단계)과 밑줄 도식(5단계)으로 쓴다
+  if (isTripleAdd(p)) return ALL_STAGES.slice();
   if (p.domain === 'whole3term') return ['s1', 's2', 's3a', 's3b', 's4'];
   // 1) Zero identity (+0, 0+, -0) or same-number subtraction (a - a = 0)
   const isZeroWhole = p.domain === 'whole' && (p.ai === 0 || p.bi === 0 || (p.op === '-' && p.ansI === 0));
@@ -19833,7 +19930,7 @@ function updateInputUI() {
       slotEl.classList.toggle('wrong', Boolean(state.wrongShow));
     });
   }
-  const eqEl = document.querySelector('.eq-focus-card .step-eq, .cur-card .step-eq, .pure-big .step-eq');
+  const eqEl = !sc.tree && document.querySelector('.eq-focus-card .step-eq, .cur-card .step-eq, .pure-big .step-eq');
   if (eqEl) eqEl.innerHTML = eqHtml(s, false, true);
   const stairSlot = document.querySelector('[data-stair-slot]');
   if (stairSlot) stairSlot.innerHTML = eqHtml({ ...s, eq: '□' }, false, true);
@@ -20134,7 +20231,7 @@ function render() {
       ).join('')}</div>`
     : '';
 
-  const hideCardEq = curStep.action || curStep.drag || (sc.vertHero && curStep.slot) || (sc.clear && (sc.pvTable || sc.pure));
+  const hideCardEq = curStep.action || curStep.drag || (sc.vertHero && curStep.slot) || (sc.clear && (sc.pvTable || sc.pure || sc.tree));
   const hasLowerEq = !state.over && (!hideCardEq || Boolean(curStep.bridge));
   const curCardHtml = sc.stair
     ? `<div class="eq-focus-card">${stairHtml(curStep)}</div>`
@@ -20154,7 +20251,7 @@ function render() {
     .trim();
   const isLongGoal = goalAnchorText.replace(/\{\{|\}\}/g, '').length >= 16;
   const heroGoalHtml = state.over
-    ? `<div class="hero-goal is-over">잘 풀었어요! 정답: ${formatMath(probData.ans)}</div>`
+    ? `<div class="hero-goal is-over">${sc.doneText || `잘 풀었어요! 정답: ${formatMath(probData.ans)}`}</div>`
     : `<div class="hero-goal">${highlightHeroMath(stepField(curStep, 'text'))}</div>`;
 
   const activeDynP = (state.prob === 'dyn' && DYN_CTX) ? DYN_CTX.p : null;
@@ -20202,7 +20299,7 @@ function render() {
   }
 
   const pvClass = sc.vertHero ? 'is-vert-hero' : sc.pure ? '' : curStep.drag && !state.over ? 'is-drag' : sc.pvTable ? 'has-table' : sc.stair ? 'has-stair' : '';
-  const usesHintToggle = Boolean(sc.vertHero || sc.pvTable);
+  const usesHintToggle = Boolean(sc.vertHero || sc.pvTable || (sc.tree && sc.pure));
   const hasTableAnim = Boolean(
     !state.over && (
       (sc.pvTable === 'fmix' && (state.cur === 1 || state.cur === 2 || state.cur === 3)) ||
@@ -20220,7 +20317,7 @@ function render() {
       (sc.vertHero && sc.vertHero.kind === 'dynW3' && curStep.vertMeta && (curStep.vertMeta.animCarry || curStep.vertMeta.animBorrow || curStep.vertMeta.animBorrowCarry))
     )
   );
-  const showReplayFinal = !sc.pure && !curStep.drag && (!usesHintToggle || state.showVertHint || hasTableAnim) && (!curStep.action || state.acted);
+  const showReplayFinal = (!sc.pure || sc.tree) && !curStep.drag && (!usesHintToggle || state.showVertHint || hasTableAnim) && (!curStep.action || state.acted);
 
   function sanitizeHintSvg(svg) {
     if (typeof svg !== 'string' || !svg) return svg || '';
@@ -20287,6 +20384,8 @@ function render() {
       ${sc.pvTable === 'fmix' && state.cur === 0 && !state.over
         ? `<div class="pv-action-row"><div class="pv-auto-note">👀 위 모형에서 ${formatMath('{{1|3}}')} 조각이 몇 개인지 세어 봐요!</div>${logBtnHtml}</div>`
         : `<div class="pv-action-row"><button type="button" class="vert-hint-btn ${state.showVertHint ? 'on' : ''}" data-toggle-vhint="1" ${autoFoldAfterDrop ? 'data-pv-foldbtn="1" style="display:none"' : ''}>${state.showVertHint ? '수모형 힌트 접기' : '수모형 힌트 보기'}</button>${logBtnHtml}</div>`}`;
+  } else if (sc.tree) {
+    pinnedInner = treeHtml(curStep);
   } else if (sc.pure) {
     const pureLinesHtml = steps.map((s, idx) => {
       const isD = state.over || idx < state.cur;
@@ -20321,7 +20420,7 @@ function render() {
     state.prob, state.stage, state.cur, state.acted ? 1 : 0, state.animKey,
     state.fracShape, state.decMode, state.showVertHint ? 1 : 0, state.over ? 1 : 0,
     state.dragPlaced ? state.dragPlaced.size : 0, state.t3Strategy || '',
-    sc.clear && (sc.pvTable || sc.pure) ? state.wrongShow || state.typed : ''
+    sc.clear && (sc.pvTable || sc.pure) && !sc.tree ? state.wrongShow || state.typed : ''
   ].join('|');
   const _prevPvEl = mount.querySelector('.pinned-visual');
   const _reusePv = (_prevPvEl && _prevPvEl.dataset && _prevPvEl.dataset.vkey === _vKey) ? _prevPvEl : null;
@@ -20376,7 +20475,7 @@ function render() {
           ${!state.over && !state.okLock && sc.pure && state.pureMis ? `<div class="mis-route-box">
             <div class="mis-route-txt">💡 ${formatMath(state.pureMis.text)}</div>
             <div class="mis-route-btns">
-              ${getAllowedStages().includes('s2') ? `<button type="button" class="mis-route-btn primary" data-goto-stage="s2">📊 표로 다시 보기</button>` : ''}
+              ${getAllowedStages().includes('s2') && !sc.tree ? `<button type="button" class="mis-route-btn primary" data-goto-stage="s2">📊 표로 다시 보기</button>` : ''}
               ${getAllowedStages().includes('s1') ? `<button type="button" class="mis-route-btn" data-goto-stage="s1">🧱 그림으로 다시 보기</button>` : ''}
             </div>
           </div>` : ''}
@@ -20429,6 +20528,7 @@ function render() {
   if (_reusePv) {
     const _newPv = mount.querySelector('.pinned-visual');
     if (_newPv && _newPv.parentNode) _newPv.parentNode.replaceChild(_reusePv, _newPv);
+    if (sc.tree && !state.over) updateInputUI(); // 도식은 다시 그리지 않고 쓴 숫자만 바꾼다
   }
   runPvCarryAnims();
 }
@@ -21295,6 +21395,7 @@ function checkNum() {
       if (matchedMis) {
         state.pureMis = matchedMis;
         state.wrongCnt++;
+        if (sc.tree && state.wrongCnt >= 2 && !state.showVertHint) { state.showVertHint = true; state.animKey++; }
         state.msg = '헷갈리기 쉬운 부분이에요! 아래 버튼으로 그림과 함께 확인해 볼까요?';
         state.msgKind = 'err';
         render();
@@ -21304,14 +21405,14 @@ function checkNum() {
       state.pureMis = null;
     }
     state.wrongCnt++;
-    if (state.wrongCnt === 2 && (sc.vertHero || sc.pvTable) && !state.showVertHint) {
+    if (state.wrongCnt === 2 && (sc.vertHero || sc.pvTable || (sc.tree && sc.pure)) && !state.showVertHint) {
       state.showVertHint = true;
       state.animKey++;
-      state.msg = '그림 힌트를 펼쳐 두었어요! 위 모형을 보고 다시 해 볼까요?';
+      state.msg = sc.tree ? '힌트를 그려 두었어요! 보고 다시 해 볼까요?' : '그림 힌트를 펼쳐 두었어요! 위 모형을 보고 다시 해 볼까요?';
     } else if (state.wrongCnt >= 3) {
       state.msg = '괜찮아요! 아래 도움 버튼을 눌러도 좋아요.';
     } else {
-      state.msg = sc.vertHero ? '다시 생각해 봐요. 헷갈리면 위 수모형 힌트를 눌러 봐요.' : '다시 생각해 봐요.';
+      state.msg = sc.vertHero ? '다시 생각해 봐요. 헷갈리면 위 수모형 힌트를 눌러 봐요.' : sc.tree && sc.pure ? '다시 생각해 봐요. 헷갈리면 위 힌트를 눌러 봐요.' : '다시 생각해 봐요.';
     }
     state.msgKind = 'err';
     if (state.wrongCnt >= 2) {
