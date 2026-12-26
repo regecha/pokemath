@@ -1,0 +1,132 @@
+// 확정된 화면 지킴이: node cra/review/lock.js [살필 파일]
+// 1) 검토에서 "절대 수정하지마"라고 확정한 단계가 확정본(그때의 커밋)과 똑같은지
+//    - 그 유형의 모든 식(1~9)에서 장면마다 화면의 글과 그림(HTML)을 견준다
+//    - 대표 식은 네 가지 화면 크기에서 모든 요소의 모양(크기·색·글꼴·움직임)까지 견준다
+// 2) 아직 검토하지 않은 유형은 박사님과 만든 처음 파일(V9.1)과 똑같은지
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
+const { TYPES, kind } = require('./types.js');
+const CHANGES = require('./changes.js');
+
+const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
+// 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
+const LOCKED = [
+  { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: '580869d', pick: (a, b) => a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
+  { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: '580869d', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
+].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
+Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
+const ORIG = '23a1a6e:cra/add-sub-cra.html';
+// 검토 전이지만 한 자리 덧셈이라 5 + 2의 틀을 이미 쓰는 유형
+const SHARED = ['5 + 0'];
+const SIZES = [[402, 685], [402, 556], [375, 540], [820, 1100]];
+
+const ROOT = path.join(__dirname, '..', '..'), NOW = path.resolve(process.argv[2] || path.join(ROOT, 'cra', 'add-cra.html'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-'));
+const old = ref => {
+  const f = path.join(tmp, ref.replace(/\W/g, '_') + '.html');
+  if (!fs.existsSync(f)) fs.writeFileSync(f, execFileSync('git', ['show', ref], { cwd: ROOT, maxBuffer: 1 << 28 }));
+  return f;
+};
+
+// 페이지 안에서: 식마다, 단계마다, 장면마다, 상태마다 화면을 모은다
+const collect = ({ list, stages, look }) => {
+  const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
+  const out = {};
+  // 물려받은 변수와, 폭·높이를 이름만 바꿔 되풀이하는 성질은 뺀다
+  const skip = /^--|^(min-|max-)?(inline|block)-size$|-(block|inline)(-|$)/;
+  const styles = box => {
+    const r = [];
+    for (const e of [box, ...box.querySelectorAll('*')]) for (const ps of [null, '::before', '::after']) {
+      const c = getComputedStyle(e, ps);
+      if (ps && (c.content === 'none' || c.content === 'normal')) continue;
+      const s = [];
+      for (let i = 0; i < c.length; i++) if (!skip.test(c[i])) s.push(c[i] + ':' + c.getPropertyValue(c[i]));
+      r.push(e.tagName + '.' + (e.getAttribute('class') || '') + (ps || '') + ' ' + s.sort().join(';'));
+    }
+    return r;
+  };
+  for (const q of list) {
+    try {
+      seed(); MonsterdyCRABridge.openWrongAnswer(q, '', { studentMode: true }); state.misIntroOpen = false;
+      const open = getAllowedStagesForProblem ? getAllowedStagesForProblem(state.prob) : [];
+      if (!look) out[q + '|여는 단계'] = JSON.stringify(open);
+      for (const s of stages) {
+        state.stage = s; seed(); resetPlay();
+        let n; try { n = getSc().steps.length; } catch (e) { continue; }
+        for (let i = 0; i <= n; i++) {
+          const step = getSc().steps[i], ids = step && step.drag ? getDragConfig(step.drag).pieces.map(p => p.id) : [];
+          const modes = i === n ? ['끝'] : step.drag ? ['처음', ...ids.slice(0, 3).map((_, k) => '놓기' + (k + 1)), '다 놓음'] : step.action ? ['처음', '누른 뒤'] : ['처음', '힌트', '쓰는 중', '틀림'];
+          for (const m of modes) {
+            seed(); resetPlay(); state.cur = i; state.maxSolved = i; state.over = m === '끝'; state.animKey++;
+            state.acted = m === '누른 뒤'; state.showVertHint = m === '힌트'; state.typed = m === '쓰는 중' ? '1' : ''; state.wrongShow = m === '틀림' ? '9' : '';
+            const put = m === '다 놓음' ? ids : m.startsWith('놓기') ? ids.slice(0, +m.slice(2)) : [];
+            if (put.length && state.dragPlaced) { state.dragPlaced.clear(); put.forEach(id => state.dragPlaced.add(id)); }
+            render();
+            const box = document.querySelector('.mbox');
+            out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box) : box.outerHTML.replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
+          }
+        }
+      }
+    } catch (e) { throw Error(q + ' ' + state.stage + ' ' + e.message); }
+  }
+  if (look) for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch (e) { continue; } for (const r of rs) if (r.type === CSSRule.KEYFRAMES_RULE) out['움직임|' + r.name] = [r.cssText]; }
+  return out;
+};
+
+(async () => {
+  const b = await chromium.launch();
+  const run = async (file, arg, [w, h] = [402, 685]) => {
+    const p = await b.newPage({ viewport: { width: w, height: h } }), er = [];
+    p.on('pageerror', e => er.push(e.message));
+    await p.goto('file://' + file);
+    await p.addStyleTag({ content: '.sim-bar,.sim-drawer,.custom-prob-bar{display:none!important}.game-viewport{height:100dvh!important}' });
+    const r = await p.evaluate(collect, arg);
+    await p.close();
+    if (er.length) throw Error(er[0]);
+    return r;
+  };
+  // 글자 폭을 잴 때 생기는 0.05px까지의 오차는 같은 것으로 본다
+  const NUM = /-?\d+(\.\d+)?/g, near = (x, y) => {
+    if (x === y) return true;
+    if (typeof x !== 'string' || typeof y !== 'string' || x.replace(NUM, '#') !== y.replace(NUM, '#')) return false;
+    const a = x.match(NUM), b = y.match(NUM);
+    return a.every((n, i) => Math.abs(n - b[i]) <= 0.05);
+  };
+  const same = (x, y) => Array.isArray(x) && Array.isArray(y) ? x.length === y.length && x.every((s, i) => near(s, y[i])) : x === y;
+  let bad = 0;
+  const diff = (was, now, label, extra) => {
+    // 움직임(@keyframes)은 새로 더한 것은 괜찮고, 있던 것이 바뀌거나 없어지면 안 된다
+    const keys = Object.keys(was).concat(Object.keys(now).filter(k => !(k in was) && !k.startsWith('움직임|')));
+    const wrong = keys.filter(k => !same(was[k], now[k]));
+    bad += wrong.length;
+    console.log(`${wrong.length ? '✗' : '✓'} ${label}: ${keys.length}장면${extra || ''}${wrong.length ? ` 가운데 ${wrong.length}장면이 다름` : ' 모두 똑같음'}`);
+    for (const k of (process.env.ALL ? wrong.filter((k, i) => wrong.findIndex(w => w.split("|")[0] === k.split("|")[0]) === i) : wrong).slice(0, 4)) {
+      let x = was[k], y = now[k];
+      if (Array.isArray(x) && Array.isArray(y)) { const i = Math.max(0, x.findIndex((s, j) => !near(s, y[j]))); x = x[i] || ''; y = y[i] || ''; }
+      x = String(x); y = String(y); let i = 0; while (x[i] === y[i] && i < x.length) i++;
+      console.log(`   ${k}\n     확정: …${x.slice(Math.max(0, i - 60), i + 90)}\n     지금: …${y.slice(Math.max(0, i - 60), i + 90)}`);
+    }
+  };
+  const pairs = []; for (let x = 1; x < 10; x++) for (let y = 1; y < 10; y++) pairs.push([x, y]);
+  const jobs = [];
+  for (const L of LOCKED) {
+    const was = old(L.at + ':cra/add-cra.html'), list = pairs.filter(([x, y]) => L.pick(x, y)).map(([x, y]) => `${x} + ${y}`);
+    jobs.push(async () => { const arg = { list, stages: L.stages }; diff(await run(was, arg), await run(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'} · 글과 그림`, ` · 식 ${list.length}개`); });
+    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, look: true }; diff(await run(was, arg, sz), await run(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
+  }
+  for (const half of [0, 1]) jobs.push(async () => {
+    const f = old(ORIG), src = fs.readFileSync(f, 'utf8'), A = src.indexOf('const ALL_ELEM_CASES = [');
+    const cases = [...src.slice(A, src.indexOf('\n];', A)).matchAll(/q:\s*'([^']+)'/g)].map(m => m[1]);
+    const seen = new Set([...Object.keys(CHANGES), ...SHARED].map(q => kind(q)));
+    const list = [...new Set([...TYPES.map(t => t.expr), ...cases])].filter(q => !seen.has(kind(q))).filter((_, i) => i % 2 === half);
+    const arg = { list, stages: ALL };
+    diff(await run(f, arg), await run(NOW, arg), `아직 검토하지 않은 유형 = 처음 파일 (${half + 1}/2)`, ` · 식 ${list.length}개`);
+  });
+  jobs.unshift(...jobs.splice(-2)); // 오래 걸리는 것부터
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
+  await b.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(bad ? `확정한 화면 ${bad}곳이 바뀌었습니다.` : '확정한 화면은 하나도 바뀌지 않았습니다.');
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error('멈춤', e.message); process.exit(1); });

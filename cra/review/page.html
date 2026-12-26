@@ -30,7 +30,8 @@
   .stages { flex: 1; display: flex; gap: 4px; }
   .stages button { flex: 1; padding: 0; font-size: min(14px, 3.4vw); position: relative; }
   .stages .on { background: #fff; color: var(--navy); }
-  .stages .has::after { content: ''; position: absolute; top: -2px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: #ff922b; border: 2px solid var(--navy); }
+  .stages .ok::after, .stages .has::after { content: '✓'; position: absolute; top: -5px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #2b8a3e; color: #fff; font-size: 10px; line-height: 15px; }
+  .stages .has::after { content: ''; top: -2px; right: -1px; width: 10px; height: 10px; background: #ff922b; border: 2px solid var(--navy); }
 
   main { flex: 1; position: relative; overflow: hidden; }
   .view { position: absolute; inset: 0; transition: transform .2s; }
@@ -185,16 +186,20 @@
   // ── 그리기 ──
   function paintMemo(typing = true) {
     const id = here(), text = textOf(id), s = $('state'), list = Object.keys({ ...stored, ...draft }).filter(textOf);
-    document.querySelectorAll('#stages button').forEach(b => b.classList.toggle('has', !!textOf(noteId(at.expr, b.dataset.s))));
+    document.querySelectorAll('#stages button').forEach(b => {
+      const fixed = CHANGES[at.expr][b.dataset.s] === null;
+      b.classList.toggle('has', !!textOf(noteId(at.expr, b.dataset.s))); b.classList.toggle('ok', fixed);
+      b.setAttribute('aria-label', step(b.dataset.s) + (fixed ? ' 확정' : ''));
+    });
     if (!typing) $('memo').value = text;
     const local = !!draft[id] && (dbOff || trouble);
     s.className = 'state' + (local ? (kept ? ' wait' : ' bad') : draft[id] ? ' wait' : '');
     s.textContent = local ? (kept ? '이 폰에 저장됨' : '저장 안 됨 · 모두 복사해 주세요') : draft[id] ? '저장하는 중…' : text ? '저장됨 ✓' : '';
     $('where').textContent = `${at.expr} · ${step(at.stage)}`;
-    $('changed').textContent = '바꾼 것: ' + (CHANGES[at.expr][at.stage] || []).join(' / ');
-    const old = stored[id];
+    const changed = CHANGES[at.expr][at.stage], old = stored[id];
+    $('changed').textContent = changed ? '바꾼 것: ' + changed.join(' / ') : '확정한 단계라 고치지 않아요.';
     $('past').hidden = !(old && old.done);
-    $('past').textContent = old && old.done ? `반영했어요: ${old.text}` : '';
+    $('past').textContent = old && old.done ? `${changed ? '반영했어요' : '확정'}: ${old.text}` : '';
     $('mine').hidden = !list.length;
     $('mineCount').textContent = `적은 멘트 ${list.length}개 모두 보기`;
     const order = id => { const n = draft[id] || stored[id]; return exprs.indexOf(n.expr) * 10 + STAGES.indexOf(n.stage); };
@@ -236,7 +241,7 @@
       list.forEach(([expr, name]) => {
         const li = make('li'), i = exprs.indexOf(expr);
         li.append(make('i', ++n), math(expr), make('span', name, 'n'));
-        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : '검토함'), b); }
+        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : Object.values(CHANGES[expr]).every(c => c === null) ? '확정' : '고침'), b); }
         if (expr === last) li.className = 'now';
         ol.append(li);
       });
