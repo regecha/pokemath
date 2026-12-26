@@ -11,6 +11,9 @@ const { CHANGES } = require('./changes.js');
 
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
+// 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
+const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const both = (A, B) => A.flatMap(a => B.flatMap(b => [`${a} + ${b}`, `${b} + ${a}`]));
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -23,6 +26,7 @@ const LOCKED = [
   { q: '3 + 4 + 5', name: '두 수로 10이 안 될 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 10안됨', look: ['3 + 4 + 5', '0 + 5 + 6', '1 + 8 + 8'] },
   { q: '8 + 7 + 4', name: '앞의 두 수가 10을 넘을 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 앞넘음', look: ['8 + 7 + 4', '9 + 9 + 0', '9 + 2 + 6'] },
   { q: '8 + 7 + 9', name: '10을 두 번 만들 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 20', look: ['8 + 7 + 9', '2 + 9 + 9', '9 + 9 + 9'] },
+  { q: '30 + 4', name: '몇십과 몇', at: '06afaf4', list: both(TENS, ONES), look: ['30 + 4', '7 + 90', '60 + 0'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -120,7 +124,7 @@ const collect = ({ list, stages, look }) => {
   const sets = n => n ? sets(n - 1).flatMap(l => Array.from({ length: 10 }, (_, x) => [...l, x])) : [[]];
   const jobs = [];
   for (const L of LOCKED) {
-    const was = old(L.at + ':cra/add-cra.html'), list = sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
+    const was = old(L.at + ':cra/add-cra.html'), list = L.list || sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
     jobs.push(async () => { const arg = { list, stages: L.stages }; diff(await run(was, arg), await run(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'} · 글과 그림`, ` · 식 ${list.length}개`); });
     for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, look: true }; diff(await run(was, arg, sz), await run(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }
