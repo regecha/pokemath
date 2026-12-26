@@ -236,7 +236,8 @@
 
  // ---- 학생 측 전송 및 잠금 UI ----
  function revSend(obj){
-  try{if(S.rev&&S.rev.conn&&S.rev.conn.open)S.rev.conn.send(obj);}catch(e){}
+  try{if(S.rev&&S.rev.conn&&S.rev.conn.open){S.rev.conn.send(obj);return true;}}catch(e){}
+  return false;
  }
  function revScreenLabel(){
   try{
@@ -966,7 +967,7 @@
        st.name=String(d.name||'').trim().slice(0,20)||'(이름 없음)';
        st.gs=d.gs||'';st.lv=d.lv||1;st.screen=d.screen||'';
        try{c.send({t:'cfg',cfg:T.cfg});}catch(e){}
-       try{if(window.CLASS_RAID&&CLASS_RAID.isHostActive())c.send({t:'raid_open',raid:CLASS_RAID.getInvitePayload()});}catch(e){}
+       try{window.CLASS_RAID&&CLASS_RAID.greetPeer(c);}catch(e){}
        if(!T.selUid)T.selUid=uid;
        sfx('ok');
       }else if(d.t==='scr'){
@@ -990,12 +991,12 @@
         }
         renderLiveQBox();
        }
-      }else if(typeof d.t==='string'&&d.t.indexOf('raid_')===0){
+      }else if((typeof d.t==='string'&&d.t.indexOf('raid_')===0)||(typeof d.t==='number'&&d.raidId)){ /* 예전 판 학생의 레이드 공격은 t가 숫자예요 */
        try{window.CLASS_RAID&&CLASS_RAID.onHostPeerMsg(uid,d,st,c);}catch(e){}
       }
       renderStuArea();
      });
-     c.on('close',()=>{if(myUid&&T.students[myUid]){T.students[myUid].online=false;renderStuArea();}});
+     c.on('close',()=>{if(myUid&&T.students[myUid]&&T.conns[myUid]===c){ /* 이미 새 연결로 다시 들어온 학생은 그대로 둬요 */T.students[myUid].online=false;renderStuArea();}});
     });
     p.on('error',e=>{
      if(T.peer!==p)return;

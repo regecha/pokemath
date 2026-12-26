@@ -47,8 +47,15 @@
   curPat: null,
   lastHitUid: '',
   lastHitName: '',
-  lastSndAt: 0,
+  lastCastAt: 0,
+  lastHitSndAt: 0,
   lastHitAnimAt: 0,
+  pendDmg: 0, // 기술이 아직 보스에게 닿지 않은 데미지 (체력바는 닿는 순간에 줄어요)
+  bigOn: 0, // 지금 나오고 있는 큰 기술 수
+  ending: false, // 체력이 0이 되어 마지막 한 방이 날아가는 중
+  finalResult: null,
+  peerUids: {}, // 복습 방 연결로 참가한 학생 (연결이 끊기면 기다리지 않아요)
+  endSentAt: {},
   cleanupTimer: 0,
   result: null,
   net: null
@@ -88,6 +95,11 @@
   lastKoReview: null, // session-only, never sent or saved
   patTtsTimer: 0,
   needNextAfterPat: false,
+  skew: 0, // 선생님 기기 시계 - 내 기기 시계
+  skewOn: false,
+  outbox: [], // 연결이 잠깐 끊긴 동안의 공격
+  aliveAt: 0, // 선생님 기기에서 소식이 마지막으로 온 때
+  askedAt: 0,
   claimed: {},
   net: null
  };
@@ -377,6 +389,20 @@
   return [window.innerWidth / 2, window.innerHeight / 2];
  }
 
+ // 쪽지(학생 공격·보스 필살기)에 적힌 기술 그대로: 보낸 기기에서 실제로 쓴 이펙트와 색이에요.
+ // 이 기기의 스킨·저장으로 다시 고르면 학생이 쓴 기술과 다른 것이 날아갈 수 있어요. 모르는 이펙트면 null (번호로 찾아요)
+ function sentRaidSkill(atk) {
+  const t = atk.ty != null ? Number(atk.ty) : typeof atk.t === 'number' ? atk.t : NaN;
+  if (!atk.fx || !(t >= 0) || typeof SKILL === 'undefined' || !SKILL[t]) return null;
+  const b = SKILL[t], fx = String(atk.fx), hex = /^#[0-9a-f]{6}$/i;
+  if (atk.sig ? !(typeof SIGFX !== 'undefined' && typeof SIGFX[fx] === 'function') : !SKILL.some(x => x.fx === fx)) return null;
+  return {
+   t, fx, sig: atk.sig ? 1 : 0, bfx: b.fx, bm: b.m,
+   m: ['proj', 'sky', 'ground', 'melee'].indexOf(atk.m) >= 0 ? atk.m : b.m,
+   c: hex.test(atk.c) ? atk.c : b.c, c2: hex.test(atk.c2) ? atk.c2 : b.c2
+  };
+ }
+
  function resolveRaidSkill(atkOrPid, sfOverride) {
   const atk = (atkOrPid && typeof atkOrPid === 'object') ? atkOrPid : { pid: atkOrPid };
   const pid = Number(atk.pid) || 25;
@@ -391,21 +417,23 @@
    fx: atk.fx || 'star',
    m: atk.m || 'proj',
    sig: atk.sig ? 1 : 0,
-   t: Number(atk.t) || 0,
+   t: Number(atk.ty != null ? atk.ty : atk.t) || 0,
    c: atk.c || '#ffd23f',
    c2: atk.c2 || '#ff7a2e'
   };
-  if (pid === 1017 && k.fx === 'petalstorm' && typeof OGE_COL !== 'undefined') {
+  const sent = sentRaidSkill(atk);
+  if (sent) k = Object.assign(sent.fx === k.fx && sent.t === k.t ? k : { n: k.n }, sent);
+  else if (pid === 1017 && k.fx === 'petalstorm' && typeof OGE_COL !== 'undefined') {
    const oc = OGE_COL[sf] || OGE_COL[0];
    if (oc) { k.c = oc[0]; k.c2 = oc[1]; }
   }
   if (atk.skName) k.n = String(atk.skName);
-  if (!k.sig && atk.sig && atk.fx) k.sig = 1;
   return k;
  }
 
+ const RAID_LAND_MAX = 2700; // 가장 긴 기술(무한다이빔 약 2.4초)보다 조금 길게
  function playRaidSkillFx(opts) {
-  const { pid, sf, fromEl, toEl, x0, y0, x1, y1, crit, mode, onImpact, heavyDowngrade } = opts || {};
+  const { pid, sf, fromEl, toEl, x0, y0, x1, y1, crit, mode, onImpact } = opts || {};
   const isHostSide = (mode === 'host' || mode === 'boss');
   const isStuSide = (mode === 'student' || mode === 'incoming');
   const isTargetImpactMode = (mode === 'host' || mode === 'boss' || mode === 'incoming');
@@ -423,7 +451,7 @@
   if (opts && opts.k) sk = Object.assign({}, sk, opts.k);
   const pw = crit ? 1.25 : 0.98;
   const cb = !!crit;
-  const lite = (typeof skLite === 'function' && skLite()) || !!heavyDowngrade;
+  const lite = typeof skLite === 'function' && skLite();
   if (lite && sk.sig && typeof SKLITE_HEAVY !== 'undefined' && SKLITE_HEAVY.has(sk.fx)) {
    sk = Object.assign({}, sk, { sig: 0, fx: sk.bfx || 'fire', m: sk.bm || 'proj' });
   }
@@ -439,8 +467,8 @@
    try { window.SKSND && SKSND.cast(sk.t || 0, pw, ST.combo >= 3, cb, 0, x0); } catch (e) {}
   } else if (isHostSide) {
    const now = performance.now();
-   if (now - (H.lastSndAt || 0) > 120) {
-    H.lastSndAt = now;
+   if (now - H.lastCastAt > 180) {
+    H.lastCastAt = now;
     try { window.SKSND && SKSND.cast(sk.t || 0, pw, cb, false, 0, x0); } catch (e) {}
    }
   }
@@ -448,7 +476,7 @@
   // 1) 고유 스킬 이펙트 (SIGFX)
   if (sk.sig && typeof SIGFX !== 'undefined' && typeof SIGFX[sk.fx] === 'function') {
    let capTid = 0;
-   if (isTargetImpactMode) capTid = setTimeout(fireImpactOnce, (mode === 'incoming' || mode === 'boss') ? 1650 : 520);
+   if (isTargetImpactMode) capTid = setTimeout(fireImpactOnce, RAID_LAND_MAX); // 보통은 아래에서 기술이 실제로 닿는 순간에 불려요
    try {
     const p = SIGFX[sk.fx]({
      x0, y0, x1, y1,
@@ -524,6 +552,18 @@
   } catch (e) {
    if (isTargetImpactMode) fireImpactOnce();
   }
+ }
+
+ // 보스 필살기 예고: 보스 색 빛이 두 번 모여들어요
+ function raidWarnFx(el, col) {
+  try {
+   if (el && !pxFxOff()) {
+    const c = bossBright(col), k = { c, c2: shade(c, 0.6) };
+    skAura(k, el, 1);
+    setTimeout(() => { if (H.active && !H.result && el.isConnected) skAura(k, el, 1); }, 420);
+   }
+  } catch (e) {}
+  try { SND.go('b_warn', { pr: 1 }); } catch (e) {}
  }
 
  // ==========================================================================
@@ -685,12 +725,14 @@
    members: {}, feed: [], fxQueue: [], fxDrainTimer: 0,
    lastBatchAt: 0, batchTimer: 0, tickTimer: 0,
    patActive: false, patSeq: 0, lastPatAt: now, curPat: null,
-   lastHitUid: '', lastHitName: '', lastSndAt: 0, lastHitAnimAt: 0,
+   lastHitUid: '', lastHitName: '', lastCastAt: 0, lastHitSndAt: 0, lastHitAnimAt: 0,
+   pendDmg: 0, bigOn: 0, ending: false, finalResult: null, peerUids: {}, endSentAt: {},
    cleanupTimer: 0, result: null, net: null
   });
 
   // RTDB 연결 시도 (URL 있고 성공 시 rtdb, 아니면 PeerJS 폴백)
-  const sdk = rtdbUrl ? await acquireRtdb(rtdbUrl) : null;
+  if (rtdbUrl) { try { toast('👹 보스를 부르는 중이에요…'); } catch (e) {} }
+  const sdk = rtdbUrl ? await withTo(acquireRtdb(rtdbUrl), 7000).catch(() => null) : null; // 학교 인터넷이 막으면 7초 뒤 복습 방 연결로 이어요
   if (sdk && sdk.D && sdk.rtdb && H.active && H.raidId === raidId) {
    const { D, rtdb } = sdk;
    const net = { D, rtdb, raidPath: 'raids/' + raidId, unsubs: [] };
@@ -782,7 +824,8 @@
    startAt: H.meta.startAt,
    endAt: H.meta.endAt,
    patSec: H.meta.patSec,
-   cfgSummary: H.meta.cfgSummary
+   cfgSummary: H.meta.cfgSummary,
+   now: Date.now() // 학생 기기 시계가 틀려도 남은 시간이 맞게
   };
  }
 
@@ -857,9 +900,10 @@
    .map(s => ({ uid: s.uid, name: s.name, pid: s.pid || 25, dmg: s.dmg || 0, ok: s.ok || 0 }));
  }
 
- function updateHostUi() {
+ function updateHostHp() {
   if (!H.active || !H.meta || H.result) return;
-  const pct = Math.max(0, Math.min(100, (H.meta.hp / H.meta.maxHp) * 100));
+  const hp = Math.min(H.meta.maxHp, H.meta.hp + H.pendDmg);
+  const pct = Math.max(0, Math.min(100, (hp / H.meta.maxHp) * 100));
   const fill = document.getElementById('raidHostHpFill');
   const lag = document.getElementById('raidHostHpLag');
   const txt = document.getElementById('raidHostHpTxt');
@@ -870,11 +914,24 @@
    fill.classList.toggle('low', pct <= 25);
   }
   if (lag) lag.style.width = pct.toFixed(1) + '%';
-  if (txt) txt.textContent = `${fmtNum(H.meta.hp)} / ${fmtNum(H.meta.maxHp)} (${Math.ceil(pct)}%)`;
+  if (txt) txt.textContent = `${fmtNum(hp)} / ${fmtNum(H.meta.maxHp)} (${Math.ceil(pct)}%)`;
   if (bw) {
    bw.classList.toggle('rage50', pct <= 50 && pct > 25);
    bw.classList.toggle('rage25', pct <= 25);
   }
+ }
+
+ // 이 공격의 데미지를 체력바에 반영해요 (기술이 닿았을 때 한 번)
+ function landHostDmg(atk) {
+  if (!atk || !atk.owed || atk.raid !== H.raidId) return;
+  H.pendDmg = Math.max(0, H.pendDmg - atk.owed);
+  atk.owed = 0;
+  updateHostHp();
+ }
+
+ function updateHostUi() {
+  if (!H.active || !H.meta || H.result) return;
+  updateHostHp();
   const mc = document.getElementById('raidHostMemCnt');
   const memList = Object.values(H.members);
   if (mc) mc.textContent = `👥 ${memList.length}명`;
@@ -925,7 +982,7 @@
    }
    try {
     if (window.REV && typeof REV.sendToAll === 'function') {
-     REV.sendToAll({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, top5 });
+     REV.sendToAll({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, now: Date.now(), top5 });
     }
    } catch (e) {}
   };
@@ -938,15 +995,25 @@
  }
 
  function enqueueHostFx(atk) {
-  if (H.fxQueue.length >= 45) H.fxQueue.shift();
+  if (H.fxQueue.length >= 45) landHostDmg(H.fxQueue.shift());
+  atk.inAt = performance.now();
   H.fxQueue.push(atk);
   if (!H.fxDrainTimer) drainHostFx();
  }
 
+ // 무거운 기술은 한꺼번에 3개까지만: 넘치면 가벼운 기술을 먼저 보내고, 조금 기다렸다가 그 기술 그대로 보여 줘요
+ const isBigFx = atk => !!(atk.sk && atk.sk.sig && typeof SKLITE_HEAVY !== 'undefined' && SKLITE_HEAVY.has(atk.sk.fx));
+ function takeHostFx() {
+  const q = H.fxQueue;
+  if (H.bigOn < 3 || !isBigFx(q[0]) || performance.now() - q[0].inAt > 1800) return q.shift();
+  const i = q.findIndex(a => !isBigFx(a));
+  return i > 0 ? q.splice(i, 1)[0] : null;
+ }
+
  function drainHostFx() {
   if (!H.active || H.result || !H.fxQueue.length) { H.fxDrainTimer = 0; return; }
-  const atk = H.fxQueue.shift();
-  playHostAttackAnim(atk);
+  const atk = takeHostFx();
+  if (atk) playHostAttackAnim(atk);
   const gap = H.fxQueue.length > 8 ? 110 : H.fxQueue.length > 3 ? 160 : 210;
   H.fxDrainTimer = setTimeout(drainHostFx, gap);
  }
@@ -957,7 +1024,7 @@
   const dl = document.getElementById('raidDmgLayer');
   const dock = document.getElementById('raidLaunchDock');
   const arena = document.getElementById('raidArena') || ov;
-  if (!ov || !bw) return;
+  if (!ov || !bw) { landHostDmg(atk); if (atk.onLand) atk.onLand(); return; }
 
   const k = atk.sk || resolveRaidSkill(atk);
   const typeCol = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
@@ -983,6 +1050,18 @@
   const x1 = bx0 + (Math.random() - 0.5) * Math.min(220, Math.max(70, (rBw.width || 220) * 0.42));
   const y1 = by0 + (Math.random() - 0.5) * Math.min(160, Math.max(50, (rBw.height || 180) * 0.34));
 
+  const big = isBigFx(atk);
+  if (big) H.bigOn += 1;
+  let landed = false;
+  const land = () => {
+   if (landed) return;
+   landed = true;
+   if (big) setTimeout(() => { H.bigOn = Math.max(0, H.bigOn - 1); }, 300);
+   landHostDmg(atk);
+   if (atk.onLand) atk.onLand();
+  };
+  setTimeout(land, RAID_LAND_MAX + 200); // 이펙트가 꺼졌거나 멈춰도 체력은 꼭 줄어요
+
   playRaidSkillFx({
    pid: atk.pid || 25,
    sf: atk.sf || 0,
@@ -992,8 +1071,8 @@
    x0, y0, x1, y1,
    crit: !!atk.crit,
    mode: 'host',
-   heavyDowngrade: H.fxQueue.length > 6,
    onImpact(hx, hy) {
+    land();
     const now = performance.now();
     if (now - H.lastHitAnimAt > 120) {
      H.lastHitAnimAt = now;
@@ -1002,8 +1081,8 @@
      bw.classList.add('hit');
      setTimeout(() => bw && bw.classList.remove('hit'), 380);
     }
-    if (now - H.lastSndAt > 95) {
-     H.lastSndAt = now;
+    if (now - H.lastHitSndAt > 95) {
+     H.lastHitSndAt = now;
      try { window.SKSND && SKSND.hit(k.t || 0, atk.crit ? 1.5 : 1, !!atk.crit, !!atk.crit, 0, hx); } catch (e) {}
     }
     if (dl) {
@@ -1021,7 +1100,7 @@
  }
 
  function handleHostAttack(atk) {
-  if (!H.active || !H.meta || H.result) return;
+  if (!H.active || !H.meta || H.result || H.ending) return;
   const uid = String(atk.uid || 'stu_' + Math.random().toString(36).slice(2, 6)).slice(0, 40);
   const dmg = Math.max(10, Math.min(2000, Math.round(Number(atk.dmg) || 100)));
   const mem = H.members[uid] || (H.members[uid] = { uid, name: String(atk.name || '학생').slice(0, 20), pid: Number(atk.pid) || 25, dmg: 0, ok: 0, wrong: 0, maxCombo: 0, defOk: 0, defFail: 0, online: true });
@@ -1034,25 +1113,44 @@
 
   const k = resolveRaidSkill(atk);
   const dotCol = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
-  H.meta.hp = Math.max(0, (H.meta.hp | 0) - dmg);
+  const hp0 = H.meta.hp | 0;
+  H.meta.hp = Math.max(0, hp0 - dmg);
+  const a = Object.assign({}, atk, { uid, name: mem.name, dmg, sf: Number(atk.sf) || 0, sk: k, raid: H.raidId, owed: hp0 - H.meta.hp });
+  H.pendDmg += a.owed;
   H.feed.unshift({ name: mem.name, skName: String(atk.skName || k.n || '공격').slice(0, 24), dmg, crit: !!atk.crit, dot: dotCol });
   if (H.feed.length > 25) H.feed.length = 25;
-
-  enqueueHostFx(Object.assign({}, atk, { uid, name: mem.name, dmg, sf: Number(atk.sf) || 0, sk: k }));
-  updateHostUi();
 
   if (H.meta.hp <= 0) {
    H.lastHitUid = uid;
    H.lastHitName = mem.name;
+   updateHostUi();
    scheduleHostBatch(true);
-   finishHostRaid('win');
+   endWithLastHit(a);
   } else {
+   enqueueHostFx(a);
+   updateHostUi();
    scheduleHostBatch(false);
   }
  }
 
+ // 마지막 한 방이 보스에게 닿는 모습을 보여 준 뒤에 결과로 넘어가요. 기록과 걸린 시간은 체력이 0이 된 순간 그대로예요
+ function endWithLastHit(atk) {
+  const id = H.raidId;
+  H.ending = true;
+  H.finalResult = buildRaidResult('win');
+  clearTimeout(H.fxDrainTimer); H.fxDrainTimer = 0;
+  H.fxQueue.forEach(landHostDmg);
+  H.fxQueue = [];
+  clearHostPatternTimers();
+  const wb = document.getElementById('raidWarnBanner');
+  if (wb) wb.classList.remove('on', 'strike');
+  atk.onLand = () => setTimeout(() => { if (H.raidId === id) finishHostRaid('win'); }, 700);
+  playHostAttackAnim(atk);
+ }
+
  function hostTick() {
-  if (!H.active || !H.meta || H.result) return;
+  if (!H.active || !H.meta || H.result || H.ending) return;
+  if (H.curPat && !H.curPat.attackFired) checkAllPatternAnswered(); // 그사이 나간 친구가 있으면 기다리지 않아요
   const now = Date.now();
   const rem = Math.max(0, H.meta.endAt - now);
   const tm = document.getElementById('raidHostTimer');
@@ -1077,7 +1175,9 @@
  }
 
  function getActiveHostMemberUids() {
-  return Object.keys(H.members).filter(uid => H.members[uid] && H.members[uid].online !== false);
+  const st = (window.REV && REV.t && REV.t.students) || {};
+  return Object.keys(H.members).filter(uid => H.members[uid] && H.members[uid].online !== false &&
+   !(H.peerUids[uid] && st[uid] && st[uid].online === false));
  }
 
  function updateHostPatternBanner() {
@@ -1118,7 +1218,7 @@
 
  function fireBossPatternAttack(patId) {
   const cp = H.curPat;
-  if (!H.active || H.result || !cp || (patId && cp.id !== patId) || cp.attackFired) return;
+  if (!H.active || H.result || H.ending || !cp || (patId && cp.id !== patId) || cp.attackFired) return;
   cp.attackFired = true;
   clearTimeout(cp.deadlineTimer); cp.deadlineTimer = 0;
   clearTimeout(cp.allDoneTimer); cp.allDoneTimer = 0;
@@ -1159,7 +1259,6 @@
    void bw.offsetWidth;
    bw.classList.add('cast');
    setTimeout(() => bw && bw.classList.remove('cast'), 750);
-   try { if (typeof skName === 'function') skName({ n: bossSk.n || '보스 필살기', t: bossSk.t || 0 }, bw, 1.45, true); } catch (e) {}
   }
   try { window.SKSND && SKSND.epicBoom(0, 0); } catch (e) {}
 
@@ -1216,7 +1315,7 @@
  }
 
  function triggerBossPattern() {
-  if (!H.active || !H.meta || H.result || H.patActive) return;
+  if (!H.active || !H.meta || H.result || H.ending || H.patActive) return;
   let q = pickRaidQuestion();
   for (let t = 0; t < 11 && q; t++) {
    if (String(q.q || '').length <= 600 && String(q.a || '').length <= 200) break;
@@ -1282,7 +1381,7 @@
   updateHostPatternBanner();
 
   const bw = document.getElementById('raidBossWrap');
-  try { if (bw && typeof bossWarnFx === 'function') bossWarnFx(bw, (H.boss && H.boss.c2) || '#d9404f'); } catch (e) {}
+  raidWarnFx(bw, (H.boss && H.boss.c2) || '#d9404f');
   try { window.SKSND && SKSND.epicBoom(0, 0); } catch (e) {}
 
   if (H.mode === 'rtdb' && H.net) {
@@ -1342,7 +1441,7 @@
   H.meta.status = 'finished';
   clearRaidCanvasFx();
 
-  const result = buildRaidResult(reason);
+  const result = H.finalResult || buildRaidResult(reason);
   H.result = result;
 
   if (H.mode === 'rtdb' && H.net) {
@@ -1372,17 +1471,17 @@
   clearHostPatternTimers();
   H.fxQueue = [];
   clearRaidCanvasFx();
-  if (H.mode === 'peer' && H.active && !H.result) {
+  if (H.active && !H.result) {
    try {
     if (window.REV && typeof REV.sendToAll === 'function') {
-     REV.sendToAll({ t: 'raid_end', raidId: H.raidId, result: buildRaidResult('stop') });
+     REV.sendToAll({ t: 'raid_end', raidId: H.raidId, result: H.finalResult || buildRaidResult('stop') });
     }
    } catch (e) {}
   }
   const net = H.net; H.net = null;
   closeRtdbNet(net, true, null, syncNow);
   const wasActive = H.active;
-  H.active = false; H.raidId = ''; H.meta = null; H.result = null;
+  H.active = false; H.raidId = ''; H.meta = null; H.result = null; H.ending = false; H.finalResult = null;
   if (wasActive && !ST.active) {
    const ov = document.getElementById('raidOverlay');
    if (ov) ov.remove();
@@ -1446,6 +1545,26 @@
   };
  }
 
+ const stuNow = () => Date.now() + ST.skew; // 선생님 기기 시계로 본 지금
+ function syncStuClock(now) { // 쪽지가 늦게 올수록 작게 나오므로, 가장 큰 값이 실제 차이에 가장 가까워요
+  const v = Number(now) - Date.now();
+  if (Number(now) && (!ST.skewOn || v > ST.skew)) { ST.skew = v; ST.skewOn = true; }
+ }
+
+ // 복습 방 연결로 보내기: 연결이 잠깐 끊긴 동안의 공격은 모아 두었다가 이어지면 보내요
+ function raidSend(obj) {
+  try {
+   if (!(window.REV && typeof REV.studentSend === 'function')) return;
+   flushRaidOutbox();
+   if (ST.outbox.length || REV.studentSend(obj) === false) {
+    if ((obj.t === 'raid_join' || obj.t === 'raid_atk' || obj.t === 'raid_wrong') && ST.outbox.length < 40) ST.outbox.push(obj);
+   }
+  } catch (e) {}
+ }
+ function flushRaidOutbox() {
+  while (ST.outbox.length && REV.studentSend(ST.outbox[0]) !== false) ST.outbox.shift();
+ }
+
  async function startStudentRaid(raid) {
   if (!raid || !raid.raidId) return;
   studentLeave(true);
@@ -1464,11 +1583,14 @@
    shieldPatId: '', lastAtkPatId: '', patAtkTimer: 0,
    stunUntil: 0, stunTimer: 0, stunQ: null, abortFallbackGate: null,
    timerIv: 0, busy: false, qSeq: 0, curQ: null, patTtsTimer: 0, needNextAfterPat: false,
+   skew: Number(raid.skew) || 0, skewOn: raid.skew != null, outbox: [], aliveAt: Date.now(), askedAt: 0,
    net: null
   });
+  const still = () => ST.active && !ST.finished && ST.raidId === raid.raidId; // 연결하는 사이에 끝났거나 나갔으면 화면을 덮지 않아요
 
   if (raid.mode === 'rtdb' && raid.rtdbUrl) {
-   const sdk = await acquireRtdb(raid.rtdbUrl);
+   try { toast('⚔️ 보스에게 가는 중이에요…'); } catch (e) {}
+   const sdk = await withTo(acquireRtdb(raid.rtdbUrl), 7000).catch(() => null);
    if (sdk && sdk.D && sdk.rtdb && ST.active && ST.raidId === raid.raidId) {
     const { D, rtdb } = sdk;
     const net = { D, rtdb, raidPath: 'raids/' + raid.raidId, unsubs: [] };
@@ -1482,11 +1604,13 @@
       uid, name: String((S.meta && S.meta.name) || '학생').slice(0, 20),
       pid: ST.pid, dmg: 0, ok: 0, wrong: 0, maxCombo: 0, defOk: 0, defFail: 0, online: true, joinedAt: Date.now(), lastAt: Date.now()
      }), 4000);
+     if (!still()) { closeRtdbNet(net, false); return; }
 
      const uMeta = D.onValue(D.ref(rtdb, net.raidPath + '/meta'), snap => {
       if (!ST.active || ST.finished) return;
       const m = snap && typeof snap.val === 'function' ? snap.val() : (snap && snap.val);
       if (m) {
+       ST.aliveAt = Date.now();
        ST.meta = Object.assign({}, ST.meta, m);
        updateStudentHud();
       }
@@ -1496,8 +1620,8 @@
       const pat = snap && typeof snap.val === 'function' ? snap.val() : (snap && snap.val);
       if (!pat || !pat.id) return;
       if (pat.phase === 'attack') {
-       if (!pat.attackAt || Date.now() - pat.attackAt < 10000) onStudentBossAttack(pat);
-      } else if (pat.id !== ST.lastPatId && (Date.now() - (pat.at || 0) < (pat.durationMs || 30000))) {
+       if (!pat.attackAt || stuNow() - pat.attackAt < 10000) onStudentBossAttack(pat);
+      } else if (pat.id !== ST.lastPatId && (stuNow() - (pat.at || 0) < (pat.durationMs || 30000))) {
        openSpecialPattern(pat);
       }
      });
@@ -1517,21 +1641,31 @@
    }
   }
 
-  if (ST.mode === 'peer' && window.REV && typeof REV.studentSend === 'function') {
-   REV.studentSend({
-    t: 'raid_join', raidId: ST.raidId, uid: ST.myUid,
-    name: String((S.meta && S.meta.name) || '학생').slice(0, 20), pid: ST.pid
-   });
-  }
+  if (!still()) return;
+  const join = {
+   t: 'raid_join', raidId: ST.raidId, uid: ST.myUid,
+   name: String((S.meta && S.meta.name) || '학생').slice(0, 20), pid: ST.pid
+  };
+  if (ST.mode === 'peer') raidSend(join);
 
   renderStudentScreen();
   ST.timerIv = setInterval(() => {
    if (!ST.active || ST.finished) return;
    const el = document.getElementById('raidStuTimer');
-   const rem = Math.max(0, (ST.meta.endAt || Date.now()) - Date.now());
+   const rem = Math.max(0, (ST.meta.endAt || stuNow()) - stuNow());
    if (el) {
     el.textContent = fmtMMSS(rem);
     el.classList.toggle('warn', rem <= 30000);
+   }
+   if (ST.outbox.length) flushRaidOutbox();
+   // 시간이 다 됐는데 결과가 안 오면 선생님 기기에 다시 묻고, 10초 동안 아무 소식이 없으면 내 기록으로 마쳐요 (00:00에서 멈추지 않게)
+   if (rem > 0) { ST.askedAt = 0; ST.aliveAt = Date.now(); return; }
+   if (!ST.askedAt || Date.now() - ST.askedAt > 4000) { if (ST.askedAt) raidSend(join); ST.askedAt = Date.now(); }
+   if (Date.now() - ST.aliveAt > 10000) {
+    onStudentRaidEnd({
+     raidId: ST.raidId, victory: (ST.meta.hp | 0) <= 0, reason: 'lost', bossName: ST.meta.bossName, baseId: ST.meta.baseId,
+     elapsedSec: Math.max(1, Math.round(((ST.meta.endAt || 0) - (ST.meta.startAt || 0)) / 1000)), totalDmg: ST.dmg, totalOk: ST.ok, awards: [], ranking: []
+    });
    }
   }, 500);
   loadNextStudentQuestion();
@@ -1558,7 +1692,7 @@
      </div>
     </div>
     <div class=raidStuStats>
-     <span class=raidStuTimer id=raidStuTimer>${fmtMMSS((m.endAt || Date.now()) - Date.now())}</span>
+     <span class=raidStuTimer id=raidStuTimer>${fmtMMSS((m.endAt || stuNow()) - stuNow())}</span>
      <button type=button class="btn ghost sm" id=raidStuExit style="padding:4px 8px;font-size:12px">나가기</button>
     </div>
     <div class=raidStuMyBar>
@@ -1664,9 +1798,7 @@
     return;
    } catch (e) {}
   }
-  if (window.REV && typeof REV.studentSend === 'function') {
-   REV.studentSend(Object.assign({ t: 'raid_atk', raidId: ST.raidId }, pkt));
-  }
+  raidSend(Object.assign({}, pkt, { t: 'raid_atk', ty: pkt.t, raidId: ST.raidId })); // t는 쪽지 종류라서 기술 타입은 ty에 담아요
  }
 
  function triggerPartnerAttackVisual(dmg, crit, label) {
@@ -1688,7 +1820,7 @@
    setTimeout(() => t.remove(), 950);
    try {
     if (typeof skName === 'function') {
-     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), ptImg || stage, crit ? 1.25 : 1, !!(crit || ST.combo >= 3));
+     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), ptImg || stage, crit ? 1.25 : 1, ST.combo >= 3);
     }
    } catch (e) {}
   }
@@ -1915,8 +2047,8 @@
      updateStudentHud();
      if (ST.mode === 'rtdb' && ST.net) {
       try { ST.net.D.update(ST.net.D.ref(ST.net.rtdb, ST.net.raidPath + '/members/' + ST.myUid), { wrong: ST.wrong, lastAt: Date.now() }); } catch (e) {}
-     } else if (ST.mode === 'peer' && window.REV && typeof REV.studentSend === 'function') {
-      try { REV.studentSend({ t: 'raid_wrong', raidId: ST.raidId, uid: ST.myUid }); } catch (e) {}
+     } else {
+      raidSend({ t: 'raid_wrong', raidId: ST.raidId, uid: ST.myUid });
      }
      setTimeout(async () => {
       if (!ST.active || ST.finished || seq !== ST.qSeq) { if (seq === ST.qSeq) ST.busy = false; return; }
@@ -2087,8 +2219,8 @@
     applyStudentShieldDome();
     if (ST.mode === 'rtdb' && ST.net) {
      try { ST.net.D.update(ST.net.D.ref(ST.net.rtdb, ST.net.raidPath + '/members/' + ST.myUid), { defOk: ST.defOk, defFail: ST.defFail, patId: pat.id, patOk: true, lastAt: Date.now() }); } catch (e) {}
-    } else if (ST.mode === 'peer' && window.REV && typeof REV.studentSend === 'function') {
-     try { REV.studentSend({ t: 'raid_def', raidId: ST.raidId, uid: ST.myUid, patId: pat.id, ok: true }); } catch (e) {}
+    } else {
+     raidSend({ t: 'raid_def', raidId: ST.raidId, uid: ST.myUid, patId: pat.id, ok: true });
     }
     try { sfx('ok'); } catch (e) {}
     if (msg) msg.innerHTML = '<span style="color:#1b6e4a">🛡️ 반투명 방어막 생성! 계속 보스를 공격하세요!</span>';
@@ -2104,8 +2236,8 @@
     clearStudentShieldDome();
     if (ST.mode === 'rtdb' && ST.net) {
      try { ST.net.D.update(ST.net.D.ref(ST.net.rtdb, ST.net.raidPath + '/members/' + ST.myUid), { defOk: ST.defOk, defFail: ST.defFail, patId: pat.id, patOk: false, lastAt: Date.now() }); } catch (e) {}
-    } else if (ST.mode === 'peer' && window.REV && typeof REV.studentSend === 'function') {
-     try { REV.studentSend({ t: 'raid_def', raidId: ST.raidId, uid: ST.myUid, patId: pat.id, ok: false }); } catch (e) {}
+    } else {
+     raidSend({ t: 'raid_def', raidId: ST.raidId, uid: ST.myUid, patId: pat.id, ok: false });
     }
     try { sfx('wrong'); } catch (e) {}
     if (msg) msg.innerHTML = `<span style="color:#b91c1c">${isTimeout ? '⏰ 시간 초과! 보스의 전체 공격에 주의하세요!' : '❌ 방어막 생성 실패! 빈칸 풀이를 완료하고 계속 공격해요!'}</span>`;
@@ -2526,6 +2658,10 @@
    try { updP = net.D.update(net.D.ref(net.rtdb, net.raidPath + '/members/' + ST.myUid), { online: false, lastAt: Date.now() }); } catch (e) {}
   }
   closeRtdbNet(net, false, updP, syncNow);
+  if (ST.active && !ST.finished && ST.mode === 'peer') {
+   ST.outbox = [];
+   raidSend({ t: 'raid_leave', raidId: ST.raidId, uid: ST.myUid }); // 선생님 화면이 나간 친구를 기다리지 않게
+  }
   const was = ST.active;
   ST.active = false; ST.finished = false; ST.patActive = false; ST.stunUntil = 0; ST.busy = false;
   ST.shieldPatId = ''; ST.lastAtkPatId = ''; ST.stunQ = null; ST.curQ = null; ST.lastKoReview = null; ST.abortFallbackGate = null;
@@ -2540,8 +2676,26 @@
  }
 
   // ----- PeerJS 메시지 수신 라우터 -----
+ // 복습 방에 (다시) 들어온 학생에게 지금 상태를 알려 줘요: 싸우는 중이면 초대, 이미 끝났으면 결과
+ function greetPeer(conn) {
+  if (!H.active || !conn || !conn.open) return;
+  if (H.result) conn.send({ t: 'raid_end', raidId: H.raidId, result: H.result });
+  else if (!H.ending) conn.send({ t: 'raid_open', raid: getInvitePayload() });
+ }
+
  function onHostPeerMsg(uid, d, st, conn) {
   if (!H.active || !d || d.raidId !== H.raidId) return;
+  if (typeof d.t === 'number') d = Object.assign({}, d, { ty: d.t, t: 'raid_atk' }); // 예전 판 학생의 공격 쪽지
+  if (H.result) { // 끝난 줄 모르고 있는 학생
+   if (d.t !== 'raid_leave' && Date.now() - (H.endSentAt[uid] || 0) > 3000) { H.endSentAt[uid] = Date.now(); greetPeer(conn); }
+   return;
+  }
+  if (d.t === 'raid_leave') {
+   if (H.members[uid]) H.members[uid].online = false;
+   return;
+  }
+  H.peerUids[uid] = 1;
+  if (H.members[uid]) H.members[uid].online = true;
   if (d.t === 'raid_join') {
    if (!H.members[uid]) {
     H.members[uid] = {
@@ -2554,7 +2708,7 @@
    }
    updateHostUi();
    try {
-    if (conn && conn.open) conn.send({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, top5: computeTop5() });
+    if (conn && conn.open) conn.send({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, now: Date.now(), top5: computeTop5() });
    } catch (e) {}
   } else if (d.t === 'raid_atk') {
    handleHostAttack(Object.assign({}, d, { uid, name: (st && st.name) || d.name }));
@@ -2574,9 +2728,12 @@
  function onStudentPeerMsg(d) {
   if (!d) return;
   if (d.t === 'raid_open' && d.raid) {
+   d.raid.skew = Number(d.raid.now) ? Number(d.raid.now) - Date.now() : null;
    showStudentInvite(d.raid);
   } else if (d.t === 'raid_sync') {
    if (ST.active && !ST.finished && d.raidId === ST.raidId && ST.meta) {
+    syncStuClock(d.now);
+    ST.aliveAt = Date.now();
     ST.meta.hp = d.hp;
     if (d.maxHp) ST.meta.maxHp = d.maxHp;
     if (d.endAt) ST.meta.endAt = d.endAt;
@@ -2614,6 +2771,7 @@
   onHostPeerMsg,
   onStudentPeerMsg,
   getInvitePayload,
+  greetPeer,
   isHostActive: () => !!H.active,
   isStudentActive: () => !!ST.active,
   isActive: () => !!(H.active || ST.active),
