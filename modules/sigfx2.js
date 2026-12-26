@@ -430,6 +430,11 @@ if(typeof OB.skBurst==='function'){
  window.skRockFall=soft('skRockFall',(k,x,y,pw)=>{const o=mkB(k,pw);o.x=x/o.S;o.y=y/o.S;o.U=14*o.K;o.T=pw>=1?395:305;play(o.T+380,t=>drawRocks(o,t));});
 }
 /*FX-END*/
+/* 필살기 장면(modules/ultfx.js: 거다이맥스 · 보스 전체 공격 · 단체 보스 레이드)이 같은 그림판과 붓을 함께 써요 */
+/* 다른 도화지(변신 장면·레이드 장면)에 같은 붓으로 그리기: b={w,h,d} */
+const onto=(b,fn)=>{prep();const o=[W,H,D,POST];W=b.w;H=b.h;D=b.d;POST=[];try{fn();}finally{[W,H,D,POST]=o;}};
+window.PXG={onto,play,prep,begin,end,mk,C,mixC,ramp,q,eo,eo3,eo5,ei,eio,bk,hump,r1,cl,lerp,pset,hspan,disc,ell,ellA,ln,tap,caps,poly,bl,rectA,shade,mkS,reS,spr,bakeSpr,ball,polar,spikes,wring,slash,beam,flame,puff,sparks,gather,bits,splash,foam,rock,jagp,crack,boom,blast,hal,bloom,thin,shk,lift,FIST,K_RCK,R_FIR,R_VIO,R_TOX,R_SMK,R_DST,R_FOM,
+ get W(){return W;},get H(){return H;},get D(){return D;},get N32(){return N32;},get N16(){return N16;},get N8(){return N8;},get N4(){return N4;},get NQ(){return NQ;}};
 /* 예전 이펙트를 새 그림으로 바꾸기 (기다리는 시간은 예전과 같아요) */
 /* 단체 보스전(mini)에서는 다음 문제가 바로 뜨니까, 맞은 뒤 흩어지는 장면을 1.9배로 빨리 지나가게 해요 */
 /* 기 모으기를 생략하는 자리(단체 보스전 선생님 화면 · 거다이맥스 일제 공격)에서는 이 시각(ms)부터 그려요. sig-sfx.js 시각표의 발사 순간 바로 앞이에요 */
