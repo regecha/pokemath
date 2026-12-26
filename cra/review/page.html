@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>덧셈 엔진 검토</title>
+<meta name="claude:search" content="덧셈 문제 풀이 엔진을 한 유형씩 검토하는 페이지. 위쪽 탭에서 유형을, 단추에서 이전/변경 버전과 1~6단계를 골라 폰 화면 그대로 눌러 본다. 수정 멘트 단추를 누르면 단계마다 고칠 점을 적을 수 있고 저절로 저장된다. 덧셈의 모든 유형 목록도 볼 수 있다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light; --navy: #2b3450; --sun: #ffd43b; --ink: #2b2118; --paper: #fffdf6; --line: #e6dcc0; --mark: #d9480f; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--navy); color: #fff; font: 16px/1.5 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+  [hidden] { display: none !important; }
+  body { display: flex; flex-direction: column; }
+  button { height: 32px; border: 0; border-radius: 8px; padding: 0 10px; font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; color: #fff; background: #4a5370; white-space: nowrap; touch-action: manipulation; cursor: pointer; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid #74c0fc; outline-offset: 1px; }
+
+  header { flex: none; position: relative; z-index: 3; background: var(--navy); }
+  .row { display: flex; align-items: center; gap: 5px; height: 37px; padding: 0 6px; }
+  .tabs { flex: 1; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; }
+  .tabs .on { background: #fff; color: var(--navy); }
+  .tabs .seen::before { content: '✓ '; color: #8ce99a; }
+  .tabs .on.seen::before { color: #2b8a3e; }
+  .memo-open { background: var(--sun); color: var(--ink); }
+  .seg { display: flex; flex: none; background: #4a5370; border-radius: 8px; }
+  .seg button { background: none; padding: 0 9px; }
+  .seg .on { background: var(--sun); color: var(--ink); }
+  .stages { flex: 1; display: flex; gap: 4px; }
+  .stages button { flex: 1; padding: 0; font-size: min(14px, 3.4vw); position: relative; }
+  .stages .on { background: #fff; color: var(--navy); }
+  .stages .has::after { content: ''; position: absolute; top: -2px; right: -1px; width: 10px; height: 10px; border-radius: 50%; background: #ff922b; border: 2px solid var(--navy); }
+
+  main { flex: 1; position: relative; overflow: hidden; }
+  .view { position: absolute; inset: 0; transition: transform .2s; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  iframe.off { visibility: hidden; }
+
+  .panel { position: absolute; z-index: 2; left: 0; right: 0; top: 0; max-height: 100%; overflow-y: auto; background: var(--paper); color: var(--ink); padding: 8px 10px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+  .panel-top { display: flex; align-items: center; gap: 8px; }
+  .panel-top b { font-size: 16px; }
+  .state { flex: 1; font-size: 14px; color: #2b8a3e; }
+  .state.wait { color: #6e5f4f; }
+  .state.bad { color: #c92a2a; }
+  .panel button, .all button { background: #efe6cd; color: var(--ink); }
+  .changed { margin: 2px 0 6px; font-size: 14px; line-height: 1.4; color: #6e5f4f; }
+  textarea { display: block; width: 100%; height: 86px; resize: none; border: 2px solid #f0a500; border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 16px; line-height: 1.45; color: var(--ink); background: #fff; }
+  .past { margin: 6px 0 0; font-size: 14px; color: #2b8a3e; }
+  .mine { margin-top: 8px; }
+  .mine summary { font-size: 15px; font-weight: 700; padding: 4px 0; cursor: pointer; }
+  .mine ul { list-style: none; margin: 4px 0 8px; padding: 0; }
+  .mine li button { display: block; width: 100%; height: auto; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; font-weight: 400; line-height: 1.45; padding: 8px 10px; margin-top: 5px; }
+  .mine li b { display: block; font-size: 14px; color: var(--mark); }
+
+  .all { position: absolute; z-index: 4; inset: 0; overflow-y: auto; background: var(--paper); color: var(--ink); padding: 0 12px 24px; }
+  .all-top { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; background: var(--paper); padding: 10px 0; }
+  .all h1 { margin: 0; font-size: 20px; line-height: 1.3; }
+  .all h1 small { display: block; font-size: 14px; font-weight: 400; color: #6e5f4f; }
+  .all h2 { margin: 16px 0 2px; font-size: 15px; color: var(--mark); }
+  .all ol { margin: 0; padding: 0; list-style: none; }
+  .all li { display: flex; align-items: center; gap: 10px; min-height: 38px; border-bottom: 1px solid var(--line); }
+  .all li i { flex: 0 0 22px; font-style: normal; font-size: 13px; color: #8a7a66; text-align: right; }
+  .all li b { flex: 0 0 38%; font-size: 16px; }
+  .all li span.n { flex: 1; font-size: 14px; line-height: 1.35; }
+  .all li em { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: #2b8a3e; }
+  .all li.now { background: #fff3bf; }
+  .all li.now em { color: var(--mark); }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 13px; line-height: 1.15; margin: 0 2px; }
+  .fr u { text-decoration: none; border-bottom: 1.5px solid; padding: 0 2px; }
+  @media (prefers-reduced-motion: reduce) { .view { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div class="tabs" id="tabs"></div>
+    <button type="button" id="allBtn">전체 유형</button>
+    <button type="button" id="memoBtn" class="memo-open" aria-expanded="false">수정 멘트</button>
+  </div>
+  <div class="row">
+    <div class="seg"><button type="button" data-v="0">이전</button><button type="button" data-v="1">변경</button></div>
+    <div class="stages" id="stages"></div>
+  </div>
+</header>
+<main>
+  <div class="view" id="view">
+    <iframe id="f0" title="이전 버전" class="off"></iframe>
+    <iframe id="f1" title="변경 버전"></iframe>
+  </div>
+  <section class="panel" id="panel" aria-label="수정 멘트" hidden>
+    <div class="panel-top"><b id="where"></b><span class="state" id="state" role="status"></span><button type="button" id="closeBtn">닫기</button></div>
+    <p class="changed" id="changed"></p>
+    <textarea id="memo" aria-label="수정 멘트 적는 곳" placeholder="고칠 점을 적어 주세요. 적으면 저절로 저장돼요."></textarea>
+    <p class="past" id="past" hidden></p>
+    <details class="mine" id="mine"><summary id="mineCount"></summary><ul id="mineList"></ul><button type="button" id="copyBtn">모두 복사</button></details>
+  </section>
+  <section class="all" id="all" aria-label="덧셈의 모든 유형" hidden></section>
+</main>
+<script>
+{
+  const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, SRC = /*SRC*/['before.html', 'after.html'];
+  const STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'], KEY = 'cra-add-review';
+  const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const exprs = Object.keys(CHANGES), last = exprs[exprs.length - 1];
+  // 저장소의 문서 이름: 9 + 8의 2단계 → 9p8-s1b
+  const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
+  const step = stage => STAGES.indexOf(stage) + 1 + '단계';
+
+  // ── 지금 보는 곳 ──
+  const at = { expr: last, ver: 1, stage: 's1' };
+  let open = false;
+
+  // ── 엔진 두 개(이전·변경)와 주고받기 ──
+  const frames = [$('f0'), $('f1')], up = [false, false], want = [null, null], seen = [null, null];
+  function go(i, d) { want[i] = d; seen[i] = null; if (up[i]) frames[i].contentWindow.postMessage({ ns: 'cra', go: d }, '*'); }
+  addEventListener('message', e => {
+    const i = frames.findIndex(f => f.contentWindow === e.source), m = e.data;
+    if (i < 0 || !m || m.ns !== 'cra') return;
+    if (m.ready) { up[i] = true; if (want[i]) go(i, want[i]); return; }
+    if (!m.now || !want[i]) return;
+    seen[i] = m.now;
+    // 엔진 안의 단추로 단계가 바뀌면 위 단추도 따라간다
+    if (i === at.ver && STAGES.includes(m.now.stage) && m.now.stage !== at.stage) { at.stage = m.now.stage; paint(); }
+  });
+  function show(expr, stage, scene) {
+    at.expr = expr; at.stage = stage;
+    go(at.ver, { expr, stage, ...scene });
+    paint(); keep();
+  }
+  // 보던 식(새 숫자로 바꿨으면 그 식)
+  const seenExpr = () => (seen[at.ver] && seen[at.ver].expr) || at.expr;
+
+  // ── 수정 멘트: 적는 대로 저장한다 ──
+  // stored: 저장소에 있는 것, draft: 아직 저장소에 닿지 않은 것(폰에도 적어 둔다)
+  let stored = {}, draft = {}, db = null, dbOff = false, firstRead = false, trouble = false, kept = true;
+  const timer = {}, busy = new Set(), sent = new Set();
+  const here = () => noteId(at.expr, at.stage);
+  const textOf = id => draft[id] ? draft[id].text : stored[id] && !stored[id].done ? stored[id].text || '' : '';
+  function keep() {
+    try { localStorage.setItem(KEY, JSON.stringify({ at, open, draft, stored })); kept = true; } catch (e) { kept = false; }
+  }
+  function write(text) {
+    const id = here(), now = seen[at.ver];
+    const base = draft[id] ? draft[id].base : stored[id] ? stored[id].at : 0;
+    draft[id] = { expr: at.expr, stage: at.stage, step: step(at.stage), ver: at.ver ? '변경' : '이전', scene: now ? now.cur + 1 : 1, text, at: Date.now(), base };
+    keep(); paintMemo();
+    clearTimeout(timer[id]); timer[id] = setTimeout(() => push(id), 700);
+  }
+  async function push(id) {
+    if (!db || !firstRead || busy.has(id) || !draft[id]) return;
+    const mine = draft[id], { base, ...body } = mine;
+    busy.add(id); sent.add(body.at);
+    try {
+      await Promise.race([db.doc('notes/' + id).set(body), new Promise((_, no) => setTimeout(() => no(Error('늦음')), 10000))]);
+      stored[id] = body; trouble = false;
+      if (draft[id] === mine) delete draft[id]; else draft[id].base = body.at;
+    } catch (e) { trouble = true; }
+    busy.delete(id); keep(); paintMemo();
+    if (draft[id]) timer[id] = setTimeout(() => push(id), trouble ? 5000 : 300);
+  }
+  const pushAll = () => Object.keys(draft).forEach(push);
+  function received(snap) {
+    const next = {};
+    snap.docs.forEach(d => { next[d.id] = d.data(); });
+    // 다른 기기에서 적은 멘트와 겹치면 둘 다 남긴다
+    for (const id in draft) {
+      const r = next[id], d = draft[id];
+      if (r && !r.done && r.text && r.at !== d.base && !sent.has(r.at) && !d.text.includes(r.text)) { d.text = r.text + '\n' + d.text; if (id === here()) $('memo').value = d.text; }
+      if (r) d.base = r.at;
+    }
+    if (snap.metadata.fromCache && !firstRead) for (const id in stored) next[id] = next[id] || stored[id];
+    stored = next;
+    if (!snap.metadata.fromCache) { firstRead = true; pushAll(); }
+    keep(); paint(document.activeElement === $('memo'));
+  }
+  async function connect() {
+    const lib = window.claude && window.claude.use ? window.claude.use('db') : null;
+    setTimeout(() => { if (!firstRead) { trouble = true; paintMemo(); } }, 10000);
+    db = lib && await lib;
+    if (!db) { dbOff = true; paintMemo(); return; }
+    db.collection('notes').onSnapshot(received, () => { trouble = true; paintMemo(); });
+  }
+
+  // ── 그리기 ──
+  function paintMemo(typing = true) {
+    const id = here(), text = textOf(id), s = $('state'), list = Object.keys({ ...stored, ...draft }).filter(textOf);
+    document.querySelectorAll('#stages button').forEach(b => b.classList.toggle('has', !!textOf(noteId(at.expr, b.dataset.s))));
+    if (!typing) $('memo').value = text;
+    const local = !!draft[id] && (dbOff || trouble);
+    s.className = 'state' + (local ? (kept ? ' wait' : ' bad') : draft[id] ? ' wait' : '');
+    s.textContent = local ? (kept ? '이 폰에 저장됨' : '저장 안 됨 · 모두 복사해 주세요') : draft[id] ? '저장하는 중…' : text ? '저장됨 ✓' : '';
+    $('where').textContent = `${at.expr} · ${step(at.stage)}`;
+    $('changed').textContent = '바꾼 것: ' + (CHANGES[at.expr][at.stage] || []).join(' / ');
+    const old = stored[id];
+    $('past').hidden = !(old && old.done);
+    $('past').textContent = old && old.done ? `반영했어요: ${old.text}` : '';
+    $('mine').hidden = !list.length;
+    $('mineCount').textContent = `적은 멘트 ${list.length}개 모두 보기`;
+    const order = id => { const n = draft[id] || stored[id]; return exprs.indexOf(n.expr) * 10 + STAGES.indexOf(n.stage); };
+    $('mineList').replaceChildren(...list.sort((a, b) => order(a) - order(b)).map(id => {
+      const n = draft[id] || stored[id], li = make('li'), b = make('button');
+      b.type = 'button'; b.append(make('b', `${n.expr} · ${n.step}`), n.text);
+      b.onclick = () => { if (CHANGES[n.expr]) { $('mine').open = false; show(n.expr, n.stage); } };
+      li.append(b); return li;
+    }));
+  }
+  function paint(typing = false) {
+    $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.e === at.expr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
+    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver));
+    paintMemo(typing);
+  }
+  // 멘트를 적는 동안 엔진을 그만큼 내려, 물음과 그림이 가리지 않게 한다
+  const fit = () => { $('view').style.transform = open ? `translateY(${Math.min($('panel').offsetHeight, innerHeight * .6)}px)` : ''; };
+  function openMemo(on) {
+    open = on; $('panel').hidden = !on; $('memoBtn').setAttribute('aria-expanded', on);
+    if (!on) { $('memo').blur(); pushAll(); }
+    fit(); keep();
+  }
+
+  // ── 전체 유형 ──
+  function math(expr) { // 분수는 위아래로
+    const b = make('b');
+    expr.split(/(\d+\/\d+)/).forEach(t => { const m = t.match(/^(\d+)\/(\d+)$/); if (!m) return b.append(t); const f = make('span', undefined, 'fr'); f.append(make('u', m[1]), make('span', m[2])); b.append(f); });
+    return b;
+  }
+  function buildAll() {
+    const count = TYPES.reduce((n, [, l]) => n + l.length, 0), top = make('div', undefined, 'all-top'), h = make('h1', `덧셈 유형 ${count}개`), x = make('button', '닫기');
+    h.append(make('small', `${exprs.length - 1}개 검토함 · ${count - exprs.length + 1}개 남음`));
+    x.type = 'button'; x.onclick = () => { $('all').hidden = true; }; top.append(h, x); $('all').append(top);
+    let n = 0;
+    TYPES.forEach(([title, list]) => {
+      const ol = make('ol');
+      list.forEach(([expr, name]) => {
+        const li = make('li'), i = exprs.indexOf(expr);
+        li.append(make('i', ++n), math(expr), make('span', name, 'n'));
+        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : '검토함'), b); }
+        if (expr === last) li.className = 'now';
+        ol.append(li);
+      });
+      $('all').append(make('h2', title), ol);
+    });
+  }
+
+  function start(saved) {
+    let old = {};
+    try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    const s = saved && saved.at ? saved : old;
+    stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
+    if (s.at && CHANGES[s.at.expr] && STAGES.includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
+    exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (e !== last) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
+    STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
+    document.querySelectorAll('[data-v]').forEach(b => {
+      b.onclick = () => {
+        const to = +b.dataset.v; if (to === at.ver) return;
+        const d = seen[at.ver]; at.ver = to; // 같은 장면끼리 견주도록 보던 장면을 넘긴다
+        go(to, d && d.stage === at.stage ? d : { expr: at.expr, stage: at.stage }); paint(); keep();
+      };
+    });
+    buildAll();
+    $('allBtn').onclick = () => { $('all').hidden = false; $('all').scrollTop = 0; };
+    $('memoBtn').onclick = () => { $('all').hidden = true; openMemo(!open); if (open) $('memo').focus({ preventScroll: true }); };
+    $('closeBtn').onclick = () => openMemo(false);
+    $('memo').oninput = e => write(e.target.value);
+    $('copyBtn').onclick = async () => {
+      const text = Object.keys({ ...stored, ...draft }).filter(textOf).map(id => { const n = draft[id] || stored[id]; return `[${n.expr} · ${n.step} · ${n.ver}] ${n.text}`; }).join('\n');
+      try { await navigator.clipboard.writeText(text); $('copyBtn').textContent = '복사했어요'; } catch (e) { $('copyBtn').textContent = '복사가 막혀 있어요'; }
+      setTimeout(() => { $('copyBtn').textContent = '모두 복사'; }, 1800);
+    };
+    const size = new ResizeObserver(fit); size.observe($('panel'));
+    addEventListener('visibilitychange', () => { if (document.hidden) pushAll(); });
+    addEventListener('pagehide', pushAll);
+    want[at.ver] = { expr: at.expr, stage: at.stage, ...(s.scene || {}) };
+    // 보이는 버전을 먼저 연다
+    const load = i => { if (SRC[i].startsWith('<')) frames[i].srcdoc = SRC[i]; else frames[i].src = SRC[i]; };
+    frames[at.ver].onload = () => { frames[at.ver].onload = null; load(1 - at.ver); };
+    load(at.ver);
+    paint(); if (s.open) openMemo(true);
+    connect();
+  }
+  const hot = window.claude && window.claude.hot;
+  // 새 버전이 올라와 다시 열려도 보던 장면과 적던 글이 남게 한다
+  if (hot && hot.snapshot) hot.snapshot(() => { const d = seen[at.ver]; return { at: { ...at }, open, draft: { ...draft }, scene: d ? { expr: d.expr, cur: d.cur, max: d.max } : null }; });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>
