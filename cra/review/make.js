@@ -11,7 +11,9 @@ const bridge = function () {
   function go(d) {
     if (!state.studentMode || state.prob !== 'dyn' || !DYN_CTX || DYN_CTX.p.qText !== d.expr) MonsterdyCRABridge.openWrongAnswer(d.expr, '', { studentMode: true });
     state.misIntroOpen = false; state.view = 'play'; state.stage = d.stage; resetPlay();
-    state.cur = d.cur || 0; state.maxSolved = Math.max(state.cur, d.max || 0); state.over = !!d.over; state.acted = !!d.acted; state.animKey++; render();
+    // 두 버전은 장면 수가 다를 수 있다
+    var l = getSc().steps, i = Math.min(d.cur || 0, l.length - 1);
+    state.cur = i; state.maxSolved = Math.min(Math.max(i, d.max || 0), l.length); state.over = !!d.over; state.acted = !!(d.acted && l[i].action); state.animKey++; render();
   }
   function now() { return { expr: DYN_CTX && DYN_CTX.p ? DYN_CTX.p.qText : '', stage: state.stage, cur: state.cur, max: state.maxSolved, over: state.over, acted: state.acted }; }
   var last = '', on = false, say = function (m) { m.ns = 'cra'; parent.postMessage(m, '*'); };

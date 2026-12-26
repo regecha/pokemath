@@ -16,6 +16,7 @@ const LOCKED = [
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
   { q: '6 + 4', name: '합이 10인 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b === 10, look: ['6 + 4', '1 + 9', '5 + 5'] },
   { q: '5 + 0', name: '0을 더하기', at: 'cd79093', pick: (a, b) => (a > 0) !== (b > 0), look: ['5 + 0', '0 + 7', '9 + 0'] },
+  { q: '2 + 4 + 3', name: '합이 9까지인 세 수', at: 'e05b3c8', pick: (a, b, c) => a + b + c > 0 && a + b + c < 10, look: ['2 + 4 + 3', '1 + 1 + 6', '3 + 3 + 3'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -109,10 +110,11 @@ const collect = ({ list, stages, look }) => {
       console.log(`   ${k}\n     확정: …${x.slice(Math.max(0, i - 60), i + 90)}\n     지금: …${y.slice(Math.max(0, i - 60), i + 90)}`);
     }
   };
-  const pairs = []; for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) pairs.push([x, y]);
+  // 한 자리 수 n개를 고르는 모든 경우
+  const sets = n => n ? sets(n - 1).flatMap(l => Array.from({ length: 10 }, (_, x) => [...l, x])) : [[]];
   const jobs = [];
   for (const L of LOCKED) {
-    const was = old(L.at + ':cra/add-cra.html'), list = pairs.filter(([x, y]) => L.pick(x, y)).map(([x, y]) => `${x} + ${y}`);
+    const was = old(L.at + ':cra/add-cra.html'), list = sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
     jobs.push(async () => { const arg = { list, stages: L.stages }; diff(await run(was, arg), await run(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'} · 글과 그림`, ` · 식 ${list.length}개`); });
     for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, look: true }; diff(await run(was, arg, sz), await run(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }

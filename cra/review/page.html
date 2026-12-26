@@ -33,6 +33,7 @@
   .stages.few button { flex: 0 0 46px; }
   .stages .cut { text-decoration: line-through; color: #aeb6cc; }
   .stages .cut.on { color: #8a90a3; }
+  .stages .none, .stages .none.on { color: #8a90a3; }
   .stages p { flex: 1; margin: 0 0 0 4px; font-size: 13px; line-height: 1.25; align-self: center; color: #dfe3ee; }
   .stages .ok::after, .stages .has::after { content: '✓'; position: absolute; top: -5px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #2b8a3e; color: #fff; font-size: 10px; line-height: 15px; }
   .stages .has::after { content: ''; top: -2px; right: -1px; width: 10px; height: 10px; background: #ff922b; border: 2px solid var(--navy); }
@@ -100,7 +101,7 @@
   <div class="view" id="view">
     <iframe id="f0" title="이전 버전" class="off"></iframe>
     <iframe id="f1" title="변경 버전"></iframe>
-    <section class="gone" id="gone" hidden><h2 id="goneTitle"></h2><p id="goneWhy"></p><button type="button" id="goneNew"></button><button type="button" id="goneOld"></button><small>다시 넣고 싶으면 수정 멘트에 적어 주세요.</small></section>
+    <section class="gone" id="gone" hidden><h2 id="goneTitle"></h2><p id="goneWhy"></p><button type="button" id="goneNew"></button><button type="button" id="goneOld"></button><small id="goneTip">다시 넣고 싶으면 수정 멘트에 적어 주세요.</small></section>
   </div>
   <section class="panel" id="panel" aria-label="수정 멘트" hidden>
     <div class="panel-top"><b id="where"></b><span class="state" id="state" role="status"></span><button type="button" id="closeBtn">닫기</button></div>
@@ -121,9 +122,10 @@
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
   const step = stage => STAGES.indexOf(stage) + 1 + '단계';
-  // 변경 버전에서 뺀 단계의 까닭
-  const cutOf = (expr, stage) => { const c = CHANGES[expr][stage]; return c ? c.cut : undefined; };
-  const gone = i => i === 1 && !!cutOf(at.expr, at.stage);
+  // 한쪽 버전에만 있는 단계: cut은 변경 버전에서 뺀 까닭, add는 처음 버전에 없던 단계에 넣은 것
+  const only = (expr, stage, key) => { const c = CHANGES[expr][stage]; return c ? c[key] : undefined; };
+  const cutOf = (expr, stage) => only(expr, stage, 'cut'), missing = (i, stage) => !!only(at.expr, stage, i ? 'cut' : 'add');
+  const gone = i => missing(i, at.stage);
 
   // ── 지금 보는 곳 ──
   const at = { expr: last, ver: 1, stage: 's1' };
@@ -144,6 +146,12 @@
   function show(expr, stage, scene) {
     at.expr = expr; at.stage = stage;
     if (!gone(at.ver)) go(at.ver, { expr, stage, ...scene });
+    paint(); keep();
+  }
+  function flip(to) {
+    if (to === at.ver) return;
+    const d = gone(at.ver) ? null : seen[at.ver]; at.ver = to; // 같은 장면끼리 견주도록 보던 장면을 넘긴다
+    if (!gone(to)) go(to, d && d.stage === at.stage ? d : { expr: at.expr, stage: at.stage });
     paint(); keep();
   }
   // 보던 식(새 숫자로 바꿨으면 그 식)
@@ -214,7 +222,7 @@
     s.textContent = local ? (kept ? '이 폰에 저장됨' : '저장 안 됨 · 모두 복사해 주세요') : draft[id] ? '저장하는 중…' : text ? '저장됨 ✓' : '';
     $('where').textContent = `${at.expr} · ${step(at.stage)}`;
     const changed = CHANGES[at.expr][at.stage], old = stored[id];
-    $('changed').textContent = !changed ? '확정한 단계라 고치지 않아요.' : changed.cut ? '뺀 까닭 · ' + changed.cut : '바꾼 것: ' + changed.join(' / ');
+    $('changed').textContent = !changed ? '확정한 단계라 고치지 않아요.' : changed.cut ? '뺀 까닭 · ' + changed.cut : changed.add ? '새로 넣음: ' + changed.add.join(' / ') : '바꾼 것: ' + changed.join(' / ');
     $('past').hidden = !(old && old.done);
     $('past').textContent = old && old.done ? `${changed ? '반영했어요' : '확정'}: ${old.text}` : '';
     $('mine').hidden = !list.length;
@@ -236,17 +244,21 @@
     });
     document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
     const have = stagesOf(at.expr), few = have.length < 4, out = gone(at.ver);
-    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); b.classList.toggle('cut', at.ver === 1 && !b.hidden && !!cutOf(at.expr, b.dataset.s)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); ['none', 'cut'].forEach((c, i) => b.classList.toggle(c, at.ver === i && !b.hidden && missing(i, b.dataset.s))); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('stages').classList.toggle('few', few); $('few').hidden = !few;
     $('few').textContent = `처음 설계부터 ${have.map(s => STAGES.indexOf(s) + 1).join('·')}단계만 있어요`;
     frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver || out));
     $('gone').hidden = !out;
-    if (out) {
+    if (out && !at.ver) {
+      $('goneTitle').textContent = '처음 버전에는 ' + step(at.stage) + '가 없어요'; $('goneWhy').textContent = '이번에 새로 넣었어요.';
+      $('goneNew').textContent = '변경 버전의 ' + step(at.stage) + ' 보기'; $('goneNew').onclick = () => flip(1);
+    } else if (out) {
       const next = have.find(s => STAGES.indexOf(s) > STAGES.indexOf(at.stage) && !cutOf(at.expr, s));
       $('goneTitle').textContent = step(at.stage) + '는 뺐어요'; $('goneWhy').textContent = cutOf(at.expr, at.stage);
       $('goneNew').textContent = step(next) + ' 보기'; $('goneNew').onclick = () => show(at.expr, next);
       $('goneOld').textContent = '이전 버전의 ' + step(at.stage) + ' 보기';
     }
+    $('goneOld').hidden = $('goneTip').hidden = !at.ver;
     paintMemo(typing);
   }
   // 멘트를 적는 동안 엔진을 그만큼 내려, 물음과 그림이 가리지 않게 한다
@@ -290,12 +302,6 @@
     exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (e !== last) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
     STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
     const few = make('p'); few.id = 'few'; $('stages').append(few);
-    const flip = to => {
-      if (to === at.ver) return;
-      const d = seen[at.ver]; at.ver = to; // 같은 장면끼리 견주도록 보던 장면을 넘긴다
-      if (!gone(to)) go(to, d && d.stage === at.stage ? d : { expr: at.expr, stage: at.stage });
-      paint(); keep();
-    };
     document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => flip(+b.dataset.v); });
     $('goneOld').onclick = () => flip(0);
     buildAll();
