@@ -408,7 +408,7 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  console.log(`  풀이 정리 ${n}번, 자연수 × 분수의 차례 ${m}번, 어림 ${o}번 확인`);if(n<5000||m<1500||o<300)note('풀이 정리 검사가 모자람',[n,m,o].join(' '))}
 
 // 힌트 두 단계: 첫 번째는 그림이 묶음마다 센 수를 켜고 마지막 수는 '?'로 남긴다(답은 켜지 않는다). 두 번째는 짧은 글이다
-{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set(all);let n=0,m=0,c=0;const seen={},T=h=>[...h.matchAll(/<text[^>]*>([^<>]+)<\/text>/g)].map(x=>x[1].trim());
+{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set(all);let n=0,m=0,c=0,z=0;const seen={},T=h=>[...h.matchAll(/<text[^>]*>([^<>]+)<\/text>/g)].map(x=>x[1].trim());
  for(let i=0;i<60;i++)for(const q of [`${ri(11,999)}×${ri(2,9)}`,`${ri(11,99)}×${ri(11,99)}`,`${ri(2,9)}×${ri(11,99)}`,`${ri(1,99)/10}×${ri(2,40)}`,`${ri(1,30)/10}×${ri(1,30)/10}`,(d=>`${ri(1,2*d)}/${d}×${ri(2,12)}`)(ri(2,9)),(d=>`${ri(2,24)}×${ri(1,d-1)}/${d}`)(ri(2,9)),((d,k)=>`${ri(1,d-1)}/${d}×${ri(1,k-1)}/${k}`)(ri(2,8),ri(2,8)),`${ri(2,9)}×${ri(2,9)}×${ri(2,6)}`])L.add(q);
  for(const q of L){const p=P(q);if(!p.ok)continue;for(const s of STAGES){const l=E.buildStageSteps(p,s,{});l.forEach((t,i)=>{const at=`${q} [${s}-${i+1}/${t.kind}]`;m++;if(t.hint.length>54)note('긴 힌트',at+' '+t.hint);
   // 글은 지금 묻는 것을 말한다: 다 쓴 세로셈만 읽으라고 하고, 정리한 모형은 있는 자리만 세고, 약분한 다음에는 다시 곱하라고 하지 않는다
@@ -416,13 +416,17 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
   odd(t.final&&/세로셈/.test(t.text)&&/완성되었어요/.test(t.text)!==/읽어요/.test(t.hint)&&!/의 10배예요/.test(t.hint),'다 쓴 답만 읽음');
   odd(/^두 줄을 더해/.test(t.text)&&!/더해요\.$/.test(t.hint),'두 줄을 더하는 물음');
   odd(t.final&&l.some(x=>x.kind==='simplify-den')&&!/^약분한|^분모가 1이면/.test(t.hint),'약분한 다음');
-  if(p.domain==='decimal'&&s==='s1b'&&t.final&&/개예요\. 모두|바꾸었어요\. 모두|바꿀 수 없어요\. 모두/.test(t.text)){const u=[...t.text.split('10개가 안')[0].matchAll(/([\d.]+)이 \d+개/g)].map(x=>x[1]),h=(t.hint.match(/^[\d., ]+/)||[''])[0].split(', ');c++;if(!u.length)odd(/\d\.\d/.test(t.hint),'한 가지뿐인 모형의 값을 말함');else odd(u.some(x=>!h.includes(x)),'있는 자리를 빠뜨림');if(u.length)odd(Math.min(...h.map(Number))<Math.min(1,...u.map(Number)),'없는 자리를 셈')}
-  const {can,was,now}=V.hintPair(p,t,l.slice(0,i),s);if(!can)return;n++;seen[t.view]=1;
+  if(p.domain==='decimal'&&t.sorted&&!/바꿀 수 없어요/.test(t.text)){const [w,f='']=t.answer.split('.'),u=[...w+f].map((d,j)=>+d?j<w.length?String(10**(w.length-1-j)):(10**(w.length-1-j)).toFixed(j-w.length+1):'').filter(Boolean),h=(t.hint.match(/^[\d., ]+/)||[''])[0].split(', ');c++;
+   if(/^모형 1개가/.test(t.hint))odd(u.length>1||/\d\.\d/.test(t.hint),'여러 가지인데 한 가지라고 함');else{odd(u.some(x=>!h.includes(x)),'있는 자리를 빠뜨림');odd(Math.min(...h.map(Number))<Math.min(1,...u.map(Number)),'없는 자리를 셈')}}
+  // 정리한 모형은 학생이 세어 읽는다: 물음과 그림이 개수를 먼저 말하지 않고, 첫 번째 힌트에서 켠다. 표의 마지막 물음은 자리의 값을 식으로 풀어 주지 않는다
+  if(t.sorted){const N=h=>T(h).filter(x=>/^(\S+이 )?\d+개$/.test(x)).length,{can,was,now}=V.hintPair(p,t,l.slice(0,i),s);z++;if(/ \d+개예요/.test(t.text)&&!/10개가 안/.test(t.text)||N(was))note('정리한 모형의 개수를 먼저 말함',at+' '+t.text);if(!can||!N(now))note('정리한 모형을 세는 힌트가 없음',at)}
+  if(t.view==='placeTable'&&t.final&&(/\+/.test(t.eq)||!/^표를 보고/.test(t.text)))note('표를 읽어 주는 식',at+' '+t.eq);
+  if(t.sorted)return;const {can,was,now}=V.hintPair(p,t,l.slice(0,i),s);if(!can)return;n++;seen[t.view]=1;
   const had=T(was),has=T(now),add=has.filter(x=>{const j=had.indexOf(x);if(j<0)return true;had.splice(j,1);return false}).filter(x=>/^\d+(\.\d+)?$/.test(x)).map(Number).sort((x,y)=>x-y);
   if(/NaN|undefined|Infinity|null/.test(now))note('힌트 그림이 깨짐',at);if(!has.includes('?'))note('힌트의 마지막 수가 물음표가 아님',at+' '+add.join(' '));
   if(add.includes(+t.answer)&&!(t.eq+t.text).includes(t.answer))note('힌트 그림에 답이 켜짐',at+' '+add.join(' ')+' 답 '+t.answer);
   if(t.view!=='convert'&&add.some((x,j)=>Math.abs(x-add[0]*(j+1))>1e-9)&&add.some(x=>x!==add[0]))note('힌트가 같은 수만큼 이어 세지 않음',at+' '+add.join(' '))})}}
- console.log(`  힌트 글 ${m}개(정리한 소수 모형을 읽는 것 ${c}개), 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(c<60)note('소수 모형을 읽는 힌트가 모자람',c);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
+ console.log(`  힌트 글 ${m}개(정리한 소수 모형을 읽는 것 ${c}개), 정리한 모형 ${z}장, 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(c<60||z<150)note('정리한 모형을 읽는 물음이 모자람',c+' '+z);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
 
 // 답을 쓰는 곳은 한 물음에 한 곳: 그림에 제자리가 있으면 거기 한 곳뿐이고, 없으면 아래의 식에 □가 있다. 고르고 놓는 물음에는 쓸 칸이 없다.
 // 맞힌 뒤의 말은 바로 다음에 쓸 답을 먼저 말하지 않는다 (물음에 이미 있는 수와 방금 스스로 쓴 수는 제외)
@@ -431,7 +435,7 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
  for(const q of L){const p=P(q);if(!p.ok)continue;for(const s of STAGES){const l=E.buildStageSteps(p,s,{});l.forEach((t,i)=>{const at=`${q} [${s}-${i+1}/${t.kind}]`,c=V.cells(p,l,i,s),type=!t.choices&&!t.action,x=l[i+1];n++;
   if(type){if(c.n>1)note('쓸 칸이 두 곳 이상',at+' '+c.n);if(!c.n&&!/□/.test(t.work||t.eq))note('쓸 칸이 없음',at+' '+t.eq);inside+=c.n===1}else act++;
   if(/undefined|NaN|\[object/.test(c.say))note('맞힌 말이 깨짐',at+' '+c.say);
-  if(x&&!x.choices&&!x.action&&!t.pics&&t.kind!=='value'&&nums(c.say).includes(x.answer)&&!nums(x.text+' '+t.text+' '+t.eq).includes(x.answer)&&!(type&&t.answer===x.answer)){m++;note('맞힌 말이 다음 답을 먼저 말함',at+' '+c.say+' → '+x.text+' '+x.answer)}})}}
+  if(x&&!x.choices&&!x.action&&!t.pics&&t.kind!=='value'&&nums(c.say.replace(/10(?=이 \d+개|개[는씩])/g,'')).includes(x.answer)&&!nums(x.text+' '+t.text+' '+t.eq).includes(x.answer)&&!(type&&t.answer===x.answer)){m++;note('맞힌 말이 다음 답을 먼저 말함',at+' '+c.say+' → '+x.text+' '+x.answer)}})}}
  console.log(`  쓸 칸 ${n}번 확인(그림 안 한 곳 ${inside}, 고르기와 놓기 ${act})`);if(n<4000||inside<2000||act<800)note('쓸 칸 검사가 모자람',[n,inside,act].join(' '));
  // 저울에 직접 올리기: 모자라면 한쪽으로 기울고, 올릴수록 기울기가 줄고, 알맞으면 수평이고, 넘치면 반대로 기운다
  let w=0;for(let a=1;a<=12;a++)for(let k=1;k<=12;k++)for(const q of [`□×${k}=${a*k}`,`${k}×□=${a*k}`,`${a*k}=□×${k}`,`${a*k}=${k}×□`]){const p=P(q);if(!p.ok)continue;const l=E.buildStageSteps(p,'s1',{}),t=l.find(t=>t.kind==='weigh');if(!t){if(a<=10&&k<=9&&a*k<=81)note('직접 올리는 저울이 없음',q);continue}w++;

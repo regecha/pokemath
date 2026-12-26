@@ -3338,6 +3338,7 @@ function baseSteps(p,stage='s1',opts={}){
  if(domain==='whole'){
   const parts=String(A).split('').reverse().map((x,i)=>+x*10**i),rs=work.rows,flip=p.flip?'두 수를 바꾸어 곱해도 곱은 같아요. ':'';
   const coach='각 자리의 수로 곱한 값을 빠짐없이 모아 봐요.';
+  const readTip=v=>`큰 모형부터 몇 개인지 세어 차례로 써요.${/0/.test(v)?' 없는 자리에는 0을 써요.':''}`; // 정리한 모형의 개수는 물음에서 말하지 않고 그림에서 세게 한다
   // 자릿값표: 숫자가 실제로 나타내는 수 → 자리마다 곱하기 → 10이 넘으면 갈라 왼쪽 자리로 → 자리의 수를 모으기
   const table=(W,extra={})=>{
    const {A:a,B:n}=W,cols=W.rows[0].cols,top=cols.length-1;let split=false;
@@ -3349,7 +3350,7 @@ function baseSteps(p,stage='s1',opts={}){
     if(ask){split=true;put('cellsplit',`${J(t,'을/를')} ${J(carry*10,'과/와')} 남는 수로 갈라요. ${where}에 남는 수는 얼마인가요?`,`${t} = ${carry*10} + □`,write,'10개씩 묶고 남는 수를 찾아요.','placeTable',{W,i,c,okMsg:`맞아요! ${J(carry*10,'은/는')} ${places[i+1]}의 자리로 가서 ${krJosa(carry,'이/가')==='이'?carry+'이':carry+'가'} 돼요.`,...extra});}
    }
    const nz=[...num+''].map((d,i,l)=>+d*10**(l.length-1-i)).filter(Boolean);
-   end(nz.length>1?`표의 각 자리가 나타내는 수를 모두 더하면 얼마인가요?`:`표를 보고 ${A} × ${B}의 곱을 써요.`,'자리마다 나타내는 수를 모아요. 없는 자리에는 0을 써요.','placeTable',{W,...(nz.length>1?{eq:nz.join(' + ')+' = □'}:{}),...extra});
+   end(`표를 보고 ${A} × ${B}의 곱을 써요.`,`왼쪽 자리의 숫자부터 차례로 읽어요.${/0/.test(num)?' 0도 빠뜨리지 않아요.':''}`,'placeTable',{W,...(nz.length>1?{okMsg:`맞았어요! ${nz.join(' + ')} = ${num}`}:{}),...extra});
   };
   /* 유형 A (몇십몇) × (몇십): 24 × 30 = (24 × 10) × 3 = 240 × 3.
      모형이 ×10 상자를 지나 왼쪽 자리의 모형이 되고, 그것을 3번 모은다. ×3부터 해도 되므로 원리 찾기에서는 차례를 고르게 한다. 0을 곱한 줄은 묻지도 쓰지도 않는다 */
@@ -3359,7 +3360,7 @@ function baseSteps(p,stage='s1',opts={}){
    const count='나온 모형을 큰 자리부터 세어요. 없는 자리에는 0을 써요.',gather=`${J(X,'을/를')} ${n}번 더해도 같아요. 같은 자리끼리 모아요.`;
    // 내가 쓴 72에서 이어 간다: ×3만 했으니 ×10 상자만 더 지나면 된다
    const fromMine=(view='fbox')=>end(n>1?`${J(Y,'은/는')} ×${n} 상자만 지난 수예요. ×10 상자까지 지나면 얼마인가요?`:`${J(A,'은/는')} 아직 ×10 상자를 지나지 않은 수예요. 상자를 지나면 얼마인가요?`,slide,view==='fbox'&&String(Y).length<4?'fbox':'fpath',{...(n>1?{eq:eqY}:{}),fb:{x:Y,by:10},...path({first:'n',at:'z',solo:view==='fbox'}),okMsg:n>1?'맞아요! 상자의 순서를 바꾸어도 곱은 같아요.':'맞아요! 숫자가 왼쪽으로 한 자리씩 옮겨 갔어요.'});
-   const last=(text=`${J(X,'을/를')} ${n}번 모아요. 모두 얼마인가요?`,data={})=>sub?end(text,gather,'placeBlocks',{eq:eqX,sub,all:true,...data}):end(text,gather,'fpath',{eq:eqX,...path({first:'x',at:'z',solo:true})});
+   const last=(text=`${J(X,'을/를')} ${n}번 모아요. 모두 얼마인가요?`,data={})=>sub?end(text,data.sorted?readTip(num):gather,'placeBlocks',{eq:eqX,sub,all:true,...data}):end(text,gather,'fpath',{eq:eqX,...path({first:'x',at:'z',solo:true})});
    const box=text=>n>1?put('box10',text,`${A} × 10 = □`,X,count,'fbox',{fb:{x:A,by:10},okMsg:'맞아요! 숫자가 왼쪽으로 한 자리씩 옮겨 갔어요.'}):end(text,count,'fbox',{fb:{x:A,by:10},okMsg:'맞아요! 숫자가 왼쪽으로 한 자리씩 옮겨 갔어요.'});
    if(quick||s===1){
     if(shift){fromMine();return finish();}
@@ -3494,7 +3495,7 @@ function baseSteps(p,stage='s1',opts={}){
       put('trade',`${u} ${c.t}개를 10개씩 묶어 ${up}으로 바꾸어 봐요.`,eqTens(c.t,c.write),c.carry,`${u} 10개는 ${up} 1개와 크기가 같아요.`,'make',act(c.carry,'10개 바꾸기','trade',{stock:c.t,curU:u,nextU:up,ci:c.i,limit:Math.min(12,Math.floor(c.t/10)+1)}));
      }
     }
-    end(/^10+$/.test(num)?'모형을 모두 바꾸어 정리했어요. 모두 얼마인가요?':`정리하면 ${comp(num)}예요. 모두 얼마인가요?`,'모형마다 나타내는 수를 생각해요. 없는 자리에는 0을 써요.','placeBlocks',{all:true,sorted:true});return finish();
+    end(`모형을 ${traded?'바꾸어 ':''}정리했어요. 모두 얼마인가요?`,readTip(num),'placeBlocks',{all:true,sorted:true});return finish();
    }
    if(B<10)put('buildSets',`한 상자에 연필이 ${A}자루씩 있어요. 상자 ${B}개를 모아 봐요.`,`${A}자루씩 □상자`,B,B?'상자를 한 개 옮길 때마다 한 상자에 든 양만큼 늘어나요.':'상자를 옮기지 않고 [확인]을 눌러요.','make',act(B,'한 상자','set',{A}));
    else{
@@ -3579,7 +3580,6 @@ function baseSteps(p,stage='s1',opts={}){
   const un=i=>i<=k?dec(1,k-i):String(10**(i-k)), comp=(v,sep=', ')=>[...String(v)].map((c,i,l)=>+c?`${J(un(l.length-1-i),'이/가')} ${c}개`:'').filter(Boolean).join(sep); // 238 → 1이 2개, 0.1이 3개, 0.01이 8개
   const rawHint=`곱이 ${den}배가 되었으니 1/${den}배로 되돌려요.${num<den?' 앞의 빈 자리에는 0을 써요.':num%10===0?' 소수점 아래 끝의 0은 지워도 돼요.':''}`;
   const unitHint=num===1?`오른쪽 끝 숫자가 소수 ${['','첫째','둘째','셋째','넷째'][k]} 자리에 오도록 써요.`:num===10?'같은 것이 10개 모이면 한 자리 왼쪽으로 올라가요.':/^10*$/.test(String(num))?`${J(U,'이/가')} 10개이면 ${dec(10,k)}${beJosa(dec(10,k))}.${num>100?` 100개이면 ${dec(100,k)}${beJosa(dec(100,k))}.`:''}`:`${U} 10개가 모이면 ${dec(10,k)}${beJosa(dec(10,k))}. ${num<den?'빈 자리에는 0을 써요.':'10개씩 묶어 생각해요.'}`;
-  const lone=traded=>/^\d0*$/.test(String(num))&&num>9?(traded?`${J(U,'을/를')} 남김없이 바꾸었어요.`:`${dec(10**(String(num).length-1),k)} 모형만 있어요.`):`${traded?'정리하면':'세어 보면'} ${comp(num)}예요.`; // 모형이 한 가지뿐이면 개수를 말하는 순간 답이 되므로 말하지 않는다
   // 정리한 모형을 수로 읽는 힌트: 있는 자리만 말한다. 1.7 × 6 = 10.2는 10, 1, 0.1. 모형이 한 가지뿐이면 그 값을 말하지 않는다
   const readHint=()=>{
    if(/^\d0+$/.test(num))return `모형 1개가 얼마인지 보고, 몇 개인지 세어 봐요.${num<den?' 없는 자리에는 0을 써요.':''}`;
@@ -3654,7 +3654,7 @@ function baseSteps(p,stage='s1',opts={}){
      put('trade',`${J(u,'이/가')} ${c.t}개예요. 10개씩 묶어 ${J(up,'으로/로')} 바꾸어 봐요.`,eqTens(c.t,c.write),c.carry,`${J(u,'이/가')} 10개이면 ${up}과 크기가 같아요.`,'make',{...act(c.carry,'10개 바꾸기','trade',{stock:c.t,ci:c.i,limit:Math.min(12,Math.floor(c.t/10)+1)}),...(c.write?{}:{okMsg:`맞았어요! 남김없이 ${J(up,'으로/로')} 바꾸었어요.`})});
     }
    }
-   end(`${lone(traded)} 모두 얼마인가요?`,readHint(),'placeBlocks',{all:true,sorted:true,...doneMsg});return finish();
+   end(`모형을 ${traded?'바꾸어 ':''}정리했어요. 모두 얼마인가요?`,readHint(),'placeBlocks',{all:true,sorted:true,...doneMsg});return finish();
   }
   if(s===2&&area){
    // 가로 칠하기 → 세로 칠하기 → 겹친 칸 세기 → 10칸(100칸)씩 모으기 → 합치기
@@ -3668,7 +3668,7 @@ function baseSteps(p,stage='s1',opts={}){
    overlap();
    const size=num>=100?100:10,g=Math.floor(num/size);
    if(k===2&&g)put('gather',size===10?`0.01이 ${num}칸이에요. 10칸씩 모아 0.1로 바꾸어 봐요.`:`0.01이 ${num}칸이에요. 100칸씩 모아 1로 바꾸어 봐요.`,`${num} = ${size} × □${num%size?` + ${num%size}`:''}`,g,size===10?'0.01이 10칸이면 0.1과 크기가 같아요.':'0.01이 100칸이면 넓이가 1이에요.','make',act(g,`${size}칸 모으기`,'areaC',{size,limit:g}));
-   end(one||(num<10?`${J(U,'이/가')} ${num}개예요. 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:`${lone(true)} 모두 얼마인가요?`),one?unitHint:readHint(),'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
+   end(one||(num<10?`${J(U,'이/가')} 10개가 안 되어 ${J(un(1),'으로/로')} 바꿀 수 없어요. 모두 얼마인가요?`:'칸을 모아 정리했어요. 모두 얼마인가요?'),one?unitHint:readHint(),'decArea',{ask:'last',sorted:true,from:k===2&&g?g*size:0,...doneMsg});return finish();
   }
   if(s===2){
    for(let x of [a,b])if(x.k)put('shift-factor',`${J(x.s,'이/가')} 자연수 ${J(x.n,'이/가')} 되도록 10배 카드를 놓아 봐요.`,`${x.s} → ${x.n}`,x.k,/0$/.test(x.s)?'이때는 끝의 0도 한 자리로 세어요.':'10배를 한 번 하면 0.1은 1이 되고, 0.01은 0.1이 돼요.','make',act(x.k,'10배','scale',{x}));
@@ -5457,12 +5457,15 @@ function pvFlatSorted(p,t,ok,mode){
   const kept=t.sorted?Array.from({length:O},(_,i)=>made?made.unit(i):g.rest(i)):pvOnes(g), os=made?made.us/u:s;
   const ox=mid(0)-(Math.min(O,5)*u+(Math.min(O,5)-1)*2.4)/2, oy=top+(H-(O>5?2*u+5:u))/2;
   v+=rep(O,i=>{const q={x:ox+(i%5)*(u+2.4),y:oy+Math.floor(i/5)*(u+5)};return move(pvUnit(q.x,q.y,u),kept[i],q,made?i*.2:h*.8+i*.4,os);});
-  const y=H+57, cnt=[O,T,h];
-  for(const i of h?[2,1,0]:[1,0]){const el=X(f1(mid(i)),y,`${cnt[i]}개`,18,cnt[i]?PV[i].ink:'#8c7a56',900);v+=play?G(el,made?3:f1(i===2?h*.8+4:h*.8+2.5),'fadeIn'):el;}
+  const y=H+57, cnt=[O,T,h], told=pvTold(t,ok), auto=h&&!made;
+  for(const i of !told?[]:h?[2,1,0]:[1,0]){const el=X(f1(mid(i)),y,`${cnt[i]}개`,18,cnt[i]?PV[i].ink:'#8c7a56',900);v+=play?G(el,made?3:f1(i===2?h*.8+4:h*.8+2.5),'fadeIn'):el;}
   const note=[inc?`낱개 ${b*B}개 → 십 모형 ${inc}개`:'',h?`십 모형 ${tens}개 → 백 모형 ${h}개`:''].filter(Boolean);
-  v+=X(250,y+34,t.sorted?(h&&!made?'십 모형 10개 → 백 모형 1개':note.length?'10개가 모일 때마다 왼쪽 모형으로 바꾸었어요':'모형마다 모두 몇 개인지 세었어요'):note.join('  ·  ')||'10개가 안 되어 바꾸지 않아도 돼요',16,note.length?'#c2410c':'#64748b',800);
-  return pvTotal(v,y+46,[h&&h*100,T&&T*10,O],N,t,ok);
+  const say=t.sorted?auto?'십 모형 10개 → 백 모형 1개':'':note.join('  ·  ')||'10개가 안 되어 바꾸지 않아도 돼요';
+  if(say) v+=X(250,y+34,say,16,note.length?'#c2410c':'#64748b',800);
+  return pvTotal(v,y+(say?46:14),[h&&h*100,T&&T*10,O],N,t,ok);
 }
+// 정리한 모형의 개수를 그림에 적을지: 묻는 동안에는 학생이 세고, 첫 번째 힌트를 누르거나 맞히면 켠다
+const pvTold=(t,ok)=>!t.sorted||ok||hintMove();
 // 자리마다의 값을 더한 식은 맞힌 뒤에 글로 말한다
 function pvTotal(v,y,parts,N,t,ok,done=''){
   parts=parts.filter(Boolean);
@@ -5700,14 +5703,14 @@ function pvSorted(p,t,ok,mode){
     return pvGo(el,i,src(i,made&&i>man?k:10*inc[i+1]+k),og,d,s,wait+k*.3);
   });
   const y=H+57;
-  for(const i of ids){const el=X(f1(mid(i)),y,`${w[i]}개`,18,w[i]?PV[i].ink:'#8c7a56',900);v+=play?G(el,f1(end),'fadeIn'):el;}
+  if(pvTold(t,ok)) for(const i of ids){const el=X(f1(mid(i)),y,`${w[i]}개`,18,w[i]?PV[i].ink:'#8c7a56',900);v+=play?G(el,f1(end),'fadeIn'):el;}
   const new1=auto?(dec?E.fixJosa(`${PV[born-1].n}이 10개 → ${PV[born].n}이 1개`):`${PV[born-1].n} 10개 → ${PV[born].n} 1개`):'', nc2=raw.length?'#c2410c':'#64748b';
   const zero=dec&&ok&&N%10===0?E.fixJosa(`${PV[lo].n}이 하나도 남지 않아서 ${p.scaled}은 ${p.answer}과 같아요`):'';
-  const none='10개가 안 되어 바꾸지 않아도 돼요';
-  v+=zero?X(250,y+34,zero,16,'#15803d',800):t.sorted?X(250,y+34,new1||(raw.length?'10개가 모일 때마다 왼쪽 모형으로 바꾸었어요':'모형마다 모두 몇 개인지 세었어요'),16,new1?PV[born].ink:nc2,800):
+  const none='10개가 안 되어 바꾸지 않아도 돼요', bare=t.sorted&&!new1&&!(dec&&N%10===0); // bare: 묻는 동안에도 맞힌 뒤에도 그림 아래에 쓸 말이 없다
+  v+=zero?X(250,y+34,zero,16,'#15803d',800):t.sorted?new1?X(250,y+34,new1,16,PV[born].ink,800):'':
     two?X(250,y+34,raw.slice(0,2).join('  ·  '),16,nc2,800)+X(250,y+53,raw[2],16,nc2,800):X(250,y+34,raw.join('  ·  ')||none,16,nc2,800);
   const val=i=>dec?E.dec(w[i]*10**(i-lo),q.k):w[i]*10**i, parts=ids.map(i=>w[i]&&val(i));
-  return pvTotal(v,y+(two&&!zero?65:46),parts,dec?p.answer:N,t,ok);
+  return pvTotal(v,y+(two&&!zero?65:bare?14:46),parts,dec?p.answer:N,t,ok);
 }
 /* ── 함수 상자 ── 위에 넣은 모형이 ×10 상자를 지나면 저마다 바로 왼쪽 자리의 모형이 되어 나온다. ×0.1 상자에서는 오른쪽 자리로 간다.
    낱개 10개를 붙인 길이가 십 모형, 십 모형 10개를 붙인 넓이가 백 모형이 되도록 한 가지 비율로 그린다.
@@ -5962,7 +5965,7 @@ function decAreaView(p,t,ok,mode,n=0){
   if(ask==='areaC') return svg(v,y+20,t.text);
   const cnt=[0,0,0,0];g.fin(num).forEach(f=>cnt[f.T]++);
   const have=[3,2,1,0].filter(T=>cnt[T]), names=num%10?have:[...have,3-k], parts=have.map(T=>E.dec(cnt[T]*10**(T-3+k),k));
-  if(laid) v+=show(lens+daChips(names.map(T=>[daName(T,cnt[T]),DT[T]]),rc,y,494,lx));
+  if(laid){const told=pvTold(t,ok);v+=show(lens+daChips(names.map(T=>[told?daName(T,cnt[T]):DT[T].n,DT[T]]),rc,y,494,lx));}
   return pvTotal(v,y+18,parts,p.answer,t,ok,have.length>1?'':num%10?`${daName(have[0],cnt[have[0]])} = ${p.answer}`:`${p.scaled} = ${p.answer}`);
 }
 // 0.01 한 칸을 크게: 0.001 10조각. wide: 세로로 긴 조각
@@ -7772,7 +7775,7 @@ function okSay(r, t) {
   const eq = record(t), whole = /[=＝]/.test(eq);
   if (t.action || t.choices || inPic(r, t)) return whole ? `맞았어요! ${eq}` : '맞았어요!';
   peek(r, t, true);
-  return SAY ? `맞았어요! ${SAY}` : !t.final ? '맞았어요! 그림에서도 확인해 봐요.' : eq.startsWith(st.p.qText + ' =') ? '맞았어요!' : `맞았어요! ${st.p.qText} = ${st.p.answer}`;
+  return SAY ? `맞았어요! ${SAY}${/요$/.test(SAY) ? '.' : ''}` : !t.final ? '맞았어요! 그림에서도 확인해 봐요.' : eq.startsWith(st.p.qText + ' =') ? '맞았어요!' : `맞았어요! ${st.p.qText} = ${st.p.answer}`;
 }
 const picStep = (r, t) => r.wrote || t.wrote ? { ...t, wrote: r.wrote || t.wrote } : t;
 const overOf = s => { const m = / (\d+)\/(\d+)$/.exec(s); return !!m && +m[1] >= +m[2]; };
