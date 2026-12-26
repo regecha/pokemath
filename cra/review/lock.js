@@ -19,6 +19,7 @@ const LOCKED = [
   { q: '2 + 4 + 3', name: '합이 9까지인 세 수', at: 'e05b3c8', pick: (a, b, c) => a + b + c > 0 && a + b + c < 10, look: ['2 + 4 + 3', '1 + 1 + 6', '3 + 3 + 3'] },
   { q: '7 + 3 + 6', name: '앞의 두 수로 10', at: '8716258', pick: (a, b, c) => a + b === 10, look: ['7 + 3 + 6', '1 + 9 + 9', '5 + 5 + 0'] },
   { q: '3 + 4 + 6', name: '뒤의 두 수로 10', at: '8716258', pick: (a, b, c) => a + b !== 10 && b + c === 10, look: ['3 + 4 + 6', '9 + 9 + 1', '0 + 4 + 6'] },
+  { q: '4 + 7 + 6', name: '양 끝의 두 수로 10', at: 'ca8da45', pick: (a, b, c) => a + b !== 10 && b + c !== 10 && a + c === 10, look: ['4 + 7 + 6', '8 + 9 + 2', '4 + 0 + 6'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
