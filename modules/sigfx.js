@@ -336,7 +336,7 @@ const SX={
  gem(x,y,s,sx,al,GX){s=Math.max(3,s);sx=Math.max(.22,Math.abs(sx));const N=[x,y-s],E=[x+s*.74*sx,y],S=[x,y+s*1.2],W=[x-s*.74*sx,y],C=[x,y-s*.1],Cl=[x+s*.3*sx,y+s*.1];
   glow(x,y,s*2.8,GX[2],.5*al);P.ga(al);P.poly([N,E,C],GX[4]);P.poly([E,S,Cl],GX[3]);P.poly([S,W,C],GX[2]);P.poly([W,N,C],GX[5]);P.poly([C,E,Cl],GX[5]);
   [[N,E],[E,S],[S,W],[W,N]].forEach(([a,b])=>P.line(a[0],a[1],b[0],b[1],GX[0],1));P.line(N[0],N[1],S[0],S[1],GX[1],1);P.ga(1);},
- scr(){const S=F.S();return[Math.ceil((window.innerWidth||420)/S),Math.ceil((window.innerHeight||760)/S)];}
+ scr(){const S=F.S();return[Math.ceil((VW()||420)/S),Math.ceil((VH()||760)/S)];}
 };
 // 솔가레오의 선스틸 창: 길쭉한 자루 + 태양 문양 날밑(날개) + 잎 모양 창날. 외곽선·윗면(밝음)·아랫면(진함)·금장식으로 입체감을 내요
 const LANCE=(()=>{const S=[];const add=(c,pts,ol)=>S.push({c,g:pts,o:ol});
@@ -1280,7 +1280,7 @@ leafblade(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,tC=680,tD=tC,tDur=250,tS=tC+tDur
   bloom(bx,by,R*4,'#8fe05a',tF,680,.5);rg(bx,by,R*4,'#d8ffb0',tF+60,620,.8);}
 return waitS(tF);},
 // 샤미드 · 파도타기: 거대한 파도가 화면을 가로질러 휩쓸고 상대를 덮쳐요
-surf(c){const m=mk(c),{S,ax,ay,bx,by,R,sc}=m,Wc=Math.ceil((window.innerWidth||420)/S),Hc=Math.ceil((window.innerHeight||800)/S),
+surf(c){const m=mk(c),{S,ax,ay,bx,by,R,sc}=m,Wc=Math.ceil((VW()||420)/S),Hc=Math.ceil((VH()||800)/S),
  v=by<ay?-1:1,front=v>0, // v<0: 내가 위쪽 상대를 공격(파도의 뒷모습) · v>0: 아래쪽을 향해 밀려옴(파도의 앞면)
  B=['#06255e','#0d4aa8','#1f78e0','#4db8ff','#a8e6ff','#e8f9ff','#ffffff'],PD=['#041a44','#0a3380','#1859b8','#3a94e0','#7fc4f4','#bfe6ff','#e8f6ff'],
  tR=380,tHit=1300,tC=850,tEnd=tHit+tC+500,Wd0=R*1.1,Wd1=R*2.7,Hs0=R*.8,Hs1=R*2.9,
