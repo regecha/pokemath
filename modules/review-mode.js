@@ -79,6 +79,7 @@
   .rvSmL{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:3px 9px;align-items:start;padding:8px 0;border-top:1px solid #eadfc8}
   .rvSmL>b{width:23px;height:23px;border-radius:7px;background:#3a4691;color:#fff;display:grid;place-items:center;font-size:13px}
   .rvSmL .tcrSub{display:block}
+  @media (max-width:600px){.rvSmL{grid-template-columns:24px minmax(0,1fr)}.rvSmL>.tcrBtns{grid-column:2}}
   .rvSmP{display:flex;flex-wrap:wrap;gap:5px}
   .rvSmP>span{font-size:13px;line-height:1.4;background:#fff;border:1.5px solid #e0d3b5;border-radius:9px;padding:3px 9px}
   .rvSmP small{color:#6a5a3a}
@@ -306,11 +307,12 @@
    if(lbl!==S.rev.lastScr){S.rev.lastScr=lbl;revSend({t:'scr',uid:S.rev.uid,screen:lbl,ts:Date.now()});}
   }catch(e){}
  },5000);
+ const revTxt=(h,n)=>stripTags(String(h==null?'':h).replace(/<br\s*\/?>|<\/(?:div|p|li|tr|td|th)>/gi,' ')).replace(/\s+/g,' ').trim().slice(0,n); // 줄바꿈이 사라져 글이 붙지 않게
  window.revSendCur=function(q){
   if(!S.rev||!S.rev.active||!q)return;
   const skName=(SKM[q.sk]&&SKM[q.sk].n)||q.iqType||q.type||'문제';
   const lbl=revScreenLabel();S.rev.lastScr=lbl;
-  revSend({t:'cur',uid:S.rev.uid,q:stripTags(q.q||'').slice(0,220),ch:(q.ch||[]).map(c=>stripTags(String(c)).slice(0,80)),skName,screen:lbl,ts:Date.now()});
+  revSend({t:'cur',uid:S.rev.uid,q:revTxt(q.q,220),ch:(q.ch||[]).map(c=>revTxt(c,80)),skName,screen:lbl,ts:Date.now()});
  };
 
  const __raBeforeRev=recordAnswer;
@@ -323,10 +325,10 @@
     const skName=(SKM[q.sk]&&SKM[q.sk].n)||q.iqType||q.type||'문제';
     revSend({
      t:'ans',uid:S.rev.uid,
-     q:stripTags(q.q||'').slice(0,220),
-     ch:(q.ch||[]).map(c=>stripTags(String(c)).slice(0,80)),
-     a:stripTags(String(q.a||'')).slice(0,80),
-     choice:opt.choice!=null?stripTags(String(opt.choice)).slice(0,80):'',
+     q:revTxt(q.q,220),
+     ch:(q.ch||[]).map(c=>revTxt(c,80)),
+     a:revTxt(q.a,80),
+     choice:opt.choice!=null?revTxt(opt.choice,80):'',
      ok:!!ok,ms:Math.round(ms||0),skName,sk:SKM[q.sk]?q.sk:'',screen:revScreenLabel(),ts:Date.now()
     });
     revUpdateBanner();

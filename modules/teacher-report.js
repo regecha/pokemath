@@ -142,11 +142,13 @@ function tv(ids,title,sub){
  const draw=()=>{q=pick(ids);if(!q){box.innerHTML='<p>문제를 만들지 못했어요.</p>';return;}
   box.innerHTML=`<div class=tcrTvQ>${qHTML(q)}</div><div class=tcrTvSol hidden></div>`;box.querySelectorAll('.newQTag,.qAfter,.qSk').forEach(e=>e.remove());box.scrollTop=0;
   box.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const ok=q.ch[+b.dataset.i]===q.a;if(ok)ans();else{b.classList.add('no');sfx('tap');}});fit();};
- // TV든 태블릿이든 문제 전체가 한눈에 들어오게: 그림을 먼저 키우고, 넘치면 글자와 그림을 함께 줄여요
- const fit=()=>{const pic=box.querySelector('.qPic'),Q=box.querySelector('.tcrTvQ');if(!Q)return;const so=box.querySelector('.tcrTvSol'),H=box.clientHeight-(so&&!so.hidden?so.getBoundingClientRect().height+8:0),big=!so||so.hidden;let w0=0,h0=0;if(pic){pic.style.zoom=1;let l=1e9,r=0;for(const c of pic.children){const b=c.getBoundingClientRect();if(b.width){l=Math.min(l,b.left);r=Math.max(r,b.right);}}h0=pic.getBoundingClientRect().height;w0=r>l?r-l:pic.clientWidth;}
-  for(let k=big?1.45:1;k>=.5;k-=.09){el.style.setProperty('--k',k.toFixed(2));if(pic&&h0)pic.style.zoom=Math.max(.8,Math.min(2.6,innerHeight*.38/h0,Q.clientWidth*.88/w0)*Math.min(1,k)).toFixed(2);if(Q.scrollHeight<=H*(k>1?.8:1)+2)break;}};
+ // TV든 태블릿이든 한눈에 들어오게: 문제만 있을 때는 키우고, 풀이까지 띄우면 풀이와 문제를 조금씩 함께 줄여요
+ const fit=()=>{const Q=box.querySelector('.tcrTvQ'),so=box.querySelector('.tcrTvSol');if(!Q)return;const pic=Q.querySelector('.qPic');const H=box.clientHeight,open=so&&!so.hidden;let w0=0,h0=0;if(pic){pic.style.zoom=1;let l=1e9,r=0;for(const c of pic.children){const b=c.getBoundingClientRect();if(b.width){l=Math.min(l,b.left);r=Math.max(r,b.right);}}h0=pic.getBoundingClientRect().height;w0=r>l?r-l:pic.clientWidth;}
+  const go=(k,min,ok)=>{for(;k>=min;k-=.09){el.style.setProperty('--k',k.toFixed(2));if(pic&&h0)pic.style.zoom=Math.max(open?.6:.8,Math.min(2.6,innerHeight*.38/h0,Q.clientWidth*.88/w0)*Math.min(1,k)).toFixed(2);if(ok(k))return true;}return false;};
+  if(!open)return go(1.45,.5,k=>Q.scrollHeight<=H*(k>1?.8:1)+2);
+  const z=Math.max(1,Math.min(2.3,innerWidth/780));for(const f of [1,.86,.74,.64,.56]){const y=Math.max(.9,z*f);so.style.zoom=y.toFixed(2);so.style.setProperty('--ph',((so.querySelectorAll('.mdlBox svg').length>1?21:38)*f/y).toFixed(1)+'vh');if(go(f>.8?1:.91,.6,()=>box.scrollHeight<=H+2))return;}};
  const ans=()=>{if(!q)return;box.querySelectorAll('.ch').forEach(b=>{const ok=q.ch[+b.dataset.i]===q.a;b.classList.toggle('ok',ok);b.classList.toggle('tcrDim',!ok);});sfx('ok');};
- const sol=()=>{if(!q)return;ans();const s=box.querySelector('.tcrTvSol');if(!s||!s.hidden)return;let h='';try{h=solHTML(q,q.a,true);}catch(e){h=`<div class=explain>정답은 <b>${esc(q.a)}</b></div>`;}s.innerHTML=h;s.style.zoom=Math.max(1,Math.min(2.3,innerWidth/780)).toFixed(2);s.hidden=false;fit();s.scrollIntoView({behavior:'smooth',block:'nearest'});};
+ const sol=()=>{if(!q)return;ans();const s=box.querySelector('.tcrTvSol');if(!s||!s.hidden)return;let h='';try{h=solHTML(q,q.a,true);}catch(e){h=`<div class=explain>정답은 <b>${esc(q.a)}</b></div>`;}s.innerHTML=h;s.classList.toggle('two',!!s.querySelector('.sol>.mdlBox'));s.hidden=false;fit();s.scrollIntoView({behavior:'smooth',block:'nearest'});};
  const close=()=>{el.remove();document.removeEventListener('keydown',key,true);removeEventListener('resize',fit);};
  const key=e=>{if(!document.body.contains(el))return document.removeEventListener('keydown',key,true);const k=e.key;if(k==='Escape')close();else if(k==='ArrowRight')draw();else if(k===' '||k==='Enter')ans();else return;e.preventDefault();e.stopPropagation();};
  document.addEventListener('keydown',key,true);addEventListener('resize',fit);
@@ -169,7 +171,7 @@ html,body{position:static!important;height:auto!important;min-height:0!important
 body{font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif!important;color:#222;font-size:13px;line-height:1.5;margin:0 auto!important;padding:0!important;width:718px;max-width:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body::before,body::after{display:none!important}
 .pg{break-after:page;padding:2px}.pg:last-child{break-after:auto}
-.pg h1{font-size:21px;margin:0;font-family:inherit}.pg h2{font-size:14.5px;margin:12px 0 5px;border-bottom:2px solid #333;padding-bottom:2px;font-family:inherit}
+.pg h1{font-size:21px;font-weight:700;margin:0;font-family:inherit}.pg h2{font-weight:700;font-size:14.5px;margin:12px 0 5px;border-bottom:2px solid #333;padding-bottom:2px;font-family:inherit}
 .pg .sub{color:#555;font-size:12px}.pg small{color:#666;font-weight:400}
 .pg .cards{display:flex;gap:7px;margin:8px 0}.pg .cards div{flex:1;border:1.4px solid #bbb;border-radius:8px;padding:6px;text-align:center}.pg .cards b{display:block;font-size:18px;line-height:1.3}.pg .cards span{font-size:11.5px;color:#555}
 .pg .two{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.pg ul{margin:0;padding-left:17px}.pg li{margin:2px 0}
@@ -181,15 +183,18 @@ body::before,body::after{display:none!important}
 .wsTop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:10px}.wsTop .ln{font-size:13px;white-space:nowrap}
 .ws{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}.ws>div{break-inside:avoid;border-bottom:1px dotted #bbb;padding-bottom:9px;font-size:14px;line-height:1.55}
 .ws .no{font-weight:900;font-size:15px;margin-right:4px}.ws .c{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;font-size:13.5px}.ws .c.one{grid-template-columns:1fr}
-.an{display:grid;grid-template-columns:repeat(5,1fr);gap:5px 12px;font-size:13px}`;
+.an{display:grid;grid-template-columns:repeat(5,1fr);gap:5px 12px;font-size:13px}
+.pg h3{font-family:inherit;font-weight:700;font-size:14.5px;margin:13px 0 5px;border-bottom:2px solid #333;padding-bottom:2px}
+.rvSmL{display:grid;grid-template-columns:20px 1fr;gap:0 8px;padding:6px 0;border-bottom:1px solid #ddd;break-inside:avoid}.rvSmL .tcrSub{display:block;font-size:12.5px;color:#444}
+.rvSmP{display:flex;flex-wrap:wrap;gap:5px}.rvSmP>span{border:1px solid #bbb;border-radius:7px;padding:2px 8px;font-size:12.5px}`;
 function printDoc(title,body){tcPrintDoc(docHTML(title,body));}
-function docHTML(title,body){return `<!doctype html><html lang=ko><head><meta charset=utf-8><base href="${esc(document.baseURI)}"><meta name=viewport content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${gameCss()}<style>${PCSS}</style></head><body>${body}<script>addEventListener('load',function(){document.querySelectorAll('.pg.one').forEach(function(p){var h=p.scrollHeight;if(h>1036)p.style.zoom=Math.max(.75,1036/h);});});<\/script></body></html>`;} // 한 명이 꼭 A4 한 장에 들어가게
+function docHTML(title,body){return `<!doctype html><html lang=ko><head><meta charset=utf-8><base href="${esc(document.baseURI)}"><meta name=viewport content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${gameCss()}<style>${PCSS}</style></head><body>${body}<script>addEventListener('load',function(){document.querySelectorAll('.pg.one,.pg.fit').forEach(function(p){var h=p.scrollHeight,z=1036/h;if(z<1&&(z>.8||p.classList.contains('one')))p.style.zoom=Math.max(.75,z);});});<\/script></body></html>`;} // 한 명이 꼭 A4 한 장에 들어가게
 const CIRC='①②③④⑤⑥';
 function sheet(ids,title,sub){ids=ids.filter(id=>SKM[id]);const qs=[],seen=new Set();for(let i=0;i<60&&qs.length<10;i++){const q=pick(ids);if(!q||seen.has(q.key))continue;seen.add(q.key);qs.push(q);}
  if(!qs.length)return toast('이 내용은 만들 수 있는 문제가 없어요');
- const H=`<div class=pg><div class=wsTop><div><h1>${esc(title)}</h1><span class=sub>${esc(sub||'')}</span></div><span class=ln>이름 ______________ &nbsp; 맞은 개수 ____ / ${qs.length}</span></div>
+ const H=`<div class="pg fit"><div class=wsTop><div><h1>${esc(title)}</h1><span class=sub>${esc(sub||'')}</span></div><span class=ln>이름 ______________ &nbsp; 맞은 개수 ____ / ${qs.length}</span></div>
   <div class=ws>${qs.map((q,i)=>`<div><span class=no>${i+1}.</span>${fmtMath(q.q)}${q.pic?`<div class=qPic>${q.pic}</div>`:''}<div class="c${q.ch.some(c=>stripTags(c).length>15)?' one':''}">${q.ch.map((c,j)=>`<span>${CIRC[j]||j+1} ${chMath(c)}</span>`).join('')}</div></div>`).join('')}</div></div>
-  <div class=pg><h1>정답 <small>${esc(title)}</small></h1><h2>한눈에 보기</h2><div class=an>${qs.map((q,i)=>`<span><b>${i+1}.</b> ${CIRC[q.ch.indexOf(q.a)]||''} ${chMath(q.a)}</span>`).join('')}</div>
+  <div class="pg fit"><h1>정답 <small>${esc(title)}</small></h1><h2>한눈에 보기</h2><div class=an>${qs.map((q,i)=>`<span><b>${i+1}.</b> ${CIRC[q.ch.indexOf(q.a)]||''} ${chMath(q.a)}</span>`).join('')}</div>
   <h2>풀이</h2>${qs.map((q,i)=>`<div class=q style="margin-bottom:5px"><p><b>${i+1}.</b> ${fmtMath(q.e||'정답: '+esc(q.a))}</p></div>`).join('')}</div>`;
  printDoc(title+' 학습지',H);toast('인쇄 창을 열어요. 정답은 뒷장에 있어요.');}
 
