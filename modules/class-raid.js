@@ -52,6 +52,10 @@
   lastHitAnimAt: 0,
   pendDmg: 0, // 기술이 아직 보스에게 닿지 않은 데미지 (체력바는 닿는 순간에 줄어요)
   bigOn: 0, // 지금 나오고 있는 큰 기술 수
+  rs: 1, // 칠판 크기에 맞춘 글자 배율
+  lanes: [], // 이름표 자리
+  pops: [], // 떠 있는 데미지 숫자 자리
+  uiAt: 0, uiTimer: 0, // 순위표를 마지막으로 고친 때
   ending: false, // 체력이 0이 되어 마지막 한 방이 날아가는 중
   finalResult: null,
   peerUids: {}, // 복습 방 연결로 참가한 학생 (연결이 끊기면 기다리지 않아요)
@@ -276,13 +280,6 @@
   };
  }
 
- function hashSeed(str) {
-  let h = 2166136261;
-  const s = String(str || 'stu');
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
- }
-
  // 캡처 단계 키보드 차단: 특수 패턴 / 10초 기절 중 뒷면 stepSol 입력 막기
  document.addEventListener('keydown', function (e) {
   if (!ST.active) return;
@@ -375,8 +372,111 @@
 
  window.addEventListener('resize', () => {
   const ov = document.getElementById('raidOverlay');
-  if (ov && (H.active || ST.active)) applyRaidBattleBg(ov);
+  if (!ov || !(H.active || ST.active)) return;
+  applyRaidBattleBg(ov);
+  if (H.active) fitHost();
+  else seatPartner();
  });
+
+ // 그림 파일의 빈 여백을 뺀 진짜 몸 크기 (못 재면 그림 전체로 봐요)
+ async function spriteBody(im) {
+  if (!im) return null;
+  if (!im.complete || !im.naturalWidth) await new Promise(r => { im.addEventListener('load', r, { once: true }); setTimeout(r, 4000); });
+  const w = im.naturalWidth, h = im.naturalHeight;
+  if (!w || !h) return null;
+  let b = null;
+  try { if (typeof gifBBox === 'function') b = await withTo(gifBBox(im.currentSrc || im.src), 2500); } catch (e) {}
+  if (!b || b.w !== w || b.h !== h) return { w, h, x0: 0, y0: 0, x1: w - 1, y1: h - 1 };
+  const ft = await withTo(feetOf(im.currentSrc || im.src, b), 2500).catch(() => null);
+  return ft ? Object.assign({ f0: ft[0], f1: ft[1] }, b) : b;
+ }
+ // 발이 땅에 닿는 너비 (몸 아래쪽 12%): 그림자를 꼬리·날개가 아니라 발밑에 맞춰요
+ const FEET = new Map();
+ function feetOf(src, b) {
+  if (!FEET.has(src)) FEET.set(src, new Promise(res => {
+   const im = new Image();
+   im.crossOrigin = 'anonymous';
+   im.onerror = () => res(null);
+   im.onload = () => {
+    try {
+     const h = Math.max(2, Math.round((b.y1 - b.y0 + 1) * 0.12)), c = document.createElement('canvas');
+     c.width = b.w; c.height = h;
+     const g = c.getContext('2d');
+     g.drawImage(im, 0, h - b.y1 - 1);
+     const d = g.getImageData(0, 0, b.w, h).data;
+     let a = b.w, z = -1;
+     for (let i = 3; i < d.length; i += 4) if (d[i] > 24) { const x = (i >> 2) % b.w; if (x < a) a = x; if (x > z) z = x; }
+     res(z < 0 ? null : [a, z]);
+    } catch (e) { res(null); }
+   };
+   im.src = src;
+  }));
+  return FEET.get(src);
+ }
+ // 그림자: 가운데와 너비 (몸 너비의 0.5~0.96배 안에서)
+ function shadeOf(b, f, floating) {
+  const w = (b.x1 - b.x0 + 1) * f, x0 = b.f0 == null || floating ? b.x0 : b.f0, x1 = b.f0 == null || floating ? b.x1 : b.f1;
+  const sw = floating ? w * 0.62 : Math.max(w * 0.5, Math.min(w * 0.96, (x1 - x0 + 1) * f * 1.3));
+  return { w: sw, h: Math.max(12, sw * 0.14), dx: ((x0 + x1 - b.x0 - b.x1) / 2) * f }; // dx: 몸 가운데에서 발 가운데까지
+ }
+
+ // 칠판이 크면 글자도 같은 비율로 커져요 (1280×720에서 보이는 모습이 기준)
+ function fitHost() {
+  const ov = document.getElementById('raidOverlay');
+  if (!ov) return;
+  H.rs = Math.max(1, Math.min(3, ov.clientWidth / 1280, ov.clientHeight / 720));
+  ov.style.setProperty('--rs', H.rs.toFixed(3));
+  seatBoss();
+ }
+
+ // 보스를 배경의 아래쪽 발판에 세워요: 몸 크기를 재서 발이 땅에 닿게, 그림자는 발밑에
+ const BOSS_FLOAT = { 384: 0.07, 382: 0.1, 718: 0.06, 800: 0.03 }; // 떠 있는 보스 (화면 높이의 몇 배만큼 뜨는지)
+ async function seatBoss() {
+  const ov = document.getElementById('raidOverlay'), ar = document.getElementById('raidArena'), bw = document.getElementById('raidBossWrap'), sh = document.getElementById('raidBossShade');
+  const im = bw && bw.querySelector('.raidBossImg');
+  if (!ov || !ar || !im) return;
+  const b = await spriteBody(im);
+  const W = ar.clientWidth, h0 = ar.clientHeight, OW = ov.clientWidth, OH = ov.clientHeight;
+  if (!b || !im.isConnected || !W || !h0) { bw.classList.add('rbOn'); return; }
+  const por = window.innerHeight > window.innerWidth * 1.05 && typeof ART !== 'undefined' && ART.bgP && ART.bgP.battle;
+  const bg = por ? [320, 560, 0.565] : [320, 180, 0.8]; // 배경 그림의 너비·높이, 아래쪽 발판 가운데 높이
+  const cover = Math.max(OW / bg[0], OH / bg[1]);
+  const foot = Math.max(h0 * 0.66, Math.min(h0 * 0.88, OH / 2 + bg[1] * cover * (bg[2] + 0.025 - 0.5) - (zTop(ar) - zTop(ov))));
+  const bwid = b.x1 - b.x0 + 1, bhei = b.y1 - b.y0 + 1;
+  const base = Math.min(Math.min(W * 0.96, Math.max(360, OH * 0.84)) / b.w, Math.min(h0 * 0.94, Math.max(320, OH * 0.73)) / b.h);
+  const lift = OH * (BOSS_FLOAT[H.boss && H.boss.baseId] || 0);
+  const f = Math.min(Math.max(base, Math.min(base * 1.45, W * 0.72 / bwid, OH * 0.62 / bhei)), W * 0.9 / bwid, (foot - lift - (lift ? 22 : 8)) / bhei);
+  const w = bwid * f, h = bhei * f, px = v => v.toFixed(1) + 'px';
+  Object.assign(bw.style, { left: px((W - w) / 2), top: px(foot - lift - h), width: px(w), height: px(h) });
+  Object.assign(im.style, { left: px(-b.x0 * f), top: px(-b.y0 * f), width: px(b.w * f), height: px(b.h * f) });
+  const sd = shadeOf(b, f, lift > 0);
+  if (sh) Object.assign(sh.style, { left: px((W - sd.w) / 2 + sd.dx), top: px(foot - sd.h * (lift ? 0.5 : 0.6)), width: px(sd.w), height: px(sd.h) });
+  bw.classList.toggle('rbFloat', lift > 0);
+  bw.classList.add('rbOn');
+  if (sh) sh.classList.add('rbOn');
+ }
+ const zTop = el => (typeof zRect === 'function' ? zRect(el) : el.getBoundingClientRect()).top;
+
+ // 파트너 몸이 발판 가운데에 서게, 방어막은 그 몸을 딱 감싸게 (그림 속 빈 여백 때문에 한쪽으로 치우치지 않게)
+ async function seatPartner() {
+  const root = document.getElementById('raidStuRoot'), stage = document.getElementById('raidPartnerStage');
+  const im = stage && stage.querySelector('.raidPartnerImg'), hud = root && root.querySelector('.raidStuTop');
+  if (hud) root.style.setProperty('--hudH', hud.offsetHeight + 'px');
+  const b = await spriteBody(im);
+  if (!b || !im.isConnected || !im.offsetWidth) return;
+  im.style.left = im.style.top = '0px';
+  const f = Math.min(im.offsetWidth / b.w, im.offsetHeight / b.h), w = (b.x1 - b.x0 + 1) * f, h = (b.y1 - b.y0 + 1) * f;
+  const foot = im.offsetTop + im.offsetHeight; // 그림은 칸 아래쪽에 붙어 있어요
+  im.style.left = (((b.w - 1 - b.x0 - b.x1) / 2) * f).toFixed(1) + 'px';
+  im.style.top = ((b.h - 1 - b.y1) * f).toFixed(1) + 'px';
+  const mv = /\.(gif|webp)(\?|$)/.test(im.currentSrc || im.src), dw = mv ? b.w * f : w, dh = mv ? b.h * f : h; // 움직이는 그림은 전체, 멈춘 그림은 몸만
+  const d = Math.min(stage.clientWidth - 8, stage.clientHeight - 6, Math.max(dw, dh) * 1.12 + 8);
+  const pad = stage.querySelector('.raidPartnerPad'), sd = shadeOf(b, f);
+  if (pad) Object.assign(pad.style, { left: `calc(50% + ${sd.dx.toFixed(0)}px)`, width: sd.w.toFixed(0) + 'px', height: sd.h.toFixed(0) + 'px', top: (foot - sd.h * 0.6).toFixed(0) + 'px', bottom: 'auto' });
+  stage.style.setProperty('--domeD', d.toFixed(0) + 'px');
+  stage.style.setProperty('--domeX', (mv ? Math.max(d - stage.clientWidth, Math.min(stage.clientWidth - d, parseFloat(im.style.left) * 2)) / 2 : 0).toFixed(0) + 'px');
+  stage.style.setProperty('--domeY', Math.min(stage.clientHeight - d / 2 - 3, foot - dh / 2).toFixed(0) + 'px');
+ }
 
  function raidCenter(el) {
   if (el) {
@@ -592,12 +692,11 @@
    const curBoss = bossById(st.bossId);
    const autoHp = calcRaidMaxHp(st.players, st.durMin, st.diff);
    const useHp = st.customHp > 0 ? st.customHp : autoHp;
-   const hasPeer = !!(window.REV && REV.t && REV.t.peer);
    const rtdbReady = /^https:\/\/[^\s]+$/i.test(st.rtdbUrl);
 
    const html = `<h2 style="margin:0 0 6px">👹 학급 보스 레이드 소환</h2>
     <p class=mut style="text-align:center;font-size:12.5px;margin:0 0 8px">복습 범위: <b>${R_esc((window.REV && REV.cfgSummary) ? REV.cfgSummary(getCfgForRev()) : '현재 복습 범위')}</b> · 격파 시 <b>5문제+ 정답</b> 학생 전원 전설 조각 1개!</p>
-    <div style="max-height:66vh;overflow-y:auto;padding:2px">
+    <div class=raidSetBody>
      <div class=raidSetSec>
       <div class=raidSetLbl><span>① 보스 포켓몬 선택</span>
        <div class=tcSeg>
@@ -635,23 +734,25 @@
        <span>자동 HP: <b>${fmtNum(useHp)}</b> <small>(${st.players}명×${st.durMin}분 기준)</small></span>
       </div>
      </div>
-     <div class=raidSetSec style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px">
-      <div class=raidSetLbl style="margin-bottom:4px"><span>📡 실시간 동기화 방식</span><span class="pill ${rtdbReady ? 'g' : ''}" style="font-size:11px">${rtdbReady ? '🟢 Firebase RTDB 준비됨' : (hasPeer ? '🔵 복습 PeerJS 채널 사용' : '🔵 PeerJS / URL 입력 가능')}</span></div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-       <input class=inp id=rdUrlIn placeholder="Firebase RTDB URL (선택: https://...-rtdb.firebaseio.com)" value="${R_esc(st.rtdbUrl)}" style="flex:1;min-width:190px;font-size:12px;padding:6px 8px">
+     <details class="raidSetSec raidSetNet"${st.netOpen ? ' open' : ''}>
+      <summary>🔌 연결 설정 <small>(안 바꿔도 돼요)</small></summary>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
+       <input class=inp id=rdUrlIn placeholder="Firebase 실시간 저장소 주소 (https://…)" value="${R_esc(st.rtdbUrl)}" style="flex:1;min-width:120px;font-size:12px;padding:6px 8px">
        <button type=button class="btn ghost sm" id=rdUrlSave>저장</button>
       </div>
-      <div class=mut style="font-size:11px;margin-top:4px;line-height:1.4">RTDB 주소가 비어 있으면 추가 설정 없이 기존 복습 모드 PeerJS 채널로 바로 실행됩니다.</div>
-     </div>
+      <div class=mut style="font-size:12px;margin-top:5px;line-height:1.45">${rtdbReady ? '지금은 이 저장소로 연결하고, 안 되면 복습 방으로 이어져요.' : '주소가 비어 있어서 복습 방으로 바로 연결해요.'}</div>
+     </details>
     </div>
     <div class=mbtns>
      <button type=button class="btn purple big" id=rdSummonBtn>👹 보스 소환!</button>
      <button type=button class="btn ghost" data-a=x>닫기</button>
     </div>`;
 
+   const was = document.querySelector('#mbox .raidSetBody'), keep = was ? was.scrollTop : 0; // 아래쪽 단추를 눌러도 맨 위로 튀지 않게
    M(html, { x: () => closeM(), _close: () => closeM() }, { wide: true });
    const bx = document.getElementById('mbox');
    if (!bx) return;
+   if (keep) bx.querySelector('.raidSetBody').scrollTop = keep;
    bx.querySelectorAll('[data-rcat]').forEach(b => b.onclick = () => { st.cat = b.dataset.rcat; renderModal(); });
    bx.querySelectorAll('[data-rboss]').forEach(b => b.onclick = () => { st.bossId = Number(b.dataset.rboss); renderModal(); });
    bx.querySelectorAll('[data-rdur]').forEach(b => b.onclick = () => { st.durMin = Number(b.dataset.rdur); st.customHp = 0; renderModal(); });
@@ -661,12 +762,14 @@
    if (di) di.onchange = () => { st.durMin = Math.max(1, Math.min(30, Number(di.value) || 5)); renderModal(); };
    const pi = bx.querySelector('#rdPlIn');
    if (pi) pi.onchange = () => { st.players = Math.max(1, Math.min(100, Number(pi.value) || 1)); renderModal(); };
+   const nt = bx.querySelector('.raidSetNet');
+   if (nt) nt.ontoggle = () => { st.netOpen = nt.open; };
    const us = bx.querySelector('#rdUrlSave');
    if (us) us.onclick = () => {
     const val = (bx.querySelector('#rdUrlIn').value || '').trim().replace(/\/+$/, '');
     st.rtdbUrl = val;
     try { localStorage.setItem(RAID_URL_KEY, val); } catch (e) {}
-    toast(val ? 'RTDB 주소를 저장했어요' : 'RTDB 주소를 비우고 PeerJS 기본 모드로 뒀어요');
+    toast(val ? '연결 주소를 저장했어요' : '연결 주소를 비웠어요. 복습 방으로 연결해요');
     renderModal();
    };
    const sm = bx.querySelector('#rdSummonBtn');
@@ -727,9 +830,12 @@
    patActive: false, patSeq: 0, lastPatAt: now, curPat: null,
    lastHitUid: '', lastHitName: '', lastCastAt: 0, lastHitSndAt: 0, lastHitAnimAt: 0,
    pendDmg: 0, bigOn: 0, ending: false, finalResult: null, peerUids: {}, endSentAt: {},
+   lanes: [], pops: [], uiAt: 0,
    cleanupTimer: 0, result: null, net: null
   });
 
+  // 제한 시간은 연결이 끝나고 싸움이 시작될 때부터 재요
+  const startClock = () => { const t = Date.now(); meta.startAt = t; meta.endAt = t + durMs; meta.updatedAt = t; H.lastPatAt = t; };
   // RTDB 연결 시도 (URL 있고 성공 시 rtdb, 아니면 PeerJS 폴백)
   if (rtdbUrl) { try { toast('👹 보스를 부르는 중이에요…'); } catch (e) {} }
   const sdk = rtdbUrl ? await withTo(acquireRtdb(rtdbUrl), 7000).catch(() => null) : null; // 학교 인터넷이 막으면 7초 뒤 복습 방 연결로 이어요
@@ -742,6 +848,7 @@
     try {
      if (typeof D.onDisconnect === 'function') D.onDisconnect(baseRef).remove();
     } catch (e) {}
+    startClock();
     await withTo(D.set(D.ref(rtdb, net.raidPath + '/meta'), meta), 4500);
     // 공격 이벤트 스트림 구독
     const atkRef = D.ref(rtdb, net.raidPath + '/attacks');
@@ -793,6 +900,7 @@
    H.mode = 'peer';
    H.meta.mode = 'peer';
   }
+  if (H.mode === 'peer') startClock();
 
   renderHostScreen();
   // 복습 방 학생들에게 보스 출현 전파
@@ -852,8 +960,7 @@
      </div>
     </div>
     <div class=raidHostRightTop>
-     <span class="raidPill ${H.mode === 'rtdb' ? 'rtdb' : 'peer'}">${H.mode === 'rtdb' ? '🟢 RTDB' : '🔵 PeerJS'}</span>
-     <span class=raidPill id=raidHostMemCnt>👥 0명</span>
+     <span class=raidPill id=raidHostMemCnt title="${H.mode === 'rtdb' ? '실시간 저장소로 연결됨' : '복습 방으로 연결됨'}">👥 0명</span>
      <div class=raidTimer id=raidHostTimer>${fmtMMSS(m.endAt - Date.now())}</div>
      <button type=button class="btn red sm" id=raidHostPatBtn title="보스 특수 패턴 즉시 발동">⚡ 패턴</button>
      <button type=button class="btn ghost sm" id=raidHostFsBtn title="전체 화면">⛶</button>
@@ -864,14 +971,14 @@
     <div class=raidArena id=raidArena>
      <div class=raidWarnBanner id=raidWarnBanner>⚠️ 보스 필살기 발동! 전 학급 방어 문제 출제!</div>
      <div class=raidArenaStage>
-      <div class=raidFloorRing></div>
+      <div class=raidBossShade id=raidBossShade></div>
       <div class=raidBossWrap id=raidBossWrap>${monSpriteHtml(b.id, 'anim', 'raidBossImg')}</div>
      </div>
      <div class=raidDmgLayer id=raidDmgLayer></div>
      <div class=raidLaunchDock id=raidLaunchDock></div>
     </div>
     <div class=raidSide>
-     <div class=raidCardPanel>
+     <div class="raidCardPanel raidTopBox">
       <div class=raidPanelTitle><span>🏆 실시간 데미지 TOP 5</span><small id=raidTotDmg class=raidPanelSub>총 0</small></div>
       <div class=raidRankList id=raidRankList><div class=raidEmptyMsg>학생들의 공격을 기다리는 중…</div></div>
      </div>
@@ -890,6 +997,14 @@
    const ok = typeof confirmBox === 'function' ? await confirmBox('지금 학급 보스 레이드를 종료할까요?', '종료하기', '계속하기') : true;
    if (ok && H.active) finishHostRaid('manual');
   };
+  const bi = ov.querySelector('.raidBossImg');
+  if (bi) {
+   if (/\.png(\?|$)/i.test(bi.src)) bi.classList.add('rbStill'); // 움직이지 않는 그림만 살짝 숨 쉬게
+   bi.addEventListener('load', seatBoss);
+  }
+  setTimeout(() => { const w = document.getElementById('raidBossWrap'); if (w) w.classList.add('rbOn'); }, 1500); // 그림 크기를 못 재도 보스는 꼭 나와요
+  H.lanes = []; H.pops = []; H.uiAt = 0;
+  fitHost();
   updateHostUi();
  }
 
@@ -929,37 +1044,53 @@
   updateHostHp();
  }
 
+ // 순위표와 기록은 0.25초에 한 번까지만, 바뀐 곳만 고쳐요
  function updateHostUi() {
   if (!H.active || !H.meta || H.result) return;
   updateHostHp();
-  const mc = document.getElementById('raidHostMemCnt');
+  const wait = 250 - (performance.now() - H.uiAt);
+  if (wait > 0) { if (!H.uiTimer) H.uiTimer = setTimeout(() => { H.uiTimer = 0; paintHostLists(); }, wait); return; }
+  paintHostLists();
+ }
+ const setTx = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+
+ function paintHostLists() {
+  if (!H.active || !H.meta || H.result) return;
+  H.uiAt = performance.now();
   const memList = Object.values(H.members);
-  if (mc) mc.textContent = `👥 ${memList.length}명`;
+  const mc = document.getElementById('raidHostMemCnt'), cnt = `👥 ${memList.length}명`;
+  if (mc && mc.dataset.v !== cnt) { mc.dataset.v = cnt; mc.textContent = cnt; }
+  setTx(document.getElementById('raidTotDmg'), `총 ${fmtNum(memList.reduce((s, x) => s + (x.dmg || 0), 0))}`);
 
-  const top5 = computeTop5();
-  const topDmg = Math.max(1, (top5[0] && top5[0].dmg) || 1);
-  const totDmg = memList.reduce((s, x) => s + (x.dmg || 0), 0);
-  const td = document.getElementById('raidTotDmg');
-  if (td) td.textContent = `총 ${fmtNum(totDmg)}`;
-
+  const top5 = computeTop5(), topDmg = Math.max(1, (top5[0] && top5[0].dmg) || 1);
   const rl = document.getElementById('raidRankList');
-  if (rl) {
-   if (!top5.length) rl.innerHTML = '<div class=raidEmptyMsg>학생들의 공격을 기다리는 중…</div>';
-   else rl.innerHTML = top5.map((r, i) => {
-    const share = Math.round(((r.dmg || 0) / topDmg) * 100);
-    const medal = i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
-    return `<div class="raidRankRow r${i + 1}">
-     <div class=raidRankBar style="width:${share}%"></div>
-     <span class=raidRankNum>${medal}</span>
-     <span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span>
-     <div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답</div></div>
-     <span class=raidRankDmg>${fmtNum(r.dmg)}</span>
-    </div>`;
-   }).join('');
+  if (rl && top5.length) {
+   if (!rl.querySelector('.raidRankRow')) rl.innerHTML = '';
+   top5.forEach((r, i) => {
+    let row = rl.children[i];
+    if (!row) {
+     row = document.createElement('div');
+     row.className = `raidRankRow r${i + 1}`;
+     row.innerHTML = `<div class=raidRankBar></div><span class=raidRankNum>${['👑', '🥈', '🥉'][i] || i + 1}</span><span class=raidRankMon></span><div class=raidRankInfo><div class=raidRankName></div><div class=raidRankSub></div></div><span class=raidRankDmg></span>`;
+     rl.appendChild(row);
+    }
+    const q = c => row.querySelector(c), pid = String(r.pid || 25);
+    if (row.dataset.pid !== pid) { row.dataset.pid = pid; q('.raidRankMon').innerHTML = monSpriteHtml(r.pid || 25, 'front'); }
+    setTx(q('.raidRankName'), r.name);
+    setTx(q('.raidRankSub'), `${r.ok || 0}정답`);
+    setTx(q('.raidRankDmg'), fmtNum(r.dmg));
+    q('.raidRankBar').style.transform = `scaleX(${(r.dmg / topDmg).toFixed(3)})`;
+   });
   }
+
   const fl = document.getElementById('raidFeedList');
   if (fl) {
-   fl.innerHTML = H.feed.slice(0, 12).map(f => `<div class=raidFeedItem><span><i class=raidTypeDot style="background:${R_esc(f.dot || '#a97c2f')}"></i><b>${R_esc(f.name)}</b> · ${R_esc(f.skName)}</span><span style="color:${f.crit ? '#c4202a' : '#2f62b5'};font-weight:800;white-space:nowrap">${f.dmg > 0 ? `-${fmtNum(f.dmg)}${f.crit ? '⚡' : ''}` : '🔥 발동'}</span></div>`).join('');
+   const add = H.feed.filter(f => !f.on).slice(0, 14);
+   if (add.length) {
+    H.feed.forEach(f => { f.on = 1; });
+    fl.insertAdjacentHTML('afterbegin', add.map(f => `<div class=raidFeedItem><span><i class=raidTypeDot style="background:${R_esc(f.dot || '#a97c2f')}"></i><b>${R_esc(f.name)}</b> · ${R_esc(f.skName)}</span><span class="raidFeedDmg${f.crit ? ' crit' : ''}">${f.dmg > 0 ? `-${fmtNum(f.dmg)}${f.crit ? '⚡' : ''}` : '🔥 발동'}</span></div>`).join(''));
+    while (fl.children.length > 14) fl.lastElementChild.remove();
+   }
   }
  }
 
@@ -1018,6 +1149,45 @@
   H.fxDrainTimer = setTimeout(drainHostFx, gap);
  }
 
+ // 이름표 자리: 아래쪽 두 줄의 빈칸에 놓고, 다 차면 가장 먼저 놓인 이름표와 바꿔요 (서로 겹치지 않게)
+ function takeLane(dock) {
+  const now = performance.now(), cols = Math.max(3, Math.floor(dock.clientWidth / (176 * H.rs))), n = cols * 2;
+  if (H.lanes.length !== n) H.lanes = Array.from({ length: n }, () => ({ at: -1e9, el: null }));
+  const free = [...H.lanes.keys()].filter(i => now - H.lanes[i].at > 1450), low = free.filter(i => i < cols), pool = low.length ? low : free;
+  const i = pool.length ? pool[Math.random() * pool.length | 0] : H.lanes.reduce((m, l, j) => (l.at < H.lanes[m].at ? j : m), 0);
+  const l = H.lanes[i];
+  if (l.el) l.el.remove();
+  l.at = now;
+  return { l, x: (i % cols + 0.5) / cols * 100, up: i >= cols };
+ }
+
+ // 데미지 숫자 자리: 이미 떠 있는 숫자와 겹치면 옆이나 위아래로 비켜서 떠요
+ const POP_TRY = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [0, -2], [2, 0], [-2, 0], [1, 2], [-1, 2], [1, -2], [-1, -2], [2, 1], [-2, 1], [2, -1], [-2, -1]];
+ function popSpot(x, y, w, h, W, h0) {
+  const now = performance.now();
+  H.pops = H.pops.filter(p => now - p.at < 880);
+  const live = H.pops.map(p => ({ x: p.x, y: p.y - 62 * H.rs * Math.min(1, (now - p.at) / 900), w: p.w, h: p.h }));
+  let best = null, bs = 1e9;
+  for (const [dx, dy] of POP_TRY) {
+   const cx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, x + dx * w * 1.04)), cy = Math.max(h * 1.5, Math.min(h0 - h * 1.6, y + dy * h * 1.06));
+   let s = 0;
+   for (const p of live) s += Math.max(0, (p.w + w) / 2 - Math.abs(p.x - cx)) * Math.max(0, (p.h + h) / 2 - Math.abs(p.y - cy));
+   if (s < bs) { bs = s; best = [cx, cy]; }
+   if (!s) break;
+  }
+  H.pops.push({ at: now, x: best[0], y: best[1], w, h });
+  return best;
+ }
+
+ // 맞는 순간: 짧게 반짝이고 살짝 흔들려요 (여럿이 때려도 보스가 하얗게 묻히지 않게)
+ function bossHit(bw, crit) {
+  try {
+   const im = bw.querySelector('.raidBossImg'), a = (crit ? 10 : 5) * H.rs;
+   bw.animate([{ transform: 'none' }, { transform: `translate(${-a}px,${-a * 0.3}px)` }, { transform: `translate(${a * 0.8}px,${a * 0.2}px)` }, { transform: `translate(${-a * 0.4}px,0)` }, { transform: 'none' }], { duration: crit ? 320 : 230, easing: 'ease-out' });
+   if (im) im.animate([{ filter: `brightness(${crit ? 1.8 : 1.45})` }, { filter: 'brightness(1)' }], { duration: crit ? 200 : 130 });
+  } catch (e) {}
+ }
+
  function playHostAttackAnim(atk) {
   const ov = document.getElementById('raidOverlay');
   const bw = document.getElementById('raidBossWrap');
@@ -1028,13 +1198,14 @@
 
   const k = atk.sk || resolveRaidSkill(atk);
   const typeCol = (typeof TYPE_COL !== 'undefined' && TYPE_COL[k.t]) || k.c2 || '#a97c2f';
-  const laneFrac = 0.14 + ((hashSeed(atk.uid + ':' + Math.random()) % 72) / 100);
 
   let chip = null;
   if (dock) {
+   const lane = takeLane(dock);
    chip = document.createElement('div');
-   chip.className = 'raidAttackerChip';
-   chip.style.left = Math.round(laneFrac * 100) + '%';
+   chip.className = 'raidAttackerChip' + (lane.up ? ' up' : '');
+   chip.style.left = lane.x.toFixed(1) + '%';
+   lane.l.el = chip;
    chip.style.setProperty('--chipC', typeCol);
    chip.innerHTML = `<span class=raidChipMon>${monSpriteHtml(atk.pid || 25, 'back')}</span><b>${R_esc(atk.name)}</b><small class=raidChipSk style="background:${R_esc(typeCol)}">${R_esc(atk.skName || k.n || '공격')}</small>`;
    dock.appendChild(chip);
@@ -1044,7 +1215,7 @@
   const rAr = arena ? (typeof zRect === 'function' ? zRect(arena) : arena.getBoundingClientRect()) : { left: 0, bottom: window.innerHeight * 0.85, width: window.innerWidth * 0.65 };
   const rBw = typeof zRect === 'function' ? zRect(bw) : bw.getBoundingClientRect();
   const [bx0, by0] = raidCenter(bw);
-  const [cx0, cy0] = chip ? raidCenter(chip) : [rAr.left + rAr.width * laneFrac, rAr.bottom - 28];
+  const [cx0, cy0] = chip ? raidCenter(chip) : [rAr.left + rAr.width / 2, rAr.top + rAr.height - 28];
   const x0 = cx0;
   const y0 = cy0;
   const x1 = bx0 + (Math.random() - 0.5) * Math.min(220, Math.max(70, (rBw.width || 220) * 0.42));
@@ -1076,10 +1247,7 @@
     const now = performance.now();
     if (now - H.lastHitAnimAt > 120) {
      H.lastHitAnimAt = now;
-     bw.classList.remove('hit');
-     void bw.offsetWidth;
-     bw.classList.add('hit');
-     setTimeout(() => bw && bw.classList.remove('hit'), 380);
+     bossHit(bw, !!atk.crit);
     }
     if (now - H.lastHitSndAt > 95) {
      H.lastHitSndAt = now;
@@ -1087,11 +1255,14 @@
     }
     if (dl) {
      const rDl = typeof zRect === 'function' ? zRect(dl) : dl.getBoundingClientRect();
+     const tag = `${atk.name} · ${atk.skName || k.n || '공격'}`;
+     const w = Math.max(tag.length * 11.5 + 20, atk.crit ? 128 : 84) * H.rs, h = (atk.crit ? 64 : 54) * H.rs;
+     const [px, py] = popSpot(hx - rDl.left, hy - rDl.top, w, h, rDl.width, rDl.height);
      const pop = document.createElement('div');
      pop.className = 'raidDmgPop' + (atk.crit ? ' crit' : '');
-     pop.style.left = Math.round(hx - rDl.left) + 'px';
-     pop.style.top = Math.round(hy - rDl.top) + 'px';
-     pop.innerHTML = `${atk.crit ? '⚡ ' : ''}-${fmtNum(atk.dmg)}<small>${R_esc(atk.name)} · ${R_esc(atk.skName || k.n || '공격')}</small>`;
+     pop.style.left = Math.round(px) + 'px';
+     pop.style.top = Math.round(py) + 'px';
+     pop.innerHTML = `${atk.crit ? '⚡' : ''}-${fmtNum(atk.dmg)}<small>${R_esc(tag)}</small>`;
      dl.appendChild(pop);
      setTimeout(() => pop.remove(), 950);
     }
@@ -1155,7 +1326,7 @@
   const rem = Math.max(0, H.meta.endAt - now);
   const tm = document.getElementById('raidHostTimer');
   if (tm) {
-   tm.textContent = fmtMMSS(rem);
+   setTx(tm, fmtMMSS(rem));
    tm.classList.toggle('warn', rem <= 30000);
   }
   if (rem <= 0) { finishHostRaid('time'); return; }
@@ -1394,14 +1565,15 @@
   } catch (e) {}
  }
 
+ const rankAll = () => Object.values(H.members).map(s => {
+  const totQ = (s.ok || 0) + (s.wrong || 0);
+  return Object.assign({}, s, { acc: totQ ? Math.round((s.ok / totQ) * 100) : 0 });
+ }).sort((a, b) => (b.dmg || 0) - (a.dmg || 0) || (b.ok || 0) - (a.ok || 0));
+
  function buildRaidResult(reason) {
   const m = H.meta;
   const victory = m.hp <= 0;
-  const list = Object.values(H.members).map(s => {
-   const totQ = (s.ok || 0) + (s.wrong || 0);
-   const acc = totQ ? Math.round((s.ok / totQ) * 100) : 0;
-   return Object.assign({}, s, { acc });
-  }).sort((a, b) => (b.dmg || 0) - (a.dmg || 0) || (b.ok || 0) - (a.ok || 0));
+  const list = rankAll();
 
   const mvp = list[0] ? { title: '👑 최다 데미지 MVP', name: list[0].name, pid: list[0].pid, sub: `${fmtNum(list[0].dmg)} 데미지` } : null;
   const lastHit = victory && H.lastHitName ? { title: '⚡ 마지막 일격', name: H.lastHitName, pid: (H.members[H.lastHitUid] && H.members[H.lastHitUid].pid) || 25, sub: '보스 마무리!' } : null;
@@ -1715,6 +1887,9 @@
    const ok = typeof confirmBox === 'function' ? await confirmBox('레이드 전투에서 나갈까요?', '나가기', '계속 싸우기') : true;
    if (ok) studentLeave();
   };
+  const pi = ov.querySelector('.raidPartnerImg');
+  if (pi) pi.addEventListener('load', seatPartner);
+  seatPartner();
   updateStudentHud();
  }
 
@@ -1801,6 +1976,23 @@
   raidSend(Object.assign({}, pkt, { t: 'raid_atk', ty: pkt.t, raidId: ST.raidId })); // t는 쪽지 종류라서 기술 타입은 ty에 담아요
  }
 
+ // 기술 이름표 높이: 보통은 파트너 머리 위, 문제가 길어 카드와 겹치면 카드 바로 아래
+ function labelTop(im) {
+  const r = zRect(im), card = document.getElementById('raidQuizCard'), c = card && zRect(card), x = r.left + r.width / 2;
+  const low = c && x > c.left && x < c.left + c.width ? c.top + c.height + 40 : 0;
+  return Math.min(Math.max(r.top, low), VH() - 96);
+ }
+ // 기술 이름표 바로 아래 한 줄: [데미지][연속] (이름표와 서로 겹치지 않게)
+ function popRow(stage, im) {
+  stage.querySelectorAll('.raidPopRow').forEach(el => el.remove());
+  const row = document.createElement('div');
+  row.className = 'raidPopRow';
+  if (im) row.style.top = Math.round(labelTop(im) - zTop(stage) + 18) + 'px';
+  stage.appendChild(row);
+  setTimeout(() => row.remove(), 1000);
+  return row;
+ }
+
  function triggerPartnerAttackVisual(dmg, crit, label) {
   const stage = document.getElementById('raidPartnerStage');
   const topTarget = document.getElementById('raidTopTarget');
@@ -1813,14 +2005,12 @@
    void stage.offsetWidth;
    stage.classList.add('atk');
    setTimeout(() => stage && stage.classList.remove('atk'), 500);
-   const t = document.createElement('div');
-   t.className = 'raidSkillToast';
-   t.textContent = `-${fmtNum(dmg)}${crit ? '⚡' : ''}`;
-   stage.appendChild(t);
-   setTimeout(() => t.remove(), 950);
+   const row = popRow(stage, ptImg);
+   row.innerHTML = `<span class=raidDmgTag>-${fmtNum(dmg)}${crit ? '⚡' : ''}</span>`;
    try {
     if (typeof skName === 'function') {
-     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), ptImg || stage, crit ? 1.25 : 1, ST.combo >= 3);
+     const r = (ptImg || stage).getBoundingClientRect(), at = ptImg ? { left: r.left, width: r.width, top: labelTop(ptImg) * ZR(), height: 1 } : r;
+     skName(Object.assign({}, sk, { n: label || sk.n || '공격' }), { getBoundingClientRect: () => at }, crit ? 1.25 : 1, ST.combo >= 3);
     }
    } catch (e) {}
   }
@@ -1846,18 +2036,15 @@
  function showStudentComboFx(combo, crit) {
   if (!ST.active || ST.finished || combo < 2) return;
   const stage = document.getElementById('raidPartnerStage');
-  if (stage) {
-   stage.querySelectorAll('.raidComboPop').forEach(el => el.remove());
-   const pop = document.createElement('div');
+  const big = typeof streakFx === 'function' && (combo === 5 || combo === 7 || combo === 10 || (combo >= 15 && combo % 5 === 0));
+  if (stage && !big) {
+   const pop = document.createElement('span');
    const cls = combo >= 10 ? 'c10' : combo >= 7 ? 'c7' : combo >= 5 ? 'c5' : 'c2';
    pop.className = `raidComboPop ${cls}`;
    pop.textContent = combo >= 7 ? `⚡ ${combo} COMBO!!!` : combo >= 5 ? `🔥 ${combo} COMBO!!` : `🔥 ${combo} COMBO!`;
-   stage.appendChild(pop);
-   setTimeout(() => { if (pop.isConnected) pop.remove(); }, 950);
+   (stage.querySelector('.raidPopRow') || popRow(stage, stage.querySelector('.raidPartnerImg'))).appendChild(pop);
   }
-  if (typeof streakFx === 'function' && (combo === 5 || combo === 7 || combo === 10 || (combo >= 15 && combo % 5 === 0))) {
-   try { streakFx(combo); } catch (e) {}
-  }
+  if (big) { try { streakFx(combo); } catch (e) {} }
   try {
    if (typeof CFIRE !== 'undefined' && CFIRE && !CFIRE.on && CFIRE.want && CFIRE.want()) CFIRE.start();
   } catch (e) {}
@@ -2178,7 +2365,7 @@
   ov.innerHTML = `<div class=raidSpecCard>
    <div class=raidSpecHead><span>⚠️ 보스 필살기 경보!</span><span id=raidSpecSec>${Math.ceil(dur / 1000)}초</span></div>
    <div class=raidSpecBar><div class=raidSpecFill id=raidSpecFill></div></div>
-   <div class=raidSpecSubRow><div class=mut style="font-size:12.5px">${R_esc(pat.bossSkName || pat.skName || '방어 문제')} · <b>맞히면 반투명 방어막 생성! 틀리면 전체 공격 시 10초 기절!</b></div>${sayBtnHtml}</div>
+   <div class=raidSpecSubRow><div class=mut style="font-size:12.5px">${R_esc(pat.bossSkName || pat.skName || '방어 문제')} · <b>맞히면 방어막이 생기고, 틀리면 10초 동안 기절해요</b></div>${sayBtnHtml}</div>
    <div class=raidSpecQ>${qHtml}</div>
    ${picHtml ? `<div style="text-align:center;margin:8px 0">${picHtml}</div>` : ''}
    ${chHtml}
@@ -2223,7 +2410,7 @@
      raidSend({ t: 'raid_def', raidId: ST.raidId, uid: ST.myUid, patId: pat.id, ok: true });
     }
     try { sfx('ok'); } catch (e) {}
-    if (msg) msg.innerHTML = '<span style="color:#1b6e4a">🛡️ 반투명 방어막 생성! 계속 보스를 공격하세요!</span>';
+    if (msg) msg.innerHTML = '<span style="color:#1b6e4a">🛡️ 방어막이 생겼어요! 계속 공격해요!</span>';
     setTimeout(() => {
      if (ov.isConnected) ov.remove();
      ST.patActive = false;
@@ -2589,6 +2776,7 @@
   try { sfx(result && result.victory ? 'level' : 'tap'); if (result && result.victory && typeof confetti === 'function') confetti(60); } catch (e) {}
  }
 
+ const fmtTook = v => { const n = Math.max(0, Math.round(v || 0)), m = Math.floor(n / 60); return (m ? m + '분 ' : '') + (n % 60 || !m ? n % 60 + '초' : ''); };
  function renderResultScreen(result, isHost, rewardInfo) {
   let ov = document.getElementById('raidOverlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'raidOverlay'; document.body.appendChild(ov); }
@@ -2598,9 +2786,10 @@
   clearRaidCanvasFx();
   applyRaidBattleBg(ov);
   const vic = !!(result && result.victory);
-  const rankRows = ((result && result.ranking) || []).slice(0, isHost ? 20 : 10);
+  const rankRows = isHost ? rankAll() : ((result && result.ranking) || []).slice(0, 10); // 칠판에는 빠지는 친구 없이 모두
+  const cols = !isHost || rankRows.length < 7 ? 1 : rankRows.length < 13 ? 2 : rankRows.length < 19 ? 3 : 4; // 칠판에서는 여러 줄로 나눠 한눈에
   const awardsHtml = (result && result.awards && result.awards.length)
-   ? `<div class=raidAwardGrid>${result.awards.map(a => `<div class=raidAwardCard><div style="font-size:12.5px;font-weight:800;color:#7c6236">${R_esc(a.title)}</div><div style="height:44px;display:flex;align-items:center;justify-content:center;margin:4px 0">${monSpriteHtml(a.pid || 25, 'front')}</div><b>${R_esc(a.name)}</b><small>${R_esc(a.sub)}</small></div>`).join('')}</div>`
+   ? `<div class="raidAwardGrid n${result.awards.length}" style="--n:${result.awards.length}">${result.awards.map(a => `<div class=raidAwardCard><div style="font-size:12.5px;font-weight:800;color:#7c6236">${R_esc(a.title)}</div><div style="height:44px;display:flex;align-items:center;justify-content:center;margin:4px 0">${monSpriteHtml(a.pid || 25, 'front')}</div><b>${R_esc(a.name)}</b><small>${R_esc(a.sub)}</small></div>`).join('')}</div>`
    : '';
 
   let shardBox = '';
@@ -2619,20 +2808,20 @@
 
   const tableHtml = `<div class=raidResTable>
    <div class=raidPanelTitle><span>📊 데미지 기여도 순위</span><small style="color:#7c6236;font-weight:700">총 ${fmtNum(result && result.totalDmg)} 데미지</small></div>
-   <div class=raidRankList>${rankRows.length ? rankRows.map((r, i) => `<div class="raidRankRow r${i + 1}"><span class=raidRankNum>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)}</span><span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span><div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답 · 정답률 ${r.acc || 0}%</div></div><span class=raidRankDmg>${fmtNum(r.dmg)}</span></div>`).join('') : '<div style="text-align:center;color:#7c6236;padding:10px">참여 기록이 없습니다</div>'}</div>
+   <div class=raidRankList${cols > 1 ? ` style="--rows:${Math.ceil(rankRows.length / cols)}"` : ''}>${rankRows.length ? rankRows.map((r, i) => `<div class="raidRankRow r${i + 1}"><span class=raidRankNum>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)}</span><span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span><div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답 · 정답률 ${r.acc || 0}%</div></div><span class=raidRankDmg>${fmtNum(r.dmg)}</span></div>`).join('') : '<div style="text-align:center;color:#7c6236;padding:10px">참여 기록이 없습니다</div>'}</div>
   </div>`;
 
-  ov.innerHTML = `<div class=raidResultWrap>
+  ov.innerHTML = `<div class="raidResultWrap${isHost ? ' host' : ''}${cols > 1 ? ' multi' : ''}">
    <div class="raidResHero${vic ? '' : ' lose'}">
-    <div style="font-size:13.5px;color:#7c6236;font-weight:700;margin-bottom:4px">${R_esc((result && result.bossName) || '학급 보스')} · 소요 ${result ? result.elapsedSec : 0}초</div>
-    <h1 style="margin:0 0 8px;font-size:clamp(26px,4vw,38px);color:${vic ? '#b45309' : '#475569'}">${vic ? '🏆 학급 레이드 승리!!' : '⏱️ 학급 레이드 종료'}</h1>
-    <p style="margin:0;font-size:14px;color:#5a4a2a">${vic ? '반 친구들의 협동으로 거대 보스를 물리쳤습니다!' : '제한 시간 안에 쓰러뜨리지 못했지만 멋진 도전이었어요!'}</p>
+    <div class=raidResSub>${R_esc((result && result.bossName) || '학급 보스')} · 걸린 시간 ${fmtTook(result && result.elapsedSec)}</div>
+    <h1>${vic ? '🏆 학급 레이드 승리!!' : '⏱️ 학급 레이드 종료'}</h1>
+    <p>${vic ? '반 친구들의 협동으로 거대 보스를 물리쳤습니다!' : '제한 시간 안에 쓰러뜨리지 못했지만 멋진 도전이었어요!'}</p>
    </div>
    ${shardBox}
    ${awardsHtml}
    ${tableHtml}
-   <div class=mbtns><button type=button class="btn gold big" id=raidResCloseBtn>확인 · 돌아가기</button></div>
-  </div>`;
+  </div>
+  <div class=raidResFoot><button type=button class="btn gold big" id=raidResCloseBtn>확인 · 돌아가기</button></div>`;
   ov.querySelector('#raidResCloseBtn').onclick = () => {
    try { sfx('tap'); } catch (e) {}
    if (isHost) hostStop(true);

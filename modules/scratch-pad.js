@@ -17,6 +17,8 @@
  function vh(){const v=parseFloat(document.documentElement.style.getPropertyValue('--vh'));return v>0?v:window.innerHeight;}
  function vt(){const v=parseFloat(document.documentElement.style.getPropertyValue('--vt'));return v>0?v:0;}
  function isMob(){return window.innerWidth<=768;} /* 좁은 화면(모바일)만 답안 기준 배치 */
+ function isRaid(){return !!(P.host&&P.host.id==='raidQuizCard');} /* 학급 레이드의 공격 문제 */
+ function raidLow(){return isRaid()&&vh()>580;} /* 태블릿 레이드: 답안 아래에 둘 자리가 있어요 (가로로 든 휴대폰은 낮아서 아래쪽 절반 배치 그대로) */
  function sbPx(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'));return v>0?v:0;}
  function topAnchor(){const b=document.querySelector('#battle .bTop');if(!b)return null;try{const r=b.getBoundingClientRect();if(r.height<2||r.width<2)return null;if(typeof zRect==='function'){const zr=zRect(b);return zr.top+zr.height;}return r.bottom/zm();}catch(e){return null;}} /* 전투: 상대편 헤더(.bTop) 바로 아래 */
  function ansBottom(host){if(!host)return null;const c=host.querySelector('.choices');if(!c)return null;try{return c.getBoundingClientRect().bottom/zm();}catch(e){return null;}} /* 훈련: 선택지 컨테이너 실제 bottom edge */
@@ -60,7 +62,7 @@
    const opP=$('.padOp'),opR=$('[data-opr]'),opB=$('[data-op]'),pv=$('.pv');
    const setA=v=>{a=Math.max(.05,Math.min(1,v));el.style.setProperty('--pa',a);opR.value=Math.round(a*100);pv.textContent=Math.round(a*100)+'%';};
    setA(a);
-   const akey=()=>P.host&&P.host.id==='raidQuizCard'?'zsPadAlphaRaid':'zsPadAlpha';
+   const akey=()=>isRaid()?'zsPadAlphaRaid':'zsPadAlpha';
    P.applyAlpha=()=>{let v=.05;try{const x=parseFloat(localStorage.getItem(akey()));if(x>=.05&&x<=1)v=x;}catch(e){}setA(v);}; /* 학급 레이드에서 바꾼 값은 따로 기억해요 */
    P.applyAlpha();
    opR.oninput=()=>setA(opR.value/100);
@@ -111,7 +113,8 @@
   const side=vw-anchorR-8;
   if(side<264)return false; /* 연습장 최소 너비 264px이 안 나오면 도킹하지 않아요 */
   const w=side; /* PC 넓은 화면: 고정 폭(360) 상한 없이 문제 카드 오른쪽 빈 공간을 가득 채워요 */
-  el.classList.remove('bottom');el.style.top=(T+8)+'px';el.style.bottom='auto';el.style.height=Math.max(200,H-16-sbPx())+'px';el.style.left=(anchorR+8)+'px';el.style.right='auto';el.style.width=w+'px';el.style.maxWidth='none';
+  let up=0;if(isRaid()){const b=document.querySelector('#raidStuRoot .raidStuTop');if(b)up=Math.max(0,b.getBoundingClientRect().bottom/z-T);} /* 학급 레이드: 위쪽의 보스 체력·시간·나가기를 가리지 않게 그 아래부터 */
+  el.classList.remove('bottom');el.style.top=(T+up+8)+'px';el.style.bottom='auto';el.style.height=Math.max(200,H-up-16-sbPx())+'px';el.style.left=(anchorR+8)+'px';el.style.right='auto';el.style.width=w+'px';el.style.maxWidth='none';
   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   el.classList.add('dock');P._docked=true;return true;
  }
@@ -176,7 +179,7 @@
    el.classList.remove('bottom');el.style.top=top+'px';el.style.bottom='auto';el.style.height=h+'px';el.style.left='';el.style.right='';
    document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
    if(sheet&&ro&&ro._sh!==sheet){if(ro._sh)ro.unobserve(ro._sh);ro._sh=sheet;ro.observe(sheet);}
-  }else if(isMob()||qFrame()){ /* 휴대폰, 그리고 태블릿의 훈련·오답 다시 풀기: 답안 바로 아래 */
+  }else if(isMob()||qFrame()||raidLow()){ /* 휴대폰, 그리고 태블릿의 훈련·오답 다시 풀기·학급 레이드: 답안 바로 아래 */
    const botEdge=H-8-sbPx(),MINH=120;
    let anchor=ansBottom(P.host);const aft=aftBottom();
    if(anchor!=null){
@@ -425,7 +428,7 @@
   clearInterval(iv);iv=setInterval(()=>{ // 문제 화면이 사라지면(그만두기 등) 연습장도 같이 닫아요
    if(!P.host||!P.host.isConnected||!P.host.querySelector('.qCard')){hide(true);if(movedQ&&!movedQ.isConnected)moveQ();}
    else if(!isMob()&&P.mode==='top'&&!P._docked&&!P.big)layoutFollow();
-   else if(isMob()||P._docked||!P.big&&qFrame())layout();
+   else if(isMob()||P._docked||!P.big&&(qFrame()||raidLow()))layout();
    placeTip();},400); // PC 도킹: 팝업이 열린 뒤 넓어져도(등장 애니메이션 등) 간격 8px을 따라가요 — 라이브 33d2dcf의 게이트 겹침 수정 복원
  }
  function hide(reset){
