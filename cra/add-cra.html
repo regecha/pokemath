@@ -1626,6 +1626,9 @@
   .anim-pair-out { animation: pairOut calc(var(--dur) * 1.6) linear both; }
   .anim-pair-in { animation: pairIn calc(var(--dur) * 1.6) linear both; }
   .anim-pair-join { animation: pairJoin calc(var(--dur) * 1.6) cubic-bezier(.45,.05,.3,1) both; }
+  .anim-glide-aside { animation: glideFrom calc(var(--dur) * .9) calc(var(--dur) * .28) cubic-bezier(.4,.1,.3,1) both; }
+  @keyframes pairAside { 0%, 62% { transform: translate(var(--dx, 0px), 0px); } 100% { transform: translate(0px, 0px); } }
+  .anim-pair-aside { animation: pairAside calc(var(--dur) * 1.6) cubic-bezier(.4,.1,.3,1) both; }
   .anim-drop { animation: glideFrom calc(var(--dur) * .42) cubic-bezier(.25,.75,.35,1) both; }
   @keyframes lateOut { 0%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
   @keyframes lateIn { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
@@ -3356,6 +3359,7 @@
   .tree.open .tree-ans { margin-left: .558em; }
   .tree-ov, .tree-ov svg { position: absolute; left: 0; top: 0; }
   .tree-ov svg { width: 7.6em; height: 4.2em; overflow: visible; fill: none; stroke: #e67700; stroke-width: 8; stroke-linejoin: round; }
+  .tree-ov .past { stroke: #f7b267; }
   .tree-box { position: absolute; display: flex; transform: translateX(-50%); }
   .tree b.got, .tree-box b, .tree .wait { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 3px solid #e67700; border-radius: 5px; background: #fff; vertical-align: middle; }
   .tree .wait { border: 3px dashed #cbbd9f; }
@@ -3375,9 +3379,11 @@
   @media (max-height: 640px) { .tree.hint.open .pv-action-row { display: none; } }
   @keyframes treeUp { from { transform: translateY(1.41em); } to { transform: none; } }
   @keyframes treeDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes treePast { from { stroke: #e67700; } }
   @keyframes treeLand { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes treePop { from { opacity: 0; transform: translateX(-50%) scale(.6); } to { opacity: 1; transform: translateX(-50%); } }
   .tree path.draw { stroke-dasharray: 1; animation: treeDraw calc(var(--dur) * var(--t)) calc(var(--dur) * var(--a)) linear both; }
+  .tree .past.draw { animation: treePast calc(var(--dur) * .2) calc(var(--dur) * var(--a)) linear both; }
   .tree-box.draw { animation: treePop calc(var(--dur) * .14) calc(var(--dur) * var(--a)) ease-out both; }
   /* 낮은 화면: 숫자판을 조금 낮추고, 남는 자리만큼 그림을 키운다 */
   @media (max-height: 620px) {
@@ -3414,7 +3420,7 @@
     .after-fill { animation-delay: 0s !important; }
     .anim-glide, .anim-zone, .anim-snap-cube, .anim-snap-radial,
     [class*="anim-pair-"], [class*="anim-late-"], [class*="anim-ten-"], .anim-drop, .anim-stair-drop,
-    .tree.hint.open .step-eq, .tree path.draw, .tree-box.draw, .tree-land .got,
+    .tree.hint.open .step-eq, .tree path.draw, .tree .past.draw, .tree-box.draw, .tree-land .got,
     .anim-snap-inplace, .anim-rod-fuse, .anim-carry-rod, .anim-carry-merge,
     .anim-carry-arc3, .anim-rod-dissolve, .anim-rod-split-inplace,
     .anim-split-cube, .anim-split-after, .anim-cube-spread-inplace,
@@ -3427,7 +3433,7 @@
       animation-iteration-count: 1 !important;
     }
     .tri [class*="anim-"] { animation-duration: 0.01ms !important; }
-    .tri [class*="anim-"], .tree path.draw, .tree-box.draw, .tree-land .got { animation-delay: 0s !important; }
+    .tri [class*="anim-"], .tree path.draw, .tree .past.draw, .tree-box.draw, .tree-land .got { animation-delay: 0s !important; }
     .v-box.cur-box, .pv-cell-q, .v-box.v-ov-box, .vf-in.cur-box, .v-merge-slot { animation: none !important; }
   }
 
@@ -5358,9 +5364,9 @@
         const msg = `두 번째 기호(${parsed.op2 === '-' ? '−' : '+'})를 반대로 계산했어요. 기호를 잘 보고 이어서 계산해 봐요.`;
         return { isCorrect: false, code: 'THREE_TERM_OP_MIX', label: '덧셈·뺄셈 기호 혼동', entryStage: 's2', studentMsg: msg, message: msg };
       }
-      const { ai, bi, ci } = parsed;
-      const msg = isTripleAdd(parsed) && easyPair(parsed) === 'bc' // 1단계에서 먼저 모으는 두 수와 같게
-        ? `합이 10이 되는 ${bi}${krJosa(bi, '과/와')} ${ci}${krJosa(ci, '을/를')} 먼저 더한 뒤, ${ai}${krJosa(ai, '을/를')} 더해 봐요.`
+      const easy = isTripleAdd(parsed) ? easyPair(parsed) : 'ab', [x, y, z] = TRIPLE_TURN[easy].map(i => [parsed.ai, parsed.bi, parsed.ci][i]);
+      const msg = easy !== 'ab' // 1단계에서 먼저 모으는 두 수와 같게
+        ? `합이 10이 되는 ${x}${krJosa(x, '과/와')} ${y}${krJosa(y, '을/를')} 먼저 더한 뒤, ${z}${krJosa(z, '을/를')} 더해 봐요.`
         : '앞의 두 수를 먼저 계산한 뒤, 그 결과에 세 번째 수를 이어서 계산해 봐요.';
       return { isCorrect: false, code: 'THREE_TERM_GENERAL', label: '세 수 차례대로 계산 오류', entryStage: 's1', studentMsg: msg, message: msg };
     }
@@ -8424,6 +8430,12 @@
         // 뒤의 두 수로 10이 되는 식도 같은 유형끼리만
         let a, b, q;
         do { a = randInt(1, 9); b = randInt(1, 9); q = `${a} + ${b} + ${10 - b}`; } while (q === parsed.qText || a + b === 10);
+        return q;
+      }
+      if (parsed.op1 === '+' && parsed.op2 === '+' && !twoDigit && parsed.ai + parsed.ci === 10) {
+        // 양 끝의 두 수로 10이 되는 식도 같은 유형끼리만
+        let a, b, q;
+        do { a = randInt(1, 9); b = randInt(1, 9); q = `${a} + ${b} + ${10 - a}`; } while (q === parsed.qText || a === b || a + b === 10);
         return q;
       }
       for (let t = 0; t < 40; t++) {
@@ -15485,19 +15497,21 @@ function svgTenAdd(phase, acted) {
   return `<svg viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${b}</svg>`;
 }
 
-// 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지, 7 + 3 + 6: 앞의 두 수로 10, 3 + 4 + 6: 뒤의 두 수로 10)
-function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && (p.ansI < 10 || p.mid === 10 || p.bi + p.ci === 10); }
-// 먼저 더할 두 수: 뒤의 두 수로만 10이 되면 'bc', 그 밖에는 앞의 두 수 'ab'
-const easyPair = p => p.mid !== 10 && p.bi + p.ci === 10 ? 'bc' : 'ab';
-// 먼저 더하는 두 수 x·y와 나중에 더하는 z ('ab' 앞의 두 수 먼저, 'bc' 뒤의 두 수 먼저)
+// 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지, 7 + 3 + 6: 앞의 두 수로 10, 3 + 4 + 6: 뒤의 두 수로 10, 4 + 7 + 6: 양 끝의 두 수로 10)
+function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && (p.ansI < 10 || p.mid === 10 || p.bi + p.ci === 10 || p.ai + p.ci === 10); }
+// 더하는 차례: 'ab' 앞의 두 수 먼저, 'bc' 뒤의 두 수 먼저, 'ac' 양 끝의 두 수 먼저(값은 식에서 몇째 수인지)
+const TRIPLE_TURN = { ab: [0, 1, 2], bc: [1, 2, 0], ac: [0, 2, 1] };
+// 먼저 더할 두 수: 10이 되는 두 수. 앞의 두 수로 10이 되거나 10이 되는 두 수가 없으면 앞의 두 수
+const easyPair = p => p.mid === 10 ? 'ab' : p.bi + p.ci === 10 ? 'bc' : p.ai + p.ci === 10 ? 'ac' : 'ab';
+// 먼저 더하는 두 수 x·y와 나중에 더하는 z
 function tripleOrder(first = 'ab') {
-  const { ai, bi, ci } = DYN_CTX.p, [x, y, z] = first === 'bc' ? [bi, ci, ai] : [ai, bi, ci];
+  const { ai, bi, ci } = DYN_CTX.p, [x, y, z] = TRIPLE_TURN[first].map(i => [ai, bi, ci][i]);
   return { x, y, z, mid: x + y };
 }
 
 // 세 수의 덧셈 그림의 바탕: 세 상자, 먼저 더하는 두 수를 모은 넓은 상자, 낱개의 색과 자리
 function tripleKit(first) {
-  const { ai: a, bi: b, ci: c, ansI: n } = DYN_CTX.p, back = first === 'bc', { x, mid } = tripleOrder(first);
+  const { ai: a, bi: b, ci: c, ansI: n } = DYN_CTX.p, back = first === 'bc', ends = first === 'ac', turn = TRIPLE_TURN[first], { x, mid } = tripleOrder(first);
   const S = 1.5, H = 246, L = 61, M = 170, R = 279, PAIR = back ? 224.5 : 115.5, LAST = back ? L : R;
   const Y = ['#fff9db', '#ffe066', '#b06500'], O = ['#fff4e6', '#ffc078', '#d9480f'], V = ['#f3f0ff', '#b197fc', '#5f3dc4'];
   const range = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i)).join('');
@@ -15507,17 +15521,19 @@ function tripleKit(first) {
   const sign = (cx, t = '+') => text(cx, H / 2 + 7, t, '#6e5f4f');
   const tray = (cx, w) => box(cx, w, ['#fff9db', '#ffec99']) + ground(cx, vertTenFrame(165));
   // 낱개는 더하는 차례대로 아래부터 쌓는다. 자리 [상자의 가운데, 아래에서 몇째]: 셋으로 · 둘로 · 하나로
-  const at = back ? [M, R, L] : [L, M, R], ink = [[C1O, C1OS], [C2O, C2OS], ['#d0bfff', '#5f3dc4']], who = i => i < x ? 0 : i < mid ? 1 : 2;
-  const three = i => [at[who(i)], i - [0, x, mid][who(i)]];
-  const hue = i => ink[back ? (who(i) + 1) % 3 : who(i)];
+  const ink = [[C1O, C1OS], [C2O, C2OS], ['#d0bfff', '#5f3dc4']], who = i => i < x ? 0 : i < mid ? 1 : 2;
+  const three = i => [[L, M, R][turn[who(i)]], i - [0, x, mid][who(i)]];
+  const hue = i => ink[turn[who(i)]];
   const cubes = (from, to, at, was, cls) => range(from, to, i => {
     const p1 = at(i), p0 = was && was(i);
     return ground(p1[0], unit(165, unitY(p1[1]), ...hue(i), p0 ? { cls, style: `--dx:${((p0[0] - p1[0]) / S).toFixed(1)}px;--dy:${(p1[1] - p0[1]) * U_PITCH}px` } : {}));
   });
-  const boxes = back ? box(M, 94, O, b) + sign(224.5) + box(R, 94, V, c) : box(L, 94, Y, a) + sign(115.5) + box(M, 94, O, b);
-  const lastBox = t => back ? box(L, 94, Y, t) + sign(115.5) : sign(224.5) + box(R, 94, V, t), last = lastBox(back ? a : c), sum = cls => text(PAIR, 34, mid, '#b06500', cls);
+  const boxes = back ? box(M, 94, O, b) + sign(224.5) + box(R, 94, V, c) : box(L, 94, Y, a) + sign(115.5) + (ends ? box(R, 94, V, c) : box(M, 94, O, b));
+  const lastBox = t => back ? box(L, 94, Y, t) + sign(115.5) : sign(224.5) + box(R, 94, ends ? O : V, t), last = lastBox([a, b, c][turn[2]]), last3 = ends ? sign(224.5) + box(M, 94, O, b) : last, sum = cls => text(PAIR, 34, mid, '#b06500', cls);
+  // 나중에 더하는 수가 두 수가 모이는 동안 있는 모습 [모이는 낱개의 뒤, 앞]. 양 끝의 두 수가 모일 때는 가운데 수가 오른쪽으로 비켜선다
+  const rest = cls => ends ? [`${sign(224.5)}<g class="${cls}-aside" style="--dx:${M - R}px;--dy:0px">${box(R, 94, O, b)}${cubes(mid, n, i => [R, i - mid])}</g>`, ''] : [last, cubes(mid, n, i => [LAST, i - mid])];
   const wrap = s => `<svg class="tri" viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${s}</svg>`;
-  return { a, b, c, n, mid, S, H, M, PAIR, LAST, ink, range, ground, text, box, sign, tray, three, hue, cubes, boxes, last, lastBox, sum, wrap };
+  return { a, b, c, n, mid, S, H, M, PAIR, LAST, ink, range, ground, text, box, sign, tray, three, hue, cubes, boxes, last, last3, lastBox, rest, sum, wrap };
 }
 
 // 세 수의 덧셈(2 + 4 + 3)의 그림: 세 상자 → 먼저 더하는 두 수를 한 상자에 → 모두 한 상자에
@@ -15545,20 +15561,20 @@ function svgTriple(phase, acted, first = 'ab') {
 // 합이 10을 넘는 세 수(7 + 3 + 6)의 그림: 낱개 10개는 긴 막대 1개가 되고, 남은 낱개와 한곳에 모인다
 // first·regroup·second 눌러서(1단계) · join1·join2 저절로(3·4단계) · done 모두 모인 수모형 · same 두 순서 견주기
 function svgTripleTen(phase, acted, first) {
-  const { a, b, c, n, mid, S, M, PAIR, LAST, ink, range, ground, text, box, sign, three, hue, cubes, boxes, last, lastBox, sum, wrap } = tripleKit(first);
+  const { a, b, c, n, mid, S, M, PAIR, LAST, ink, range, ground, text, box, sign, three, hue, cubes, boxes, last, last3, lastBox, rest, sum, wrap } = tripleKit(first);
   const PALE = ['#fff9db', '#ffec99'], RX = 134, FX = 206, need = Math.max(0, 10 - mid), PX = PAIR - (mid > 10 ? 22 : 0);
   // 먼저 더한 수는 10칸 틀에 10개까지, 넘으면 옆에 5개씩. 모두 모으면 막대 1개 옆의 10칸 틀에 남은 낱개
   const two = i => i >= mid ? [LAST, i - mid] : i < 10 ? [PX, i] : [PX + 31.5 + Math.floor((i - 10) / 5) * 21, (i - 10) % 5], one = i => [FX, i - 10];
   const frame = (cx, opts) => ground(cx, vertTenFrame(165, opts)), stick = (cx, opts) => ground(cx, rod(165, ROD_Y, '#ffe066', '#e03131', { thick: true, ...opts }));
   const slide = (from, to, up = 0) => `--dx:${((from - to) / S).toFixed(1)}px;--dy:${up * U_PITCH}px`, snap = (i, cls) => unit(165, unitY(i), ...hue(i), { cls, style: `--sy:${i * U_GAP}px` });
   const tray = box(PAIR, 203, PALE), all = box(M, 212, PALE) + frame(FX);
-  if (phase === 'first' && !acted) return wrap(boxes + last + cubes(0, n, three));
-  if (phase === 'first') return wrap(`<g class="anim-zone">${tray}${frame(PX)}</g>${sum('anim-pop-end')}${last}` + cubes(0, mid, two, three, 'anim-glide') + cubes(mid, n, two));
+  if (phase === 'first' && !acted) return wrap(boxes + last3 + cubes(0, n, three));
+  if (phase === 'first') return wrap(`<g class="anim-zone">${tray}${frame(PX)}</g>${sum('anim-pop-end')}` + rest('anim-glide').join(cubes(0, mid, two, three, 'anim-glide')));
   if (phase === 'regroup' && !acted) return wrap(tray + frame(PX, { redBox: true }) + sum() + last + cubes(0, n, two));
   if (phase === 'regroup') return wrap(tray + `<g class="anim-frame-vanish">${frame(PX, { redBox: true })}</g>` + sum() + last + range(0, 10, i => ground(PX, snap(i, 'anim-snap-inplace'))) + stick(PX, { cls: 'anim-rod-fuse' }) + cubes(mid, n, two));
   if (phase === 'second' && !acted) return wrap(tray + sum() + last + stick(PX) + cubes(mid, n, two));
   if (phase === 'second') return wrap(`<g class="anim-zone">${all}</g>` + stick(RX, { cls: 'anim-glide', style: slide(PX, RX) }) + cubes(10, n, one, two, 'anim-glide'));
-  if (phase === 'join1') return wrap(`<g class="anim-pair-out">${boxes}</g><g class="anim-pair-in">${tray}${frame(PX)}</g>${last}` + cubes(0, mid, two, three, 'anim-pair-join') + cubes(mid, n, two));
+  if (phase === 'join1') return wrap(`<g class="anim-pair-out">${boxes}</g><g class="anim-pair-in">${tray}${frame(PX)}</g>` + rest('anim-pair').join(cubes(0, mid, two, three, 'anim-pair-join')));
   if (phase === 'join2') {
     // 먼저 더한 수가 10이 안 되면(9와 7) 모자란 만큼 옮겨 10을 채운 다음 막대로 바꾼다
     const late = need ? ' after-fill' : '', was = need ? i => [LAST, i < 10 ? n - 10 + i - mid : i - 10] : two;
@@ -15577,7 +15593,8 @@ function svgTripleTen(phase, acted, first) {
       return box(cx, 140, [...PALE, '#6e5f4f'], t) + cols.map((g, i) => put(cx + (i - (cols.length - 1) / 2) * (cols.length > 2 ? 36 : 48), g)).join('')
         + `<text x="${cx}" y="224" font-size="20" font-weight="900" fill="#3a2d1c" text-anchor="middle">${m} + ${n - m} = <tspan fill="#2b8a3e">${n}</tspan></text>`;
     };
-    return wrap(side(84, `${a} + ${b} 먼저`, [a, b, c], [0, 1, 2]) + sign(170, '=') + side(256, `${b} + ${c} 먼저`, [b, c, a], [1, 2, 0]));
+    const { x, y, z } = tripleOrder(first);
+    return wrap(side(84, `${a} + ${b} 먼저`, [a, b, c], [0, 1, 2]) + sign(170, '=') + side(256, `${x} + ${y} 먼저`, [x, y, z], TRIPLE_TURN[first]));
   }
   return wrap(all + stick(RX) + cubes(10, n, one));
 }
@@ -15594,11 +15611,12 @@ function stairHtml(s) {
 // 밑줄 도식(세 수의 덧셈 5단계, 6단계의 힌트): 먼저 더하는 두 수에 밑줄을 긋고 이어 □, 그 □와 남은 수에 밑줄을 긋고 이어 □, 마지막 □에서 답 칸으로 화살표
 // 길이는 모두 글자 크기의 배수(1em = 100)라서 화면이 달라도 숫자와 선이 어긋나지 않는다
 function treeHtml(s) {
-  const { ai, bi, ci, ansI } = DYN_CTX.p, back = easyPair(DYN_CTX.p) === 'bc', over = state.over, hint = getSc().pure, open = !hint || state.showVertHint;
+  const { ai, bi, ci, ansI } = DYN_CTX.p, first = easyPair(DYN_CTX.p), ends = first === 'ac', over = state.over, hint = getSc().pure, open = !hint || state.showVertHint;
   const ask = `<span data-stair-slot="1">${eqHtml({ ...s, eq: '□' }, false, true)}</span>`, got = v => `<b class="got">${v}</b>`;
   let x = 0;
   const words = [ai, '+', bi, '+', ci, '='].map(t => { const w = 60.9 * String(t).length, mid = x + w / 2; x += w + 28; return { t, w, mid }; });
-  const at3 = [0, 2, 4].map(i => words[i].mid), [a, b, c] = back ? [at3[1], at3[2], at3[0]] : at3, ans = x + 111, p1 = (a + b) / 2, p2 = (p1 + c) / 2;
+  // 양 끝의 두 수를 이으면 가운데 수의 선이 그 위를 지난다: 첫 □는 그 선의 왼쪽에 두고, 먼저 이은 선은 옅게 한다(past)
+  const [a, b, c] = TRIPLE_TURN[first].map(i => words[i * 2].mid), ans = x + 111, p1 = ends ? c - 106 : (a + b) / 2, p2 = (p1 + c) / 2;
   const upto = hint || over ? 3 : state.cur + 1, from = hint ? 1 : upto; // 어디까지 그릴지 · 어디부터 움직이며 그릴지
   const at = (lv, t) => `--a:${(Math.max(lv - from, 0) * .75 + t).toFixed(2)}`, on = lv => lv < from ? '' : ' draw';
   const path = (lv, t, len, d) => `<path pathLength="1" class="${on(lv)}" style="${at(lv, t)};--t:${len}" d="${d}"/>`;
@@ -15607,9 +15625,10 @@ function treeHtml(s) {
   let lines = '', boxes = '';
   if (upto >= 1) {
     lines += under(1, 0, a, 60.9, 108) + under(1, .1, b, 60.9, 108) + path(1, .2, .3, `M${a} 108V138H${b}V108`);
-    boxes += box(1, p1, 149, over || state.cur > 0 ? got(back ? bi + ci : ai + bi) : hint ? '<b></b>' : ask);
+    boxes += box(1, p1, 149, over || state.cur > 0 ? got(tripleOrder(first).mid) : hint ? '<b></b>' : ask);
   }
   if (upto >= 2) {
+    if (ends) lines = `<g class="past${on(2)}" style="${at(2, 0)}">${lines}</g>`;
     lines += under(2, 0, p1, 60.9, 273) + under(2, .1, c, 60.9, 108) + path(2, .2, .3, `M${p1} 273V302H${c}V108`);
     boxes += box(2, p2, 313, over ? got(ansI) : hint ? '<b></b>' : ask);
   }
@@ -18426,7 +18445,9 @@ function buildUniversalDynScenario(p) {
   if (isTripleAdd(p)) {
     const { ai: a, bi: b, ci: c, mid, ansI } = p, and = (x, y) => `${x}${krJosa(x, '과/와')} ${y}`, the = (x, y) => and(x, y) + krJosa(y, '을/를'), ten = ansI >= 10;
     // 1·5단계에서 먼저 더하는 두 수 x·y와, 그다음에 더하는 두 수 u·v(그림에 놓인 차례)
-    const easy = easyPair(p), [x, y] = easy === 'bc' ? [b, c] : [a, b], [u, v] = easy === 'bc' ? [a, b + c] : [mid, c];
+    const pick = first => TRIPLE_TURN[first].map(i => [a, b, c][i]), easy = easyPair(p), [x, y, z] = pick(easy), [u, v] = easy === 'bc' ? [z, x + y] : [x + y, z];
+    // 4단계에서 먼저 더하는 두 수 s·t: 뒤의 두 수. 양 끝의 두 수로만 10이 되면 그 두 수
+    const swap = easy === 'ac' ? 'ac' : 'bc', [s, t, r] = pick(swap);
     const total = ten ? { text: '모인 수모형은 모두 얼마일까요?', eq: '모두 □' } : { text: '낱개는 모두 몇 개일까요?', eq: '모두 □개' };
     const base = { qSym: `${p.qText} = ?`, qConcrete: `${p.qText} (${p.standard})`, ans: String(ansI) };
     return Object.assign(base, {
@@ -18445,9 +18466,9 @@ function buildUniversalDynScenario(p) {
         { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 합치면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => svgTriple('join1') },
         { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 합치면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => svgTriple('join2') }
       ] },
-      s3a: { badge: '⚡ 4단계 · 순서를 바꾸어 더하기', badgeCls: 's3a', clear: true, stair: true, first: 'bc', doneText: ten && (mid === 10) !== (b + c === 10) ? `둘 다 ${ansI}! 10을 먼저 만들면 쉬워요!` : `어느 두 수를 먼저 더해도 ${ansI}${krJosa(ansI, '이에요/예요')}!`, steps: [
-        { short: `${b}+${c}=□`, text: `${the(b, c)} 먼저 합치면 얼마일까요?`, eq: `${b} + ${c} = □`, ans: String(b + c), model: () => svgTriple('join1', false, 'bc') },
-        { short: `${b + c}+${a}=□`, text: `이제 ${the(b + c, a)} 합치면 얼마일까요?`, eq: `${b + c} + ${a} = □`, ans: String(ansI), model: () => svgTriple(state.over ? 'same' : 'join2', false, 'bc') }
+      s3a: { badge: '⚡ 4단계 · 순서를 바꾸어 더하기', badgeCls: 's3a', clear: true, stair: true, first: swap, doneText: ten && (mid === 10) !== (s + t === 10) ? `둘 다 ${ansI}! 10을 먼저 만들면 쉬워요!` : `어느 두 수를 먼저 더해도 ${ansI}${krJosa(ansI, '이에요/예요')}!`, steps: [
+        { short: `${s}+${t}=□`, text: `${the(s, t)} 먼저 합치면 얼마일까요?`, eq: `${s} + ${t} = □`, ans: String(s + t), model: () => svgTriple('join1', false, swap) },
+        { short: `${s + t}+${r}=□`, text: `이제 ${the(s + t, r)} 합치면 얼마일까요?`, eq: `${s + t} + ${r} = □`, ans: String(ansI), model: () => svgTriple(state.over ? 'same' : 'join2', false, swap) }
       ] },
       s3b: { badge: '✏️ 5단계 · 밑줄 그어 더하기', badgeCls: 's3b', clear: true, tree: true, steps: [
         { short: `${x}+${y}=□`, text: `먼저 ${the(x, y)} 더하면 얼마일까요?`, eq: `${x} + ${y} = □`, ans: String(x + y), model: () => '' },
