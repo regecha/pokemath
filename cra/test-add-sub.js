@@ -19,7 +19,7 @@ const report=(c,f)=>{
   console.log(`예시 7개: 물음 ${c.예시물음}개, 화면 ${c.예시화면}장을 원본과 견줌`);
   console.log(`자동 단계: 식 ${c.식}개 (${kinds}), 그림 ${c.그림}장(자릿값판을 쓰는 예시 ${c.예시판||0}개도 함께), 자릿값표 ${c.표}개, 1 약속하기 ${c.약속}번, 식 → 그림 고르기 ${c.고른그림}번(${Object.keys(c).filter(k=>k.startsWith('고르기 ')).map(k=>`${k.slice(4)} ${c[k]}${c['고르기없음 '+k.slice(4)]?`/${c[k]+c['고르기없음 '+k.slice(4)]}`:''}`).join(', ')})${c.안센힌트?`, 모형을 세지 않은 힌트 ${c.안센힌트}장`:''}`);
   console.log(`힌트: 그림 ${c.힌트그림}장(이어 세는 것 ${c.세는힌트}장, 식과 견준 자리의 셈 ${c.자리힌트}장), 글 ${c.힌트글}개(그림과 방법을 견준 것 ${c.같은방법}개)`);
-  console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄. 다른 식이나 말로 답하는 물음 ${c.말답}개. 자릿값표의 칸 ${c.표칸}개. 그림 속 분수가 든 글 ${c.분수줄}줄`);
+  console.log(`글: 화면 ${c.글화면}장, 물음 ${c.물음}개 가운데 ${c.셈한식}개의 식을 양쪽 모두 셈해 봄. 다른 식이나 말로 답하는 물음 ${c.말답}개. 자릿값표의 칸 ${c.표칸}개. 그림 속 분수가 든 글 ${c.분수줄}줄. 쓸 자리가 한 곳인 물음 ${c.쓸곳}개, '못 빼요'가 붉게 보이는 물음 ${c.못뺌}개`);
   console.log(`세 수의 계산: 그림 ${c.세수그림}장. 6단계의 마지막 답 ${c.마지막답}개`);
   console.log(`양팔저울: 그림 ${c.저울}장, 원리 찾기의 띠 ${c.띠}장. 첫 안내 창: 물음 ${c.첫안내}개`);
   console.log(`같은 유형: 새 문제 ${c.새문제}개`);
@@ -286,7 +286,7 @@ const checkLine=(q,where,html)=>{for(const m of html.matchAll(/<g(?: class="[^"]
   for(const x of m[1].matchAll(/<g>[\s\S]*?<line x1="([-\d.]+)"[^>]*x2="([-\d.]+)"[\s\S]*?<\/g>|<text x="([-\d.]+)"[^>]*font-size="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)<\/text>/g)){const w=x[1]?x[2]-x[1]:wideOf(x[6],+x[4]),a=x[1]?+x[1]:x[3]-(x[5]==='end'?w:x[5]==='middle'?w/2:0);if(a<end+.4){note('분수의 가로줄이 옆 글자에 닿음',`${q} ${where}: ${textsIn(m[1]).join(' ')} (${(a-end).toFixed(1)})`);break}end=a+w}}};
 let askedN=0,solved=0,screensN=0,hinted=0;const seenText=new Map();
 // 답이 다른 식이나 말인 물음(□를 구하는 식 고르기, 양쪽이 같으려면 □는 어떤 수일까요): 보기를 하나씩 셈해 맞는 것이 하나뿐이고 그것이 답인지 본다.
-// 식 칸에는 주어진 식이 □인 채로 있고, 지난 풀이에는 '식 → 답'으로 적힌다. 말로 된 답을 식의 □에 넣으면 18 − 3 = 20 − 2만큼 더 큰 수처럼 읽을 수 없는 식이 된다
+// 지난 풀이에는 '식 → 답'으로 적힌다. 말로 된 답을 식의 □에 넣으면 18 − 3 = 20 − 2만큼 더 큰 수처럼 읽을 수 없는 식이 된다
 let wordy=0;const plainOf=x=>x.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),fits=(c,N,same)=>{let m;
   if((m=c.match(/^(\d+) ([+−]) (\d+) = □$/)))return(m[2]==='+'?+m[1]+ +m[3]:m[1]-m[3])===N;if((m=c.match(/^(\d+)보다 (\d+)만큼 더 (큰|작은) 수$/)))return(m[3]==='큰'?+m[1]+ +m[2]:m[1]-m[2])===N;
   if((m=c.match(/^(\d+)[과와] 같은 수$/)))return+m[1]===N;if((m=c.match(/^(\d+)보다 (큰|작은) 수$/)))return m[2]==='큰'?N>m[1]:N<m[1];if(/^(같아요|달라요) \(/.test(c))return same===/^같/.test(c);return c==='항상 같아요'?true:/때만 같아요$|^항상 달라요$/.test(c)?false:null};
@@ -296,14 +296,23 @@ const checkWordy=(q,at,t,p,open,last)=>{const say=(k,m)=>note(k,`${q} ${at}: ${m
   // □에 들어갈 수는 엔진에 묻지 않고 식의 양쪽이 같아질 때까지 넣어 보아 찾는다
   const sides=(e,x)=>e.replace(/-/g,'−').replace('□',x).split('=').map(numOf),even=e=>{const [a,b]=sides(e,0);return near(a,b)};let box=null;if(t.eq.includes('□'))for(let x=0;x<=2000&&box===null;x++){const [a,b]=sides(t.eq,x);if(near(a,b))box=x}
   const R=t.choice.map(c=>fits(c,box,even(q)));if(R.includes(null)||R.filter(Boolean).length!==1||t.choice[R.indexOf(true)]!==t.ans)say('맞는 보기가 하나가 아님',`□=${box} ${t.choice.map((c,i)=>`${c}(${R[i]})`).join(' / ')}`);
-  const eq=plainOf(U.formatMath(t.eq)),card=(open.match(/<div class="step-eq">([\s\S]*?)<\/div>/)||[])[1]||'';if(/step-blank/.test(card)||plainOf(card)!==eq)say('식 칸이 주어진 식이 아님',plainOf(card));
+  const eq=plainOf(U.formatMath(t.eq));
   const was=S.cur;if(last)S.over=true;else S.cur++;S.showDoneLog=true;const log=plainOf(U.screen());if(!log.includes(`${eq} → ${t.ans.replace(/^.*\((.+)\)$/,'$1')}`))say('지난 풀이에 식과 답이 없음',log.slice(0,160));Object.assign(S,{cur:was,over:false,showDoneLog:false})};
+// 쓸 자리는 한 물음에 딱 한 곳이다: 표나 그림, 세로셈 안에 쓸 칸이 있으면 식 칸을 두지 않는다. 고르거나 움직이는 물음에는 식 칸이 없다(6단계의 풀이 줄에는 고른 답이 들어갈 자리가 있다).
+// 자릿값판에는 원래 수나 '개수' 같은 이름표를 두지 않는다. '못 빼요'라고 묻는 표와 모형 판에는 그 자리만 붉다
+let penN=0,warned=0;const countOf=(x,re)=>(x.match(re)||[]).length;
+const checkSpot=(at,t,open)=>{const x=open.replace(/<button[\s\S]*?<\/button>/g,''),say=(k,m)=>note(k,`${at}: ${m}`),n={'식 칸':countOf(x,/class="step-blank (?!twin|pick)/g),'표':countOf(x,/class="pv-cell-q\b/g),'그림':countOf(x,/class="mb-q"/g),'세로셈':new Set([...x.matchAll(/data-vslot="([^"]+)"/g)].map(m=>m[1])).size};
+  if(t.choice||t.drag||t.action){if(/class="eq-focus-card"|class="step-blank (?!pick)/.test(x))say('고르거나 움직이는 물음에 식 칸이 있음',t.text)}
+  else{penN++;const on=Object.keys(n).filter(k=>n[k]);if(on.length!==1||n[on[0]]!==1&&!(on[0]==='그림'&&n[on[0]]===String(t.ans).length))say('쓸 자리가 한 곳이 아님',`${JSON.stringify(n)} ${t.text}`)}
+  for(const s of x.match(/<svg[^>]*class="(?:drag-svg )?mb-svg[\s\S]*?<\/svg>/g)||[])if(/>개수</.test(s))say('자릿값판에 이름표가 있음','개수');
+  const no=/못 빼요/.test(t.text),table=S.stage==='s2',board=S.stage==='s1'&&t.action&&S.decMode!=='line';if(no&&(table||board)){warned++;const a=countOf(x,/class="[^"]*\bno-a\b/g),b=countOf(x,/class="[^"]*\bno-b\b/g),m=countOf(x,/class="mb-no"/g);if(table?a!==1||b!==1:m!==1)say("'못 빼요'인데 그 자리가 붉지 않음",`${a} ${b} ${m} ${t.text}`)}};
 const readWords=(q,where,html)=>{screensN++;checkLine(q,where,html);checkTable(q,where,html);for(const t of chunks(html)){if(seenText.has(t))continue;seenText.set(t,1);
   for(const [re,name] of BAD)if(re.test(t))note(`쓰지 않는 말: ${name}`,`${q} ${where}: ${t.slice(0,90)}`);
   if(/(^|[^\d{|×.])\d+\/\d+/.test(t.replace(/\{\{[^}]*\}\}/g,'')))note('빗금으로 쓴 분수',`${q} ${where}: ${t.slice(0,90)}`);
   for(const x of josaBad(t))note('조사가 틀림',`${q} ${where}: ${x} ← ${t.slice(0,80)}`);
   // 3 + 4 = 7 + 6 = 13처럼 등호를 이어 쓰면 7과 13이 같다는 말이 된다. 등호로 이은 것은 모두 같은 수여야 한다
   if((t.match(/=/g)||[]).length>1&&!/\|(?![^{}]*\}\})/.test(t)){const v=unit개(t.replace(/^[^\d{(]*/,'')).split(/ ?= ?/).map(numOf);if(v.some(x=>x!==null&&v.some(y=>y!==null&&!near(x,y))))note('등호로 이은 식의 값이 다름',`${q} ${where}: ${t.slice(0,90)}`)}}};
+if(!PART)for(const k of EXAMPLES)for(const s of U.ALL_STAGES)((U.SCENARIOS[k][s]||{}).steps||[]).forEach((t,i)=>{clear();Object.assign(S,{prob:k,stage:s,cur:i,maxSolved:i});checkSpot(`${k} ${s}-${i+1}`,t,U.screen())});
 for(const [q,w] of CASES){
   let r;clear();try{r=U.build(q,w)}catch{continue}const p=r.p;if(!p||!r.sc)continue;
   const decimal=p.domain==='decimal',frac=/^f/.test(p.domain);
@@ -319,7 +328,7 @@ for(const [q,w] of CASES){
       if(decimal){S.decMode='line';readWords(q,at+' 수직선',U.screen());S.decMode='grid'}
       if(t.pact)for(const [f,d] of [['pie','grid'],['bar','grid'],['pie','line']])for(const [name,L] of pactPicks(t)){const i=L[L.length-1],ok=t.choice[i]===t.ans;Object.assign(S,{fracShape:f,decMode:d,tried:L,acted:ok,msg:U.formatMath(ok?t.yes():t.no(i))});readWords(q,`${at} 약속 ${name}`,U.screen());Object.assign(S,{fracShape:'pie',decMode:'grid',tried:[],acted:false,msg:''})}
       readWords(q,at+' 안내',[t.doneLabel,t.lineDoneLabel,U.defaultMsg(t)].filter(Boolean).map(x=>U.formatMath(x)).join('<br>'));
-      if(t.choice&&!t.pact)checkWordy(q,at,t,p,open,i===sc.steps.length-1);
+      checkSpot(`${q} ${at}`,t,open);if(t.choice&&!t.pact)checkWordy(q,at,t,p,open,i===sc.steps.length-1);
       if(t.ans===undefined||!t.eq)return;askedN++;
       // 답을 쓴 식이 맞는가, 그 식이 답하기 전의 화면에 벌써 쓰여 있지는 않은가
       const full=t.eq.includes('□')?t.eq.replace(/□/g,t.ans):t.eq.replace('?',t.ans),nospace=x=>x.replace(/\s/g,''),sides=unit개(full).split(/ = | → /);
@@ -336,7 +345,7 @@ for(const [q,w] of CASES){
     if(p.domain==='whole3term'&&s==='s3a')sc.steps.forEach((t,i)=>{const R=t.stair&&t.stair.rows;if(!R||R.length!==2||R[0][3]!==R[1][0]||R[1][3]!==p.ansI||String(R[t.stair.at][3])!==t.ans)note('두 줄 쓰기가 식과 다름',`${q} ${JSON.stringify(R)}`)});
     clear();S.prob='dyn';S.stage=s;S.cur=sc.steps.length;S.over=true;S.showDoneLog=true;S.showVertHint=true;readWords(q,s+' 끝',U.screen());S.showVertHint=false}
 }
-add개('글화면',screensN);add개('분수줄',lines);add개('물음',askedN);add개('셈한식',solved);add개('힌트글',hinted);add개('말답',wordy);add개('표칸',cellsN);
+add개('글화면',screensN);add개('분수줄',lines);add개('물음',askedN);add개('셈한식',solved);add개('힌트글',hinted);add개('말답',wordy);add개('쓸곳',penN);add개('못뺌',warned);add개('표칸',cellsN);
 
 // ───────── 3-1) 양팔저울과 띠 그림 ─────────
 // 접시마다 모형을 세어 식과 견준다. 저울은 양쪽의 차이가 클수록 더 기울고 같을 때만 기울지 않아야 한다(받침을 괴어 둔 동안은 빼고).
@@ -345,11 +354,14 @@ const plate=(svg,k)=>{const i=svg.indexOf(`data-side="${k}"`);if(i<0)return null
 const scaleOf=svg=>{const eq=svg.match(/data-eq="(\d+)\|(\d+)"/);return eq&&{val:[+eq[1],+eq[2]],L:plate(svg,'L'),R:plate(svg,'R'),out:[...svg.matchAll(/<g data-out="(\d+)"/g)].reduce((s,m)=>s+ +m[1],0),to:+svg.match(/--to:(-?[\d.]+)/)[1],from:+svg.match(/--from:(-?[\d.]+)/)[1],name:svg.match(/aria-label="양팔저울\. ([^"]*)"/)[1],mark:(svg.match(/>(=|\?|달라요)<\/text><\/g>/)||[])[1]}};
 let balances=0,strips=0,intros=0;
 function checkBalance(q,r){
-  const p=r.p,fill=p.mode==='fill',say=m=>note('양팔저울이 식과 다름',`${q}: ${m}`),C=p.boxC?p.ansI:p.c,D=p.boxD?p.ansI:p.d,RV=p.op2==='+'?C+D:C-D,tilts=[],names=[];let left=null;
+  const p=r.p,fill=p.mode==='fill',say=m=>note('양팔저울이 식과 다름',`${q}: ${m}`),C=p.boxC?p.ansI:p.c,D=p.boxD?p.ansI:p.d,RV=p.op2==='+'?C+D:C-D,tilts=[],names=[];let left=null,was=null;
+  // 접시마다 막대와 낱개가 몇 개씩인가. 수는 그대로인데 막대가 줄었으면 막대가 낱개 10개로 풀리는 것이 보여야 한다
+  const parts=svg=>['L','R'].map(k=>{const i=svg.indexOf(`data-side="${k}"`),g=blockOf(svg,svg.lastIndexOf('<g',i)),n=v=>countOf(g,new RegExp(`<g data-v="${v}"`,'g'));return{r:n(10),k:n(1),open:/anim-rod-dissolve/.test(g)}});
   const look=(t,acted,where,held)=>{const x=String(t.model(acted,S.dragPlaced)),z=scaleOf(x);balances++;if(!z){say(`${where}: 저울이 없음`);return null}if(/undefined|NaN|\[object/.test(x))say(`${where}: 알 수 없는 값`);
     if(z.L!==z.val[0]||z.R!==z.val[1])say(`${where}: 접시의 모형 ${z.L}, ${z.R} (셈한 값 ${z.val})`);
     const d=z.val[1]-z.val[0];if(held){if(z.to!==0)say(`${where}: 받침을 괴었는데 기욺`)}else{if(Math.sign(z.to)!==Math.sign(d))say(`${where}: 차이 ${d}인데 기울기 ${z.to}`);tilts.push([Math.abs(d),Math.abs(z.to)])}return z};
   r.sc.s1.steps.forEach((t,i)=>{clear();Object.assign(S,{prob:'dyn',stage:'s1',cur:i,eqFrom:null,eqLast:null});const at=`s1-${i+1}`,last=i===r.sc.s1.steps.length-1,held=!fill;let z=look(t,false,at,held);if(!z)return;names.push(z.name);
+    S.eqFrom=null;S.dragPlaced=new Set();const now=parts(String(t.model(false,S.dragPlaced)));if(was)now.forEach((x,j)=>{const y=was[j];if(10*x.r+x.k===10*y.r+y.k&&x.r<y.r&&!x.open)say(`${at}: 막대 ${y.r}개가 ${x.r}개로 갑자기 바뀜`)});
     // 왼쪽 접시는 앞 장면에서 이어진다. 8 → 8 + 5처럼 더 놓으며 시작하는 장면만 다르다
     if(left!==null&&z.val[0]!==left&&!(p.op1==='+'&&left===p.a&&z.val[0]===p.leftVal))say(`${at}: 왼쪽이 ${left}에서 ${z.val[0]}(으)로 갑자기 바뀜`);
     if(t.drag){
@@ -361,11 +373,8 @@ function checkBalance(q,r){
       if(!U.isDragStepDone(t.drag))say(`${at}: 끝까지 할 수 없음`);
       if(!U.getDragConfig(t.drag).q.quota&&!held&&z.val[0]!==z.val[1])say(`${at}: 끝났는데 ${z.val}`);
       const board=scaleOf(String(t.model(true,new Set())));if(!board||board.val.join()!==z.val.join())say(`${at}: 전체 보기의 그림이 ${board&&board.val} (끝난 모습 ${z.val})`)}
-    else if(t.pact){const ok=t.choice.indexOf(t.ans),val=x=>{const [,r=0]=x.match(/막대 (\d+)개/)||[],[,k=0]=x.match(/낱개 (\d+)개/)||[];return 10*r+ +k};if(t.choice.length!==3||new Set(t.choice.map(val)).size!==3)say(`${at}: 카드가 세 가지가 아님`);
-      t.choice.forEach((c,j)=>{const pic=String(t.pic(j)),R=[...pic.matchAll(/<g data-ghost="1"[^>]*><rect x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>m[2]>3*m[1]?10:1).reduce((s,v)=>s+v,0);if(R!==val(c))say(`${at}: ${c} 그림은 ${R}`);
-        Object.assign(S,{tried:[j],acted:j===ok});const y=look(t,j===ok,`${at} ${c}`,held);if(y&&(y.val[1]!==val(c)||(j===ok)!==(y.val[0]===y.val[1])))say(`${at} ${c}: ${y.val}`);readWords(q,`${at} 말`,U.formatMath(j===ok?t.yes():t.no(j)));if(j===ok)z=y});S.tried=[];S.acted=false}
     else z=look(t,true,at+' 다음',held&&!last)||z;
-    left=z.val[0];
+    was=parts(String(t.model(true,t.drag?S.dragPlaced:new Set())));left=z.val[0];
     if(last){if(z.val[0]!==p.leftVal||z.val[1]!==RV)say(`${at}: 마지막 저울 ${z.val} (식 ${p.leftVal}, ${RV})`);if(z.mark!==(p.leftVal===RV?'=':'달라요'))say(`${at}: 가운데 표시 ${z.mark}`)}});
   // 자문의 차례: 18 = 모형 → 18 − 3 = 모형 → 18 − 3 = 20 − □
   const right=`${p.boxC?'□':p.c} ${p.op2==='-'?'−':'+'} ${p.boxD?'□':p.d}`,want=fill?[...(p.a&&(p.b||p.single)?[`왼쪽은 ${p.a}, 오른쪽은 ?`]:[]),...(p.single?[]:[`왼쪽은 ${p.left}, 오른쪽은 ?`]),`왼쪽은 ${p.left}, 오른쪽은 ${right}`]:[`왼쪽은 ${p.left}, 오른쪽은 ${right}`];let k=0;for(const x of names)if(x===want[k])k++;if(k<want.length)say(`장면의 차례가 다름: ${names.join(' → ')}`);
@@ -408,6 +417,8 @@ function checkIntro(q,p,w){
 const svgOf=V=>String(U.svgConfrontVisual(V,true));
 // 0이 든 식과 큰 수처럼 게임 문제에는 없지만 직접 넣어 볼 수 있는 꼴
 const EDGE_EQ=['0 = 3 - □','0 = 0 + □','5 = 5 + □','5 = 5 - □','8 = □ - 3','99 = 60 + □','28 = 13 + □','40 = 60 - □','8 = 5 + 3','8 = 6 + 3','5 = 9 - 4','43 = 60 - 17','8 + 0 = 6 + □','8 - 0 = 10 - □','18 - 3 = 20 - □','18 - 3 = □ - 5','18 - 0 = □ - 5','3 + 5 = 10 - □','20 - 3 = 10 + □','35 - 18 = 37 - □','35 - 18 = □ - 20','60 - 25 = 62 - 27','60 - 25 = 62 - 26','28 + 15 = □ + 13','28 + 15 = 30 + 13','28 + 15 = 30 + 14','99 - 0 = 99 - □','50 + 49 = □ + 0','3 + 5 = 10 + 2','7 - 7 = 4 - □','0 + 5 = 3 + □','5 + 0 = □ + 2'].filter((_,i)=>i%PARTS===PART);
+// 풀려 사라진 막대는 보이지 않을 뿐 낱개 위에 남아 있다. 낱개가 눌리려면 막대가 손짓을 받지 않아야 한다
+if(!/\.anim-rod-dissolve \{ pointer-events: none; \}/.test(fs.readFileSync(file||path.join(__dirname,'add-sub-cra.html'),'utf8')))note('보이지 않는 막대가 낱개를 덮음','.anim-rod-dissolve에 pointer-events: none이 없음');
 for(const q of [...CASES.map(c=>c[0]),...EDGE_EQ]){const r=U.build(q,'');if(r.p&&r.p.domain==='equivalence'&&r.p.ok)checkBalance(q,r);else if(EDGE_EQ.includes(q))note('단계를 만들지 못함',q)}
 for(const [q,w] of [...CASES,...EDGE_EQ.map(x=>[x,''])]){const p=U.E.parseAddSubProblem(q);if(p&&p.ok)for(const x of wrongsOf(p,w))if(x!=='')checkIntro(q,p,x)}
 add개('저울',balances);add개('띠',strips);add개('첫안내',intros);
