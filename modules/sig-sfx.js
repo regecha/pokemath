@@ -104,7 +104,7 @@ const have=p=>{p=p||'x:sg';const e=SND.E[p];if(e&&e.buf)return true;if(on()&&(!e
 const was=k=>/ q_/.test(T[k]);   // 그때 소리를 쓰는 기술인지
 const read=s=>s.split(';').map(e=>{const p=e.trim().split(' ');return{t:+p[0],n:'v_'+p[1] in SND.NM?'v_'+p[1]:p[1],g:+p[2],r:+p[3],s:p[4]||'b'};}).sort((a,b)=>a.t-b.t);
 /* 멀티어택·메테오 드라이브는 몬스터 그림이 직접 날아가는 장면과, 그림이 없을 때 쓰는 장면의 시각이 달라요 (오른쪽이 그림이 없을 때) */
-const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAlt'},own=(k,c)=>{if(k==='stoneedge'&&c.lg)return'stoneedgeL';if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return BODY[k];};
+const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAlt'},own=(k,c)=>{if(k==='stoneedge'&&c.k&&c.k.was)return'stoneedgeL';if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return BODY[k];};
 /* 교실 레이드처럼 힘 모으기를 건너뛰면(nocharge) 그림이 이만큼(ms) 먼저 나와요 → 소리도 같이 당겨요 */
 const CUT={daimonji:490,fleurcannon:490,collisioncourse:410,sunsteel:450,sunsteelAlt:660,moongeist:660,prismlaser:660};
 const C={},plan=k=>C[k]||(C[k]=(a=>({hit:+a[0],ev:read(a[1])}))(T[k].split('|')));

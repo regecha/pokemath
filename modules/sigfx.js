@@ -1133,7 +1133,7 @@ icebeam(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,dx=bx-ax,dy=by-ay,L=Ma
  return waitS(tK+100);},
 // 마기라스 · 스톤에지: 날카로운 바위 기둥이 상대를 둘러싸며 솟구쳤다가 부서져요
 // (전설이 쓰면 선생님이 고르신 고치기 전 모습, 다른 몬스터가 쓰면 다듬은 모습이에요)
-stoneedge(c){const old=!!c.lg,{setTimeout,F,ring,sparks}=old?THEN:NOW,m=mk(c),{ax,ay,bx,by,R,sc}=m,n=sc>=1.3?8:7,tC=720,gap=sc>=1.3?65:80,FL=320,tL=i=>tC+i*gap,tArr=i=>tL(i)+FL,tS=tArr(n-1)+520,K=['#33261b','#5e4733','#8c7152','#b8996e','#d9c39a'],GL='#ffd45c',gy=R*.5;
+stoneedge(c){const old=!!(c.k&&c.k.was),{setTimeout,F,ring,sparks}=old?THEN:NOW,m=mk(c),{ax,ay,bx,by,R,sc}=m,n=sc>=1.3?8:7,tC=720,gap=sc>=1.3?65:80,FL=320,tL=i=>tC+i*gap,tArr=i=>tL(i)+FL,tS=tArr(n-1)+520,K=['#33261b','#5e4733','#8c7152','#b8996e','#d9c39a'],GL='#ffd45c',gy=R*.5;
  // 울퉁불퉁한 바위 덩어리: 거친 윤곽, 흙빛 면, 갈라진 금, 모서리만 은은히 밝아요
  const shard=(x,y,L,W,ang,sd,al,gl)=>{const ca=cos(ang),sa=sin(ang),J=q=>hz(sd*5+q),T=(u,v)=>[x+ca*u-sa*v,y+sa*u+ca*v],N=9,pts=[];for(let j=0;j<N;j++){const th=j/N*TAU,rr=.78+.4*J(j+1),u=cos(th)*L*rr*(cos(th)>0?1.15:.95),v=sin(th)*W*rr*1.25;pts.push(T(u,v));}
   const c0=T(L*.05,0);if(gl>0)glow(x,y,L*2.2,GL,.35*gl*al);P.ga(al);
