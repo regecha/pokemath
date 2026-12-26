@@ -3296,10 +3296,10 @@
   .mbox.q .compact .v-ov-callout::before { right: 21px; top: auto; bottom: 100%; transform: none; border-color: transparent transparent #ff6b6b; }
   .mbox.q .compact .v-ov-callout::after { right: 22px; top: auto; bottom: calc(100% - 2px); transform: none; border-color: transparent transparent #fff1f0; }
   /* 세 번 틀리면 나오는 도움 단추: 맨 아랫줄 자리에 놓아, 잘리지 않고 숫자판도 밀리지 않게 한다 */
-  .mbox.q.help-low { position: relative; }
-  .help-low .escape-hatch { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 50px; flex-wrap: nowrap; padding: 4px 10px 6px; border-width: 1.5px 0 0; border-radius: 0 0 8px 8px; }
-  .help-low .escape-hatch-lbl { display: none; }
-  .help-low .escape-btn { min-width: 0; height: 36px; font-size: 14.5px; }
+  .mbox.q .escape-hatch { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; box-sizing: border-box; height: 40px; flex-wrap: nowrap; padding: 2px 10px 4px; border-width: 1px 0 0; border-radius: 0 0 8px 8px; }
+  .mbox.q .escape-hatch-lbl { display: none; }
+  .mbox.q .escape-btn { box-sizing: border-box; min-width: 0; height: 32px; padding: 0 8px; font-size: 14.5px; }
+  @media (min-width: 720px) { .mbox.q .escape-hatch { height: 47px; } .mbox.q .escape-btn { height: 36px; } }
   /* 두 줄 계단식: 첫 줄의 답 바로 아래에서 둘째 줄이 시작한다 */
   .stair { display: inline-grid; grid-template-columns: repeat(9, auto); align-items: center; justify-items: center; gap: 5px 7px; font-size: 24px; font-weight: 900; line-height: 1; color: #3a2d1c; }
   .stair .turn { grid-column-start: 5; }
@@ -18243,16 +18243,16 @@ function buildUniversalDynScenario(p) {
     const { ai: a, bi: b, ci: c, mid, ansI } = p, and = (x, y) => `${x}${krJosa(x, '과/와')} ${y}`, the = (x, y) => and(x, y) + krJosa(y, '을/를');
     const base = { qSym: `${p.qText} = ?`, qConcrete: `${p.qText} (${p.standard})`, ans: String(ansI) };
     return Object.assign(base, {
-      s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, clear: true, helpLow: true, steps: [
+      s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, clear: true, steps: [
         { short: `${a}+${b}`, text: `먼저 ${the(a, b)} 한곳에 모아 봐요!`, action: `👐 ${and(a, b)} 모으기`, doneLabel: `${the(a, b)} 한곳에 모았어요!`, model: acted => svgTriple('first', acted) },
         { short: `${mid}+${c}`, text: `이제 ${the(mid, c)} 한곳에 모아 봐요!`, action: `👐 ${and(mid, c)} 모으기`, doneLabel: `${the(mid, c)} 한곳에 모았어요!`, model: acted => svgTriple('second', acted) },
         { short: `모두 ${ansI}`, text: '낱개는 모두 몇 개일까요?', eq: '모두 □개', ans: String(ansI), model: () => svgTriple('done') }
       ] },
-      s3a: { badge: '⚡ 4단계 · 두 줄 계단식', badgeCls: 's3a', clear: true, stair: true, helpLow: true, steps: [
+      s3a: { badge: '⚡ 4단계 · 두 줄 계단식', badgeCls: 's3a', clear: true, stair: true, steps: [
         { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 합치면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => svgTriple('join1') },
         { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 합치면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => svgTriple('join2') }
       ] },
-      s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, helpLow: true, steps: [
+      s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, steps: [
         { short: `답 ${ansI}`, text: `${a}${krJosa(a, '이랑/랑')} ${b}${krJosa(b, '이랑/랑')} ${c}${krJosa(c, '을/를')} 더해 주면?`, eq: `${p.qText} = □`, ans: String(ansI), model: () => '' }
       ] }
     });
@@ -20328,7 +20328,7 @@ function render() {
 
   mount.innerHTML = `<div class="game-viewport ${vpCls}">
     <div class="game-bg-deco"></div>
-    <div class="mbox${sc.clear ? ' q' : ''}${sc.helpLow ? ' help-low' : ''}">
+    <div class="mbox${sc.clear ? ' q' : ''}">
       <div class="mbox-head v39-head">
         <div class="spk-prog-row">
           <div class="spk-segs">${spkSegs}</div>
