@@ -138,9 +138,9 @@ const RL={
  rlSpringFx:()=>'100 bubs 1 1;600 bubs .7 1.15;1100 heart .7 1',
  rlTraderFx:()=>'150 gPsy .6 .9;560 gWind .9 1.1;1490 poof 1.2 .9',
  rlEvolveFx:()=>'80 light .45 1;950 gSun 1 1;1790 star .45 1',
- rlAltarFx:()=>'120 gPsy .9 1;620 gPsy .8 1.2;1240 holy .65 1',
+ rlAltarFx:()=>'120 gPsy .9 1;620 gPsy .8 1.2;1190 holy .65 1',
  rlThornFx:()=>'150 petal .4 .8;800 stab .9 .9;940 stab .7 1.1;1080 stab .6 1;1490 coins 1 1',
- rlRuinsFx:ok=>'120 rumb .9 1;'+(ok?'790 holy .75 1':'800 arc 1.4 1;800 slM .6 1'),
+ rlRuinsFx:ok=>'120 rumb .9 1;'+(ok?'740 holy .75 1':'800 arc 1.4 1;800 slM .6 1'),
  rlLabFx:k=>'120 hum 1 1;'+(k==='clone'?'980 laser .55 1.2;1010 twk .9 1;1090 twk .9 1.26':'890 gem .6 1;1490 coins .9 1'),
  rlNoelFx:k=>({share:'1000 munch .9 1;1750 heart .35 1',map:'120 page 1 1;1600 coins .9 1',away:'150 page 1 .9;500 dash .35 .7',bandage:'420 poof .35 1.6;1200 heart .6 1',potion:'330 bubs .8 1.2;1200 twk .8 1;1290 twk .8 1.26;1380 twk .8 1.5',charm:'150 gStar .8 .9;1190 moon .6 1',hug:'320 poof .3 1.5;950 heart .6 1',gift:'220 creak .5 1.4;990 star .55 1',win:'790 coins .9 1;800 twk .8 1',lose:'800 bubs .5 1.3'}[k]),
  rlCoinFlip:()=>'20 twk .8 1.1;60 spin .35 1.3;700 spin .3 1.1;1740 twk .5 .95'};
