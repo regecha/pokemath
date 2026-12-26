@@ -1,6 +1,6 @@
 /* ===== 도트 그림판으로 그리는 이펙트 =====
    선생님이 '현재'로 고르신 것만 여기 있어요: 파도타기 · 섀도볼 · 미스트볼 · 공간격 · 초승달춤 · 사이코필드 · 정신 독,
-   기본 기술의 힘껏 주먹 · 바위 떨구기 · 어둠 할퀴기, 그리고 거다이맥스를 하는 리자몽의 불대문자(daimonji2).
+   그리고 기본 기술의 힘껏 주먹 · 바위 떨구기 · 어둠 할퀴기.
    나머지 이펙트는 모두 modules/sigfx.js(전용)와 index.html(기본)에 있어요.
    작은 그림판(숫자 하나 = 도트 하나)에 색을 직접 찍고 한 번에 올려서, 결이 살아 있는 그림도 가볍게 그려요.
    · sigfx.js 다음, sig-sfx.js(소리) 앞에 불러요. 같은 이름의 이펙트를 바꿔 끼워요. 그리다 오류가 나면 sigfx.js 그림이 나와요.
@@ -143,7 +143,7 @@ window.SIGFX2={FX};
 /*FX-BEGIN*/
 //# 색띠
 const R_FIR=ramp(['','#5e0d14','#ad1d10','#e8481c','#ff8a1f','#ffc53a','#fff0a0','#ffffff'],[14,46,84,124,164,204,238]),R_VIO=ramp(['','#24093f','#5a1a92','#9a3fe0','#cf86ff','#f3d0ff','#ffffff'],[14,58,108,160,206,240]),R_TOX=ramp(['','#1c0a34','#4a1684','#8a2fd0','#c46cf4','#efc0ff','#ffffff'],[14,58,108,160,206,240]),R_SMK=ramp(['#3a3f58','#5b6280','#8a92ae','#bcc4d8','#e8eef8','#ffffff']),R_DST=ramp(['#6a5636','#93794c','#bca06c','#dcc598','#f4e6c4','#fffaf0']),
- R_EXP=ramp(['#4a1420','#8f2418','#d8481a','#ff8f26','#ffd048','#fff6c0']),R_FOM=ramp(['#5fa8e8','#93d2fa','#c6eeff','#ecfbff','#ffffff']);
+ R_FOM=ramp(['#5fa8e8','#93d2fa','#c6eeff','#ecfbff','#ffffff']);
 const WHT=C('#ffffff');
 //# 재질2
 /* 물보라 왕관: 바닥 (x,yb)에서 여러 갈래로 솟았다가 흩어져요. k 0~1 */
@@ -251,13 +251,6 @@ const R_WD2=ramp(['','#1c5a86','#3f95bf','#7fcbe4','#c4f0f8','#ffffff'],[14,60,1
 /* 초승달 모양 바람 칼날 */
 const gale=(x,y,r,a,k,rp)=>slash(x-cos(a)*r*.7,y-sin(a)*r*.7,r,((a/TAU*256-46)%256+256)&255,92,r*.34,1,k*.4,rp||R_WD2,{er:k});
 
-//# 불그림
-const R_SUN=ramp(['','#7a0f0a','#d42a10','#ff6a16','#ffa62a','#ffdf5a','#fffbd8'],[10,44,86,134,184,224]),K_FIR=['#6a0f0a','#ff5a1a','#ffb52e','#fff0a0','#ffffff'].map(C),K_EMB=['#fff6c0','#ffc53a','#ff7a1f','#c0260f'].map(C);
-/* 이글거리는 해: 몸통 + 날름대는 불꽃 테두리 */
-function sun(x,y,r,t,rp,o){o=o||{};if(r<1.5)return;const a=spikes(13,floor(t/90)*7,r*.92,r*1.55,1.1,t*.05);polar(x,y,a,null,o.rc||R_FIR,{nz:N8,amp:70,flow:-t*.1});ball(x,y,r,rp,{spin:t*.1,tw:2.2,amp:100,flow:-t*.045,fr:.06});}
-/* 바닥에 빙 둘러선 불꽃들 (뒤쪽 먼저) */
-function fring(x,y,rx,ry,n,w,h,t,rp,sd,k){if(k<=0)return;const L=[];for(let i=0;i<n;i++){const a=(i+.3*r1(sd+i))/n*TAU+(sd%7);L.push([x+cos(a)*rx,y+sin(a)*ry,i]);}L.sort((p,r)=>p[1]-r[1]);for(const p of L)flame(p[0],p[1],w,h*(.65+.7*r1(sd+p[2]*3))*k,t+p[2]*150,rp,{sd:p[2],sp:.1});}
-
 //# 어둠그림
 const K_DRK=['#0a0618','#3d2280','#8a5cf0','#d8c4ff','#ffffff'].map(C),K_TOX=['#1c0a34','#6a1fb0','#b04cf0','#eab0ff','#ffffff'].map(C),R_GST=ramp(['','#160a34','#33186e','#5c34b4','#8f64ea','#c6a8ff','#f4eaff'],[14,58,110,162,208,242]),R_TXS=ramp(['#2a0f4a','#54208a','#8a3cc8','#bd74ee','#e6bcff','#fbeeff']),R_DKS=ramp(['#0a0618','#1e1040','#3d2280','#5c3cae','#8a68dc','#c4acff']);
 /* 끈적한 방울: 매끈한 독 덩이 + 반짝이는 점 */
@@ -316,23 +309,6 @@ FX.munkidori=c=>{const m=mk(c),{ax,ay,bx,by,R,sd,ux,uy}=m,tH=904,gy=by+R*1.05,R_
 //# 밤그림
 /* 나란한 발톱 자국: (x,y) 중심, a 긋는 방향, L 길이, w 굵기, k 그어진 정도, f 남은 굵기 */
 function claw(x,y,a,L,w,k,f,n,cs,cv){if(k<=0||f<=0)return;w=min(w,k*L/13);const c=cos(a),s=sin(a),m=14;for(let l=0;l<cs.length;l++){const g=[1,.74,.48,.24][l];for(let q=0;q<n;q++){const o=(q-(n-1)/2),of=o*w*2.7,Lq=L*(1-.13*abs(o)),sh=-abs(o)*L*.06;let p0=null;for(let i=0;i<=m;i++){const u=i/m*k,z=(u-.5)*2,W0=w*g*f*sin(PI*min(1,i/m*.95+.04))*(1+.25*u)+(l===0?.9:0),V=of+(1-z*z)*L*(cv||.12),U=z*Lq*.5+sh;const p=[x+c*U-s*V,y+s*U+c*V,W0];if(p0&&(W0>.45||l===0))tap(p0[0],p0[1],p[0],p[1],p0[2],W0,cs[l]);p0=p;}}}}
-
-//# 불그림2
-/* 불타는 글자·도형: 뜨거움 지도 M(48×48)을 불결로 일렁이며 그려요 */
-function heatMap(St){const M=new Uint8Array(2304);for(let y=0;y<48;y++)for(let x=0;x<48;x++){let h=0;for(const s of St){const dx=s[2]-s[0],dy=s[3]-s[1],u=cl(((x-s[0])*dx+(y-s[1])*dy)/(dx*dx+dy*dy),0,1),d=hypot(x-s[0]-dx*u,y-s[1]-dy*u)/lerp(s[4],s[5],u);if(d<1.25)h=max(h,255*min(1,1.28-d));}M[y*48+x]=h;}return M;}
-function burnS(M,x,y,sc,t,rp,o){o=o||{};const lk=o.lick==null?11:o.lick,er=(o.er||0)*256,k=o.k==null?1:o.k,X0=max(0,floor(x-25*sc)),X1=min(W-1,ceil(x+25*sc)),Y0=max(0,floor(y-(25+lk)*sc)),Y1=min(H-1,ceil(y+25*sc)),g=(u,v)=>u<0||v<0||u>=48||v>=48?0:M[(v|0)*48+(u|0)];for(let j=Y0;j<=Y1;j++)for(let i=X0;i<=X1;i++){const u=(i-x)/sc+24,v=(j-y)/sc+24,n=N16[((j*1.4+t*.13)&127)<<7|(i*1.3&127)],m=N8[((j*2+t*.2)&127)<<7|((i*2+40)&127)];if(er&&m<er)continue;let h=max(g(u,v),g(u+(m-128)*.012,v+lk*n/255)*.86);if(h<8)continue;h=h*k+(m-128)*.42+(n-128)*.2;const c=rp[h<0?0:h>255?255:h|0];if(c)D[j*W+i]=c;}}
-let DAI=null;const daiM=()=>DAI||(DAI=heatMap([[4,17,44,16,3.5,4],[24,1,24,18,3.3,4],[24,18,17,33,4,4],[17,33,5,45,4,2.4],[24,18,31,33,4,4.2],[31,33,45,45,4.2,2.6]]));
-//# daimonji2
-/* 불대문자: 불꽃 소용돌이에서 불덩이가 날아가 → 큰 대(大)자로 활활 타오르다 → 폭발 */
-FX.daimonji2=c=>{const m=mk(c),{ax,ay,bx,by,R,sd,ux,uy}=m,tH=1201,gy=by+R*1.35,tL=745;
- play(tH+1250,t=>{const h=t-tH,z=t-tL;dim(t,'#240604',.5,0,tH+860,m);
-  if(t<560){const k=q(t,0,360),f=1-q(t,430,130);fring(ax,ay+R*1.05,R*2.1*eo(k),R*.7*eo(k),thin()?7:11,R*.26,R*1.6,t,R_FIR,sd,k*f);for(let s=0;s<3;s++){let p0=null;for(let i=0;i<=16;i++){const u=i/16,a=u*5+t*.013+s*TAU/3,d=R*(2.2-1.5*u)*eo(k),p=[ax+cos(a)*d,ay+R*1.1-u*R*3.2+sin(a)*d*.3];if(p0&&sin(a)>-.5)tap(p0[0],p0[1],p[0],p[1],R*.17*(1-u*.7)*f,R*.17*(1-u*.7)*f,K_EMB[1+(s+i)%2]);p0=p;}}hal(ax,ay-R*2,R*3,'#ff8a2a',.7*k*f);sun(ax,ay-R*2.1,R*.95*bk(k)*(t<460?1:0),t,R_SUN);gather(ax,ay-R*2.1,R*3.2,22,q(t,30,420),K_EMB,sd);}
-  {const u=q(t,460,tL-460);if(u>0&&u<1){const e=ei(u)*.4+u*.6,X=lerp(ax,bx,e),Y=lerp(ay-R*2.1,by,e),r=R*(.95+.35*u);beam(X-ux*R*3.6*min(1,u*3),Y-uy*R*3.6*min(1,u*3),X,Y,r*.85,R_FIR,{t,sp:.3,amp:120,tl:.85});sun(X,Y,r,t,R_SUN);sparks(X,Y,12,(t-460)%200,{sd:floor((t-460)/200)*29,sp:R*9,life:240,g:0,cols:K_EMB,w:1.4});}}
-  // 활활 타는 큰 대(大)
-  if(z>=0&&h<60){const k=bk(q(z,0,200)),S2=R/14*(1.95*k+.12*sin(t*.03)+.25*q(z,330,126));if(z<150)boom(bx,by,R*3.2*(.6+.4*eo5(q(z,0,90))),13,sd,K_FIR,{lo:.45,ho:q(z,50,100)});wring(bx,by,R*(1+4.4*eo(q(z,0,420))),R*.42*(1-q(z,0,420))+.4,R_FIR,{er:q(z,130,290)});fring(bx,gy,R*2.4,R*.7,thin()?6:10,R*.3,R*1.7,t,R_FIR,sd+5,q(z,40,200));hal(bx,by,R*4.6,'#ff7a1f',.65);burnS(daiM(),bx,by+R*.1,S2,t,R_FIR,{k:1.05});sparks(bx,by,16,z%330,{sd:floor(z/330)*31+sd,sp:R*11,life:420,g:-R*12,w:1.5,cols:K_EMB,rx:R*1.8,ry:R*1.4});}
-  if(h>=0){pop(t,tH,'#fff0c0',.7,130);if(h<200)burnS(daiM(),bx,by+R*.1,R/14*(2.2+1.1*eo(q(h,0,200))),t,R_FIR,{k:1.1-.75*q(h,30,170),er:.75*q(h,60,140)});if(h<240)boom(bx,by,R*3.4*(.6+.4*eo5(q(h,0,120))),16,sd,K_FIR,{lo:.42,ho:q(h,70,170)});blast(bx,by-R*.2,R*2.7,q(h,50,900),sd,R_EXP,R_SMK);wring(bx,gy,R*(1+5.4*eo(q(h,0,580))),R*.5*(1-q(h,0,580))+.4,R_FIR,{sy:.36,er:q(h,200,380),flow:7});crack(bx,gy,R*3.2,eo3(q(h,10,200)),sd+3,h>700?K_CRK.slice(0,1):K_CRK,{n:8,w:1.9});fring(bx,gy,R*2.8,R*.8,thin()?7:12,R*.32,R*1.8,t,R_FIR,sd+9,hump(q(h,100,980)));sparks(bx,by,42,h,{sd,sp:R*19,life:900,g:R*4,dr:2.5,w:1.8,ln:70,cols:K_EMB});if(h<170)bloom(bx,by,R*5.2,'#ffb850',1-h/170);}
- },[[tL,shk],[tH,shk],[tH+110,shk]]);
- return wait(1853);};
 
 //# 용그림2
 const R_PRL=ramp(['','#4a1058','#a83ab8','#f078d8','#ffb8ee','#ffe8fa','#ffffff'],[14,58,108,160,206,240]),K_PRL=['#4a1058','#c04ac8','#ff9ae8','#ffe0fa','#ffffff'].map(C),K_PSP=['#ffffff','#ffe0fa','#ff9ae8','#c04ac8'].map(C);
@@ -457,7 +433,7 @@ if(typeof OB.skBurst==='function'){
 /* 예전 이펙트를 새 그림으로 바꾸기 (기다리는 시간은 예전과 같아요) */
 /* 단체 보스전(mini)에서는 다음 문제가 바로 뜨니까, 맞은 뒤 흩어지는 장면을 1.9배로 빨리 지나가게 해요 */
 /* 기 모으기를 생략하는 자리(단체 보스전 선생님 화면 · 거다이맥스 일제 공격)에서는 이 시각(ms)부터 그려요. sig-sfx.js 시각표의 발사 순간 바로 앞이에요 */
-const NCT={shadowball:590,mistball:430,spacialrend:315,moonlight:510,tapulele:450,munkidori:510,daimonji2:410};
+const NCT={shadowball:590,mistball:430,spacialrend:315,moonlight:510,tapulele:450,munkidori:510};
 Object.keys(FX).forEach(k=>{const old=SIGFX[k];SIGFX[k]=function(c){LN=c&&c.nocharge?NCT[k]|0:0;LT=c&&c.mini?1.9:1;try{return FX[k](c);}catch(e){console.warn('sigfx2',k,e);return old?old.call(this,c):wait(900);}finally{LN=0;LT=1;}};});
 
 /* ---------- 몰래 연습 ----------

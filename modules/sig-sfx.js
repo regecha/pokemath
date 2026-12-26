@@ -97,7 +97,6 @@ const on=()=>{try{return !!S.meta.settings.sound&&!window.__sim;}catch(e){return
 const panOf=x=>{try{return x==null?0:Math.max(-.7,Math.min(.7,(x/VW()-.5)*1.4));}catch(e){return 0;}};
 const have=()=>{const e=SND.E['x:sg'];if(e&&e.buf)return true;if(on()&&(!e||(!e.r.length&&!e.dec)))SND.ready('x:sg',()=>{});return false;};
 const read=s=>s.split(';').map(e=>{const p=e.trim().split(' ');return{t:+p[0],n:'v_'+p[1] in SND.NM?'v_'+p[1]:p[1],g:+p[2],r:+p[3],s:p[4]||'b'};}).sort((a,b)=>a.t-b.t);
-T.daimonji2=T.daimonji; // 리자몽
 const C={},plan=k=>C[k]||(C[k]=(a=>({hit:+a[0],ev:read(a[1])}))(T[k].split('|')));
 /* 소리가 스피커까지 나가는 데 걸리는 시간만큼 살짝 먼저 내요 (블루투스는 너무 길어서 0.12초까지만) */
 const lag=()=>{try{const c=AU.ctx;return Math.min(120,1000*(c.outputLatency||c.baseLatency||0));}catch(e){return 0;}};
