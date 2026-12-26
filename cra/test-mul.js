@@ -424,6 +424,21 @@ for(const [q,w] of [['12×2/3','커져요'],['5×0.8','5보다 커요'],['3/4×1
   if(t.view!=='convert'&&add.some((x,j)=>Math.abs(x-add[0]*(j+1))>1e-9)&&add.some(x=>x!==add[0]))note('힌트가 같은 수만큼 이어 세지 않음',at+' '+add.join(' '))})}}
  console.log(`  힌트 글 ${m}개(정리한 소수 모형을 읽는 것 ${c}개), 묶음마다 세는 힌트 그림 ${n}장(${Object.keys(seen).length}가지) 확인`);if(c<60)note('소수 모형을 읽는 힌트가 모자람',c);if(n<2000||Object.keys(seen).length<15)note('힌트 그림이 나오지 않음',n+' '+Object.keys(seen))}
 
+// 답을 쓰는 곳은 한 물음에 한 곳: 그림에 제자리가 있으면 거기 한 곳뿐이고, 없으면 아래의 식에 □가 있다. 고르고 놓는 물음에는 쓸 칸이 없다.
+// 맞힌 뒤의 말은 바로 다음에 쓸 답을 먼저 말하지 않는다 (물음에 이미 있는 수와 방금 스스로 쓴 수는 제외)
+{const V=require('./load-mul.js')(E,process.argv[2]),L=new Set([...all,...YES.map(y=>y[0])]);let n=0,inside=0,act=0,m=0;const nums=s=>[...String(s).matchAll(/(?:\d+ )?\d+(?:\.\d+)?(?:\/\d+)?/g)].map(x=>x[0]);
+ for(let i=0;i<14;i++)for(const q of [`${ri(11,999)}×${ri(2,9)}`,`${ri(11,99)}×${ri(11,99)}`,`${ri(11,99)}×${ri(2,9)*10}`,`${ri(1,99)/10}×${ri(2,40)}`,`${ri(1,30)/10}×${ri(1,30)/10}`,(d=>`${ri(1,2*d)}/${d}×${ri(2,12)}`)(ri(2,9)),(d=>`${ri(2,24)}×${ri(1,d-1)}/${d}`)(ri(2,9)),((d,k)=>`${ri(1,d-1)}/${d}×${ri(1,k-1)}/${k}`)(ri(2,8),ri(2,8)),(d=>`${ri(1,3)} ${ri(1,d-1)}/${d}×${ri(2,6)}`)(ri(2,8)),`${ri(2,9)}×${ri(2,9)}×${ri(2,6)}`,((a,b)=>`□×${a}=${a*b}`)(ri(2,9),ri(2,12)),((a,b)=>`${a*2}×${b}=${a}×□`)(ri(2,6),ri(2,6))])L.add(q);
+ for(const q of L){const p=P(q);if(!p.ok)continue;for(const s of STAGES){const l=E.buildStageSteps(p,s,{});l.forEach((t,i)=>{const at=`${q} [${s}-${i+1}/${t.kind}]`,c=V.cells(p,l,i,s),type=!t.choices&&!t.action,x=l[i+1];n++;
+  if(type){if(c.n>1)note('쓸 칸이 두 곳 이상',at+' '+c.n);if(!c.n&&!/□/.test(t.work||t.eq))note('쓸 칸이 없음',at+' '+t.eq);inside+=c.n===1}else act++;
+  if(/undefined|NaN|\[object/.test(c.say))note('맞힌 말이 깨짐',at+' '+c.say);
+  if(x&&!x.choices&&!x.action&&!t.pics&&t.kind!=='value'&&nums(c.say).includes(x.answer)&&!nums(x.text+' '+t.text+' '+t.eq).includes(x.answer)&&!(type&&t.answer===x.answer)){m++;note('맞힌 말이 다음 답을 먼저 말함',at+' '+c.say+' → '+x.text+' '+x.answer)}})}}
+ console.log(`  쓸 칸 ${n}번 확인(그림 안 한 곳 ${inside}, 고르기와 놓기 ${act})`);if(n<4000||inside<2000||act<800)note('쓸 칸 검사가 모자람',[n,inside,act].join(' '));
+ // 저울에 직접 올리기: 모자라면 한쪽으로 기울고, 올릴수록 기울기가 줄고, 알맞으면 수평이고, 넘치면 반대로 기운다
+ let w=0;for(let a=1;a<=12;a++)for(let k=1;k<=12;k++)for(const q of [`□×${k}=${a*k}`,`${k}×□=${a*k}`,`${a*k}=□×${k}`,`${a*k}=${k}×□`]){const p=P(q);if(!p.ok)continue;const l=E.buildStageSteps(p,'s1',{}),t=l.find(t=>t.kind==='weigh');if(!t){if(a<=10&&k<=9&&a*k<=81)note('직접 올리는 저울이 없음',q);continue}w++;
+  if(t.action.goal!==a||a>10||l.at(-1).answer!==String(a)||!l.at(-1).built)note('저울에 올릴 수가 다름',q);const tilt=j=>+V.put(p,t,j,'s1').match(/--tilt:(-?[\d.]+)"/)[1],D=Array.from({length:t.action.limit+1},(_,j)=>tilt(j)),sg=p.idx?-1:1;
+  if(D[a]!==0||D.some((d,j)=>j<a?d*sg<=0:j>a&&d*sg>=0)||D.some((d,j)=>j&&j<a&&Math.abs(d)>Math.abs(D[j-1])))note('저울의 기울기가 다름',q+' '+D.join(' '))}
+ console.log(`  직접 올리는 저울 ${w}가지 확인`);if(w<300)note('저울 검사가 모자람',w)}
+
 // 비슷한 문제: 몇째 자리에서 올리는지까지 같은가. 올리는 자리는 엔진의 말을 빌리지 않고 수만 보고 센다
 {const up=(A,b)=>{let c=0,s='';for(let i=0;i<5;i++){c=Math.floor((Math.floor(A/10**i)%10*b+c)/10);s+=c?1:0}return s},ups=p=>{const [A,B]=p.domain==='decimal'?[p.a.n,p.b.n]:[p.A,p.B];return p.domain+' '+String(B).split('').reverse().map(d=>up(A,+d)).join('/')};let n=0;
  const L=E.presets.flatMap(g=>g.items);for(let k=0;k<250;k++){const A=ri(11,999),B=A>99||rnd()<.5?ri(2,9):ri(11,99);L.push(`${A}×${B}`)}for(let k=0;k<120;k++)L.push(`${(ri(11,99)/10).toFixed(1)}×${ri(2,9)}`);
