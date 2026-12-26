@@ -75,7 +75,8 @@ const T={
  tapubulu:'922|0 leaf .8 .85 a;60 gRock .7 1.1 a;540 spin .8 .85 s;922 wood 1.1 1 b;922 slH .6 1 b;960 leaf .6 .95 b',
  tapufini:'922|0 gWat .9 1.1 a;520 fl2 1.1 1 s;700 hydro .6 .9 b;922 splash 1.05 .95 b;922 slM .6 .9 b;960 bubs .5 1 b;1228 splash .4 1.2 b',
  stardust:'925|0 gStar 1 1 a;500 petal .5 1.35 s;904 star 1 1.06 b;925 psy .4 1.2 b;1330 twk .55 1 b;1400 twk .55 1.26 b;1453 star .45 1.26 b',
- sunsteel:'1075|0 gFire .7 1.05 a;100 gEng .9 1 a;690 jet .6 1.1 s;700 dash 1.1 .9 s;1075 clang .8 .95 b;1075 boom .8 1 b;1360 burn .4 1 b',
+ sunsteel:'858|0 gFire .7 1.05 a;20 gEng .9 1 a;560 dash 1.1 1.08 s;590 jet .6 1.1 s;858 clang .8 .95 b;858 boom .8 1 b;1143 burn .4 1 b',
+ sunsteelAlt:'1075|0 gFire .7 1.05 a;100 gEng .9 1 a;690 jet .6 1.1 s;700 dash 1.1 .9 s;1075 clang .8 .95 b;1075 boom .8 1 b;1360 burn .4 1 b',
  moongeist:'925|0 gDark .9 1.1 a;0 gStar .4 .8 a;690 ghost 1 1 s;925 dark 1 1 b;925 slM .5 .9 b;935 moon .5 .9 b;1228 dark .4 .85 b',
  prismlaser:'1028|0 gStar .8 1.1 a;150 gEng .7 1.2 a;660 light 1 1.06 s;1006 star .9 1 b;1028 boom .85 1.08 b;1040 gem .5 1 b',
  fleurcannon:'878|0 gStar .8 1 a;60 gSun .5 1.2 a;500 light .9 1.12 s;857 star .9 1.06 b;878 blast .7 1.1 b;900 petal .5 1.1 b',
@@ -99,8 +100,10 @@ const on=()=>{try{return !!S.meta.settings.sound&&!window.__sim;}catch(e){return
 const panOf=x=>{try{return x==null?0:Math.max(-.7,Math.min(.7,(x/VW()-.5)*1.4));}catch(e){return 0;}};
 const have=()=>{const e=SND.E['x:sg'];if(e&&e.buf)return true;if(on()&&(!e||(!e.r.length&&!e.dec)))SND.ready('x:sg',()=>{});return false;};
 const read=s=>s.split(';').map(e=>{const p=e.trim().split(' ');return{t:+p[0],n:'v_'+p[1] in SND.NM?'v_'+p[1]:p[1],g:+p[2],r:+p[3],s:p[4]||'b'};}).sort((a,b)=>a.t-b.t);
-/* 멀티어택은 몬스터 그림이 직접 날아가는 장면과, 그림이 없을 때 쓰는 장면의 시각이 달라요 */
-const BODY={multiattack:1,terapagosrush:1},own=(k,c)=>{if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return 'bodyrush';};
+/* 멀티어택·메테오 드라이브는 몬스터 그림이 직접 날아가는 장면과, 그림이 없을 때 쓰는 장면의 시각이 달라요 (오른쪽이 그림이 없을 때) */
+const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAlt'},own=(k,c)=>{if(!BODY[k])return k;try{if(document.body.animate)for(const n of c.fromEl.querySelectorAll('img')){const r=n.getBoundingClientRect();if(r.width>8&&r.height>8)return k;}}catch(e){}return BODY[k];};
+/* 교실 레이드처럼 힘 모으기를 건너뛰면(nocharge) 그림이 이만큼(ms) 먼저 나와요 → 소리도 같이 당겨요 */
+const CUT={daimonji:490,fleurcannon:490,collisioncourse:410,sunsteel:450,sunsteelAlt:660,moongeist:660,prismlaser:660};
 const C={},plan=k=>C[k]||(C[k]=(a=>({hit:+a[0],ev:read(a[1])}))(T[k].split('|')));
 /* 소리가 스피커까지 나가는 데 걸리는 시간만큼 살짝 먼저 내요 (블루투스는 너무 길어서 0.12초까지만) */
 const lag=()=>{try{const c=AU.ctx;return Math.min(120,1000*(c.outputLatency||c.baseLatency||0));}catch(e){return 0;}};
@@ -119,9 +122,10 @@ function start(k,c){
  if(!T[k]||!on()||!have())return false;
  const few=SND.lite(),ok=(c.pw||1)>=1;
  if(live>=(c.mini||few?1:2))return false;                         // 여럿이 한꺼번에 쏘면 나머지는 짧은 타입 소리로
- const p=plan(own(k,c)),a=panOf(c.x0),b=panOf(c.x1),g=(ok?1:.5)*(c.mini?.6:1);let ev=p.ev;
+ const w=own(k,c),p=plan(w),a=panOf(c.x0),b=panOf(c.x1),g=(ok?1:.5)*(c.mini?.6:1),q=c.nocharge&&CUT[w]||0;let ev=p.ev;
+ if(q)ev=ev.filter(e=>e.t>=q-150).map(e=>Object.assign({},e,{t:Math.max(0,e.t-q)}));
  if(few)ev=ev.filter(e=>e.g>=.45);                                // 느린 기기: 작은 소리는 빼요
- ev=ev.concat({t:p.hit,f:()=>{SKSND.own(1);                        // 가장 크게 맞는 순간: 콤보 '탁!' · 5성급 울림
+ ev=ev.concat({t:p.hit-q,f:()=>{SKSND.own(1);                        // 가장 크게 맞는 순간: 콤보 '탁!' · 5성급 울림
    if(ok&&c.cb)SND.fx('cmb',{g:c.mini?.6:1,pr:1,pan:b,delay:.12});if(ok&&c.epic){SND.fx('epic',{g:.5,pr:1,vary:0,delay:.05});MUS.duck(1.2,.6);}}}).sort((x,y)=>x.t-y.t);
  live++;play(ev,{g,rate:ok?1:1.06,a,b,end:()=>{live--;}});return true;}
 Object.keys(SIGFX).forEach(k=>{const f=SIGFX[k];if(typeof f!=='function'||!T[k])return;
