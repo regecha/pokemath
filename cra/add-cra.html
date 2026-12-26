@@ -14920,14 +14920,20 @@ function getUniversalDynDragConfig(dragType) {
         x += oStep;
       }
     } else if (isOnesAdd(p) && p.ansI >= 10) {
-      // 먼저 옮긴 수는 묶음째, 나머지 수는 한 개씩 옮겨 10을 만든다. 셋째 수는 10을 만든 다음 묶음째 옮긴다
-      const all = pairUnits(p), first = ['wa', 'wb'].find(id => state.dragPlaced.has(id)), sz = pairSize(p), side = sz < 21 ? 3 : 5;
-      [['wa', 0, p.ai], ['wb', p.ai, p.ai + p.bi], ['wc', p.ai + p.bi, p.ansI]].forEach(([id, s, e]) => {
-        if (s === e) return;
-        if (first && first !== id && id !== 'wc') return all.slice(s, e).forEach((u, i) => pieces.push({ id: id + i, kind: 'ones', subKind: 'unit', label: '낱개', units: [u], w: sz, h: sz, ...u }));
-        const units = all.slice(s, e), xs = units.map(u => u.x), ys = units.map(u => u.y), x = Math.min(...xs) - side, y = Math.min(...ys) - 4;
-        pieces.push({ id, kind: 'ones', subKind: 'pack', label: `낱개 ${e - s}개`, units, x, y, w: Math.max(...xs) + sz + side - x, h: Math.max(...ys) + sz + 4 - y, fill: units[0].fill, stroke: units[0].stroke,
-          wait: id === 'wc' && !pieces.every(pc => state.dragPlaced.has(pc.id)) });
+      // 먼저 옮긴 수는 묶음째, 나머지는 어느 수든 한 개씩 옮겨 10을 만든다. 세 수에서 10을 만들고 남은 낱개는 다시 묶음째
+      const all = pairUnits(p), sz = pairSize(p), side = sz < 21 ? 3 : 5, put = state.dragPlaced;
+      const pack = (id, units) => {
+        const xs = units.map(u => u.x), ys = units.map(u => u.y), x = Math.min(...xs) - side, y = Math.min(...ys) - 4;
+        pieces.push({ id, kind: 'ones', subKind: 'pack', label: `낱개 ${units.length}개`, units, x, y, w: Math.max(...xs) + sz + side - x, h: Math.max(...ys) + sz + 4 - y, fill: units[0].fill, stroke: units[0].stroke });
+      };
+      const sets = [['wa', 0, p.ai], ['wb', p.ai, p.ai + p.bi], ['wc', p.ai + p.bi, p.ansI]].filter(([, s, e]) => e > s), first = sets.find(([id]) => put.has(id));
+      const made = first && p.ci !== undefined && first[2] - first[1] + [...put].filter(id => /\d$/.test(id)).length >= 10;
+      sets.forEach(([id, s, e]) => {
+        const units = all.slice(s, e);
+        if (!first || first[0] === id) return pack(id, units);
+        units.forEach((u, i) => { if (!made || put.has(id + i)) pieces.push({ id: id + i, kind: 'ones', subKind: 'unit', label: '낱개', units: [u], w: sz, h: sz, ...u }); });
+        const rest = made ? units.filter((_, i) => !put.has(id + i)) : [];
+        if (rest.length) pack(id + '+', rest);
       });
     } else if (!hasRod && p.op === '+' && p.ansI < 10) {
       pairUnits(p).forEach((u, i) => pieces.push({ id: 'wo' + i, kind: 'ones', subKind: 'unit', label: '낱개', w: 21, h: 21, ...u }));
@@ -15399,8 +15405,11 @@ function getUniversalDynDragConfig(dragType) {
 function isUnitAdd(p) { return p.domain === 'whole' && p.op === '+' && p.ai < 10 && p.bi < 10; }
 const isOnesAdd = p => isUnitAdd(p) || isTripleAdd(p);
 
-// 10을 만들고 남은 낱개의 색: 두 수면 나중에 옮긴 수, 세 수면 셋째 수
-const restInk = (p, ink) => p.ci === undefined ? ink : ['#d0bfff', '#5f3dc4'];
+// 한 줄로 쌓은 낱개의 색: 식의 차례대로, 2단계에서는 학생이 옮긴 차례대로
+function stackInk(i) {
+  const { p, moved } = DYN_CTX;
+  return state.stage === 's1b' && moved ? moved[i] : i < p.ai ? [C1O, C1OS] : i < p.ai + p.bi ? [C2O, C2OS] : ['#d0bfff', '#5f3dc4'];
+}
 
 // 한 자리 수끼리 더해 10이 넘는 덧셈(9 + 8)의 그림: 두 상자 → 10칸 틀 → 긴 막대 1개와 낱개
 // gather 모으기 · regroup 10개를 막대로 · done 모인 수모형 · merge 합쳐지는 힌트 · make1~3 10 만들기 · make10 합이 꼭 10
@@ -15408,7 +15417,7 @@ function svgTenAdd(phase, acted) {
   const make = phase.startsWith('make');
   const p = DYN_CTX.p, S = make ? 1.5 : 1.65, H = 246, L = 88, R = 252;
   const A = [C1O, C1OS], B = [C2O, C2OS];
-  const swap = make ? p.bi > p.ai : (state.stage === 's1b' && DYN_CTX.bFirst);
+  const swap = make && p.bi > p.ai;
   const n = swap ? p.bi : p.ai, m = swap ? p.ai : p.bi, N = swap ? B : A, M = swap ? A : B, rem = p.ansI - 10, need = 10 - n;
   const ground = (x, inner) => `<g transform="translate(${x.toFixed(1)},${(H - 24 - S * BASE_Y).toFixed(1)}) scale(${S})">${inner}</g>`;
   const from = (a, b) => `--dx:${((a[0] - b[0]) / S).toFixed(1)}px;--dy:${(b[1] - a[1]) * U_PITCH}px`;
@@ -15446,7 +15455,7 @@ function svgTenAdd(phase, acted) {
       + theRod(MID, { cls: 'anim-carry-rod', style: `--dx:${((FX - MID) / S).toFixed(1)}px;--dy:0px` });
   } else if (phase === 'done') {
     const DX = R - S * U / 2;
-    b = trays + frame(DX) + theRod(MID) + range(rem, j => cube([DX, j], restInk(p, M), side(EX, j), 'anim-glide'));
+    b = trays + frame(DX) + theRod(MID) + range(rem, j => cube([DX, j], stackInk(10 + j), side(EX, j), 'anim-glide'));
   } else if (phase === 'make1') {
     b = boxes(n, m) + frame(MID) + range(n, i => cube([MID, i], N)) + range(m, k => cube(pile(R, m, k), M));
   } else if (phase === 'make2') {
@@ -15640,19 +15649,18 @@ function svgTenDrag(dragType, cfg, placedSet) {
     b += '</g>';
     cfg.pieces.forEach(pc => {
       if (placedSet.has(pc.id)) return;
-      if (pc.wait) { b += pc.units.map(u => unit(u.x, u.y, u.fill, u.stroke, { sz })).join('') + '<rect x="231" y="11" width="96" height="88" rx="12" fill="#fffdf7" opacity=".68"/>'; return; }
       if (pc.subKind === 'unit') { b += `<g class="drag-piece" data-pid="${pc.id}" data-kind="${pc.kind}">${hit(...unitReach(pc, cfg.pieces, placedSet, sz))}${unit(pc.x, pc.y, pc.fill, pc.stroke, { sz })}</g>`; return; }
       b += `<g class="drag-piece" data-pid="${pc.id}" data-kind="${pc.kind}">${hit(pc.x - 6, pc.y - 6, pc.w + 12, pc.h + 12)}<rect x="${pc.x}" y="${pc.y}" width="${pc.w}" height="${pc.h}" rx="7" fill="none" stroke="${pc.stroke}" stroke-width="1.6" stroke-dasharray="4,3"/>${pc.units.map(u => unit(u.x, u.y, u.fill, u.stroke, { sz })).join('')}</g>`;
     });
     return wrap(b, '낱개를 일의 자리에 모으기');
   }
-  const S = 2.1, gy = 312 - S * BASE_Y, FX = 210.8, EX = 249.1, RX = 77.5, rem = p.ansI - 10, swap = DYN_CTX.bFirst;
-  const n = swap ? p.bi : p.ai, A = [C1O, C1OS], B = [C2O, C2OS], N = swap ? B : A, M = swap ? A : B, pc = cfg.pieces[0], placed = placedSet.has(pc.id);
+  const S = 2.1, gy = 312 - S * BASE_Y, FX = 210.8, EX = 249.1, RX = 77.5, rem = p.ansI - 10;
+  const pc = cfg.pieces[0], placed = placedSet.has(pc.id);
   const ground = (x, inner, y = gy) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${S})">${inner}</g>`;
   const name = (x, t, ink) => `<text x="${x}" y="36" font-size="16" font-weight="900" fill="${ink}" text-anchor="middle" pointer-events="none">${t}</text>`;
   let b = zone + name(88, '십의 자리', '#226b32') + `<rect x="178" y="12" width="148" height="312" rx="12" fill="#fff9db" stroke="#ffec99" stroke-width="1.6"/>` + name(252, '일의 자리', '#b06500');
-  for (let j = 0; j < rem; j++) b += ground(EX + Math.floor(j / 5) * 29.4, unit(0, unitY(j % 5), ...restInk(p, M)));
-  const ten = opts => Array.from({ length: 10 }, (_, i) => unit(0, unitY(i), ...(i < n ? N : M), opts ? opts(i) : {})).join('');
+  for (let j = 0; j < rem; j++) b += ground(EX + Math.floor(j / 5) * 29.4, unit(0, unitY(j % 5), ...stackInk(10 + j)));
+  const ten = opts => Array.from({ length: 10 }, (_, i) => unit(0, unitY(i), ...stackInk(i), opts ? opts(i) : {})).join('');
   if (placed) {
     const mv = drop && drop.pid === pc.id;
     if (mv) b += ground(FX + drop.dx, ten(i => ({ cls: 'anim-snap-cube', style: `--sy:${i * U_GAP}px` })), gy + drop.dy);
@@ -20048,8 +20056,8 @@ function dragStatusHtml(dragType) {
   const total = cfg.pieces.length;
   const done = cfg.pieces.filter(p => state.dragPlaced.has(p.id)).length;
   if (getSc().clear) {
-    const p = DYN_CTX.p, sort = dragType === 'dynW3Sort' && p.ansI >= 10, n = sort ? movedOnes(cfg) : 0, three = sort && p.ci !== undefined;
-    return `<div class="drag-status-bar"><span>${three && !n ? `${p.ai}${krJosa(p.ai, '과/와')} ${p.bi}부터 끌어서 옮겨요` : !n || done === total ? '끌어서 옮겨요' : n < 10 ? '한 개씩 끌어서 10을 만들어요' : three ? `남은 ${p.ci}도 끌어요` : '남은 낱개도 한 개씩 끌어요'}</span><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
+    const p = DYN_CTX.p, sort = dragType === 'dynW3Sort' && p.ansI >= 10, n = sort ? movedOnes(cfg) : 0;
+    return `<div class="drag-status-bar"><span>${!n || done === total ? '끌어서 옮겨요' : n < 10 ? '한 개씩 끌어서 10을 만들어요' : p.ci === undefined ? '남은 낱개도 한 개씩 끌어요' : '남은 낱개도 끌어요'}</span><button type="button" class="drag-reset-btn" data-drag-reset="1">↺ 다시 놓기</button></div>`;
   }
   if (dragType === 'dynW3Sort') {
     const pills = cfg.zones.map(z => {
@@ -20136,7 +20144,11 @@ function initDragTray(dragType) {
       }
       state.dragPlaced.add(pid);
       state.selectedPid = null;
-      if (dragType === 'dynW3Sort' && DYN_CTX) DYN_CTX.bFirst = [...state.dragPlaced][0] === 'wb';
+      if (dragType === 'dynW3Sort' && piece.units) {
+        // 다음 장면에서도 학생이 만든 10과 남은 낱개의 색 그대로 보이게 옮긴 차례를 적어 둔다
+        const put = [...state.dragPlaced].map(id => cfg.pieces.find(pc => pc.id === id));
+        DYN_CTX.moved = [...put, ...cfg.pieces.filter(pc => !put.includes(pc))].flatMap(pc => pc.units.map(u => [u.fill, u.stroke]));
+      }
       const allDone = isDragStepDone(dragType);
       if ((dragType === 'subTake' || dragType === 'dynSubTake') && allDone) {
         state.subRemainUnits = cfg.pieces
