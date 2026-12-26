@@ -317,7 +317,7 @@ function volley(srcEl,tgtEls,sk,pw,id){if(!srcEl||!tgtEls||!tgtEls.length||pxFxO
    /* 몸을 낮췄다가 힘을 터뜨리며 앞으로 내지르고 돌아와요 */
    const d=g.up?1:-1;try{srcEl.animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.015,.97)`,offset:.3},{transform:`translateY(${4*d}px) scale(1.02,.955)`,offset:.6},{transform:`translateY(${-9*d}px) scale(1,1.035)`,offset:.68},{transform:`translateY(${-6*d}px) scale(1,1.02)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
    const r=strike(ty,g,{ch:CH,sc:id===52?COINS:id===133?HEARTS:null,onRel(){SND_('b_rel',{pr:1,rate:ok?1:1.2,vary:0});if(ok){try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}F.hold(50);shakeBoard();}},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(sk.t,pw,true,true,0,u.x*g.S);}catch(e){}jolt(tgtEls[i],ok);if(ok&&i===g.tg.length-1)try{screenShake(5);}catch(e){}}});
-   setTimeout(fin,r.last+(ok?560:380));
+   setTimeout(fin,r.last+300);/* 마지막으로 맞은 바로 뒤에 피해 숫자가 떠요 (보스 공격과 같은 박자) */
   }catch(e){console.warn('ultfx volley',e);fin();}});}
 
 /* ---------- 보스전 : 전체 공격 · 예고 · 흥분/발악 ----------
