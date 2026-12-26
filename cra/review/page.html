@@ -114,10 +114,10 @@
 </main>
 <script>
 {
-  const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, SRC = /*SRC*/['before.html', 'after.html'];
+  const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, NOW = /*NOW*/[], SRC = /*SRC*/['before.html', 'after.html'];
   const STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'], KEY = 'cra-add-review';
   const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-  const exprs = Object.keys(CHANGES), last = exprs[exprs.length - 1];
+  const exprs = Object.keys(CHANGES);
   // 저장소의 문서 이름: 9 + 8의 2단계 → 9p8-s1b
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
@@ -128,7 +128,7 @@
   const gone = i => missing(i, at.stage);
 
   // ── 지금 보는 곳 ──
-  const at = { expr: last, ver: 1, stage: 's1' };
+  const at = { expr: NOW[0], ver: 1, stage: 's1' };
   let open = false;
 
   // ── 엔진 두 개(이전·변경)와 주고받기 ──
@@ -164,7 +164,7 @@
   const here = () => noteId(at.expr, at.stage);
   const textOf = id => draft[id] ? draft[id].text : stored[id] && !stored[id].done ? stored[id].text || '' : '';
   function keep() {
-    try { localStorage.setItem(KEY, JSON.stringify({ at, last, open, draft, stored })); kept = true; } catch (e) { kept = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ at, last: NOW[0], open, draft, stored })); kept = true; } catch (e) { kept = false; }
   }
   function write(text) {
     const id = here(), now = seen[at.ver];
@@ -239,8 +239,8 @@
   function paint(typing = false) {
     $('tabs').querySelectorAll('button').forEach(b => {
       const on = b.dataset.e === at.expr; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-      // 유형이 늘어도 고른 탭이 늘 보이게 가운데로 민다
-      if (on && shownTab !== at.expr) { shownTab = at.expr; const t = $('tabs'), r = b.getBoundingClientRect(), w = t.getBoundingClientRect(); t.scrollLeft += r.left + r.width / 2 - w.left - w.width / 2; }
+      // 유형이 늘어도 고른 탭이 늘 보이게 왼쪽으로 민다(다음 유형이 오른쪽에 이어 보이게)
+      if (on && shownTab !== at.expr) { shownTab = at.expr; const t = $('tabs'); t.scrollLeft += b.getBoundingClientRect().left - t.getBoundingClientRect().left - 20; }
     });
     document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
     const have = stagesOf(at.expr), few = have.length < 4, out = gone(at.ver);
@@ -277,7 +277,7 @@
   }
   function buildAll() {
     const count = TYPES.reduce((n, [, l]) => n + l.length, 0), top = make('div', undefined, 'all-top'), h = make('h1', `덧셈 유형 ${count}개`), x = make('button', '닫기');
-    h.append(make('small', `${exprs.length - 1}개 검토함 · ${count - exprs.length + 1}개 남음`));
+    h.append(make('small', `${exprs.length - NOW.length}개 검토함 · ${count - exprs.length + NOW.length}개 남음`));
     x.type = 'button'; x.onclick = () => { $('all').hidden = true; }; top.append(h, x); $('all').append(top);
     let n = 0;
     TYPES.forEach(([title, list]) => {
@@ -285,8 +285,8 @@
       list.forEach(([expr, name]) => {
         const li = make('li'), i = exprs.indexOf(expr);
         li.append(make('i', ++n), math(expr), make('span', name, 'n'));
-        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : Object.values(CHANGES[expr]).every(c => c === null || c.cut) ? '확정' : '고침'), b); }
-        if (expr === last) li.className = 'now';
+        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', NOW.includes(expr) ? '지금' : Object.values(CHANGES[expr]).every(c => c === null || c.cut) ? '확정' : '고침'), b); }
+        if (NOW.includes(expr)) li.className = 'now';
         ol.append(li);
       });
       $('all').append(make('h2', title), ol);
@@ -296,10 +296,10 @@
   function start(saved) {
     let old = {};
     try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-    const s = saved && saved.at ? saved : old, fresh = s === old && old.last !== last; // 새 유형이 올라온 뒤 처음 열면 새 유형부터 보인다
+    const s = saved && saved.at ? saved : old, fresh = s === old && old.last !== NOW[0]; // 새 유형이 올라온 뒤 처음 열면 새 유형부터 보인다
     stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
     if (!fresh && s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
-    exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (e !== last) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
+    exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (!NOW.includes(e)) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
     STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
     const few = make('p'); few.id = 'few'; $('stages').append(few);
     document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => flip(+b.dataset.v); });
