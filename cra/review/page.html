@@ -31,6 +31,8 @@
   .stages button { flex: 1; padding: 0; font-size: min(14px, 3.4vw); position: relative; }
   .stages .on { background: #fff; color: var(--navy); }
   .stages.few button { flex: 0 0 46px; }
+  .stages .cut { text-decoration: line-through; color: #aeb6cc; }
+  .stages .cut.on { color: #8a90a3; }
   .stages p { flex: 1; margin: 0 0 0 4px; font-size: 13px; line-height: 1.25; align-self: center; color: #dfe3ee; }
   .stages .ok::after, .stages .has::after { content: '✓'; position: absolute; top: -5px; right: -2px; width: 15px; height: 15px; border-radius: 50%; background: #2b8a3e; color: #fff; font-size: 10px; line-height: 15px; }
   .stages .has::after { content: ''; top: -2px; right: -1px; width: 10px; height: 10px; background: #ff922b; border: 2px solid var(--navy); }
@@ -39,6 +41,14 @@
   .view { position: absolute; inset: 0; transition: transform .2s; }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   iframe.off { visibility: hidden; }
+
+  /* 변경 버전에서 뺀 단계 */
+  .gone { position: absolute; inset: 5px 10px; border-radius: 12px; background: var(--paper); color: var(--ink); padding: 34px 20px; text-align: center; }
+  .gone h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.3; }
+  .gone p { margin: 0 0 18px; font-size: 17px; }
+  .gone button { display: block; width: 100%; height: 48px; margin-top: 10px; font-size: 16px; background: #efe6cd; color: var(--ink); }
+  .gone button:first-of-type { background: var(--sun); }
+  .gone small { display: block; margin-top: 18px; font-size: 14px; color: #6e5f4f; }
 
   .panel { position: absolute; z-index: 2; left: 0; right: 0; top: 0; max-height: 100%; overflow-y: auto; background: var(--paper); color: var(--ink); padding: 8px 10px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
   .panel-top { display: flex; align-items: center; gap: 8px; }
@@ -90,6 +100,7 @@
   <div class="view" id="view">
     <iframe id="f0" title="이전 버전" class="off"></iframe>
     <iframe id="f1" title="변경 버전"></iframe>
+    <section class="gone" id="gone" hidden><h2 id="goneTitle"></h2><p id="goneWhy"></p><button type="button" id="goneNew"></button><button type="button" id="goneOld"></button><small>다시 넣고 싶으면 수정 멘트에 적어 주세요.</small></section>
   </div>
   <section class="panel" id="panel" aria-label="수정 멘트" hidden>
     <div class="panel-top"><b id="where"></b><span class="state" id="state" role="status"></span><button type="button" id="closeBtn">닫기</button></div>
@@ -110,6 +121,9 @@
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
   const step = stage => STAGES.indexOf(stage) + 1 + '단계';
+  // 변경 버전에서 뺀 단계의 까닭
+  const cutOf = (expr, stage) => { const c = CHANGES[expr][stage]; return c ? c.cut : undefined; };
+  const gone = i => i === 1 && !!cutOf(at.expr, at.stage);
 
   // ── 지금 보는 곳 ──
   const at = { expr: last, ver: 1, stage: 's1' };
@@ -122,18 +136,18 @@
     const i = frames.findIndex(f => f.contentWindow === e.source), m = e.data;
     if (i < 0 || !m || m.ns !== 'cra') return;
     if (m.ready) { up[i] = true; if (want[i]) go(i, want[i]); return; }
-    if (!m.now || !want[i]) return;
+    if (!m.now || !want[i] || gone(i)) return;
     seen[i] = m.now;
     // 엔진 안의 단추로 단계가 바뀌면 위 단추도 따라간다
     if (i === at.ver && stagesOf(at.expr).includes(m.now.stage) && m.now.stage !== at.stage) { at.stage = m.now.stage; paint(); }
   });
   function show(expr, stage, scene) {
     at.expr = expr; at.stage = stage;
-    go(at.ver, { expr, stage, ...scene });
+    if (!gone(at.ver)) go(at.ver, { expr, stage, ...scene });
     paint(); keep();
   }
   // 보던 식(새 숫자로 바꿨으면 그 식)
-  const seenExpr = () => (seen[at.ver] && seen[at.ver].expr) || at.expr;
+  const seenExpr = () => (!gone(at.ver) && seen[at.ver] && seen[at.ver].expr) || at.expr;
 
   // ── 수정 멘트: 적는 대로 저장한다 ──
   // stored: 저장소에 있는 것, draft: 아직 저장소에 닿지 않은 것(폰에도 적어 둔다)
@@ -142,7 +156,7 @@
   const here = () => noteId(at.expr, at.stage);
   const textOf = id => draft[id] ? draft[id].text : stored[id] && !stored[id].done ? stored[id].text || '' : '';
   function keep() {
-    try { localStorage.setItem(KEY, JSON.stringify({ at, open, draft, stored })); kept = true; } catch (e) { kept = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ at, last, open, draft, stored })); kept = true; } catch (e) { kept = false; }
   }
   function write(text) {
     const id = here(), now = seen[at.ver];
@@ -200,7 +214,7 @@
     s.textContent = local ? (kept ? '이 폰에 저장됨' : '저장 안 됨 · 모두 복사해 주세요') : draft[id] ? '저장하는 중…' : text ? '저장됨 ✓' : '';
     $('where').textContent = `${at.expr} · ${step(at.stage)}`;
     const changed = CHANGES[at.expr][at.stage], old = stored[id];
-    $('changed').textContent = changed ? '바꾼 것: ' + changed.join(' / ') : '확정한 단계라 고치지 않아요.';
+    $('changed').textContent = !changed ? '확정한 단계라 고치지 않아요.' : changed.cut ? '뺀 까닭 · ' + changed.cut : '바꾼 것: ' + changed.join(' / ');
     $('past').hidden = !(old && old.done);
     $('past').textContent = old && old.done ? `${changed ? '반영했어요' : '확정'}: ${old.text}` : '';
     $('mine').hidden = !list.length;
@@ -221,11 +235,18 @@
       if (on && shownTab !== at.expr) { shownTab = at.expr; const t = $('tabs'), r = b.getBoundingClientRect(), w = t.getBoundingClientRect(); t.scrollLeft += r.left + r.width / 2 - w.left - w.width / 2; }
     });
     document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
-    const have = stagesOf(at.expr), few = have.length < STAGES.length;
-    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const have = stagesOf(at.expr), few = have.length < 4, out = gone(at.ver);
+    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); b.classList.toggle('cut', at.ver === 1 && !b.hidden && !!cutOf(at.expr, b.dataset.s)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('stages').classList.toggle('few', few); $('few').hidden = !few;
     $('few').textContent = `처음 설계부터 ${have.map(s => STAGES.indexOf(s) + 1).join('·')}단계만 있어요`;
-    frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver));
+    frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver || out));
+    $('gone').hidden = !out;
+    if (out) {
+      const next = have.find(s => STAGES.indexOf(s) > STAGES.indexOf(at.stage) && !cutOf(at.expr, s));
+      $('goneTitle').textContent = step(at.stage) + '는 뺐어요'; $('goneWhy').textContent = cutOf(at.expr, at.stage);
+      $('goneNew').textContent = step(next) + ' 보기'; $('goneNew').onclick = () => show(at.expr, next);
+      $('goneOld').textContent = '이전 버전의 ' + step(at.stage) + ' 보기';
+    }
     paintMemo(typing);
   }
   // 멘트를 적는 동안 엔진을 그만큼 내려, 물음과 그림이 가리지 않게 한다
@@ -252,7 +273,7 @@
       list.forEach(([expr, name]) => {
         const li = make('li'), i = exprs.indexOf(expr);
         li.append(make('i', ++n), math(expr), make('span', name, 'n'));
-        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : Object.values(CHANGES[expr]).every(c => c === null) ? '확정' : '고침'), b); }
+        if (i >= 0) { const b = make('button', '보기'); b.type = 'button'; b.onclick = () => { $('all').hidden = true; show(expr, 's1'); }; li.append(make('em', expr === last ? '지금' : Object.values(CHANGES[expr]).every(c => c === null || c.cut) ? '확정' : '고침'), b); }
         if (expr === last) li.className = 'now';
         ol.append(li);
       });
@@ -263,19 +284,20 @@
   function start(saved) {
     let old = {};
     try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-    const s = saved && saved.at ? saved : old;
+    const s = saved && saved.at ? saved : old, fresh = s === old && old.last !== last; // 새 유형이 올라온 뒤 처음 열면 새 유형부터 보인다
     stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
-    if (s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
+    if (!fresh && s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
     exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; if (e !== last) b.className = 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : 's1'); $('tabs').append(b); });
     STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
     const few = make('p'); few.id = 'few'; $('stages').append(few);
-    document.querySelectorAll('[data-v]').forEach(b => {
-      b.onclick = () => {
-        const to = +b.dataset.v; if (to === at.ver) return;
-        const d = seen[at.ver]; at.ver = to; // 같은 장면끼리 견주도록 보던 장면을 넘긴다
-        go(to, d && d.stage === at.stage ? d : { expr: at.expr, stage: at.stage }); paint(); keep();
-      };
-    });
+    const flip = to => {
+      if (to === at.ver) return;
+      const d = seen[at.ver]; at.ver = to; // 같은 장면끼리 견주도록 보던 장면을 넘긴다
+      if (!gone(to)) go(to, d && d.stage === at.stage ? d : { expr: at.expr, stage: at.stage });
+      paint(); keep();
+    };
+    document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => flip(+b.dataset.v); });
+    $('goneOld').onclick = () => flip(0);
     buildAll();
     $('allBtn').onclick = () => { $('all').hidden = false; $('all').scrollTop = 0; };
     $('memoBtn').onclick = () => { $('all').hidden = true; openMemo(!open); if (open) $('memo').focus({ preventScroll: true }); };
@@ -289,12 +311,12 @@
     const size = new ResizeObserver(fit); size.observe($('panel'));
     addEventListener('visibilitychange', () => { if (document.hidden) pushAll(); });
     addEventListener('pagehide', pushAll);
-    want[at.ver] = { expr: at.expr, stage: at.stage, ...(s.scene || {}) };
+    if (!gone(at.ver)) want[at.ver] = { expr: at.expr, stage: at.stage, ...(s.scene || {}) };
     // 보이는 버전을 먼저 연다
     const load = i => { if (SRC[i].startsWith('<')) frames[i].srcdoc = SRC[i]; else frames[i].src = SRC[i]; };
     frames[at.ver].onload = () => { frames[at.ver].onload = null; load(1 - at.ver); };
     load(at.ver);
-    paint(); if (s.open) openMemo(true);
+    paint(); if (s.open && !fresh) openMemo(true);
     connect();
   }
   const hot = window.claude && window.claude.hot;

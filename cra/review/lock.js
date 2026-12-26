@@ -1,6 +1,6 @@
 // 확정된 화면 지킴이: node cra/review/lock.js [살필 파일]
 // 1) 검토에서 "절대 수정하지마"라고 확정한 단계가 확정본(그때의 커밋)과 똑같은지
-//    - 그 유형의 모든 식(1~9)에서 장면마다 화면의 글과 그림(HTML)을 견준다
+//    - 그 유형의 모든 식에서 장면마다 화면의 글과 그림(HTML)을 견준다
 //    - 대표 식은 네 가지 화면 크기에서 모든 요소의 모양(크기·색·글꼴·움직임)까지 견준다
 // 2) 아직 검토하지 않은 유형은 박사님과 만든 처음 파일(V9.1)과 똑같은지
 const { chromium } = require('playwright');
@@ -12,9 +12,10 @@ const CHANGES = require('./changes.js');
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
 const LOCKED = [
-  { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
-  { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
-  { q: '6 + 4', name: '합이 10인 한 자리 덧셈', at: '3e0407b', pick: (a, b) => a + b === 10, look: ['6 + 4', '1 + 9', '5 + 5'] },
+  { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
+  { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
+  { q: '6 + 4', name: '합이 10인 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b === 10, look: ['6 + 4', '1 + 9', '5 + 5'] },
+  { q: '5 + 0', name: '0을 더하기', at: 'cd79093', pick: (a, b) => (a > 0) !== (b > 0), look: ['5 + 0', '0 + 7', '9 + 0'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -48,7 +49,7 @@ const collect = ({ list, stages, look }) => {
   for (const q of list) {
     try {
       seed(); MonsterdyCRABridge.openWrongAnswer(q, '', { studentMode: true }); state.misIntroOpen = false;
-      const open = getAllowedStagesForProblem ? getAllowedStagesForProblem(state.prob) : [];
+      const open = getAllowedStages();
       if (!look) out[q + '|여는 단계'] = JSON.stringify(open);
       for (const s of stages) {
         state.stage = s; seed(); resetPlay();
@@ -108,7 +109,7 @@ const collect = ({ list, stages, look }) => {
       console.log(`   ${k}\n     확정: …${x.slice(Math.max(0, i - 60), i + 90)}\n     지금: …${y.slice(Math.max(0, i - 60), i + 90)}`);
     }
   };
-  const pairs = []; for (let x = 1; x < 10; x++) for (let y = 1; y < 10; y++) pairs.push([x, y]);
+  const pairs = []; for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) pairs.push([x, y]);
   const jobs = [];
   for (const L of LOCKED) {
     const was = old(L.at + ':cra/add-cra.html'), list = pairs.filter(([x, y]) => L.pick(x, y)).map(([x, y]) => `${x} + ${y}`);

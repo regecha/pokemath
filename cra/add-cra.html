@@ -3295,6 +3295,21 @@
   .mbox.q .compact .v-ov-callout { left: auto; right: -9px; top: calc(100% + 7px); transform: none; padding: 3px 7px; font-size: 11px; }
   .mbox.q .compact .v-ov-callout::before { right: 21px; top: auto; bottom: 100%; transform: none; border-color: transparent transparent #ff6b6b; }
   .mbox.q .compact .v-ov-callout::after { right: 22px; top: auto; bottom: calc(100% - 2px); transform: none; border-color: transparent transparent #fff1f0; }
+  /* 세 번 틀리면 나오는 도움 단추: 맨 아랫줄 자리에 놓아, 잘리지 않고 숫자판도 밀리지 않게 한다 */
+  .mbox.q.help-low { position: relative; }
+  .help-low .escape-hatch { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; box-sizing: border-box; min-height: 50px; flex-wrap: nowrap; padding: 4px 10px 6px; border-width: 1.5px 0 0; border-radius: 0 0 8px 8px; }
+  .help-low .escape-hatch-lbl { display: none; }
+  .help-low .escape-btn { min-width: 0; height: 36px; font-size: 14.5px; }
+  /* 두 줄 계단식: 첫 줄의 답 바로 아래에서 둘째 줄이 시작한다 */
+  .stair { display: inline-grid; grid-template-columns: repeat(9, auto); align-items: center; justify-items: center; gap: 5px 7px; font-size: 24px; font-weight: 900; line-height: 1; color: #3a2d1c; }
+  .stair .turn { grid-column-start: 5; }
+  .stair b { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 42px; height: 35px; margin: 0 5px; font-size: 21px; border: 3px dashed #b8a98c; border-radius: 5px; }
+  .stair .got { border: 2px solid #2f9e44; background: #ebfbee; color: #1b5e20; }
+  .stair .wait { opacity: .4; }
+  .mbox.q .stair .step-blank { box-sizing: border-box; margin: 0 5px; }
+  .mbox.q .has-stair svg { max-height: 180px; max-height: clamp(104px, calc(100dvh - 455px), 330px); }
+  @keyframes stairDrop { 0%, 22% { transform: translateY(calc(-100% - 5px)); } 100% { transform: none; } }
+  .anim-stair-drop { animation: stairDrop calc(var(--dur) * .65) cubic-bezier(.45,.05,.3,1) both; }
   @keyframes qPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(240,140,0,0); } 50% { transform: scale(1.07); box-shadow: 0 0 0 5px rgba(240,140,0,.3); } }
   .mbox.q .step-blank { margin: 0 9px; }
   .mbox.q .step-blank:not(.has):not(.ok):not(.wrong) { animation: qPulse 1.5s ease-in-out infinite; }
@@ -3338,8 +3353,11 @@
     .mbox.q .vert-hint-panel:has(+ .aux-empty) .step-model svg { max-height: 136px; }
   }
   @media (max-height: 590px) {
+    .stair { row-gap: 3px; }
+    .stair b, .mbox.q .stair .step-blank { height: 30px; }
     .mbox.q .step-pad .step-key { height: 39px; min-height: 39px; }
     .mbox.q .step-model svg { max-height: clamp(130px, calc(100dvh - 392px), 330px); }
+    .mbox.q .has-stair svg { max-height: clamp(104px, calc(100dvh - 424px), 330px); }
     .mbox.q .has-table .step-model svg { max-height: 70px; }
     .mbox.q .has-table:has(.has-aux) .step-model svg { max-height: 56px; }
     .pv-big.has-aux:not(:first-child) .pv-table tbody tr.pv-aux-row td { height: 28px; padding: 0; }
@@ -3363,7 +3381,7 @@
     .mbox.q .step-blank:not(.has):not(.ok):not(.wrong) { animation: none; box-shadow: 0 0 0 5px rgba(240,140,0,.28); }
     .after-fill { animation-delay: 0s !important; }
     .anim-glide, .anim-zone, .anim-snap-cube, .anim-snap-radial,
-    [class*="anim-pair-"], [class*="anim-late-"], [class*="anim-ten-"], .anim-drop,
+    [class*="anim-pair-"], [class*="anim-late-"], [class*="anim-ten-"], .anim-drop, .anim-stair-drop,
     .anim-snap-inplace, .anim-rod-fuse, .anim-carry-rod, .anim-carry-merge,
     .anim-carry-arc3, .anim-rod-dissolve, .anim-rod-split-inplace,
     .anim-split-cube, .anim-split-after, .anim-cube-spread-inplace,
@@ -8351,6 +8369,13 @@
     }
     if (parsed.domain === 'whole3term') {
       const twoDigit = Math.max(parsed.ai, parsed.bi, parsed.ci) >= 10;
+      if (parsed.op1 === '+' && parsed.op2 === '+' && parsed.ansI < 10) {
+        // 합이 9까지인 세 수는 같은 유형끼리만(합 5~9)
+        const list = [];
+        for (let a = 1; a < 8; a++) for (let b = 1; b < 8; b++) for (let c = 1; c < 8; c++) if (a + b + c > 4 && a + b + c < 10) list.push(`${a} + ${b} + ${c}`);
+        const rest = list.filter(q => q !== parsed.qText);
+        return rest[randInt(0, rest.length - 1)];
+      }
       for (let t = 0; t < 40; t++) {
         const a = twoDigit ? randInt(12, 48) : randInt(2, 9);
         const b = twoDigit ? randInt(10, 35) : randInt(2, 8);
@@ -15395,6 +15420,49 @@ function svgTenAdd(phase, acted) {
   return `<svg viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${b}</svg>`;
 }
 
+// 한 자리 세 수의 덧셈인지 (2 + 4 + 3: 합이 9까지)
+function isTripleAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) < 10 && p.ansI < 10; }
+
+// 세 수의 덧셈(2 + 4 + 3)의 그림: 세 상자 → 앞의 두 수를 한 상자에 → 모두 한 상자에
+// first·second 눌러서 모으기(1단계) · join1·join2 저절로 합쳐지기(4단계) · done 모두 모인 낱개
+function svgTriple(phase, acted) {
+  const { ai: a, bi: b, mid, ci: c, ansI: n } = DYN_CTX.p, S = 1.5, H = 246, L = 61, M = 170, R = 279, LM = 115.5;
+  const Y = ['#fff9db', '#ffe066', '#b06500'], O = ['#fff4e6', '#ffc078', '#d9480f'], V = ['#f3f0ff', '#b197fc', '#5f3dc4'];
+  const range = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i)).join('');
+  const ground = (cx, inner) => `<g transform="translate(${(cx - S * 170).toFixed(1)},${(H - 24 - S * BASE_Y).toFixed(1)}) scale(${S})">${inner}</g>`;
+  const text = (cx, y, t, ink, cls) => `<text${cls ? ` class="${cls}"` : ''} x="${cx}" y="${y}" font-size="20" font-weight="900" fill="${ink}" text-anchor="middle">${t}</text>`;
+  const box = (cx, w, c, t = '') => `<rect x="${cx - w / 2}" y="14" width="${w}" height="${H - 28}" rx="11" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/>` + (t === '' ? '' : text(cx, 34, t, c[2]));
+  const plus = x => text(x, H / 2 + 7, '+', '#6e5f4f');
+  const tray = (cx, w) => box(cx, w, ['#fff9db', '#ffec99']) + ground(cx, vertTenFrame(165));
+  // 낱개의 자리 [상자의 가운데, 아래에서 몇째]: 셋으로 · 둘로 · 하나로
+  const three = i => i < a ? [L, i] : i < mid ? [M, i - a] : [R, i - mid], two = i => i < mid ? [LM, i] : [R, i - mid], one = i => [M, i];
+  const hue = i => i < a ? [C1O, C1OS] : i < mid ? [C2O, C2OS] : ['#d0bfff', '#5f3dc4'];
+  const cubes = (from, to, at, was, cls) => range(from, to, i => {
+    const p1 = at(i), p0 = was && was(i);
+    return ground(p1[0], unit(165, unitY(p1[1]), ...hue(i), p0 ? { cls, style: `--dx:${((p0[0] - p1[0]) / S).toFixed(1)}px;--dy:${(p1[1] - p0[1]) * U_PITCH}px` } : {}));
+  });
+  const boxes = box(L, 94, Y, a) + plus(LM) + box(M, 94, O, b), last = plus(224.5) + box(R, 94, V, c), sum = cls => text(LM, 34, mid, '#b06500', cls);
+  const pair = tray(LM, 203) + sum() + last, all = tray(M, 212);
+  let s = '';
+  if (phase === 'first' && !acted) s = boxes + last + cubes(0, n, three);
+  else if (phase === 'first') s = `<g class="anim-zone">${tray(LM, 203)}</g>${sum('anim-pop-end')}${last}` + cubes(0, mid, two, three, 'anim-glide') + cubes(mid, n, two);
+  else if (phase === 'second' && !acted) s = pair + cubes(0, n, two);
+  else if (phase === 'second') s = `<g class="anim-zone">${all}</g>` + cubes(0, n, one, two, 'anim-glide');
+  else if (phase === 'join1') s = `<g class="anim-pair-out">${boxes}</g><g class="anim-pair-in">${tray(LM, 203)}</g>${last}` + cubes(0, mid, two, three, 'anim-pair-join') + cubes(mid, n, two);
+  else if (phase === 'join2') s = `<g class="anim-pair-out">${pair}</g><g class="anim-pair-in">${all}</g>` + cubes(0, n, one, two, 'anim-pair-join');
+  else s = all + cubes(0, n, one);
+  return `<svg viewBox="12 12 316 ${H - 24}" xmlns="http://www.w3.org/2000/svg" aria-label="수모형 애니메이션">${s}</svg>`;
+}
+
+// 두 줄 계단식(세 수의 덧셈 4단계): 첫 줄의 답이 바로 아래로 내려와 둘째 줄의 첫 수가 된다
+function stairHtml(s) {
+  const { ai: a, bi: b, mid, ci: c, ansI } = DYN_CTX.p, at = state.over ? 2 : state.cur, wait = at ? '' : ' class="wait"';
+  const slot = `<span data-stair-slot="1">${eqHtml({ ...s, eq: '□' }, false, true)}</span>`, got = (v, cls = '') => `<b class="got${cls}">${v}</b>`;
+  return `<div class="stair"><span>${a}</span><span>+</span><span>${b}</span><span>=</span>${at ? got(mid) : slot}`
+    + (at ? got(mid, ` turn${at === 1 && !state.wrongCnt ? ' anim-stair-drop' : ''}`) : '<b class="turn wait"></b>')
+    + `<span${wait}>+</span><span${wait}>${c}</span><span${wait}>=</span>${at === 0 ? '<b class="wait"></b>' : at === 1 ? slot : got(ansI)}</div>`;
+}
+
 // 누운 긴 막대 (자릿값표의 힌트)
 function lyingRod(x, y, sz) {
   let s = `<rect x="${x}" y="${y}" width="${sz * 10}" height="${sz}" rx="${(sz * 0.18).toFixed(1)}" fill="#ffe066" stroke="#e03131" stroke-width="${sz > 12 ? 2 : 1.5}"/>`;
@@ -18171,6 +18239,24 @@ function buildUniversalDynScenario(p) {
   }
 
   // 0) 3-Term Whole Numbers (세 수의 덧셈·뺄셈: 3 + 4 + 5, 12 - 5 + 3 등)
+  if (isTripleAdd(p)) {
+    const { ai: a, bi: b, ci: c, mid, ansI } = p, and = (x, y) => `${x}${krJosa(x, '과/와')} ${y}`, the = (x, y) => and(x, y) + krJosa(y, '을/를');
+    const base = { qSym: `${p.qText} = ?`, qConcrete: `${p.qText} (${p.standard})`, ans: String(ansI) };
+    return Object.assign(base, {
+      s1: { badge: '🧱 1단계 · 구체물 관찰', badgeCls: 's1', concrete: true, clear: true, helpLow: true, steps: [
+        { short: `${a}+${b}`, text: `먼저 ${the(a, b)} 한곳에 모아 봐요!`, action: `👐 ${and(a, b)} 모으기`, doneLabel: `${the(a, b)} 한곳에 모았어요!`, model: acted => svgTriple('first', acted) },
+        { short: `${mid}+${c}`, text: `이제 ${the(mid, c)} 한곳에 모아 봐요!`, action: `👐 ${and(mid, c)} 모으기`, doneLabel: `${the(mid, c)} 한곳에 모았어요!`, model: acted => svgTriple('second', acted) },
+        { short: `모두 ${ansI}`, text: '낱개는 모두 몇 개일까요?', eq: '모두 □개', ans: String(ansI), model: () => svgTriple('done') }
+      ] },
+      s3a: { badge: '⚡ 4단계 · 두 줄 계단식', badgeCls: 's3a', clear: true, stair: true, helpLow: true, steps: [
+        { short: `${a}+${b}=□`, text: `먼저 ${the(a, b)} 합치면 얼마일까요?`, eq: `${a} + ${b} = □`, ans: String(mid), model: () => svgTriple('join1') },
+        { short: `${mid}+${c}=□`, text: `이제 ${the(mid, c)} 합치면 얼마일까요?`, eq: `${mid} + ${c} = □`, ans: String(ansI), model: () => svgTriple('join2') }
+      ] },
+      s4: { badge: '🏆 6단계 · 순수 알고리즘', badgeCls: 's4', pure: true, clear: true, helpLow: true, steps: [
+        { short: `답 ${ansI}`, text: `${a}${krJosa(a, '이랑/랑')} ${b}${krJosa(b, '이랑/랑')} ${c}${krJosa(c, '을/를')} 더해 주면?`, eq: `${p.qText} = □`, ans: String(ansI), model: () => '' }
+      ] }
+    });
+  }
   if (p.domain === 'whole3term') {
     const s1 = p.op1 === '-' ? '−' : '+', s2 = p.op2 === '-' ? '−' : '+';
     const s1Steps = [
@@ -19155,6 +19241,8 @@ const ALL_STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 function getAllowedStagesForProblem(p) {
   if (!p || !p.ok) return ALL_STAGES.slice();
   if (p.domain === 'unknownBox' || p.domain === 'equivalence') return ['s1', 's3a', 's4'];
+  // 한 자리 세 수의 덧셈은 자릿값표와 세로셈 없이 두 줄 계단식(4단계)으로만 쓴다
+  if (isTripleAdd(p)) return ['s1', 's3a', 's4'];
   if (p.domain === 'whole3term') return ['s1', 's2', 's3a', 's3b', 's4'];
   // 1) Zero identity (+0, 0+, -0) or same-number subtraction (a - a = 0)
   const isZeroWhole = p.domain === 'whole' && (p.ai === 0 || p.bi === 0 || (p.op === '-' && p.ansI === 0));
@@ -19747,6 +19835,8 @@ function updateInputUI() {
   }
   const eqEl = document.querySelector('.eq-focus-card .step-eq, .cur-card .step-eq, .pure-big .step-eq');
   if (eqEl) eqEl.innerHTML = eqHtml(s, false, true);
+  const stairSlot = document.querySelector('[data-stair-slot]');
+  if (stairSlot) stairSlot.innerHTML = eqHtml({ ...s, eq: '□' }, false, true);
   const pvSlot = document.querySelector('[data-pvslot]');
   if (pvSlot) {
     pvSlot.textContent = state.wrongShow || state.typed || '?';
@@ -20034,7 +20124,7 @@ function render() {
 
   const showReplay = !curStep.drag && (!curStep.action || state.acted);
   const doneCount = state.over ? steps.length : state.cur;
-  const logBtnHtml = doneCount > 0 && (state.over || !sc.clear)
+  const logBtnHtml = doneCount > 0 && (state.over || !sc.clear) && !sc.stair
     ? `<button type="button" class="done-toggle" data-toggle-log="1">${state.showDoneLog ? '풀이 접기 ▴' : '풀이 보기 ▾'}</button>`
     : '';
   const doneStripHtml = '';
@@ -20046,7 +20136,9 @@ function render() {
 
   const hideCardEq = curStep.action || curStep.drag || (sc.vertHero && curStep.slot) || (sc.clear && (sc.pvTable || sc.pure));
   const hasLowerEq = !state.over && (!hideCardEq || Boolean(curStep.bridge));
-  const curCardHtml = state.over
+  const curCardHtml = sc.stair
+    ? `<div class="eq-focus-card">${stairHtml(curStep)}</div>`
+    : state.over
     ? ''
     : hasLowerEq
       ? `<div class="eq-focus-card ${hideCardEq ? 'bridge-only' : ''}">
@@ -20109,7 +20201,7 @@ function render() {
     }
   }
 
-  const pvClass = sc.vertHero ? 'is-vert-hero' : sc.pure ? '' : curStep.drag && !state.over ? 'is-drag' : sc.pvTable ? 'has-table' : '';
+  const pvClass = sc.vertHero ? 'is-vert-hero' : sc.pure ? '' : curStep.drag && !state.over ? 'is-drag' : sc.pvTable ? 'has-table' : sc.stair ? 'has-stair' : '';
   const usesHintToggle = Boolean(sc.vertHero || sc.pvTable);
   const hasTableAnim = Boolean(
     !state.over && (
@@ -20236,7 +20328,7 @@ function render() {
 
   mount.innerHTML = `<div class="game-viewport ${vpCls}">
     <div class="game-bg-deco"></div>
-    <div class="mbox${sc.clear ? ' q' : ''}">
+    <div class="mbox${sc.clear ? ' q' : ''}${sc.helpLow ? ' help-low' : ''}">
       <div class="mbox-head v39-head">
         <div class="spk-prog-row">
           <div class="spk-segs">${spkSegs}</div>
