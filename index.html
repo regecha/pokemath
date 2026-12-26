@@ -9575,6 +9575,7 @@ const SIG_SHARE={psyorb:[481,482,488,494,648,720,898],aquaspiral:[489,647],voltd
 SIG[772]=Object.assign({},SIG[773]); /* 타입:널: 실버디와 같은 멀티어택 */
 SIG[233]=Object.assign({},SIG[773],{n:'트라이어택',fx:'triattack',c:'#fff3c8',c2:'#3fb4ff'}); /* 폴리곤2: 트라이어택 (불꽃·번개·얼음) */
 SIG[137]=SIG[233]; /* 폴리곤도 트라이어택 */
+SIG[6]=Object.assign({},SIG[6],{fx:'daimonji2'}); /* 리자몽: 불대문자를 쓰면서 거다이맥스도 하는 몬스터라서 화려한 불대문자(modules/sigfx2.js) */
 SIG[643]={n:'푸른 불꽃',fx:'blueflare',c:'#c8f2ff',c2:'#1f4fe0'}; /* 레시라무: 오버히트 연출에서 색만 푸른 불꽃으로 바꾼 전용 기술 */
 /* 전설 기술 연출 재배정: 이미 있는 연출 중 어울리는 것으로 바꿔요 (연출 키 → 번호들) */
 (()=>{try{const base={};Object.keys(SIG).forEach(id=>{const v=SIG[id];if(!base[v.fx])base[v.fx]=v;});
@@ -10633,7 +10634,14 @@ function skBurst(k,el,pw,cb){if(!el)return;const[x,y]=center(el),r=zRect(el),R=M
   case 'bubble':F.add(0,600,x,y,(P_,pp,kk,gx,gy)=>{P.glow(gx,gy,Rg*(.6+.8*ez.out(kk)),k.c2,.3*(1-kk),6);},{nf:1});for(let i=0;i<N(10);i++)F.popRing(x+skRand(-R,R)*1.1,y+skRand(-R,R)*.9,p,i*28,skRand(4,8));F.debris(x,y,{n:N(8),cols:[k.c2,k.c],sp:140,g:-40,dur:520,sz:2});break;
   case 'quake':F.add(0,640,x,y+R*.55,(P_,pp,kk,gx,gy)=>{const e=ez.out(Math.min(1,kk*2.2));P.ga(1-kk);for(let i=0;i<6;i++){const dir=(i-2.5)/2.5,len=Rg*1.3*e*(.7+.3*hz(i)),pts=[[gx,gy]];for(let sg=1;sg<=7;sg++)pts.push([gx+dir*len*sg/7*1.2+(hz(sg+i*9)-.5)*1.4,gy+Math.abs(dir)*sg/7*.8+(sg%2?1:-1)*1.2]);P.path(pts,p.o,1);}P.ga(1);P.glow(gx,gy-1,Rg*.9*e,k.c,.22*(1-kk),5);},{nf:1});
    F.debris(x,y,{n:N(8),cols:[k.c,k.c2,'#b8955a'],up:true,sp:240,g:700,dur:700,sz:2,draw:(a,b,s2,c,kk,pp,ph)=>SKH.rock(P,a,b,2.2,ph,k.c,k.c2,p.o)});F.dust(x,y+R*.5,N(10));shakeEl(el.closest?el.closest('.lane')||el:el,9*s);break;
-  case 'wind':F.add(0,560,x,y,(P_,pp,kk,gx,gy)=>{for(let i=0;i<3;i++){const base=pp.age*.012+i*2.09,rr=Rg*(1.05-.5*kk)-i*1.2;P.ga(1-kk);P.arc(gx,gy,rr,base,base+1.8,i?k.c2:'#ffffff',1);}P.ga(1);P.glow(gx,gy,Rg*.8,k.c2,.15*(1-kk),5);},{nf:1});break;
+  case 'wind':{ // 바람 칼날 두 줄이 엇갈려 베고 지나가고, 회오리 바람결이 감기며 퍼져요
+   const dir=Math.random()<.5?1:-1,cut=(gx,gy,a,u,al)=>{if(u<=0||u>=1)return;const h=ez.out(Math.min(1,u*2.9)),t0=Math.max(0,(u-.3)/.7),n=P.thin?8:12,L=Rg*1.9,ca=Math.cos(a),sa=Math.sin(a);if(h-t0<.03)return;
+     const band=(w,c,al2)=>{const A=[],B2=[];for(let i=0;i<=n;i++){const v=t0+(h-t0)*i/n,q=(v-.5)*2,o=(1-q*q)*L*.26*dir,ww=w*Math.pow(Math.sin(Math.PI*i/n),.8)*(.45+.55*i/n),X=gx+ca*L*q-sa*o,Y=gy+sa*L*q+ca*o;A.push([X-sa*ww,Y+ca*ww]);B2.unshift([X+sa*ww,Y-ca*ww]);}P.ga(al2);P.poly(A.concat(B2),c);};
+     band(Rg*.25,k.c2,.4*al);band(Rg*.15,k.c,.8*al);band(Rg*.08,'#ffffff',al);P.ga(1);};
+   F.add(0,560,x,y,(P_,pp,kk,gx,gy)=>{const e=ez.out(kk),a=1-kk;P.glow(gx,gy,Rg*(.8+.6*e),k.c2,.3*a,6);if(kk<.35)P.glow(gx,gy,Rg*.7,'#ffffff',.55*(1-kk/.35),4);
+    cut(gx,gy,.62,kk/.7,.6+.4*a);cut(gx,gy,Math.PI-.62,(kk-.12)/.7,.6+.4*a);if(kk>.14&&kk<.44){const g=Math.sin((kk-.14)/.3*Math.PI);P.glow(gx,gy,Rg*.55,'#ffffff',.8*g,4);P.ga(g);F.spark4(gx,gy,4,'#ffffff',k.c2);}
+    for(let i=0;i<4;i++){const base=(pp.age*.011+i*1.57)*dir,rr=Rg*(.45+.95*e)*(1-.14*i);P.ga(a*(i<2?1:.7));P.arc(gx,gy,rr,Math.min(base,base+1.7*dir),Math.max(base,base+1.7*dir),i%2?k.c2:'#ffffff',1);}
+    for(let i=0;i<(P.thin?6:10);i++){const an=i/10*6.2832+kk*2.4*dir+hz(i),d=Rg*(.5+1.35*e)*(.75+.4*hz(i+5)),X=gx+Math.cos(an)*d,Y=gy+Math.sin(an)*d*.9,l=Rg*.22*(1-kk);P.ga(a);P.line(X,Y,X+Math.sin(an)*l*dir,Y-Math.cos(an)*l*dir,i%3?'#ffffff':k.c2,1);}P.ga(1);},{nf:1});break;}
   case 'psy':[0,1,2].forEach(i=>F.shock(x,y,R*(1.4+i*.7)*s,i%2?k.c:k.c2,520,i*110,1));F.add(0,560,x,y,(P_,pp,kk,gx,gy)=>{P.glow(gx,gy,Rg*(.6+.8*ez.out(kk)),k.c2,.28*(1-kk),6);},{nf:1});F.debris(x,y,{n:N(8),cols:[k.c,k.c2,'#ffffff'],sp:100,g:-20,dur:520,sz:2,draw:(a,b,s2,c)=>F.spark4(a,b,2,c,'#fff')});if(!skLite())try{el.animate([{filter:'none'},{filter:'hue-rotate(90deg) saturate(1.8)'},{filter:'none'}],{duration:520});}catch(e){}break;
   case 'swarm':for(let i=0;i<N(14);i++){const a0=skRand(0,6.28);F.add(i*15,600,x,y,(P_,pp,kk,gx,gy)=>{const aa=a0+kk*Math.PI*3,rr=Rg*(.4+kk*.8)*(1-kk*.2),bx=gx+Math.cos(aa)*rr,by=gy+Math.sin(aa)*rr,f2=F.fr(pp)&1;P.glow(bx,by,2.2,k.c,.55,3);P.rect(bx-1,by-1,2,2,'#2c3306');P.px(bx,by-1,k.c);P.ga(.8);P.line(bx-(f2?1:2),by-2,bx-1,by-1,'#ffffff',1);P.line(bx+(f2?1:2),by-2,bx+1,by-1,'#ffffff',1);P.ga(1);},{nf:1});}break;
   case 'rockfall':F.debris(x,y,{n:N(8),cols:[k.c,k.c2,'#a08a4a'],up:true,sp:230,g:700,dur:640,sz:2,draw:(a,b,s2,c,kk,pp,ph)=>SKH.rock(P,a,b,2.4,ph,k.c,k.c2,p.o)});F.dust(x,y+R*.4,N(10));break;
@@ -10742,13 +10750,13 @@ function skillMix(id){const base=skillOf(id);try{if(base.sig)return base;const m
 function skTint(k,toEl,ok){try{if(!ok||!k||!k.mx||k.fx!=='fire'||!toEl||window.__sim)return;const[x,y]=center(toEl),r=zRect(toEl),R=Math.max(24,skCap(Math.min(r.width,r.height)/2,44,62)),F=PXF;
  F.add(0,520,x,y,(P_,pp,kk,gx,gy)=>{const e=F.ez.out(Math.min(1,kk*1.3));F.P.blend('lighter');F.P.halo(gx,gy,R/F.S()*(1.1+.9*e),k.mx,.42*(1-kk));F.P.blend('source-over');},{nf:1});}catch(e){}}
 </script>
-<script src="modules/sigfx.js"></script>
-<script src="modules/sigfx2.js?v=261234"></script><!-- 전용 기술 이펙트 2판(도트 그림판): sigfx.js의 같은 이름 이펙트를 새 그림으로 바꿔요 -->
+<script src="modules/sigfx.js?v=261235"></script>
+<script src="modules/sigfx2.js?v=261235"></script><!-- 도트 그림판으로 그리는 이펙트 11가지: 같은 이름의 이펙트를 바꿔 끼워요 -->
 <script>
-const SKLITE_HEAVY=new Set(['typenull','multiattack','terapagosrush','dragonascent','dracometeor','crosspoison','ancientpower','pyroball','daimonji','originpulse','eternabeam','blueflare','overheat','stormbolt','cometpunch','sunsteel','moongeist','prismlaser']); /* 저사양에서 무거운 고유 기술 (측정값 기준) */
+const SKLITE_HEAVY=new Set(['typenull','multiattack','terapagosrush','dragonascent','dracometeor','crosspoison','ancientpower','pyroball','daimonji','daimonji2','originpulse','eternabeam','blueflare','overheat','stormbolt','cometpunch','sunsteel','moongeist','prismlaser']); /* 저사양에서 무거운 고유 기술 (측정값 기준) */
 async function skillMove(A,si,toEl,ok,cb,ov){const a=ov?{id:ov.id}:A.board[si];const fromEl=unitEl(A,si);if(!ov&&a&&fromEl&&toEl)bossFxSend({k:'sk',id:a.id,sf:(a.id===1017?unitSkinForm(a):0),si,f:bossFxDesc(fromEl),e:bossFxDesc(toEl),ok,cb,lf:t2L(A)});
  if(!a||!fromEl||!toEl||window.__sim)return lunge(fromEl,toEl);
- let k=skillMix(a.id);if(skLite()&&!window.SIGFX2&&k.sig&&SKLITE_HEAVY.has(k.fx))k=Object.assign({},k,{sig:0,fx:k.bfx,m:k.bm});const sf=(a.id===1017)?((ov&&ov.sf!=null)?ov.sf:unitSkinForm(a)):0;if(a.id===1017&&k.fx==='petalstorm'){const oc=OGE_COL[sf]||OGE_COL[0];k=Object.assign({},k,{c:oc[0],c2:oc[1]});} /* 저사양: 아주 무거운 고유 기술은 같은 속성의 기본 이펙트로 바꿔요 (2판 이펙트는 가벼워서 그대로 보여 줘요) */
+ let k=skillMix(a.id);if(skLite()&&k.sig&&SKLITE_HEAVY.has(k.fx))k=Object.assign({},k,{sig:0,fx:k.bfx,m:k.bm});const sf=(a.id===1017)?((ov&&ov.sf!=null)?ov.sf:unitSkinForm(a)):0;if(a.id===1017&&k.fx==='petalstorm'){const oc=OGE_COL[sf]||OGE_COL[0];k=Object.assign({},k,{c:oc[0],c2:oc[1]});} /* 저사양: 아주 무거운 고유 기술은 같은 속성의 기본 이펙트로 바꿔요 */
  const epic=(MON[a.id]&&(MON[a.id].cost>=5||MON[a.id].rar===5)),basePw=ok?(cb?1.25:1):.6,pw0=epic&&ok?(cb?1.8:1.55):basePw,pw=ok?Math.min(2.1,pw0*evoScale(a.id)):pw0;
  if(a.mg){megaGlow(fromEl,toEl,k.t,pw);evoImpact(toEl,a.id,k.t,pw,ok,cb,false);}
  skName(k,fromEl,pw,cb);
