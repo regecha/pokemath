@@ -192,7 +192,7 @@ function t2GuestRx(d){if(!d||typeof d!=='object')return;T2.lastRx=Date.now();if(
  else if(d.t==='t2-intro'){t2IntroRecv(d);}
   else if(d.t==='t2-snap'){if(d.init)T2.started=true;bossApplySnapshot(d.state,!!d.init);}
  else if(d.t==='boss-fx'){bossFxPlay(d);}
- else if(d.t==='boss-banner'){if(String(d.b1||'').includes('진화 가능'))return;banner(d.b1,d.b2,d.ms);}
+ else if(d.t==='boss-banner'){if(String(d.b1||'').includes('진화 가능'))return;banner(d.b1,d.b2,d.ms,d.at);}
  else if(d.t==='boss-megafx'){try{megaCine(+d.b,+d.m,String(d.n||''),null,d.ti||undefined);}catch(e){}}   else if(d.t==='t2-capstart'){try{bossCaptureGauge(d);}catch(e){}}   else if(d.t==='t2-capresult'){try{bossCapThrowAnim(d);}catch(e){}}
  else if(d.t==='boss-defq'){bossAnswerDefense(d);}
  else if(d.t==='boss-dq'||d.t==='boss-dqr'||d.t==='boss-dqs'){t2Spec(d);}
@@ -783,10 +783,10 @@ async function t2BossTurn(){if(!B||!B.t2||B.over)return;const T=B.t2;T2.proc=tru
 // 보스 공격 횟수: 기본 2회(전설 1마리만 남으면 3회) · 체력 25% 이하 +1 · 우리 필드 포켓몬 5마리 이상 +1 · 최대 5회
 function bossEscalate4(foe){const live=foe.board.map((u,i)=>u&&u.hp>0?i:-1).filter(i=>i>=0);if(!live.length)return;
  const ally=B.t2.boards[0].filter(u=>u&&u.hp>0).length;
- if(live.length===1&&(B.wildIds||[]).length>=2&&!B.t2.soloRage){B.t2.soloRage=1;try{const su=foe.board[live[0]];banner('보스가 홀로 남아 분노하였습니다!',`${esc(MON[su.id].name)}의 기본 공격 횟수 3회`,1700);fx(unitEl(foe,live[0]),'홀로 남아 분노! 공격 3회','big');}catch(e){}}
+ if(live.length===1&&(B.wildIds||[]).length>=2&&!B.t2.soloRage){B.t2.soloRage=1;try{bossRageFx(unitEl(foe,live[0]),2);banner('홀로 남아 분노했어요!','공격 횟수 3회',1700,'mid');}catch(e){}}
  live.forEach(i=>{const u=foe.board[i];if(!u)return;
-  if(!u.ph1&&u.hp<=u.max*BOSS_ESC.phase1){u.ph1=1;u.atk+=1;try{banner('보스가 흥분했어요!',`${esc(MON[u.id].name)}의 공격력 +1`,1500);fx(unitEl(foe,i),'흥분! 공격력 +1','big');}catch(e){}}
-  if(!u.ph2&&u.hp<=u.max*.25){u.ph2=1;try{banner('보스가 발악해요!',`${esc(MON[u.id].name)}의 공격 횟수 +1`,1500);fx(unitEl(foe,i),'공격 +1회','big');}catch(e){}}
+  if(!u.ph1&&u.hp<=u.max*BOSS_ESC.phase1){u.ph1=1;u.atk+=1;try{bossRageFx(unitEl(foe,i),1);banner('보스가 흥분했어요!','공격력 +1',1500,'mid');}catch(e){}}
+  if(!u.ph2&&u.hp<=u.max*.25){u.ph2=1;try{bossRageFx(unitEl(foe,i),2);banner('보스가 발악해요!','공격 횟수 +1',1500,'mid');}catch(e){}}
   if(u.frozen)return;let add=(u.ph2?1:0)+(ally>=5?1:0);
   if(add>0){u.att=Math.min(5,u.att+add);u.attTot=u.att;if(ally>=5){try{fx(unitEl(foe,i),'우리 필드가 넓어서 공격 +1','txt');}catch(e){}}}});}
 // 방어 문제: 플레이어 4명이 한 명씩 번갈아 가며 받아요

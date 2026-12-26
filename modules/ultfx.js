@@ -45,7 +45,7 @@ const HRT=mkS(['.oo.oo.','ollommo','olmmmmo','.ommmo.','..omo..','...o...'],{o:'
 const mkBF=(a,b)=>BF.map(r=>mkS(r,{a,b})),BFS=[mkBF('#ffe27a','#7a5a1a'),mkBF('#c4f06a','#4a6a1a'),mkBF('#9ae8ff','#2a6a8a'),mkBF('#fff6c8','#8a7a4a')],mkSt=(a,b)=>mkS(STR,{a,b}),STS=[mkSt('#ffffff','#ffe88a'),mkSt('#ffffff','#ffb8e0'),mkSt('#ffffff','#b8e4ff')],CNS=COIN.map(r=>mkS(r,{o:'#8a5a10',l:'#fff6b8',y:'#ffd23a',d:'#d89a1a'}));
 
 /* ---------- 바닥에서 솟는 재질 ---------- */
-const R_FIRE=rampA(['',['#8a1f12',.5],['#c9381a',.78],['#f0662a',.9],'#ff9a34','#ffc552','#ffe48e','#fff6d0'],[16,48,84,122,162,200,236]),R_FIRE2=rampA(['',['#5e1410',.45],['#942416',.62],['#c9441c',.74],['#ee7a2c',.82],['#ffb04a',.86]],[20,64,112,160,208]);
+const R_FIRE=rampA(['',['#8a1f12',.5],['#c9381a',.78],['#f0662a',.9],'#ff9a34','#ffc552','#ffe48e','#fff6d0'],[16,48,84,122,162,200,236]),R_RAG=rampA(['',['#6a1014',.34],['#a8201c',.5],['#e2402a',.62],['#ff7a3a',.7],['#ffb860',.78],['#ffeab0',.86]],[18,54,98,142,188,228]),R_FIRE2=rampA(['',['#5e1410',.45],['#942416',.62],['#c9441c',.74],['#ee7a2c',.82],['#ffb04a',.86]],[20,64,112,160,208]);
 /* 불바다: x마다 불 높이 hf(x), 바닥 yf(x) */
 function fireWall(x0,x1,yf,hf,t,rp,sd,sp){const D=G.D,W=G.W,H=G.H,A=G.N16,B=G.N8;sp=sp||.085;x0=max(0,ceil(x0));x1=min(W-1,floor(x1));const u1=t*sp,u2=t*sp*2.1;
  for(let x=x0;x<=x1;x++){let h=hf(x);if(h<2)continue;h*=.62+.6*B[((t*.018)&127)<<7|((x*3+sd)&127)]/255;const yb=round(yf(x)+B[(17<<7)|((x*2+sd)&127)]/255*3),lo=-min(4,h*.12|0);
@@ -320,6 +320,59 @@ function volley(srcEl,tgtEls,sk,pw,id){if(!srcEl||!tgtEls||!tgtEls.length||pxFxO
    setTimeout(fin,r.last+(ok?560:380));
   }catch(e){console.warn('ultfx volley',e);fin();}});}
 
+/* ---------- 보스전 : 전체 공격 · 예고 · 흥분/발악 ----------
+   같은 18가지 장면을 써서 보스 속성마다 다르게 보여요. 이름은 그림에 맞춘 우리 게임 이름이에요 */
+const BNAME=['포효 충격파','불바다','큰 파도','덩굴 습격','낙뢰 폭풍','얼음 기둥','연속 주먹','독늪 분출','땅 가르기','회오리바람','오로라 염력','빛나는 나비 떼','바위 소나기','도깨비불','용의 대광선','검은 불꽃','강철 가시','별똥별 소나기'];
+/* 그림 상자 안에서 포켓몬 몸이 진짜로 있는 자리. 꼬리나 빈 곳 때문에 가운데가 어긋나지 않게 해요. 크기 정보는 전투 화면을 그릴 때 미리 받아 두고, 아직 없으면 그림 상자를 그대로 써요 */
+const BB=new Map(),imOf=el=>el&&el.querySelector?el.querySelector('.sp img'):null;
+function bodyPre(el){try{const im=imOf(el),s=im&&(im.currentSrc||im.src);if(!s||BB.has(s)||typeof gifBBox!=='function')return;BB.set(s,null);gifBBox(s).then(b=>BB.set(s,b));}catch(e){}}
+function bodyRect(el){const r=fxRect(el);try{const im=imOf(el),b=im&&BB.get(im.currentSrc||im.src);if(!b||!(r.width>8))return r;const f=min(r.width/b.w,r.height/b.h),cs=getComputedStyle(im),fl=/^matrix\(-/.test(cs.transform),oy=/ (\d+)%/.exec(cs.objectPosition),l=r.left+(r.width-b.w*f)/2,t=r.top+(r.height-b.h*f)*(oy?+oy[1]/100:.5);return{left:l+(fl?b.w-1-b.x1:b.x0)*f,top:t+b.y0*f,width:(b.x1-b.x0+1)*f,height:(b.y1-b.y0+1)*f};}catch(e){return r;}}
+const mine=()=>[...document.querySelectorAll('#myLane .slot .unit')],spOf=el=>el.querySelector('.sp')||el;
+/* 보스(srcEl)가 우리 포켓몬 모두를 공격해요. 못 그리면 null. 약속(Promise)은 마지막 포켓몬이 맞은 바로 뒤에 끝나요 */
+function bossHit(srcEl,ty,big){const els=mine();if(!srcEl||!els.length||pxFxOff()||!SC[ty])return null;
+ return new Promise(res=>{let done=0;const fin=()=>{if(!done){done=1;res();}};
+  try{const CH=760,g=geo(bodyRect(srcEl),els.map(fxRect)),sx=g.src.x*g.S,pw=big?1.55:1.25;if(big)g.dimA=.4;else g.U*=.9;
+   SND_('b_chB');try{window.SKSND&&SKSND.cast(ty,pw,false,!!big,0,sx);}catch(e){}
+   try{skName({n:BNAME[ty],t:ty},spOf(srcEl),pw,false);}catch(e){}
+   const d=g.up?1:-1;try{spOf(srcEl).animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.02,.965)`,offset:.32},{transform:`translateY(${4*d}px) scale(1.03,.95)`,offset:.6},{transform:`translateY(${-11*d}px) scale(1.05)`,offset:.69},{transform:`translateY(${-7*d}px) scale(1.03)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
+   const r=strike(ty,g,{ch:CH,onRel(){SND_('b_rel',{pr:big?.88:1,vary:0});if(big)try{window.SKSND&&SKSND.epicBoom(ty,0);}catch(e){}F.hold(50);shakeBoard();},onHit(i){const u=g.tg[i];try{window.SKSND&&SKSND.hit(ty,pw,true,!!big,0,u.x*g.S);}catch(e){}jolt(els[i],big);if(i===g.tg.length-1)try{screenShake(big?7:4);}catch(e){}}});
+   setTimeout(fin,r.last+300);
+  }catch(e){console.warn('ultfx boss',e);fin();}});}
+/* 예고: 보스가 숨을 들이마시며 힘을 모으고, 우리 포켓몬 발밑에 점선 고리와 느낌표가 떠요 */
+/* 머리 위에 뜨는 말풍선 표정: 느낌표 · 화남 (꼬리가 아래를 가리켜요) */
+const EMO=ic=>{const B0=['..ooooooooo..','.owwwwwwwwwo.','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','.owwwwwwwwwo.','..ooowwwooo..','....owwo.....','.....oo......'].map(r=>r.split(''));ic.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')B0[y+2][x+2]=c;}));return mkS(B0.map(r=>r.join('')),{o:'#4a3f55',w:'#fffdf6',r:'#ee3b2c',d:'#b3221c'});},
+ EXS=mkS(['.ooooooo.','owwwwwwwo','owwrrrwwo','owwrrrwwo','owwrrrwwo','owwwrwwwo','owwwwwwwo','owwrrrwwo','owwwwwwwo','.oowwwoo.','...owo...','....o....'],{o:'#4a3f55',w:'#fffdf6',r:'#ee3b2c'}),EXC=EMO(['...rrr...','...rrr...','...rrr...','...rrr...','...rrd...','....r....','.........','...rrr...','...rrd...']),ANG=EMO(['...r.r...','...r.r...','..rr.rr..','rrr...rrr','.........','rrr...rrr','..rr.rr..','...r.r...','...r.r...']);
+function bossWarn(srcEl,ty){if(!srcEl||pxFxOff()||!TH[ty])return false;const els=mine(),r0=bodyRect(srcEl),g=geo(r0,els.length?els.map(fxRect):[r0]),CH=1020,DUR=1560,th=TH[ty];g.dimA=.2;SND_('b_warn');
+ try{spOf(srcEl).animate([{transform:'scale(1)'},{transform:'scale(1.03,.96)',offset:.2},{transform:'translate(1px,0) scale(1.05,1.03)',offset:.52},{transform:'translate(-1px,0) scale(1.05,1.03)',offset:.56},{transform:'translate(1px,0) scale(1.055,1.035)',offset:.6},{transform:'translate(-1px,0) scale(1.05,1.03)',offset:.64},{transform:'scale(1)'}],{duration:1350,easing:'ease-in-out'});}catch(e){}
+ play(DUR,T=>{charge(g,ty,T,CH,DUR);if(!els.length)return;g.tg.forEach((u,i)=>{const t=T-240-i*60;if(t<0)return;const a=q(t,0,140)*(1-q(T,DUR-280,280)),w=max(u.w*.44,g.U*.5)*(1+.07*sin(T*.011)),h=max(2.2,w*.26),n=round(w*2.4);
+   for(let j=0;j<n;j++){if((j+floor(T/70))%6>3)continue;const an=j/n*TAU,X=u.x+cos(an)*w,Y=u.b+sin(an)*h;pset(X,Y+1,CA(th.d,.6*a));pset(X,Y,CA(j%6?th.m:th.c,.95*a));}
+   const pop=t<110?t/110*1.25:t<190?1.25-.25*(t-110)/80:1;spr(EXS,u.x,max(14,u.t+min(9,u.h*.22))-abs(sin(t*.008))*3*(1-q(t,560,300)),{oy:1,sc:pop,a});});});return true;}
+/* 흥분(1)·발악(2): 몸을 웅크렸다가 울부짖어요. 몸 테두리가 붉게 달아오르고 콧김을 뿜어요. 발악은 발밑에서 불길이 솟고 땅이 울려요 */
+const PEB=['#e8cfa0','#b98f5e','#7d5a3a'].map(h=>C(h)),R_STM=rampA([['#cbb4ac',.42],['#e4d6d0',.55],['#fbf1ec',.72],['#ffffff',.84]]),EMB=['#fff0b8','#ffc24a','#ff7a2a','#e03a22'];
+/* 포켓몬 그림 테두리가 도트처럼 또렷하게 달아올라요 (움직이는 그림을 그대로 따라가요) */
+function glowUp(el,c,c2,dur,two){const sp=spOf(el);if(!sp.animate)return;const n=two?3:2,sh=(m,b,a)=>thin()?`drop-shadow(0 0 ${m}px rgba(${c},${a}))`:`drop-shadow(${m}px 0 0 rgba(${c},${a})) drop-shadow(-${m}px 0 0 rgba(${c},${a})) drop-shadow(0 -${m}px 0 rgba(${c},${a})) drop-shadow(0 0 ${b}px rgba(${c2},${a}))`,f=sh(n,7,.95),g=sh(1,3,.8),z=sh(0,0,0);
+ sp.classList.add('raging');setTimeout(()=>sp.classList.remove('raging'),dur+40);try{sp.animate([{filter:z},{filter:z,offset:.12},{filter:f,offset:.18},{filter:g,offset:.34},{filter:f,offset:.48},{filter:g,offset:.62},{filter:f,offset:.74},{filter:z}],{duration:dur,easing:'linear'});}catch(e){}}
+function bossRage(srcEl,st){if(!srcEl||pxFxOff())return false;const r=bodyRect(srcEl);if(!r.width||!r.height)return false;const g=geo(r,[r],{minW:1}),s=g.src,two=st>=2,dur=two?1550:1200,w=s.w*.5,sd=g.sd,yh=s.t+s.h*.2,lite=thin(),UP=190;
+ try{const A=two?3:2;spOf(srcEl).animate([{transform:'translate(0,0)'},{transform:'translate(0,2px) scale(1.04,.94)',offset:.1},{transform:'translate(0,2px) scale(1.045,.93)',offset:.14},{transform:`translate(0,-3px) scale(${two?1.12:1.08})`,offset:.2},...Array.from({length:12},(_,i)=>({transform:`translate(${(i&1?-1:1)*A*(1-i/16)}px,${i%3?-1:0}px) scale(${(two?1.09:1.06)-i*.003})`,offset:.24+i*.04})),{transform:'translate(0,0)'}],{duration:dur,easing:'linear'});}catch(e){}
+ glowUp(srcEl,two?'224,42,28':'255,90,48',two?'255,70,30':'255,140,60',dur,two);
+ SND_('v_roar',{pr:two?.84:1.06,vary:0});setTimeout(()=>{SND_(two?'slam':'thud',{pr:two?.78:.95});try{two?(shakeBoard(),screenShake(7)):screenShake(4);}catch(e){}},UP);setTimeout(bossDeco,dur+50);
+ play(dur,t=>{const a=q(t,60,160)*(1-q(t,dur-380,380));P.fill(two?'#1c0408':'#200a06',(two?.34:.2)*a);const T=t-UP;
+  // 울부짖는 순간 땅을 따라 번지는 바람 고리
+  for(let b=0;b<(two?3:2);b++){const k=(T-b*150)/520;if(k<=0||k>=1)continue;const rx=w*(.5+1.5*eo(k)),ry=max(2,rx*.24),n=round(rx*2.6),z=1-k;for(let j=0;j<n;j++){if((j*7+b*3)%5===0)continue;const an=j/n*TAU,X=s.x+cos(an)*rx,Y=s.b-1+sin(an)*ry;pset(X,Y,CA(two?'#ffd9b0':'#fff2dc',.85*z));pset(X,Y+1,CA('#8a6a4a',.45*z));}}
+  if(two){const u=q(T,0,170)*(1-q(t,dur-520,420));if(u>.02)fireWall(s.x-w*1.25,s.x+w*1.25,x=>s.b+1+sin((x-s.x)/(w*1.25)*PI/2+PI/2)*s.h*.03,x=>{const d=abs(x-s.x)/(w*1.25);return s.h*.34*u*(1-d*d*.75);},t,R_RAG,sd,.1);
+   for(let i=0;i<(lite?5:9);i++){const z=i*9+sd,h=(T-r1(z)*260)/(620+320*r1(z+1));if(h<=0||h>=1)continue;const X=round(s.x+(i&1?1:-1)*w*(.62+.85*r1(z+2))),Y=round(s.b-eo(h)*s.h*(.16+.42*r1(z+3))+(h>.8?(h-.8)*(h-.8)*s.h*4:0)),m=2+(r1(z+4)*2.4|0);for(let yy=0;yy<m;yy++)for(let xx=0;xx<m;xx++){if(m>3&&(xx===0||xx===m-1)&&(yy===0||yy===m-1))continue;pset(X+xx,Y+yy,PEB[yy===0?0:yy===m-1||xx===m-1?2:1]);}}}
+  // 몸 둘레를 타고 오르는 불티
+  if(T>0){const n=(two?26:18)*(lite?.5:1);for(let i=0;i<n;i++){const z=i*7+sd,L=460+260*r1(z+5),c=floor((T+r1(z)*L)/L),p=((T+r1(z)*L)%L)/L,k=c*31+i,al=a*min(1,p*6)*(1-p);if(al<.08||(c===0&&p<r1(z)))continue;const X=s.x+(r1(k)<.5?-1:1)*w*(.5+.55*r1(k+1))+sin(t*.008+i*2)*1.6,Y=s.b-s.h*(.04+.6*r1(k+2)+.42*p);for(let j=0;j<3;j++)pset(X,Y+j,CA(EMB[min(3,j+(p>.55?1:0))],al*(1-j*.28)*1.5>1?1:al*(1-j*.28)*1.5));}}
+  // 콧김: 머리 양쪽으로 뿜어요
+  for(let b=0;b<(two?3:2);b++)for(const d of[-1,1])for(let j=0;j<(lite?4:7);j++){const k=(T-b*300-j*24)/420;if(k<=0||k>=1)continue;const z=b*31+j*5+(d>0?9:0)+sd,e=eo(k);puff(s.x+d*(w*.34+s.r*(.18+.78*e)*(.75+.4*r1(z))),yh+s.r*(.05-.16*e+.12*(r1(z+1)-.5)),s.r*(.05+.1*k)*(.75+.5*r1(z+2)),k,R_STM,z,{nz:G.N8});}
+  // 화난 표시
+  const k=T-40;if(k>0&&k<dur-460)spr(ANG,s.x+w*.62+6,max(18,s.t+min(20,s.h*.36))-abs(sin(k*.011))*2,{oy:1,sc:k<110?.4+k/110*.85:k<190?1.25-(k-110)/80*.25:1,a:1-q(k,dur-640,180)});
+ });return true;}
+/* 보스 몸에 남는 표시: 힘을 모으는 동안 느낌표 말풍선, 흥분하면 등 뒤의 붉은 기운. 화면을 다시 그릴 때마다 붙여요 */
+function bossDeco(){try{if(window.__sim||!B||!B.wildMode||!B.foe)return;const fo=B.foe.board,e=typeof BOSS_AOE==='object'?BOSS_AOE.every:3,first=fo.findIndex(u=>u&&u.hp>0),chg=B.bossN>0&&B.bossN%e===e-1;
+  fo.forEach((u,i)=>{if(!u||u.hp<=0)return;bodyPre(unitEl(B.foe,i));const st=u.ph2?2:u.ph1||u.rage50Done?1:0,on=chg&&i===first;if(!st&&!on)return;const el=unitEl(B.foe,i),sp=el&&el.querySelector('.sp');if(!sp||sp.querySelector('.bDeco'))return;
+   if(st){const x=document.createElement('i');x.className='bDeco bRg'+(st>1?' b2':'');try{const b=bodyRect(el),p=zRect(sp);if(b.width&&p.width){x.style.left=((b.left+b.width/2-p.left)/p.width*100).toFixed(1)+'%';x.style.top=((b.top+b.height*.52-p.top)/p.height*100).toFixed(1)+'%';x.style.height=(max(b.height,b.width*.8)/p.height*122).toFixed(1)+'%';}}catch(e){}sp.prepend(x);}if(on){const x=document.createElement('b');x.className='bDeco bChg';x.textContent='!';sp.appendChild(x);}});}catch(e){}}
+
 /* ---------- 거다이맥스 변신 장면 ----------
    해 질 녘 들판에 선 작은 포켓몬이 붉은 기운을 모아 쿵, 쿵, 쿵 세 번에 걸쳐 거대해지고, 머리 둘레에 붉은 구름이 돌아요.
    뒤 그림판(하늘·땅·뒤쪽 구름) → 포켓몬 → 앞 그림판(앞쪽 구름·흙먼지) 순서로 겹쳐요. 화면을 하얗게 번쩍이지 않아요 */
@@ -412,5 +465,5 @@ function land(el){if(!el||pxFxOff())return false;const sp=el.querySelector('.sp'
  play(760,t=>{for(let i=0;i<n;i++){const d=i&1?1:-1,u=.5+.6*r1(i+sd),k=(t-130-40*r1(i*3+sd))/(420+160*r1(i*5+sd));if(k>0&&k<1)puff(x+d*w*(.35+u*.75*eo(k)),yb-R*(.15+.7*k)*u,R*(.6+.6*r1(i*7+sd)),k,R_DSA,i*3+sd,{nz:G.N8});}});
  setTimeout(()=>{try{SND.go('thud',{pr:.8});screenShake(4);}catch(e){}},140);return true;}
 
-window.ULTFX={geo,strike,volley,cine,release,land,crown,crownW,SC,TH,COINS,HEARTS,GNAME,DNAME};
+window.ULTFX={geo,strike,volley,bossHit,bossWarn,bossRage,bossDeco,BNAME,cine,release,land,crown,crownW,SC,TH,COINS,HEARTS,GNAME,DNAME};
 })();
