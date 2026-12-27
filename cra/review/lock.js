@@ -11,7 +11,7 @@ const { CHANGES } = require('./changes.js');
 
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
-// first는 첫 물음만 확정한 단계(□·등호의 그림 고르기): 뒤에 물음을 더해도 첫 물음은 그대로여야 한다
+// first는 첫 물음만 확정한 단계(저울로 놓아 보는 두 유형의 그림 고르기): 뒤의 물음을 고쳐도 첫 물음은 그대로여야 한다
 // skip은 견주지 않는 장면: 85 = 27 + □처럼 전체가 20 이상이면 1단계가 저울이 아니라 15 + □ = 23과 같은 그림이라, 그 유형을 확정할 때 함께 지킨다
 // 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
 const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -24,6 +24,8 @@ const three = k => Array.from({ length: 1003 }, (_, i) => String(i * 997).padSta
 const box = (k, step) => [...Array.from({ length: 99 * 99 }, (_, i) => [Math.floor(i / 99) + 1, i % 99 + 1]).filter(([a, t]) => a < t).flatMap(([a, t]) => [`${a} + □ = ${t}`, `□ + ${a} = ${t}`, `${t} = ${a} + □`, `${t} = □ + ${a}`]),
   ...Array.from({ length: 1458 }, (_, i) => [Math.floor(i / 162) + 1, Math.floor(i / 18) % 9 + 1, i % 18 + 1]).filter(([a, b, c]) => c < a + b).flatMap(([a, b, c]) => [`${a} + ${b} = ${c} + □`, `${a} + ${b} = □ + ${c}`]),
   ...Array.from({ length: 7290 }, (_, i) => [Math.floor(i / 810) + 1, Math.floor(i / 9) % 90 + 10, i % 9 + 1]).filter(([t, b, n]) => t * 10 + n + b < 100).map(([t, b, n]) => `${t}□ + ${b} = ${t * 10 + n + b}`)].filter(q => kind(q) === k).filter((_, i) => i % step === 0);
+// 유형 k의 세 자리끼리 식을 고르게 뽑는다
+const hund = (k, step) => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => `${100 + Math.floor(i / 900)} + ${100 + i % 900}`).filter(q => kind(q) === k);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -48,13 +50,14 @@ const LOCKED = [
   { q: '96 + 8', name: '합이 100을 넘는 두 자리 + 한 자리', at: 'c5f8fcd', list: two('2+1 일십', 1), look: ['96 + 8', '8 + 96', '1 + 99'] },
   { q: '15 + 23 + 14', name: '두 자리 세 수', at: 'b3684fe', list: [...three('세 수 두 자리'), '15 + 23 + 14'], look: ['15 + 23 + 14', '29 + 39 + 28', '10 + 20 + 30'] },
   { q: '33 + 25 + 2', name: '두 자리와 한 자리가 섞인 세 수', at: 'b3684fe', list: [...three('세 수 섞임'), '33 + 25 + 2'], look: ['33 + 25 + 2', '3 + 4 + 20', '58 + 7 + 8'] },
-  { q: '4 + □ = 6', name: '□가 있는 식', at: '6441aed', first: ['s2'], list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
-  { q: '6 + □ = 10', name: '10이 되는 □', at: '6441aed', first: ['s2'], list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
-  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: '6441aed', first: ['s2'], list: [...new Set(['8 = 6 + □', ...box('□ 등호 앞', 1).filter(q => parseInt(q) < 20).filter((_, i) => i % 3 === 0), ...box('□ 등호 앞', 47)])], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'], skip: /^[2-9]\d = .*\|s1-/ },
-  { q: '15 + □ = 23', name: '두 자리 □', at: '6441aed', first: ['s2'], list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
-  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: '6441aed', first: ['s2'], list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
-  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: '6441aed', first: ['s2'], list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
-  { q: '1□ + 16 = 32', name: '일의 자리 숫자가 □', at: '6441aed', first: ['s2'], list: [...box('□ 일의 자리', 23), '1□ + 16 = 32'], look: ['1□ + 16 = 32', '4□ + 45 = 91', '2□ + 50 = 79'] },
+  { q: '4 + □ = 6', name: '□가 있는 식', at: '3fbf2dd', list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
+  { q: '6 + □ = 10', name: '10이 되는 □', at: '3fbf2dd', list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
+  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: '3fbf2dd', first: ['s2'], list: [...new Set(['8 = 6 + □', ...box('□ 등호 앞', 1).filter(q => parseInt(q) < 20).filter((_, i) => i % 3 === 0), ...box('□ 등호 앞', 47)])], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'], skip: /^[2-9]\d = .*\|s1-/ },
+  { q: '15 + □ = 23', name: '두 자리 □', at: '3fbf2dd', list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
+  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: '3fbf2dd', list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
+  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: '3fbf2dd', first: ['s2'], list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
+  { q: '1□ + 16 = 32', name: '일의 자리 숫자가 □', at: '3fbf2dd', list: [...box('□ 일의 자리', 23), '1□ + 16 = 32'], look: ['1□ + 16 = 32', '4□ + 45 = 91', '2□ + 50 = 79'] },
+  { q: '123 + 456', name: '받아올림 없는 세 자리 수', at: '3fbf2dd', list: [...hund('3+3 없음', 1009), '123 + 456'], look: ['123 + 456', '200 + 300', '523 + 304'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
