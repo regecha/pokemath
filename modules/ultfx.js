@@ -377,12 +377,12 @@ function bossDeco(){try{if(window.__sim||!B||!B.wildMode||!B.foe)return;const fo
    if(st){const x=document.createElement('i');x.className='bDeco bRg'+(st>1?' b2':'');try{const b=bodyRect(el),p=zRect(sp);if(b.width&&p.width){x.style.left=((b.left+b.width/2-p.left)/p.width*100).toFixed(1)+'%';x.style.top=((b.top+b.height*.52-p.top)/p.height*100).toFixed(1)+'%';x.style.height=(max(b.height,b.width*.8)/p.height*122).toFixed(1)+'%';}}catch(e){}sp.prepend(x);}if(on){const x=document.createElement('b');x.className='bDeco bChg';x.textContent='!';sp.appendChild(x);}});}catch(e){}}
 
 /* ---------- 거다이맥스 변신 장면 ----------
-   해 질 녘 들판에 선 작은 포켓몬이 붉은 기운을 모아 쿵, 쿵, 쿵 세 번에 걸쳐 거대해지고, 머리 둘레에 붉은 구름이 돌아요.
-   뒤 그림판(하늘·땅·뒤쪽 구름) → 포켓몬 → 앞 그림판(앞쪽 구름·흙먼지) 순서로 겹쳐요. 화면을 하얗게 번쩍이지 않아요 */
+   해 질 녘 들판에 선 작은 포켓몬이 붉은 기운을 모아 쿵, 쿵, 쿵 세 번에 걸쳐 거대해지고, 은은한 구름이 몸을 감싸고 돌아요.
+   뒤 그림판(하늘·땅) → 뒤쪽 구름 → 포켓몬 → 앞쪽 구름 → 앞 그림판(흙먼지·불빛) 순서로 겹쳐요. 화면을 하얗게 번쩍이지 않아요 */
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const TREE=[['..b..','.bab.','bbaab','babbb','.bbb.','..c..','..c..'],['..b..','.bab.','.bbb.','bbabb','.bbb.','bbabb','bbbbb','..c..'],['.bb..','baab.','bbabb','.bbb.','..c..']].map(r=>mkS(r,{a:'#6a4a52',b:'#4a2e42',c:'#2c1a2c'}));
-const GMP={sky:['#1c0a26','#2c0e30','#43143a','#5e1c42','#7c2848','#9c3a4c','#bc5150','#d86e56','#ec9264','#f8b87c'],hill:['#7a3548','#5c2840','#43203a'],gnd:['#4a2a3e','#3a2036','#2c182c','#20101f'],cl:['#3e0c22','#6e1632','#a42844','#d64a58','#f58478','#ffc8b0'],cr:['#98304c','#b84660','#d8687a','#f09a98','#ffcfc4'],glow:'#ff5a5a',mote:['#ffe0c8','#ff9a8a','#ff5a6a'],rim:'#ffd0b8'},
- ETP={sky:['#0a0620','#130a30','#201044','#341658','#50206c','#702c7e','#92408c','#b05a94','#cc7c9c','#e2a4a8'],hill:['#4c2a62','#382052','#281640'],gnd:['#32204a','#261839','#1b102a','#120a1c'],cl:['#1a0a3a','#321460','#5a2490','#8e40c0','#c878e6','#f4c0ff'],cr:['#4c2a8a','#6a3cac','#8e5acc','#b88ae4','#e4c8fa'],glow:'#c050f0',mote:['#ffd8ff','#e08aff','#ff5a9a'],rim:'#f0c0ff'};
+const GMP={sky:['#1c0a26','#2c0e30','#43143a','#5e1c42','#7c2848','#9c3a4c','#bc5150','#d86e56','#ec9264','#f8b87c'],hill:['#7a3548','#5c2840','#43203a'],gnd:['#4a2a3e','#3a2036','#2c182c','#20101f'],cl:['#3e0c22','#6e1632','#a42844','#d64a58','#f58478','#ffc8b0'],rc:['#4a1a3c','#7e2e4c','#b8585c','#e88c72','#ffc8a0'],rb:['#b45a72','#dc8b94','#f4b9b2','#ffe0d2','#fff8f0'],cr:['#98304c','#b84660','#d8687a','#f09a98','#ffcfc4'],glow:'#ff5a5a',mote:['#ffe0c8','#ff9a8a','#ff5a6a'],rim:'#ffd0b8'},
+ ETP={sky:['#0a0620','#130a30','#201044','#341658','#50206c','#702c7e','#92408c','#b05a94','#cc7c9c','#e2a4a8'],hill:['#4c2a62','#382052','#281640'],gnd:['#32204a','#261839','#1b102a','#120a1c'],cl:['#1a0a3a','#321460','#5a2490','#8e40c0','#c878e6','#f4c0ff'],rc:['#26124e','#4a2580','#7a48b2','#b07cd6','#ecc4f8'],rb:['#6a4698','#9a72c4','#c49ae0','#e6ccf4','#fbf4ff'],cr:['#4c2a8a','#6a3cac','#8e5acc','#b88ae4','#e4c8fa'],glow:'#c050f0',mote:['#ffd8ff','#e08aff','#ff5a9a'],rim:'#f0c0ff'};
 /* 바탕(하늘·먼 산·들판·작은 나무)은 한 번만 그려 둬요 */
 function cineBase(w,h,gy,pal,sd){const b={w,h,d:new Uint32Array(w*h)};G.onto(b,()=>{const D=b.d,sk=pal.sky.map(C),n=sk.length;for(let y=0;y<h;y++){const v=pow(min(1,y/gy),1.25)*(n-1);for(let x=0;x<w;x++){const j=cl(floor(v+.5+(BAY[(y&3)<<2|(x&3)]-.5)*.5),0,n-1);D[y*w+x]=sk[j];}}
  const hl=pal.hill.map(C);for(let l=0;l<3;l++)for(let x=0;x<w;x++){const z=x*(.018+.011*l)+l*40+sd,hh=(h*(.075-.018*l))*(.55+.45*sin(z)+.25*sin(z*2.7+l));for(let y=max(0,round(gy-hh-(2-l)*h*.012));y<gy+2;y++)if(y<h)D[y*w+x]=hl[l];}
@@ -392,20 +392,46 @@ function cineBase(w,h,gy,pal,sd){const b={w,h,d:new Uint32Array(w*h)};G.onto(b,(
  const m=round(w/13);for(let i=0;i<m;i++){const x=(i+.2+.6*r1(i*5+sd))*w/m,c=abs(x-w/2)/w;if(c<.17&&i&1)continue;spr(TREE[i%3],x,gy+1+r1(i*7+sd)*4,{oy:1,sc:.8+.5*r1(i+sd)});}});return b;}
 /* 계단처럼 끊어지는 둥근 빛 */
 function dglow(x,y,rx,ry,c,a,lv){const W=G.W,H=G.H,y0=max(0,ceil(y-ry)),y1=min(H-1,floor(y+ry));for(let Y=y0;Y<=y1;Y++){const v=(Y-y)/ry,s=rx*sqrt(max(0,1-v*v));for(let X=max(0,ceil(x-s)),e=min(W-1,floor(x+s));X<=e;X++){const u=(X-x)/rx,k=1-sqrt(u*u+v*v),z=floor(k*k*a*lv*1.35+BAY[(Y&3)<<2|(X&3)]*.9)/lv;if(z>0)bl(Y*W+X,c,min(.9,z));}}}
-/* 뭉게구름 한 덩이: 둥근 덩이를 겹치고 위는 밝게, 아래는 그늘지게 */
-const CLB=new Float64Array(24);
-function cum(x,y,r,cs,sd){const B=CLB,n=6;for(let i=0;i<n;i++){const a=i/5*TAU+r1(sd+i)*.9,c=i===5;B[i*3]=x+(c?0:cos(a)*r*.66);B[i*3+1]=y+(c?-r*.2:sin(a)*r*.26);B[i*3+2]=r*(c?.66:.42+.24*r1(sd*3+i));}
- const lay=(c,dx,dy,rx,ry,g)=>{for(let i=0;i<n;i++){const R=B[i*3+2];ell(B[i*3]+dx*R,B[i*3+1]+dy*R,R*rx+g,R*ry+g,c);}};lay(cs[0],0,.1,1,.84,1);lay(cs[1],0,.06,1,.84,0);lay(cs[2],-.06,-.14,.84,.64,0);lay(cs[3],-.12,-.3,.62,.44,0);if(r>4)lay(cs[4],-.16,-.46,.36,.2,0);}
-/* 머리 둘레를 도는 붉은 구름 고리: front=0 뒤쪽 절반, 1 앞쪽 절반 (뒤쪽은 작고 어둡게) */
-function halo3(cx,cy,rx,ry,r,t,k,n,cs,front,sd){const L=[];for(let i=0;i<n;i++){const a=i/n*TAU+t*.00105+r1(i+sd)*.42,s=sin(a);if((s>0)===!!front)L.push([s,a,i]);}L.sort((a,b)=>a[0]-b[0]);for(const[s,a,i]of L){const R=r*(.62+.66*r1(i*3+sd))*(1+.26*s)*k;if(R<1.4)continue;cum(cx+cos(a)*rx,cy+s*ry+sin(t*.002+i*2)*r*.16,R,s<-.25?cs.slice(0,1).concat(cs.slice(0,4)):cs,i*11+sd);}}
-const cineRamp=p=>ramp(['',p.cl[0],p.cl[1],p.cl[2],p.cl[3],p.cl[4],p.cl[5]],[46,86,122,160,200,234]);
+/* ---------- 은은한 구름 ----------
+   검은 테두리 없이 가장자리가 스르르 투명해져서 뒤 배경이 비쳐요. 덩이마다 '진하기'와 '밝기'를 모아 두었다가 마지막에 한 번에 색으로 바꿔서,
+   덩이가 겹친 곳에도 얼룩이나 선이 생기지 않아요. 덩이 그림 8가지는 처음 쓸 때 한 번만 만들어요 */
+const PFW=72,PFH=48,PUF=[];let CLA=new Float32Array(1),CLB=new Float32Array(1);
+function puffs(){if(PUF.length)return PUF;const A=G.N16,B=G.N8;for(let v=0;v<8;v++){const a=new Float32Array(PFW*PFH),s=new Float32Array(PFW*PFH),up=new Float32Array(PFW*PFH),L=[];
+ // 바닥은 납작하고 위는 뭉게뭉게
+ for(let i=0;i<9;i++){const u=i/8*2-1,m=i===4;L.push([u*.6+(r1(v*31+i)-.5)*.16,m?-.06:.2-.5*(1-u*u)*(.35+.9*r1(v*17+i*3)),(m?.46:.27+.19*r1(v*7+i*5))*(1-.22*abs(u))]);}
+ for(let y=0;y<PFH;y++)for(let x=0;x<PFW;x++){const X=(x+.5)/PFW*2-1,Y=(y+.5)/PFH*2-1,i=y*PFW+x;let d=0;for(const c of L){const p=(X-c[0])/c[2],w=(Y-c[1])/c[2]*.78,z=p*p+w*w;if(z<1)d+=(1-z)*(1-z);}
+  const n=(A[((y*1.7+v*37)&127)<<7|((x*1.2+v*53)&127)]*.55+B[((y*2.2+v*11)&127)<<7|((x*1.5+v*29)&127)]*.45)/255,e=cl((d*1.9-(1-n)*.5*(1-min(1,d*.5))-.06)*min(1,(1-abs(X))*5,(1-abs(Y))*4),0,1.6),u=y?.55*up[i-PFW]+.45*up[i-PFW-(x?1:0)]:0;
+  // 위에서 비치는 빛: 위쪽에 구름이 많이 쌓일수록 그늘져요
+  up[i]=u*.985+e;a[i]=e;s[i]=cl(.16+.95*Math.exp(-u*.085)+(n-.5)*.22-.2*max(0,Y),0,1);}
+ PUF.push({a,s});}return PUF;}
+/* 덩이 하나 더하기: (x,y) 가운데 · rx,ry 반지름 · v 모양 · k 진하기 · fl 좌우 뒤집기 · sh 밝기 */
+function clAdd(W,H,x,y,rx,ry,v,k,fl,sh){const P=PUF[v&7],pa=P.a,ps=P.s,iu=PFW/(rx*2),iv=PFH/(ry*2);for(let j=max(0,ceil(y-ry)),y1=min(H-1,floor(y+ry)),x1=min(W-1,floor(x+rx));j<=y1;j++){const fv=(j-y+ry)*iv-.5,v0=cl(floor(fv),0,PFH-2),tv=cl(fv-v0,0,1);for(let i=max(0,ceil(x-rx));i<=x1;i++){let fu=(i-x+rx)*iu-.5;if(fl)fu=PFW-1-fu;const u0=cl(floor(fu),0,PFW-2),tu=cl(fu-u0,0,1),p=v0*PFW+u0,
+  A=(pa[p]*(1-tu)+pa[p+1]*tu)*(1-tv)+(pa[p+PFW]*(1-tu)+pa[p+PFW+1]*tu)*tv;if(A<.01)continue;const S=(ps[p]*(1-tu)+ps[p+1]*tu)*(1-tv)+(ps[p+PFW]*(1-tu)+ps[p+PFW+1]*tu)*tv,m=A*k,q_=j*W+i;CLA[q_]+=m;CLB[q_]+=m*(S+sh);}}}
+const clear=n=>{puffs();if(CLA.length<n){CLA=new Float32Array(n);CLB=new Float32Array(n);}else{CLA.fill(0,0,n);CLB.fill(0,0,n);}};
+/* 부드럽게 이어지는 색띠 (그늘 → 밝은 곳) */
+const softRamp=cs=>{const v=cs.map(C),n=v.length-1,o=new Uint32Array(256);for(let i=0;i<256;i++){const f=i/255*n,a=min(n-1,floor(f));o[i]=mixC(v[a],v[a+1],f-a);}return o;};
+/* 모은 구름을 그림판 D에 옮기기. am 가장 진한 곳의 불투명도 */
+function clOut(D,n,rp,am){for(let i=0;i<n;i++){const c=CLA[i];if(c<.02)continue;D[i]=((rp[cl(CLB[i]/c*255,0,255)|0]&0xffffff)|((am*(1-Math.exp(-c*1.1))*255|0)<<24))>>>0;}}
+/* 몸을 감싸고 도는 구름 고리: front=0 몸 뒤쪽, 1 몸 앞쪽. 몸 바로 앞을 지날 때는 더 옅어져서 몸이 비쳐 보여요 */
+function ring(b,cx,cy,rx,ry,r,t,front,rp,am,sd,k0,few){const n=few?10:15,m=few?4:8;clear(b.w*b.h);
+ for(let i=0;i<n;i++){const z=i*5+sd,a=(i+(r1(z)-.5)*.5)/n*TAU+t,s=sin(a),c=cos(a),f=sm(cl((s+.3)/.6,0,1)),k=(front?f*(.5+.5*abs(c)):(1-f)*.8)*k0;if(k<.02)continue;const R=r*(.72+.62*r1(z+1))*(1+.28*s)*(few?1.2:1);clAdd(b.w,b.h,cx+c*rx,cy+s*ry-(r1(z+2)-.35)*r*.55*(front?1:.6)+sin(t*2.2+i*2)*r*.06,R*1.75,R*1.12,i,k,i&1,front?0:-.16);}
+ // 덩이 사이를 잇는 옅은 안개
+ for(let i=0;i<m;i++){const z=i*9+sd+200,a=(i+r1(z)*.6)/m*TAU+t*.8,s=sin(a),c=cos(a),f=sm(cl((s+.3)/.6,0,1)),k=(front?f*.34:(1-f)*.4)*k0;if(k<.02)continue;clAdd(b.w,b.h,cx+c*rx*1.02,cy+s*ry+r*.3,r*2.6,r*.7,i+3,k,i&1,-.12);}
+ b.d.fill(0);clOut(b.d,b.w*b.h,rp,am);}
+/* 구름 고리 가운데의 높이 (그림 맨 위에서부터의 비율): 앞쪽 구름이 얼굴을 가리지 않게 포켓몬마다 정해 뒀어요. 도트 그림은 모습이 조금 달라요 */
+const NK={3:.38,6:.34,9:.4,12:.64,25:.66,52:.3,68:.33,94:.66,99:.46,131:.38,133:.72,143:.42,569:.46,809:.3,812:.5,815:.28,818:.42,823:.74,826:.6,834:.44,839:.2,841:.36,842:.36,844:.5,849:.2,851:.45,858:.5,861:.36,869:.36,879:.24,884:.3,890:.34,892:.38},NKD={12:.7,25:.56,52:.52,133:.56,823:.44,849:.64};
+const nkOf=im=>{try{let id=+im.dataset.id||0;if(id>=20000)id-=20000;if(id>1000&&id<2000)id-=1000;return((im.classList.contains('gmDot')||/gen5\//.test(im.currentSrc||im.src))&&NKD[id])||NK[id]||.42;}catch(e){return .42;}};
+/* 구름 고리의 크기: 그림 너비·높이에서 정해요 */
+const ringW=(w,h)=>min(w*1.24,h*1.5);
 /* o: old 처음 모습 <img> 글 · neu 거다이맥스 모습 <img> 글 · name 이름 · et 무한다이맥스 · onFlash 모습이 바뀌는 순간 */
 function cine(o){return new Promise(res=>{const lite=skLite(),pal=o.et?ETP:GMP,old=document.getElementById('megaFx');if(old)old.remove();
  const S=F.S(),IW=VW(),IH=VH(),w=ceil(IW/S),h=ceil(IH/S),hz0=round(h*(w>h?.8:.67)),gy=hz0+round(h*(w>h?.05:.035)),GH=min(h*(w>h?.66:.5),w*.94),px=GH*S,T=[430,770,1130],SCL=[.24,.4,.64,1],T1=2420,T2=2800,sd=Math.random()*500|0;
- const e=document.createElement('div');e.id='megaFx';e.className='gx'+(o.et?' et':'');e.innerHTML=`<div class=gxCam><canvas class=gxB></canvas><div class=gxMon style="width:${px}px;height:${px}px;left:50%;top:${gy*S}px"><i class=gxOld>${o.old}</i><i class="gxOld w">${o.old}</i><i class=gxNew>${o.neu}</i><i class="gxNew w">${o.neu}</i></div><canvas class=gxF></canvas></div><div class=gxName style="top:${round(min(IH-62,gy*S+(IH-gy*S)*(w>h?.5:.34)-24))}px">${esc(o.name||'')}</div>`;
+ const e=document.createElement('div');e.id='megaFx';e.className='gx'+(o.et?' et':'');e.innerHTML=`<div class=gxCam><canvas class=gxB></canvas><canvas class=gxC></canvas><div class=gxMon style="width:${px}px;height:${px}px;left:50%;top:${gy*S}px"><i class=gxOld>${o.old}</i><i class="gxOld w">${o.old}</i><i class=gxNew>${o.neu}</i><i class="gxNew w">${o.neu}</i></div><canvas class=gxC></canvas><canvas class=gxF></canvas></div><div class=gxName style="top:${round(min(IH-62,gy*S+(IH-gy*S)*(w>h?.5:.34)-24))}px">${esc(o.name||'')}</div>`;
  document.body.appendChild(e);document.documentElement.classList.add('megaBusy');
- const cam=e.querySelector('.gxCam'),mon=e.querySelector('.gxMon'),[a0,a1]=e.querySelectorAll('.gxOld'),[b0,b1]=e.querySelectorAll('.gxNew'),mk=s=>{const c=e.querySelector(s);c.width=w;c.height=h;c.style.width=w*S+'px';c.style.height=h*S+'px';const x=c.getContext('2d'),im=x.createImageData(w,h);return{w,h,d:new Uint32Array(im.data.buffer),im,x};},B_=mk('.gxB'),F_=mk('.gxF'),base=cineBase(w,h,hz0,pal,sd),cs=pal.cl.map(C),gl=C(pal.glow),mt=pal.mote.map(C),rim=C(pal.rim),cx=w/2;
- let t0=0,fl=0,ph=-1,end=0,lastF=-99,ih=GH,iw=GH*.8;const crx=min(GH*.56,w*.41),nim=b0.querySelector('img');
+ const cam=e.querySelector('.gxCam'),mon=e.querySelector('.gxMon'),[a0,a1]=e.querySelectorAll('.gxOld'),[b0,b1]=e.querySelectorAll('.gxNew'),mk=s=>{const c=e.querySelector(s);c.width=w;c.height=h;c.style.width=w*S+'px';c.style.height=h*S+'px';const x=c.getContext('2d'),im=x.createImageData(w,h);return{w,h,d:new Uint32Array(im.data.buffer),im,x};},B_=mk('.gxB'),F_=mk('.gxF'),base=cineBase(w,h,hz0,pal,sd),cs=pal.cl.map(C),gl=C(pal.glow),mt=pal.mote.map(C),rim=C(pal.rim),cx=w/2,crp=softRamp(pal.rc);
+ let t0=0,fl=0,ph=-1,end=0,lastF=-99,ih=GH,iw=GH*.8;const nim=b0.querySelector('img');
+ // 구름은 조금 굵은 칸에 그려서 부드럽게 늘려요 (도트가 아니라 은은한 안개처럼 보이게)
+ const CS=S*(lite?2:1.5),cW=ceil(IW/CS),cH=ceil(GH*S*.62/CS),cl2=[...e.querySelectorAll('.gxC')].map(c=>{c.width=cW;c.height=cH;c.style.width=cW*CS+'px';c.style.height=cH*CS+'px';const x=c.getContext('2d'),im=x.createImageData(cW,cH);return{c,w:cW,h:cH,im,x,d:new Uint32Array(im.data.buffer)};});puffs();
  const fire=()=>{if(fl)return;fl=1;try{o.onFlash&&o.onFlash();}catch(x){}};
  const done=()=>{if(end)return;end=1;fire();e.remove();if(!document.getElementById('megaFx'))document.documentElement.classList.remove('megaBusy');res();};
  SND_('b_chG',{pr:1,rate:.92,vary:0});
@@ -416,21 +442,20 @@ function cine(o){return new Promise(res=>{const lite=skLite(),pal=o.et?ETP:GMP,o
   if(j<3){const gk=sm(q(t,190,330));a1.style.opacity=(gk*.94).toFixed(3);}else b1.style.opacity=(.95*(1-sm(q(t,T[2]+90,430)))).toFixed(3);
   // 쿵 할 때마다 땅이 흔들려요
   const sh=j?max(0,1-(t-T[j-1])/(j===3?420:220)):0,am=[0,1,1.6,2.6][j]*sh*sh,ox=round(sin(t*.09)*am)*S,oy=round(cos(t*.113)*am)*S;cam.style.transform=`translate(${ox}px,${oy}px)`;
-  if(nim&&nim.naturalWidth>8){const z=nim.naturalHeight/nim.naturalWidth;ih=GH*min(1,z);iw=GH*min(1,1/z);}const cy=max(GH*.13,gy-ih*1.03),mh=GH*s*.92,k3=j===3?eo(q(t,T[2]+60,520)):0;
+  if(nim&&nim.naturalWidth>8){const z=nim.naturalHeight/nim.naturalWidth;ih=GH*min(1,z);iw=GH*min(1,1/z);}const rw=ringW(iw,ih),crx=min(rw*.42,w*.46),cry=crx*.27,cy=max(cry+rw*.16,gy-ih+ih*(nim?nkOf(nim):.42)),mh=GH*s*.92,k3=j===3?eo(q(t,T[2]+60,520)):0;
   G.onto(B_,()=>{const D=B_.d;D.set(base.d);ellA(cx,gy-1,iw*s*.4+1,GH*s*.035+1,SHD,.55);ellA(cx,gy-1,iw*s*.28,GH*s*.022+.6,SHD,.5);
    const g0=sm(q(t,60,380)),pu=1+.06*sin(t*.008);dglow(cx,gy-mh*.45,max(14,mh*(.95+.25*k3))*pu,max(12,mh*.8)*pu,gl,(.4+.3*g0)*(j===3?.85:1),6);
-   if(k3>0&&!lite)dglow(cx,cy+GH*.06,GH*.7*k3,GH*.26*k3,rim,.26,5);
-   // 하늘에서 소용돌이치며 내려오는 붉은 구름 (뒤쪽 절반)
-   if(k3>0)halo3(cx,cy,crx*(1.5-.5*k3),GH*.1*(1.5-.5*k3),GH*.078,t,k3,lite?9:15,cs,0,sd);});
+   if(k3>0&&!lite)dglow(cx,cy,crx*1.35*k3,crx*.52*k3,rim,.2,5);});
+  // 하늘에서 소용돌이치며 내려와 몸을 감싸고 도는 구름 (몸 뒤쪽 · 앞쪽)
+  if(k3>0){const g=(1.5-.5*k3)*S/CS,oy=round(cy*S-cH*CS*.5);cl2.forEach((q_,i)=>{ring(q_,cx*S/CS,(cy*S-oy)/CS,crx*g,cry*g,rw*.095*S/CS,t*.0009,i,crp,.84,sd,k3,lite);q_.x.putImageData(q_.im,0,0);if(q_.oy!==oy){q_.oy=oy;q_.c.style.top=oy+'px';}});}
   G.onto(F_,()=>{F_.d.fill(0);
    // 땅과 하늘에서 모여드는 붉은 기운
    if(t<T[2]+60){const n=lite?20:44,R=max(w,h)*.42;for(let i=0;i<n;i++){const c=(t+i*97)/620,p=c%1,z=floor(c)*n+i;if(t<140&&p<.3)continue;const an=(i%4===0?-PI/2+(r1(z)-.5)*2:PI*(i&1?.02:.98)-(r1(z)-.5)*.9),d=R*(.5+.6*r1(z+1))*(1-p*p)+mh*.15,ty=gy-mh*.42,x=cx+cos(an)*d,y=ty+sin(an)*d*.75,d2=R*(.5+.6*r1(z+1))*(1-pow(max(0,p-.06),2))+mh*.15;if(y>gy+3)continue;tap(x,y,cx+cos(an)*d2,ty+sin(an)*d2*.75,.75,.15,mt[z%3]);}}
    // 쿵: 발밑에서 퍼지는 흙먼지와 튀는 돌
    for(let q_=0;q_<j;q_++){const h_=t-T[q_],sz=GH*SCL[q_+1]*(q_===2?.2:.17),wd=GH*SCL[q_+1]*(q_===2?.95:.7);if(h_>900)continue;const n=q_===2?(lite?9:16):7;for(let i=0;i<n;i++){const u=(i+.5)/n*2-1,k=h_/(520+260*r1(i+q_*20));puff(cx+u*wd*(.35+.75*eo3(min(1,k))),gy-sz*.25-sz*.5*k*(1-abs(u)*.5),sz*(.55+.5*r1(i*3+q_)),k,DUSK,i*5+q_*31+sd,{nz:G.N8});}
     if(!lite)bits(cx,gy-1,q_===2?16:7,h_,{sd:q_*40+sd,rx:wd*.4,ry:1,a0:-PI/2,aw:1.9,sp:GH*SCL[q_+1]*1.7,g:GH*3.6,life:900,dr:.6},(X,Y,ro,i,k)=>{if(Y<gy+3)rock(X,Y,(1+1.6*r1(i))*(.6+SCL[q_+1]),i,ro,ROK);});}
-   if(k3>0){// 앞쪽 구름 절반 · 구름 사이 작은 번개 · 위로 떠오르는 불빛 · 놀라 날아가는 작은 새
-    halo3(cx,cy,crx*(1.5-.5*k3),GH*.1*(1.5-.5*k3),GH*.078,t,k3,lite?9:15,cs,1,sd);
-    if(!lite)for(let i=0;i<2;i++){const c=floor((t+i*310)/620),p=((t+i*310)%620)/620;if(p<.11){const a=r1(c*3+i+sd)*PI,x=cx+cos(a)*crx,y=cy+sin(a)*GH*.1;const bp=jagp(x,y+GH*.03,x+(r1(c+i)-.5)*GH*.24,y+GH*.17,.2,c+i);for(let b=1;b<bp.length;b++){ln(bp[b-1][0]+1,bp[b-1][1],bp[b][0]+1,bp[b][1],cs[4]);ln(bp[b-1][0],bp[b-1][1],bp[b][0],bp[b][1],WHT);}}}
+   if(k3>0){// 구름 사이 작은 번개 · 위로 떠오르는 불빛 · 놀라 날아가는 작은 새
+    if(!lite)for(let i=0;i<2;i++){const c=floor((t+i*310)/620),p=((t+i*310)%620)/620;if(p<.11){const a=r1(c*3+i+sd)*PI,x=cx+cos(a)*crx,y=cy+sin(a)*cry;const bp=jagp(x,y+GH*.03,x+(r1(c+i)-.5)*GH*.24,y+GH*.17,.2,c+i);for(let b=1;b<bp.length;b++){ln(bp[b-1][0]+1,bp[b-1][1],bp[b][0]+1,bp[b][1],cs[4]);ln(bp[b-1][0],bp[b-1][1],bp[b][0],bp[b][1],WHT);}}}
     for(let i=0;i<(lite?8:18);i++){const p=((t+i*173)%1900)/1900,x=cx+(r1(i+sd)-.5)*GH*1.5+sin(t*.002+i)*3,y=gy-p*GH*.95;pset(x,y,CA(pal.mote[i%3],.9*(1-p)));if(i%4===0)pset(x,y-1,CA(pal.mote[0],.8*(1-p)));}
     for(let i=0;i<5;i++){const u=(t-T[2]-60-i*50)/1500;if(u<=0||u>=1)continue;const s2=i&1?1:-1,x=cx+s2*(GH*.4+u*w*.45)+i*4,y=gy-GH*.08-u*GH*(.4+.15*i),f=floor(t/90+i)&1,c=C(pal.gnd[3]);pset(x,y,c);pset(x-1,y+(f?-1:1),c);pset(x+1,y+(f?-1:1),c);pset(x-2,y+(f?-1:0),c);pset(x+2,y+(f?-1:0),c);}
    }});
@@ -446,19 +471,23 @@ function release(el,faint){if(!el||pxFxOff())return false;const r=fxRect(el);if(
  play(1150,t=>{const k=q(t,0,520);hal(x,yb-R,R*(1.5-.9*k),faint?'#8a6a78':'#ff6a6a',.4*(1-q(t,300,500)));for(let i=0;i<(thin()?9:15);i++){const a=i/15*TAU+t*.002,e=1-.55*eio(k)+.5*eo(q(t,480,560)),kk=q(t,420,620)*.72+.24;puff(x+cos(a)*R*1.15*e,yb-R*(1.5-1.05*k)+sin(a)*R*.4*e,R*(.2+.1*r1(i+sd)),kk,faint?R_SMK:rp,i*7+sd,{nz:G.N8,grow:1});}sparks(x,yb-R*.5,22,t-470,{sd,sp:R*3.4,g:R*2,life:560,cols:[WHT,C('#ffd0b8'),C('#ff7a7a')],w:.9});});
  try{SND.go('summon',{pr:1,rate:.9});}catch(e){}return true;}
 
-/* ---------- 전투 중인 거다이맥스 포켓몬의 어깨 뒤를 도는 구름 고리 ----------
-   한 번만 그려 둔 그림 띠를 CSS로 넘겨요 (.sp::before). 화면이 다시 그려져도 이어서 돌아요.
-   얼굴과 상대 포켓몬 이름을 가리지 않게 늘 몸 뒤, 상대 줄 아래에 둬요 */
-const CRN={},CRT=5200;
-function crownBake(w,et){const key=w+(et?'e':'g');if(CRN[key])return CRN[key];const N=16,h=round(w*.3),cs=(et?ETP:GMP).cr.map(C),r=w*.054,c=document.createElement('canvas');c.width=w*(N+1);c.height=h;const x=c.getContext('2d');
- for(let f=0;f<=N;f++){const im=x.createImageData(w,h),L=[];for(let i=0;i<15;i++){const a=(i+(f%N)/N*3)/15*TAU+[0,.12,-.08][i%3];L.push([sin(a),a,i%3]);}L.sort((a,b)=>a[0]-b[0]);G.onto({w,h,d:new Uint32Array(im.data.buffer)},()=>{for(const[s,a,i]of L)cum(w/2+cos(a)*(w*.5-r*1.8),h*.52+s*h*.25,r*[1,.72,.88][i]*(1+.22*s),s<-.2?[cs[0],cs[0],cs[0],cs[1],cs[2]]:[cs[1],cs[1],cs[2],cs[3],cs[4]],i*11+5);});const q=im.data;for(let i=3;i<q.length;i+=4)if(q[i])q[i]=214;x.putImageData(im,f*w,0);}
- return CRN[key]={h,b:'url('+c.toDataURL()+')'};}
+/* ---------- 전투 중인 거다이맥스 포켓몬을 감싸고 도는 구름 ----------
+   작은 그림판 두 장(몸 뒤 · 몸 앞)에 1초에 열 번쯤만 그려요. 화면을 다시 그려도 같은 그림판을 옮겨 달아서 깜빡이지 않고 이어서 돌아요.
+   상대 포켓몬 이름과 안내 줄은 가리지 않게 그 아래로 내려와요 */
+const CRN={};let CRT=0;
 /* 구름 고리의 너비: 가운데 안내 줄(gmMidFit)도 이만큼 비켜요 */
-const crownW=(r,z)=>{const S=F.S();return cl(round(min(r.width*1.24,r.height*1.5)/z/S/4)*4,28,132)*S;};
-function crown(){try{if(window.__sim)return;const S=F.S(),z=typeof ZR==='function'?ZR():1;document.querySelectorAll('#battle .gmaxLane .unit.gmax .sp').forEach(sp=>{const im=sp.querySelector('img');if(!im)return;const r=im.getBoundingClientRect(),b=sp.getBoundingClientRect();if(r.width<30||r.height<30){sp.classList.remove('gcOn');return;}
-  const wp=crownW(r,z),w=round(wp/S),k=crownBake(w,!!sp.closest('.eterna')),t=sp.style;const sq=im.naturalWidth>8&&abs(im.naturalHeight/im.naturalWidth-1)<.06;let cy=r.top+r.height*(sq?.27:.2);const hh=k.h*S*z/2;
-  if(sp.closest('#myLane'))document.querySelectorAll('#foeLane .unit').forEach(u=>{const q=u.getBoundingClientRect();if(q.height&&q.left<r.right&&q.right>r.left)cy=max(cy,min(q.bottom+3+hh,r.top+r.height*.5));});else{const h=document.querySelector('#battle .bTop'),q=h&&h.getBoundingClientRect();if(q&&q.height)cy=max(cy,min(q.bottom+2+hh,r.top+r.height*.5));}
-  t.setProperty('--gcb',k.b);t.setProperty('--gcw',wp+'px');t.setProperty('--gch',k.h*S+'px');t.setProperty('--gcx',((r.left+r.width/2-b.left)/z).toFixed(1)+'px');t.setProperty('--gcy',((cy-b.top)/z).toFixed(1)+'px');t.setProperty('--gcd',-round(performance.now()%CRT)+'ms');sp.classList.add('gcOn');});}catch(e){}}
+const crownW=(r,z)=>min(ringW(r.width,r.height)/z,132*F.S());
+const crownDraw=()=>{const t=performance.now()*.00034;for(const k in CRN){const c=CRN[k];if(!c.l[0].c.isConnected)continue;c.l.forEach((q_,i)=>{ring(q_,c.cx,c.cy,c.rx,c.rx*.27,c.r,t,i,c.rp,.82,c.sd,1,c.few);q_.x.putImageData(q_.im,0,0);});}};
+function crownTick(){CRT=0;try{if(!Object.values(CRN).some(c=>c.l[0].c.isConnected))return;const h=document.documentElement.classList;if(!document.hidden&&!h.contains('lowfx')&&!document.getElementById('megaFx'))crownDraw();CRT=setTimeout(crownTick,thin()?200:95);}catch(e){}}
+function crown(){try{if(window.__sim)return;const S=F.S(),z=typeof ZR==='function'?ZR():1;document.querySelectorAll('#battle .gmaxLane .unit.gmax .sp').forEach(sp=>{const im=sp.querySelector('img'),my=!!sp.closest('#myLane'),key=my?'m':'f';if(!im)return;const r=im.getBoundingClientRect(),b=sp.getBoundingClientRect();if(r.width<30||r.height<30){const o=CRN[key];if(o&&o.id===im.dataset.id)o.l.forEach(q=>{if(q.c.parentNode!==sp)sp.appendChild(q.c);});return;}
+  const wp=crownW(r,z)*z,rx=wp*.42,rr=wp*.095,up=rx*.27+rr*2.1,few=skLite();let cy=r.top+r.height*nkOf(im);
+  if(my){document.querySelectorAll('#foeLane .unit,#battle .mid>*').forEach(u=>{const q=u.getBoundingClientRect();if(q.height&&q.width>4&&q.left<r.left+r.width/2+wp*.5&&q.right>r.left+r.width/2-wp*.5&&q.top<r.top+r.height*.5)cy=max(cy,min(q.bottom+up*.86,r.top+r.height*.6));});}else{const h=document.querySelector('#battle .bTop'),q=h&&h.getBoundingClientRect();if(q&&q.height)cy=max(cy,min(q.bottom+up*.86,r.top+r.height*.6));}
+  // 화면 밖으로 나가는 부분은 그리지 않아요
+  const cs=S*z*(few?2:1.6),cx=r.left+r.width/2,x0=max(-2,cx-wp*.64),x1=min(innerWidth+2,cx+wp*.64),y0=max(-2,cy-up),w=ceil((x1-x0)/cs),h=ceil((cy+up-y0)/cs);if(w<8||h<8)return;
+  let c=CRN[key];if(!c||c.w!==w||c.h!==h){const o=c;c=CRN[key]={w,h,sd:Math.random()*300|0,l:[0,1].map(i=>{const e=o?o.l[i].c:document.createElement('canvas');e.className='gcl'+(i?' f':'');e.width=w;e.height=h;const x=e.getContext('2d'),q=x.createImageData(w,h);return{c:e,x,im:q,w,h,d:new Uint32Array(q.data.buffer)};})};}
+  Object.assign(c,{id:im.dataset.id,cx:(cx-x0)/cs,cy:(cy-y0)/cs,rx:rx/cs,r:rr/cs,few,rp:sp.closest('.eterna')?(ETP.sr=ETP.sr||softRamp(ETP.rb)):(GMP.sr=GMP.sr||softRamp(GMP.rb))});
+  for(const q of c.l){const t=q.c.style;t.left=((x0-b.left)/z).toFixed(1)+'px';t.top=((y0-b.top)/z).toFixed(1)+'px';t.width=(w*cs/z).toFixed(1)+'px';t.height=(h*cs/z).toFixed(1)+'px';if(q.c.parentNode!==sp)sp.appendChild(q.c);}});
+  crownDraw();if(!CRT)CRT=setTimeout(crownTick,95);}catch(e){console.warn('ultfx crown',e);}}
 try{document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('.gmaxLane'))requestAnimationFrame(crown);},true);addEventListener('resize',()=>requestAnimationFrame(crown));}catch(e){}
 
 /* 변신 장면이 끝나고 전투로 돌아온 순간: 쿵 내려앉으며 발밑에 먼지가 퍼져요 */
@@ -468,5 +497,5 @@ function land(el){if(!el||pxFxOff())return false;const sp=el.querySelector('.sp'
  play(760,t=>{for(let i=0;i<n;i++){const d=i&1?1:-1,u=.5+.6*r1(i+sd),k=(t-130-40*r1(i*3+sd))/(420+160*r1(i*5+sd));if(k>0&&k<1)puff(x+d*w*(.35+u*.75*eo(k)),yb-R*(.15+.7*k)*u,R*(.6+.6*r1(i*7+sd)),k,R_DSA,i*3+sd,{nz:G.N8});}});
  setTimeout(()=>{try{SND.go('thud',{pr:1,rate:.8});screenShake(4);}catch(e){}},140);return true;}
 
-window.ULTFX={geo,strike,volley,bossHit,bossWarn,bossRage,bossDeco,BNAME,cine,release,land,crown,crownW,crownBake,SC,TH,MOTE,COINS,HEARTS,GNAME,DNAME,CA,rampA,R_DSA,EXS,bodyRect,bodyPre,mouth};
+window.ULTFX={geo,strike,volley,bossHit,bossWarn,bossRage,bossDeco,BNAME,cine,release,land,crown,crownW,ring,puffs,SC,TH,MOTE,COINS,HEARTS,GNAME,DNAME,CA,rampA,R_DSA,EXS,bodyRect,bodyPre,mouth};
 })();
