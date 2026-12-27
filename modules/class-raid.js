@@ -2900,12 +2900,13 @@
     const rm = (typeof MON !== 'undefined' && MON[rewardInfo.id]) ? MON[rewardInfo.id] : { name: '전설 포켓몬' };
     const g = rewardInfo.g;
     const desc = !g ? '전설 조각 +1 획득!' : g.k === 'done' ? `🎉 조각 완성! ${rm.name} 카드를 획득했어요!` : g.k === 'dup' ? `이미 보유한 전설이라 코인 +${g.coin} · 별가루 +${g.dust}로 전환!` : `🧩 ${rm.name} 조각 +1 (현재 ${g.n}/${g.need})`;
-    shardBox = `<div class=raidShardCard>${monSpriteHtml(rewardInfo.id, 'front')}<div><b style="font-size:18px;color:#8a4f00">🏆 레이드 격파 보상 획득!</b><div style="font-size:14px;color:#3d2e1a;margin-top:3px;font-weight:700">${desc}</div><div style="font-size:12px;color:#7c5b22;margin-top:2px">내 기록: 정답 ${ST.ok}개 · 총 데미지 ${fmtNum(ST.dmg)} · 최대 ${ST.maxCombo}콤보</div></div></div>`;
+    shardBox = `<div class=raidShardCard>${monSpriteHtml(rewardInfo.id, 'front')}<div><b style="font-size:18px;color:#8a4f00">🏆 레이드 격파 보상 획득!</b><div style="font-size:14px;color:#3d2e1a;margin-top:3px;font-weight:700">${desc}</div></div></div>`;
    } else if (vic) {
     shardBox = `<div class="raidShardCard mute"><div style="font-size:32px">🧩</div><div><b style="font-size:16px;color:#453a2a">보스를 격파했어요!</b><div style="font-size:13px;color:#6e5b3f;margin-top:2px">전설 조각 보상은 최소 <b>5문제 이상 정답</b> 시 지급돼요. (내 정답: ${ST.ok}/5개)</div></div></div>`;
-   } else {
-    shardBox = `<div class="raidShardCard mute"><div style="font-size:32px">⏱️</div><div><b style="font-size:16px;color:#453a2a">레이드 종료!</b><div style="font-size:13px;color:#6e5b3f;margin-top:2px">내 기록: 정답 ${ST.ok}개 · 총 데미지 ${fmtNum(ST.dmg)}</div></div></div>`;
    }
+   // 내 기록: 정답률은 자기 화면에서 자기 것만 보여요 (친구들 것은 선생님만)
+   const nq = ST.ok + ST.wrong;
+   shardBox += `<div class=raidMyRec><div class=acc><span>내 정답률</span><b>${nq ? Math.round((ST.ok / nq) * 100) + '%' : '–'}</b></div><div><span>맞힌 문제</span><b>${ST.ok}<i>/${nq}</i></b></div><div><span>내 데미지</span><b>${fmtNum(ST.dmg)}</b></div><div><span>최대 연속</span><b>${ST.maxCombo}</b></div></div>`;
   }
 
   const tableHtml = `<div class=raidResTable>
