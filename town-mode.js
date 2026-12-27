@@ -2311,7 +2311,7 @@ function townGmPointer(ev,kind){const g=TW.gm;if(!g||townArcIsPaused())return;co
  if(g.kind==='race'||g.kind==='claw'||g.kind==='beat'||g.kind==='merge'||g.kind==='pang'||g.kind==='mem'||g.kind==='fish'||g.kind==='snake'){gmNewPointer(g,x,y,kind);return;}
  if(g.kind==='catch'){g.tx=x;return;}
  if(kind!==0)return;
- if(g.kind==='calc'&&g.btn){g.btn.forEach((b,i)=>{if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)townCalcPick(g,i);});}
+ if(g.kind==='calc'&&g.btn){const i=g.btn.findIndex(b=>x>=b.x-3&&x<=b.x+b.w+3&&y>=b.y-6&&y<=b.y+b.h+12);if(i>=0)townCalcPick(g,i);}
  if(g.kind==='whack'){const L=townWhackLayout(),cs=L.cs;let best=-1,bd=1e9;
   for(const h of g.holes){if(h.d)continue;const c0=L.gx+(h.i%3)*cs,r0=L.gy+Math.floor(h.i/3)*L.rh+L.oy,mx=c0+cs/2,my=r0+cs*.72,sy=my-cs*.32;
    if(Math.abs(x-mx)<=cs*.52&&y>=r0-cs*.35&&y<=my+cs*.22){const d=Math.hypot(x-mx,y-sy);if(d<bd){bd=d;best=h.i;}}}
@@ -2507,10 +2507,10 @@ function gmNewDraw(g,G,tx,vw,vh,yo,ts){
 function gmNewPointer(g,x,y,kind){
  if(g.kind==='race'){
   const Q=townRaceGeo();
-  if(kind===0){
-   g._px0=x;g._swiped=0;g._btnTap=0;
-   if((g.nitro||0)>=3&&g.boost<=0&&x>=Q.nbx-4&&x<=Q.nbx+Q.nbw+4&&y>=Q.nby-4&&y<=Q.nby+Q.nbh+4){g._btnTap=1;townRaceBoost(g);return true;}
-   if(y>=Q.by-8&&y<=Q.by+Q.bh+8){if(x>=Q.lx-8&&x<=Q.lx+Q.bw+8){g._btnTap=1;townRaceMove(g,-1);return true;}if(x>=Q.rxB-8&&x<=Q.rxB+Q.bw+8){g._btnTap=1;townRaceMove(g,1);return true;}}
+  if(kind===0||kind===3){
+   const own=()=>{if(kind===0)g._btnTap=1;};if(kind===0){g._px0=x;g._swiped=0;g._btnTap=0;}
+   if((g.nitro||0)>=3&&g.boost<=0&&x>=Q.nbx-4&&x<=Q.nbx+Q.nbw+4&&y>=Q.nby-4&&y<=Q.nby+Q.nbh+4){own();townRaceBoost(g);return true;}
+   if(y>=Q.by-8&&y<=Q.by+Q.bh+8){if(x>=Q.lx-8&&x<=Q.lx+Q.bw+8){own();townRaceMove(g,-1);return true;}if(x>=Q.rxB-8&&x<=Q.rxB+Q.bw+8){own();townRaceMove(g,1);return true;}}
    return true;
   }
   if(kind===1&&!g._btnTap&&g._px0!=null){const dx=x-g._px0;if(Math.abs(dx)>=16){g._swiped=1;townRaceMove(g,dx>0?1:-1);g._px0=x;return true;}}
@@ -2532,7 +2532,7 @@ function gmNewPointer(g,x,y,kind){
   const Q=townMergeGeo(),cr=(MG_T[g.curT|0]||MG_T[0]).r;
   const toAx=()=>Math.max(cr+.5,Math.min(MG_W-cr-.5,(x-Q.bx)/Q.sc));
   if(kind===0){g._mAim=1;g.ax=toAx();return true;}
-  if(kind===1&&g._mAim){g.ax=toAx();return true;}
+  if((kind===1&&g._mAim)||(kind===4&&!g._mAim)){g.ax=toAx();return true;}
   if(kind===2&&g._mAim){g._mAim=0;g.ax=toAx();townMergeDrop(g);return true;}
   return true;
  }
@@ -2543,15 +2543,15 @@ function gmNewPointer(g,x,y,kind){
    g._kbOn=0;
    const cell=hit(x,y);
    if(!cell){g.sel=null;g._pDrag=null;return true;}
-   g._pDrag={r:cell.r,c:cell.c,x,y,sw:0};
+   g._pDrag={r:cell.r,c:cell.c,x,y,sw:0,t:g.grid[cell.r][cell.c]};
    return true;
   }
-  if(kind===1&&g._pDrag&&!g._pDrag.sw&&g.phase==='idle'){
+  if(kind===1&&g._pDrag&&!g._pDrag.sw){
    const d=g._pDrag,dx=x-d.x,dy=y-d.y;
    if(Math.hypot(dx,dy)>=Q.cs*.34){
     d.sw=1;
     const dr=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):0,dc=Math.abs(dx)>=Math.abs(dy)?(dx>0?1:-1):0;
-    townPangTrySwap(g,d.r,d.c,d.r+dr,d.c+dc);
+    if(g.phase==='idle'&&g.grid[d.r][d.c]===d.t)townPangTrySwap(g,d.r,d.c,d.r+dr,d.c+dc);else if(d.t)g._pq={t:d.t,dr,dc,w:1200};
    }
    return true;
   }
@@ -2578,7 +2578,7 @@ function gmNewPointer(g,x,y,kind){
   if(B&&x>=B.x-4&&x<=B.x+B.w+4&&y>=B.y-4&&y<=B.y+B.h+4){townMemUsePeek(g);return true;}
   for(let i=0;i<(g.cards?g.cards.length:0);i++){
    const r=Math.floor(i/Q.cols),c=i%Q.cols,cx=Q.bx+c*(Q.cw+Q.gap),cy=Q.by+r*(Q.ch+Q.gap);
-   if(x>=cx-2&&x<=cx+Q.cw+2&&y>=cy-2&&y<=cy+Q.ch+2){townMemPick(g,i);return true;}
+   const m=Math.max(2,Q.gap/2);if(x>=cx-m&&x<=cx+Q.cw+m&&y>=cy-m&&y<=cy+Q.ch+m){townMemPick(g,i);return true;}
   }
   return true;
  }
@@ -3129,7 +3129,8 @@ function townMergeInit(g){
  g.curT=townMergePickTier(g);g.nextT=townMergePickTier(g);g.ax=MG_W/2;
 }
 function townMergeDrop(g){
- if(!g||g.spec||g.st!=='run'||g.cd>0||g.balls.length>=60)return false;
+ if(!g||g.spec||g.st!=='run'||g.balls.length>=60)return false;
+ if(g.cd>0){if(g.cd<=260)g._dq={x:g.ax};return false;} // 준비되기 직전에 놓은 것은 기억했다가 준비되자마자 그 자리에 떨어뜨려요
  const t=g.curT|0,T=MG_T[t]||MG_T[0],r=T.r;
  const x=Math.max(r+.5,Math.min(MG_W-r-.5,g.ax));
  g.balls.push({x,y:11,vx:0,vy:28,r,t,ang:0,av:0,age:0,popT:0,dead:0});
@@ -3145,6 +3146,7 @@ function townMergeUpdate(g,dt){
  const cr=(MG_T[g.curT|0]||MG_T[0]).r;
  if(mv)g.ax=Math.max(cr+.5,Math.min(MG_W-cr-.5,g.ax+mv*155*s));
  if(g.cd>0)g.cd=Math.max(0,g.cd-dt);
+ if(g._dq&&g.cd<=0){const a=g.ax;g.ax=g._dq.x;g._dq=null;townMergeDrop(g);const r=(MG_T[g.curT|0]||MG_T[0]).r;g.ax=Math.max(r+.5,Math.min(MG_W-r-.5,a));}
  if(g.chainT>0){g.chainT-=dt;if(g.chainT<=0){g.chain=0;g.combo=0;g.mul=1;}}
  if(g.cp>0)g.cp=Math.max(0,g.cp-dt);
  if(g.birthPop){g.birthPop.t-=dt;if(g.birthPop.t<=0)g.birthPop=null;}
@@ -3777,8 +3779,14 @@ function townPangResolveSwap(g){
  g.sw={r1,c1,r2,c2,t:0,d:115,back:1};g.phase='swap';
  gmTone(210,.06,'triangle',.04,0,155);
 }
+/* 포켓몬이 떨어지는 동안 미리 민 것: 다 떨어진 뒤 그 포켓몬을 찾아, 맞춰질 때만 바꿔요 */
+function townPangQueued(g){const q=g._pq,G=g.grid;g._pq=null;
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)if(G[r][c]===q.t){const r2=r+q.dr,c2=c+q.dc;if(r2<0||r2>=PG_N||c2<0||c2>=PG_N)return;const a=G[r][c],b=G[r2][c2];if(!a||!b)return;
+  let ok=a.sp===4||b.sp===4||(a.sp>=1&&b.sp>=1);if(!ok){G[r][c]=b;G[r2][c2]=a;ok=townPangFindMatches(G).length>0;G[r][c]=a;G[r2][c2]=b;}
+  if(ok)townPangTrySwap(g,r,c,r2,c2);return;}}
 function townPangUpdate(g,dt){
  const s=Math.min(dt,45)/1000;
+ if(g._pq){g._pq.w-=dt;if(g._pq.w<=0)g._pq=null;else if(g.phase==='idle')townPangQueued(g);}
  if(g.comboT>0){g.comboT-=dt;if(g.comboT<=0){g.combo=0;g.mul=1;}}
  if(g.cp>0)g.cp=Math.max(0,g.cp-dt);
  if(g.shufPop>0)g.shufPop=Math.max(0,g.shufPop-dt);
@@ -4822,17 +4830,18 @@ function townSnakeBoost(g,on){
 }
 function townSnakePointer(g,x,y,kind){
  const Q=townSnakeGeo();
- if(kind===0){
-  if(Q.boostBtn&&x>=Q.boostBtn.x-4&&x<=Q.boostBtn.x+Q.boostBtn.w+4&&y>=Q.boostBtn.y-4&&y<=Q.boostBtn.y+Q.boostBtn.h+4){
+ if(kind===0||kind===3){
+  if(kind===0&&Q.boostBtn&&x>=Q.boostBtn.x-4&&x<=Q.boostBtn.x+Q.boostBtn.w+4&&y>=Q.boostBtn.y-4&&y<=Q.boostBtn.y+Q.boostBtn.h+4){
    townSnakeBoost(g,1);g._sw={x,y,used:1,boost:1};return true;
   }
   if(Q.dpad){
    for(const b of Q.dpad){
     if(x>=b.x-3&&x<=b.x+b.w+3&&y>=b.y-3&&y<=b.y+b.h+3){
-     townSnakeTurn(g,b.d);g._sw={x,y,used:1};return true;
+     townSnakeTurn(g,b.d);if(kind===0)g._sw={x,y,used:1};return true;
     }
    }
   }
+  if(kind===3)return true;
   g._sw={x,y,used:0};return true;
  }
  if(kind===1&&g._sw){
@@ -5349,9 +5358,16 @@ function townJumpDraw(g,G,tx,vw,vh,yo,ts){const gy=Math.round(vh*.74),dn=Math.mi
 // ---------------------------------------------------------------------
 // ➕ 번개 계산 — 퀴즈쇼 무대 · 관객 · 응원봉 · 별 문제
 // ---------------------------------------------------------------------
-function townCalcText(g,str,cx,cy,fs,col){g.font=fs+'px Jua, "Noto Sans KR", sans-serif';g._txF='';g._txA='';g.textAlign='left';g.textBaseline='middle';
- const ps=str.split(/([×÷−])/),sw=fs*.5,ws=ps.map(p=>/^[×÷−]$/.test(p)?sw:g.measureText(p).width);let x=cx-ws.reduce((a,b)=>a+b,0)/2;g.fillStyle=g.strokeStyle=col;g.lineCap='round';g.lineWidth=fs*.115;
- ps.forEach((p,i)=>{const w=ws[i],mx=x+w/2,r=fs*.17;if(p==='×'){g.beginPath();g.moveTo(mx-r,cy-r);g.lineTo(mx+r,cy+r);g.moveTo(mx+r,cy-r);g.lineTo(mx-r,cy+r);g.stroke();}else if(p==='÷'||p==='−'){g.beginPath();g.moveTo(mx-r*1.25,cy);g.lineTo(mx+r*1.25,cy);g.stroke();if(p==='÷')for(const d of[-1,1]){g.beginPath();g.arc(mx,cy+d*fs*.2,fs*.07,0,6.283);g.fill();}}else if(p)g.fillText(p,x,cy);x+=w;});g.lineCap='butt';}
+const _CQW={s:null};
+/* 글자 폭은 문제마다 한 번만 재고(크기 100 기준), 크기가 바뀌면 비율로 계산해요 */
+function townCalcWid(g,str){if(_CQW.s===str)return _CQW;g.font='100px Jua, "Noto Sans KR", sans-serif';g._txF='';const ps=str.split(/([×÷−])/).filter(p=>p),ws=ps.map(p=>/^[×÷−]$/.test(p)?50:g.measureText(p).width);_CQW.s=str;_CQW.ps=ps;_CQW.ws=ws;_CQW.w=ws.reduce((a,b)=>a+b,0);return _CQW;}
+function townCalcText(g,str,cx,cy,fs,col){const Z=townCalcWid(g,str),k=fs/100;g.font=fs+'px Jua, "Noto Sans KR", sans-serif';g._txF='';g._txA='';g.textAlign='left';g.textBaseline='middle';
+ let x=cx-Z.w*k/2;g.fillStyle=g.strokeStyle=col;g.lineCap='round';g.lineWidth=fs*.115;
+ Z.ps.forEach((p,i)=>{const w=Z.ws[i]*k,mx=x+w/2,r=fs*.17;if(p==='×'){g.beginPath();g.moveTo(mx-r,cy-r);g.lineTo(mx+r,cy+r);g.moveTo(mx+r,cy-r);g.lineTo(mx-r,cy+r);g.stroke();}else if(p==='÷'||p==='−'){g.beginPath();g.moveTo(mx-r*1.25,cy);g.lineTo(mx+r*1.25,cy);g.stroke();if(p==='÷')for(const d of[-1,1]){g.beginPath();g.arc(mx,cy+d*fs*.2,fs*.07,0,6.283);g.fill();}}else g.fillText(p,x,cy);x+=w;});g.lineCap='butt';}
+/* 문제 글자는 문제마다 한 번만 그려 두고 그림처럼 놓아요 (나타날 때 톡 커지는 동안에도 다시 그리지 않아요) */
+function townCalcQImg(g,G,txt,cx,cy,fs,z,col){const k=TW.k||2,key=txt+'|'+fs+'|'+col+'|'+k;let c=G._qc;
+ if(G._qk!==key){G._qk=key;if(!c)c=G._qc=document.createElement('canvas');c.width=Math.ceil((townCalcWid(g,txt).w*fs/100+8)*k);c.height=Math.ceil(fs*1.6*k);const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);townCalcText(x,txt,c.width/k/2,c.height/k/2,fs,col);}
+ const w=c.width/k*z,h=c.height/k*z;g.imageSmoothingEnabled=z!==1;g.drawImage(c,Math.round((cx-w/2)*k)/k,Math.round((cy-h/2)*k)/k,w,h);g.imageSmoothingEnabled=false;}
 function townCalcDraw(g,G,tx,vw,vh,yo,ts){const top=yo+4,bh=vh-top-4,low=!!S.meta.settings.lowfx,hot=G.combo>=5,pu=.5+.5*Math.sin(ts/130);
  const bg=gmGrad(g,'ca_bg_'+vh+'_'+(G.gold?1:0),c=>{const b=c.createLinearGradient(0,0,0,vh);b.addColorStop(0,G.gold?'#4a2c0c':'#241a52');b.addColorStop(1,'#0f0a2a');return b;});g.fillStyle=bg;g.fillRect(0,0,vw,vh);
  for(let i=0;i<26;i++){const tw=((ts/(260+i*17))|0)%2;g.fillStyle=tw?'rgba(255,255,255,.55)':'rgba(122,215,255,.3)';g.fillRect((i*47+13)%vw,(i*31)%Math.max(30,vh-30),i%4?1:2,i%4?1:2);}
@@ -5378,7 +5394,7 @@ function townCalcDraw(g,G,tx,vw,vh,yo,ts){const top=yo+4,bh=vh-top-4,low=!!S.met
  if(!gmTileX(g,G.gold?'m_flr_bon':'m_flr_norm',0,fy,vw,8,0)){for(let x=0;x<vw;x+=10){g.fillStyle=((x/10)|0)%2?(G.gold?'#6a4616':'#3a2d7a'):(G.gold?'#5a3a14':'#2f2466');g.fillRect(x,fy+2,10,6);}g.fillStyle=G.gold?'#ffd23f':'#ff7ad9';g.fillRect(0,fy,vw,2);}
  const q=G.q,on=G.st==='run'||G.st==='timeup'||G.st==='over',W=Math.min(vw-16,264),wx=Math.round((vw-W)/2),ch=Math.max(50,Math.min(84,Math.round(bh*.25))),sp0=fy-28-top,cy=Math.round(top+Math.max(2,(sp0-ch)*.55));
  if(on){gmCard(g,wx,cy,W,ch,G.gold?'gold':'panel');
-  if(q){const txt=q.txt+' = ?';let fs=Math.min(27,Math.round(ch*.46));const fw=s=>{g.font=s+'px Jua, "Noto Sans KR", sans-serif';return g.measureText(txt).width;};while(fs>12&&fw(fs)>W-18)fs--;townCalcText(g,txt,wx+W/2,cy+Math.round(ch*.47),fs*(1+Math.max(0,(140-G.qt)/140)*.1),G.gold?'#5a3200':GT.pi);}
+  if(q){const txt=q.txt+' = ?';const fs=Math.max(12,Math.min(27,Math.round(ch*.46),Math.floor((W-18)/townCalcWid(g,txt).w*100)));townCalcQImg(g,G,txt,wx+W/2,cy+Math.round(ch*.47),fs,1+Math.max(0,(140-G.qt)/140)*.1,G.gold?'#5a3200':GT.pi);}
   tx(G.gold?'보너스 문제 ×2':'문제 '+Math.max(1,G.n),wx+9,cy+9,7.5,G.gold?'#8a4300':GT.pm,'left',1);
   if(G.st==='run'){const bw=W-18,by=cy+ch-10;gmBar(g,wx+9,by,bw,5.5,1-G.qt/6000,G.qt<1000?'#f2b02e':(G.qt<2000?'#5cba82':'#9a97ad'),G.gold?{ln:'#9a6410',bg:'#fff1cf'}:{ln:GT.pe,bg:GT.ph||'#e3d9c0'});gmDraw(g,'lightning',wx+9+bw*(4000/6000),by+2.5,8,10,{center:true});}}
  const gap=6,w=Math.floor((W-gap*2)/3),h=Math.max(34,Math.min(54,Math.round(bh*.24))),byy=vh-h-10;
@@ -6570,11 +6586,11 @@ function townBind(){
    if(TW.gm.kind==='beat'){const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*TW.vw,y=(ev.clientY-r.top)/r.height*TW.vh,L=townBeatLayout();if(y>=L.top-12){const lane=Math.max(0,Math.min(3,Math.floor((x-L.x0)/L.lw)));arcPtrs.set(ev.pointerId,{kind:'beat',lane});townBeatHit(TW.gm,lane);try{stage.setPointerCapture(ev.pointerId);}catch(e){}}return;}
    if(TW.gm.kind==='snake'){const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*TW.vw,y=(ev.clientY-r.top)/r.height*TW.vh,Q=townSnakeGeo(),B=Q.boostBtn;if(B&&x>=B.x-4&&x<=B.x+B.w+4&&y>=B.y-4&&y<=B.y+B.h+4){arcPtrs.set(ev.pointerId,{kind:'snakeBoost'});townSnakeBoost(TW.gm,1);try{stage.setPointerCapture(ev.pointerId);}catch(e){}return;}}
    else{townGmPointer(ev,0);return;}}
-  if(gid!==null){if(TW.scene==='arcade'&&TW.gm&&TW.gm.kind==='jump'&&TW.gm.st==='run')townGmPointer(ev,0);return;} // 점프는 두 손가락으로 번갈아 눌러도 다 받아요
+  if(gid!==null){if(TW.scene==='arcade'&&TW.gm&&TW.gm.st==='run'){const k=TW.gm.kind;if(k==='jump'||k==='calc'||k==='mem')townGmPointer(ev,0);else if(k==='race'||k==='snake')townGmPointer(ev,3);}return;} // 두 손가락으로 번갈아 눌러도 다 받아요 (3=단추만: 첫 손가락의 밀기는 그대로)
   if(TW.scene==='home'&&TW.moveMode){const c=hitFurn(ev);if(c){const ip=townIncPos(),idx=homeIndexAt(c[0],c[1]);gid=ev.pointerId;mode='furn';try{stage.setPointerCapture(gid);}catch(e){}if(c[0]===ip[0]&&c[1]===ip[1]){TW.selFurn=-1;TW.selInc=1;TW.drag={inc:1,sx:ev.clientX,sy:ev.clientY,moved:false};}else if(idx>=0){TW.selInc=0;TW.selFurn=idx;TW.drag={idx,sx:ev.clientX,sy:ev.clientY,moved:false};}else{TW.selFurn=-1;TW.selInc=0;TW.drag=null;}townMoveBarUi();return;}}
   if(TW.scene==='arcade'&&!TW.busy&&townArcIsPaused())return;
   gid=ev.pointerId;sx0=ox=ev.clientX;sy0=oy=ev.clientY;mode='';gax='';if(TW.scene==='arcade'&&!TW.busy){mode='game';if(TW.gm)townGmPointer(ev,0);else townGameAction();}try{stage.setPointerCapture(ev.pointerId);}catch(e){}});
- stage.addEventListener('pointermove',ev=>{if(ev.pointerId!==gid)return;ev.preventDefault();
+ stage.addEventListener('pointermove',ev=>{if(ev.pointerId!==gid){const g=TW&&TW.gm;if(gid===null&&g&&TW.scene==='arcade'&&!TW.busy&&g.st==='run'&&!g.spec&&(ev.pointerType!=='mouse'||Math.abs(ev.movementX)>1)){if(g.kind==='catch')townGmPointer(ev,1);else if(g.kind==='merge'&&ev.pointerType==='mouse')townGmPointer(ev,4);}return;}ev.preventDefault(); // 마우스는 누르지 않고 움직이기만 해도 바구니와 조준이 따라오고, 볼 받기는 남은 손가락이 이어받아요
   if(mode==='furn'){if(!TW.drag)return;if(!TW.drag.moved&&Math.hypot(ev.clientX-TW.drag.sx,ev.clientY-TW.drag.sy)>7)TW.drag.moved=true;const c=hitFurn(ev);if(TW.drag.inc){if(c&&TW.drag.moved){const ip=townIncPos();if(townIncCanPlace(c[0],c[1])&&(ip[0]!==c[0]||ip[1]!==c[1]))townMeta().home.inc=[c[0],c[1]];}return;}if(c&&TW.drag.moved){const fur=townMeta().home.fur,f=fur[TW.drag.idx];if(f&&townMoveCanPlace(TW.drag.idx,c[0],c[1])&&(f[1]!==c[0]||f[2]!==c[1])){f[1]=c[0];f[2]=c[1];}}return;}
   if(mode==='game'){if(TW.gm)townGmPointer(ev,1);return;}const dx=ev.clientX-ox,dy=ev.clientY-oy,ax=Math.abs(dx),ay=Math.abs(dy);
   if(mode===''){if(Math.hypot(ev.clientX-sx0,ev.clientY-sy0)<12)return;mode='drag';}
@@ -6584,6 +6600,7 @@ function townBind(){
   const L=46,len=Math.hypot(dx,dy);if(len>L){const kk=L/len;ox=ev.clientX-dx*kk;oy=ev.clientY-dy*kk;}});
  const gend=ev=>{if(arcPtrs.has(ev.pointerId)){const info=arcPtrs.get(ev.pointerId);arcPtrs.delete(ev.pointerId);if(info.kind==='beat'&&TW&&TW.gm&&TW.gm.kind==='beat'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='beat'&&v.lane===info.lane)still=true;});if(!still)townBeatRelease(TW.gm,info.lane);}else if(info.kind==='snakeBoost'&&TW&&TW.gm&&TW.gm.kind==='snake'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}return;}if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){if(ev.type==='pointerup'&&!townArcIsPaused()&&(TW.gm.kind==='race'||TW.gm.kind==='claw'||TW.gm.kind==='merge'||TW.gm.kind==='pang'||TW.gm.kind==='snake'))townGmPointer(ev,2);if(!townArcIsPaused())townJumpRelease(TW.gm);if(TW.gm.kind==='fish')townFishRelease(TW.gm);if(TW.gm.kind==='snake'){TW.gm._sw=null;let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
  stage.addEventListener('pointerup',gend);stage.addEventListener('pointercancel',gend);stage.addEventListener('lostpointercapture',gend);
+ stage.addEventListener('contextmenu',ev=>{if(TW&&TW.scene==='arcade')ev.preventDefault();}); // 길게 누르는 게임(낚시·점프·리듬)에서 '이미지 저장' 메뉴가 뜨지 않게
  // 상단·독·보조 메뉴 버튼
  const on=(sel,fn)=>{const el=w.querySelector(sel);if(el)el.onclick=fn;};
  function townModeMenu(){
