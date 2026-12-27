@@ -51,9 +51,9 @@ const PC={};
 function part(k,c){const id=k+c;let p=PC[id];if(p)return p;const a=PX[k];p=PC[id]=mk(a[0].length,a.length);const x=p.getContext('2d');a.forEach((r,y)=>{for(let i=0;i<r.length;i++){const q=r[i];if(q!=='.'){x.fillStyle=q==='a'?c:'#fff';x.globalAlpha=q==='b'?.82:1;if(q==='b'){x.fillStyle=c;x.globalAlpha=1;x.fillRect(i,y,1,1);x.fillStyle='#fff';x.globalAlpha=.72;}x.fillRect(i,y,1,1);x.globalAlpha=1;}}});return p;}
 /* ---- 3. 연출 목록: G.fx.big 에 넣어 두면 알아서 움직이고 사라져요 ---- */
 function push(G,e){const L=G.fx.big||(G.fx.big=[]);if(L.length>(low()?14:36))L.shift();e.t=0;L.push(e);return e;}
-/* 큰 글자: {st 색, sz 크기, d 보여 주는 시간, band 뒤에 까는 띠 색, sub 작은 글} — 같은 자리(key)의 큰 글자는 하나만 */
-function hype(G,s,x,y,o){o=o||{};const L=G.fx.big||(G.fx.big=[]),key=o.key||'main';for(let i=L.length-1;i>=0;i--)if(L[i].k==='hype'&&L[i].key===key)L.splice(i,1);return push(G,{k:'hype',key,s,x,y,st:o.st||'gold',sz:o.sz||24,d:o.d||900,band:o.band||'',sub:o.sub||'',sst:o.sst||'white',wave:o.wave||0,ic:o.ic||''});}
-function ring(G,x,y,r,c,o){push(G,{k:'ring',x,y,r,c,d:(o&&o.d)||380,w:(o&&o.w)||3});}
+/* 알림 글자: {st 색, sz 크기, d 보여 주는 시간, sub 작은 글, p 중요한 정도} — 한 번에 하나만 떠요. 자리는 town-mode.js의 gmSpot이 게임판 밖으로 정해요 */
+function hype(G,s,x,y,o){o=o||{};const L=G.fx.big||(G.fx.big=[]);for(let i=L.length-1;i>=0;i--)if(L[i].k==='hype')L.splice(i,1);const sz=o.sz||16;return push(G,{k:'hype',s,x,y,st:o.st||'gold',sz,d:o.d||700,sub:o.sub||'',sst:o.sst||'white',wave:o.wave||0,p:o.p||1,w:width(s,sz)});}
+function ring(G,x,y,r,c,o){push(G,{k:'ring',x,y,r,c,d:(o&&o.d)||380,w:(o&&o.w)||2.4});}
 function spr(G,key,x,y,s0,s1,o){push(G,{k:'spr',key,x,y,s0,s1,d:(o&&o.d)||360,h:(o&&o.h)||1,rot:(o&&o.rot)||0,vy:(o&&o.vy)||0,add:o&&o.add,wait:(o&&o.wait)||0});}
 function conf(G,x,y,n,o){n=low()?Math.ceil(n*.3):n;const C=(o&&o.c)||['#ffd23f','#ff6b9d','#5ce1e6','#7dffb0','#b48aff','#ff9a3c'],p=[],up=(o&&o.up)||130,w=(o&&o.w)||60;for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2;p.push({x:x+(Math.random()-.5)*w,y,vx:Math.cos(a)*up*(.4+Math.random()),vy:Math.sin(a)*up*(.6+Math.random()*.8),r:Math.random()*6,s:3+Math.random()*2.4,c:C[i%C.length]});}push(G,{k:'conf',p,d:(o&&o.d)||1500});}
 function shards(G,x,y,cols,n,sp,ks){n=low()?Math.ceil(n*.35):n;ks=ks||['star','spk','dot'];const p=[];for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.5,v=sp*(.45+Math.random()*.75);p.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-sp*.3,s:.55+Math.random()*.75,k:ks[i%ks.length],c:cols[i%cols.length],z:Math.random()*.35});}push(G,{k:'sh',p,d:620});}
@@ -66,22 +66,23 @@ function update(G,dt){const L=G.fx.big;if(!L)return;const s=Math.min(dt,50)/1000
   L[w++]=e;}L.length=w;if(G._cbT>0)G._cbT-=dt;if(G._cbB>0)G._cbB-=dt;}
 const back=k=>{const c=1.9;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2);};
 function drawOne(g,e){if(e.wait>0)return;const k=e.t/e.d;
- if(e.k==='ring'){g.globalAlpha=(1-k)*.95;const r=e.r*(.25+.75*(1-Math.pow(1-k,2.4)));g.lineWidth=Math.max(.6,e.w*(1-k));g.strokeStyle=e.c;g.beginPath();g.arc(e.x,e.y,r,0,6.283);g.stroke();g.lineWidth=Math.max(.4,e.w*.38*(1-k));g.strokeStyle='#fff';g.beginPath();g.arc(e.x,e.y,r,0,6.283);g.stroke();g.globalAlpha=1;}
+ if(e.k==='ring'){g.globalAlpha=(1-k)*.7;const r=e.r*(.25+.75*(1-Math.pow(1-k,2.4)));g.lineWidth=Math.max(.6,e.w*(1-k));g.strokeStyle=e.c;g.beginPath();g.arc(e.x,e.y,r,0,6.283);g.stroke();g.lineWidth=Math.max(.4,e.w*.38*(1-k));g.strokeStyle='#fff';g.beginPath();g.arc(e.x,e.y,r,0,6.283);g.stroke();g.globalAlpha=1;}
  else if(e.k==='fn'){g.save();e.f(g,k,e);g.restore();}
- else if(e.k==='spr'){const z=e.s0+(e.s1-e.s0)*(1-Math.pow(1-k,2)),al=k<.55?1:(1-k)/.45;if(D)D.draw(g,e.key,e.x,e.y+e.vy*k,z,z*e.h,{center:true,alpha:al,rot:e.rot*k||0});}
+ else if(e.k==='spr'){const z=e.s0+(e.s1-e.s0)*(1-Math.pow(1-k,2)),al=(k<.5?1:(1-k)/.5)*.85;if(D)D.draw(g,e.key,e.x,e.y+e.vy*k,z,z*e.h,{center:true,alpha:al,rot:e.rot*k||0});}
  else if(e.k==='conf'){const al=k>.7?(1-k)/.3:1;g.globalAlpha=al;for(const p of e.p){const h=Math.abs(Math.cos(p.r))*p.s+.7;g.fillStyle=p.c;g.fillRect(p.x-p.s*.5,p.y-h*.5,p.s,h);if(h>2){g.fillStyle='rgba(255,255,255,.45)';g.fillRect(p.x-p.s*.5,p.y-h*.5,p.s,.8);}}g.globalAlpha=1;}
  else if(e.k==='sh'){const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;for(const p of e.p){const q=Math.max(0,(k-p.z)/(1-p.z)),z=p.s*(1-q*.55),c=part(p.k,p.c);g.globalAlpha=q>.6?(1-q)/.4:1;g.drawImage(c,p.x-c.width*z/2,p.y-c.height*z/2,c.width*z,c.height*z);}g.imageSmoothingEnabled=sm;g.globalAlpha=1;}
- else if(e.k==='hype'){const i=Math.min(1,e.t/170),out=Math.max(0,(e.t-(e.d-230))/230),sc=i<1?1.9-.9*Math.min(1.12,back(i)):1,al=Math.min(1,i*2)*(1-out),y=e.y-out*9;
-  if(e.band){const h=(e.sz*1.35+(e.sub?e.sz*.62:0))*Math.min(1,i*1.25),W=g.canvas.width/(D?D.k():2),gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.2,e.band);gr.addColorStop(.8,e.band);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=al*.66;g.fillStyle=gr;const by=y+(e.sub?e.sz*.3:0);g.fillRect(0,by-h/2,W,h);g.globalAlpha=al*.9;g.fillStyle='rgba(255,255,255,.55)';g.fillRect(W*(.5-.42*i),by-h/2,W*.84*i,.8);g.fillRect(W*(.5-.42*i),by+h/2-.8,W*.84*i,.8);g.globalAlpha=1;}
-  txt(g,e.s,e.x,y,e.sz,e.st,{sc,a:al,t:e.t,wave:e.wave*(i>=1?1:0)});if(e.sub&&e.t>90)txt(g,e.sub,e.x,y+e.sz*.86,Math.max(9,Math.round(e.sz*.46)),e.sst,{a:al});}}
+ else if(e.k==='hype'){const i=Math.min(1,e.t/140),out=Math.max(0,(e.t-(e.d-180))/180),sc=i<1?1.4-.4*Math.min(1.1,back(i)):1,al=Math.min(1,i*2)*(1-out),y=e.y-out*5;
+  txt(g,e.s,e.x,y,e.sz,e.st,{sc,a:al,t:e.t,wave:e.wave*(i>=1?1:0)});if(e.sub&&e.t>70)txt(g,e.sub,e.x,y+e.sz*.92,Math.max(10,Math.round(e.sz*.6)),e.sst,{a:al});}}
 function draw(g,G){const L=G.fx.big;if(!L||!L.length)return;for(const e of L)if(e.k!=='hype')drawOne(g,e);for(const e of L)if(e.k==='hype')drawOne(g,e);g.globalAlpha=1;}
 /* ---- 4. 계속 떠 있는 큰 콤보: 늘어날 때마다 통통 튀고, 많아질수록 커지고 색이 바뀌어요 ---- */
 const tier=n=>n>=30?5:n>=20?4:n>=10?3:n>=5?2:1,TS=[0,'gold','orange','pink','purple','rainbow'],TZ=[0,24,27,30,32,34];
 function combo(g,G,x,y,ts,o){o=o||{};const n=G.combo|0,mn=o.min||2;
- if(n!==G._cbN){if(n>(G._cbN|0)){G._cbT=230;}else if((G._cbN|0)>=3&&n===0){G._cbB=420;G._cbL=G._cbN;}G._cbN=n;}
- const al=o.al||'left',z=o.z||1;if(G.fx.big)for(const e of G.fx.big)if(e.k==='hype'&&e.t<e.d-200&&!(e.wait>0)&&Math.abs(e.y-y)<e.sz*.75+18)return; // 큰 글자가 같은 자리에 떠 있으면 겹치지 않게 쉬어요
+ if(n!==G._cbN){if(n>(G._cbN|0)){G._cbM=n>=10&&n%10===0?1:0;G._cbT=G._cbM?420:230;G._cbS=G._cbM;}else if((G._cbN|0)>=3&&n===0){G._cbB=420;G._cbL=G._cbN;}G._cbN=n;}
+ const al=o.al||'left',z=o.z||1;
  if(n<mn){if(G._cbB>0){const k=1-G._cbB/420;txt(g,String(G._cbL),x+(al==='left'?0:0),y+k*12,Math.round(22*z),'gray',{al,a:1-k,rot:k*.12});}return;}
- const T=tier(n),sz=Math.round(TZ[T]*z),st=TS[T],p=Math.max(0,(G._cbT||0)/230),sc=1+p*p*.42,ls=Math.round(sz*.5),num=String(n),nw=width(num,sz),lb=o.lb||'연속!',lw=width(lb,ls),mul=G.mul>1?'×'+G.mul:'',tw=nw+3+lw,x0=al==='left'?x:al==='right'?x-tw:x-tw/2;
+ const T=tier(n),sz=Math.round(TZ[T]*z),st=TS[T],p=Math.max(0,(G._cbT||0)/(G._cbM?420:230)),sc=1+p*p*(G._cbM?.62:.42),ls=Math.round(sz*.5),num=String(n),nw=width(num,sz),lb=o.lb||'연속!',lw=width(lb,ls),mul=G.mul>1?'×'+G.mul:'',tw=nw+3+lw,x0=al==='left'?x:al==='right'?x-tw:x-tw/2;
+ if(G.fx.big)for(const e of G.fx.big)if(e.k==='hype'&&e.t<e.d-120&&e.y-y<(e.sz+sz)*.56&&y-e.y<sz*.56+(e.sub?e.sz*.92+Math.max(10,e.sz*.6)*.5:e.sz*.56)&&e.x-e.w/2<x0+tw+6&&e.x+e.w/2>x0-2)return; // 알림 글자와 겹치면 잠깐 쉬어요
+ if(G._cbS){G._cbS=0;shards(G,x0+nw*.5,y,['#ffd23f','#ffffff','#ff9ad5'],12,78);ring(G,x0+nw*.5,y,sz*1.15,'#ffd23f',{d:360,w:2});}
  if(T>=2&&D&&!low()){const f=1+.1*Math.sin(ts/70);D.draw(g,'flame',x0+nw*.5,y-sz*.32,sz*1.02*f,sz*1.3*f,{center:true,alpha:.62});}
  txt(g,num,x0+nw/2,y,sz,st,{sc,rot:-.05-p*.05,t:ts});txt(g,lb,x0+nw+3,y+sz*.2,ls,st==='rainbow'?'gold':st,{al:'left',sc:1+p*.12});
  if(mul)txt(g,mul,x0+nw+3+lw*.5,y-sz*.36,Math.max(9,Math.round(ls*.86)),T>=3?'gold':'white',{sc:1+p*.2});
