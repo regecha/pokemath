@@ -3543,6 +3543,12 @@
   /* 두 자리 수가 든 식: 좁은 화면에서는 식이 다 보일 만큼 줄인다(--k는 식의 글자 수) */
   .game-viewport .mbox.q .pure-big.wide .step-eq { font-size: min(46px, calc((100vw - 76px) / var(--k) / .67)); }
   .game-viewport .mbox.q .pure-big.tri .step-eq { font-size: min(40px, calc((min(100vw, 446px) - 80px) / (6.93 + .61 * var(--n, 3)))); } /* --n은 답의 자릿수 */
+  /* 앞에서 푼 식: 마지막 식은 제자리에 두고 그 위에 작게 */
+  .pure-big.logged { position: relative; }
+  @media (max-height: 575px) { .game-viewport .mbox.q .pure-big.logged .step-eq { position: relative; top: 13px; } }
+  .pure-log { position: absolute; left: 0; right: 0; top: clamp(2px, calc((100dvh - 540px) * .19), 26px); display: flex; justify-content: center; gap: 9px; font-size: min(18px, 4.7vw, max(13px, calc((100dvh - 431px) * .165))); font-weight: 800; line-height: 1.3; color: #6b5a3a; white-space: nowrap; }
+  .pure-log > span { padding: 2px 9px; border: 1.5px solid #f0d799; border-radius: 8px; background: #fffaf0; }
+  .pure-log .step-ans { font-size: 1em; }
   .mbox.q .pure-big.wide .step-blank { min-width: 1.762em; height: 1.571em; font-size: .913em; margin-left: .333em; }
   .mbox.q .pure-big.tri .step-blank { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: 1.55em; padding: 0 .16em; font-size: 1em; margin-left: .26em; }
   .pure-big.tri .step-blank span { width: .61em; text-align: center; }
@@ -5985,6 +5991,14 @@
         return {
           isCorrect: false, code: 'N-PLACE-MISALIGN', entryStage: 's2',
           studentMsg: op === '+' ? `${J(one, '을/를')} 십의 자리에 더했어요. ${J(one, '은/는')} 일의 자리에 더해요!` : '한 자리 수는 십의 자리가 아니라 일의 자리에 맞춰 빼요!',
+          label: '자릿값 정렬 오류'
+        };
+      }
+      const front = one > 9 ? Math.floor(one / 10) : one; // 세 자리 수에 더하는 작은 수의 맨 앞 숫자
+      if (op === '+' && Math.max(ai, bi) > 99 && one > 0 && one < 100 && uVal === Math.max(ai, bi) + one * (one > 9 ? 10 : 100)) {
+        return {
+          isCorrect: false, code: 'N-PLACE-MISALIGN', entryStage: 's2',
+          studentMsg: `${one > 9 ? `${one}의 ` : ''}${J(front, '을/를')} 백의 자리에 더했어요. ${J(front, '은/는')} ${one > 9 ? '십' : '일'}의 자리에 더해요!`,
           label: '자릿값 정렬 오류'
         };
       }
@@ -15710,10 +15724,10 @@ function isFlatAdd(p) { return isRodAdd(p) && p.ai % 10 + p.bi % 10 < 10; }
 function isCarryAdd(p) { return isRodAdd(p) && p.ai % 10 + p.bi % 10 > 9; }
 // 두 수가 모두 두 자리까지이고 합이 100이거나 넘는 덧셈인지 (72 + 54, 67 + 58, 43 + 57, 96 + 8)
 function isPlateAdd(p) { return p.domain === 'whole' && p.op === '+' && Math.max(p.ai, p.bi) < 100 && p.ai + p.bi > 99; }
-// 받아올림이 없는 세 자리 수끼리의 덧셈인지 (123 + 456, 120 + 305, 200 + 300)
-function isHundredAdd(p) { return p.domain === 'whole' && p.op === '+' && Math.min(p.ai, p.bi) > 99 && p.ansI < 1000 && !p.needsCarry; }
-// 받아올림이 있는 세 자리 수끼리의 덧셈인지 (128 + 345, 793 + 142, 366 + 902, 338 + 498, 678 + 549)
-function isBigAdd(p) { return p.domain === 'whole' && p.op === '+' && Math.min(p.ai, p.bi) > 99 && p.needsCarry; }
+// 세 자리 수가 들고 받아올림이 없는 덧셈인지 (123 + 456, 120 + 305, 200 + 300, 405 + 82, 300 + 5)
+function isHundredAdd(p) { return p.domain === 'whole' && p.op === '+' && Math.max(p.ai, p.bi) > 99 && p.ansI < 1000 && !p.needsCarry; }
+// 세 자리 수가 들고 받아올림이 있는 덧셈인지 (128 + 345, 793 + 142, 366 + 902, 338 + 498, 678 + 549, 405 + 87, 398 + 7)
+function isBigAdd(p) { return p.domain === 'whole' && p.op === '+' && Math.max(p.ai, p.bi) > 99 && p.needsCarry; }
 const isThreeAdd = p => isHundredAdd(p) || isBigAdd(p);
 // 두 자리 수가 든 세 수의 덧셈인지 (15 + 23 + 14, 33 + 25 + 2). 합이 100보다 작을 때
 function isTrioAdd(p) { return p.domain === 'whole3term' && p.op1 === '+' && p.op2 === '+' && Math.max(p.ai, p.bi, p.ci) > 9 && p.ansI < 100; }
@@ -16452,6 +16466,18 @@ function svgBigHint(p, ask) {
     x += w + 8;
   });
   return `<svg class="${now ? 'up tall' : 'tall'}" viewBox="8 8 324 ${H + 8}" xmlns="http://www.w3.org/2000/svg" aria-label="${cols.map(({ kind, gs }) => `${{ cube: '천 모형', plate: '100판', rod: '긴 막대', one: '낱개' }[kind]} ${gs.flat().length}개`).join(', ')}">${s}</svg>`;
+}
+
+// 6단계의 마지막 식을 틀렸을 때 앞에서 푼 식(8 + 5 = 13, 1 + 2 + 4 = 7)을 위에 작게 보여 주는 덧셈인지: 지금은 일의 자리에서만 받아올림하는 세 자리 수끼리(128 + 345)
+function keepsSolved(p) {
+  if (!isBigAdd(p) || Math.min(p.ai, p.bi) < 100) return false;
+  const { up } = bigCount(p);
+  return Boolean(up.one && !up.rod && !up.plate);
+}
+function solvedHtml(sc) {
+  const p = state.prob === 'dyn' && DYN_CTX && DYN_CTX.p, last = sc.steps.length - 1;
+  if (!p || !sc.pure || !sc.clear || state.over || !last || state.cur !== last || !state.wrongCnt || !keepsSolved(p)) return '';
+  return `<div class="pure-log">${sc.steps.slice(0, last).map(s => `<span>${eqHtml(s, true, false)}</span>`).join('')}</div>`;
 }
 
 // 6단계: 일의 자리 → 십의 자리(받아올림한 1까지) → 전체. 더할 것이 없는 자리는 묻지 않는다
@@ -18355,10 +18381,23 @@ function buildCarryTableSteps(p) {
   ];
 }
 
+// 한 수에만 숫자가 있는 자리인지 (30 + 4의 십의 자리, 405 + 87의 백의 자리)
+const aloneAt = (p, c, a, b) => (isFlatAdd(p) || isThreeAdd(p)) && (a[c] === null || b[c] === null);
+
+// 자리 수가 다른 덧셈(405 + 87, 398 + 7)의 3단계 첫 물음: 표에서 작은 수의 줄을 비워 두고, 맨 앞 숫자를 쓸 자리를 고른다
+function placeAsk(p) {
+  const n = Math.min(p.ai, p.bi), d = +String(n)[0], place = n > 9 ? '십의 자리' : '일의 자리';
+  return {
+    short: `${d}→${place[0]}`, text: `${n > 9 ? `${n}의 ${d}` : n}${krJosa(d, '은/는')} 어느 자리에 써야 할까요?`, eq: `${d} → □`, ans: place, choice: ['백의 자리', '십의 자리', '일의 자리'],
+    says: [100, 10, 1].map((u, i) => `${d}${krJosa(d, '을/를')} ${['백', '십', '일'][i]}의 자리에 쓰면 ${d * u}${krJosa(d * u, '이/가')} 돼요.`),
+    pvMeta: { activeCol: -1, filledCols: [], carriesPlaced: {}, animCarry: null, ask: 'place' }, model: () => svgHundredHint(p.ai < p.bi ? { ...p, bi: 0 } : { ...p, ai: 0 })
+  };
+}
+
 function buildDynW3PlaceValueSteps(p, modelFn) {
   if (isCarryAdd(p)) return buildCarryTableSteps(p);
   const { nCols, cols, aDigs, bDigs, rDigs } = dynW3ColSpec(p, 2), big = isBigAdd(p), plate = isPlateAdd(p) || big;
-  const steps = [];
+  const steps = isThreeAdd(p) && Math.min(p.ai, p.bi) < 100 ? [placeAsk(p)] : [];
   if (p.op === '+') {
     let carryIn = 0;
     const carriesPlaced = {}; // colIdx -> 1
@@ -18386,16 +18425,16 @@ function buildDynW3PlaceValueSteps(p, modelFn) {
         animCarry: prevCarry ? { ...prevCarry } : null
       };
       const isPureCarryTop = prevCarry && aDigs[c] === null && bDigs[c] === null;
-      const alone = isFlatAdd(p) && c === 0 && Math.min(p.ai, p.bi) < 10; // 더할 수가 없는 십의 자리(30 + 4의 3, 23 + 4의 2)
+      const alone = !carryIn && aloneAt(p, c, aDigs, bDigs); // 더할 수가 없는 자리(30 + 4의 3, 405 + 87의 4)
       const turn = isPureCarryTop ? 2 : prevCarry ? 1 : 0; // 힌트: 100판이 된 뒤 · 낱개 10개가 막대가 된 뒤 · 처음
       const text = isPureCarryTop && (isUnitAdd(p) || plate)
         ? `받아올림한 수를 ${cols[c].name}에 써 봐요!`
         : isPureCarryTop
         ? `받아올림한 1이 ${cols[c].name}로 올라왔어요! ${cols[c].name} 숫자는?`
         : alone
-        ? '십의 자리 숫자를 써서 완성해 봐요!'
+        ? `${cols[c].name} 숫자를 써서 완성해 봐요!`
         : prevCarry && plate
-        ? `받아올림한 1과 ${terms.length > 2 ? `${da}, ${db}${krJosa(db, '을/를')} 모두` : `십의 자리 ${terms[1]}${krJosa(terms[1], '을/를')}`} 더해 봐요!`
+        ? `받아올림한 1과 ${terms.length > 2 ? `${da}, ${db}${krJosa(db, '을/를')} 모두` : `${cols[c].name} ${terms[1]}${krJosa(terms[1], '을/를')}`} 더해 봐요!`
         : prevCarry
           ? `받아올림 1이 올라왔어요! ${cols[c].name}(${expr})를 더해 봐요!`
           : (cout
@@ -18859,14 +18898,14 @@ function buildDynW3VertSteps(p, modelFn) {
         });
         carryIn = 1;
       } else {
-        const alone = isFlatAdd(p) && c === 0 && Math.min(p.ai, p.bi) < 10; // 더할 수가 없는 십의 자리(30 + 4의 3, 23 + 4의 2)
+        const alone = aloneAt(p, c, aDigs, bDigs); // 더할 수가 없는 자리(30 + 4의 3, 405 + 82의 4)
         steps.push({
           short: `${cols[c].short} ${expr}`,
           slot: `vcol_${c}`,
-          text: alone ? '십의 자리 숫자를 써서 완성해 봐요!' : carryIn
+          text: alone ? `${cols[c].name} 숫자를 써서 완성해 봐요!` : carryIn
             ? `${cols[c].name}(받아올림 ${expr})${krJosa(expr,'을/를')} 답 칸에 써 봐요!`
             : `${cols[c].name} ${expr}${krJosa(expr,'을/를')} 답 칸에 써 봐요!`,
-          eq: alone ? '십의 자리 □' : `${expr} = □`,
+          eq: alone ? `${cols[c].name} □` : `${expr} = □`,
           ans: String(rem),
           vertMeta: { phase: 'digit', activeCol: c, filledCols, auxCarries: { ...auxCarries } },
           model: modelFn
@@ -19040,17 +19079,18 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
           }).join('')}</tr>`
         : '';
 
-      // 박사님의 여섯 물음(25 + 26)에서 표의 어디를 묻는지: top 앞의 수의 십의 자리 · low 뒤의 수의 일의 자리 · rem 일의 자리에 남는 수
+      // 박사님의 여섯 물음(25 + 26)에서 표의 어디를 묻는지: top 앞의 수의 십의 자리 · low 뒤의 수의 일의 자리 · rem 일의 자리에 남는 수. place는 405 + 87의 87을 쓸 자리
       const ask = isOver ? '' : meta.ask, slot = `<span class="pv-cell-q ${state.typed ? 'has' : ''} ${state.okLock ? 'ok' : ''} ${state.wrongShow ? 'wrong' : ''}" data-pvslot="1">${state.wrongShow || state.typed || '?'}</span>`;
       const hiCls = (i) => ac === i ? (cols[i].vCls === 'o' ? 'hi-o' : 'hi-t') : '';
       const row1 = cols.map((col, i) => {
         const d = aDigs[i];
         if (ask === 'low') return `<td>${d}</td>`;
+        if (ask === 'place' && p.ai < p.bi) return '<td></td>';
         return `<td class="${hiCls(i)}">${d === null ? '' : `${d}${clear ? '' : `<span class="pv-val-sub ${col.vCls === 'o' ? 'ones' : ''}">(${d * col.unit})</span>`}`}</td>`;
       }).join('');
       const row2 = cols.map((col, i) => {
         const d = bDigs[i];
-        if (ask === 'top') return '<td></td>';
+        if (ask === 'top' || ask === 'place' && p.bi < p.ai) return '<td></td>';
         if (ask === 'low') return `<td class="${hiCls(i)}">${ac === i ? slot : d}</td>`;
         return `<td class="${hiCls(i)}">${d === null ? '' : `${d}${clear ? '' : `<span class="pv-val-sub ${col.vCls === 'o' ? 'ones' : ''}">(${d * col.unit})</span>`}`}</td>`;
       }).join('');
@@ -19058,7 +19098,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
       const resRow = cols.map((_, i) => {
         const cellCls = isOver || curStep.withEq ? 'hi-all' : hiCls(i);
         if (isOver) return `<td class="${cellCls}">${rDigs[i] === null ? '' : `<span class="pv-cell-filled">${rDigs[i]}</span>`}</td>`;
-        if (ask === 'top' || ask === 'low') return '<td></td>';
+        if (ask === 'top' || ask === 'low' || ask === 'place') return '<td></td>';
         if (ask === 'rem' && ac === i) return `<td class="${cellCls} pv-reg-cell"><span class="pv-ca-split is-on"><span class="pv-ca-carry">10</span><span class="pv-ca-plus">+</span>${slot}</span></td>`;
         if (animC && animC.fromCol === i) {
           return `<td class="${cellCls} pv-reg-cell"><div class="pv-reg-stage"><span class="pv-ca-orig">${animC.sum}</span><span class="pv-ca-split"><span class="pv-ca-carry">10</span><span class="pv-ca-plus">+</span><span class="pv-ca-rem"><span class="pv-cell-filled">${animC.rem}</span></span></span></div></td>`;
@@ -22102,7 +22142,7 @@ function eqHtml(s, isDone, isCur) {
     } else {
       const src = state.wrongShow || state.typed;
       const cells = [];
-      for (let i = 0; i < s.ans.length; i++) cells.push(`<span${!src[i] && state.stage === 's4' && s.eq.length > 11 && state.prob === 'dyn' && isThreeAdd(DYN_CTX.p) ? ' class="hole"' : ''}>${src[i] || '□'}</span>`);
+      for (let i = 0; i < s.ans.length; i++) cells.push(`<span${!src[i] && state.stage === 's4' && s.eq.length > 9 && state.prob === 'dyn' && isThreeAdd(DYN_CTX.p) ? ' class="hole"' : ''}>${src[i] || '□'}</span>`);
       replacement = `<span class="step-blank${glue} ${inFrac ? 'in-frac' : ''} ${state.typed ? 'has' : ''} ${state.okLock ? 'ok' : ''} ${state.wrongShow ? 'wrong' : ''}">${cells.join('')}</span>`;
     }
   }
@@ -22593,7 +22633,7 @@ function render() {
   }
   let pinnedInner = '';
   if (sc.vertHero) {
-    const hintSvg = state.showVertHint ? renderHintBeforeModel(sc, curStep, state.dragPlaced) : '', seen = hintSvg && hintSvg === state.hintSeen && activeDynP && isThreeAdd(activeDynP);
+    const hintSvg = state.showVertHint ? renderHintBeforeModel(sc, curStep, state.dragPlaced) : '', seen = hintSvg && hintSvg === state.hintSeen && activeDynP && isNeatAdd(activeDynP);
     state.hintSeen = hintSvg;
     pinnedInner = `<div class="vert-hero-row">
       ${state.showVertHint ? `<div class="vert-hint-panel${seen ? ' seen' : ''}"><div class="step-model">${hintSvg}</div></div>` : ''}
@@ -22624,7 +22664,8 @@ function render() {
       const mark = isD ? '✔' : isC ? '▶' : `${idx + 1}`;
       return `<div class="pure-line ${cls}"><span class="pure-line-num">${mark}</span><span>${body}</span></div>`;
     }).join('');
-    pinnedInner = sc.clear ? `<div class="pure-big${/□./.test(curStep.eq) ? ` mid" style="--k:${curStep.eq.length + (curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}"><div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div></div>` : `<div class="pure-stage">
+    const solved = solvedHtml(sc);
+    pinnedInner = sc.clear ? `<div class="pure-big${solved ? ' logged' : ''}${/□./.test(curStep.eq) ? ` mid" style="--k:${curStep.eq.length + (curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 || activeDynP && isThreeAdd(activeDynP) ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}">${solved}<div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div></div>` : `<div class="pure-stage">
       <div class="pure-tag">🏆 구체물 없음 · 순수 알고리즘 단계풀이</div>
       <div class="pure-lines">${pureLinesHtml}</div>
     </div>`;
@@ -22756,7 +22797,8 @@ function render() {
     }
   }
   if (_reusePv) {
-    const _newPv = mount.querySelector('.pinned-visual');
+    const _newPv = mount.querySelector('.pinned-visual'), _hint = _reusePv.querySelector('.vert-hint-panel');
+    if (_hint && _newPv && _newPv.querySelector('.vert-hint-panel.seen')) _hint.classList.add('seen');
     if (_newPv && _newPv.parentNode) _newPv.parentNode.replaceChild(_reusePv, _newPv);
     if ((sc.tree || sc.peel || curStep.weigh || curStep.under) && !state.over) updateInputUI(); // 도식은 다시 그리지 않고 쓴 숫자만 바꾼다
     if (sc.peel) _reusePv.classList.add('still');
@@ -23579,6 +23621,13 @@ function hasLongerAltPrefix(s, val) {
   }
   return false;
 }
+// 앞에서 푼 식이 처음 나타날 때만: 가운데에서 작아지며 위로 올라간다
+function riseSolved() {
+  const log = document.querySelector('.pure-log');
+  if (!log || !log.animate || state.wrongCnt > 1 || isReducedMotionPref()) return;
+  log.animate([{ opacity: 0, transform: 'translateY(56px) scale(1.5)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'none' }], { duration: scaledMs(620), easing: 'ease-out' });
+}
+
 function checkNum() {
   const sc = getSc(), s = sc.steps[state.cur];
   if (!s) return;
@@ -23634,6 +23683,7 @@ function checkNum() {
         state.msg = '헷갈리기 쉬운 부분이에요! 아래 버튼으로 그림과 함께 확인해 볼까요?';
         state.msgKind = 'err';
         render();
+        riseSolved();
         setTimeout(() => { state.wrongShow = ''; updateInputUI(); }, 650);
         return;
       }
@@ -23647,11 +23697,12 @@ function checkNum() {
     } else if (state.wrongCnt >= 3) {
       state.msg = '괜찮아요! 아래 도움 버튼을 눌러도 좋아요.';
     } else {
-      state.msg = s.weigh ? weighSay(wrongVal) : sc.vertHero ? '다시 생각해 봐요. 헷갈리면 위 수모형 힌트를 눌러 봐요.' : sc.peel || sc.tree && sc.pure ? '다시 생각해 봐요. 헷갈리면 위 힌트를 눌러 봐요.' : '다시 생각해 봐요.';
+      state.msg = solvedHtml(sc) ? '위에 내가 푼 식을 보고 다시 해 볼까요?' : s.weigh ? weighSay(wrongVal) : sc.vertHero ? '다시 생각해 봐요. 헷갈리면 위 수모형 힌트를 눌러 봐요.' : sc.peel || sc.tree && sc.pure ? '다시 생각해 봐요. 헷갈리면 위 힌트를 눌러 봐요.' : '다시 생각해 봐요.';
     }
     state.msgKind = 'err';
-    if (state.wrongCnt >= 2) {
+    if (state.wrongCnt >= 2 || solvedHtml(sc)) {
       render();
+      riseSolved();
       setTimeout(() => { state.wrongShow = ''; updateInputUI(); }, 650);
     } else {
       updateInputUI();
