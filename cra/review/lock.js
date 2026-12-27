@@ -11,6 +11,8 @@ const { CHANGES } = require('./changes.js');
 
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
+// first는 첫 물음만 확정한 단계(□·등호의 그림 고르기): 뒤에 물음을 더해도 첫 물음은 그대로여야 한다
+// skip은 견주지 않는 장면: 85 = 27 + □처럼 전체가 20 이상이면 1단계가 저울이 아니라 15 + □ = 23과 같은 그림이라, 그 유형을 확정할 때 함께 지킨다
 // 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
 const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const both = (A, B) => A.flatMap(a => B.flatMap(b => [`${a} + ${b}`, `${b} + ${a}`]));
@@ -20,7 +22,8 @@ const two = (k, step) => Array.from({ length: 10000 }, (_, i) => `${Math.floor(i
 const three = k => Array.from({ length: 1003 }, (_, i) => String(i * 997).padStart(6, '0').match(/../g).map(Number)).filter(l => l[0] + l[1] + l[2] < 100).map(l => l.join(' + ')).filter(q => kind(q) === k);
 // 유형 k의 □ 식과 등호 식을 step개마다 하나씩
 const box = (k, step) => [...Array.from({ length: 99 * 99 }, (_, i) => [Math.floor(i / 99) + 1, i % 99 + 1]).filter(([a, t]) => a < t).flatMap(([a, t]) => [`${a} + □ = ${t}`, `□ + ${a} = ${t}`, `${t} = ${a} + □`, `${t} = □ + ${a}`]),
-  ...Array.from({ length: 1458 }, (_, i) => [Math.floor(i / 162) + 1, Math.floor(i / 18) % 9 + 1, i % 18 + 1]).filter(([a, b, c]) => c < a + b).flatMap(([a, b, c]) => [`${a} + ${b} = ${c} + □`, `${a} + ${b} = □ + ${c}`])].filter(q => kind(q) === k).filter((_, i) => i % step === 0);
+  ...Array.from({ length: 1458 }, (_, i) => [Math.floor(i / 162) + 1, Math.floor(i / 18) % 9 + 1, i % 18 + 1]).filter(([a, b, c]) => c < a + b).flatMap(([a, b, c]) => [`${a} + ${b} = ${c} + □`, `${a} + ${b} = □ + ${c}`]),
+  ...Array.from({ length: 7290 }, (_, i) => [Math.floor(i / 810) + 1, Math.floor(i / 9) % 90 + 10, i % 9 + 1]).filter(([t, b, n]) => t * 10 + n + b < 100).map(([t, b, n]) => `${t}□ + ${b} = ${t * 10 + n + b}`)].filter(q => kind(q) === k).filter((_, i) => i % step === 0);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -45,12 +48,13 @@ const LOCKED = [
   { q: '96 + 8', name: '합이 100을 넘는 두 자리 + 한 자리', at: 'c5f8fcd', list: two('2+1 일십', 1), look: ['96 + 8', '8 + 96', '1 + 99'] },
   { q: '15 + 23 + 14', name: '두 자리 세 수', at: 'b3684fe', list: [...three('세 수 두 자리'), '15 + 23 + 14'], look: ['15 + 23 + 14', '29 + 39 + 28', '10 + 20 + 30'] },
   { q: '33 + 25 + 2', name: '두 자리와 한 자리가 섞인 세 수', at: 'b3684fe', list: [...three('세 수 섞임'), '33 + 25 + 2'], look: ['33 + 25 + 2', '3 + 4 + 20', '58 + 7 + 8'] },
-  { q: '4 + □ = 6', name: '□가 있는 식', at: 'b3684fe', list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
-  { q: '6 + □ = 10', name: '10이 되는 □', at: 'b3684fe', list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
-  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: 'b3684fe', list: [...box('□ 등호 앞', 47), '8 = 6 + □'], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'] },
-  { q: '15 + □ = 23', name: '두 자리 □', at: 'b3684fe', list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
-  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: 'b3684fe', list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
-  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: 'b3684fe', list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
+  { q: '4 + □ = 6', name: '□가 있는 식', at: '6441aed', first: ['s2'], list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
+  { q: '6 + □ = 10', name: '10이 되는 □', at: '6441aed', first: ['s2'], list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
+  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: '6441aed', first: ['s2'], list: [...new Set(['8 = 6 + □', ...box('□ 등호 앞', 1).filter(q => parseInt(q) < 20).filter((_, i) => i % 3 === 0), ...box('□ 등호 앞', 47)])], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'], skip: /^[2-9]\d = .*\|s1-/ },
+  { q: '15 + □ = 23', name: '두 자리 □', at: '6441aed', first: ['s2'], list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
+  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: '6441aed', first: ['s2'], list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
+  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: '6441aed', first: ['s2'], list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
+  { q: '1□ + 16 = 32', name: '일의 자리 숫자가 □', at: '6441aed', first: ['s2'], list: [...box('□ 일의 자리', 23), '1□ + 16 = 32'], look: ['1□ + 16 = 32', '4□ + 45 = 91', '2□ + 50 = 79'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -65,7 +69,7 @@ const old = ref => {
 };
 
 // 페이지 안에서: 식마다, 단계마다, 장면마다, 상태마다 화면을 모은다
-const collect = ({ list, stages, look, part }) => {
+const collect = ({ list, stages, look, part, first = [] }) => {
   const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
   const out = {}, bank = new Map(), code = s => bank.get(s) ?? (bank.set(s, bank.size), bank.size - 1); // 되풀이되는 모양 글은 한 번만 담고 번호로 적는다
   // 물려받은 변수와, 폭·높이를 이름만 바꿔 되풀이하는 성질은 뺀다
@@ -88,10 +92,10 @@ const collect = ({ list, stages, look, part }) => {
       seed(); MonsterdyCRABridge.openWrongAnswer(q, '', { studentMode: true }); state.misIntroOpen = false;
       const open = getAllowedStages();
       if (!look) out[q + '|여는 단계'] = JSON.stringify(part ? open.filter(s => stages.includes(s)) : open); // 일부만 확정한 유형은 다른 단계가 늘거나 줄 수 있다
-      for (const s of stages) {
+      for (const s of [...stages, ...first]) {
         state.stage = s; seed(); resetPlay();
         let n; try { n = getSc().steps.length; } catch (e) { continue; }
-        for (let i = 0; i <= n; i++) {
+        for (let i = 0; i <= (first.includes(s) ? 0 : n); i++) {
           const step = getSc().steps[i], ids = step && step.drag ? getDragConfig(step.drag).pieces.map(p => p.id) : [];
           const modes = i === n ? ['끝'] : step.drag ? ['처음', ...ids.slice(0, 3).map((_, k) => '놓기' + (k + 1)), '다 놓음'] : step.action ? ['처음', '누른 뒤'] : ['처음', '힌트', '쓰는 중', '틀림'];
           for (const m of modes) {
@@ -101,6 +105,7 @@ const collect = ({ list, stages, look, part }) => {
             if (put.length && state.dragPlaced) { state.dragPlaced.clear(); put.forEach(id => state.dragPlaced.add(id)); }
             render();
             const box = document.querySelector('.mbox');
+            if (first.includes(s)) box.querySelector('.spk-prog-row').remove(); // 물음 수가 적힌 진행 표시
             out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box).map(code) : box.outerHTML.replace(/^(<div class="mbox q) (duo|snug)"/, '$1"').replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
           }
         }
@@ -155,8 +160,9 @@ const collect = ({ list, stages, look, part }) => {
   const jobs = [];
   for (const L of LOCKED) {
     const was = old(L.at + ':cra/add-cra.html'), list = L.list || sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
-    jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part }; diff(await run(was, arg), await run(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'} · 글과 그림`, ` · 식 ${list.length}개`); });
-    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, look: true }; diff(await run(was, arg, sz), await run(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
+    const pass = async (...a) => { const o = await run(...a); for (const k in o) if (L.skip && L.skip.test(k)) delete o[k]; return o; };
+    jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part, first: L.first }; diff(await pass(was, arg), await pass(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'}${L.first ? '와 3단계 첫 물음' : ''} · 글과 그림`, ` · 식 ${list.length}개`); });
+    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, first: L.first, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }
   for (const half of [0, 1]) jobs.push(async () => {
     const f = old(ORIG), src = fs.readFileSync(f, 'utf8'), A = src.indexOf('const ALL_ELEM_CASES = [');
