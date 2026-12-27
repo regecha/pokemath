@@ -115,6 +115,9 @@ const lightDown=(s,x,yb,delay,dur)=>add(delay,dur,(k,p)=>{const f=Math.min(1,p.a
  if(f<1)glow(x,yb-s.oy+H*ez.in(f),s.ox*.9,'#ffffff',.8);else{const q=Math.min(1,(p.age-90)/420);P.ringGlow(x,yb,s.ox*(.7+1.1*ez.out(q)),Math.max(1.5,s.ox*.16*(1-q)),'#fff4c4',.8*(1-q),.34);}});
 // 땅을 친 자리에서 납작하게 퍼져 나가는 흙먼지
 const dustRing=(x,y,r,delay,dur,cols)=>add(delay,dur,(k)=>{const e=ez.out(k),a=Math.pow(1-k,1.4),n=P.thin?12:22,cs=cols||['#d9c49c','#b99a6c'];for(let i=0;i<n;i++){const an=i/n*TAU+hz(i)*.4,d=r*(.3+.72*e)*(.8+.3*hz(i+4)),s=r*(.09+.07*hz(i+7))*(.7+.8*e);P.halo(x+cos(an)*d,y+sin(an)*d*.3-r*.12*e*hz(i+2),s*1.6,cs[i%3?0:1],.55*a);}});
+/* 구름 덩이 하나: 가장자리가 스르르 옅어지는 둥근 솜 (색마다 한 번만 그려 두고 크기만 바꿔 찍어요). 겹쳐 쌓으면 선 없는 뭉게구름이 돼요 */
+const CTN=new Map(),cotton=(g,x,y,r,col,a)=>{if(r<.6||a<=.02)return;let c=CTN.get(col);if(!c){if(CTN.size>60)CTN.clear();c=document.createElement('canvas');c.width=c.height=48;const q=c.getContext('2d'),G=q.createRadialGradient(24,24,0,24,24,24),n=parseInt(col.slice(1),16);for(const[u,v]of[[0,1],[.4,.94],[.62,.7],[.8,.32],[.92,.09],[1,0]])G.addColorStop(u,`rgba(${n>>16},${n>>8&255},${n&255},${v})`);q.fillStyle=G;q.fillRect(0,0,48,48);CTN.set(col,c);}
+ if(g){g.globalAlpha=a;g.drawImage(c,x-r,y-r,r*2,r*2);g.globalAlpha=1;}else P.blit(c,x,y,{a,sc:r/24,ox:24,oy:24});};
 /* 물줄기가 계속 부딪히는 자리: 왕관처럼 튀는 물이 잇달아 나오고, 옆으로 물보라가 갈라지고, 발밑에는 물거품과 동그란 물결이 고여요 */
 const wHit=(bx,by,yb,R,W,t0,dur,ang)=>{const cs=[W[2],W[3],W[4]],B0=ang+PI;add(t0,dur,(k,p)=>{const t=p.age,a=Math.min(1,t/90)*(1-cl((t-dur+200)/200,0,1)),g=Math.min(1,.55+t/900);if(a<=.02)return;
  glow(bx,by,R*(1.7+.2*sin(t*.08)),W[2],.45*a);glow(bx,by,R*.85,W[4],.45*a);
@@ -1193,14 +1196,11 @@ cometpunch(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,N=big?4:3,tC=520,ga
     if(core){B.ga(.9);B.poly([T(-s*.75,ow-w0*.4),T(-s*.75-L*.7,ow*1.08),T(-s*.75,ow+w0*.4)],M.w);}}B.ga(1);})};}
   glow(x-cos(rot)*s*1.6,y-sin(rot)*s*1.6,s*(1.1+len*.25),M.c,.28*a);P.blit(bs.cv,x-bs.Rb,y-bs.Rb,{a});};
  // 구름 덩어리: 뒤→앞으로 여러 겹의 원을 쌓고 (그늘→중간톤→밝은 면→반짝이) 층별로 칠해 하나의 입체 구름처럼 보이게 해요
- const blob=(cs,a)=>{cs.sort((p,q)=>p[1]-q[1]);P.ga(a);
-  for(const[x,y,r]of cs)P.disc(x+r*.05,y+r*.1,Math.max(1,r*1.05),DU.x);
-  for(const[x,y,r]of cs)P.disc(x,y,Math.max(1,r),DU.d);
-  for(const[x,y,r]of cs)P.disc(x-r*.07,y-r*.2,Math.max(1,r*.9),DU.m);
-  for(const[x,y,r]of cs)P.disc(x-r*.14,y-r*.38,Math.max(1,r*.66),DU.l);
-  for(const[x,y,r]of cs)if(r>5)P.disc(x-r*.22,y-r*.56,Math.max(1,r*.3),'#ffffff');
-  P.ga(1);};
- const crescent=(x,y,r,a0,a1,w,col,a)=>{P.ga(a);const n=16;let px=null,py=null;for(let i=0;i<=n;i++){const an=lerp(a0,a1,i/n),qx=x+cos(an)*r,qy=y+sin(an)*r*.8;if(px!=null){const ww=Math.max(1,Math.round(w*Math.sin(PI*(i/n))));P.line(px,py,qx,qy,DU.d,ww+1);P.line(px,py,qx,qy,col,ww);}px=qx;py=qy;}P.ga(1);};
+ const blob=(cs,a)=>{cs.sort((p,q)=>p[1]-q[1]);
+  for(const[x,y,r]of cs)cotton(0,x+r*.05,y+r*.14,r*1.3,DU.d,a*.6);
+  for(const[x,y,r]of cs)cotton(0,x-r*.06,y-r*.14,r*1.12,DU.m,a*.62);
+  for(const[x,y,r]of cs)cotton(0,x-r*.14,y-r*.36,r*.85,DU.l,a*.6);
+  for(const[x,y,r]of cs)if(r>5)cotton(0,x-r*.22,y-r*.56,r*.42,'#ffffff',a*.6);P.ga(1);};
  const dust=(th,x,y,r,n,dur)=>add(th,dur,(k)=>{const e=ez.out(Math.min(1,k*1.35)),rise=ez.out(Math.min(1,k*1.2)),a=Math.min(1,(1-k)*1.7),cs=[],M2=n*3;
   // 뭉게구름: 반타원 둔덕 안에 크고 작은 덩어리를 겹쳐 쌓고, 윗면에는 몽글몽글한 탑을 올려요
   for(let i=0;i<M2;i++){const h1=hz(i*3+x*.07),h2=hz(i*5+1+x*.07),h3=hz(i*7+2+x*.07),t=(i/(M2-1)-.5)*2,cap=Math.pow(Math.max(0,1-t*t),.55),px=x+t*r*(.5+1.9*e)+(h1-.5)*r*.25,
@@ -1209,7 +1209,7 @@ cometpunch(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,N=big?4:3,tC=520,ga
   for(let i=0;i<4;i++){const t=(i/3-.5)*1.3,h=hz(i*13+6+x*.07);cs.push([x+t*r*(.3+.9*e),y-r*(1.0+.45*h)*rise+r*.3,r*(.34+.2*h)*(.35+.8*e)]);}   // 위로 솟은 탑
   for(const sd of [-1,1]){const h=hz(sd*3+x*.07);cs.push([x+sd*r*(1.35+1.8*e),y+r*.22-r*.1*rise,r*(.3+.14*h)*(.4+.7*e)]);}
   blob(cs,a);
-  crescent(x-r*1.5*e,y-r*.1,r*(.8+.9*e),PI*1.12,PI*1.75,r*.16,DU.l,a*.55);crescent(x+r*1.5*e,y-r*.1,r*(.8+.9*e),PI*1.25,PI*1.88,r*.16,DU.l,a*.55);});
+  });
  const rock=(a,b,sz,kk,i)=>{P.ga(1-kk*kk);const r=sz*(.9+hz(i)*.8),an=hz(i+4)*TAU+kk*4;const p=[];for(let q=0;q<6;q++){const t=an+q*PI/3,rr=r*(.7+.5*hz(i*7+q));p.push([a+cos(t)*rr,b+sin(t)*rr*.85]);}P.poly(p,'#2e323d');const p2=p.map(([px,py])=>[a+(px-a)*.72-r*.1,b+(py-b)*.72-r*.1]);P.poly(p2,'#6b7184');P.poly(p2.slice(0,3).concat([[a-r*.1,b-r*.1]]),'#a9b0c4');P.ga(1);};
  // ── 충돌: 날카로운 청백색 별 폭발 + 먼지 + 돌 파편
  const star=(x,y,r,a,rot)=>{glow(x,y,r*2.3,M.b,.6*a);glow(x,y,r*1.4,M.c,.7*a);P.blend('lighter');for(let i=0;i<8;i++)P.ray(x,y,rot+i*TAU/8,r*(i%2?1.2:2.1),Math.max(1,r*.1),i%2?M.c:M.e,.7*a);P.blend();glow(x,y,r*.95,M.w,a);};
@@ -1443,8 +1443,8 @@ stormbolt(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,wS=sc>=1.3?1.05:.9,tD=520,CB='#5
  cl_.sort((p,q)=>q.y-p.y);
  // 먹구름 덩어리는 한 번만 그려 두고(어두운 판 + 번개 칠 때 번쩍이는 밝은 판), 프레임마다 겹쳐 찍어요
  const CS=TW.map((T,q)=>{const ps=cl_.filter(o=>o.q===q);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;ps.forEach(o=>{x0=Math.min(x0,o.x-o.r);x1=Math.max(x1,o.x+o.r);y0=Math.min(y0,o.y-o.r);y1=Math.max(y1,o.y+o.r);});
-  const mg=Math.ceil(R*.25)+3,dr=lit=>bake(x1-x0+mg*2,y1-y0+mg*2,B=>{ps.forEach(o=>{const x=o.x-x0+mg,y=o.y-y0+mg,hf=cl(o.hf,0,1),base=mix('#0c1024','#2a3566',hf),mid=mix('#141a38','#3d4a86',hf),hi=mix('#27305a','#66769f',hf);
-   B.disc(x,y,o.r,mix(base,'#5c6ec8',lit*.6));B.disc(x-o.r*.14,y-o.r*.16,o.r*.82,mix(mid,'#8d9eec',lit*.75));B.disc(x-o.r*.28,y-o.r*.34,o.r*.42,mix(hi,'#e1e8ff',lit*.9));});});
+  const mg=Math.ceil(R*.5)+3,dr=lit=>bake(x1-x0+mg*2,y1-y0+mg*2,B=>{ps.forEach(o=>{const x=o.x-x0+mg,y=o.y-y0+mg,hf=cl(o.hf,0,1),base=mix('#0c1024','#2a3566',hf),mid=mix('#141a38','#3d4a86',hf),hi=mix('#27305a','#66769f',hf);
+   const g=B.g;cotton(g,x,y,o.r*1.32,mix(base,'#5c6ec8',lit*.6),.95);cotton(g,x-o.r*.14,y-o.r*.16,o.r*1.05,mix(mid,'#8d9eec',lit*.75),.8);cotton(g,x-o.r*.28,y-o.r*.34,o.r*.62,mix(hi,'#e1e8ff',lit*.9),.75);});});
   return{b:dr(0),l:dr(1),ox:x0-mg,oy:y0-mg};});
  add(0,tEnd,(k,p)=>{const t=p.age,a=cl(t/320,0,1)*(t>tEnd-420?(tEnd-t)/420:1),lit=litAt(t);
   P.fill('#070a1c',.5*a);
@@ -3869,7 +3869,7 @@ const TW={a:'#1f5a6a',a2:'#123f4a',b:'#5fc8c0',c:'#b6efe6',e:'#effffa',w:'#fffff
 // 토네이도 한 개. 가는 밑동 → 넓은 윗구름, 로프처럼 휘고 흔들려요. 뒤쪽 파편 → 몸통(입체 음영) → 앞쪽 파편 순서로 그려 빙글빙글 도는 입체감을 내요.
 // (x,yB)=밑동 · H=높이 · W=맨 위 반폭 · t=시간(ms) · a=투명도 · spd=회전 속도 · o.lean=기울기 · o.deb=파편 수 · o.dust=밑동 먼지 크기
 const PUFF=new Map();const puff=(r,col)=>{r=Math.max(2,Math.round(r/2)*2);const key=r+col;let s=PUFF.get(key);if(s)return s;if(PUFF.size>40)PUFF.clear();
- s={c:r,cv:bake(r*2+1,r*2+1,B=>{for(const[m,al]of[[1,.2],[.8,.26],[.58,.34],[.36,.3]]){B.ga(al);B.disc(r+.5,r+.5,r*m,col);}})};PUFF.set(key,s);return s;};
+ const h=Math.ceil(r*1.25);s={c:h,cv:bake(h*2+1,h*2+1,B=>cotton(B.g,h+.5,h+.5,h,col,.8))};PUFF.set(key,s);return s;};
 const twist=(x,yB,H,W,t,a,spd,seed,o)=>{o=o||{};if(a<=.02||H<4||W<1)return;const thin=P.thin,N=thin?9:14,nd=thin?Math.ceil((o.deb==null?16:o.deb)*.55):(o.deb==null?16:o.deb),ph=t*.0105*spd+seed,lean=o.lean||0,jt=Math.floor(t/90);
  const cxs=[],ws=[];
  for(let i=0;i<=N;i++){const q=i/N,w=W*(.06+.94*Math.pow(q,2))*(1+.07*(hz(i*3.1+jt*1.7+seed)-.5));
