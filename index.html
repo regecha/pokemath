@@ -6548,6 +6548,7 @@ async function startTraining(opt={}){
   const due=retryQ.findIndex(r=>r.at<=idx||idx>=N);
   if(due>=0){q=retryQ.splice(due,1)[0].q;q.retry=true;retry=true;q.ch=shuffle(q.ch.slice());}
   else{if(idx>=N)break;if(fixedSub&&nkLeft(fixedSub)<=0){nkLimitPopup(fixedSub);break;}{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?Object.assign(wbMakeQ(rv,false),{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제`,rvE:rv}):e?Object.assign(wbMakeQ(e,false),{rxTag:'📝 오답 노트 문제'}):(forceMode)?pickQ({forceMode}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ(chasiOn?{chasi:1}:{}));}if(!q){toast('문제를 만들지 못했어요');break;}}
+  if(!$('#qHost')){if(window.PTALK)PTALK.stop();S.rqQuiet=false;S.rescueCtx=null;S.koForceRule=null;S.enForceRule=null;return;} // 다른 화면으로 넘어가 훈련 화면이 없으면 조용히 끝내요
   if(window.PTALK)PTALK.ask(q,{retry});
   const r=await Promise.race([askQ($('#qHost'),q,{hint:'train',onPick:(i,ok)=>{if(window.PTALK)PTALK.pick(q,ok,{retry});if(ok){partnerReact(combo>=2?'party':'yay');streakFx(combo+1);}},head:(q.rxTag&&!retry&&!q.ladTag&&!q.found)?`<div style="text-align:center;margin:0 0 6px"><span class=pill style="font-size:13px;border-color:#f0b35a;background:#fff6e6">${q.rxTag}</span></div>`:''}),stopP]);
   if(r.stop){quit=!!r.quit;if(r.saved)S.savedRest=1;break;}
@@ -14191,6 +14192,7 @@ async function startWrongBook(keys){
  v.scrollTop=0;if(window.PTALK)PTALK.start({wrong:1});
  $('#wQuit').onclick=async()=>{if(await confirmBox('오답 다시 풀기를 그만둘까요? 지금까지 푼 문제는 기록에 남아요.','그만두기','계속하기'))stop({stop:1});};
  for(const e of items){
+  if(!$('#qHost')){if(window.PTALK)PTALK.stop();return;} // 다른 화면으로 넘어갔으면 조용히 끝내요
   const q=wbMakeQ(e,true);if(window.PTALK)PTALK.ask(q,{retry:true});
   const r=await Promise.race([askQ($('#qHost'),q,{noRetry:true,onPick:(i,ok)=>{if(window.PTALK)PTALK.pick(q,ok,{retry:true,wrong:1});if(ok){partnerReact('yay');streakFx(stk+1);}}}),stopP]);
   if(r.stop){quit=true;break;}
