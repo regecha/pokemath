@@ -89,12 +89,13 @@ const CSS=`
 .auVs b{display:block;font-weight:400;font-size:19px}
 .auVs small{font-size:13px;color:var(--gm-pm)}
 /* 문제를 풀면 쓰는 아이템 단추 */
-.auItem{position:absolute;display:none;align-items:center;gap:8px;height:50px;box-sizing:border-box;padding:0 12px 3px 9px;border:1.5px solid #9a6410;border-radius:7px;background:linear-gradient(180deg,#ffe089,#f3b83a);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 3px 0 #9a6410,0 6px 14px rgba(20,12,4,.28);font:400 16px/1.1 'Jua','Noto Sans KR',sans-serif;color:#5a3b00;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.auItem{position:absolute;right:8px;top:79px;display:none;align-items:center;gap:8px;height:46px;box-sizing:border-box;padding:0 12px 3px 9px;border:1.5px solid #9a6410;border-radius:7px;background:linear-gradient(180deg,#ffe089,#f3b83a);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 3px 0 #9a6410,0 6px 14px rgba(20,12,4,.28);font:400 16px/1.1 'Jua','Noto Sans KR',sans-serif;color:#5a3b00;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .auItem.on{display:flex;animation:auIt .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes auIt{from{transform:scale(.6);opacity:0}}
 .auItem img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
 .auItem small{display:block;font:500 11.5px/1.25 'Noto Sans KR',sans-serif;color:#7a5410}
 .auItem:active{transform:translateY(2px)}
+@media (hover:hover){.auItem:hover{filter:brightness(1.05)}}
 /* 일시정지·나가기 단추와 일시정지 창도 같은 카드로 */
 .townBox.gmOn .tDock{top:6px!important;right:8px!important}
 .townBox.gmOn .tDockBar{width:auto;padding:0;gap:6px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -122,6 +123,7 @@ const CSS=`
  .auSub{left:50%;right:auto;width:min(600px,calc(100% - 240px));margin-left:max(-300px,calc(120px - 50%))}
  .auTag{font-size:14.5px}.auSub>.auN{font-size:20px}
  .auCard{width:352px;padding:0 20px 19px}
+ .auItem{right:16px;top:84px;height:50px}
  .auHd{font-size:26px;margin:0 -20px 16px;padding:12px 16px 13px}.auTx{font-size:16px}.auScB{font-size:60px}.auSt img{width:40px;height:40px}
 }
 /* 태블릿·노트북: 화면 크기에 맞게 조금 크게 */
@@ -134,6 +136,7 @@ const CSS=`
  .auSub{left:calc(min(340px,48%) + 18px);right:112px;width:auto;margin:0;top:13px}
  .townBox.gmOn .tDockBar .tBtn{height:40px!important}
  .auWrap{inset:0 0 0}
+ .auItem{right:8px;top:55px;height:44px}
  .auCard{width:330px;padding:0 16px 12px}
  .auHd{font-size:20px;margin:0 -16px 8px;padding:6px 14px 7px;min-height:0}.auHd img{width:26px;height:26px}.auScB{font-size:40px}.auSt{margin:3px 0 5px}.auSt img{width:28px;height:28px}
  .auBt{margin-top:9px}.auBt .btn{min-height:42px}
@@ -198,7 +201,7 @@ function over(o){
  if(!R)return;const rk=o.rank||['',false],v=o.vs;
  set('rk',rk.join('|'),()=>{const e=R.wrap.querySelector('.auRkL');if(e){e.textContent=rk[0];e.classList.toggle('top',!!rk[1]);}});
  set('vs',v?v.join('|'):'',()=>{const e=R.wrap.querySelector('.auVs');if(e){e.hidden=!v;e.innerHTML=v?'<b>'+E(v[0])+'</b>'+(v[1]?E(v[1])+'<br>':'')+(v[2]?'<small>'+E(v[2])+'</small>':''):'';}});}
-/* 아이템 단추: {img,name,sub,css} 또는 null */
-function item(o){if(!R)return;set('it',o?o.name+'|'+o.css:'',()=>{R.item.classList.toggle('on',!!o);if(o){R.item.style.cssText=o.css||'right:8px;top:86px';R.item.dataset.u='item';R.item.innerHTML=(o.img?(o.img.slice(0,5)==='data:'?'<img src="'+o.img+'" alt="">':ic(o.img)):'')+'<span>'+E(o.name)+'<small>'+E(o.sub||'문제 풀고 쓰기')+'</small></span>';}});}
+/* 아이템 단추: {img,name,sub} 또는 null */
+function item(o){if(!R)return;set('it',o?o.name:'',()=>{R.item.classList.toggle('on',!!o);if(o){R.item.dataset.u='item';R.item.innerHTML=(o.img?(o.img.slice(0,5)==='data:'?'<img src="'+o.img+'" alt="">':ic(o.img)):'')+'<span>'+E(o.name)+'<small>'+E(o.sub||'문제 풀고 쓰기')+'</small></span>';}});}
 window.ARCUI={theme,mount,unmount,top,hud,note,tick,big,ready,over,close,item,on:()=>!!R};
 })();

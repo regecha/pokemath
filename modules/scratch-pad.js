@@ -16,7 +16,8 @@
  function zm(){const z=parseFloat(document.documentElement.style.zoom);return z>0?z:1;}
  function vh(){const v=parseFloat(document.documentElement.style.getPropertyValue('--vh'));return v>0?v:window.innerHeight;}
  function vt(){const v=parseFloat(document.documentElement.style.getPropertyValue('--vt'));return v>0?v:0;}
- function isMob(){return window.innerWidth<=768;} /* 좁은 화면(모바일)만 답안 기준 배치 */
+ function isMob(){return window.innerWidth<=768&&!sideGate();} /* 좁은 화면(모바일)만 답안 기준 배치 */
+ function sideGate(){return window.innerWidth>=640&&window.innerHeight<=500&&!!(P.host&&P.host.id==='arcGateQ');} /* 눕힌 휴대폰의 오락실 문제 창: 창은 왼쪽, 연습장은 오른쪽 */
  function isRaid(){return !!(P.host&&P.host.id==='raidQuizCard');} /* 학급 레이드의 공격 문제 */
  function raidLow(){return isRaid()&&vh()>580;} /* 태블릿 레이드: 답안 아래에 둘 자리가 있어요 (가로로 든 휴대폰은 낮아서 아래쪽 절반 배치 그대로) */
  function sbPx(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'));return v>0?v:0;}

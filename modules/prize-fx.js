@@ -113,5 +113,5 @@ const PRIZE=(()=>{
    const me=cur={done},tm=setTimeout(done,END+2500);   // 다른 앱에 다녀와도 꼭 끝나요
    M.el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jump();});['click','touchstart','touchend','mousedown'].forEach(n=>M.el.addEventListener(n,e=>{e.stopPropagation();if(e.cancelable&&n!=='click')e.preventDefault();},{passive:false}));
    addEventListener('keydown',key,true);t0=performance.now();tick();});}
- return {show,make,get on(){return !!cur;},stop(){if(cur)cur.done();}};
+ return {show,make,pic:k=>px(k).toDataURL(),get on(){return !!cur;},stop(){if(cur)cur.done();}};
 })();
