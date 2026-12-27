@@ -147,5 +147,5 @@ const CHANGES = {
 };
 // 처음 파일에 없던 단계. 글이면 그 식을 처음 파일이 읽지 못한 까닭(모든 단계가 없음)
 const BOX_NEW = ['s1b', 's2', 's3b'];
-const LACK = { ...Object.fromEntries(Object.keys(CHANGES).filter(q => /^\d+ \+ \d+ \+ \d+$/.test(q)).map(q => [q, ['s1b']])), '4 + □ = 6': BOX_NEW, '6 + □ = 10': BOX_NEW, '8 = 6 + □': LEAD, '15 + □ = 23': BOX_NEW, '□ + 31 = 44': BOX_NEW, '8 + 5 = 10 + □': BOX_NEW, '1□ + 16 = 32': DIGIT };
+const LACK = { ...Object.fromEntries(Object.keys(CHANGES).filter(q => /^\d+ \+ \d+ \+ \d+$/.test(q)).map(q => [q, ['s1b']])), '4 + □ = 6': BOX_NEW, '6 + □ = 10': BOX_NEW, '8 = 6 + □': LEAD, '15 + □ = 23': BOX_NEW, '□ + 31 = 44': BOX_NEW, '8 + 5 = 10 + □': BOX_NEW, '1□ + 16 = 32': DIGIT, '123 + 456': ['s1b'] };
 module.exports = { CHANGES, NOW, LACK };

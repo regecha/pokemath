@@ -3496,6 +3496,7 @@
   .mbox.q .hero-goal.two { white-space: pre-line; }
   .mbox.q .hero-goal.thin { font-size: min(20.4px, 5.05vw); } /* 더 긴 물음 */
   .mbox.q .hero-goal.slim { font-size: min(22px, 5.4vw); } /* 긴 물음도 폰에서 한 줄로 */
+  @media (max-width: 329px) { .mbox.q .hero-goal.slim.wee { font-size: 5.3vw; } }
   .mbox.q .step-choices.pics { gap: 9px; }
   .mbox.q .pics .step-choice { display: block; min-height: 0; padding: 7px 8px; }
   .mbox.q .pics .step-choice svg { display: block; width: 100%; height: auto; max-height: 118px; max-height: clamp(64px, calc((100dvh - 286px) / 3), 128px); pointer-events: none; }
@@ -17738,7 +17739,7 @@ function boxScenario(p) {
   const look = scale ? [
     ...(box ? [] : [{ short: `${p.a}+${p.b}=${T}`, text: `왼쪽은 모두 ${T > 9 ? '얼마' : '몇 개'}일까요?`, eq: `${p.a} + ${p.b} = □`, ans: String(T), model: () => svgScale('sum') }]),
     { ...last, text: `양쪽이 같아지려면 ${big ? '얼마를' : '몇 개를'} 더 놓을까요?`, weigh: true, loud: true, model: () => svgScale(state.over ? 'done' : 'ask') }
-  ] : [{ ...last, text: `${dg ? '왼쪽에' : `${K}개에`} 몇 개를 더해 줘야 ${T}개가 될까요?`, slim: T > 9, model: () => svgMatch(state.over) }];
+  ] : [{ ...last, text: `${dg ? '왼쪽에' : `${K}개에`} 몇 개를 더해 줘야 ${T}개가 될까요?`, slim: T > 9, wee: !front && !dg && K > 9, model: () => svgMatch(state.over) }];
   const work = [
     ...(scale ? [
       drag('scaleMake', `${sum} 만들기`, `${josa(sum, '과/와')} 같게 모형을 놓아 봐요!`, `${josa(sum, '과/와')} 같게 놓았어요!`),
@@ -22317,6 +22318,8 @@ function initDragTray(dragType) {
 
   svg.querySelectorAll('.drag-piece').forEach(el => {
     if (state.selectedPid === el.dataset.pid) el.classList.add('selected');
+    // 모형을 끄는 손가락을 화면 굴리기로 여기지 않게 한다(크롬은 움직이던 손가락을 떼면 화면이 구르는 중인 줄 알고, 다음에 누르는 단추를 그것을 멈추는 데 써 버린다)
+    el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -22472,7 +22475,7 @@ function render() {
   const isLongGoal = goalAnchorText.replace(/\{\{|\}\}/g, '').length >= 16 && !(state.prob === 'dyn' && DYN_CTX && DYN_CTX.p && isTrioAdd(DYN_CTX.p));
   const heroGoalHtml = state.over
     ? `<div class="hero-goal is-over">${sc.doneText || `잘 풀었어요! 정답: ${formatMath(probData.ans)}`}</div>`
-    : `<div class="hero-goal${curStep.pics ? ' two' : curStep.slim ? ' slim' : curStep.thin ? ' thin' : ''}">${highlightHeroMath(stepField(curStep, 'text'))}</div>`;
+    : `<div class="hero-goal${curStep.pics ? ' two' : curStep.slim ? (curStep.wee ? ' slim wee' : ' slim') : curStep.thin ? ' thin' : ''}">${highlightHeroMath(stepField(curStep, 'text'))}</div>`;
 
   const activeDynP = (state.prob === 'dyn' && DYN_CTX) ? DYN_CTX.p : null;
   const t3StratBarHtml = (activeDynP && activeDynP.domain === 'whole3term' && state.stage === 's3a')
