@@ -343,59 +343,70 @@ const jolt=(el,big)=>{try{const a=big?6:4;el.animate([{transform:'translate(0,0)
 /* 기술 이름표: 얼굴을 가리지 않게 발밑에. 거다이맥스가 아닌 몬스터(야생 메가진화의 전체 공격)는 제 기술 이름으로 */
 const tag=(id,ty,sk,el,ok)=>{try{skName({n:el.classList.contains('gmax')?GNAME[id]||DNAME[ty]:sk.n||DNAME[ty],t:id===52?0:ty},el.querySelector('.us')||el,ok?1.5:.6,false);}catch(e){}};
 /* 가운데 한 방으로 쓸 기술: 제 전용 기술. 없는 몬스터는 같은 속성에서 어울리는 기술을 빌려요 (나옹은 금화 소나기가 주인공이라 그대로) */
-const BORROW={99:'hydrocannon',812:'tapubulu',818:'aquaspiral',823:'tornadus',826:'bugbuzz',834:'hydrocannon',839:'stoneedge',841:'solarbeam',842:'petalstorm',849:'thunder100k',851:'daimonji',879:'cometpunch',884:'cometpunch'};
-function mainOf(id,sk){let k=sk&&sk.sig?sk:null;try{const f=BORROW[id];if(!k&&f){const n=Object.keys(SIG).find(i=>SIG[i].fx===f&&!SIG[i].was);if(n)k=Object.assign({},sk,SIG[n],{sig:1,bfx:sk.fx,bm:sk.m});}
+const BORROW={99:'hydrocannon',812:'tapubulu',818:'aquaspiral',823:'tornadus',826:'bugbuzz',834:'hydrocannon',839:'stoneedge',841:'solarbeam',842:'petalstorm',849:'thunder100k',851:'daimonji',879:'gmsteel',884:'cometpunch'},
+ /* 제 전용 기술 대신 쓰는 거다이 전용 장면: 거북왕은 등의 대포 여러 문에서 물줄기가 차례로 */
+ GMAIN={9:{fx:'gmcannon',n:'하이드로캐논'}},
+ /* 가운데 한 방 없이 모두를 한꺼번에 덮치는 장면 그대로 (오롱털) */
+ PLAIN={52:1,861:1};
+/* 거다이맥스 대왕끼리동: 쿵 하고 발을 구르면 강철 칼날이 줄지어 솟으며 달려가, 상대 발밑에서 커다란 칼날 다발이 솟구쳐요 */
+SIGFX.gmsteel=c=>{const m=G.mk(c),{ax,ay,bx,by,R}=m,sd=m.sd,x0=ax,y0=ay+R*1.1,x1=bx,y1=by+R*.85,tG=430,N=7,tH=1010,DUR=tH+1150,ln=[],big=[[0,1,2.9,0],[-.62,.74,2.1,-.34],[.62,.74,2.15,.34],[-1.15,.6,1.45,-.62],[1.15,.6,1.4,.62]];
+ for(let i=0;i<N;i++){const u=(i+.4)/N;for(const s of[-1,1])ln.push({u,x:lerp(x0,x1,u)+s*R*(.34+.16*r1(sd+i*3+s)),y:lerp(y0,y1,u),h:R*(.75+.75*u)*(.85+.35*r1(sd+i*5+s)),w:R*(.3+.12*u),le:s*R*(.12+.1*r1(i+s)),t:tG+u*(tH-tG-60)+(s>0?26:0)});}
+ const ev=[[tG,()=>{F.hold(40);shakeBoard();}],[tG+260,shakeBoard],[tH,()=>{F.hold(110);shakeBoard();}],[tH+150,shakeBoard]];
+ play(DUR,t=>{const dk=q(t,0,220)*(1-q(t,DUR-420,420));P.fill('#0b111c',.3*dk);
+  // 발 구르기: 땅에 금이 가고 돌이 떠올라요
+  {const k=q(t,60,tG-60),o=1-q(t,tG+260,300);if(k>0&&o>0){hal(x0,y0,R*(1+1.4*k),'#b8cde4',.34*k*o);for(let i=0;i<7;i++){const a=i/7*TAU+.4,l=R*(.4+1.5*eo(k));tap(x0+cos(a)*l,y0+sin(a)*l*.34,x0+cos(a)*R*.2,y0+sin(a)*R*.07,.5,1.1,CA('#2a3444',.75*o));}for(let i=0;i<9;i++){const z=sd+i*7,p=(k*1.3+r1(z))%1;rock(x0+(r1(z+1)-.5)*R*2.6,y0-p*R*1.1*k,R*(.07+.08*r1(z+2)),z,t*.006,S_C.slice(0,5));}}}
+  // 달려가는 칼날
+  ln.sort((a,b)=>a.y-b.y);for(const b of ln){const k=eo3(q(t,b.t,110))*(1-ei(q(t,b.t+430,190)));if(k>.03)blade(b.x,b.y,b.w,b.h*k,b.le*k,q(t,b.t,160)<1?1:0);}
+  for(let i=0;i<N;i++){const u=(i+.4)/N,k=q(t,tG+u*(tH-tG-60),520);if(k>0&&k<1)mist(lerp(x0,x1,u)+(i&1?1:-1)*R*.5*k,lerp(y0,y1,u)-R*.12*k,R*(.4+.5*k),R*(.2+.2*k),i+sd,.5*sin(k*PI),M_DST);}
+  // 커다란 칼날 다발
+  {const e=t-tH+40;if(e>0){const o=1-q(t,DUR-300,300);hal(x1,y1-R*.8,R*2.3,'#dfeaf6',.34*q(e,0,120)*(1-q(e,500,500)));
+   for(const j of[3,4,1,2,0]){const[bx_,w,h,le]=big[j],d=[0,60,75,120,135][j],k=bk(q(e,d,150))*(1-ei(q(t,DUR-260-d*.5,240)));if(k>.03)blade(x1+bx_*R,y1+(j?0:2),R*w*.92,R*h*k,R*le*k,e-d<220?1:0);}
+   if(e<200)bloom(x1,y1-R*1.1,R*2,'#ffffff',.6*(1-e/200));
+   sparks(x1,y1-R*.6,26,e-30,{sd,sp:R*6,g:R*9,life:620,cols:['#ffffff','#e6eff8','#a9bccf','#ffd98a'].map(C),w:1.2,a0:-PI/2,aw:2.8});
+   for(let i=0;i<10;i++){const k=q(e,i*14,820);if(k<=0||k>=1)continue;const s=i&1?1:-1;mist(x1+s*R*(.4+(1.2+.8*r1(i+sd))*eo(k)),y1+R*.05-R*.25*k*r1(i*3),R*(.45+.55*k),R*(.24+.26*k),i*3+sd,.72*sin(min(1,k*1.4+.12)*PI*.85),M_DST);}
+   for(let i=0;i<12;i++){const z=sd+i*9,T=e/1000,a=-PI*(.14+.72*r1(z)),v=R*(4+4*r1(z+1)),X=x1+cos(a)*v*T,Y=y1-R*.3+sin(a)*v*T+R*8*T*T;if(e>20&&Y<y1+3&&e<900)rock(X,Y,R*(.07+.1*r1(z+2)),z,e*.01*(i&1?1:-1),i%3?S_C.slice(0,5):E_C.slice(0,5));}}}
+ },ev);return wait(tH+260);};
+function mainOf(id,sk){let k=sk&&sk.sig?sk:null;try{if(k&&GMAIN[id])k=Object.assign({},k,GMAIN[id]);const f=BORROW[id];if(!k&&f==='gmsteel')k=Object.assign({},sk,{fx:f,sig:1,bfx:sk.fx,bm:sk.m});else if(!k&&f){const n=Object.keys(SIG).find(i=>SIG[i].fx===f&&!SIG[i].was);if(n)k=Object.assign({},sk,SIG[n],{sig:1,bfx:sk.fx,bm:sk.m});}
  return k&&SIGFX[k.fx]&&!(skLite()&&SKLITE_HEAVY.has(k.fx))?k:null;}catch(e){return null;}}
 /* 기술마다 [날아가기 시작 · 처음 닿음(여기서 옆으로 번져요) · 가장 크게 맞음] ms. 소리 시간표(sig-sfx.js)에서 읽고, 눈으로 보고 다듬은 것만 여기에 */
 const BEAT={psycho:[440,1300,1792],pyroball:[560,1125,1125]};
 const beatOf=k=>BEAT[k]||window.SKSND&&SKSND.beat&&SKSND.beat(k)||[450,1000,1100];
 /* 거다이맥스 포켓몬(srcEl)이 상대 모두(tgtEls)를 한 번에 공격해요: 힘 모으기 → 가운데 상대에게 전용 기술이 거대하게 한 방 → 닿은 자리에서 속성 장면이 양옆으로 번지며 나머지를 덮쳐요.
    pw가 1보다 작으면(틀린 답) 작고 약하게. 못 그리면 null → 부른 쪽이 보통 기술로 바꿔요 */
-function volley(srcEl,tgtEls,sk,pw,id){if(!srcEl||!tgtEls||!tgtEls.length||pxFxOff())return null;sk=sk||skillOf(0);pw=pw||1.55;const ok=pw>=1,ty=id===890?14:id===131?5:SC[sk.t]?sk.t:0,CH=980,mk=id===52?null:mainOf(id,sk); /* 무한다이노는 무한다이빔, 라프라스는 얼음 */
+function volley(srcEl,tgtEls,sk,pw,id){if(!srcEl||!tgtEls||!tgtEls.length||pxFxOff())return null;sk=sk||skillOf(0);pw=pw||1.55;const ok=pw>=1,ty=id===890?14:id===131?5:SC[sk.t]?sk.t:0,CH=980,mk=PLAIN[id]?null:mainOf(id,sk); /* 무한다이노는 무한다이빔, 라프라스는 얼음 */
  if(CLASSIC[id])return classic(srcEl,tgtEls,mk||sk,pw,id);
  return new Promise(res=>{let done=0;const fin=()=>{if(done)return;done=1;try{document.documentElement.classList.remove('megaBusy');}catch(e){}res();};
-  try{document.documentElement.classList.add('megaBusy');const g=geo(fxRect(srcEl),tgtEls.map(fxRect));g.gm=1;if(mk)g.dimA=.2;if(!ok){g.U*=.62;g.dimA=.16;}if(id===890){g.et=1;g.mx=g.src.x-g.src.w*.14;g.my=g.src.y+g.src.h*.28;}/* 빛은 가운데 별 모양 핵에서 나와요 */const sx=g.src.x*g.S;g.tg.forEach((u,i)=>{u.el=tgtEls[i];});
+  try{document.documentElement.classList.add('megaBusy');const g=geo(fxRect(srcEl),tgtEls.map(fxRect));g.gm=id===861?0:1;if(mk)g.dimA=.2;if(!ok){g.U*=.62;g.dimA=.16;}if(id===890){g.et=1;g.mx=g.src.x-g.src.w*.14;g.my=g.src.y+g.src.h*.28;}/* 빛은 가운데 별 모양 핵에서 나와요 */const sx=g.src.x*g.S;g.tg.forEach((u,i)=>{u.el=tgtEls[i];});
    const by=g.tg.slice().sort((a,b)=>a.x-b.x),mu=mk?by[floor((by.length-1)/2)]:null,bt=mk?beatOf(mk.fx):null;let sig=null;
    SND_('b_chG');if(!mk||CH-bt[0]>700)try{window.SKSND&&SKSND.cast(sk.t,pw,false,true,0,sx);}catch(e){} /* 기술마다 제 모으는 소리가 있으면 그 소리로 */
    tag(id,ty,sk,srcEl,ok);
    /* 몸을 낮췄다가 힘을 터뜨리며 앞으로 내지르고 돌아와요 */
    const d=g.up?1:-1;try{srcEl.animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.015,.97)`,offset:.3},{transform:`translateY(${4*d}px) scale(1.02,.955)`,offset:.6},{transform:`translateY(${-9*d}px) scale(1,1.035)`,offset:.68},{transform:`translateY(${-6*d}px) scale(1,1.02)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
    const boomN=()=>{if(!ok)return;try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}F.hold(50);shakeBoard();};
-   const main=mk?{u:mu,ot:by.filter(u=>u!==mu),t:bt,go(){try{const r=fxRect(mu.el),x=r.left+r.width/2,y=r.top+r.height/2,[x0,y0]=shotFrom(g,srcEl,x,id);
-     sig=Promise.resolve(SIGFX[mk.fx]({x0,y0,x1:x,y1:y,R:max(24,skCap(min(r.width,r.height)/2,44,62))*(ok?1.7:1.15),pw:min(2.1,pw*1.15),cb:false,epic:false,k:mk,toEl:mu.el,fromEl:srcEl,nocharge:1,soft:1})).catch(e=>{console.warn('gmax main',e);});}catch(e){console.warn('gmax main',e);sig=Promise.resolve();}},
+   const main=mk?{u:mu,ot:by.filter(u=>u!==mu),t:bt,go(){try{const r=fxRect(mu.el),x=r.left+r.width/2,y=r.top+r.height/2,[x0,y0]=shotFrom(g,srcEl,id),sr=spriteRect(srcEl),un=id===890||GUNS[id]?null:fadeFrom(x0,y0,cl(min(sr.width,sr.height)*.46,46,150),max(0,bt[0]-60));
+     sig=Promise.resolve(SIGFX[mk.fx]({guns:gunsOf(g,srcEl,id),x0,y0,x1:x,y1:y,R:max(24,skCap(min(r.width,r.height)/2,44,62))*(ok?1.7:1.15),pw:min(2.1,pw*1.15),cb:false,epic:false,k:mk,toEl:mu.el,fromEl:srcEl,nocharge:1,soft:1})).catch(e=>{console.warn('gmax main',e);});if(un)sig.then(un);}catch(e){console.warn('gmax main',e);sig=Promise.resolve();}},
     onHit(){jolt(mu.el,ok);boomN();if(ok)try{screenShake(8);}catch(e){}}}:null;
    const r=strike(ty,g,{ch:CH,main,sc:id===52?COINS:id===133?HEARTS:null,onRel(){SND_('b_rel',{pr:1,rate:ok?1:1.2,vary:0});if(!mk)boomN();else if(ok)shakeBoard();},onHit(i,u){try{window.SKSND&&SKSND.hit(sk.t,pw,true,true,0,u.x*g.S);}catch(e){}jolt(u.el,ok);if(ok&&!mk&&i===g.tg.length-1)try{screenShake(5);}catch(e){}}});
    /* 마지막으로 맞은 바로 뒤에 피해 숫자가 떠요 (보스 공격과 같은 박자). 가운데 한 방이 아직 안 끝났으면 끝날 때까지 */
    setTimeout(()=>{if(sig)sig.then(fin,fin);else fin();},r.last+(mk&&!main.ot.length?120:300));setTimeout(fin,5200);
   }catch(e){console.warn('ultfx volley',e);fin();}});}
-/* 가운데 한 방이 나가는 자리(px): 입·포구를 아는 몬스터는 거기서, 아니면 머리께에서. 이상해꽃은 등의 꽃에서 나와요 */
-function shotFrom(g,el,tx,id){const r=spriteRect(el),cx=r.left+r.width/2;if(id===890)return[g.mx*g.S,g.my*g.S];const k=(GM=>GM&&MOUTH[GM+id])(typeof GM_BASE!=='undefined'?GM_BASE:0);if(k&&id!==3&&el.classList.contains('gmax')){mouth(g,el);return[g.mx*g.S,g.my*g.S];}return[cx+Math.sign(tx-cx)*r.width*.16,r.top+r.height*.32];}
+/* 가운데 한 방이 나가는 자리(px): 누구든 몸 한가운데에서 나와요 (무한다이노는 가운데 별 모양 핵) */
+function shotFrom(g,el,id){if(id===890)return[g.mx*g.S,g.my*g.S];const r=spriteRect(el);return[r.left+r.width/2,r.top+r.height*.42];}
+/* 시작 부분이 투명했다가 점점 진해지게: 그림판에 다 그린 뒤 몸 가운데를 부드럽게 지워요. 화면을 어둡게 깐 색은 도로 채워서 구멍이 나 보이지 않게 해요 */
+let MK=null;{const f0=P.fill;P.fill=function(c,a,d){if(MK)MK.f.push(c,a==null?1:a);return f0.call(P,c,a,d);};}
+const MKC=[[0,1],[.3,.9],[.5,.66],[.72,.3],[.88,.08],[1,0]];
+function fadeFrom(x,y,r,t0){const S=F.S(),M={x:x/S,y:y/S,r:r/S,s:0,f:[],end:0};F.add(t0,4200,0,0,(P_,p)=>{if(!MK)MK=M;if(MK!==M)return;M.s=min(1,p.age/140)*(M.end?cl(1-(p.age-M.end)/260,0,1):1);M.t=p.age;if(M.end&&p.age>M.end+260||p.age>4100){MK=null;p.dur=0;}},{nf:1});
+ P.post=cx=>{const m=MK;if(!m)return;const f=m.f;m.f=[];if(m.s<=.02)return;const gr=(c,a)=>{const G_=cx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r),n=parseInt(c.slice(1),16);for(const[u,v]of MKC)G_.addColorStop(u,`rgba(${n>>16},${n>>8&255},${n&255},${(v*a*m.s).toFixed(3)})`);return G_;},box_=()=>cx.fillRect(floor(m.x-m.r),floor(m.y-m.r),ceil(m.r*2)+1,ceil(m.r*2)+1);
+  cx.save();cx.globalAlpha=1;cx.globalCompositeOperation='destination-out';cx.fillStyle=gr('#000000',1);box_();cx.globalCompositeOperation='destination-over';for(let i=f.length-2;i>=0;i-=2)if(/^#[0-9a-f]{6}$/i.test(f[i])&&f[i+1]>.02){cx.fillStyle=gr(f[i],min(1,f[i+1]));box_();}cx.restore();};
+ return()=>{M.end=(M.t||1)+800;};}
+/* 거북왕 등의 대포 자리(그림 안 비율): 가까운 것부터 차례로 쏴요 */
+const GUNS={9:[[.556,.225],[.39,.41],[.348,.095],[.667,.06],[.265,.175],[.135,.32],[.06,.415]]};
+function gunsOf(g,el,id){const G0=GUNS[id];if(!G0)return null;try{const im=imOf(el);if(!im||im.classList.contains('gmDot')||/gen5\//.test(im.currentSrc||im.src))return null;const fl=/^matrix\(-/.test(getComputedStyle(im).transform);return G0.map(([x,y])=>[(g.src.x+g.src.w*((fl?1-x:x)-.5))*g.S,(g.src.y+g.src.h*(y-.5))*g.S]);}catch(e){return null;}}
 
 /* ---------- 예전 일제 공격 ----------
-   선생님이 '이전이 좋다'고 고르신 피카츄·사다이사와, 같은 번개 장면이던 스트린더는 예전 연출 그대로 나와요
-   (마법진 → 빛기둥 → 'G-MAX!' → 한 마리씩 조준해서 쏘기 → 다 함께 충격파) */
+   선생님이 '이전이 좋다'고 고르신 피카츄·사다이사와, 같은 번개 장면이던 스트린더는 기술이 예전 그대로 나와요.
+   기 모으기·몸짓·터뜨리는 순간은 다른 거다이맥스와 똑같아요 */
 const CLASSIC={25:1,844:1,849:1};
-const GM_FONT={G:['.####','#....','#....','#..##','#...#','#...#','.###.'],'-':['.....','.....','.....','#####','.....','.....','.....'],M:['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],A:['.###.','#...#','#...#','#####','#...#','#...#','#...#'],X:['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],'!':['..#..','..#..','..#..','..#..','..#..','.....','..#..']};
-const GM_TTL_CH=new Map();
-function gmTitleDraw(P,k,gx,gy,sc,col,c2,dk,lt){lt=lt||col;const txt='G-MAX!',pop=k<.18?PXF.ez.out(k/.18):1,z=sc*(k<.18?(.4+.6*pop)+(.25*(1-pop)):1+Math.sin(k*9)*.03);
- const w=txt.length*6-1,x0=gx-w*z/2,y0=gy-3.5*z,sh=k<.5?Math.round((1-k*2)*3*Math.sin(k*70)):0,al=k>.78?Math.max(0,(1-k)/.22):1;
- P.halo(gx,gy,w*z*.62,col,.5*al*pop);P.halo(gx,gy,w*z*.3,'#ffffff',.22*al*pop);
- const run=(ci,j,fn)=>{const r=GM_FONT[txt[ci]][j];for(let i=0;i<5;i++){if(r[i]!=='#')continue;let e=i;while(e+1<5&&r[e+1]==='#')e++;fn(i,e-i+1);i=e;}};
- const key=`${col}|${c2}|${dk}|${lt}`;let sp=GM_TTL_CH.get(key);
- if(!sp){if(GM_TTL_CH.size>40)GM_TTL_CH.clear();const pad=4,zs=2,cv=document.createElement('canvas');cv.width=w*zs+pad*2;cv.height=7*zs+pad*2;const g=cv.getContext('2d');
-  const rc=(x,y,rw,rh,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(rw)),Math.max(1,Math.round(rh)));};
-  const put=(ox,oy,c)=>{for(let ci=0;ci<txt.length;ci++)for(let j=0;j<7;j++)run(ci,j,(i,n)=>rc(pad+(ci*6+i)*zs+ox,pad+j*zs+oy,n*zs,zs,c));};
-  put(zs*.9,zs*.9,'rgba(10,0,20,.55)');for(const [ox,oy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]])put(ox*zs*.6,oy*zs*.6,dk);
-  const rowC=['#ffffff','#ffffff',lt,lt,col,col,c2];
-  for(let ci=0;ci<txt.length;ci++)for(let j=0;j<7;j++)run(ci,j,(i,n)=>rc(pad+(ci*6+i)*zs,pad+j*zs,n*zs,zs,rowC[j]));
-  for(let ci=0;ci<txt.length;ci++)run(ci,0,(i,n)=>rc(pad+(ci*6+i)*zs,pad-zs*.25,n*zs,Math.max(1,zs*.3),'#ffffff'));
-  sp={cv,ox:pad,oy:pad};GM_TTL_CH.set(key,sp);}
- P.blit(sp.cv,x0+sh,y0,{a:al,sc:z/2,ox:sp.ox,oy:sp.oy});
- P.ga(al);
- if(k>.12&&k<.6){const t=(k-.12)/.48,sx2=x0+t*w*z;P.ga(.8*al);for(let j=0;j<7;j++)P.rect(sx2+j*z*.4-z,y0+j*z,z*.8,z,'#ffffff');}
- // 반짝이는 별빛
- if(k>.14){for(let i=0;i<9;i++){const ph=(k*3.2+PXF.hz(i)*3)%1,s=ph<.5?Math.round(ph*2*3):Math.round((1-ph)*2*3);if(s<1)continue;PXF.spark4(x0+PXF.hz(i+7)*w*z,y0-z*1.2+PXF.hz(i+3)*(7*z+z*2.4),Math.min(4,s),i%2?'#ffffff':lt,col);}}
- P.ga(1);}
 function classic0(srcEl,tgtEls,sk,pw,id){
  sk=sk||skillOf(0);pw=pw||1.55;
  /* 대표 포켓몬은 고유 기술(예: 리자몽 불대문자)을 그대로 써요. 저사양에서 무거운 기술은 같은 속성의 기본 기술로 바꿔요 */
@@ -405,59 +416,25 @@ function classic0(srcEl,tgtEls,sk,pw,id){
   /* 필살 연출 동안 뒤쪽 화면의 CSS 애니메이션(빛무리 등)은 잠시 멈춰서 그리는 양을 줄여요 */
   try{document.documentElement.classList.add('megaBusy');busy=1;}catch(e){}
   const F=PXF,S0=F.S(),P=F.P,ez=F.ez,hz=F.hz,W=VW(),H=VH(),big=pw>=1;
-  const col=bossBright(TYPE_COL[sk.t]||sk.c2||'#ff6a5f'),lt=sk.c||'#ffffff',dp=sk.c2||col,c2=shade(col,.6),dk=shade(col,.35);
+  const col=bossBright(TYPE_COL[sk.t]||sk.c2||'#ff6a5f'),lt=sk.c||'#ffffff',dp=sk.c2||col,c2=shade(col,.6);
   const r=zRect(srcEl),sx=r.left+r.width/2,sy=r.top+r.height*.45,CH=980;
   const us=tgtEls.map(el=>{const rr=fxRect(el);return{el,r:rr,x:rr.left+rr.width/2,y:rr.top+rr.height/2};}).sort((a,b)=>a.x-b.x);
   const fy=us.reduce((t,u)=>t+u.y,0)/us.length,mid=Math.floor((us.length-1)/2),sigSet=new Set(us.map((_,i)=>i).sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)).slice(0,heavySig?1:3)); /* 고유 기술은 정중앙 1마리에게만 크게, 나머지는 가벼운 기본 기술 (한꺼번에 너무 많이 그리면 렉이 걸려요) */
   SND.go('b_chG',{pr:1,vary:0});
   try{window.SKSND&&SKSND.cast(sk.t,pw,false,true,0,sx);}catch(e){}
   tag(id,sk.t,sk,srcEl,big);
-  try{srcEl.animate([{transform:'scale(1)',filter:'none'},{transform:'scale(1.06)',filter:'brightness(1.3)',offset:.65},{transform:'scale(1.03)',filter:'brightness(1.65)'}],{duration:CH,easing:'ease-in-out'});}catch(e){}
-  // ① 화면이 가라앉고, 가장자리가 어두워져요
-  F.add(0,CH+260,0,0,(P_,p,k)=>{const a=Math.min(1,p.age/420)*(p.age>CH?Math.max(0,1-(p.age-CH)/260):1);P.fill('#0e0018',.46*a);P.halo(sx/S0,sy/S0,Math.max(W,H)/S0*.55,col,.16*a);},{nf:1});
-  // ② 발밑 마법진 (겹쳐 도는 점선 고리 + 팔각 별 + 룬)
-  {const gyC=r.top+r.height*.92,RX=Math.max(r.width*.9,66);
-   F.add(0,CH+900,sx,gyC,(P_,p,k,gx,gy)=>{const ap=Math.min(1,p.age/460),a=ap*(p.age>CH+60?Math.max(0,1-(p.age-CH-60)/420):1);if(a<=.02)return;
-    const rx=RX/S0*ez.out(ap)*(p.age>CH?1+.18*Math.min(1,(p.age-CH)/200):1),ry=rx*.34,t=p.age*.001;
-    P.halo(gx,gy,rx*.95,col,.2*a*(p.age>CH?0:1));P.ga(a);
-    const ringPts=(R,spin,dash,c,c3)=>{const n=Math.min(P.thin?28:48,Math.max(20,Math.round(R*(P.thin?1.5:2.2))));for(let i=0;i<n;i++){const an=i/n*6.2832+spin*t;if(((i+Math.floor(spin*t*8))%dash)>=dash-2)continue;P.px(gx+Math.cos(an)*R,gy+Math.sin(an)*R*.34,(i%7===0)?'#ffffff':(i%2?c:c3));}};
-    ringPts(rx,.7,6,lt,col);ringPts(rx*.9,-.5,4,col,c2);ringPts(rx*.58,1.1,5,'#ffffff',lt);
-    const R8=rx*.9,pts=[];for(let i=0;i<8;i++){const an=i/8*6.2832+t*.35;pts.push([gx+Math.cos(an)*R8,gy+Math.sin(an)*R8*.34]);}
-    P.ga(a*.85);for(let i=0;i<8;i++){const A=pts[i],B=pts[(i+3)%8];P.line(A[0],A[1],B[0],B[1],i%2?col:lt,1);}
-    for(let i=0;i<16;i++){const an=i/16*6.2832-t*.5,c=Math.cos(an),s=Math.sin(an);P.line(gx+c*rx*.93,gy+s*rx*.93*.34,gx+c*rx*1.06,gy+s*rx*1.06*.34,i%4===0?'#ffffff':lt,1);}
-    P.ga(1);},{nf:1});
-   // ③ 마법진에서 솟는 빛기둥
-   F.add(160,CH+700,sx,gyC,(P_,p,k,gx,gy)=>{const ap=Math.min(1,p.age/520),rel=p.age>CH-160?Math.min(1,(p.age-CH+160)/240):0,fo=p.age>CH+160?Math.max(0,1-(p.age-CH-160)/540):1,a=ap*fo;if(a<=.02)return;
-    const top=Math.max(0,sy/S0-92),wd=(RX/S0*.2+rel*RX/S0*.32)*(.7+.3*Math.sin(p.age*.03)),hh=gy-top;
-    if(hh>1){P.vfade(gx,top,hh,wd*.45,wd,col,.55*a,.85,0);P.vfade(gx,top,hh,wd*.2,wd*.45,lt,.5*a,.85,0);P.vfade(gx,top,hh,wd*.07,wd*.15,'#ffffff',.45*a,.85,0);}
-    P.ga(a);for(let i=0;i<22;i++){const u=(p.age*.0006*(.6+hz(i)*.8)+hz(i+4))%1,x=gx+(hz(i+9)-.5)*wd*2.2,y=gy-u*(gy-top);P.ga(a*(1-u));P.px(x,y,i%3?lt:'#ffffff');}P.ga(1);},{nf:1});}
-  // ④ 사방의 빛줄기가 꼬리를 끌며 나선으로 빨려 들어와요
-  F.add(0,CH,sx,sy,(P_,p,k,gx,gy)=>{const e=Math.min(1,k*1.04),nj=P.thin?20:30,ntr=P.thin?3:5;
-   for(let j=0;j<nj;j++){const a0=hz(j)*6.2832,d0=140+hz(j+5)*120,dir=j%2?1:-1,delay=hz(j+11)*.28,u=Math.max(0,Math.min(1,(e-delay)/(1-delay)));if(u<=0)continue;
-    for(let tr=0;tr<ntr;tr++){const uu=Math.max(0,u-tr*.022),ee=uu*uu,d=d0*(1-ee)+5,an=a0+dir*ee*4.2;P.ga((1-tr/ntr)*(.35+.65*k)*(u>.96?(1-u)/.04:1));P.px(gx+Math.cos(an)*d,gy+Math.sin(an)*d*.82,tr===0?'#ffffff':tr<3?(j%2?lt:col):c2);}}
-   P.ga(1);
-   const rr=7+30*ez.out(k);P.halo(gx,gy,rr*3.1,col,.5);P.halo(gx,gy,rr*1.7,lt,.62);P.disc(gx,gy,Math.round(rr*.62),'#ffffff',true);P.disc(gx,gy,Math.round(rr*.32),'#ffffff');
-   for(let i=0;i<4;i++){const an=k*7+i*1.571,d=rr*1.15;F.spark4(gx+Math.cos(an)*d,gy+Math.sin(an)*d*.8,2+(i%2),'#ffffff',col);}},{nf:1});
-  // ⑤ 해방!
+  const ty=SC[sk.t]?sk.t:0,g=geo(fxRect(srcEl),tgtEls.map(fxRect)),d=g.up?1:-1;g.gm=1;g.dimA=.2;play(CH+900,T=>charge(g,ty,T,CH,CH+900));
+  try{srcEl.animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.015,.97)`,offset:.3},{transform:`translateY(${4*d}px) scale(1.02,.955)`,offset:.6},{transform:`translateY(${-9*d}px) scale(1,1.035)`,offset:.68},{transform:`translateY(${-6*d}px) scale(1,1.02)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
+  const sr=spriteRect(srcEl),c0=shotFrom(g,srcEl,id),un=fadeFrom(c0[0],c0[1],cl(min(sr.width,sr.height)*.46,46,150),CH-40);
+  // 해방!
   setTimeout(()=>{try{
-   F.flash('#ffffff','long');F.hold(120);shakeBoard();screenShake(14);
-   SND.go('b_rel',{pr:1,vary:0});
-   try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}
-   F.shock(sx,sy,Math.max(W,H)*1.15,col,860,0,4);F.shock(sx,sy,Math.max(W,H)*.9,'#ffffff',720,70,3);F.shock(sx,sy,Math.max(W,H)*.66,lt,640,130,4);F.shock(sx,sy,Math.max(W,H)*.42,dp,520,200,3);
-   F.add(0,820,sx,sy,(P_,p,k,gx,gy)=>{const n=P.thin?18:26;for(let i=0;i<n;i++){const an=i/n*6.2832+.07,len=(34+360*ez.out(k))*(.55+hz(i)*.6)*(i%2?1:.7),w=i%3===0?5:i%2?3:2;P.ray(gx,gy,an,len,w,i%3===0?'#ffffff':i%2?lt:col,(1-k)*(i%3===0?.95:.7));}
-    P.halo(gx,gy,90*(1-k)+16,'#ffffff',.85*(1-k));P.halo(gx,gy,150*(1-k*.4),col,.45*(1-k));},{nf:1});
-   F.debris(sx,r.top+r.height*.9,{n:36,cols:[col,lt,'#ffffff',dk],sp:360,g:540,dur:800,sz:3,sx:r.width*.5});
-   // 도트 글자 'G-MAX!'
-   {const tcx=W/2/S0,tcy=Math.max(24,Math.min(fy-76,H*.42)/S0),sc=Math.max(2,Math.min(6,Math.floor((W/S0)*.74/35)));F.add(60,1350,0,0,(P_,p,k)=>{gmTitleDraw(P,k,tcx,tcy,sc,col,c2,dk,lt);},{nf:1});}
+   F.hold(50);shakeBoard();if(big)screenShake(8);SND_('b_rel',{pr:1,rate:big?1:1.2,vary:0});
+   if(big)try{window.SKSND&&SKSND.epicBoom(sk.t,0);}catch(e){}
    // 잔불·빛 가루 (타격 뒤에도 떠올라요)
    {const xa=Math.min(...us.map(u=>u.r.left))-20,xb=Math.max(...us.map(u=>u.r.left+u.r.width))+20;F.add(700,2100,0,0,(P_,p,k)=>{const a=(k<.15?k/.15:1)*(k>.6?(1-k)/.4:1),ne=P.thin?24:36;P.halo((xa+xb)/2/S0,fy/S0+8,(xb-xa)/S0*.5,col,.13*a);
     for(let i=0;i<ne;i++){const u=(k*.85+hz(i*3+1))%1,x=(xa+(xb-xa)*hz(i*3+2))/S0+Math.sin(u*9+i)*4,y=fy/S0+14-u*(H*.22/S0)*(.6+hz(i)*.8);P.ga(a*(1-u));P.px(x,y,u<.3?'#ffffff':i%3?col:lt);if(i%5===0)P.px(x+1,y,col);}
     P.ga(1);for(let i=0;i<8;i++){const ph=(k*2.2+hz(i)*2)%1,s=ph<.5?Math.round(ph*2*3):Math.round((1-ph)*2*3);if(s>=1)F.spark4((xa+(xb-xa)*hz(i+20))/S0,fy/S0-6-hz(i+30)*(H*.1/S0),Math.min(3,s),'#ffffff',lt);}},{nf:1});}
-   // ⑥ 기술 고유 이펙트를 모든 상대에게 일제히! (조준 → 발사 → 명중)
-   const lock=u=>F.add(0,300,u.x,u.y,(P_,p,k,gx,gy)=>{const e=ez.out(Math.min(1,k*1.5)),rr=Math.max(8,(u.r.width/S0*.8)*(1.9-.95*e)),a=k>.8?(1-k)/.2:1;P.ga(a);P.ring(gx,gy,Math.round(rr),i0(k),1,true);
-    const tk=rr+3;for(let q=0;q<4;q++){const an=q*1.5708+k*2.4;P.line(gx+Math.cos(an)*rr,gy+Math.sin(an)*rr,gx+Math.cos(an)*tk,gy+Math.sin(an)*tk,'#ffffff',1);}
-    const b=Math.round(rr*.72);for(const[ax,ay]of[[-1,-1],[1,-1],[-1,1],[1,1]]){P.rect(gx+ax*b-(ax>0?3:0),gy+ay*b,4,1,lt);P.rect(gx+ax*b,gy+ay*b-(ay>0?3:0),1,4,lt);}P.ga(1);},{nf:1});
-   const i0=k=>k<.5?'#ffffff':lt;
+   // 기술 고유 이펙트를 모든 상대에게 일제히! (발사 → 명중)
    const noHold=fn=>{const h0=F.hold;F.hold=()=>{};try{fn();}catch(e){}F.hold=h0;};
    const impact=(u,i,lite)=>{try{const x=u.x,y=u.y;F.hit(x,y,col,18);if(!lite){if(!heavySig){F.popRing(x,y,{c:col,c2:c2,w:'#ffffff'},0,11);F.shock(x,y,u.r.width*1.9,'#ffffff',460,0,3);}
      noHold(()=>skBurst(bsk,u.el,big?pw:1,true));
@@ -466,22 +443,21 @@ function classic0(srcEl,tgtEls,sk,pw,id){
      try{u.el.animate([{transform:'translate(0,0) scale(1)',filter:'brightness(2.4)'},{transform:'translate(-6px,2px) scale(1.05)',filter:'brightness(1.9)',offset:.18},{transform:'translate(5px,-2px) scale(1.02)',filter:'brightness(1.4)',offset:.42},{transform:'translate(-2px,1px) scale(1)',filter:'brightness(1.15)',offset:.7},{transform:'translate(0,0) scale(1)',filter:'none'}],{duration:620,easing:'cubic-bezier(.2,.7,.3,1)'});}catch(e){}}catch(e){}};
    const streak=(u)=>new Promise(rs=>{F.add(0,280,0,0,(P_,p,k)=>{const e=ez.in(k)*.55+k*.45,t0=Math.max(0,e-.38),ax=(sx+(u.x-sx)*t0)/S0,ay=(sy+(u.y-sy)*t0)/S0,bx=(sx+(u.x-sx)*e)/S0,by=(sy+(u.y-sy)*e)/S0,a=k>.85?(1-k)/.15:1;P.ga(a*.5);P.line(ax,ay,bx,by,dp,9);P.ga(a*.85);P.line(ax,ay,bx,by,col,5);P.ga(a);P.line(ax,ay,bx,by,lt,3);P.line(ax,ay,bx,by,'#ffffff',1);P.ga(a);P.halo(bx,by,14,lt,.7*a);P.ga(1);},{nf:1});setTimeout(rs,290);});
    us.forEach((u,i)=>setTimeout(()=>{try{
-     lock(u);
      setTimeout(()=>{try{
-      let sp=[sx,sy];
+      const sp=shotFrom(g,srcEl,id);
       const fin=()=>impact(u,i);
-      if(sigOK&&sigSet.has(i)){try{const rr=spriteRect(srcEl);sp=[rr.left+rr.width/2+Math.sign(u.x-(rr.left+rr.width/2))*rr.width*.16,rr.top+rr.height*.32];}catch(e){}
+      if(sigOK&&sigSet.has(i)){
        const pr=Promise.resolve().then(()=>SIGFX[sk.fx]({x0:sp[0],y0:sp[1],x1:u.x,y1:u.y,R:Math.max(24,skCap(Math.min(u.r.width,u.r.height)/2,44,62))*(heavySig?1.7:1),pw:heavySig?Math.min(2.1,pw*1.15):Math.min(pw,1.8),cb:false,epic:false,k:sk,toEl:u.el,fromEl:srcEl,nocharge:1})).catch(e=>{console.warn('gmax sig fx',e);});
        pend.push(pr);pr.then(()=>impact(u,i,true),()=>impact(u,i,true));}
-      else if(bsk.m==='proj'){try{const rr=spriteRect(srcEl);if(bsk.fx==='dragon'||bsk.fx==='fire'||bsk.fx==='water')sp=[rr.left+rr.width/2+Math.sign(u.x-(rr.left+rr.width/2))*rr.width*.16,rr.top+rr.height*.32];}catch(e){}
+      else if(bsk.m==='proj'){
        Promise.resolve(skShoot(bsk,sp,[u.x,u.y],Math.min(pw,1.8))).then(fin,fin);}
       else if(bsk.m==='sky'){if(bsk.fx==='bolt'){skBolt(bsk,u.x,u.y,pw);setTimeout(fin,100);}else{skRockFall(bsk,u.x,u.y,pw);setTimeout(fin,260+3*45);}}
       else if(bsk.m==='ground'){skUpheave(bsk,u.x,u.y,Math.max(24,skCap(Math.min(u.r.width,u.r.height)/2,44,62)),pw);setTimeout(fin,220);}
       else{streak(u).then(fin,fin);}
-     }catch(e){}},220);
-   }catch(e){}},140+i*120));
+     }catch(e){}},40);
+   }catch(e){}},40+i*120));
   }catch(e){console.warn('gmaxFinisherFx rel',e);}},CH);
-  setTimeout(()=>{Promise.race([Promise.all(pend),new Promise(r=>setTimeout(r,4500))]).then(()=>res(),()=>res());},CH+140+us.length*120+220+700+500);
+  setTimeout(()=>{Promise.race([Promise.all(pend),new Promise(r=>setTimeout(r,4500))]).then(()=>res(),()=>{un();res();});},CH+40+us.length*120+40+700+500);
  }catch(e){console.warn('gmaxFinisherFx',e);res();}});}
 function classic(srcEl,tgtEls,sk,pw,id){const p=classic0(srcEl,tgtEls,sk,pw,id),ok=pw>=1;return p&&p.then(()=>{tgtEls.forEach(el=>{try{evoImpact(el,id,sk.t,pw,ok,pw>=1.7,true);}catch(e){}});});}
 
@@ -499,7 +475,7 @@ const mine=()=>[...document.querySelectorAll('#myLane .slot .unit')],spOf=el=>el
 /* 보스(srcEl)가 우리 포켓몬 모두를 공격해요. 못 그리면 null. 약속(Promise)은 마지막 포켓몬이 맞은 바로 뒤에 끝나요 */
 function bossHit(srcEl,ty,big){const els=mine();if(!srcEl||!els.length||pxFxOff()||!SC[ty])return null;
  return new Promise(res=>{let done=0;const fin=()=>{if(!done){done=1;res();}};
-  try{const CH=760,g=geo(bodyRect(srcEl),els.map(fxRect)),sx=g.src.x*g.S,pw=big?1.55:1.25;mouth(g,srcEl);if(big)g.dimA=.4;else g.U*=.9;
+  try{const CH=760,g=geo(bodyRect(srcEl),els.map(fxRect)),sx=g.src.x*g.S,pw=big?1.55:1.25;g.gm=1;mouth(g,srcEl);if(big)g.dimA=.4;else g.U*=.9;
    SND_('b_chB');try{window.SKSND&&SKSND.cast(ty,pw,false,!!big,0,sx);}catch(e){}
    try{skName({n:BNAME[ty],t:ty},spOf(srcEl),pw,false);}catch(e){}
    const d=g.up?1:-1;try{spOf(srcEl).animate([{transform:'translateY(0) scale(1)'},{transform:`translateY(${3*d}px) scale(1.02,.965)`,offset:.32},{transform:`translateY(${4*d}px) scale(1.03,.95)`,offset:.6},{transform:`translateY(${-11*d}px) scale(1.05)`,offset:.69},{transform:`translateY(${-7*d}px) scale(1.03)`,offset:.82},{transform:'translateY(0) scale(1)'}],{duration:CH/.62,easing:'ease-out'});}catch(e){}
@@ -510,7 +486,7 @@ function bossHit(srcEl,ty,big){const els=mine();if(!srcEl||!els.length||pxFxOff(
 /* 머리 위에 뜨는 말풍선 표정: 느낌표 · 화남 (꼬리가 아래를 가리켜요) */
 const EMO=ic=>{const B0=['..ooooooooo..','.owwwwwwwwwo.','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','owwwwwwwwwwwo','.owwwwwwwwwo.','..ooowwwooo..','....owwo.....','.....oo......'].map(r=>r.split(''));ic.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')B0[y+2][x+2]=c;}));return mkS(B0.map(r=>r.join('')),{o:'#4a3f55',w:'#fffdf6',r:'#ee3b2c',d:'#b3221c'});},
  EXS=mkS(['.ooooooo.','owwwwwwwo','owwrrrwwo','owwrrrwwo','owwrrrwwo','owwwrwwwo','owwwwwwwo','owwrrrwwo','owwwwwwwo','.oowwwoo.','...owo...','....o....'],{o:'#4a3f55',w:'#fffdf6',r:'#ee3b2c'}),EXC=EMO(['...rrr...','...rrr...','...rrr...','...rrr...','...rrd...','....r....','.........','...rrr...','...rrd...']),ANG=EMO(['...r.r...','...r.r...','..rr.rr..','rrr...rrr','.........','rrr...rrr','..rr.rr..','...r.r...','...r.r...']);
-function bossWarn(srcEl,ty){if(!srcEl||pxFxOff()||!TH[ty])return false;const els=mine(),r0=bodyRect(srcEl),g=geo(r0,els.length?els.map(fxRect):[r0]),CH=1020,DUR=1560,th=TH[ty];g.dimA=.2;SND_('b_warn');bossWarn.at=els.length?[performance.now(),g.S*(g.src.t+g.src.h*.5),g.S*(min(...g.tg.map(u=>max(14,u.t+min(9,u.h*.22))))-16)]:0; /* 안내 글 자리: 보스 몸 가운데 아래 ~ 느낌표 위 */if(ty===4)setTimeout(puffs,DUR+300); /* 비구름 그림은 미리 만들어 둬요 (공격할 때 멈칫하지 않게) */
+function bossWarn(srcEl,ty){if(!srcEl||pxFxOff()||!TH[ty])return false;const els=mine(),r0=bodyRect(srcEl),g=geo(r0,els.length?els.map(fxRect):[r0]),CH=1020,DUR=1560,th=TH[ty];g.gm=1;g.dimA=.2;SND_('b_warn');bossWarn.at=els.length?[performance.now(),g.S*(g.src.t+g.src.h*.5),g.S*(min(...g.tg.map(u=>max(14,u.t+min(9,u.h*.22))))-16)]:0; /* 안내 글 자리: 보스 몸 가운데 아래 ~ 느낌표 위 */if(ty===4)setTimeout(puffs,DUR+300); /* 비구름 그림은 미리 만들어 둬요 (공격할 때 멈칫하지 않게) */
  try{spOf(srcEl).animate([{transform:'scale(1)'},{transform:'scale(1.03,.96)',offset:.2},{transform:'translate(1px,0) scale(1.05,1.03)',offset:.52},{transform:'translate(-1px,0) scale(1.05,1.03)',offset:.56},{transform:'translate(1px,0) scale(1.055,1.035)',offset:.6},{transform:'translate(-1px,0) scale(1.05,1.03)',offset:.64},{transform:'scale(1)'}],{duration:1350,easing:'ease-in-out'});}catch(e){}
  play(DUR,T=>{charge(g,ty,T,CH,DUR);if(!els.length)return;g.tg.forEach((u,i)=>{const t=T-240-i*60;if(t<0)return;const a=q(t,0,140)*(1-q(T,DUR-280,280)),w=max(u.w*.44,g.U*.5)*(1+.07*sin(T*.011)),h=max(2.2,w*.26),n=round(w*2.4);
    for(let j=0;j<n;j++){if((j+floor(T/70))%6>3)continue;const an=j/n*TAU,X=u.x+cos(an)*w,Y=u.b+sin(an)*h;pset(X,Y+1,CA(th.d,.6*a));pset(X,Y,CA(j%6?th.m:th.c,.95*a));}

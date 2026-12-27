@@ -53,6 +53,15 @@ const CSS=`
 .auSub>.auN{flex:1 1 0;min-width:0;justify-content:center;font-size:18px;line-height:24px;white-space:nowrap;color:#fff}
 .auN span,.auBig b,.auBig i{text-shadow:-2px 0 var(--gm-sh),2px 0 var(--gm-sh),0 -2px var(--gm-sh),0 2px var(--gm-sh),-1.5px -1.5px var(--gm-sh),1.5px -1.5px var(--gm-sh),-1.5px 1.5px var(--gm-sh),1.5px 1.5px var(--gm-sh),0 3px var(--gm-sh)}
 .auN span{display:inline-block;opacity:0}
+/* 계산을 뺀 게임은 상태표와 시간을 크게 (멀리서도 한눈에) */
+#arcUi:not([data-k=calc]) .auS{font-size:25px;min-width:32px}
+#arcUi:not([data-k=calc]) .auT{height:14px}
+#arcUi:not([data-k=calc]) .auSub{height:36px}
+#arcUi:not([data-k=calc]) .auSub>.auN{font-size:21px;line-height:34px}
+#arcUi:not([data-k=calc]) .auTag{height:33px;padding:0 10px 1px 7px;gap:6px;border-radius:7px;border-width:1.5px;font-size:20px;box-shadow:inset 0 0 0 1.5px var(--gm-ch),0 2.5px 0 var(--gm-ce),0 4px 8px rgba(12,8,20,.22)}
+#arcUi:not([data-k=calc]) .auTag .ic,#arcUi:not([data-k=calc]) .auTag img{width:25px;height:25px}
+#arcUi:not([data-k=calc]) .auTag.hot{background:linear-gradient(180deg,#fff0b8,#ffcf57);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7),0 2.5px 0 #9a6410,0 4px 8px rgba(12,8,20,.22)}
+.auTag.lo{animation:auBk .4s steps(1) infinite}
 /* 가운데 큰 글씨 (3·2·1, 시간 끝) */
 .auBig{position:absolute;left:0;right:0;top:36%;display:none;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .auBig.on{display:flex}
@@ -89,7 +98,7 @@ const CSS=`
 .auVs b{display:block;font-weight:400;font-size:19px}
 .auVs small{font-size:13px;color:var(--gm-pm)}
 /* 문제를 풀면 쓰는 아이템 단추 */
-.auItem{position:absolute;right:8px;top:79px;display:none;align-items:center;gap:8px;height:46px;box-sizing:border-box;padding:0 12px 3px 9px;border:1.5px solid #9a6410;border-radius:7px;background:linear-gradient(180deg,#ffe089,#f3b83a);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 3px 0 #9a6410,0 6px 14px rgba(20,12,4,.28);font:400 16px/1.1 'Jua','Noto Sans KR',sans-serif;color:#5a3b00;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.auItem{position:absolute;right:8px;top:91px;display:none;align-items:center;gap:8px;height:46px;box-sizing:border-box;padding:0 12px 3px 9px;border:1.5px solid #9a6410;border-radius:7px;background:linear-gradient(180deg,#ffe089,#f3b83a);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 3px 0 #9a6410,0 6px 14px rgba(20,12,4,.28);font:400 16px/1.1 'Jua','Noto Sans KR',sans-serif;color:#5a3b00;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .auItem.on{display:flex;animation:auIt .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes auIt{from{transform:scale(.6);opacity:0}}
 .auItem img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
@@ -115,21 +124,18 @@ const CSS=`
 .townBox.gmOn #townPauseCd{background:rgba(14,10,26,.34)}
 .townBox.gmOn .tPauseCdNum{text-shadow:-3px 0 var(--gm-sh),3px 0 var(--gm-sh),0 -3px var(--gm-sh),0 3px var(--gm-sh),-2px -2px var(--gm-sh),2px -2px var(--gm-sh),-2px 2px var(--gm-sh),2px 2px var(--gm-sh),0 5px var(--gm-sh)}
 .townBox.gmOn .tPauseCdSub{background:var(--gm-c0);border:1px solid var(--gm-cl);border-radius:6px;color:var(--gm-ci)}
-/* 인형 뽑기 단추 */
-.townBox.gmOn #townClawPanel{background:var(--gm-c1);border-top:2px solid var(--gm-cl)}
-.townBox.gmOn #townClawPanel .btn.ghost{--a:#fff;--b:var(--gm-b1);--fr:var(--gm-bl);--fg:var(--gm-bi)}
 @media (min-width:721px){
  .auBar{left:50%;right:auto;width:min(600px,calc(100% - 240px));margin-left:max(-300px,calc(120px - 50%));padding:0 14px 2px;gap:12px}
  .auSub{left:50%;right:auto;width:min(600px,calc(100% - 240px));margin-left:max(-300px,calc(120px - 50%))}
- .auTag{font-size:14.5px}.auSub>.auN{font-size:20px}
+ .auTag{font-size:14.5px}.auSub>.auN{font-size:20px}#arcUi:not([data-k=calc]) .auSub>.auN{font-size:23px}
  .auCard{width:352px;padding:0 20px 19px}
- .auItem{right:16px;top:84px;height:50px}
+ .auItem{right:16px;top:94px;height:50px}
  .auHd{font-size:26px;margin:0 -20px 16px;padding:12px 16px 13px}.auTx{font-size:16px}.auScB{font-size:60px}.auSt img{width:40px;height:40px}
 }
 /* 태블릿·노트북: 화면 크기에 맞게 조금 크게 */
 @media (min-width:800px) and (min-height:700px){#arcUi,.townBox.gmOn .tDock,.townBox.gmOn .tPauseCard{zoom:1.18}}
 /* 교실 TV·큰 컴퓨터 화면: 멀리서도 보이게 전체를 키워요 */
-@media (min-width:1400px) and (min-height:800px){#arcUi,.townBox.gmOn .tDock,.townBox.gmOn .tPauseCard,.townBox.gmOn #townClawPanel{zoom:1.35}}
+@media (min-width:1400px) and (min-height:800px){#arcUi,.townBox.gmOn .tDock,.townBox.gmOn .tPauseCard{zoom:1.35}}
 /* 옆으로 눕힌 휴대폰: 한 줄에 모두 놓아요 */
 @media (max-height:480px) and (min-width:560px){
  .auBar{left:8px;margin:0;width:min(340px,48%);height:40px;top:5px}
@@ -154,7 +160,7 @@ function mount(stage,cb,kind){unmount();CB=cb||{};L={};
  if(!document.getElementById('arcui-css')){const s=document.createElement('style');s.id='arcui-css';s.textContent=CSS;document.head.appendChild(s);}
  const w=el('','<div class=auBar><span class=auSc>'+ic('coin')+'<b>0</b></span><span class=auX hidden></span><span class=auT><i></i></span><span class=auS></span><span class=auIn hidden></span></div>'
   +'<div class=auSub><div class=auL></div><div class=auN></div><div class=auR></div></div><div class=auBig><b></b><i></i></div><div class=auWrap></div><button type=button class=auItem tabindex=-1></button>');
- w.id='arcUi';stage.appendChild(w);const q=s=>w.querySelector(s);
+ w.id='arcUi';w.dataset.k=kind||'';stage.appendChild(w);const q=s=>w.querySelector(s);
  R={w,bx:stage.closest('.townBox'),bar:q('.auBar'),sc:q('.auSc b'),x:q('.auX'),t:q('.auT'),ti:q('.auT i'),s:q('.auS'),inf:q('.auIn'),l:q('.auL'),n:q('.auN'),r:q('.auR'),big:q('.auBig'),wrap:q('.auWrap'),item:q('.auItem')};
  paint(kind);
  const act=ev=>{const b=ev.target.closest&&ev.target.closest('[data-u]');if(!b)return;ev.preventDefault();ev.stopPropagation();const f=CB[b.dataset.u];if(f)f(b.dataset.v);};
@@ -163,7 +169,7 @@ function mount(stage,cb,kind){unmount();CB=cb||{};L={};
  return w;}
 function unmount(){paint('');if(R&&R.w.parentNode)R.w.parentNode.removeChild(R.w);R=null;L={};}
 /* 위쪽 줄이 차지하는 높이(px): 게임판은 이 아래부터 그려요 */
-function top(){const q=t=>matchMedia(t).matches;return q('(max-height:480px) and (min-width:560px)')?52:q('(min-width:1400px) and (min-height:800px)')?108:q('(min-width:800px) and (min-height:700px)')?94:80;}
+function top(k){const q=t=>matchMedia(t).matches,b=k==='calc'?0:12;return q('(max-height:480px) and (min-width:560px)')?52:q('(min-width:1400px) and (min-height:800px)')?108+b*1.35:q('(min-width:800px) and (min-height:700px)')?94+b*1.18:80+b;}
 const set=(k,v,f)=>{if(L[k]!==v){L[k]=v;f(v);return true;}return false;};
 /* o={on,score,mul,left,lim,info:html|null,left tags:l[],right tags:r[]} */
 function hud(o){if(!R)return;

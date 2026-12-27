@@ -115,6 +115,21 @@ const lightDown=(s,x,yb,delay,dur)=>add(delay,dur,(k,p)=>{const f=Math.min(1,p.a
  if(f<1)glow(x,yb-s.oy+H*ez.in(f),s.ox*.9,'#ffffff',.8);else{const q=Math.min(1,(p.age-90)/420);P.ringGlow(x,yb,s.ox*(.7+1.1*ez.out(q)),Math.max(1.5,s.ox*.16*(1-q)),'#fff4c4',.8*(1-q),.34);}});
 // 땅을 친 자리에서 납작하게 퍼져 나가는 흙먼지
 const dustRing=(x,y,r,delay,dur,cols)=>add(delay,dur,(k)=>{const e=ez.out(k),a=Math.pow(1-k,1.4),n=P.thin?12:22,cs=cols||['#d9c49c','#b99a6c'];for(let i=0;i<n;i++){const an=i/n*TAU+hz(i)*.4,d=r*(.3+.72*e)*(.8+.3*hz(i+4)),s=r*(.09+.07*hz(i+7))*(.7+.8*e);P.halo(x+cos(an)*d,y+sin(an)*d*.3-r*.12*e*hz(i+2),s*1.6,cs[i%3?0:1],.55*a);}});
+/* 물줄기가 계속 부딪히는 자리: 왕관처럼 튀는 물이 잇달아 나오고, 옆으로 물보라가 갈라지고, 발밑에는 물거품과 동그란 물결이 고여요 */
+const wHit=(bx,by,yb,R,W,t0,dur,ang)=>{const cs=[W[2],W[3],W[4]],B0=ang+PI;add(t0,dur,(k,p)=>{const t=p.age,a=Math.min(1,t/90)*(1-cl((t-dur+200)/200,0,1)),g=Math.min(1,.55+t/900);if(a<=.02)return;
+ glow(bx,by,R*(1.7+.2*sin(t*.08)),W[2],.45*a);glow(bx,by,R*.85,W[4],.45*a);
+ for(let j=0;j<2;j++){const q=(t*.0014+j/2)%1;rgA(fq(q)*a,bx,yb,R*(.7+2.7*q)*g,Math.max(1.2,R*.18*(1-q*.6)),W[3],.8,.36);}
+ for(let j=0;j<3;j++){const v=t*.0026+j/3,q=v%1,c=Math.floor(v);crown(bx,by+R*.4,R*g,q,{n:P.thin?6:9,H:.8+.4*hz(c+j),sp:1.5,w:.24,sd:c*7+j*31,a:.92*a,cs});}
+ for(let i=0;i<(P.thin?12:26);i++){const v=t*.0034+hz(i+3),q=v%1,z=i*5+Math.floor(v)*3,an=B0+(hz(z)-.5)*2.7,d=R*(.35+1.9*q)*(.6+.5*hz(z+1)),x=bx+cos(an)*d,y=by+sin(an)*d*.85+R*1.5*q*q-R*.5*q;P.ga(a*Math.pow(1-q,.7));P.line(x-cos(an)*R*.16,y-sin(an)*R*.12,x,y,W[3],1);P.disc(x,y,Math.max(1,R*(.06+.1*hz(z+2))),i%3?W[4]:W[3]);}P.ga(1);
+ foam(bx,by+R*.3,R*.9*g,P.thin?8:14,R*.24,[W[2],W[3],W[4]],.75*a,t*1.4,.5);foam(bx,yb,R*1.35*g,P.thin?10:18,R*.2,[W[3],W[4],W[4]],.85*a,t);});};
+/* 물 마무리: 부드러운 물기둥이 솟았다가 가라앉고, 앞뒤로 물이 왕관처럼 튀었다가 동그란 물결을 남겨요 */
+const wEnd=(bx,by,yb,R,W,t0,H0)=>add(t0,1100,(k,p)=>{const kt=p.age,e=ez.out(cl(kt/520,0,1)),al=k>.62?(1-k)/.38:1,q=cl(kt/920,0,1),q2=cl((kt-140)/840,0,1),cs=[W[2],W[3],W[4]];
+ glow(bx,by,R*(1.6+2.6*e),W[1],.5*al);glow(bx,by,R*(1+1.6*e),W[2],.5*al);if(kt<260)glow(bx,by,R*(1+2*e),W[4],.9*(1-kt/260));
+ for(let j=0;j<3;j++){const v=cl((kt-j*130)/820,0,1);if(v<=0||v>=1)continue;rgA(fq(v),bx,yb,R*(.7+(3.3+j*.8)*ez.out(v)),Math.max(1.2,R*.2*(1-v)),j===1?W[4]:W[3],.85,.36);}P.ga(1);
+ crown(bx,yb,R,q,{n:16,H:2.7,sp:2.9,w:.2,sd:3,cs,half:-1});
+ const H=R*H0*Math.pow(Math.sin(Math.min(1,kt/900)*PI),.8),w=R*(1.15-.25*k);if(H>2){spout(bx,yb,H,w*1.5,w*.5,W[1],.5*al,kt,.05);spout(bx,yb,H*.93,w*1.05,w*.34,W[2],.7*al,kt+90,.06);spout(bx,yb-R*.05,H*.86,w*.55,w*.17,W[3],.85*al,kt+180,.07);foam(bx,yb,w*1.5,P.thin?10:18,R*.15,[W[4],W[3]],.75*al,kt);}
+ crown(bx,yb,R,q,{n:16,H:2.7,sp:2.9,w:.2,sd:3,cs,half:1});crown(bx,yb,R,q2,{n:9,H:1.7,sp:3.9,w:.14,sd:31,a:.85,cs});
+ for(let i=0;i<(P.thin?12:24);i++){const an=hz(i+1)*TAU,v=cl(kt/(640+320*hz(i+7)),0,1);if(v>=1)continue;const d=R*(.4+3.6*hz(i+4)*v);P.ga(al);P.disc(bx+cos(an)*d,yb+sin(an)*d*.36-4*R*(1.4+2.6*hz(i+9))*v*(1-v),Math.max(1,R*(.06+.07*hz(i+2))),i%2?W[3]:W[4]);}P.ga(1);});
 // 물 왕관: 튀어 오른 물줄기가 포물선으로 휘어 땅에 떨어져요. q 0→1, half -1 뒤쪽만 / 1 앞쪽만 / 0 전부
 const crown=(x,yb,R,q,o)=>{const n0=o.n||14,n=P.thin?Math.ceil(n0*.6):n0,sd=o.sd||0,a=o.a==null?1:o.a,cs=o.cs,hf=o.half||0;if(q<=0||q>=1)return;
  for(let i=0;i<n;i++){const an=(i+.8*(hz(i+sd)-.5))/n*TAU,bk=sin(an)<0;if(hf&&(hf<0)!==bk)continue;const v=q*(1.12+.25*hz(i+sd+8)),t1=Math.min(1,v),t0=cl(v-.42,0,1);if(t0>=.98)continue;
@@ -848,29 +863,13 @@ hydrocannon(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,dx=bx-ax,dy=by-ay,
   for(let i=0;i<12;i++){const v=(kt*.0034+hz(i+3))%1,an=ang+(hz(i*2+1)-.5)*2.5,d=Br*(.45+.75*v);P.ga(.85*a*Math.sin(v*PI));P.disc(hx+cos(an)*d,hy+sin(an)*d,Math.max(1,R*(.07+.09*hz(i+2))*(1-v*.4)),i%3?W[4]:W[3]);}P.ga(1);
   for(let i=0;i<6;i++){const an=hz(i)*TAU+kt*.004,d=Br*(1.1+.45*hz(i+3));bub(hx+cos(an)*d,hy+sin(an)*d,R*(.07+.07*hz(i+5)),a*.9);}
   glow(ax,ay,R*1.5,W[3],.65*a);flare(ax,ay,R*.9,W[4],a,ang);});
- // 3) 명중: 물이 으깨지듯 퍼지고 파도 고리가 번져요
- add(tHit,tE-tHit+300,(k,p)=>{const kt=p.age,tl=kt>tE-tHit?cl((kt-(tE-tHit))/300,0,1):0,a=Math.min(1,kt/100)*(1-tl);
-  glow(bx,by,R*(1.7+.3*sin(kt*.09)),W[2],.55*a);glow(bx,by,R*.9,W[4],.5*a);
-  for(let j=0;j<3;j++){const q=((kt*.0019+j/3)%1);rgA(fq(q)*a,bx,yb,R*(.8+3.6*q)*Sx,Math.max(2,R*.24*(1-q*.5)),j%2?W[4]:W[3],.85,.42);}P.ga(1);
-  for(let i=0;i<9;i++){const t=((kt*.0022+hz(i))%1),an=-PI/2+(hz(i+3)-.5)*2.2,d=R*(.5+2.2*t)*Sx,y=by+R*.2-Math.sin(t*PI)*R*2+R*1.6*t*t;P.ga(a*(1-t*.4));P.disc(bx+cos(an)*d*1.1,y,Math.max(1,R*(.12+.1*hz(i+5))),W[3]);}P.ga(1);});
+ // 3) 명중: 물줄기가 부딪힌 자리에서 물이 왕관처럼 잇달아 튀고, 발밑에 물거품이 고여요
+ wHit(bx,by,yb,R*Sx,W,tHit,tE-tHit+240,ang);
  for(let i=0;i<7;i++)setTimeout(shk,tHit+i*115);
- setTimeout(()=>{fl0('#dff3ff');sparks(bx,by,14,[W[4],W[3],W[2]],280,700,true);},tHit);
- // 4) 마무리: 거대한 물기둥이 솟고 물보라가 왕관처럼 퍼져요
- add(tE,1300,(k,p)=>{const e=ez.out(k),a=k>.62?(1-k)/.38:1,kt=k*1300;
-  glow(bx,by,R*(2+4.4*e),W[1],.65*a);glow(bx,by,R*(1.1+2.4*e),W[3],.75*a);
-  const ph=ez.out(Math.min(1,k*2.3)),Hh=(by+R*4)*ph,Wd=R*(1.1+.8*ph)*(1-k*.6)*Sx;
-  spout(bx,yb,yb-by+Hh,Wd*1.6,Wd*.72,W[1],.5*a,kt,.05);spout(bx,yb,(yb-by+Hh)*.98,Wd*1.12,Wd*.5,W[2],.7*a,kt+90,.06);spout(bx,yb-R*.05,(yb-by+Hh)*.95,Wd*.6,Wd*.26,W[3],.85*a,kt+180,.07);foam(bx,yb,Wd*1.35,P.thin?9:14,R*.32,[W[2],W[3]],.45*a,kt);foam(bx,yb+R*.08,Wd*1.45,P.thin?14:28,R*.15,[W[4],W[3],W[4]],.8*a,kt*1.3,.4);
-  for(let s=0;s<3;s++){let pa=null;for(let i=0;i<=22;i++){const t=i/22,y=yb-(yb-by+Hh)*t,x=bx+sin(t*11-k*13+s*2.1)*Wd*.8*(1-t*.4);if(pa){P.ga(a*(1-t*.5)*.9);P.line(pa[0],pa[1],x,y,s%2?W[4]:W[3],2);}pa=[x,y];}}P.ga(1);
-  // 왕관 모양 물보라
-  for(let i=0;i<16;i++){const an=i/16*TAU,sp=R*(2+1.4*hz(i))*Sx,up=R*(3+2.4*hz(i+3)),pts=[];for(let q=0;q<=12;q++){const t=q/12*Math.min(1,e*1.4);pts.push([bx+cos(an)*sp*t*1.1,yb+sin(an)*sp*t*.4-up*t+R*5.5*t*t]);}
-   rib(pts,u=>R*.16*(1-u)+.4,W[2],.9*a);rib(pts,u=>R*.08*(1-u)+.3,W[4],a);}
-  rgA(Math.min(1,a*1.25),bx,yb,R*(1+5*e)*Sx,Math.max(2,R*.34*(1-k*.5)),W[3],.85,.42);
-  flare(bx,by,R*(.9+1.8*e),W[4],a*.8,k*1.5);
-  for(let i=0;i<26;i++){const an=hz(i+1)*TAU,sp=R*(1.5+3.2*hz(i+4))*Sx,t=kt/1000,x=bx+cos(an)*sp*Math.min(1,t*1.3),y=yb-R*(2.5+3*hz(i+8))*Math.sin(Math.min(1,t)*PI*.9)+sin(an)*sp*.3+R*2.4*t*t*(hz(i)>.5?1:.6);P.ga(a);P.disc(x,y,Math.max(1,R*(.1+.1*hz(i+2))),i%2?W[3]:W[4]);}P.ga(1);
-  // 비처럼 떨어지는 물방울
-  if(k>.35)for(let i=0;i<22;i++){const t=((k-.35)*1.5+hz(i))%1,x=bx+(hz(i*3)-.5)*R*5.5*Sx,y=by-R*3.5+t*R*5;P.ga((1-t)*a*.9);P.line(x,y,x,y+R*.4,W[3],1);}P.ga(1);});
- ring(bx,by,R*3.6,W[1],tE,560,2);ring(bx,by,R*5,W[3],tE+110,660,1);ring(bx,by,R*6.6,W[2],tE+240,720,1);
- stop1(130,tE+70);setTimeout(()=>{fl0('#e6f6ff');shk();setTimeout(shk,140);setTimeout(shk,300);setTimeout(shk,500);sparks(bx,by,30,[W[4],W[3],W[2],W[1]],340,980,true);},tE);
+ setTimeout(()=>{fl0('#dff3ff');sparks(bx,by,12,[W[4],W[3],W[2]],260,640,true);},tHit);
+ // 4) 마무리: 물기둥이 솟았다가 동그란 물결을 남기며 가라앉아요
+ wEnd(bx,by,yb,R*Sx,W,tE,3.7);
+ stop1(130,tE+70);setTimeout(()=>{fl0('#e6f6ff');shk();setTimeout(shk,140);setTimeout(shk,300);sparks(bx,by,18,[W[4],W[3],W[2]],320,860,true);},tE);
  return waitS(tE+200);},
 // 이상해꽃 · 솔라빔: 햇빛을 모아 꽃봉오리에 빛이 가득 차면 → 눈부신 광선을 쏴요
 solarbeam(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,tC=900,tB=720,tH=tC+120,ang=Math.atan2(by-ay,bx-ax),ux=cos(ang),uy=sin(ang),nx=-uy,ny=ux,Ln=Math.hypot(bx-ax,by-ay)||1,Y=['#3f9a24','#9be34a','#f4f27a','#fffbd0','#ffffff'];
@@ -1707,6 +1706,28 @@ originpulse(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,dx=bx-ax,dy=by-ay,
   for(let i=0;i<(P.thin?12:22);i++){const an=hz(i+1)*TAU,v=cl(kt/(620+300*hz(i+7)),0,1);if(v>=1)continue;const d=R*(.4+3.6*hz(i+4)*v)*Sx;P.ga(al);P.disc(bx+cos(an)*d,yb+sin(an)*d*.36-4*R*(1.4+2.4*hz(i+9))*v*(1-v),Math.max(1,R*(.06+.07*hz(i+2))),i%2?O[3]:O[4]);}P.ga(1);});
  stop1(120,tE+70);setTimeout(()=>{fl0('#e6f6ff');shk();setTimeout(shk,160);sparks(bx,by,18,[O[4],O[3],O[2],'#ffffff'],320,820,true);},tE);
  return waitS(tE+900);},
+// 거다이맥스 거북왕: 등의 대포마다 물이 차오르고, 가까운 포문부터 차례로 물줄기를 뿜어 한곳을 때려요. c.guns 포문 자리(px)
+gmcannon(c){const m=mk(c),{S,ax,ay,bx,by,R,sc}=m,W=['#0b3f94','#1f74e0','#5fb8ff','#bfeaff','#ffffff'],Sx=sc>=1.3?1.15:1,yb=by+R*.9,G=(c.guns&&c.guns.length?c.guns:[[0,0],[-1,-.3],[1,-.3],[-1.9,.2],[1.9,.2]].map(o=>[(ax+o[0]*R)*S,(ay+o[1]*R)*S])).map(q=>[q[0]/S,q[1]/S]),n=G.length,tC=480,gap=78,tE=tC+gap*(n-1)+380;
+ vig('#031a3a',.36,tE+900,0);
+ const q2=(a,b,d,u)=>[(1-u)*(1-u)*a[0]+2*u*(1-u)*b[0]+u*u*d[0],(1-u)*(1-u)*a[1]+2*u*(1-u)*b[1]+u*u*d[1]];
+ G.forEach((g,w)=>{const tf=tC+w*gap,tx=bx+(hz(w*3+1)-.5)*R*1.1*Sx,ty=by+(hz(w*5+2)-.5)*R*.7,md=[lerp(g[0],tx,.42)+(g[0]-ax)*.55,lerp(g[1],ty,.62)],dur=tE-tf+60;
+  // 포문에 물이 차올라요
+  add(Math.max(0,tf-420),420,(k,p)=>{const e=ez.in(k);glow(g[0],g[1],R*(.25+.55*e),W[1],.6*e);glow(g[0],g[1],R*(.12+.28*e),W[3],.8*e);P.ga(e);P.disc(g[0],g[1],Math.max(.8,R*.13*e),W[3]);P.disc(g[0],g[1],Math.max(.6,R*.07*e),W[4]);for(let i=0;i<5;i++){const an=hz(i+w*3)*TAU+k*3,d=R*.85*(1-e)*(.5+.6*hz(i+w)); P.disc(g[0]+cos(an)*d,g[1]+sin(an)*d,Math.max(.8,R*.045),i%2?W[3]:W[4]);}P.ga(1);});
+  // 물줄기: 바깥쪽 포문일수록 부드럽게 휘어서 한곳으로 모여요
+  add(tf,dur,(k,p)=>{const t=p.age,hd=ez.out(Math.min(1,t/130)),tl=cl((t-dur+190)/190,0,1),u0=tl*.96,a=1-tl*.35,ww=R*.27*Sx*(1-.35*tl)*(1+.07*sin(t*.06+w*2)),N=P.thin?9:14,pts=[];if(hd-u0<.03)return;
+   for(let i=0;i<=N;i++){const u=lerp(u0,hd,i/N),q=q2(g,md,[tx,ty],u),o=sin(u*11-t*.03+w)*R*.03;pts.push([q[0]+o,q[1]+o*.5]);}
+   const wf=v=>{const u=lerp(u0,hd,v);return ww*(.42+.58*Math.min(1,u*2.4))*(1+.35*u)*(v>.94&&hd<1?.8:1);};
+   rib(pts,v=>wf(v)*1.45,W[0],.5*a);rib(pts,v=>wf(v)*1.12,W[1],.92*a);rib(pts,v=>wf(v)*.72,W[2],a);rib(pts,v=>wf(v)*.36,W[3],a);
+   for(let i=0;i<3;i++){const s=(t*.0042+i/3+w*.13)%1,s2=Math.min(1,s+.13);if(s>=hd||s<u0)continue;const A=q2(g,md,[tx,ty],s),Z=q2(g,md,[tx,ty],Math.min(hd,s2));P.ga(a*.9);P.line(A[0],A[1],Z[0],Z[1],W[4],1);}
+   for(let i=0;i<4;i++){const s=(t*.0032+hz(i+w*4))%1;if(s>=hd||s<u0)continue;const A=q2(g,md,[tx,ty],s);P.ga(a*(1-s*.5));P.disc(A[0]+(hz(i*3+w)-.5)*ww*4.4,A[1]+(hz(i*5+w)-.5)*ww*3+s*s*R*.2,Math.max(.8,R*.035),i%2?W[3]:W[4]);}P.ga(1);
+   if(hd<1){const h=pts[N];P.disc(h[0],h[1],ww*1.35,W[2]);P.disc(h[0],h[1],ww*.8,W[4]);}
+   const f=1-Math.min(1,t/170);glow(g[0],g[1],R*(.4+.5*f),W[3],(.35+.6*f)*(1-tl));},{nf:1});
+  setTimeout(shk,tf+110);});
+ wHit(bx,by,yb,R*Sx,W,tC+120,tE-tC,Math.atan2(by-ay,bx-ax));
+ setTimeout(()=>{sparks(bx,by,8,[W[4],W[3],W[2]],220,520,true);},tC+120);
+ wEnd(bx,by,yb,R*Sx,W,tE,4);
+ stop1(130,tE+70);setTimeout(()=>{fl0('#e6f6ff');shk();setTimeout(shk,140);setTimeout(shk,300);sparks(bx,by,20,[W[4],W[3],W[2]],330,880,true);},tE);
+ return waitS(tE+200);},
 // 이브이 · 스피드스타: 노란 별들이 소용돌이치며 날아가 차례로 맞아 반짝여요
 swift(c){const m=mk(c),{ax,ay,bx,by,R,sc}=m,big=sc>=1.3,n=big?15:12,W=3,tC=520,wGap=230,fl=400,
  G={d:'#8a4a06',a:'#d98a10',b:'#f2b32a',c:'#ffd84a',e:'#ffe98a',f:'#fff7c4',w:'#ffffff',s:'#9fc2ff'};

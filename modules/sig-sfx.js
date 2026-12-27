@@ -47,6 +47,8 @@ const T={
  mistball:'1092|0 gPsy .8 .95 a;480 orb .7 1.15 s;850 gWind .4 1.1 b;1092 moon .9 1.06 b;1092 gust .6 1.1 b;1092 slM .5 1 b',
  luster:'1342|0 gStar .9 1.06 a;480 laser .7 .85 s;520 light .6 1.1 s;1018 blast .7 1.05 b;1018 gem .6 1 b;1321 star .55 1.06 b;1342 holy .85 1 b;1342 slM .7 1 b',
  originpulse:'1042|0 gWat 1 .9 a;470 laser .7 .9 s;525 splash .35 1.25 b;600 laser .7 .97 s;700 laser .72 1.03 s;800 laser .74 1.1 s;895 laser .76 1.16 s;990 laser .8 1.22 s;1042 splash 1.1 .9 b;1042 slH .9 1 b;1345 splash .4 1.1 b',
+ gmsteel:'1010|0 quake .6 1.1 a;0 slH .6 .85 a;430 slH .8 .8 s;480 rise .6 1.15 b;640 rise .7 1.08 b;800 rise .8 1 b;1010 clang .8 .85 b;1010 crash 1 .95 b;1400 crash .3 .85 b',
+ gmcannon:'1328|0 gWat 1 1 a;480 hydro .85 1.1 s;600 splash .4 1.2 b;636 hydro .5 1.25 s;792 hydro .5 1.15 s;900 splash .45 1.1 b;948 hydro .5 1.05 s;1100 splash .5 1.05 b;1328 splash 1.15 .9 b;1328 slH .9 1 b;1600 splash .4 1.1 b',
  precipice:'1376|0 quake .7 1.05 a;0 slH .7 .85 a;829 rise .75 1.05 b;927 rise .8 1 b;1023 rise .85 .95 b;1139 rise .9 .9 b;1237 rise .95 .85 b;1376 crash 1.05 .92 b;1380 burn .55 .9 b;1675 crash .35 .8 b',
  dragonascent:'1310|0 roar .9 1.05 a;400 gWind .8 1.2 a;840 dive 1.1 1 b;1310 boom 1.05 1 b;1320 roar .5 1.15 b;1625 crash .35 .9 b',
  wishstar:'1175|0 gStar .9 1.12 a;520 twk .8 1 a;610 twk .7 1.26 a;700 twk .6 1.5 a;790 fall .8 1.25 b;1153 star 1.1 1 b;1175 blast .8 1.05 b',
