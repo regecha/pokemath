@@ -3,7 +3,7 @@
  const REV_VER=1,revPeerId=r=>'monrev-'+REV_VER+'-'+r;
  const REV_STYLE=`
   #revLockBar{position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(90deg,#1d2d50,#2b4c7e);color:#fff;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.28);border-bottom:2px solid #ffd23f}
-  #revLockBar .rvBadge{background:#ffd23f;color:#2b1d00;font-weight:800;padding:2px 8px;border-radius:10px;font-size:12px;white-space:nowrap}
+  #revLockBar .rvBadge{background:#ffd23f;color:#2b1d00;font-weight:800;padding:2px 8px;border-radius:7px;font-size:12px;white-space:nowrap}
   #revLockBar .rvBadge.deep{background:linear-gradient(90deg,#ff7a18,#ffb300);color:#2b1200}
   #revLockBar .rvScope{flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   body.revLocked #view,body.revLocked #battle,body.revLocked .townWrap,body.revLocked .modal{top:calc(var(--vt,0px) + var(--revH,44px))!important;height:calc(var(--vh,100vh) - var(--revH,44px))!important}
@@ -97,10 +97,10 @@
   .rvLiveQBox{margin-top:12px;border:2px solid #f0b429;border-radius:14px;padding:12px;background:#fffaf0}
   .rvPickCard{border:1.5px solid #dfd4b8;border-radius:12px;padding:10px;background:#fff;margin-bottom:8px}
   #revPopOverlay{position:fixed;inset:0;z-index:10050;background:rgba(12,18,32,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
-  .revPopCard{background:#fffdf6;border:3px solid #ffd23f;border-radius:18px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.45);color:#2c2214}
-  .revPopBanner{background:linear-gradient(90deg,#1d2d50,#2b4c7e);color:#fff;padding:8px 12px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:12px}
+  .revPopCard{background:#fffdf6;border:3px solid #ffd23f;border-radius:7px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.45);color:#2c2214}
+  .revPopBanner{background:linear-gradient(90deg,#1d2d50,#2b4c7e);color:#fff;padding:8px 12px;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13.5px;margin-bottom:12px}
   .revPopCh{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-  .revPopCh button{padding:11px 10px;border-radius:11px;border:2px solid #d5c8a8;background:#fff;font-size:15px;font-weight:700;cursor:pointer;color:#2c2214;text-align:center}
+  .revPopCh button{padding:11px 10px;border-radius:7px;border:2px solid #d5c8a8;background:#fff;font-size:15px;font-weight:700;cursor:pointer;color:#2c2214;text-align:center}
   .revPopCh button.ok{background:#dff2dc;border-color:#2f9e6e;color:#1b6e4a}
   .revPopCh button.bad{background:#ffe5e5;border-color:#d33;color:#a00}
  `;

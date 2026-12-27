@@ -25,12 +25,14 @@
     // --- 전투 곡: 쉬지 않고 되풀이해요 ---
     battle:    { src: 'audio/bgm/battle.mp3',    vol: 1.00, loopStart: 15.530, loopEnd: 80.609 },
     wild:      { src: 'audio/bgm/wild.mp3',      vol: 1.00, loopStart: 1.990,  loopEnd: 140.474 },
-    gym:       { src: 'audio/bgm/gym.mp3',       vol: 1.00, loopStart: 13.390, loopEnd: 134.382 }, // 체육관 관장 8명 (한 명만 바꾸려면 gym0 ~ gym7 줄을 따로 적어요)
     boss:      { src: 'audio/bgm/boss.mp3',      vol: 1.05, loopStart: 26.880, loopEnd: 86.621 },  // 보스전 · 우리 반 레이드
     boss2:     { src: 'audio/bgm/boss2.mp3',     vol: 1.05, loopStart: 19.080, loopEnd: 70.279 },  // 보스 체력이 25% 이하일 때
     pvp:       { src: 'audio/bgm/pvp.mp3',       vol: 0.92, loopStart: 0.300,  loopEnd: 146.752 },
     hack:      { src: 'audio/bgm/hack.mp3',      vol: 1.00, loopStart: 20.960, loopEnd: 59.056 },
     hackL:     { src: 'audio/bgm/hack.mp3',      vol: 1.05, loopStart: 20.960, loopEnd: 59.056, rate: 1.15 }, // 마지막 30초
+
+    // --- 체육관 관장 8명은 관장마다 다른 곡(snd/m-gym0 ~ m-gym7)이 나와요. mp3로 바꾸고 싶으면 아래처럼 gym0 ~ gym7 줄을 적어요 ---
+    // gym0: { src: 'audio/bgm/gym.mp3', vol: 1.00, loopStart: 13.390, loopEnd: 134.382 },
 
     // --- 추후 스토리/외전 MP3 완성 시 주석 해제 (sc0_i ~ sc7_i 는 그 이야기의 전투 곡) ---
     // sc0: { src: 'audio/bgm/sc0.mp3', vol: 1.00 },
@@ -43,10 +45,8 @@
     // sc7: { src: 'audio/bgm/sc7.mp3', vol: 1.00 },
   };
 
-  // 관장 8명은 gym 곡을 같이 써요 (챔피언 gym8 · 사천왕 gym9~12 · 마스터 gym13 은 snd/ 의 제 곡)
-  const map = Object.assign({}, AUDIO_BGM_MAP);
-  for (let i = 0; i < 8; i++) if (!map['gym' + i]) map['gym' + i] = map.gym;
-  MUS.mp3(map, VER);
+  // 배틀리그(관장 gym0~7 · 챔피언 gym8 · 사천왕 gym9~12 · 마스터 gym13)는 표에 없어서 snd/ 의 제 곡이 나와요
+  MUS.mp3(AUDIO_BGM_MAP, VER);
 
   /* ── 보스가 발악하면(체력 25% 이하) boss2 곡으로 ── 협동 보스전 · 우리 반 레이드. 한 번 바뀌면 그 전투가 끝날 때까지 그대로예요 */
   let rage = null;
@@ -75,7 +75,7 @@
     } catch (e) {}
   }, 500);
 
-  // 콘솔에서 곡을 들어 볼 때: MonstudyBGM.test('gym') · 받아 두기: MonstudyBGM.preload('gym')
+  // 콘솔에서 곡을 들어 볼 때: MonstudyBGM.test('battle') · 받아 두기: MonstudyBGM.preload('battle')
   window.MonstudyBGM = {
     map: AUDIO_BGM_MAP,
     rage: bossRage,
