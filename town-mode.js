@@ -5802,14 +5802,14 @@ function townVsGhostDraw(g,G,tx,vw,vh,yo,ts){const v=TW.vs;if(!v||!v.gh||!G.vs||
  else if(G.kind==='beat'){const bob=Math.sin(ts/150)*2,fv=s[3],L=townBeatLayout(),side=L.x0>50,px=Math.round(side?L.x0+L.lw*4+28:L.x0+L.lw*.5),py=side?L.line-14:vh-34;g.globalAlpha=.8;gmPetDraw(g,pid,px,py+bob-(ev&&ev.t<200?4:0),22,true,1);g.globalAlpha=1;
   if(ev&&ev.t<600){const q=ev.ok|0;g.globalAlpha=1-ev.t/600;tx(['PERFECT','GREAT','GOOD','MISS'][q]||'',px-4,py+18-ev.t/60,7,['#ffd23f','#7dffb0','#7ad7ff','#ff9aa8'][q]||'#fff');g.globalAlpha=1;}
   tx((fv?'피버 ':'')+s[2]+'연속',px,py+26,7.5,fv?'#ffd23f':'#bfe3ff');}
- else if(G.kind==='merge'){const Q=townMergeGeo(),mt=MG_T[Math.max(0,Math.min(MG_T.length-1,s[0]|0))]||MG_T[0],px=Q.wide?Math.round(Q.bx-38):Q.bx+12,py=Q.wide?Math.round(Q.by+Q.bh-26):Q.by-9;
+ else if(G.kind==='merge'){const Q=townMergeGeo(),mt=MG_T[Math.max(0,Math.min(MG_T.length-1,s[0]|0))]||MG_T[0],px=Q.wide?Math.round(Q.bx-38):14,py=Q.wide?Math.round(Q.by+Q.bh-26):Math.min(Q.by-9,yo+37);
   g.globalAlpha=.85;gmPetDraw(g,pid,px,py+Math.sin(ts/240)*1.5,Q.wide?24:20,true,1);g.globalAlpha=1;
   if(Q.wide)tag(px,py-30,s[4]?'#ff9aa8':'#9bd0ff');
   tx(s[4]?'위험!':mt.n,Q.wide?px:px+14,Q.wide?py+10:py-8,8,s[4]?'#ff9aa8':'#bfe3ff',Q.wide?'center':'left');}
- else if(G.kind==='pang'){const Q=townPangGeo(),sd=Q.wide||Q.bx>64,px=sd?Math.round(Q.bx-(Q.wide?66:36)):Q.bx+Q.bw-12,py=sd?Math.round(Q.by+Q.bh-28):Q.fevY-7;
+ else if(G.kind==='pang'){const Q=townPangGeo(),sd=Q.wide||Q.bx>64,px=sd?Math.round(Q.bx-(Q.wide?66:36)):14,py=sd?Math.round(Q.by+Q.bh-28):Math.min(Q.fevY-7,yo+37);
   g.globalAlpha=.85;gmPetDraw(g,pid,px,py+Math.sin(ts/200)*1.5,sd?24:18,true,1);g.globalAlpha=1;
   if(sd)tag(px,py-32,s[2]?'#ffd23f':'#9bd0ff');
-  tx((s[2]?'피버 ':'')+s[1]+'연속',sd?px:px-13,sd?py+10:py-8,8,s[2]?'#ffd23f':'#bfe3ff',sd?'center':'right');}
+  tx((s[2]&&sd?'피버 ':'')+s[1]+'연속',sd?px:px+13,sd?py+10:py-8,8,s[2]?'#ffd23f':'#bfe3ff',sd?'center':'left');}
  else if(G.kind==='mem'){const Q=townMemGeo(G),B=Q.peekBtn,px=Q.wide?Math.round(B.x+B.w/2):Math.round(B.x+B.w+16),py=Q.wide?Math.round(Math.max(B.y+B.h+42,Q.by+Q.bh-18)):Math.round(B.y+B.h-1);
   g.globalAlpha=.85;gmPetDraw(g,pid,px,py+Math.sin(ts/220)*1.5,Q.wide?24:20,true,1);g.globalAlpha=1;
   if(Q.wide)tag(px,py-30,s[2]>=2?'#ffd23f':'#9bd0ff');
