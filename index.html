@@ -7583,7 +7583,9 @@ window.gmaxGifReport=async function(){const res=[];for(const k of Object.keys(GM
 function gmaxShiny(b){try{return !!shinyOn(GM_BASE+b);}catch(e){return false;}}
 const gmaxBK=(b,sh)=>(gmaxDot()?'d':'g')+(sh?'s':'')+b;
 function gmaxBestMap(){try{return JSON.parse(localStorage.getItem('gmaxBest')||'{}');}catch(e){return {};}}
-function gmaxURL(b,sh){sh=!!sh;{const mu=gmaxMine(b,sh);if(mu)return mu;}const v=gmaxBestMap()[gmaxBK(b,sh)];if(v)return v;setTimeout(()=>{try{gmaxProbeAll(b,sh);}catch(e){}},0);return gmaxCands(b,sh)[0];}
+/* 그림 사이트가 막힌 인터넷(학교 등): 못 찾았을 때 대신 쓸 그림을 앱을 켠 동안 기억해요 → 화면을 다시 그릴 때마다 거대한 포켓몬이 사라지지 않아요 (2분마다 뒤에서 다시 찾아봐요) */
+const GMAX_SUB={};
+function gmaxURL(b,sh){sh=!!sh;{const mu=gmaxMine(b,sh);if(mu)return mu;}const k=gmaxBK(b,sh),v=gmaxBestMap()[k];if(v)return v;const q=GMAX_SUB[k];if(q){if(Date.now()-q.t<12e4)return q.u;q.t=Date.now();delete GMAX_RES[k];}setTimeout(()=>{try{gmaxProbeAll(b,sh);}catch(e){}},0);return q?q.u:gmaxCands(b,sh)[0];}
 const gmaxWarmBusy={};
 function gmaxProbe(u){return new Promise(r=>{const im=new Image();let t=setTimeout(()=>{t=0;im.src='';r(false);},6000);im.onload=()=>{if(t)clearTimeout(t);r(true);};im.onerror=()=>{if(t)clearTimeout(t);r(false);};im.src=u;});}
 async function gmaxWarm(ids){
@@ -7604,14 +7606,19 @@ function gmaxProbeAll(b,sh){sh=!!sh;const key=gmaxBK(b,sh);if(GMAX_RES[key])retu
  return GMAX_RES[key]=(async()=>{const c=gmaxCands(b,sh);const ok=await Promise.all(c.map(gmaxProbe));const i=ok.indexOf(true);const u=i>=0?c[i]:'';
   if(u){const m=gmaxBestMap();m[key]=u;try{localStorage.setItem('gmaxBest',JSON.stringify(m));}catch(e){}
    try{document.querySelectorAll('img[data-id="'+(GM_BASE+b)+'"]').forEach(el=>{if(el.dataset.gm==='99')return;if(!!/shiny/.test(el.getAttribute('src')||'')!==sh)return;if(el.getAttribute('src')!==u){el.classList.remove('gmFb');el.dataset.gm='0';el.dataset.gr=u;el.src=u;}});}catch(e){}}
+  else gmaxLast(b,sh,key);
   return u;})();}
+/* 후보가 모두 안 될 때: PokeAPI의 거다이맥스 그림, 그것도 안 되면 원래 모습 그림 → 기억하고, 아직 비어 있는 그림도 바꿔요 */
+function gmaxFind(b,sh){return Promise.race([gmaxResolve(b,sh),new Promise(r=>setTimeout(()=>r('-'),4000))]);}
+function gmaxLast(b,sh,key){gmaxFind(b,sh).then(u=>{const ok=!!u&&u!=='-';GMAX_SUB[key]={u:ok?u:SPR_BASE+'other/official-artwork/'+(sh?'shiny/':'')+(b>=1000?b-1000:b)+'.png',t:Date.now()};
+  document.querySelectorAll('img[data-id="'+(GM_BASE+b)+'"]').forEach(el=>{if(el.complete||el.dataset.gm==='99'||/shiny/.test(el.getAttribute('src')||'')!==sh)return;if(ok){el.dataset.gr=u;el.src=u;}else gmaxFallback(el,b);});}).catch(()=>{});}
 function gmaxImgFail(el,b){const cur=el.getAttribute('src')||'',sh=/shiny/.test(cur),key=gmaxBK(b,sh);
- try{const m=gmaxBestMap();if(m[key]===cur){delete m[key];localStorage.setItem('gmaxBest',JSON.stringify(m));}}catch(e){}
+ try{const m=gmaxBestMap();if(m[key]===cur){delete m[key];localStorage.setItem('gmaxBest',JSON.stringify(m));}if(GMAX_SUB[key]&&GMAX_SUB[key].u===cur)delete GMAX_SUB[key];}catch(e){}
  if(el.dataset.gr===cur||cur.indexOf('data:')===0||el.dataset.gm==='99'){gmaxFallback(el,b);return;}
  delete GMAX_RES[key];
  gmaxProbeAll(b,sh).then(u=>{if(!el.isConnected)return;
   if(u&&u!==cur&&el.dataset.gr!==u){el.dataset.gr=u;el.src=u;return;}
-  gmaxResolve(b,sh).then(u2=>{if(!el.isConnected)return;if(u2&&u2!=='-'&&el.dataset.gr!==u2&&u2!==cur){el.dataset.gr=u2;el.src=u2;}else gmaxFallback(el,b);});});}
+  gmaxFind(b,sh).then(u2=>{if(!el.isConnected)return;if(u2&&u2!=='-'&&el.dataset.gr!==u2&&u2!==cur){el.dataset.gr=u2;el.src=u2;}else gmaxFallback(el,b);});});}
 /* 전투·레이드·문제풀이·저사양 중에는 백그라운드 이미지 탐색을 쉬어요 */
 function bgWarmBusy(){try{if(document.hidden||window.__autoLow||document.documentElement.classList.contains('skFxBusy')||document.documentElement.classList.contains('megaBusy'))return true;const st=S&&S.meta&&S.meta.settings;if(st&&(st.lowfx||st.cool))return true;const s=S&&S.screen;if(s==='battle'||s==='raid'||s==='classraid'||s==='warmup')return true;if(typeof B!=='undefined'&&B&&!B.over)return true;if(document.body&&(document.body.classList.contains('battleOn')||document.body.classList.contains('raidOn')||document.body.classList.contains('bqOn')))return true;}catch(e){}return false;}
 async function bgWarmWait(){while(bgWarmBusy())await new Promise(r=>setTimeout(r,1500));await new Promise(r=>setTimeout(r,180));if(window.requestIdleCallback)await new Promise(r=>requestIdleCallback(r,{timeout:800}));}
