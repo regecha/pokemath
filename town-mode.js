@@ -2402,10 +2402,15 @@ function gmHud(g,G,tx,vw,vh,yo,ts,best,timed,left){
  if(G.st==='run'&&G.combo>=2){const y=yo+(timed?30:(G.kind==='race'?37:21)),pp=G.cp>0?1.18:1,lb=G.combo+'연속 ×'+G.mul,cw2=Math.max(48,22+lb.length*5);gmChip(g,6,y-6,cw2,13,G.mul>1?'#ff9a3c':'#7a6fb0');gmSpr(g,'flame',14,y,1);tx(lb,20,y+1,Math.round(7*pp),G.mul>1?'#ffd23f':'#dfe6ff','left');}
  if(G.st==='run'&&G._nbT>0){const al=Math.min(1,G._nbT/320),dy=G._nbT>1450?Math.round((G._nbT-1450)/250*-6):0,isTop=G.kind==='merge'||G.kind==='pang'||G.kind==='mem'||G.kind==='fish'||G.kind==='snake',y=yo+(isTop?4.5:(timed?30:20))+dy,nw=isTop?58:66;g.save();g.globalAlpha=al;gmBox(g,Math.round(vw/2-nw/2),y-7,nw,14,'rgba(44,24,78,.92)','#ffd23f',true);tx('🏆 신기록!',vw/2,y+.5,isTop?7:7.5,'#ffd23f');g.restore();}}
 // ---- 시작 · 카운트 · 결과 화면 ----
-const GMHELP={calc:['빠르게 맞히면 ⚡ 보너스!','연속으로 맞히면 점수 ×2, ×3'],catch:['볼은 받고 폭탄은 피해요','자석 · 2배 아이템도 잡아요'],whack:['금색 5점 · 큰 포켓몬은 두 번','폭탄을 누르면 점수가 깎여요'],jump:['탭으로 점프 · 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],race:['하트 2개! 2번 부딪히면 끝나요','코인·🚀·💖하트 먹고 콘·차는 피해요'],claw:['빨간 버튼을 눌러 집게를 내려요','가운데에 맞출수록 정확! 보너스'],beat:['화살표가 선에 닿을 때 눌러요','PERFECT를 이어 가면 점수가 쑥쑥!'],merge:['같은 포켓몬끼리 닿으면 진화 합체!','점선 위로 넘치지 않게 뮤츠를 만들어요'],pang:['같은 포켓몬 3마리를 맞춰 팡팡!','4·5매치 특수 블록과 🔥피버로 대폭발!'],mem:['카드를 뒤집어 같은 포켓몬 짝을 찾아요!','✨황금 짝 ×2 · 클리어 +5초 · 👁️엿보기 활용!'],fish:['황금존에 던지고 ❗입질이 오면 챔질!','길게 눌러 포켓몬을 초록 칸에 맞춰 낚아요!'],snake:['방향키·스와이프로 포켓몬 행렬 질주!','길어질수록 스피드 UP · 부스트×1.5 · 🔥피버 무적!']};
+const GMHELP={calc:['빠르게 맞히면 ⚡ 보너스!','연속으로 맞히면 점수 ×2, ×3'],catch:['볼은 받고 폭탄은 피해요','자석 · 2배 아이템도 잡아요'],whack:['금색 5점 · 큰 포켓몬은 두 번','폭탄을 누르면 점수가 깎여요'],jump:['탭으로 점프 · 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],race:['하트 2개! 2번 부딪히면 끝나요','코인·🚀·💖하트 먹고|콘·차는 피해요'],claw:['빨간 버튼을 눌러 집게를 내려요','가운데에 맞출수록 정확! 보너스'],beat:['화살표가 선에 닿을 때 눌러요','PERFECT를 이어 가면 점수가 쑥쑥!'],merge:['같은 포켓몬끼리|닿으면 진화 합체!','점선 위로 넘치지 않게|뮤츠를 만들어요'],pang:['같은 포켓몬 3마리를 맞춰 팡팡!','4·5매치 특수 블록과|🔥피버로 대폭발!'],mem:['카드를 뒤집어|같은 포켓몬 짝을 찾아요!','✨황금 짝 ×2 · 클리어 +5초 ·|👁️엿보기 활용!'],fish:['황금존에 던지고|❗입질이 오면 챔질!','길게 눌러 포켓몬을|초록 칸에 맞춰 낚아요!'],snake:['방향키·스와이프로|포켓몬 행렬 질주!','길어질수록 스피드 UP ·|부스트×1.5 · 🔥피버 무적!']};
 const GMCOL={calc:'#7ad7ff',catch:'#ffd23f',whack:'#9be58f',jump:'#ff7ad9',race:'#ff7a3c',claw:'#ff9aff',beat:'#7ad7ff',merge:'#ff7e9d',pang:'#6be5ff',mem:'#ffcf5c',fish:'#4fd1ff',snake:'#52f091'};
+/* 시작 안내 글이 창보다 넓으면(휴대폰) GMHELP에 적어 둔 '|' 자리에서 두 줄로 나눠요. 넓은 화면에서는 '|'가 그냥 띄어쓰기예요 */
+function gmHelpLines(g,G,tx,w,sz,ts){const c=G._hl;if(c&&c.w===w&&ts<c.t)return c.l;tx('',0,0,sz,'#fff');const l=[];
+ GMHELP[G.kind].forEach((t,i)=>{const a=t.split('|'),one=a.join(' ');if(a.length<2||g.measureText(one).width<=w)l.push([one,i]);else a.forEach(x=>l.push([x.replace(/ ·$/,''),i]));});
+ G._hl={w,l,t:ts+500};return l;}
+const gmTipHid=(G,y)=>!!G._ovb&&y>G._ovb[0]-6&&y<G._ovb[1]+6;   // 시작 안내 창에 가려 양 끝 글자만 삐져나오는 도움말 줄은 그리지 않아요
 function gmOverlay(g,G,tx,vw,vh,yo,ts){const cy=Math.round(vh*.4),big=Math.max(9,Math.min(11,Math.round(vw/20))),col=GMCOL[G.kind]||'#7ad7ff';
- if(G.st==='ready'){const isB=G.kind==='beat',pw=Math.min(vw-16,210),px=Math.round((vw-pw)/2),ph=isB?114:92,py=cy-(isB?48:40);gmPanel(g,px,py,pw,ph,isB&&G.hard?'#ff6b9d':col);
+ if(G.st==='ready'){const isB=G.kind==='beat',pw=Math.min(vw-16,210),px=Math.round((vw-pw)/2),hs=Math.max(8,big-4),hl=isB?null:gmHelpLines(g,G,tx,pw-8,hs,ts),ex=isB?0:(hl.length-2)*12,ph=isB?114:92+ex,py=cy-(isB?48:40+ex/2);G._ovb=[py,py+ph];gmPanel(g,px,py,pw,ph,isB&&G.hard?'#ff6b9d':col);
   tx(GMI[G.kind].n,vw/2,py+14,big+2,'#ffd23f');g.fillStyle=isB&&G.hard?'#ff6b9d':col;g.fillRect(px+16,py+25,pw-32,1);
   if(isB){
    const bw=Math.floor((pw-28)/2),bx1=px+10,bx2=bx1+bw+8,by=py+31;
@@ -2418,8 +2423,8 @@ function gmOverlay(g,G,tx,vw,vh,yo,ts){const cy=Math.round(vh*.4),big=Math.max(9
    tx(G.hard?'보너스 점수 쑥쑥! (고수용)':'선에 닿을 때 터치 또는 키 입력',vw/2,py+73,Math.max(7,big-5),'#bfe3ff');
    if(((ts/450)|0)%2){gmBox(g,vw/2-62,py+85,124,18,'#e0568b','#fff',false);tx('A · 여기를 눌러 시작!',vw/2,py+94,Math.max(8,big-4),'#fff');}
   }else{
-   const h=GMHELP[G.kind];tx(h[0],vw/2,py+38,Math.max(8,big-4),'#fff');tx(h[1],vw/2,py+50,Math.max(8,big-4),'#bfe3ff');
-   if(((ts/450)|0)%2){gmBox(g,vw/2-62,py+62,124,18,'#e0568b','#fff',false);tx('A · 화면 터치로 시작!',vw/2,py+71,Math.max(8,big-4),'#fff');}
+   hl.forEach((h,i)=>tx(h[0],vw/2,py+38+i*12,hs,h[1]?'#bfe3ff':'#fff'));
+   if(((ts/450)|0)%2){gmBox(g,vw/2-62,py+62+ex,124,18,'#e0568b','#fff',false);tx('A · 화면 터치로 시작!',vw/2,py+71+ex,hs,'#fff');}
   }return;}
  if(G.st==='count'){const n=Math.max(1,Math.ceil((3000-G.t)/1000)),f=1+((G.t%1000)<200?(200-(G.t%1000))/200*.6:0);tx(String(n),vw/2,cy,Math.round(big*3.2*f),'#ffd23f');tx(GMI[G.kind].n+' · 준비!',vw/2,cy+28,big,'#fff');return;}
  if(G.st==='timeup'){const f=Math.min(1,(G.t-G.tuAt)/160);tx('TIME UP!',vw/2,cy,Math.round(big*2.5*(.6+.4*f)),'#ff7a8a');return;}
@@ -3412,7 +3417,7 @@ function townMergeDraw(g,G,tx,vw,vh,yo,ts){
   });
   g.drawImage(stCv,bx,sy,bw,sh);
  }
- if(G.st==='ready')tx(TW.touch?'좌우로 조준하고 손을 떼면 떨어져요!':'마우스·방향키로 조준, 놓거나 Space로 떨어뜨려요!',vw/2,wide?vh-16:by+bh-10,7,'#bfe3ff');
+ if(G.st==='ready'&&!gmTipHid(G,wide?vh-16:by+bh-10))tx(TW.touch?'좌우로 조준하고 손을 떼면 떨어져요!':'마우스·방향키로 조준, 놓거나 Space로 떨어뜨려요!',vw/2,wide?vh-16:by+bh-10,7,'#bfe3ff');
 }
 
 // =====================================================================
@@ -4840,7 +4845,7 @@ function townFishDraw(g,G,tx,vw,vh,yo,ts){
   g.fillStyle='#4aa3e8';g.fillRect(tx0+1,ty0+1,Math.round(tw*.41),th-2);
   g.fillStyle='#52d692';g.fillRect(tx0+Math.round(tw*.42),ty0+1,Math.round(tw*.32),th-2);
   g.fillStyle='#ffd23f';g.fillRect(tx0+Math.round(tw*.74),ty0+1,Math.round(tw*.22),th-2);
-  tx('★황금존',tx0+Math.round(tw*.85),ty0+th/2+.5,5.4,'#261404');
+  tx('★황금존',tx0+Math.round(tw*.85),ty0+th/2+.5,6,'#fff');
   // 움직이는 캐스팅 포인터
   const px=tx0+G.castP*tw;
   g.fillStyle='#fff';gmRRect(g,px-2.5,ty0-2.5,5,th+5,2);g.fill();
@@ -4858,7 +4863,7 @@ function townFishDraw(g,G,tx,vw,vh,yo,ts){
   const btx=isCast?'🎣 터치해서 찌 던지기!':(G.phase==='bite'?'❗ 지금 터치해서 챔질!':(isReel?(G.hold?'🎣 당기는 중! ▶▶':'🎣 길게 눌러서 당기기! ▶'):(G.phase==='catch'?'🎣 바로 다시 던지기!':'💧 입질 기다리는 중…')));
   tx(btx,btn.x+btn.w/2,btn.y+btn.h/2+.5,8.5,bc);
  }
- if(G.st==='ready')tx(TW.touch?'황금존에 던지고 입질이 오면 눌러서 낚아요!':'Space·클릭으로 황금존에 던지고 릴을 당겨요!',vw/2,waterY+14,7,'#fff');
+ if(G.st==='ready'&&!gmTipHid(G,waterY+14))tx(TW.touch?'황금존에 던지고 입질이 오면 눌러서 낚아요!':'Space·클릭으로 황금존에 던지고 릴을 당겨요!',vw/2,waterY+14,7,'#fff');
 }
 
 // =====================================================================
@@ -5493,7 +5498,7 @@ function townSnakeDraw(g,G,tx,vw,vh,yo,ts){
    tx('×1.5',boostBtn.x+boostBtn.w/2,boostBtn.y+boostBtn.h*.82,6,on?'#ffd23f':'#9ce6ff');
   }
  }
- if(G.st==='ready')tx(TW.touch?'스와이프 또는 D패드로 달리고 🚀부스트로 질주!':'방향키·WASD로 달리고 Space로 🚀터보 부스트!',vw/2,by+bh-10,6.5,'#fff');
+ if(G.st==='ready'&&!gmTipHid(G,by+bh-10))tx(TW.touch?'스와이프 또는 D패드로 달리고 🚀부스트로 질주!':'방향키·WASD로 달리고 Space로 🚀터보 부스트!',vw/2,by+bh-10,6.5,'#fff');
 }
 
 // ===== 오락실 기존 4게임 업그레이드: 🐾 점프 · ➕ 번개 계산 · 🧺 볼 받기 · 🔨 두더지 =====
