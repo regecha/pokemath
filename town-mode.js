@@ -1904,6 +1904,7 @@ function townVsGateBegin(g){
  if(!TW||TW._vsGate!==g)return;
  const peer=g.peer,kind=g.kind,seed=g.seed,h=g.h;
  townVsGateCleanup(g);
+ closeM(); // 문제 창·'기다리고 있어요' 창을 닫아요 (안 닫으면 대결하는 동안 게임을 가려요)
  townVsBegin(peer,kind,seed,h);
 }
 function townVsGateQuit(g){ // 그만두기: 상대에게도 알려서 상대 게이트를 닫아요
@@ -2421,7 +2422,7 @@ function gmStar(g,cx,cy,r,on){const k=on?'star_on':'star_off';if(gmDraw(g,k,cx,c
  g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.closePath();
  g.lineWidth=1.6;g.strokeStyle='#1b1430';g.stroke();g.fillStyle=on?'#ffd23f':'#3a3266';g.fill();if(on){g.fillStyle='#fff6b0';g.beginPath();g.arc(cx-r*.22,cy-r*.28,r*.16,0,6.283);g.fill();}}
 const _GM_FNT=Object.create(null);
-function gmTx(g){if(g._gmTx)return g._gmTx;const fn=(txt,x,y,size,col,al,pl)=>{const s2=Math.round((size||8)*2)/2;let f=_GM_FNT[s2];if(!f)f=_GM_FNT[s2]=s2+'px Jua, "Noto Sans KR", sans-serif';if(g._txF!==f){g.font=f;g._txF=f;}const a=al||'center';if(g._txA!==a){g.textAlign=a;g._txA=a;}g.textBaseline='middle';
+function gmTx(g){if(g._gmTx)return g._gmTx;const rs=g.restore;g.restore=()=>{rs.call(g);g._txF='';g._txA='';};const fn=(txt,x,y,size,col,al,pl)=>{const s2=Math.round((size||8)*2)/2;let f=_GM_FNT[s2];if(!f)f=_GM_FNT[s2]=s2+'px Jua, "Noto Sans KR", sans-serif';if(g._txF!==f){g.font=f;g._txF=f;}const a=al||'center';if(g._txA!==a){g.textAlign=a;g._txA=a;}g.textBaseline='middle';
  const k=TW&&TW.k||2,rx=Math.round(x*k)/k,ry=Math.round(y*k)/k;if(!pl){g.lineWidth=1.3+s2*.1;g.strokeStyle='rgba(66,44,18,.94)';g.lineJoin='round';g.strokeText(txt,rx,ry);}g.fillStyle=col||'#fff';g.fillText(txt,rx,ry);};g._gmTx=fn;return fn;}
 /* 게임마다 어울리는 색: modules/arcade-ui.js의 색 표를 같이 써요 (아직 못 불러왔으면 홈 화면과 같은 크림색) */
 const GT0={c0:'#fdfbf6',c1:'#f4eddd',cl:'#c59b50',ce:'#b98d43',ci:'#3d2e1a',cm:'#8c7550',tb:'#e3d9c0',tl:'#bfa66f',b0:'#fdfbf6',b1:'#f4eddd',bl:'#c59b50',be:'#b98d43',bi:'#5a4320',p0:'#fdfbf6',p1:'#f4eddd',pl:'#c59b50',pe:'#b98d43',pi:'#3d2e1a',pm:'#8c7550',f0:'#8a6a2e',f1:'#e2bd74',la:'#ffe9b0',o0:'#eee7d6',o1:'#e0d6bd',ol:'#b8a47c',oe:'#a8946c',oi:'#8c7550'};let GT=GT0;
@@ -2544,7 +2545,9 @@ function townGmDraw(ts){const t=TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;con
  townVsGhostDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);gmFxDraw(G,tx);if(shk){g.restore();g._txF='';g._txA='';}
  if(G.flash>0&&G.fc&&!low){g.fillStyle=G.fc;g.globalAlpha=Math.min(.2,G.flash/1100);g.fillRect(0,0,vw,vh);g.globalAlpha=1;}
  gmUi(G,ts);
- if(G.spec&&G.kind==='race'){const bx=Math.round(vw/2-32),by=vh-32,bw=64,bh=22;G._specExitBtn={x:bx,y:by,w:bw,h:bh};gmCard(g,bx,by,bw,bh,'btn');tx('그만 보기',bx+bw/2,by+bh/2-.5,9,GT.bi,'center',1);}}
+ if(G.spec&&!G._spAt)G._spAt=ts;
+ if(G.spec&&ts-G._spAt>900){const bx=Math.round(vw/2-32),by=vh-32,bw=64,bh=22; // 게임하던 손이 바로 누르지 않게 조금 뒤에 떠요
+  G._specExitBtn={x:bx,y:by,w:bw,h:bh};gmCard(g,bx,by,bw,bh,'btn');tx('그만 보기',bx+bw/2,by+bh/2-.5,9,GT.bi,'center',1);}}
 function gmHex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];}
 function gmMix(a,b,t){const A=gmHex(a),B=gmHex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';}
 // ===== 오락실 신작 8종: 🏎️ 레이싱 · 🧸 인형뽑기 · 🎵 리듬 · 🍉 포켓몬 합치기 · 💎 포켓몬 팡 · 🃏 포켓몬 짝맞추기 · 🎣 포켓몬 낚시왕 · 🐍 포켓몬 꼬리물기 =====
