@@ -1,6 +1,7 @@
 /* ── 소리 재생기 ──
    배경음악과 효과음은 모두 '미리 만들어 둔 소리'예요 (snd/ 폴더). 게임 중에는 틀기만 해서 렉·발열이 거의 없어요.
    · snd/m-곡이름.js : 배경음악 한 곡
+   · audio/bgm/*.mp3 : 선생님이 올리신 음악 파일. 어느 곡 자리에 쓸지는 modules/bgm-audio.js 의 표에 적어요. 표에 있으면 mp3가 먼저 나오고, 못 받으면 snd/ 의 같은 자리 곡이 대신 나와요
    · snd/x-묶음.js   : 효과음 묶음 (ui 메뉴 · fan 팡파르 · pz 마스터볼·티켓 축하 장면 · ty 타입 기술 · sg 전용 기술 · od 예전 모습으로 고르신 기술 · bt 전투 · wo 마을·오락실·울음소리·악기 · st 이야기)
    · 소리 파일도 일반 <script>로 불러와서 로컬(file://)에서도 그대로 열려요. 필요한 순간에만 받아요.
    · 게임 효과음:   sfx('이름')            (설정에서 효과음을 끄면 안 나요)
@@ -26,10 +27,21 @@ const SND=(()=>{
   if(Uint8Array.fromBase64){try{cb(Uint8Array.fromBase64(s).buffer);return;}catch(e){}}
   const n=s.length,u=new Uint8Array(n/4*3-(s[n-1]==='=')-(s[n-2]==='=')),P=32768;let i=0,o=0;
   (function go(){const t=now();do{const b=atob(s.substr(i,P)),m=b.length;for(let k=0;k<m;k++)u[o++]=b.charCodeAt(k);i+=P;}while(i<n&&now()-t<3);if(i<n)setTimeout(go,0);else cb(u.buffer);})();}
- function pull(e){
+ /* mp3로 바꿔 틀 곡들 {곡 이름:{src 파일, vol 크기, loopStart·loopEnd 되풀이할 자리(초), rate 빠르기, v 버전}} */
+ const MP={};
+ function pull(e){const f=MP[e.k];if(f&&!f.gone&&window.fetch)pullMp3(e,f);else pullJs(e);}
+ function pullMp3(e,f){
+  busy++;let done=false;const a=window.AbortController?new AbortController():null;
+  const end=b=>{if(done)return;done=true;clearTimeout(tm);busy--;
+   if(b&&b.byteLength>2000){e.bytes=b;e.mp=f;e.st=2;e.n=0;run(e.w,e);next();}
+   else if(f.only){fail(e);run(e.w,null);next();}
+   else pullJs(e);};   // 음악 파일을 못 받으면(인터넷 끊김 · file:// 로 열었을 때) 같은 자리의 snd/ 곡으로
+  const tm=setTimeout(()=>{end(null);try{a&&a.abort();}catch(x){}},90000);
+  try{fetch(f.src+(f.v?'?v='+f.v:''),a?{signal:a.signal}:{}).then(r=>{if(r.status===404)f.gone=1;if(!r.ok)throw r.status;return r.arrayBuffer();}).then(end,()=>end(null));}catch(x){end(null);}}
+ function pullJs(e){
   busy++;let done=false;const s=document.createElement('script');
   const end=ok=>{if(done)return;done=true;clearTimeout(tm);s.onload=s.onerror=null;s.remove();busy--;
-   if(ok&&e.b64){const b=e.b64;e.b64='';toBytes(b,x=>{e.bytes=x;e.st=2;e.n=0;run(e.w,e);});}
+   if(ok&&e.b64){const b=e.b64;e.b64='';toBytes(b,x=>{e.bytes=x;e.mp=null;e.st=2;e.n=0;run(e.w,e);});}
    else{fail(e);run(e.w,null);}
    next();};
   const tm=setTimeout(()=>end(false),60000);
@@ -49,8 +61,14 @@ const SND=(()=>{
   e.r.push(cb);if(e.dec)return;
   load(k,x=>{if(e.dec||e.buf)return;if(!x||!x.bytes){run(e.r,null);return;}e.dec=1;
    const song=k.slice(0,2)!=='x:',ab=song?x.bytes.slice(0):x.bytes;if(!song)e.bytes=null;let d=0;   // 곡은 원본을 조금 더 들고 있고(다시 틀 때 바로), 효과음은 풀고 나면 원본을 버려요
-   const ok=b=>{if(d)return;d=1;e.dec=0;e.buf=b;if(e.meta.m)mark(e);run(e.r,e);},no=()=>{if(d)return;d=1;e.dec=0;fail(e);run(e.r,null);};
+   const mp=x.mp,ok=b=>{if(d)return;d=1;e.dec=0;e.buf=b;if(mp)e.meta=seam(mp,b);if(e.meta.m)mark(e);run(e.r,e);},no=()=>{if(d)return;d=1;e.dec=0;fail(e);run(e.r,null);};
    try{const p=c.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);}catch(x2){no();}},hurry);}
+ /* mp3 한 곡: 되풀이할 자리를 정하고, 이음매 바로 앞 0.09초를 '되돌아갈 자리 바로 앞 소리'로 겹쳐 넘겨서 '툭' 끊기지 않게 해요 */
+ function seam(f,b){const sr=b.sampleRate,D=b.duration;let end=f.loopEnd>0&&f.loopEnd<=D?f.loopEnd:0;
+  if(!end){const x=b.getChannelData(0);let i=x.length-1;while(i>0&&Math.abs(x[i])<8e-4)i--;end=i>sr?Math.min(D,i/sr+.05):D;}   // 적어 둔 자리가 없으면 소리가 끝나는 곳까지
+  const st=f.loopStart>0&&f.loopStart<end-5?f.loopStart:0,n=Math.floor(Math.min(.09,st)*sr),A=Math.round(end*sr)-n,Z=Math.round(st*sr)-n;
+  if(n>400)try{for(let h=0;h<b.numberOfChannels;h++){const x=b.getChannelData(h);for(let i=0;i<n;i++){const q=(i+.5)/n*Math.PI/2;x[A+i]=x[A+i]*Math.cos(q)+x[Z+i]*Math.sin(q);}}}catch(e){}
+  return{I:st,L:end-st,g:f.vol||1,o:0,r:f.rate||1};}
  /* 묶음 맨 앞에 '딱' 표시가 있어요. 소리 자리(a[0])는 모두 이 표시에서부터 잰 시간이에요. 기기마다 푸는 방식이 달라 조금씩 밀려도 표시를 찾으면 딱 맞아요 */
  const NM={};
  function mark(e){const x=e.buf.getChannelData(0),sr=e.buf.sampleRate,n=Math.min(x.length,Math.floor(sr*.16));let m=0,k=0;for(let i=0;i<n;i++){const v=Math.abs(x[i]);if(v>m){m=v;k=i;}}
@@ -126,22 +144,23 @@ const SND=(()=>{
  function warm(l){(function go(){if(!l.length||!soundOn())return;const k=l.shift();idle(()=>ready(k,()=>setTimeout(go,150)));})();}
  /* 이야기에서 나오면 이야기 소리는 내려놔요 (메모리 아끼기) */
  function drop(k){const e=E[k];if(e&&e.buf&&e.meta&&e.meta.m){Object.keys(e.meta.m).forEach(n=>{delete NM[n];});e.buf=null;e.bytes=null;e.st=0;}}
- return {put,load,ready,fx,cut,go,osc,noise,tone,sfx,warm,drop,lite,small,saver,E,V,NM};
+ return {put,load,ready,fx,cut,go,osc,noise,tone,sfx,warm,drop,lite,small,saver,E,V,NM,MP,VER};
 })();
 
-/* ── 배경음악 ── 완성된 곡을 끊김 없이 되풀이해요. 한 곡 = [앞머리 I초][한 바퀴 L초][이어붙임 여유] */
+/* ── 배경음악 ── 완성된 곡을 끊김 없이 되풀이해요. 한 곡 = [앞머리 I초][한 바퀴 L초][이어붙임 여유 o초: snd/ 곡은 2.4, mp3는 0] */
 const MUS=(()=>{
  let ctx=null,dest=null,out=null,cur=null,want=null,seq=0,dk=0;
- const SONGS={};('adventure hill rain eve star lab town town2 study study2 stadium camp porch arcade battle boss pvp wild rogue rogue_i hack hackL '
+ const SONGS={};('adventure hill rain eve star lab town town2 study study2 stadium camp porch arcade battle boss boss2 pvp wild rogue rogue_i hack hackL '
   +[...Array(14)].map((_,i)=>'gym'+i).join(' ')+' '+[...Array(8)].map((_,i)=>'sc'+i+' sc'+i+'_i').join(' ')).split(' ').forEach(k=>{SONGS[k]=1;});
  /* 장소 곡: 잠깐 다녀오면 듣던 자리에서 잇고, 한 곡이 끝나면 잠깐 조용히 쉬었다가 다음 곡이 나와요 (오래 들어도 귀가 편하게). 전투 곡은 늘 처음부터, 쉬지 않고 되풀이해요 */
  const CALM=/^(adventure|hill|rain|eve|star|lab|town2?|study2?|stadium|camp|porch|arcade|rogue|sc\d)$/,POS={},REST=k=>k==='arcade'?2500:6000;
+ const lev=(k,e)=>e.mp?1:CALM.test(k)?.7:.83;   // snd/ 곡은 mp3보다 조금 크게 만들어져 있어서, 섞여 나와도 크기가 같게 낮춰요 (장소 곡 -3dB · 전투 곡 -1.6dB)
  let next=k=>k,tick=0;   // next(지금 곡) = 다음에 틀 곡 (화면이 정해요)
  const full=(k,i)=>{k=SONGS[k]?k:'adventure';return i&&SONGS[k+'_i']?k+'_i':k;};
  /* 소리 크기를 지금 값에서부터 부드럽게 옮겨요 ('툭' 소리 방지) */
  const glide=(p,v,tc,t)=>{t=t||ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const x=p.value;p.cancelScheduledValues(t);p.setValueAtTime(x,t);}p.setTargetAtTime(v,t,tc);};
  function bind(c,d){if(ctx===c&&dest===d)return;ctx=c;dest=d;out=c.createGain();out.connect(d);cur=null;want=null;}
- const at=c=>{const x=Math.max(0,ctx.currentTime-c.t0),b=c.s.loopEnd;return x<b?x:c.s.loopStart+(x-c.s.loopStart)%c.L;};
+ const at=c=>{const x=Math.max(0,ctx.currentTime-c.t0)*c.r,b=c.s.loopEnd;return x<b?x:c.s.loopStart+(x-c.s.loopStart)%c.L;};
  function off(tc){const c=cur;if(!c)return;cur=null;
   try{if(CALM.test(c.k))POS[c.k]={p:at(c),t:performance.now(),h:c.h+ctx.currentTime-c.s0};glide(c.g.gain,0,tc);c.s.onended=()=>{try{c.s.disconnect();c.g.disconnect();}catch(e){}};c.s.stop(ctx.currentTime+tc*7);}catch(e){}trim();}
  /* 풀어 둔 곡은 두 개까지만(작은 기기는 하나) 들고 있고, 받아 둔 원본은 네 곡까지만 들고 있어요 */
@@ -149,13 +168,13 @@ const MUS=(()=>{
   l.filter(e=>e.buf).slice(SND.small?0:1).forEach(e=>{e.buf=null;});l.filter(e=>e.bytes).slice(4).forEach(e=>{e.bytes=null;if(!e.buf)e.st=0;});}
  function start(k,e){
   const calm=CALM.test(k),t=ctx.currentTime+(cur&&calm?.8:.03);off(calm?.25:.12);   // 장소 곡으로 바뀔 때는 앞 곡이 잦아든 다음에
-  const s=ctx.createBufferSource(),g=ctx.createGain(),m=e.meta,sv=calm&&POS[k],near=sv&&performance.now()-sv.t<180000,from=near?sv.p:0;
-  s.buffer=e.buf;s.loop=true;s.loopStart=m.I+2.4;s.loopEnd=m.I+2.4+m.L;s.connect(g);g.connect(out);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(m.g,t+(from?.7:.04));
-  s.start(t,from);e.used=performance.now();cur={k,s,g,L:m.L,I:m.I,t0:t-from,s0:t,h:near?sv.h:0,nx:'',end:0};trim();if(!tick)tick=setInterval(turn,1000);}
+  const s=ctx.createBufferSource(),g=ctx.createGain(),m=e.meta,sv=calm&&POS[k],near=sv&&performance.now()-sv.t<180000,o=m.o==null?2.4:m.o,r=m.r||1,from=near&&sv.p<m.I+o+m.L?sv.p:0;
+  s.buffer=e.buf;s.loop=true;s.loopStart=m.I+o;s.loopEnd=m.I+o+m.L;if(r!==1)s.playbackRate.value=r;s.connect(g);g.connect(out);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(m.g*lev(k,e),t+(from?.7:.04));
+  s.start(t,from);e.used=performance.now();cur={k,s,g,r,L:m.L,I:m.I,t0:t-from/r,s0:t,h:near?sv.h:0,nx:'',end:0};trim();if(!tick)tick=setInterval(turn,1000);}
  /* 1초마다: 곡이 끝나 가면 다음 곡을 미리 받아 두고, 마지막 음이 잦아들면 쉬었다가 틀어요 */
  function turn(){const c=cur;if(!c){clearInterval(tick);tick=0;return;}if(c.end||want!==c.k||!CALM.test(c.k)||ctx.state!=='running')return;
-  const x=ctx.currentTime-c.t0-c.I,left=c.L-x%c.L;if(x<0)return;
+  const x=(ctx.currentTime-c.t0)*c.r-c.I,left=(c.L-x%c.L)/c.r;if(x<0)return;
   if(c.h+ctx.currentTime-c.s0+left<60)return;   // 한 곡을 1분쯤은 들려줘요
   if(!c.nx&&left<25){try{c.nx=next(c.k);}catch(e){}if(!SONGS[c.nx])c.nx=c.k;if(c.nx!==c.k)SND.load(c.nx);}
   if(c.nx&&left<2.4){c.end=1;setTimeout(()=>{if(cur!==c||want!==c.k){c.end=0;return;}const n=c.nx,my=++seq;want=n;off(.4);delete POS[c.k];delete POS[n];if(n!==c.k)SND.ready(n,()=>{});setTimeout(()=>{if(my===seq)get(n,my);},REST(n));},Math.max(0,left*1000-1200));}}
@@ -171,8 +190,10 @@ const MUS=(()=>{
  /* 팡파르가 나올 때 배경음악을 잠깐 줄여요 */
  function duck(sec,to){if(!out||!cur)return;const t=ctx.currentTime;if(t+sec<dk)return;dk=t+sec;glide(out.gain,to==null?.42:to,.05);out.gain.setTargetAtTime(1,t+sec,.4);}
  /* key 지금 곡 · L 한 바퀴(초) · I 앞머리(초) · at 처음부터 들려준 시간(초) */
- function info(){return cur?{key:cur.k,L:cur.L,I:cur.I,at:ctx.currentTime-cur.t0}:null;}
- return {bind,play,stop,duck,info,SONGS,load:k=>{const n=full(k);SND.load(n);},now:()=>ctx?ctx.currentTime:0,get playing(){return !!want;},get want(){return want||'';},set next(f){next=f;}};
+ function info(){return cur?{key:cur.k,L:cur.L,I:cur.I,at:ctx.currentTime-cur.t0,mp3:!!(SND.E[cur.k]&&SND.E[cur.k].mp)}:null;}
+ /* mp3 표를 받아 그 자리의 곡을 바꿔요 (표: modules/bgm-audio.js). boss2 처럼 snd/ 에 없는 곡은 only */
+ function mp3(map,v){Object.keys(map).forEach(k=>{SND.MP[k]=Object.assign({v},map[k],{only:!SONGS[k]||k==='boss2'});SONGS[k]=1;});}
+ return {bind,play,stop,duck,info,mp3,SONGS,load:k=>{const n=full(k);SND.load(n);},now:()=>ctx?ctx.currentTime:0,get playing(){return !!want;},get want(){return want||'';},set next(f){next=f;}};
 })();
 /* 화면이 다 열리고 한가해지면 메뉴 소리와 첫 곡을 미리 받아 둬요 → 첫 터치에 바로 나와요 */
 addEventListener('load',()=>setTimeout(()=>{try{if(SND.saver())return;const s=S.meta.settings;if(s.sound)SND.load('x:ui');if(s.bgm)MUS.load('adventure');}catch(e){}},1200));
