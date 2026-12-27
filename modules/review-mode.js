@@ -350,9 +350,9 @@
   const deepTag=(S.rev.cfg&&S.rev.cfg.deep)?'<span class="rvBadge deep">🔥 심화</span>':'';
   const raid=!!(window.CLASS_RAID&&CLASS_RAID.pending&&CLASS_RAID.pending()); // 나중에 들어가거나 나왔던 레이드 (아래 메뉴가 없는 화면에서만 보여요)
   bar.classList.toggle('hasRaid',raid);
-  bar.innerHTML=`<span class=rvBadge>🔒 복습</span>${deepTag}<span class=rvScope>${esc(revCfgSummary(S.rev.cfg))}</span><span><b>${S.rev.solved||0}</b>문제 · 정답 ${S.rev.ok||0}</span>${raid?`<button class="btn gold sm" id=rvRaidBtn style="min-height:28px;padding:3px 10px;font-size:12px">👹 레이드</button>`:''}${inSolve?'':`<button class="btn gold sm" id=rvGoBtn style="min-height:28px;padding:3px 10px;font-size:12px">▶ 바로 풀기</button>`}`;
+  bar.innerHTML=`<span class=rvBadge>🔒 복습</span>${deepTag}<span class=rvScope>${esc(revCfgSummary(S.rev.cfg))}</span><span><b>${S.rev.solved||0}</b>문제 · 정답 ${S.rev.ok||0}</span>${raid?`<button class="btn gold sm" id=rvRaidGo style="min-height:28px;padding:3px 10px;font-size:12px">👹 레이드</button>`:''}${inSolve?'':`<button class="btn gold sm" id=rvGoBtn style="min-height:28px;padding:3px 10px;font-size:12px">▶ 바로 풀기</button>`}`;
   try{document.documentElement.style.setProperty('--revH',(bar.offsetHeight||44)+'px');}catch(e){}
-  const rb=bar.querySelector('#rvRaidBtn');if(rb)rb.onclick=()=>CLASS_RAID.enterPending();
+  const rb=bar.querySelector('#rvRaidGo');if(rb)rb.onclick=()=>CLASS_RAID.enterPending();
   const gb=bar.querySelector('#rvGoBtn');
   if(gb)gb.onclick=()=>{try{sfx('tap');}catch(e){}revStartSolve();};
   try{if(typeof window.townRevSync==='function')window.townRevSync();}catch(e){}
@@ -439,6 +439,14 @@
  const __stBeforeRev=startTraining;
  startTraining=async function(opt={}){
   const r=__stBeforeRev.apply(this,arguments);
+  return r;
+ };
+
+ // 문제를 풀고 로비로 돌아오면 위쪽 줄의 '바로 풀기' 단추가 다시 보이게
+ const __rhBeforeRev=renderHub;
+ renderHub=function(){
+  const r=__rhBeforeRev.apply(this,arguments);
+  try{if(S.screen==='hub'&&S.rev&&S.rev.active&&!document.querySelector('#revLockBar #rvGoBtn'))revUpdateBanner();}catch(e){}
   return r;
  };
 
