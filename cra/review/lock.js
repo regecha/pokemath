@@ -34,6 +34,10 @@ const LOCKED = [
   { q: '23 + 45', name: '받아올림 없는 두 자리끼리', at: 'dbac1c9', list: [...two('2+2 없음', 11), '36 + 41'], look: ['23 + 45', '20 + 45', '81 + 11', '48 + 51'] },
   { q: '28 + 7', name: '받아올림 있는 두 자리 + 한 자리', at: 'e706b32', list: two('2+1 일', 7), look: ['28 + 7', '7 + 28', '28 + 2'] },
   { q: '25 + 26', name: '받아올림 있는 두 자리끼리', at: 'e706b32', list: [...two('2+2 일', 11), '25 + 26'], look: ['25 + 26', '25 + 25', '49 + 49'] },
+  { q: '72 + 54', name: '십의 자리에서 받아올림', at: 'c5f8fcd', list: [...two('2+2 십', 23), '72 + 54'], look: ['72 + 54', '50 + 60', '99 + 90'] },
+  { q: '67 + 58', name: '두 번 받아올림', at: 'c5f8fcd', list: [...two('2+2 일십', 23), '67 + 58'], look: ['67 + 58', '58 + 67', '99 + 99'] },
+  { q: '43 + 57', name: '합이 100', at: 'c5f8fcd', list: two('2+2 합100', 1), look: ['43 + 57', '50 + 50', '10 + 90'] },
+  { q: '96 + 8', name: '합이 100을 넘는 두 자리 + 한 자리', at: 'c5f8fcd', list: two('2+1 일십', 1), look: ['96 + 8', '8 + 96', '1 + 99'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
