@@ -48,7 +48,7 @@ function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={
  {const sl=t.plaza.slots;while(sl.length<6)sl.push(null);if(sl.length>6)sl.length=6;
   for(let i=0;i<6;i++){const v=sl[i];const ok=Array.isArray(v)&&((v[0]==='p'&&Number.isInteger(v[1]))||(v[0]==='t'&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=12)||(v[0]==='f'&&typeof v[1]==='string'&&FURN[v[1]]));if(!ok)sl[i]=null;}}
  // arcade: 오락실 '포켓몬 점프' 최고 점수와 한 횟수 (점수만 저장해요. 보상·카드팩·경험치와는 연결하지 않아요)
- if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
+ if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake','duel'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
  if(typeof t.skin!=='string')t.skin=''; // ''=자동(12월엔 눈, 10~11월엔 단풍) · 'snow' · 'autumn' · 'normal'  (선생님 확인용으로 바꿀 수 있어요)
  // coin: 코인 (잔액·누적·오늘 받은 몫·오락실 시작 횟수·의뢰 받음) · shop.own: 산 물건 · home.wall/floor · plaza.ped: 꾸밈
  if(!t.coin||typeof t.coin!=='object')t.coin={};{const c=t.coin;c.bal=Math.max(0,c.bal|0);c.total=Math.max(c.bal,c.total|0);if(typeof c.d!=='string')c.d='';c.paid=Math.max(0,Math.min(30,c.paid|0));c.p0=Math.max(0,c.p0|0);c.qn=Math.max(0,c.qn|0);c.lv=Math.max(0,Math.min(6,c.lv|0));
@@ -1534,8 +1534,9 @@ function townArcPauseUi(){
    if(mt&&g){
     const parts=['<span>점수 '+(g.score|0)+'</span>'];
     if(TW.gm&&TW.gm.kind==='merge')parts.push('<span>최고 '+(MG_T[TW.gm.maxT|0]?MG_T[TW.gm.maxT|0].n:'피츄')+'</span>');
+    else if(TW.gm&&TW.gm.kind==='duel')parts.push('<span>'+(TW.gm.wins|0)+'승 · 하트 '+(TW.gm.lives|0)+'개</span>');
     else if(TW.gm&&TW.gm.kind==='snake')parts.push('<span>행렬 '+(TW.gm.seg?TW.gm.seg.length:3)+'마리 · Lv.'+(TW.gm.lv||1)+'</span>');
-    else if(TW.gm&&TW.gm.kind!=='jump'&&TW.gm.kind!=='race')parts.push('<span>남은 시간 '+Math.ceil(Math.max(0,gmLim(TW.gm)-TW.gm.rt)/1000)+'초</span>');
+    else if(TW.gm&&TW.gm.kind!=='jump'&&TW.gm.kind!=='race'&&TW.gm.kind!=='duel')parts.push('<span>남은 시간 '+Math.ceil(Math.max(0,gmLim(TW.gm)-TW.gm.rt)/1000)+'초</span>');
     mt.innerHTML=parts.join('');
    }
   }
@@ -1567,6 +1568,7 @@ function townArcLetGo(){ // 누르고 있던 손가락·단추를 모두 놓아�
  if(TW.gm&&TW.gm.kind==='pang')TW.gm._pDrag=null;
  if(TW.gm&&TW.gm.kind==='fish')TW.gm.hold=0;
  if(TW.gm&&TW.gm.kind==='snake'){TW.gm.boost=0;TW.gm._sw=null;}
+ if(TW.gm&&TW.gm.kind==='duel'&&window.ARCDUEL)ARCDUEL.letgo(TW.gm);
  try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}
 }
 function townArcResume(){
@@ -1657,12 +1659,12 @@ function townGameDraw(ts){
 // 오락실 문으로 들어가면 안쪽 방이 나와요. 벽 쪽 오락기는 혼자 하고, 가운데 오락기는 양쪽 자리에 마주 앉아 대결해요.
 // 점수만 주고받아요 (보상·카드팩과는 연결하지 않아요). 같은 문제·같은 순서로 나오도록 씨앗 숫자를 나눠 써요.
 const HLW=19,HLH=13,HLDOOR=[9,12]; // 벽 쪽 한 줄(y 4)과 가운데 한 줄(y 8), 기계 사이는 한 칸씩 띄워요
-const HSOLO=[{x:5,y:4,k:'catch',c:'#ffd23f'},{x:13,y:4,k:'fish',c:'#4fd1ff'},{x:15,y:4,k:'whack',c:'#9be58f'},{x:17,y:4,k:'jump',c:'#ff7ad9'},{x:1,y:8,k:'calc',c:'#7ad7ff'},{x:3,y:8,k:'mem',c:'#ffcf5c'},{x:9,y:8,k:'pang',c:'#6be5ff'},{x:15,y:8,k:'merge',c:'#ff8fa8'},{x:17,y:8,k:'snake',c:'#52f091'}];
+const HSOLO=[{x:5,y:4,k:'catch',c:'#ffd23f'},{x:13,y:4,k:'fish',c:'#4fd1ff'},{x:15,y:4,k:'whack',c:'#9be58f'},{x:17,y:4,k:'jump',c:'#ff7ad9'},{x:1,y:8,k:'calc',c:'#7ad7ff'},{x:3,y:8,k:'mem',c:'#ffcf5c'},{x:9,y:8,k:'pang',c:'#6be5ff'},{x:15,y:8,k:'merge',c:'#ff8fa8'},{x:17,y:8,k:'snake',c:'#52f091'},{x:11,y:4,k:'duel',c:'#ff9a5c'}];
 const HSTA=[{x:5,y:8},{x:12,y:8}]; // 친구와 대결하는 오락기 (두 칸 너비 · 아래 두 자리 x, x+1)
 const HDECO=[{x:1,y:4,s:'race',k:'race',c:'#ffa066',w:16,tw:1,up:0,say:'레이싱 게임 기계예요!'},{x:3,y:4,s:'claw',k:'claw',c:'#ffb3d9',w:20,tw:1,up:0,say:'인형이 가득한 인형뽑기 기계예요!'},{x:8,y:4,s:'dance',k:'beat',c:'#c9a2ff',w:38,tw:3,up:0,say:'댄스 기계예요!'}]; // 모양이 다른 큰 기계 (지나갈 수 없어요)
-const HNM={jump:'점프',calc:'계산',catch:'볼 받기',whack:'두더지',race:'레이싱',claw:'뽑기',beat:'댄스',merge:'합치기',pang:'팡',mem:'짝맞추기',fish:'낚시왕',snake:'꼬리물기'}; // 기계 위 이름표
-const GMI={jump:{n:'포켓몬 점프',ic:'🐾',d:'장애물을 점프로 피해요'},calc:{n:'번개 계산',ic:'➕',d:'45초 동안 정답을 빨리 골라요'},catch:{n:'볼 받기',ic:'🧺',d:'떨어지는 볼을 받고 폭탄은 피해요'},whack:{n:'포켓몬 두더지',ic:'🔨',d:'튀어나온 포켓몬을 톡톡!'},race:{n:'레이싱',ic:'🏎️',d:'차선을 바꿔 코인을 모아요'},claw:{n:'인형 뽑기',ic:'🧸',d:'타이밍 맞춰 인형을 뽑아요'},beat:{n:'리듬 댄스',ic:'🎵',d:'박자에 맞춰 화살표를 눌러요'},merge:{n:'포켓몬 합치기',ic:'🍉',d:'같은 포켓몬을 합쳐 전설로 진화!'},pang:{n:'포켓몬 팡',ic:'💎',d:'60초 동안 3마리씩 맞춰 팡팡!'},mem:{n:'포켓몬 짝맞추기',ic:'🃏',d:'카드를 뒤집어 포켓몬 짝을 찾아요!'},fish:{n:'포켓몬 낚시왕',ic:'🎣',d:'물·전설 포켓몬 대어를 낚아요!'},snake:{n:'포켓몬 꼬리물기',ic:'🐍',d:'포켓몬 행렬을 길게 이어 스피드 질주!'}};
-const GMK=['jump','calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake'],GM_LIMIT=45000,gmLim=g=>(g&&(g.kind==='pang'||g.kind==='mem'||g.kind==='fish')?60000:GM_LIMIT);
+const HNM={jump:'점프',calc:'계산',catch:'볼 받기',whack:'두더지',race:'레이싱',claw:'뽑기',beat:'댄스',merge:'합치기',pang:'팡',mem:'짝맞추기',fish:'낚시왕',snake:'꼬리물기',duel:'한방 승부'}; // 기계 위 이름표
+const GMI={jump:{n:'포켓몬 점프',ic:'🐾',d:'장애물을 점프로 피해요'},calc:{n:'번개 계산',ic:'➕',d:'45초 동안 정답을 빨리 골라요'},catch:{n:'볼 받기',ic:'🧺',d:'떨어지는 볼을 받고 폭탄은 피해요'},whack:{n:'포켓몬 두더지',ic:'🔨',d:'튀어나온 포켓몬을 톡톡!'},race:{n:'레이싱',ic:'🏎️',d:'차선을 바꿔 코인을 모아요'},claw:{n:'인형 뽑기',ic:'🧸',d:'타이밍 맞춰 인형을 뽑아요'},beat:{n:'리듬 댄스',ic:'🎵',d:'박자에 맞춰 화살표를 눌러요'},merge:{n:'포켓몬 합치기',ic:'🍉',d:'같은 포켓몬을 합쳐 전설로 진화!'},pang:{n:'포켓몬 팡',ic:'💎',d:'60초 동안 3마리씩 맞춰 팡팡!'},mem:{n:'포켓몬 짝맞추기',ic:'🃏',d:'카드를 뒤집어 포켓몬 짝을 찾아요!'},fish:{n:'포켓몬 낚시왕',ic:'🎣',d:'물·전설 포켓몬 대어를 낚아요!'},snake:{n:'포켓몬 꼬리물기',ic:'🐍',d:'포켓몬 행렬을 길게 이어 스피드 질주!'},duel:{n:'포켓몬 한방 승부',ic:'🥊',d:'마주 보고 겨루는 1:1 대전! 한 대면 끝나요'}};
+const GMK=['jump','calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake','duel'],GM_LIMIT=45000,gmLim=g=>(g&&(g.kind==='pang'||g.kind==='mem'||g.kind==='fish')?60000:GM_LIMIT);
 function townHallSolid(x,y){if(x<1||x>HLW-2||y<4||y>HLH-1)return !(x===HLDOOR[0]&&y===HLDOOR[1]);if(y===HLH-1)return x!==HLDOOR[0];
  if(HSOLO.some(o=>o.x===x&&(o.y===y||(o.y>4&&o.y-1===y)))||HSTA.some(o=>(o.y===y||o.y-1===y)&&(o.x===x||o.x+1===x))||HDECO.some(d=>x>=d.x&&x<d.x+d.tw&&y<=d.y&&y>=d.y-d.up))return true;return false;}
 function townHallSeat(x,y){for(let i=0;i<HSTA.length;i++){const s=HSTA[i];if(y===s.y+1&&x===s.x)return{i,side:'w',ox:s.x+1,oy:s.y+1,face:1};if(y===s.y+1&&x===s.x+1)return{i,side:'e',ox:s.x,oy:s.y+1,face:1};}return null;}
@@ -1698,7 +1700,7 @@ function townHallSign(g,cx,by,txt,col,on){const k=TW.k||2,key=txt+(on?1:0)+'_'+k
  g.drawImage(c,Math.round((cx-c._lw/2)*k)/k,Math.round((by-c._lh)*k)/k,c._lw,c._lh);}
 function townHallFace(x,y,tw){const p=TW.p,fx=p.x+DX[p.dir],fy=p.y+DY[p.dir];return !p.moving&&fy===y&&fx>=x&&fx<x+(tw||1);} // 지금 바라보는 기계인지
 function townHallCab(g,X,Y,o){
- const nm={jump:'red',calc:'blue',whack:'purple',catch:'hoop',merge:'red',pang:'blue',mem:'purple',fish:'blue',snake:'purple'}[o.k]||'red';g.fillStyle='rgba(0,0,0,.28)';g.fillRect(X+1,Y+T-2,14,2);
+ const nm={jump:'red',calc:'blue',whack:'purple',catch:'hoop',merge:'red',pang:'blue',mem:'purple',fish:'blue',snake:'purple',duel:'red'}[o.k]||'red';g.fillStyle='rgba(0,0,0,.28)';g.fillRect(X+1,Y+T-2,14,2);
  townHallSpr(g,nm,X+8,Y+T-1,16);townHallSign(g,X+8,Y-(o.k==='catch'?22:17),HNM[o.k],o.c,townHallFace(o.x,o.y));}
 function townHallStation(g,X,Y,ts,a,b){ // 친구와 대결하는 오락기: 두 칸 너비, 아래 두 자리에 나란히 앉아요
  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(X+1,Y+T-2,30,2);townHallSpr(g,'black',X+16,Y+T-1,30);
@@ -2026,7 +2028,7 @@ function townVsTick(over,score){const v=TW.vs;if(!v)return;
  else{v.l1='상대가 끝나길 기다려요…';v.l2=null;}}
 // ===== 오락실 미니게임: 번개 계산 · 볼 받기 · 포켓몬 두더지 (콤보 · 아이템 · 효과 · 별 등급) =====
 // 같은 씨앗(seed)이면 문제·아이템이 같은 순서로 나와요. 효과(반짝이·글씨)는 Math.random을 써서 순서에 영향을 주지 않아요.
-const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500],pang:[400,1100,2200],mem:[350,850,1600],fish:[300,750,1500],snake:[350,900,1800]};
+const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500],pang:[400,1100,2200],mem:[350,850,1600],fish:[300,750,1500],snake:[350,900,1800],duel:[300,800,1600]};
 const WK_PIDS=[25,133,1,4,7,39,52,54,92,63];
 const _GM_TWIN=[],_GM_TLK=Object.create(null);
 function gmTone(f,d,type,v,delay,f2){try{if(!soundOn())return;const now=performance.now(),del=delay||0,k=((f/12)|0)+'_'+(type||'s')+'_'+((del*40)|0);if(_GM_TLK[k]&&now-_GM_TLK[k]<24)return;while(_GM_TWIN.length&&now-_GM_TWIN[0]>100)_GM_TWIN.shift();if(_GM_TWIN.length>=10&&del===0)return;_GM_TLK[k]=now;_GM_TWIN.push(now);tone(f,d,type||'square',v||.05,del,f2||0);}catch(e){}}
@@ -2064,6 +2066,7 @@ function gmSpot(G,how){const vw=TW.vw,vh=TW.vh,yo=gmYo(),c=vw/2,pt=vw<vh;
  case'merge':{const Q=townMergeGeo();if(Q.wide)return{x:Q.bx/2,y:Math.round(Q.by+Math.min(84,Q.bh*.42))+(how?54:36),w:Q.bx-10,side:1};if(G.vs)return gmRow(Math.min(Q.by-9,yo+37)-23,1);const r=gmRow(Q.by-37,1),it=gmItemOk(G);if(r.h<19)return{x:Q.bx+3,y:Q.by-21,al:'left',w:Q.bw-68,h:22,tight:1};return{x:it?6:c,y:Math.min(r.y,yo+22),al:it?'left':'',w:it?vw-74:vw-12,h:r.h};} // 아이템 단추가 떠 있으면 왼쪽에 · 병 위가 좁은 화면이면 연쇄 숫자 자리에(숫자는 잠깐 쉬어요)
  case'pang':{const Q=townPangGeo();if(Q.wide)return{x:Q.bx-6-Math.min(88,Q.bx-14)/2,y:Q.by+(how?71:70),w:Math.min(88,Q.bx-14)};const d=G.vs?24:0;if(how&&Q.cbH)return{x:c+d/2,y:Q.fevY-25,w:vw-12-d};const r=gmRow(Q.cbH?Q.fevY-44:Q.fevY-7);if(d&&!Q.cbH){if(r.full)r.w-=48;else{r.x+=d;r.w-=d;}}return r;}
  case'mem':{const Q=townMemGeo(G),B=Q.peekBtn;return Q.wide?{x:B.x+B.w/2,y:G.vs?Math.max(yo+10,B.y-54):B.y+B.h+20,w:Q.bx-10}:gmRow(Q.by-(Q.cbH?42:3));}
+ case'duel':return{x:c,y:yo+36,w:vw-12};
  case'fish':{const Q=townFishGeo();return how?{x:c,y:Math.round(Q.yo+Math.max(12,(Q.waterY-Q.yo)*.2)),w:vw-(Q.wide?200:20)}:{x:c,y:Q.bar.y-13,w:Q.bar.w-10};}
  case'snake':{const Q=townSnakeGeo();if(how&&Q.cbH)return{x:c,y:Q.by-20,w:vw-12};if(Q.wide&&Q.bx>=70){const w=Q.bx-8;return{x:Q.bx/2,y:Math.min(Q.by+46,Q.dpad?Q.dpad[0].y-(how&&w<110?31:10):1e4),w};}const r=gmRow(Q.by-(Q.cbH?36:2),how&&G.vs?3:0);if(Q.wide){r.x=Q.bx+2;r.w=Math.max(60,r.w-Q.bx+4);}return r;}}
  return{x:c,y:yo+14,w:vw-12};}
@@ -2307,7 +2310,7 @@ function townGmBegin(kind,vs){TW.vs=vs||null;TW.gm=null;TW.game=null;
  if(kind==='whack'){g.holes=[];g.nxt=800;g.hm=null;g.fz=0;g.wfever=0;}
  if(kind==='jump')townJumpInit(g);
  if(kind==='beat')g.hard=!!(vs&&vs.hard);
- if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge'||kind==='pang'||kind==='mem'||kind==='fish'||kind==='snake')gmNewInit(g);
+ if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge'||kind==='pang'||kind==='mem'||kind==='fish'||kind==='snake'||kind==='duel')gmNewInit(g);
  TW.gm=g;gmUiOpen();townArcPauseReset();try{townFit();}catch(e){}startBgmSafe();}
 function townGmStartRun(g){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 미니게임 시작: 게이트에서 켜 둔 연습장을 끄고 시작해요
  g.st='run';g.rt=0;g.t=0;townArcPauseReset();townMeta().arcade.plays++;if(g.kind==='jump'){g.t0=g.t;}gmTone(523,.08,'square',.05);gmTone(784,.14,'square',.05,.08);if(g.kind==='calc')townCalcNext(g);if(g.kind==='mem'&&g.cards){g.peekT=1600;g.peekKind='start';g.cards.forEach(c=>{c.flip=1;});}}
@@ -2319,17 +2322,18 @@ function townGmAction(){const g=TW.gm;if(!g||TW.busy||townArcIsPaused())return;
  if(g.st==='run'&&g.kind==='merge'){townMergeDrop(g);return;}
  if(g.st==='run'&&g.kind==='fish'){townFishPress(g);return;}
  if(g.st==='over'&&g.t-g.overAt>900){if(g.vs)townGameExit(true);else{townArcGate(()=>{townGmBegin(g.kind,null);});}return;}}
-function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;townArcPauseReset();const A=townMeta().arcade,b=g.kind==='jump'?(A.best|0):(A.g[g.kind]|0);if(g.score>b){if(g.kind==='jump')A.best=Math.min(99999,g.score);else A.g[g.kind]=Math.min(99999,g.score);g.newBest=true;}try{autoSave();}catch(e){}
- if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);try{townLbFetch(g.kind,g.score,g.pid,g);}catch(e){}}
+function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;townArcPauseReset();const A=townMeta().arcade,b=g.kind==='jump'?(A.best|0):(A.g[g.kind]|0),duV=g.kind==='duel'&&g.vs;if(g.score>b&&!duV){if(g.kind==='jump')A.best=Math.min(99999,g.score);else A.g[g.kind]=Math.min(99999,g.score);g.newBest=true;}try{autoSave();}catch(e){}
+ if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);try{townLbFetch(g.kind,duV?0:g.score,g.pid,g);}catch(e){}}
 function townGmUpdate(dt){const g=TW.gm;if(!g)return;g.t+=dt;townVsPush(g.score,g.st==='timeup'?'run':g.st);if(g.vs){townVsGhostSend(g);townVsGhostStep(dt);}gmFxUpdate(g,dt);
  if(g.flash>0)g.flash-=dt;if(g.shake>0)g.shake-=dt;if(g.sp>0)g.sp-=dt;
  if(g.st==='count'){const n=Math.ceil((3000-g.t)/1000);if(n!==g.cn){g.cn=n;gmTone(n>0?440:880,.09,'square',.05);}if(g.t>=3000)townGmStartRun(g);return;}
  if(g.st==='timeup'){if(g.t-g.tuAt>900)townGmOver(g);return;}
  if(g.st!=='run')return;g.rt+=dt;gmItemTick(g,dt);
- if(!g.spec&&!g._nbPop&&g._best0>0&&g.score>g._best0){g._nbPop=1;gmNote(g,'신기록!','#ffd95a');gmTone(784,.08,'triangle',.055);gmTone(1046,.09,'triangle',.055,.07);gmTone(1318,.15,'triangle',.06,.14);}
+ if(!g.spec&&!g._nbPop&&g._best0>0&&g.score>g._best0&&!(g.vs&&g.kind==='duel')){g._nbPop=1;gmNote(g,'신기록!','#ffd95a');gmTone(784,.08,'triangle',.055);gmTone(1046,.09,'triangle',.055,.07);gmTone(1318,.15,'triangle',.06,.14);}
  if(g.kind==='jump'){if(g.spec)townJumpSpectate(g,dt);else townJumpUpdate(g,dt);return;}
  if(g.kind==='merge'){townMergeUpdate(g,dt);return;}
  if(g.kind==='snake'){townSnakeUpdate(g,dt);return;}
+ if(g.kind==='duel'){if(g._du)ARCDUEL.update(g,dt);else townDuelInit(g);return;}
  const lim=gmLim(g),left=lim-g.rt,sec=Math.ceil(left/1000);if(sec<=5&&sec!==g.sec&&sec>0){g.sec=sec;gmTone(sec<=2?988:740,.05,'square',.04);}
  if(g.kind==='race'){if(g.spec)townRaceSpectate(g,dt);else townRaceUpdate(g,dt);return;}
  if(g.kind==='claw'||g.kind==='beat'||g.kind==='pang'||g.kind==='mem'||g.kind==='fish')gmNewUpdate(g,dt);
@@ -2419,6 +2423,7 @@ function townGmPointer(ev,kind){const g=TW.gm;if(!g||townArcIsPaused())return;co
   if(best>=0){townWhackHit(g,best);return;}
   const cx=Math.floor((x-L.gx)/cs),cy=Math.floor((y-L.gy)/L.rh);if(cx>=0&&cx<3&&cy>=0&&cy<3)townWhackHit(g,cy*3+cx);}}
 function townGmKey(e,k){const g=TW.gm;if(!g||townArcIsPaused())return false;
+ if(g.kind==='duel'&&g.st==='run'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&g._du&&ARCDUEL.key(g,e)){e.preventDefault();e.stopImmediatePropagation();return true;}
  if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&gmItemOk(g)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)gmItemAsk();return true;}
  if(g.spec&&(k==='b'||k==='B'||k==='Escape')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townRaceSpecEnd(g);return true;}
  if(g.kind==='jump'&&g.st==='run'&&!g.dead&&(k==='ArrowDown'||k==='s'||k==='S')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&g.h>4&&g.vy>-180){g.vy=-270;g.stomp=1;gmTone(240,.06,'triangle',.04,0,120);}return true;}
@@ -2521,6 +2526,7 @@ const GMHELP={calc:()=>['정답을 빨리 맞힐수록 점수가 커요','연속
  pang:t=>[t?'밀거나 눌러서 같은 포켓몬 3마리를 맞춰요':'마우스로 밀어서 같은 포켓몬 3마리를 맞춰요','4마리는 번개, 5마리는 마스터볼!','ㄱ 모양이나 T 모양은 폭탄이 돼요'],
  mem:()=>['카드를 뒤집어 같은 포켓몬 짝을 찾아요','황금 짝은 점수 2배!','3번 연속 맞히면 엿보기가 생겨요'],
  fish:t=>[t?'황금 칸에 던지고, 입질이 오면 눌러요':'스페이스로 황금 칸에 던지고, 입질이 오면 눌러요','길게 눌러서 초록 칸 안에 맞추면 낚여요'],
+ duel:t=>['한 대만 맞으면 그 판이 끝나요',t?'빠른 공격은 짧고, 강한 공격은 길어요':'←→ 이동 · A 빠른 · S 강한 · D 방어','방어로 막고, 상대가 헛치면 노려요!'],
  snake:t=>[t?'화면을 밀거나 단추를 눌러 방향을 바꿔요':'방향키로 움직이고 스페이스로 빨라져요','길어질수록 빨라져요. 벽과 꼬리를 조심해요']};
 const _GMPU={},_GMPI={};
 function gmPicUrl(k){if(_GMPU[k]===undefined){let u='';try{if(k.slice(0,5)==='ball:')u='data:image/svg+xml,'+encodeURIComponent(ballIcon(k.slice(5)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="78" height="78" '));else if(/^[a-z]+$/.test(k)){const m=/src="([^"]+)"/.exec(I(k));u=m?m[1]:'';}else u=PXI.gen(k)||'';}catch(e){}_GMPU[k]=u;}return _GMPU[k];} // 메뉴 아이콘 이름이나 이모지 → 도트 그림 주소
@@ -2530,12 +2536,24 @@ const gmUrl=k=>GM_ASRC[k]?'data:image/png;base64,'+GM_ASRC[k]:'';
 const GMICO={calc:'lightning',catch:'k_ball_n',whack:'w_hammer',race:'r_me_n',claw:'c_cap_n',beat:'t_n_u'};
 function gmIcon(k){if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
 let _gmUiTag=null;
-function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=261272';e.onload=()=>{_gmUiTag=null;if(TW&&TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
+function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=261281';e.onload=()=>{_gmUiTag=null;if(TW&&TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
 gmUiLoad();
 let _gmFxTag=null;function gmReload(f){f._re=(f._re||0)+1;if(f._re<4)setTimeout(()=>{if(TW&&TW.gm)f();},1200*f._re);} // 와이파이가 순간 끊겨 못 받은 파일은 조금 뒤에 다시 받아요 (파일마다 세 번까지)
 let _gmFsTag=null;
-function gmFishLoad(){if(window.ARCFISH||_gmFsTag)return;const e=_gmFsTag=document.createElement('script');e.src='modules/arcade-fish.js?v=261272';e.onload=()=>{_gmFsTag=null;if(window.ARCFISH)ARCFISH.link({draw:gmDraw,ok:gmImgOk,pet:gmPetDraw,snap:gmPetSnap,clean:gmClean,combo:gmCombo,low:()=>!!S.meta.settings.lowfx,touch:()=>!!(TW&&TW.touch)});};e.onerror=()=>{_gmFsTag=null;e.remove();gmReload(gmFishLoad);};document.head.appendChild(e);} // 낚시왕 그림 (못 불러오면 예전 화면으로 나와요)
-function gmFxLoad(){if(window.ARCFX||_gmFxTag)return;const e=_gmFxTag=document.createElement('script');e.src='modules/arcade-fx.js?v=261272';e.onload=()=>{_gmFxTag=null;if(window.ARCFX)ARCFX.link({draw:gmDraw,low:()=>!!S.meta.settings.lowfx,k:()=>TW&&TW.k||2});};e.onerror=()=>{_gmFxTag=null;e.remove();gmReload(gmFxLoad);};document.head.appendChild(e);} // 큰 콤보 글자 · 팡 터지는 연출 (못 불러와도 게임은 그대로 돼요)
+function gmFishLoad(){if(window.ARCFISH||_gmFsTag)return;const e=_gmFsTag=document.createElement('script');e.src='modules/arcade-fish.js?v=261281';e.onload=()=>{_gmFsTag=null;if(window.ARCFISH)ARCFISH.link({draw:gmDraw,ok:gmImgOk,pet:gmPetDraw,snap:gmPetSnap,clean:gmClean,combo:gmCombo,low:()=>!!S.meta.settings.lowfx,touch:()=>!!(TW&&TW.touch)});};e.onerror=()=>{_gmFsTag=null;e.remove();gmReload(gmFishLoad);};document.head.appendChild(e);} // 낚시왕 그림 (못 불러오면 예전 화면으로 나와요)
+/* 포켓몬 한방 승부: 규칙·그림은 modules/arcade-duel.js에 있어요. 강한 공격으로 이기면 전투에서 쓰는 진짜 기술 연출이 나와요 */
+let _gmDuTag=null;const duNm=n=>n.length>5?n.slice(0,5)+'…':n;
+function townDuelLink(){ARCDUEL.link({vw:()=>TW.vw,vh:()=>TW.vh,yo:()=>gmYo(),s:()=>TW.s,touch:()=>!!TW.touch,low:()=>!!S.meta.settings.lowfx,F:()=>window.ARCFX,vs:()=>TW.vs,foePid:()=>{const p=TW.vs&&TW.vs.peer;return p&&MON[p.pid|0]?p.pid|0:0;},foeOut:()=>{const p=TW.vs&&TW.vs.peer;return !!(p&&p.sc&&p.sc!=='arcade');},me:()=>duNm(townLbName()),foe:()=>duNm(TW.vs&&TW.vs.peer&&TW.vs.peer.name||'친구'),held:()=>({l:TW.held.indexOf(2)>=0,r:TW.held.indexOf(3)>=0}),
+ skill:id=>typeof skillMix==='function'?skillMix(id):skillOf(id),mon:id=>MON[id]?MON[id].name:'',pet:gmPetDraw,art:(g,k,x,y,w,h,a)=>gmDraw(g,k,x,y,w,h,{alpha:a,smooth:true}),ok:gmImgOk,tile:gmTileX,cache:gmCacheHi,tone:gmTone,burst:gmBurst,ring:gmRing,pop:gmPop,note:t=>{if(t)gmNote(TW.gm,t,'#ffd23f');},over:townGmOver,
+ sendNow:g=>{const v=TW.vs;if(g&&g.vs&&v){v.glt=0;townVsGhostSend(g);}},hitSnd:(t,s)=>{try{if(window.SKSND)SKSND.hit(t,s?.95:.7,false,false,0,innerWidth/2);}catch(e){}},finish:townDuelFinish});}
+function townDuelFinish(g,k,pid,a,b,dir){try{if(!k||S.meta.settings.lowfx||typeof PXF==='undefined')return false;
+ const r=typeof zRect==='function'?zRect(TW.cv):TW.cv.getBoundingClientRect(),q=r.width/TW.vw,X=v=>r.left+v*q,Y=v=>r.top+v*q,t=document.createElement('div'),z=b.sz*q*.8,ax=X(a.x)+dir*a.sz*q*.3,ay=Y(a.y)-a.sz*q*.45,bx=X(b.x),by=Y(b.y),el=(x,y)=>{const d=document.createElement('div');d.style.cssText=`position:fixed;left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;pointer-events:none;opacity:0;z-index:1`;document.body.appendChild(d);return d;},A=el(X(a.x),ay),B=el(bx,by);
+ Promise.resolve(k.sig&&typeof SIGFX!=='undefined'&&SIGFX[k.fx]?SIGFX[k.fx]({x0:ax,y0:ay,x1:bx,y1:by,R:z*.5,pw:.85,cb:false,epic:false,k,toEl:B,fromEl:A,mini:1,nocharge:1,soft:1}):townDuelBasic(k,ax,ay,bx,by,z,B)).catch(e=>console.warn('duel finish',e)).then(()=>setTimeout(()=>{A.remove();B.remove();},400));return true;}catch(e){console.warn('duel finish',e);return false;}}
+async function townDuelBasic(k,ax,ay,bx,by,z,B){const pw=.85;if(k.m==='sky'){if(k.fx==='bolt'){skBolt(k,bx,by,pw);await wait(90);}else{skRockFall(k,bx,by,pw);await wait(300);}}else if(k.m==='ground'){skUpheave(k,bx,by+z*.4,z*.4,pw);await wait(220);}else if(k.m==='proj')await skShoot(k,[ax,ay],[bx,by],pw);skBurst(k,B,pw,false);} // 전용 기술이 없는 포켓몬은 타입 기술
+function gmDuelLoad(){if(window.ARCDUEL||_gmDuTag)return;const e=_gmDuTag=document.createElement('script');e.src='modules/arcade-duel.js?v=261281';e.onload=()=>{_gmDuTag=null;if(window.ARCDUEL)townDuelLink();};e.onerror=()=>{_gmDuTag=null;e.remove();gmReload(gmDuelLoad);};document.head.appendChild(e);}
+function townDuelInit(g){if(!window.ARCDUEL){gmDuelLoad();return;}ARCDUEL.init(g);g._du=1;}
+function townDuelDraw(g,G,tx,vw,vh,yo,ts){if(!G._du){townDuelInit(G);if(!G._du){g.fillStyle='#2b1c18';g.fillRect(0,0,vw,vh);tx('불러오는 중…',vw/2,vh/2,10,'#fff');return;}}ARCDUEL.draw(g,G,tx,vw,vh,yo,ts);}
+function gmFxLoad(){if(window.ARCFX||_gmFxTag)return;const e=_gmFxTag=document.createElement('script');e.src='modules/arcade-fx.js?v=261281';e.onload=()=>{_gmFxTag=null;if(window.ARCFX)ARCFX.link({draw:gmDraw,low:()=>!!S.meta.settings.lowfx,k:()=>TW&&TW.k||2});};e.onerror=()=>{_gmFxTag=null;e.remove();gmReload(gmFxLoad);};document.head.appendChild(e);} // 큰 콤보 글자 · 팡 터지는 연출 (못 불러와도 게임은 그대로 돼요)
 gmFxLoad();
 let _gmFntOn=0;
 function gmFontPrep(){if(_gmFntOn||!document.fonts||!document.fonts.load)return;_gmFntOn=1;try{const re=()=>{try{gmCacheClear();if(window.ARCFX)ARCFX.clear();}catch(e){}};document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(TW&&TW.gm)re();});
@@ -2557,6 +2575,7 @@ function gmInfo(G){const l=[],r=[];let info='';if(G.combo>=2&&G.kind!=='jump'&&(
  case'pang':if(G.fever>0)r.push(gmTag('bolt','피버 ×2 '+gmSec(G.fever),'hot'));break;
  case'mem':r.push(gmTag('',(G.stage|0)+'단계'));r.push(gmTag('cards','남은 짝 '+(G.stageLeft|0)));break;
  case'fish':if(G.bait)r.push(gmTag(gmUrl(gmItArt('bait')),'전설 떡밥','hot'));r.push(gmTag(gmPicUrl('🐟'),(G.caught|0)+'마리'));break;
+ case'duel':{let h='';if(!G.vs)for(let i=0;i<3;i++)h+=i<(G.lives|0)?I('heart'):'<span class=off>'+I('heart')+'</span>';info=G.vs?'<span>3판 먼저 이기기</span>':h;break;}
  case'snake':info='<span>Lv.'+(G.lv||1)+'</span><span>'+((G.seg||[]).length)+'마리</span>';if(G.shield)r.push(gmTag('shield','방어막'));if(G.fever>0)r.push(gmTag('bolt','피버 ×2 '+gmSec(G.fever),'hot'));break;}
  return{info:info||I('crown')+'<span>'+Math.max(G._best0|0,G.score|0)+'</span>',l,r};}
 // ===== 게임 도중 아이템: 혼자 할 때 30초쯤 놀면 단추가 뜨고, 문제를 1개 맞히면 써요 (푸는 동안 게임은 멈춰요) =====
@@ -2582,7 +2601,7 @@ const GMIT={
  snake:{n:'무지개 사탕',d:'6초 동안 무적! 부딪혀도 괜찮아요.',i:()=>PXI.gen('🍭')||gmUrl('star_on'),use:g=>{const f=Math.max(0,g.fever||0);townSnakeTriggerFever(g);g.fever+=f;}}
 };
 const GMIT_AT=30000,GMIT_RE=60000; // 처음은 30초 뒤, 시간 제한이 없는 게임은 쓰고 나서 1분 뒤에 다시
-const gmTimed=g=>g.kind!=='jump'&&g.kind!=='race'&&g.kind!=='merge'&&g.kind!=='snake';
+const gmTimed=g=>g.kind!=='jump'&&g.kind!=='race'&&g.kind!=='merge'&&g.kind!=='snake'&&g.kind!=='duel';
 function gmItemOk(g){const I=GMIT[g.kind];return I&&g._itN&&g.st==='run'&&!g.vs&&!g.spec&&!g.dead&&!(I.off&&gmLim(g)-g.rt<I.off)?I:null;}
 function gmItemTick(g,dt){const I=GMIT[g.kind];if(!I||g.vs||g.spec||g.dead||g._itN||(g._itU&&gmTimed(g)))return;
  g._itT=(g._itT||0)+dt;if(g._itT<(g._itU?GMIT_RE:GMIT_AT)||(I.off&&gmLim(g)-g.rt<I.off))return;
@@ -2601,7 +2620,7 @@ function gmItBall(g){let lim=1;const few=()=>g.balls.reduce((n,b)=>n+(b.t<=lim?1
  gmNote(g,g.catches.length?'볼에 쏙! 자리가 생겼어요':'담을 작은 포켓몬이 없어요','#ffd23f');gmItSnd();}
 function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=TW.vs,over=G.st==='over';if(v)townVsTick(over,G.score);
  if(G._uiS===G.st&&ts-(G._uiT||0)<60)return;G._uiT=ts;G._uiS=G.st;
- const run=G.st==='run'||G.st==='timeup'||G.st==='count',D=G.spec&&G.sp||G,sc=G.spec&&G.kind==='race'?((v&&v.s)|0):G.score,timed=G.kind!=='jump'&&G.kind!=='race'&&G.kind!=='merge'&&G.kind!=='snake';
+ const run=G.st==='run'||G.st==='timeup'||G.st==='count',D=G.spec&&G.sp||G,sc=G.spec&&G.kind==='race'?((v&&v.s)|0):G.score,timed=G.kind!=='jump'&&G.kind!=='race'&&G.kind!=='merge'&&G.kind!=='snake'&&G.kind!=='duel';
  if(run){const f=gmInfo(D),r=f.r,l=f.l;
   if(v)r.unshift(gmTag('vs',esc((v.peer.name||'친구')+' '+v.s+(v.st==='over'?' 끝':v.gone?' 나갔어요':'')),'vs'));
   {const I=gmItemOk(G);U.item(I?{img:I.i(),name:I.n,sub:TW.touch?'문제 풀고 쓰기':'문제 풀고 쓰기 (F)'}:null);}
@@ -2612,7 +2631,7 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=TW.vs,ove
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
   if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
-  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:gmStars(G.kind,G.score),sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,again:v?'오락실로':'다시 하기'});}
+  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,again:v?'오락실로':'다시 하기'});}
  else U.close();}
 function townGmDraw(ts){const t=TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;const low=!!S.meta.settings.lowfx,yo=gmYo(),tx=gmTx(g);g._txF='';g._txA='';
  let sx=0,sy=0;if(G.shake>0&&!low){const a=G.shake>180?4:2.2;sx=Math.round((Math.random()-.5)*a);sy=Math.round((Math.random()-.5)*a);}TW._shx=sx;TW._shy=sy;
@@ -2635,7 +2654,8 @@ function gmNewInit(g){
  if(g.kind==='pang')townPangInit(g);
  if(g.kind==='mem')townMemInit(g);
  if(g.kind==='fish')townFishInit(g);
- if(g.kind==='snake')townSnakeInit(g);}
+ if(g.kind==='snake')townSnakeInit(g);
+ if(g.kind==='duel')townDuelInit(g);}
 function gmNewUpdate(g,dt){
  if(g.kind==='race')townRaceUpdate(g,dt);
  if(g.kind==='claw')townClawUpdate(g,dt);
@@ -2653,7 +2673,8 @@ function gmNewDraw(g,G,tx,vw,vh,yo,ts){
  if(G.kind==='pang')townPangDraw(g,G,tx,vw,vh,yo,ts);
  if(G.kind==='mem')townMemDraw(g,G,tx,vw,vh,yo,ts);
  if(G.kind==='fish')townFishDraw(g,G,tx,vw,vh,yo,ts);
- if(G.kind==='snake')townSnakeDraw(g,G,tx,vw,vh,yo,ts);}
+ if(G.kind==='snake')townSnakeDraw(g,G,tx,vw,vh,yo,ts);
+ if(G.kind==='duel')townDuelDraw(g,G,tx,vw,vh,yo,ts);}
 function gmNewPointer(g,x,y,kind){
  if(g.kind==='race'){
   const Q=townRaceGeo();
@@ -3183,7 +3204,7 @@ function townBeatUpdate(g,dt){
   else{gmTone(6200,.022,'square',.01);if(sc>=1)gmTone(65.4*4*Math.pow(2,rt/12),.1,'triangle',.03);}
   if(sc>=1&&!half)gmTone(6200,.022,'square',.008,.25);}
 }
-function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');return '';}
+function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');if(G.kind==='duel')return (G.wins|0)+'번 이겼어요'+(G.just?' · 딱 막기 '+G.just+'번':'');return '';}
 function townBeatDraw(g,G,tx,vw,vh,yo,ts){const L=townBeatLayout(),{lw,x0,top,line}=L,pu=G.pulse>0?G.pulse/160:0,lf=G.lineFlash>0?G.lineFlash/180:0,low=!!S.meta.settings.lowfx,fev=G.fever,tt=G.tt||BT.TT,beatMs=G.beatMs||BT.BEAT;
  const bg=gmGrad(g,'bt_bg_'+vh+'_'+(fev?2:(G.hard?1:0)),c=>{const b=c.createLinearGradient(0,0,0,vh);b.addColorStop(0,fev?'#290d4a':(G.hard?'#1c0c33':'#0e0b26'));b.addColorStop(.55,fev?'#421361':(G.hard?'#29124a':'#191442'));b.addColorStop(1,'#09071a');return b;});g.fillStyle=bg;g.fillRect(0,0,vw,vh);
  const cols=['#ff6b9d','#5ce1e6','#ffd23f','#7dffb0'];
@@ -5797,18 +5818,18 @@ function townVsGhostPack(g){const pid=g.pid|0,r=v=>Math.round((+v||0)*10)/10;
  case'fish':return[g.caught|0,g.combo|0,g.phase==='reel'?1:0,(g.bestFish&&g.bestFish.cm)|0,0,0,0,pid];
  case'snake':return[(g.seg&&g.seg.length)|0,g.lv|0,g.fever>0?1:0,g.boost?1:0,0,0,0,pid];}
  return null;}
-function townVsGhostSend(g){const v=TW.vs;if(!v||!t2On()||g.st!=='run'&&g.st!=='timeup')return;const n=performance.now();if(n-(v.glt||0)<80)return;v.glt=n;if(n-(v.pgt||0)>1000){v.pgt=n;t2Dm(v.peer,{t:'pg',s:Math.floor(n%1000000000)});}const a=townVsGhostPack(g);if(a)t2Dm(v.peer,{t:'gh',k:g.kind,a});}
+function townVsGhostSend(g){const v=TW.vs;if(!v||!t2On()||g.st!=='run'&&g.st!=='timeup')return;const n=performance.now();if(n-(v.glt||0)<80)return;v.glt=n;if(n-(v.pgt||0)>1000){v.pgt=n;t2Dm(v.peer,{t:'pg',s:Math.floor(n%1000000000)});}const a=g.kind==='duel'?(g._du?ARCDUEL.pack(g):null):townVsGhostPack(g);if(a)t2Dm(v.peer,{t:'gh',k:g.kind,a});}
 function townVsGhostRecv(v,m){if(m.k!==v.kind||!Array.isArray(m.a)||m.a.length!==8||!m.a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<1e7))return;
  const o=v.gh;v.gh=m.a.slice();v.ghAt=performance.now();
  if(!v.gs)v.gs=m.a.slice();
  if(o&&(v.kind==='calc'||v.kind==='whack'||v.kind==='beat')&&m.a[0]!==o[0]){v.gev={t:0,ok:v.kind==='beat'?m.a[1]:m.a[2],i:m.a[1],n:m.a[0]};}}
 // 매 프레임: 부드럽게 따라가요 (점프·레이싱은 속도만큼 앞으로 내다봐요)
-function townVsGhostStep(dt){const v=TW.vs;if(!v||!v.gh)return;const a=v.gh,s=v.gs,age=Math.min(.45,(performance.now()-v.ghAt)/1000+Math.min(.3,v.ow||0)+.07),k=Math.min(1,dt/80);
+function townVsGhostStep(dt){const v=TW.vs;if(!v||!v.gh||v.kind==='duel')return;const a=v.gh,s=v.gs,age=Math.min(.45,(performance.now()-v.ghAt)/1000+Math.min(.3,v.ow||0)+.07),k=Math.min(1,dt/80);
  const tgt=a.slice();if(v.kind==='jump'&&!a[2])tgt[0]+=a[3]*age;if(v.kind==='race')tgt[0]+=a[4]*age;
  const idx=v.kind==='jump'?[0,1]:v.kind==='race'?[0,1]:v.kind==='catch'?[0]:v.kind==='claw'?[0,1,3]:[];
  for(let i=0;i<8;i++){if(idx.indexOf(i)>=0)s[i]+=(tgt[i]-s[i])*k;else s[i]=a[i];}
  if(v.gev)v.gev.t+=dt;}
-function townVsGhostDraw(g,G,tx,vw,vh,yo,ts){const v=TW.vs;if(!v||!v.gh||!G.vs||v.st==='over'||v.gone)return;
+function townVsGhostDraw(g,G,tx,vw,vh,yo,ts){const v=TW.vs;if(!v||!v.gh||!G.vs||v.st==='over'||v.gone||v.kind==='duel')return;
  const s=v.gs,pid=s[7]|0,nm=(v.peer&&v.peer.name)||'친구',low=!!S.meta.settings.lowfx,ev=v.gev;
  if(v._nw===undefined){g.font='7px Jua, "Noto Sans KR", sans-serif';g._txF='';v._nw=Math.min(64,Math.ceil(g.measureText(nm).width)+8);}
  const tag=(x,y,col)=>{const w=v._nw,c=col==='#ff9aa8'?['#ffe6e4','#dc9a94','#8a2f2a']:col==='#ffd23f'?['#fff0c4','#d8ac44','#6a4300']:['#e7ecff','#8d9bd8','#29306b'];x=Math.max(w/2+2,Math.min(vw-w/2-2,x));
@@ -6721,7 +6742,7 @@ function townParticles(){const pc=SK.particles,off=!!S.meta.settings.lowfx||!tow
 function townDockPlace(){try{const d=TW.w.querySelector('.tDock'),box=TW.w.querySelector('.townBox');if(!d||!box)return;
  const mob=matchMedia('(pointer:coarse),(max-width:720px)').matches;
  TW.touch=matchMedia('(pointer:coarse)').matches;
- const arcFull=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&(TW.gm.kind==='beat'||TW.gm.kind==='race'||TW.gm.kind==='jump'||TW.gm.kind==='whack'||TW.gm.kind==='calc'||TW.gm.kind==='catch'||TW.gm.kind==='merge'||TW.gm.kind==='pang'||TW.gm.kind==='mem'||TW.gm.kind==='fish'||TW.gm.kind==='snake'));
+ const arcFull=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&(TW.gm.kind==='beat'||TW.gm.kind==='race'||TW.gm.kind==='jump'||TW.gm.kind==='whack'||TW.gm.kind==='calc'||TW.gm.kind==='catch'||TW.gm.kind==='merge'||TW.gm.kind==='pang'||TW.gm.kind==='mem'||TW.gm.kind==='fish'||TW.gm.kind==='snake'||TW.gm.kind==='duel'));
  const isClawMob=!!(mob&&TW&&TW.scene==='arcade'&&TW.gm&&TW.gm.kind==='claw');
  TW.clawMob=isClawMob;
  box.classList.toggle('arcFull',arcFull);
@@ -6784,9 +6805,9 @@ function townBind(){
   if(k in KM){e.preventDefault();e.stopImmediatePropagation();if(!TW.D.on&&!TW.busy)setHeld(KM[k],true);return;}
   if(k==='Enter'||k===' '||k==='z'||k==='Z'||k==='e'||k==='E'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)townAction(k===' ');return;}
   if(k==='Escape'||k==='x'||k==='X'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&TW.D.on)townAdvance(true);}};
- t.ku=e=>{if(TW&&TW.scene==='arcade'&&TW.gm&&!townArcIsPaused()){if(TW.gm.kind==='jump'&&[' ','Enter','ArrowUp','w','W','z','Z'].indexOf(e.key)>=0)townJumpRelease(TW.gm);else if(TW.gm.kind==='fish'&&[' ','Enter','ArrowUp','ArrowRight','w','W','d','D','z','Z'].indexOf(e.key)>=0)townFishRelease(TW.gm);else if(TW.gm.kind==='snake'&&[' ','Shift','z','Z','Enter'].indexOf(e.key)>=0)townSnakeBoost(TW.gm,0);else if(TW.gm.kind==='beat'){const bm={ArrowLeft:0,a:0,A:0,'1':0,ArrowDown:1,s:1,S:1,'2':1,ArrowUp:2,w:2,W:2,k:2,K:2,'3':2,ArrowRight:3,d:3,D:3,l:3,L:3,'4':3}[e.key];if(bm!==undefined)townBeatRelease(TW.gm,bm);}}if(TW&&e.key in KM)setHeld(KM[e.key],false);};
+ t.ku=e=>{if(TW&&TW.gm&&TW.gm.kind==='duel'&&TW.gm._du)ARCDUEL.keyup(TW.gm,e);if(TW&&TW.scene==='arcade'&&TW.gm&&!townArcIsPaused()){if(TW.gm.kind==='jump'&&[' ','Enter','ArrowUp','w','W','z','Z'].indexOf(e.key)>=0)townJumpRelease(TW.gm);else if(TW.gm.kind==='fish'&&[' ','Enter','ArrowUp','ArrowRight','w','W','d','D','z','Z'].indexOf(e.key)>=0)townFishRelease(TW.gm);else if(TW.gm.kind==='snake'&&[' ','Shift','z','Z','Enter'].indexOf(e.key)>=0)townSnakeBoost(TW.gm,0);else if(TW.gm.kind==='beat'){const bm={ArrowLeft:0,a:0,A:0,'1':0,ArrowDown:1,s:1,S:1,'2':1,ArrowUp:2,w:2,W:2,k:2,K:2,'3':2,ArrowRight:3,d:3,D:3,l:3,L:3,'4':3}[e.key];if(bm!==undefined)townBeatRelease(TW.gm,bm);}}if(TW&&e.key in KM)setHeld(KM[e.key],false);};
  const arcPtrs=new Map();t._clearArcPtrs=()=>arcPtrs.clear();
- t.bl=()=>{if(TW){arcPtrs.clear();TW.held.length=0;try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}if(TW.gm&&TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);if(TW.gm&&TW.gm.kind==='fish')townFishRelease(TW.gm);if(TW.gm&&TW.gm.kind==='snake')townSnakeBoost(TW.gm,0);if(TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});}};
+ t.bl=()=>{if(TW){arcPtrs.clear();TW.held.length=0;try{if(typeof gfJoyResetAll==='function')gfJoyResetAll();}catch(e){}if(TW.gm&&TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);if(TW.gm&&TW.gm.kind==='fish')townFishRelease(TW.gm);if(TW.gm&&TW.gm.kind==='snake')townSnakeBoost(TW.gm,0);if(TW.gm&&TW.gm.kind==='duel'&&TW.gm._du)ARCDUEL.letgo(TW.gm);if(TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});}};
  t.onHide=()=>{if(document.hidden&&TW){arcPtrs.clear();if(TW.scene==='arcade'&&(townArcCanPause()||TW._arcResCd>0)&&!TW._arcUserPause&&!TW._arcAsk&&!(typeof modalOpen==='function'&&modalOpen()))townArcPause(true,{silent:true});}};
  window.addEventListener('keydown',t.kd,true);window.addEventListener('keyup',t.ku,true);window.addEventListener('blur',t.bl);document.addEventListener('visibilitychange',t.onHide); // t.vis 는 마을을 산책하는 손님 목록이라 이름을 따로 써요
  {const gb=w.querySelector('#townClawGrab'),eb=w.querySelector('#townClawExit'),gi=gb&&gb.querySelector('img'),ei=eb&&eb.querySelector('img');
@@ -6808,11 +6829,12 @@ function townBind(){
    if(TW.gm.kind==='beat'){const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*TW.vw,y=(ev.clientY-r.top)/r.height*TW.vh,L=townBeatLayout();if(y>=L.top-12){const lane=Math.max(0,Math.min(3,Math.floor((x-L.x0)/L.lw)));arcPtrs.set(ev.pointerId,{kind:'beat',lane});townBeatHit(TW.gm,lane);try{stage.setPointerCapture(ev.pointerId);}catch(e){}}return;}
    if(TW.gm.kind==='snake'){const r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*TW.vw,y=(ev.clientY-r.top)/r.height*TW.vh,Q=townSnakeGeo(),B=Q.boostBtn;if(B&&x>=B.x-4&&x<=B.x+B.w+4&&y>=B.y-4&&y<=B.y+B.h+4){arcPtrs.set(ev.pointerId,{kind:'snakeBoost'});townSnakeBoost(TW.gm,1);try{stage.setPointerCapture(ev.pointerId);}catch(e){}return;}}
    else{townGmPointer(ev,0);return;}}
+  if(TW.scene==='arcade'&&!TW.busy&&TW.gm&&TW.gm.kind==='duel'&&TW.gm._du&&TW.gm.st==='run'&&!townArcIsPaused()){const r=cv.getBoundingClientRect();if(ARCDUEL.down(TW.gm,(ev.clientX-r.left)/r.width*TW.vw,(ev.clientY-r.top)/r.height*TW.vh,ev.pointerId)){arcPtrs.set(ev.pointerId,{kind:'duel'});try{stage.setPointerCapture(ev.pointerId);}catch(e){}}return;}
   if(gid!==null){if(TW.scene==='arcade'&&TW.gm&&TW.gm.st==='run'){const k=TW.gm.kind;if(k==='jump'||k==='calc'||k==='mem')townGmPointer(ev,0);else if(k==='race'||k==='snake')townGmPointer(ev,3);}return;} // 두 손가락으로 번갈아 눌러도 다 받아요 (3=단추만: 첫 손가락의 밀기는 그대로)
   if(TW.scene==='home'&&TW.moveMode){const c=hitFurn(ev);if(c){const ip=townIncPos(),idx=homeIndexAt(c[0],c[1]);gid=ev.pointerId;mode='furn';try{stage.setPointerCapture(gid);}catch(e){}if(c[0]===ip[0]&&c[1]===ip[1]){TW.selFurn=-1;TW.selInc=1;TW.drag={inc:1,sx:ev.clientX,sy:ev.clientY,moved:false};}else if(idx>=0){TW.selInc=0;TW.selFurn=idx;TW.drag={idx,sx:ev.clientX,sy:ev.clientY,moved:false};}else{TW.selFurn=-1;TW.selInc=0;TW.drag=null;}townMoveBarUi();return;}}
   if(TW.scene==='arcade'&&!TW.busy&&townArcIsPaused())return;
   gid=ev.pointerId;sx0=ox=ev.clientX;sy0=oy=ev.clientY;mode='';gax='';if(TW.scene==='arcade'&&!TW.busy){mode='game';if(TW.gm)townGmPointer(ev,0);else townGameAction();}try{stage.setPointerCapture(ev.pointerId);}catch(e){}});
- stage.addEventListener('pointermove',ev=>{if(ev.pointerId!==gid){const g=TW&&TW.gm;if(gid===null&&g&&TW.scene==='arcade'&&!TW.busy&&g.st==='run'&&!g.spec&&(ev.pointerType!=='mouse'||Math.abs(ev.movementX)>1)){if(g.kind==='catch')townGmPointer(ev,1);else if(g.kind==='merge'&&ev.pointerType==='mouse')townGmPointer(ev,4);}return;}ev.preventDefault(); // 마우스는 누르지 않고 움직이기만 해도 바구니와 조준이 따라오고, 볼 받기는 남은 손가락이 이어받아요
+ stage.addEventListener('pointermove',ev=>{{const a=arcPtrs.get(ev.pointerId);if(a&&a.kind==='duel'){if(TW&&TW.gm&&TW.gm._du){const r=cv.getBoundingClientRect();ARCDUEL.move(TW.gm,(ev.clientX-r.left)/r.width*TW.vw,(ev.clientY-r.top)/r.height*TW.vh,ev.pointerId);}return;}}if(ev.pointerId!==gid){const g=TW&&TW.gm;if(gid===null&&g&&TW.scene==='arcade'&&!TW.busy&&g.st==='run'&&!g.spec&&(ev.pointerType!=='mouse'||Math.abs(ev.movementX)>1)){if(g.kind==='catch')townGmPointer(ev,1);else if(g.kind==='merge'&&ev.pointerType==='mouse')townGmPointer(ev,4);}return;}ev.preventDefault(); // 마우스는 누르지 않고 움직이기만 해도 바구니와 조준이 따라오고, 볼 받기는 남은 손가락이 이어받아요
   if(mode==='furn'){if(!TW.drag)return;if(!TW.drag.moved&&Math.hypot(ev.clientX-TW.drag.sx,ev.clientY-TW.drag.sy)>7)TW.drag.moved=true;const c=hitFurn(ev);if(TW.drag.inc){if(c&&TW.drag.moved){const ip=townIncPos();if(townIncCanPlace(c[0],c[1])&&(ip[0]!==c[0]||ip[1]!==c[1]))townMeta().home.inc=[c[0],c[1]];}return;}if(c&&TW.drag.moved){const fur=townMeta().home.fur,f=fur[TW.drag.idx];if(f&&townMoveCanPlace(TW.drag.idx,c[0],c[1])&&(f[1]!==c[0]||f[2]!==c[1])){f[1]=c[0];f[2]=c[1];}}return;}
   if(mode==='game'){if(TW.gm)townGmPointer(ev,1);return;}const dx=ev.clientX-ox,dy=ev.clientY-oy,ax=Math.abs(dx),ay=Math.abs(dy);
   if(mode===''){if(Math.hypot(ev.clientX-sx0,ev.clientY-sy0)<12)return;mode='drag';}
@@ -6820,7 +6842,7 @@ function townBind(){
   if(gax==='x'&&ay>ax*1.3)gax='y';else if(gax==='y'&&ax>ay*1.3)gax='x';else if(!gax)gax=ax>=ay?'x':'y';
   gset(gax==='x'?(dx<0?2:3):(dy<0?1:0));
   const L=46,len=Math.hypot(dx,dy);if(len>L){const kk=L/len;ox=ev.clientX-dx*kk;oy=ev.clientY-dy*kk;}});
- const gend=ev=>{if(arcPtrs.has(ev.pointerId)){const info=arcPtrs.get(ev.pointerId);arcPtrs.delete(ev.pointerId);if(info.kind==='beat'&&TW&&TW.gm&&TW.gm.kind==='beat'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='beat'&&v.lane===info.lane)still=true;});if(!still)townBeatRelease(TW.gm,info.lane);}else if(info.kind==='snakeBoost'&&TW&&TW.gm&&TW.gm.kind==='snake'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}return;}if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){if(ev.type==='pointerup'&&!townArcIsPaused()&&(TW.gm.kind==='race'||TW.gm.kind==='claw'||TW.gm.kind==='merge'||TW.gm.kind==='pang'||TW.gm.kind==='snake'))townGmPointer(ev,2);if(!townArcIsPaused())townJumpRelease(TW.gm);if(TW.gm.kind==='fish')townFishRelease(TW.gm);if(TW.gm.kind==='snake'){TW.gm._sw=null;let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
+ const gend=ev=>{if(arcPtrs.has(ev.pointerId)){const info=arcPtrs.get(ev.pointerId);arcPtrs.delete(ev.pointerId);if(info.kind==='duel'){if(TW&&TW.gm&&TW.gm._du)ARCDUEL.up(TW.gm,ev.pointerId);}else if(info.kind==='beat'&&TW&&TW.gm&&TW.gm.kind==='beat'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='beat'&&v.lane===info.lane)still=true;});if(!still)townBeatRelease(TW.gm,info.lane);}else if(info.kind==='snakeBoost'&&TW&&TW.gm&&TW.gm.kind==='snake'){let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}return;}if(gid===null||ev.pointerId!==gid)return;const was=mode;gid=null;gset(-1);gax='';mode='';if(was==='furn'){if(TW&&TW.drag){if(TW.drag.inc){if(!TW.drag.moved&&ev.type==='pointerup'){TW.drag=null;townGardenMenu();return;}else if(TW.drag.moved){try{autoSave();sfx('tap');toast('🥚 부화기를 옮겼어요');}catch(e){}}}else if(!TW.drag.moved&&ev.type==='pointerup'){townFurnFlip(TW.drag.idx);townMoveBarUi();}else if(TW.drag.moved){try{autoSave();sfx('tap');}catch(e){}}TW.drag=null;}return;}if(was==='game'&&TW&&TW.gm){if(ev.type==='pointerup'&&!townArcIsPaused()&&(TW.gm.kind==='race'||TW.gm.kind==='claw'||TW.gm.kind==='merge'||TW.gm.kind==='pang'||TW.gm.kind==='snake'))townGmPointer(ev,2);if(!townArcIsPaused())townJumpRelease(TW.gm);if(TW.gm.kind==='fish')townFishRelease(TW.gm);if(TW.gm.kind==='snake'){TW.gm._sw=null;let still=false;arcPtrs.forEach(v=>{if(v.kind==='snakeBoost')still=true;});if(!still)townSnakeBoost(TW.gm,0);}if(TW.gm.kind==='beat')townBeatReleaseAll(TW.gm);}if(was===''&&ev.type==='pointerup')townAction(true);};
  stage.addEventListener('pointerup',gend);stage.addEventListener('pointercancel',gend);stage.addEventListener('lostpointercapture',gend);
  stage.addEventListener('contextmenu',ev=>{if(TW&&TW.scene==='arcade')ev.preventDefault();}); // 길게 누르는 게임(낚시·점프·리듬)에서 '이미지 저장' 메뉴가 뜨지 않게
  // 상단·독·보조 메뉴 버튼

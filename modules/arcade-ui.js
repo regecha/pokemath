@@ -16,6 +16,7 @@ const TK='c0 c1 cl ce ch ci cm tb tl b0 b1 bl be bi p0 p1 pl pe pi pm ph px f0 f
  pang:'334889 263978 7792dd 111e4c 465ea8 ffffff c3d1f3 162450 5971b5 617cc8 4c66b5 a4bcfb 1f306a ffffff f8faff e5edff 5a75c5 97afed 202f5f 566796 cdd7ef e1e9fe 263873 8da8f1 0f1b46 c8d7fd 313f65 27355a 586890 121c3e a5b1ce',
  mem:'255079 144069 6a99ca 032442 366696 ffffff bfd4ea 0a2945 4c78a5 5384b6 3c6fa2 9bc2eb 0d375d ffffff f7fbff e0efff 4b7eb2 8eb5de 143554 4e6c8a c7daee dbecfd 163f66 81afdf 02203c c3daf3 2b435c 213851 536b86 0a2036 a1b3c6',
  fish:'e8fbff b9f1fd 288fa1 067687 f6fdff 023d46 326d78 b0e0ea 6aaab7 e8fbff aaedfa 288fa1 067687 023d46 f3fcfe d9f2f8 288fa1 83c3d1 003a43 3c727d bedee5 d4eff5 005764 89cad7 002f37 ffffff d3e5e9 bbd7dd 73a1ab 5c8992 416167',
+ duel:'6f4634 5f3725 c2917d 3d1e11 8b5c48 ffffff e6d0c7 412418 9d715e aa7863 96644e e4bbaa 573120 ffffff fffaf8 faece6 a9755f d7ae9d 4f3022 85675a e9d7cf f8e9e3 5f3928 d6a894 381b0f eed6cc 553c32 4a3228 80675d 331d13 c3b0a8',
  snake:'1b594d 05493e 65a395 002a23 2d7163 ffffff bed8d1 022f28 478174 4d8e80 337a6c 98cabe 033f35 ffffff f3fcfa daf3ed 43897a 8bbdb1 0c3b33 4c7269 c0e0d7 d5f1e9 0a483d 7db9ab 00261f c2dfd7 284841 1d3e37 517169 05251f a0b7b1'};
 /* c=정보 줄·카드(c0→c1, cl 테두리, ce 아래 모서리, ch 안쪽 선, ci 글자, cm 흐린 글자) · t=막대 홈 · b=게임 안 단추 · p=창 바탕 · f=게임판 테두리 · sh=글자 테두리 · la=바탕 위 글자 · o=꺼진 단추 */
 const _TH={};
