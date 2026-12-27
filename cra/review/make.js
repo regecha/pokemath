@@ -2,7 +2,7 @@
 //  폴더에 index.html(틀) · before.html(처음 버전) · after.html(변경 버전)을 만든다 → 비공개 페이지로 올린다
 //  cra/review.html은 같은 페이지를 파일 하나로 묶은 것(깃허브에서 바로 열기용. 멘트는 그 폰에만 남는다)
 const fs = require('fs'), path = require('path');
-const { ORIG } = require('./base.js'), { GROUPS } = require('./types.js'), { CHANGES, NOW } = require('./changes.js');
+const { ORIG } = require('./base.js'), { GROUPS } = require('./types.js'), { CHANGES, NOW, LACK } = require('./changes.js');
 const NEW = fs.readFileSync(path.join(__dirname, '..', 'add-cra.html'), 'utf8');
 const js = x => JSON.stringify(x).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
@@ -27,7 +27,7 @@ const engine = html => {
 };
 const page = src => {
   let s = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8');
-  for (const [k, v] of [['TYPES*/[]', GROUPS.map(([g, l]) => [g, l.map(t => t.slice(0, 2))])], ['CHANGES*/{}', CHANGES], ['NOW*/[]', NOW], ["SRC*/['before.html', 'after.html']", src]]) {
+  for (const [k, v] of [['TYPES*/[]', GROUPS.map(([g, l]) => [g, l.map(t => t.slice(0, 2))])], ['CHANGES*/{}', CHANGES], ['NOW*/[]', NOW], ['LACK*/{}', LACK], ["SRC*/['before.html', 'after.html']", src]]) {
     if (s.split('/*' + k).length !== 2) throw Error('틀에 없는 자리: ' + k);
     s = s.split('/*' + k).join(js(v));
   }
