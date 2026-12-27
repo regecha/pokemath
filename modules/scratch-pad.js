@@ -113,7 +113,7 @@
   const side=vw-anchorR-8;
   if(side<264)return false; /* 연습장 최소 너비 264px이 안 나오면 도킹하지 않아요 */
   const w=side; /* PC 넓은 화면: 고정 폭(360) 상한 없이 문제 카드 오른쪽 빈 공간을 가득 채워요 */
-  let up=0;if(isRaid()){const b=document.querySelector('#raidStuRoot .raidStuTop');if(b)up=Math.max(0,b.getBoundingClientRect().bottom/z-T);} /* 학급 레이드: 위쪽의 보스 체력·시간·나가기를 가리지 않게 그 아래부터 */
+  let up=0;{const b=isRaid()?document.querySelector('#raidStuRoot .raidStuTop'):document.getElementById('revLockBar');if(b)up=Math.max(0,b.getBoundingClientRect().bottom/z-T);} /* 학급 레이드의 보스 체력·시간·나가기, 복습 모드의 위쪽 복습 줄을 가리지 않게 그 아래부터 */
   el.classList.remove('bottom');el.style.top=(T+up+8)+'px';el.style.bottom='auto';el.style.height=Math.max(200,H-up-16-sbPx())+'px';el.style.left=(anchorR+8)+'px';el.style.right='auto';el.style.width=w+'px';el.style.maxWidth='none';
   document.body.classList.remove('padBot');document.documentElement.style.removeProperty('--padH');
   el.classList.add('dock');P._docked=true;return true;

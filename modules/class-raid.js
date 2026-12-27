@@ -41,6 +41,8 @@
   lastBatchAt: 0,
   batchTimer: 0,
   tickTimer: 0,
+  durMs: 300000, // 제한 시간 (시작 전에는 줄지 않아요)
+  cdTimer: 0, // 시작 전 10초 세기
   patActive: false,
   patSeq: 0,
   lastPatAt: 0,
@@ -93,6 +95,11 @@
   stunQ: null,
   abortFallbackGate: null,
   timerIv: 0,
+  cdTimer: 0, // 시작 기다리기
+  joinAt: 0,
+  cdAsk: 0,
+  join: null,
+  saved: null, // 나갈 때의 내 기록 (다시 들어오면 이어서 해요)
   busy: false,
   qSeq: 0,
   curQ: null,
@@ -115,6 +122,9 @@
   const m = Math.floor(sec / 60), s = sec % 60;
   return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
  };
+ const RAID_COUNT_MS = 10000; // 첫 친구가 들어온 뒤 시작까지
+ // 등수는 10등까지만 보여 주고, 마지막 두 명은 늘 빼요 (3등까지는 꼭 보여요). 모두의 등수는 선생님 단추로만 봐요
+ const shownRanks = n => Math.min(n, Math.max(3, Math.min(10, n - 2)));
  const withTo = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout')), ms))]);
 
  function stopRaidTts() {
@@ -329,7 +339,7 @@
    } catch (e) {}
    const disconnect = () => {
     try {
-     if ((H.net && H.net.rtdb === rtdb) || (ST.net && ST.net.rtdb === rtdb)) return;
+     if ((H.net && H.net.rtdb === rtdb) || (ST.net && ST.net.rtdb === rtdb) || ST.joining === rtdb) return; // 나갔다가 바로 다시 들어오는 중이면 끊지 않아요
      if (typeof D.goOffline === 'function') D.goOffline(rtdb);
     } catch (e) {}
    };
@@ -810,7 +820,7 @@
    bossBg: boss.bg,
    maxHp,
    hp: maxHp,
-   startAt: now,
+   startAt: 0, // 첫 친구가 들어오면 정해져요 (beginCountdown)
    endAt: now + durMs,
    durMin: opt.durMin || 5,
    patSec: opt.patSec != null ? Number(opt.patSec) : 60,
@@ -826,7 +836,7 @@
   Object.assign(H, {
    active: true, raidId, mode: 'peer', meta, boss,
    members: {}, feed: [], fxQueue: [], fxDrainTimer: 0,
-   lastBatchAt: 0, batchTimer: 0, tickTimer: 0,
+   lastBatchAt: 0, batchTimer: 0, tickTimer: 0, durMs, cdTimer: 0,
    patActive: false, patSeq: 0, lastPatAt: now, curPat: null,
    lastHitUid: '', lastHitName: '', lastCastAt: 0, lastHitSndAt: 0, lastHitAnimAt: 0,
    pendDmg: 0, bigOn: 0, ending: false, finalResult: null, peerUids: {}, endSentAt: {},
@@ -834,8 +844,6 @@
    cleanupTimer: 0, result: null, net: null
   });
 
-  // 제한 시간은 연결이 끝나고 싸움이 시작될 때부터 재요
-  const startClock = () => { const t = Date.now(); meta.startAt = t; meta.endAt = t + durMs; meta.updatedAt = t; H.lastPatAt = t; };
   // RTDB 연결 시도 (URL 있고 성공 시 rtdb, 아니면 PeerJS 폴백)
   if (rtdbUrl) { try { toast('👹 보스를 부르는 중이에요…'); } catch (e) {} }
   const sdk = rtdbUrl ? await withTo(acquireRtdb(rtdbUrl), 7000).catch(() => null) : null; // 학교 인터넷이 막으면 7초 뒤 복습 방 연결로 이어요
@@ -848,7 +856,6 @@
     try {
      if (typeof D.onDisconnect === 'function') D.onDisconnect(baseRef).remove();
     } catch (e) {}
-    startClock();
     await withTo(D.set(D.ref(rtdb, net.raidPath + '/meta'), meta), 4500);
     // 공격 이벤트 스트림 구독
     const atkRef = D.ref(rtdb, net.raidPath + '/attacks');
@@ -884,6 +891,7 @@
      });
      if (H.curPat && !H.curPat.attackFired) checkAllPatternAnswered();
      updateHostUi();
+     if (Object.keys(H.members).length) beginCountdown();
     });
     if (typeof uMem === 'function') net.unsubs.push(uMem);
 
@@ -900,7 +908,6 @@
    H.mode = 'peer';
    H.meta.mode = 'peer';
   }
-  if (H.mode === 'peer') startClock();
 
   renderHostScreen();
   // 복습 방 학생들에게 보스 출현 전파
@@ -930,11 +937,53 @@
    maxHp: H.meta.maxHp,
    hp: H.meta.hp,
    startAt: H.meta.startAt,
-   endAt: H.meta.endAt,
+   endAt: H.meta.startAt ? H.meta.endAt : Date.now() + H.durMs,
+   durMin: H.meta.durMin,
    patSec: H.meta.patSec,
    cfgSummary: H.meta.cfgSummary,
    now: Date.now() // 학생 기기 시계가 틀려도 남은 시간이 맞게
   };
+ }
+
+ // 첫 친구가 들어오면 10초를 세고 시작해요. 제한 시간도 보스 패턴도 그때부터 재요
+ function beginCountdown() {
+  const m = H.meta;
+  if (!H.active || !m || H.result || m.startAt) return;
+  const t = Date.now();
+  m.startAt = t + RAID_COUNT_MS;
+  m.endAt = m.startAt + H.durMs;
+  m.updatedAt = t;
+  H.lastPatAt = m.startAt;
+  if (H.mode === 'rtdb' && H.net) {
+   try { H.net.D.update(H.net.D.ref(H.net.rtdb, H.net.raidPath + '/meta'), { startAt: m.startAt, endAt: m.endAt, updatedAt: t }); } catch (e) {}
+  }
+  scheduleHostBatch(true);
+  paintHostCount();
+ }
+ const raidBegun = () => !!(H.meta && H.meta.startAt && Date.now() >= H.meta.startAt);
+
+ function paintHostCount() {
+  clearTimeout(H.cdTimer); H.cdTimer = 0;
+  if (!H.active || !H.meta || H.result) return;
+  const el = document.getElementById('raidCount'), pb = document.getElementById('raidHostPatBtn');
+  const on = raidBegun(), left = H.meta.startAt - Date.now();
+  if (pb) pb.disabled = !on;
+  if (!el) return;
+  if (!H.meta.startAt) {
+   el.innerHTML = '<span class=raidCountMsg>첫 친구가 들어오면 10초 뒤에 시작해요</span>';
+  } else if (!on) {
+   const n = Math.ceil(left / 1000);
+   if (el.dataset.n !== String(n)) {
+    el.dataset.n = n;
+    el.innerHTML = `<span class=raidCountMsg>시작까지</span><b class=raidCountNum>${n}</b>`;
+    if (n <= 3) try { tone(523, 0.12, 'triangle', 0.09); } catch (e) {}
+   }
+   H.cdTimer = setTimeout(paintHostCount, left % 1000 || 1000);
+  } else {
+   el.innerHTML = '<b class="raidCountNum go">시작!</b>';
+   try { tone(784, 0.2, 'triangle', 0.1); tone(1047, 0.3, 'triangle', 0.09, 0.09); } catch (e) {}
+   H.cdTimer = setTimeout(() => { H.cdTimer = 0; el.innerHTML = ''; }, 900);
+  }
  }
 
  function renderHostScreen() {
@@ -961,7 +1010,7 @@
     </div>
     <div class=raidHostRightTop>
      <span class=raidPill id=raidHostMemCnt title="${H.mode === 'rtdb' ? '실시간 저장소로 연결됨' : '복습 방으로 연결됨'}">👥 0명</span>
-     <div class=raidTimer id=raidHostTimer>${fmtMMSS(m.endAt - Date.now())}</div>
+     <div class=raidTimer id=raidHostTimer>${fmtMMSS(H.durMs)}</div>
      <button type=button class="btn red sm" id=raidHostPatBtn title="보스 특수 패턴 즉시 발동">⚡ 패턴</button>
      <button type=button class="btn ghost sm" id=raidHostFsBtn title="전체 화면">⛶</button>
      <button type=button class="btn ghost sm" id=raidHostEndBtn>⏹ 종료</button>
@@ -976,6 +1025,7 @@
      </div>
      <div class=raidDmgLayer id=raidDmgLayer></div>
      <div class=raidLaunchDock id=raidLaunchDock></div>
+     <div class=raidCount id=raidCount></div>
     </div>
     <div class=raidSide>
      <div class="raidCardPanel raidTopBox">
@@ -1006,12 +1056,13 @@
   H.lanes = []; H.pops = []; H.uiAt = 0;
   fitHost();
   updateHostUi();
+  paintHostCount();
  }
 
  function computeTop5() {
-  return Object.values(H.members)
-   .sort((a, b) => (b.dmg || 0) - (a.dmg || 0) || (b.ok || 0) - (a.ok || 0))
-   .slice(0, 5)
+  const L = Object.values(H.members);
+  return L.sort((a, b) => (b.dmg || 0) - (a.dmg || 0) || (b.ok || 0) - (a.ok || 0))
+   .slice(0, Math.min(5, shownRanks(L.length)))
    .map(s => ({ uid: s.uid, name: s.name, pid: s.pid || 25, dmg: s.dmg || 0, ok: s.ok || 0 }));
  }
 
@@ -1062,7 +1113,7 @@
   if (mc && mc.dataset.v !== cnt) { mc.dataset.v = cnt; mc.textContent = cnt; }
   setTx(document.getElementById('raidTotDmg'), `총 ${fmtNum(memList.reduce((s, x) => s + (x.dmg || 0), 0))}`);
 
-  const top5 = computeTop5(), topDmg = Math.max(1, (top5[0] && top5[0].dmg) || 1);
+  const top5 = computeTop5().filter(r => r.dmg > 0), topDmg = Math.max(1, (top5[0] && top5[0].dmg) || 1); // 아직 공격이 없으면 비워 둬요
   const rl = document.getElementById('raidRankList');
   if (rl && top5.length) {
    if (!rl.querySelector('.raidRankRow')) rl.innerHTML = '';
@@ -1113,7 +1164,7 @@
    }
    try {
     if (window.REV && typeof REV.sendToAll === 'function') {
-     REV.sendToAll({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, now: Date.now(), top5 });
+     REV.sendToAll({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, startAt: H.meta.startAt, endAt: H.meta.endAt, now: Date.now(), top5 });
     }
    } catch (e) {}
   };
@@ -1272,6 +1323,7 @@
 
  function handleHostAttack(atk) {
   if (!H.active || !H.meta || H.result || H.ending) return;
+  beginCountdown();
   const uid = String(atk.uid || 'stu_' + Math.random().toString(36).slice(2, 6)).slice(0, 40);
   const dmg = Math.max(10, Math.min(2000, Math.round(Number(atk.dmg) || 100)));
   const mem = H.members[uid] || (H.members[uid] = { uid, name: String(atk.name || '학생').slice(0, 20), pid: Number(atk.pid) || 25, dmg: 0, ok: 0, wrong: 0, maxCombo: 0, defOk: 0, defFail: 0, online: true });
@@ -1322,13 +1374,14 @@
  function hostTick() {
   if (!H.active || !H.meta || H.result || H.ending) return;
   if (H.curPat && !H.curPat.attackFired) checkAllPatternAnswered(); // 그사이 나간 친구가 있으면 기다리지 않아요
-  const now = Date.now();
-  const rem = Math.max(0, H.meta.endAt - now);
+  const now = Date.now(), begun = raidBegun();
+  const rem = begun ? Math.max(0, H.meta.endAt - now) : H.durMs; // 시작 전에는 시간이 줄지 않아요
   const tm = document.getElementById('raidHostTimer');
   if (tm) {
    setTx(tm, fmtMMSS(rem));
    tm.classList.toggle('warn', rem <= 30000);
   }
+  if (!begun) return;
   if (rem <= 0) { finishHostRaid('time'); return; }
   const patMs = (H.meta.patSec | 0) * 1000;
   if (patMs > 0 && !H.patActive && rem > 33000 && now - H.lastPatAt >= patMs) {
@@ -1486,7 +1539,7 @@
  }
 
  function triggerBossPattern() {
-  if (!H.active || !H.meta || H.result || H.ending || H.patActive) return;
+  if (!H.active || !H.meta || H.result || H.ending || H.patActive || !raidBegun()) return;
   let q = pickRaidQuestion();
   for (let t = 0; t < 11 && q; t++) {
    if (String(q.q || '').length <= 600 && String(q.a || '').length <= 200) break;
@@ -1575,14 +1628,14 @@
   const victory = m.hp <= 0;
   const list = rankAll();
 
-  const mvp = list[0] ? { title: '👑 최다 데미지 MVP', name: list[0].name, pid: list[0].pid, sub: `${fmtNum(list[0].dmg)} 데미지` } : null;
+  const mvp = list[0] && list[0].dmg > 0 ? { title: '👑 최다 데미지 MVP', name: list[0].name, pid: list[0].pid, sub: `${fmtNum(list[0].dmg)} 데미지` } : null;
   const lastHit = victory && H.lastHitName ? { title: '⚡ 마지막 일격', name: H.lastHitName, pid: (H.members[H.lastHitUid] && H.members[H.lastHitUid].pid) || 25, sub: '보스 마무리!' } : null;
   const shieldC = list.filter(s => (s.defOk || 0) > 0).sort((a, b) => ((a.defFail === 0 ? 1 : 0) - (b.defFail === 0 ? 1 : 0)) * -1 || (b.defOk - a.defOk))[0];
   const shield = shieldC ? { title: shieldC.defFail === 0 ? '🛡️ 보스 패턴 완벽 방어' : '🛡️ 철벽 방어왕', name: shieldC.name, pid: shieldC.pid, sub: `방어 ${shieldC.defOk}회 성공` } : null;
   const comboC = list.filter(s => (s.maxCombo || 0) >= 2).sort((a, b) => b.maxCombo - a.maxCombo)[0];
   const combo = comboC ? { title: '🔥 최장 콤보왕', name: comboC.name, pid: comboC.pid, sub: `최대 ${comboC.maxCombo}연속 정답` } : null;
   const accC = list.filter(s => (s.ok || 0) >= 3).sort((a, b) => b.acc - a.acc || b.ok - a.ok)[0];
-  const accuracy = accC ? { title: '🎯 백발백중 명사수', name: accC.name, pid: accC.pid, sub: `정답률 ${accC.acc}%` } : null;
+  const accuracy = accC ? { title: '🎯 백발백중 명사수', name: accC.name, pid: accC.pid, sub: `정답 ${accC.ok}개` } : null; // 정답률은 선생님 단추로만 봐요
 
   return {
    raidId: m.raidId,
@@ -1595,17 +1648,18 @@
    bossTag: m.bossTag,
    maxHp: m.maxHp,
    remainingHp: m.hp,
-   elapsedSec: Math.max(1, Math.round((Date.now() - m.startAt) / 1000)),
+   elapsedSec: raidBegun() ? Math.max(1, Math.round((Date.now() - m.startAt) / 1000)) : 0,
    totalDmg: list.reduce((s, x) => s + (x.dmg || 0), 0),
    totalOk: list.reduce((s, x) => s + (x.ok || 0), 0),
    awards: [mvp, lastHit, shield, combo, accuracy].filter(Boolean),
-   ranking: list.slice(0, 30)
+   ranking: list.slice(0, shownRanks(list.length))
   };
  }
 
  function finishHostRaid(reason) {
   if (!H.active || H.result) return;
   clearInterval(H.tickTimer); H.tickTimer = 0;
+  clearTimeout(H.cdTimer); H.cdTimer = 0;
   clearTimeout(H.batchTimer); H.batchTimer = 0;
   clearTimeout(H.fxDrainTimer); H.fxDrainTimer = 0;
   clearHostPatternTimers();
@@ -1637,6 +1691,7 @@
 
  function hostStop(silent, syncNow) {
   clearInterval(H.tickTimer); H.tickTimer = 0;
+  clearTimeout(H.cdTimer); H.cdTimer = 0;
   clearTimeout(H.batchTimer); H.batchTimer = 0;
   clearTimeout(H.fxDrainTimer); H.fxDrainTimer = 0;
   clearTimeout(H.cleanupTimer); H.cleanupTimer = 0;
@@ -1667,14 +1722,16 @@
  // ==========================================================================
  // 2. 학생 초대 배너 · 전투 루프 · 오답 빈칸 관문 · 10초 기절 · 보상
  // ==========================================================================
+ const refreshRevBar = () => { try { window.REV && REV.refreshBar && REV.refreshBar(); } catch (e) {} };
  function clearInviteUi() {
   const p = document.getElementById('raidInvitePop'); if (p) p.remove();
-  const b = document.getElementById('raidInviteBar'); if (b) b.remove();
+  const b = document.getElementById('raidInviteBar'); if (b) { b.remove(); refreshRevBar(); }
  }
 
  function showStudentInvite(raid) {
   if (!raid || !raid.raidId) return;
   if (ST.active && ST.raidId === raid.raidId) return;
+  if (document.getElementById('raidInviteBar') && ST.pendingInvite && ST.pendingInvite.raidId === raid.raidId) { Object.assign(ST.pendingInvite, raid); return; } // 연결이 다시 이어졌을 뿐이면 큰 창을 또 띄우지 않아요
   ST.pendingInvite = raid;
   clearInviteUi();
   const pop = document.createElement('div');
@@ -1703,24 +1760,38 @@
   };
  }
 
- function showStudentInviteBar(raid) {
+ // 로비에서는 아래 메뉴 바로 위의 띠로, 아래 메뉴가 없는 화면(전투·훈련·마을…)에서는 위쪽 복습 줄의 '👹 레이드' 단추로 들어가요
+ function showStudentInviteBar(raid, back) { // back: 싸우다가 나온 친구
   if (!raid || ST.active) return;
   const old = document.getElementById('raidInviteBar'); if (old) old.remove();
   const bar = document.createElement('div');
   bar.id = 'raidInviteBar';
-  bar.innerHTML = `<span style="font-size:22px">👹</span><div style="flex:1;min-width:0;font-size:13px"><b>${R_esc(raid.bossName)}</b> 출현!</div><button type=button class="btn gold sm" id=raidBarGo>레이드 참가</button>`;
+  bar.innerHTML = `<span style="font-size:22px">👹</span><div style="flex:1;min-width:0;font-size:13px"><b>${R_esc(raid.bossName)}</b> ${back ? '레이드 중' : '출현!'}</div><button type=button class="btn gold sm" id=raidBarGo>${back ? '다시 들어가기' : '레이드 참가'}</button>`;
   document.body.appendChild(bar);
   bar.querySelector('#raidBarGo').onclick = () => {
    try { sfx('tap'); } catch (e) {}
    clearInviteUi();
    startStudentRaid(raid);
   };
+  refreshRevBar();
  }
 
  const stuNow = () => Date.now() + ST.skew; // 선생님 기기 시계로 본 지금
  function syncStuClock(now) { // 쪽지가 늦게 올수록 작게 나오므로, 가장 큰 값이 실제 차이에 가장 가까워요
   const v = Number(now) - Date.now();
   if (Number(now) && (!ST.skewOn || v > ST.skew)) { ST.skew = v; ST.skewOn = true; }
+ }
+
+ // 시작 전에는 시간이 줄지 않아요
+ function raidLeft() {
+  const m = ST.meta || {}, now = stuNow();
+  return m.startAt === 0 ? Math.max(1, Number(m.durMin) || 5) * 60000 : Math.max(0, (m.endAt || now) - Math.max(now, m.startAt || 0));
+ }
+ function applyRaidSync(m, d) {
+  m.hp = d.hp;
+  if (d.maxHp) m.maxHp = d.maxHp;
+  if (d.startAt) m.startAt = d.startAt;
+  if (d.endAt) m.endAt = d.endAt;
  }
 
  // 복습 방 연결로 보내기: 연결이 잠깐 끊긴 동안의 공격은 모아 두었다가 이어지면 보내요
@@ -1744,27 +1815,31 @@
   try { const ul = document.getElementById('unlock'); if (ul) ul.classList.remove('on'); } catch (e) {}
   const pt = myPartner();
   const uid = (typeof S !== 'undefined' && S.rev && S.rev.uid) || ('stu_' + Math.random().toString(36).slice(2, 9));
+  const old = ST.saved && ST.saved.raidId === raid.raidId ? ST.saved : {}, me = raid.me || {}; // 나갔다 오거나 새로고침해도 하던 기록 그대로
+  const had = k => Math.max(Number(old[k]) || 0, Number(me[k]) || 0);
 
   Object.assign(ST, {
    lastKoReview: null,
    active: true, finished: false, raidId: raid.raidId,
    mode: 'peer', meta: Object.assign({}, raid),
    myUid: uid, pid: pt.id, sk: pt.sk, sf: pt.sf || 0,
-   ok: 0, wrong: 0, dmg: 0, combo: 0, maxCombo: 0, defOk: 0, defFail: 0,
-   lastHitAt: Date.now(), patActive: false, lastPatId: '',
-   shieldPatId: '', lastAtkPatId: '', patAtkTimer: 0,
+   ok: had('ok'), wrong: had('wrong'), dmg: had('dmg'), combo: 0, maxCombo: had('maxCombo'), defOk: had('defOk'), defFail: had('defFail'),
+   lastHitAt: Date.now(), patActive: false, lastPatId: old.lastPatId || '',
+   shieldPatId: old.shieldPatId || '', lastAtkPatId: '', patAtkTimer: 0, cdTimer: 0, joinAt: Date.now(), cdAsk: 0,
    stunUntil: 0, stunTimer: 0, stunQ: null, abortFallbackGate: null,
    timerIv: 0, busy: false, qSeq: 0, curQ: null, patTtsTimer: 0, needNextAfterPat: false,
    skew: Number(raid.skew) || 0, skewOn: raid.skew != null, outbox: [], aliveAt: Date.now(), askedAt: 0,
    net: null
   });
-  const still = () => ST.active && !ST.finished && ST.raidId === raid.raidId; // 연결하는 사이에 끝났거나 나갔으면 화면을 덮지 않아요
+  const run = ST.run = (ST.run || 0) + 1;
+  const still = () => ST.active && !ST.finished && ST.run === run; // 연결하는 사이에 끝났거나 나갔으면 화면을 덮지 않아요
 
   if (raid.mode === 'rtdb' && raid.rtdbUrl) {
    try { toast('⚔️ 보스에게 가는 중이에요…'); } catch (e) {}
    const sdk = await withTo(acquireRtdb(raid.rtdbUrl), 7000).catch(() => null);
-   if (sdk && sdk.D && sdk.rtdb && ST.active && ST.raidId === raid.raidId) {
+   if (sdk && sdk.D && sdk.rtdb && still()) {
     const { D, rtdb } = sdk;
+    ST.joining = rtdb;
     const net = { D, rtdb, raidPath: 'raids/' + raid.raidId, unsubs: [] };
     try {
      if (typeof D.goOnline === 'function') D.goOnline(rtdb);
@@ -1774,15 +1849,16 @@
      } catch (e) {}
      await withTo(D.set(memRef, {
       uid, name: String((S.meta && S.meta.name) || '학생').slice(0, 20),
-      pid: ST.pid, dmg: 0, ok: 0, wrong: 0, maxCombo: 0, defOk: 0, defFail: 0, online: true, joinedAt: Date.now(), lastAt: Date.now()
+      pid: ST.pid, dmg: ST.dmg, ok: ST.ok, wrong: ST.wrong, maxCombo: ST.maxCombo, defOk: ST.defOk, defFail: ST.defFail, online: true, joinedAt: Date.now(), lastAt: Date.now()
      }), 4000);
-     if (!still()) { closeRtdbNet(net, false); return; }
+     if (!still()) { if (ST.run === run) ST.joining = null; closeRtdbNet(net, false); return; }
 
      const uMeta = D.onValue(D.ref(rtdb, net.raidPath + '/meta'), snap => {
       if (!ST.active || ST.finished) return;
       const m = snap && typeof snap.val === 'function' ? snap.val() : (snap && snap.val);
       if (m) {
        ST.aliveAt = Date.now();
+       if (!m.startAt && ST.meta.startAt) { m.startAt = ST.meta.startAt; m.endAt = ST.meta.endAt; } // 쪽지로 먼저 받은 시작 시각을 지우지 않게
        ST.meta = Object.assign({}, ST.meta, m);
        updateStudentHud();
       }
@@ -1804,11 +1880,12 @@
      });
      net.unsubs.push(uMeta, uPat, uRes);
      ST.mode = 'rtdb';
-     ST.net = net;
+     ST.net = net; ST.joining = null;
     } catch (e) {
      console.warn('[ClassRaid] 학생 RTDB 폴백:', e);
+     if (ST.run === run) ST.joining = null;
      closeRtdbNet(net, false);
-     ST.mode = 'peer';
+     if (still()) ST.mode = 'peer';
     }
    }
   }
@@ -1818,13 +1895,14 @@
    t: 'raid_join', raidId: ST.raidId, uid: ST.myUid,
    name: String((S.meta && S.meta.name) || '학생').slice(0, 20), pid: ST.pid
   };
+  ST.join = join;
   if (ST.mode === 'peer') raidSend(join);
 
   renderStudentScreen();
   ST.timerIv = setInterval(() => {
    if (!ST.active || ST.finished) return;
    const el = document.getElementById('raidStuTimer');
-   const rem = Math.max(0, (ST.meta.endAt || stuNow()) - stuNow());
+   const rem = raidLeft();
    if (el) {
     el.textContent = fmtMMSS(rem);
     el.classList.toggle('warn', rem <= 30000);
@@ -1840,7 +1918,27 @@
     });
    }
   }, 500);
-  loadNextStudentQuestion();
+  waitRaidStart();
+ }
+
+ // 시작 전에는 문제 자리에서 함께 세고, 시작하면 첫 문제를 내요
+ function waitRaidStart() {
+  clearTimeout(ST.cdTimer); ST.cdTimer = 0;
+  if (!ST.active || ST.finished) return;
+  const m = ST.meta;
+  if (m.startAt === 0) { // 선생님 기기가 아직 시작 시각을 안 보냈어요: 다시 묻고, 그래도 없으면 기다리게 두지 않고 시작해요
+   const w = Date.now() - ST.joinAt;
+   if (w > 15000) { m.endAt = stuNow() + raidLeft(); m.startAt = stuNow(); }
+   else if (w > 4000 * (ST.cdAsk + 1)) { ST.cdAsk += 1; raidSend(ST.join); }
+  }
+  const left = m.startAt === 0 ? 1e9 : (m.startAt || 0) - stuNow();
+  if (left <= 0) { loadNextStudentQuestion(); return; }
+  const card = document.getElementById('raidQuizCard'), n = left > 60000 ? 0 : Math.ceil(left / 1000);
+  if (card && card.dataset.cd !== String(n)) {
+   card.dataset.cd = n;
+   card.innerHTML = `<div class=raidCdBox>${n ? `<b class=raidCdNum>${n}</b>` : ''}<span>${n ? '초 뒤에 시작해요!' : '곧 시작해요!'}</span></div>`;
+  }
+  ST.cdTimer = setTimeout(waitRaidStart, Math.max(30, Math.min(200, left % 1000 || 200)));
  }
 
  function renderStudentScreen() {
@@ -1864,7 +1962,7 @@
      </div>
     </div>
     <div class=raidStuStats>
-     <span class=raidStuTimer id=raidStuTimer>${fmtMMSS((m.endAt || stuNow()) - stuNow())}</span>
+     <span class=raidStuTimer id=raidStuTimer>${fmtMMSS(raidLeft())}</span>
      <button type=button class="btn ghost sm" id=raidStuExit style="padding:4px 8px;font-size:12px">나가기</button>
     </div>
     <div class=raidStuMyBar>
@@ -1884,7 +1982,7 @@
   </div>`;
   ov.querySelector('#raidStuExit').onclick = async () => {
    try { sfx('tap'); } catch (e) {}
-   const ok = typeof confirmBox === 'function' ? await confirmBox('레이드 전투에서 나갈까요?', '나가기', '계속 싸우기') : true;
+   const ok = typeof confirmBox === 'function' ? await confirmBox('레이드 전투에서 나갈까요?<br><small>다시 들어와서 이어 할 수 있어요</small>', '나가기', '계속 싸우기') : true;
    if (ok) studentLeave();
   };
   const pi = ov.querySelector('.raidPartnerImg');
@@ -2328,6 +2426,8 @@
   if (!ST.active || ST.finished || !pat || !pat.id) return;
   if (pat.phase === 'attack') { onStudentBossAttack(pat); return; }
   if (pat.id === ST.lastPatId) return;
+  const late = ST.skewOn && pat.at ? stuNow() - pat.at : 0, dur = (Number(pat.durationMs) || 30000) - (late > 1500 ? late : 0); // 문제가 나온 뒤에 들어온 친구는 남은 시간만큼만
+  if (dur < 6000) return; // 풀 시간이 거의 없으면 이번 공격은 건너뛰어요 (onStudentBossAttack)
   ST.lastPatId = pat.id;
   ST.patActive = true;
   stopRaidTts();
@@ -2336,7 +2436,6 @@
 
   const ov = document.createElement('div');
   ov.id = 'raidSpecOv';
-  const dur = Number(pat.durationMs) || 30000;
   const rawQ = pat.qFull || pat.q || '';
   const isMath = pat.fmt === 'math' || (!pat.ko && !pat.en && !pat.iq);
   const isKoSpace = !!(pat.ko && pat.type === 'space');
@@ -2473,6 +2572,7 @@
  function onStudentBossAttack(pat) {
   if (!ST.active || ST.finished || !pat || !pat.id || pat.id === ST.lastAtkPatId) return;
   ST.lastAtkPatId = pat.id;
+  if (pat.id !== ST.lastPatId) return; // 방어 문제를 받지 못한 친구(방금 들어온 친구)는 맞지 않아요
   stopRaidTts();
   const specOv = document.getElementById('raidSpecOv');
   if (specOv) specOv.remove();
@@ -2741,6 +2841,7 @@
   ST.finished = true;
   stopRaidTts();
   clearInterval(ST.timerIv); ST.timerIv = 0;
+  clearTimeout(ST.cdTimer); ST.cdTimer = 0;
   clearInterval(ST.stunTimer); ST.stunTimer = 0;
   clearTimeout(ST.patAtkTimer); ST.patAtkTimer = 0;
   ST.patActive = false; ST.stunUntil = 0; ST.stunQ = null;
@@ -2786,7 +2887,8 @@
   clearRaidCanvasFx();
   applyRaidBattleBg(ov);
   const vic = !!(result && result.victory);
-  const rankRows = isHost ? rankAll() : ((result && result.ranking) || []).slice(0, 10); // 칠판에는 빠지는 친구 없이 모두
+  const all = isHost ? rankAll() : [];
+  const rankRows = isHost ? all.slice(0, shownRanks(all.length)) : ((result && result.ranking) || []).slice(0, 10);
   const cols = !isHost || rankRows.length < 7 ? 1 : rankRows.length < 13 ? 2 : rankRows.length < 19 ? 3 : 4; // 칠판에서는 여러 줄로 나눠 한눈에
   const awardsHtml = (result && result.awards && result.awards.length)
    ? `<div class="raidAwardGrid n${result.awards.length}" style="--n:${result.awards.length}">${result.awards.map(a => `<div class=raidAwardCard><div style="font-size:12.5px;font-weight:800;color:#7c6236">${R_esc(a.title)}</div><div style="height:44px;display:flex;align-items:center;justify-content:center;margin:4px 0">${monSpriteHtml(a.pid || 25, 'front')}</div><b>${R_esc(a.name)}</b><small>${R_esc(a.sub)}</small></div>`).join('')}</div>`
@@ -2808,8 +2910,11 @@
 
   const tableHtml = `<div class=raidResTable>
    <div class=raidPanelTitle><span>📊 데미지 기여도 순위</span><small style="color:#7c6236;font-weight:700">총 ${fmtNum(result && result.totalDmg)} 데미지</small></div>
-   <div class=raidRankList${cols > 1 ? ` style="--rows:${Math.ceil(rankRows.length / cols)}"` : ''}>${rankRows.length ? rankRows.map((r, i) => `<div class="raidRankRow r${i + 1}"><span class=raidRankNum>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)}</span><span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span><div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답 · 정답률 ${r.acc || 0}%</div></div><span class=raidRankDmg>${fmtNum(r.dmg)}</span></div>`).join('') : '<div style="text-align:center;color:#7c6236;padding:10px">참여 기록이 없습니다</div>'}</div>
+   <div class=raidRankList${cols > 1 ? ` style="--rows:${Math.ceil(rankRows.length / cols)}"` : ''}>${rankRows.length ? rankRows.map((r, i) => `<div class="raidRankRow r${i + 1}"><span class=raidRankNum>${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)}</span><span class=raidRankMon>${monSpriteHtml(r.pid || 25, 'front')}</span><div class=raidRankInfo><div class=raidRankName>${R_esc(r.name)}</div><div class=raidRankSub>${r.ok || 0}정답</div></div><span class=raidRankDmg>${fmtNum(r.dmg)}</span></div>`).join('') : '<div style="text-align:center;color:#7c6236;padding:10px">참여 기록이 없습니다</div>'}</div>
   </div>`;
+
+  // 등수가 안 보이는 친구도 빠지지 않게, 칠판에는 모두의 이름을 가나다순으로 함께 적어요 (누가 몇 등인지는 안 나와요)
+  const allHtml = all.length > rankRows.length ? `<div class=raidResAll><b>🤝 함께 싸운 친구 ${all.length}명</b>${all.map(s => String(s.name || '학생')).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<span>${R_esc(n)}</span>`).join('')}</div>` : '';
 
   ov.innerHTML = `<div class="raidResultWrap${isHost ? ' host' : ''}${cols > 1 ? ' multi' : ''}">
    <div class="raidResHero${vic ? '' : ' lose'}">
@@ -2820,8 +2925,14 @@
    ${shardBox}
    ${awardsHtml}
    ${tableHtml}
+   ${allHtml}
   </div>
-  <div class=raidResFoot><button type=button class="btn gold big" id=raidResCloseBtn>확인 · 돌아가기</button></div>`;
+  <div class=raidResFoot><button type=button class="btn gold big" id=raidResCloseBtn>확인 · 돌아가기</button>${isHost ? '<button type=button class="btn ghost sm" id=raidResTchBtn>🔒 선생님만 보기</button>' : ''}</div>`;
+  const tb = ov.querySelector('#raidResTchBtn');
+  if (tb) tb.onclick = async () => {
+   try { sfx('tap'); } catch (e) {}
+   if (await confirmBox('모든 학생의 등수와 정답률이 보여요.<br>학생들이 화면을 보지 않을 때 열어 주세요.', '열기', '닫기')) openTeacherTable();
+  };
   ov.querySelector('#raidResCloseBtn').onclick = () => {
    try { sfx('tap'); } catch (e) {}
    if (isHost) hostStop(true);
@@ -2829,10 +2940,29 @@
   };
  }
 
+ // 선생님만 보는 기록: 모든 학생의 등수와 정답률
+ function openTeacherTable() {
+  if (!H.result) return;
+  M(`<h2>🔒 선생님만 보는 기록</h2>
+   <div class=raidTchBox><table class=raidTch>
+    <thead><tr><th>등수</th><th>이름</th><th>정답률</th><th>정답</th><th>오답</th><th>데미지</th><th>최대 연속</th><th>방어 성공</th></tr></thead>
+    <tbody>${rankAll().map((s, i) => {
+     const n = (s.ok || 0) + (s.wrong || 0), d = (s.defOk || 0) + (s.defFail || 0);
+     return `<tr><td>${i + 1}</td><td class=nm>${R_esc(s.name)}</td><td><b class="${!n ? '' : s.acc >= 85 ? 'g' : s.acc >= 65 ? 'y' : 'r'}">${n ? s.acc + '%' : '–'}</b></td><td>${s.ok || 0}</td><td>${s.wrong || 0}</td><td>${fmtNum(s.dmg)}</td><td>${s.maxCombo || 0}</td><td>${d ? `${s.defOk || 0}/${d}` : '–'}</td></tr>`;
+    }).join('')}</tbody>
+   </table></div>
+   <div class=mbtns><button class="btn ghost" data-a=x>닫기</button></div>`, { x: () => closeM(), _close: () => closeM() }, { wide: true });
+ }
+
  function studentLeave(silent, syncNow) {
+  const fighting = ST.active && !ST.finished;
+  if (fighting) { // 하던 기록을 들고 있다가, 다시 들어오면 이어서 해요
+   ST.saved = { raidId: ST.raidId, ok: ST.ok, wrong: ST.wrong, dmg: ST.dmg, maxCombo: ST.maxCombo, defOk: ST.defOk, defFail: ST.defFail, lastPatId: ST.patActive ? '' : ST.lastPatId, shieldPatId: ST.shieldPatId };
+  }
   clearInviteUi();
   stopRaidTts();
   clearInterval(ST.timerIv); ST.timerIv = 0;
+  clearTimeout(ST.cdTimer); ST.cdTimer = 0;
   clearInterval(ST.stunTimer); ST.stunTimer = 0;
   clearTimeout(ST.patAtkTimer); ST.patAtkTimer = 0;
   clearStudentShieldDome();
@@ -2861,15 +2991,23 @@
    document.body.classList.remove('raidOn', 'raidRes');
    try { startBgm(); } catch (e) {}
    if (!silent) toast('레이드에서 나왔어요');
+   if (!silent && fighting) {
+    ST.pendingInvite = Object.assign({}, ST.meta, { skew: ST.skewOn ? ST.skew : null });
+    showStudentInviteBar(ST.pendingInvite, true);
+   }
   }
  }
 
   // ----- PeerJS 메시지 수신 라우터 -----
  // 복습 방에 (다시) 들어온 학생에게 지금 상태를 알려 줘요: 싸우는 중이면 초대, 이미 끝났으면 결과
- function greetPeer(conn) {
+ function greetPeer(conn, uid) {
   if (!H.active || !conn || !conn.open) return;
   if (H.result) conn.send({ t: 'raid_end', raidId: H.raidId, result: H.result });
-  else if (!H.ending) conn.send({ t: 'raid_open', raid: getInvitePayload() });
+  else if (!H.ending) {
+   const raid = getInvitePayload(), m = uid && H.members[uid];
+   if (m) raid.me = { ok: m.ok, wrong: m.wrong, dmg: m.dmg, maxCombo: m.maxCombo, defOk: m.defOk, defFail: m.defFail }; // 새로고침한 친구도 하던 기록부터
+   conn.send({ t: 'raid_open', raid });
+  }
  }
 
  function onHostPeerMsg(uid, d, st, conn) {
@@ -2896,8 +3034,12 @@
     if (d.pid) H.members[uid].pid = Number(d.pid);
    }
    updateHostUi();
+   beginCountdown();
    try {
-    if (conn && conn.open) conn.send({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, endAt: H.meta.endAt, now: Date.now(), top5: computeTop5() });
+    if (conn && conn.open) {
+     conn.send({ t: 'raid_sync', raidId: H.raidId, hp: H.meta.hp, maxHp: H.meta.maxHp, startAt: H.meta.startAt, endAt: H.meta.endAt, now: Date.now(), top5: computeTop5() });
+     if (H.curPat && !H.curPat.attackFired) conn.send({ t: 'raid_pattern', raidId: H.raidId, pattern: H.curPat.payload }); // 방어 문제가 나와 있으면 함께 풀 수 있게
+    }
    } catch (e) {}
   } else if (d.t === 'raid_atk') {
    handleHostAttack(Object.assign({}, d, { uid, name: (st && st.name) || d.name }));
@@ -2923,12 +3065,12 @@
    if (ST.active && !ST.finished && d.raidId === ST.raidId && ST.meta) {
     syncStuClock(d.now);
     ST.aliveAt = Date.now();
-    ST.meta.hp = d.hp;
-    if (d.maxHp) ST.meta.maxHp = d.maxHp;
-    if (d.endAt) ST.meta.endAt = d.endAt;
+    applyRaidSync(ST.meta, d);
     updateStudentHud();
    } else if (ST.pendingInvite && ST.pendingInvite.raidId === d.raidId) {
-    ST.pendingInvite.hp = d.hp;
+    const p = ST.pendingInvite, v = Number(d.now) - Date.now();
+    applyRaidSync(p, d);
+    if (Number(d.now) && (p.skew == null || v > p.skew)) p.skew = v;
    }
   } else if (d.t === 'raid_pattern' && d.pattern) {
    if (ST.active && !ST.finished && d.raidId === ST.raidId) openSpecialPattern(d.pattern);
@@ -2957,6 +3099,8 @@
   showInvite: showStudentInvite,
   startStudent: startStudentRaid,
   studentLeave,
+  pending: () => !!document.getElementById('raidInviteBar'),
+  enterPending: () => { const b = document.getElementById('raidBarGo'); if (b) b.click(); },
   onHostPeerMsg,
   onStudentPeerMsg,
   getInvitePayload,

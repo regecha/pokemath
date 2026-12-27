@@ -1363,9 +1363,9 @@ body.padBot .raidPartnerLabel {
 #raidInviteBar {
   position: fixed;
   left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: calc(var(--tbh, 56px) + 10px); /* 아래 메뉴를 가리지 않게 바로 위에 */
   transform: translateX(-50%);
-  z-index: 998;
+  z-index: 80;
   width: min(94vw, 440px);
   display: flex;
   align-items: center;
@@ -1380,6 +1380,17 @@ body.padBot .raidPartnerLabel {
 }
 #raidInviteBar b {
   color: #ffd86b;
+}
+html:not(.gTab) #raidInviteBar, /* 전투·훈련·마을에서는 위쪽 복습 줄의 단추로 */
+html.gTab #rvRaidBtn,
+html:not(.gTab) #rvRaidBtn + #rvGoBtn {
+  display: none;
+}
+#revLockBar.hasRaid .rvScope {
+  min-width: 40px;
+}
+html.gTab body:has(#raidInviteBar) #view {
+  padding-bottom: calc(var(--tbh, 56px) + 80px);
 }
 
 /* ----- 보스 특수 패턴(#bq defense 스타일 통일) & 10초 기절 오버레이 ----- */
@@ -1753,6 +1764,66 @@ body.padBot .raidPartnerLabel {
   margin-top: 8px;
 }
 
+/* ----- 시작 전: 첫 친구를 기다리는 안내와 10초 세기 ----- */
+.raidCount { /* 칠판: 보스를 가리지 않게 위쪽에 */
+  position: absolute;
+  top: calc(14px * var(--rs, 1));
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4px * var(--rs, 1));
+  pointer-events: none;
+}
+.raidCountMsg {
+  padding: 0.4em 1.1em;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(251, 250, 245, 0.96), rgba(238, 232, 215, 0.95));
+  border: 2px solid #a97c2f;
+  color: #3d2e1a;
+  font-size: calc(18px * var(--rs, 1));
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(60, 42, 14, 0.18);
+}
+.raidCountNum {
+  font-family: 'Black Han Sans', 'Jua', sans-serif;
+  font-size: calc(104px * var(--rs, 1));
+  font-weight: 400;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: calc(7px * var(--rs, 1)) #5a3b00;
+  paint-order: stroke fill;
+  animation: raidCountPop 0.28s ease-out;
+}
+.raidCountNum.go {
+  font-size: calc(76px * var(--rs, 1));
+  color: #ffe066;
+}
+@keyframes raidCountPop {
+  0% { opacity: 0.2; transform: scale(1.22); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.raidCdBox { /* 학생: 문제가 나올 자리에서 함께 세요 */
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #5a3b00;
+}
+.raidCdNum {
+  font-family: 'Black Han Sans', 'Jua', sans-serif;
+  font-size: 68px;
+  font-weight: 400;
+  line-height: 1;
+  color: #b45309;
+}
+
 /* ----- 레이드 결과 화면 (크림 금테 카드 통일) ----- */
 .raidResultWrap {
   flex: 1 1 auto;
@@ -1770,6 +1841,7 @@ body.padBot .raidPartnerLabel {
   max-width: 780px;
 }
 .raidResFoot { /* 목록이 길어도 '확인' 단추는 늘 보여요 */
+  position: relative;
   flex: none;
   text-align: center;
   padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -1832,6 +1904,81 @@ body.padBot .raidPartnerLabel {
 .raidResFoot .btn {
   margin: 0;
 }
+#raidResTchBtn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+@media (max-width: 560px) {
+  #raidResTchBtn {
+    position: static;
+    transform: none;
+    margin-left: 8px;
+  }
+}
+.raidResAll { /* 함께 싸운 친구 모두 (가나다순) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(251, 250, 245, 0.96), rgba(238, 232, 215, 0.95));
+  border: 2px solid #a97c2f;
+  color: #453a2a;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px #f5f2e6, 0 3px 0 rgba(90, 60, 10, 0.22);
+}
+.raidResAll b {
+  margin-right: 4px;
+  color: #5a3b00;
+}
+.raidResAll span {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 1px solid #dfd3b8;
+  font-weight: 700;
+}
+/* 선생님만 보는 기록 */
+.raidTchBox {
+  max-height: calc(var(--vh, 100vh) * 0.62);
+  overflow: auto;
+  border: 2px solid #d3b062;
+  border-radius: 12px;
+}
+table.raidTch {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fffdf7;
+  color: #3d2e1a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.raidTch th {
+  position: sticky;
+  top: 0;
+  padding: 7px 8px;
+  background: #efe6d3;
+  color: #4a3b1e;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.raidTch td {
+  padding: 6px 8px;
+  border-top: 1px solid #eee4d0;
+  text-align: center;
+  white-space: nowrap;
+}
+.raidTch .nm {
+  text-align: left;
+  font-weight: 800;
+}
+.raidTch b.g { color: #13795c; }
+.raidTch b.y { color: #9a6200; }
+.raidTch b.r { color: #b3261e; }
 .raidResultWrap.multi .raidRankList {
   display: grid;
   grid-auto-flow: column;

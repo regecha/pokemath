@@ -121,6 +121,7 @@
  REV.pickQ=(...a)=>revPickQ(...a);
  REV.cfgSummary=(...a)=>revCfgSummary(...a);
  REV.studentSend=(...a)=>revSend(...a);
+ REV.refreshBar=()=>revUpdateBanner();
  REV.sendToAll=obj=>{let n=0;Object.values(REV.t.conns).forEach(c=>{try{if(c.open){c.send(obj);n++;}}catch(e){}});return n;};
  REV.sendToStudent=(uid,obj)=>{try{const c=REV.t.conns[uid];if(c&&c.open){c.send(obj);return true;}}catch(e){}return false;};
  window.REV=REV;
@@ -347,8 +348,11 @@
   document.body.classList.add('revLocked');
   const inSolve=(S.screen==='train'||S.screen==='battle');
   const deepTag=(S.rev.cfg&&S.rev.cfg.deep)?'<span class="rvBadge deep">🔥 심화</span>':'';
-  bar.innerHTML=`<span class=rvBadge>🔒 복습</span>${deepTag}<span class=rvScope>${esc(revCfgSummary(S.rev.cfg))}</span><span><b>${S.rev.solved||0}</b>문제 · 정답 ${S.rev.ok||0}</span>${inSolve?'':`<button class="btn gold sm" id=rvGoBtn style="min-height:28px;padding:3px 10px;font-size:12px">▶ 바로 풀기</button>`}`;
+  const raid=!!(window.CLASS_RAID&&CLASS_RAID.pending&&CLASS_RAID.pending()); // 나중에 들어가거나 나왔던 레이드 (아래 메뉴가 없는 화면에서만 보여요)
+  bar.classList.toggle('hasRaid',raid);
+  bar.innerHTML=`<span class=rvBadge>🔒 복습</span>${deepTag}<span class=rvScope>${esc(revCfgSummary(S.rev.cfg))}</span><span><b>${S.rev.solved||0}</b>문제 · 정답 ${S.rev.ok||0}</span>${raid?`<button class="btn gold sm" id=rvRaidBtn style="min-height:28px;padding:3px 10px;font-size:12px">👹 레이드</button>`:''}${inSolve?'':`<button class="btn gold sm" id=rvGoBtn style="min-height:28px;padding:3px 10px;font-size:12px">▶ 바로 풀기</button>`}`;
   try{document.documentElement.style.setProperty('--revH',(bar.offsetHeight||44)+'px');}catch(e){}
+  const rb=bar.querySelector('#rvRaidBtn');if(rb)rb.onclick=()=>CLASS_RAID.enterPending();
   const gb=bar.querySelector('#rvGoBtn');
   if(gb)gb.onclick=()=>{try{sfx('tap');}catch(e){}revStartSolve();};
   try{if(typeof window.townRevSync==='function')window.townRevSync();}catch(e){}
@@ -1040,7 +1044,7 @@
        st.name=String(d.name||'').trim().slice(0,20)||'(이름 없음)';st.actAt=Date.now();
        st.gs=d.gs||'';st.lv=d.lv||1;st.screen=d.screen||'';
        try{c.send({t:'cfg',cfg:T.cfg});}catch(e){}
-       try{window.CLASS_RAID&&CLASS_RAID.greetPeer(c);}catch(e){}
+       try{window.CLASS_RAID&&CLASS_RAID.greetPeer(c,uid);}catch(e){}
        if(!T.selUid)T.selUid=uid;
        sfx('ok');
       }else if(d.t==='scr'){
