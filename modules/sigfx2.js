@@ -105,8 +105,10 @@ function beam(x0,y0,x1,y1,w,rp,o){o=o||{};const dx=x1-x0,dy=y1-y0,L=hypot(dx,dy)
 /* 불길: 바닥 (x,y)에서 위로 h만큼. w 반폭 · t 시간 · ln 기울기 · up -1이면 위, 1이면 아래로 */
 function flame(x,y,w,h,t,rp,o){o=o||{};const sd=(o.sd||0)*37,up=o.up||-1,le=o.lean||0,am=o.amp==null?1:o.amp,sp=o.sp||.09,ro=round(y),n1=o.nz||N16;if(h<2)return;for(let j=0;j<=h;j++){const yy=ro+up*j;if(yy<0||yy>=H)continue;const v=j/h,sw=sin(t*.012+j*.16+sd)*w*.16*v,cx=x+le*v*v*h+sw,ww=w*(1-v*.35)*(j<w*.5?.72+.28*sqrt(j/(w*.5)):1),a=max(0,ceil(cx-ww*1.2)),b=min(W-1,floor(cx+ww*1.2)),ny=((j*1.1-t*sp*(-1)*(-1))|0),rw=yy*W;for(let i=a;i<=b;i++){const e=abs(i-cx)/ww,n=n1[((j-t*sp)&127)<<7|((i+sd+64)&127)],m=N8[((j*2-t*sp*2.1)&127)<<7|((i*2+sd)&127)],vv=255*((1-e*e)*1.18-v*.95)+((n*.65+m*.35)-128)*am*(.55+v*1.05);if(vv<=0)continue;const c=rp[vv>255?255:vv|0];if(c)D[rw+i]=c;}}}
 /* 뭉게 연기·폭발 구름: k 0~1 (커졌다가 구멍이 나며 흩어져요) */
-function puff(x,y,r,k,rp,sd,o){o=o||{};if(k<=0||k>=1)return;const R=r*(o.grow==null?(.45+.55*eo3(k)):o.grow),er=max(0,(k-.35)/.65),lx=o.lx==null?-.45:o.lx,ly=o.ly==null?-.8:o.ly,Rr=min(126,ceil(R));x=round(x);y=round(y);const sx=(sd*53+(o.dx||0))|0,sy=(sd*91+(o.dy||0))|0,nz=o.nz||N16,ht=(o.hot||0)*255;
- for(let j=-Rr;j<=Rr;j++){const yy=y+j;if(yy<0||yy>=H)continue;const rw=yy*W+x,ot=R*R-j*j;if(ot<0)continue;const io=min(Rr,floor(sqrt(ot))+1);for(let i=max(-io,-x),ie=min(io,W-1-x);i<=ie;i++){const d=sqrt(i*i+j*j)/R;if(d>1)continue;const n=nz[((j+sy)&127)<<7|((i+sx)&127)];if(d>.62+.38*n/255)continue;if(er&&n+(1-d)*50<er*300)continue;let v=118+(i*lx+j*ly)/R*105+(n-128)*.55+ht*(1-d)*(1-k);v=v<0?0:v>255?255:v;const c=rp[v|0];if(c)D[rw+i]=c;}}}
+/* 거다이맥스 공격처럼 아주 크게 그릴 때(c.soft)는 연기 덩이의 가장자리와 색 경계를 부드럽게 이어서 찰흙 덩어리처럼 보이지 않게 해요 */
+let SF=0,SO=0;const SRM=new Map(),softR=rp=>{let o=SRM.get(rp);if(!o){o=new Uint32Array(256);for(let i=0;i<256;i++){let a=0,r=0,g=0,b=0,n=0;for(let j=max(0,i-26),e=min(255,i+26);j<=e;j++){const c=rp[j],w=27-abs(j-i),k=(c>>>24)*w;n+=w*255;a+=k;r+=(c&255)*k;g+=(c>>>8&255)*k;b+=(c>>>16&255)*k;}o[i]=a?((a/n*255<<24)|(b/a<<16)|(g/a<<8)|(r/a))>>>0:0;}SRM.set(rp,o);}return o;};
+function puff(x,y,r,k,rp,sd,o){o=o||{};if(k<=0||k>=1)return;const so=SF;if(so)rp=softR(rp);const R=r*(o.grow==null?(.45+.55*eo3(k)):o.grow),er=max(0,(k-.35)/.65),lx=o.lx==null?-.45:o.lx,ly=o.ly==null?-.8:o.ly,Rr=min(126,ceil(R));x=round(x);y=round(y);const sx=(sd*53+(o.dx||0))|0,sy=(sd*91+(o.dy||0))|0,nz=o.nz||N16,ht=(o.hot||0)*255;
+ for(let j=-Rr;j<=Rr;j++){const yy=y+j;if(yy<0||yy>=H)continue;const rw=yy*W+x,ot=R*R-j*j;if(ot<0)continue;const io=min(Rr,floor(sqrt(ot))+1);for(let i=max(-io,-x),ie=min(io,W-1-x);i<=ie;i++){const d=sqrt(i*i+j*j)/R;if(d>1)continue;const n=nz[((j+sy)&127)<<7|((i+sx)&127)];if(d>.62+.38*n/255)continue;if(er&&n+(1-d)*50<er*300)continue;let v=118+(i*lx+j*ly)/R*105+(n-128)*.55+ht*(1-d)*(1-k);v=v<0?0:v>255?255:v;const c=rp[v|0];if(!c)continue;if(so){let al=min(1,(.62+.38*n/255-d)*5.5);if(er)al=min(al,(n+(1-d)*50-er*300)/90);al*=(c>>>24)/255*.94;if(al>.04)bl(rw+i,c|0xff000000,al);}else D[rw+i]=c;}}}
 
 /* ---------- 알갱이 묶음 (위치를 식으로 바로 계산해서 기억할 것이 없어요) ---------- */
 /* 튀는 불똥·물방울: n개, t(ms) 지난 뒤. sp 속도(칸/초) · g 중력 · life(ms) · ln 꼬리 길이(ms) · cols 밝은 것부터 */
@@ -127,10 +129,10 @@ const lift=(el,dy,ms)=>{try{if(el&&el.animate)el.animate([{transform:'none'},{tr
 let SHM=null,DRY=null,LN=0,LT=1;const RAW={};
 /* 한꺼번에 많이 겹칠 때(단체 보스전에서 스무 명이 같이 때릴 때 등)는 스스로 가벼워져요:
    여섯 개가 넘으면 알갱이를 줄이고 맞은 뒤 흩어지는 끝 장면을 빨리 감고, 그래도 무거우면 가장 오래된 끝 장면부터 정리해요 */
-function play(dur,draw,ev,dl,back){prep();if(DRY){DRY.push(draw,dur);return;}ev=(ev||[]).slice().sort((a,b)=>a[0]-b[0]);const now=performance.now(),e={t:-(dl||0),dur,draw,ev,i:0,tl:(ev.length?ev[ev.length-1][0]:dur*.4)+240,st:LN,ts:LT};
+function play(dur,draw,ev,dl,back){prep();if(DRY){DRY.push(draw,dur);return;}ev=(ev||[]).slice().sort((a,b)=>a[0]-b[0]);const now=performance.now(),e={t:-(dl||0),dur,draw,ev,i:0,tl:(ev.length?ev[ev.length-1][0]:dur*.4)+240,st:LN,ts:LT,so:SO};
  if(!SHM||SHM.off||now-SHM.at>400){const old=SHM;if(old)old.dead=1;const M=SHM={q:old&&!old.off?old.q:[],at:now,last:0,off:0,dead:0,ms:0};F.add(0,1e9,0,0,(P_,p)=>{if(M.dead){p.dur=0;return;}const dt=p.age-M.last,ov=NQ-6,t0=performance.now();M.last=p.age;M.at=t0;begin();let n=0,on=0,cut=M.ms>4&&ov>0?1:0;
-   for(let j=0;j<M.q.length;j++){const g=M.q[j],tail=g.t>g.tl;g.t+=tail?dt*max(g.ts,ov>0?min(3,1.4+ov*.2):1):dt;while(g.i<g.ev.length&&g.t>=g.ev[g.i][0]){const f=g.ev[g.i++][1];try{f();}catch(x){}}if(g.t>=g.dur)continue;if(cut&&tail){cut=0;continue;}M.q[n++]=g;if(g.t<g.st)continue;on++;try{g.draw(g.t);}catch(x){if(!g.er){g.er=1;console.warn('sigfx2',x);}}}
-   M.q.length=n;NQ=on;end();M.ms+=(performance.now()-t0-M.ms)*.2;if(!n){M.off=1;NQ=0;p.dur=0;}},{nf:1});}
+   for(let j=0;j<M.q.length;j++){const g=M.q[j],tail=g.t>g.tl;g.t+=tail?dt*max(g.ts,ov>0?min(3,1.4+ov*.2):1):dt;while(g.i<g.ev.length&&g.t>=g.ev[g.i][0]){const f=g.ev[g.i++][1];try{f();}catch(x){}}if(g.t>=g.dur)continue;if(cut&&tail){cut=0;continue;}M.q[n++]=g;if(g.t<g.st)continue;on++;SF=g.so;try{g.draw(g.t);}catch(x){if(!g.er){g.er=1;console.warn('sigfx2',x);}}}
+   SF=0;M.q.length=n;NQ=on;end();M.ms+=(performance.now()-t0-M.ms)*.2;if(!n){M.off=1;NQ=0;p.dur=0;}},{nf:1});}
  if(back)SHM.q.unshift(e);else SHM.q.push(e);return e;}
 {const c0=F.clear;F.clear=function(){if(SHM)SHM.dead=1;SHM=null;NQ=0;return c0.apply(F,arguments);};}
 /* 화면 가라앉히기: a 진하기, t0~t1 동안 */
@@ -439,7 +441,7 @@ window.PXG={onto,play,prep,begin,end,mk,C,mixC,ramp,q,eo,eo3,eo5,ei,eio,bk,hump,
 /* 단체 보스전(mini)에서는 다음 문제가 바로 뜨니까, 맞은 뒤 흩어지는 장면을 1.9배로 빨리 지나가게 해요 */
 /* 기 모으기를 생략하는 자리(단체 보스전 선생님 화면 · 거다이맥스 일제 공격)에서는 이 시각(ms)부터 그려요. sig-sfx.js 시각표의 발사 순간 바로 앞이에요 */
 const NCT={shadowball:590,mistball:430,spacialrend:315,moonlight:510,tapulele:450,munkidori:510};
-Object.keys(FX).forEach(k=>{const old=SIGFX[k];SIGFX[k]=function(c){LN=c&&c.nocharge?NCT[k]|0:0;LT=c&&c.mini?1.9:1;try{return FX[k](c);}catch(e){console.warn('sigfx2',k,e);return old?old.call(this,c):wait(900);}finally{LN=0;LT=1;}};});
+Object.keys(FX).forEach(k=>{const old=SIGFX[k];SIGFX[k]=function(c){LN=c&&c.nocharge?NCT[k]|0:0;LT=c&&c.mini?1.9:1;SO=c&&c.soft?1:0;try{return FX[k](c);}catch(e){console.warn('sigfx2',k,e);return old?old.call(this,c):wait(900);}finally{LN=0;LT=1;SO=0;}};});
 
 /* ---------- 몰래 연습 ----------
    브라우저는 처음 쓰는 그림 코드를 그 자리에서 준비하느라 잠깐 멈칫해요. 그래서 전투에 나온 몬스터의 기술을

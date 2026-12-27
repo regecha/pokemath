@@ -108,6 +108,8 @@ const BODY={multiattack:'bodyrush',terapagosrush:'bodyrush',sunsteel:'sunsteelAl
 /* 교실 레이드처럼 힘 모으기를 건너뛰면(nocharge) 그림이 이만큼(ms) 먼저 나와요 → 소리도 같이 당겨요 */
 const CUT={daimonji:490,fleurcannon:490,collisioncourse:410,sunsteel:450,sunsteelAlt:660,moongeist:660,prismlaser:660};
 const C={},plan=k=>C[k]||(C[k]=(a=>({hit:+a[0],ev:read(a[1])}))(T[k].split('|')));
+/* 기술 k가 [날아가기 시작하는 · 처음 닿는 · 가장 크게 맞는] 시각(ms, 힘 모으기를 건너뛸 때 기준). 거다이맥스의 가운데 한 방(ultfx.js)이 박자를 맞출 때 써요 */
+SKSND.beat=k=>{if(!T[k])return null;const q=CUT[k]||0,p=plan(k),s=p.ev.find(e=>e.s==='s'),b=p.ev.find(e=>e.s==='b'),c=Math.min(b?b.t:p.hit,p.hit);return[Math.max(0,(s&&s.t<c?s.t:c-60)-q),Math.max(0,c-q),p.hit-q];};
 /* 소리가 스피커까지 나가는 데 걸리는 시간만큼 살짝 먼저 내요 (블루투스는 너무 길어서 0.12초까지만) */
 const lag=()=>{try{const c=AU.ctx;return Math.min(120,1000*(c.outputLatency||c.baseLatency||0));}catch(e){return 0;}};
 /* 시간표대로 틀기: 소리를 한꺼번에 만들지 않고, 제 차례 바로 앞에서 하나씩 만들어요 */
