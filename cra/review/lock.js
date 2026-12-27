@@ -32,6 +32,8 @@ const LOCKED = [
   { q: '23 + 4', name: '받아올림 없는 두 자리 + 한 자리', at: 'dbac1c9', list: two('2+1 없음', 7), look: ['23 + 4', '4 + 23', '98 + 1'] },
   { q: '20 + 50', name: '몇십끼리', at: 'dbac1c9', list: two('2+2 몇십', 1), look: ['20 + 50', '10 + 80'] },
   { q: '23 + 45', name: '받아올림 없는 두 자리끼리', at: 'dbac1c9', list: [...two('2+2 없음', 11), '36 + 41'], look: ['23 + 45', '20 + 45', '81 + 11', '48 + 51'] },
+  { q: '28 + 7', name: '받아올림 있는 두 자리 + 한 자리', at: 'e706b32', list: two('2+1 일', 7), look: ['28 + 7', '7 + 28', '28 + 2'] },
+  { q: '25 + 26', name: '받아올림 있는 두 자리끼리', at: 'e706b32', list: [...two('2+2 일', 11), '25 + 26'], look: ['25 + 26', '25 + 25', '49 + 49'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
