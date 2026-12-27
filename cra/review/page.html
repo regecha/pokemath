@@ -122,7 +122,7 @@
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
   const step = stage => STAGES.indexOf(stage) + 1 + '단계';
-  // 한쪽 버전에만 있는 단계: cut은 변경 버전에서 뺀 까닭, add는 처음 버전에 없던 단계에 넣은 것
+  // 한쪽 버전에만 있는 단계: cut은 변경 버전에서 뺀 까닭, add는 처음 버전에 없던 단계에 넣은 것(why는 없던 까닭)
   const only = (expr, stage, key) => { const c = CHANGES[expr][stage]; return c ? c[key] : undefined; };
   const cutOf = (expr, stage) => only(expr, stage, 'cut'), missing = (i, stage) => !!only(at.expr, stage, i ? 'cut' : 'add');
   const gone = i => missing(i, at.stage);
@@ -250,7 +250,7 @@
     frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver || out));
     $('gone').hidden = !out;
     if (out && !at.ver) {
-      $('goneTitle').textContent = '처음 버전에는 ' + step(at.stage) + '가 없어요'; $('goneWhy').textContent = '이번에 새로 넣었어요.';
+      $('goneTitle').textContent = '처음 버전에는 ' + step(at.stage) + '가 없어요'; $('goneWhy').textContent = only(at.expr, at.stage, 'why') || '이번에 새로 넣었어요.';
       $('goneNew').textContent = '변경 버전의 ' + step(at.stage) + ' 보기'; $('goneNew').onclick = () => flip(1);
     } else if (out) {
       const next = have.find(s => STAGES.indexOf(s) > STAGES.indexOf(at.stage) && !cutOf(at.expr, s));

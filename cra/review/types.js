@@ -35,6 +35,7 @@ const GROUPS = [
     ['15 + □ = 23', '두 자리 □', '□ 두 자리'],
     ['□ + 31 = 44', '□가 맨 앞에 있는 식', '□ 맨 앞'],
     ['8 + 5 = 10 + □', '양쪽이 같은 식', '등호 한 자리'],
+    ['1□ + 16 = 32', '일의 자리 숫자가 □', '□ 일의 자리'],
   ]],
   ['3학년 · 세 자리 수', [
     ['123 + 456', '세 자리끼리', '3+3 없음'],
@@ -44,6 +45,7 @@ const GROUPS = [
     ['338 + 498', '두 번 받아올림', '3+3 두 번'],
     ['678 + 549', '세 번 받아올림', '3+3 세 번'],
     ['405 + 87', '자리 수가 다른 덧셈', '3+작은 수'],
+    ['□ + 399 = 618', '세 자리 □', '□ 세 자리'],
   ]],
   ['4학년 · 등호', [
     ['28 + 15 = 30 + □', '양쪽이 같은 식, 두 자리', '등호 두 자리'],
@@ -59,6 +61,7 @@ const GROUPS = [
     ['6.54 + 1.26', '합의 끝자리가 0', '소2 끝0'],
     ['1.5 + 0.25', '소수점 아래 자리 수가 다를 때', '소 자리다름'],
     ['38 + 49.9', '자연수와 소수', '소 자연수'],
+    ['□ + 2.54 = 4.17', '□가 있는 소수', '□ 소수'],
   ]],
   ['4학년 · 분모가 같은 분수', [
     ['2/7 + 3/7', '진분수끼리', '같 진 작음'],
@@ -68,6 +71,9 @@ const GROUPS = [
     ['1 2/3 + 1 2/3', '대분수끼리, 받아올림', '같 대 큼'],
     ['1 2/5 + 2 3/5', '대분수의 합이 자연수', '같 대 1'],
     ['5 + 4/9', '자연수와 진분수', '같 자연수'],
+    ['1/9 + 4/9 + 2/9', '세 분수', '세 분수'],
+    ['2/7 + □/7 = 5/7', '분자가 □', '□ 분자'],
+    ['3/8 + □ = 1', '더해서 1이 되는 □', '□ 합 1'],
   ]],
   ['5학년 · 분모가 다른 분수', [
     ['1/2 + 1/3', '두 분모를 곱해 통분', '다 진 곱'],
@@ -77,6 +83,7 @@ const GROUPS = [
     ['1 1/4 + 2 1/3', '대분수끼리', '다 대 작음'],
     ['1 3/4 + 2 2/3', '대분수끼리, 받아올림', '다 대 큼'],
     ['2 3/8 + 5/12', '대분수와 진분수', '다 대진'],
+    ['□ + 1/10 = 1/2', '□가 있는 분수', '□ 분수'],
   ]],
   ['6학년 · 분수와 소수', [
     ['9.8 + 1/4', '분수를 소수로 바꾸기', '섞 소수로'],
@@ -93,11 +100,17 @@ function kind(s) {
     const [l, r] = s.split('=').map(x => x.trim()), n = x => (x.match(/\d+/g) || []).map(Number);
     if (l.includes('+') && r.includes('+')) return n(l).some(x => x > 9) ? '등호 두 자리' : '등호 한 자리';
     if (!l.includes('+')) return '□ 등호 앞';
+    if (/\d□/.test(l)) return '□ 일의 자리';
+    if (l.includes('□/')) return '□ 분자';
+    if (l.includes('/')) return l.startsWith('□') ? '□ 분수' : '□ 합 1';
+    if (l.includes('.')) return '□ 소수';
+    if (n(s).some(x => x > 99)) return '□ 세 자리';
     if (l.startsWith('□')) return '□ 맨 앞';
     return +r === 10 ? '□ 10' : n(l)[0] < 10 && +r < 10 ? '□ 한 자리' : '□ 두 자리';
   }
   const t = s.split('+').map(x => x.trim()), fr = t.map(x => { const m = x.match(/^(?:(\d+) )?(\d+)\/(\d+)$/); return m && { w: +(m[1] || 0), n: +m[2], d: +m[3] }; });
   if (fr.some(Boolean)) {
+    if (fr.length > 2) return '세 분수';
     if (t.some(x => x.includes('.'))) {
       if (fr.some(f => f && f.w)) return '섞 대';
       let d = fr.find(Boolean).d; for (const p of [2, 5]) while (d % p === 0) d /= p;
@@ -135,10 +148,12 @@ function kind(s) {
 function up(n) { const r = []; let c = 0; for (let i = 0, k = 1; k <= Math.max(...n); i++, k *= 10) { c = Math.floor((c + n.reduce((a, x) => a + Math.floor(x / k) % 10, 0)) / 10); if (c) r.push(i); } return r; }
 
 module.exports = { GROUPS, TYPES, kind };
+// 게임에는 있지만 처음 파일이 읽지 못하는 덧셈식(문제 종류마다 몇 개씩). 처음 파일에서 뽑은 식 목록에는 없어서 따로 적는다
+const UNREAD = ['1□ + 16 = 32', '4□ + 47 = 93', '1□ + 49 = 60', '□ + 440 = 674', '□ + 399 = 618', '□ + 207 = 768', '□ + 2.54 = 4.17', '□ + 1.29 = 1.6', '□ + 0.11 = 3.3', '3/6 + □/6 = 4/6', '1 1/7 + 1 □/7 = 2 2/7', '3/8 + □ = 1', '2/3 + □ = 1', '1/9 + 1/9 + 1/9', '7/11 + 2/11 + 5/11', '□ + 1/10 = 1/2', '□ + 4/5 = 1 2/5', '□ + 7/12 = 1'];
 if (require.main === module) {
   const { ORIG } = require('./base.js'), A = ORIG.indexOf('const ALL_ELEM_CASES = [');
   const old = [...ORIG.slice(A, ORIG.indexOf('\n];', A)).matchAll(/q:\s*'([^']+)'/g)].map(m => m[1]);
-  const all = [...new Set([...require('../add-sub-cases.json').식.map(s => s.split(' → ')[0]), ...old])].filter(s => s.includes('+') && !/[-−–]/.test(s));
+  const all = [...new Set([...require('../add-sub-cases.json').식.map(s => s.split(' → ')[0]), ...old, ...UNREAD])].filter(s => s.includes('+') && !/[-−–]/.test(s));
   const by = new Map(TYPES.map(t => [t.kind, 0])), bad = [];
   TYPES.forEach(t => { if (kind(t.expr) !== t.kind) bad.push(`보기가 다른 갈래: ${t.expr} → ${kind(t.expr)} (${t.kind})`); });
   if (by.size !== TYPES.length) bad.push('갈래가 겹친다');

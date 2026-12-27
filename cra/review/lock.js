@@ -16,6 +16,8 @@ const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 
 const both = (A, B) => A.flatMap(a => B.flatMap(b => [`${a} + ${b}`, `${b} + ${a}`]));
 // 유형 k의 0~99 두 수 식을 step개마다 하나씩 고르게 뽑는다
 const two = (k, step) => Array.from({ length: 10000 }, (_, i) => `${Math.floor(i / 100)} + ${i % 100}`).filter(q => kind(q) === k).filter((_, i) => i % step === 0);
+// 유형 k의 세 수 식(합이 99까지)을 고르게 뽑는다
+const three = k => Array.from({ length: 1003 }, (_, i) => String(i * 997).padStart(6, '0').match(/../g).map(Number)).filter(l => l[0] + l[1] + l[2] < 100).map(l => l.join(' + ')).filter(q => kind(q) === k);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -38,6 +40,8 @@ const LOCKED = [
   { q: '67 + 58', name: '두 번 받아올림', at: 'c5f8fcd', list: [...two('2+2 일십', 23), '67 + 58'], look: ['67 + 58', '58 + 67', '99 + 99'] },
   { q: '43 + 57', name: '합이 100', at: 'c5f8fcd', list: two('2+2 합100', 1), look: ['43 + 57', '50 + 50', '10 + 90'] },
   { q: '96 + 8', name: '합이 100을 넘는 두 자리 + 한 자리', at: 'c5f8fcd', list: two('2+1 일십', 1), look: ['96 + 8', '8 + 96', '1 + 99'] },
+  { q: '15 + 23 + 14', name: '두 자리 세 수', at: '4a3e68c', list: [...three('세 수 두 자리'), '15 + 23 + 14'], look: ['15 + 23 + 14', '29 + 39 + 28', '10 + 20 + 30'] },
+  { q: '33 + 25 + 2', name: '두 자리와 한 자리가 섞인 세 수', at: '4a3e68c', list: [...three('세 수 섞임'), '33 + 25 + 2'], look: ['33 + 25 + 2', '3 + 4 + 20', '58 + 7 + 8'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -56,15 +60,17 @@ const collect = ({ list, stages, look }) => {
   const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
   const out = {}, bank = new Map(), code = s => bank.get(s) ?? (bank.set(s, bank.size), bank.size - 1); // 되풀이되는 모양 글은 한 번만 담고 번호로 적는다
   // 물려받은 변수와, 폭·높이를 이름만 바꿔 되풀이하는 성질은 뺀다
+  // 세로 701~750px에서 여백을 줄이는 표시. 글도 그림도 아니라서 뺀다
+  const SNUG = /^(mbox q) (duo|snug)$/;
   const skip = /^--|^(min-|max-)?(inline|block)-size$|-(block|inline)(-|$)/;
   const styles = box => {
-    const r = [];
+    const r = [], name = e => (e.getAttribute('class') || '').replace(SNUG, '$1');
     for (const e of [box, ...box.querySelectorAll('*')]) for (const ps of [null, '::before', '::after']) {
       const c = getComputedStyle(e, ps);
       if (ps && (c.content === 'none' || c.content === 'normal')) continue;
       const s = [];
       for (let i = 0; i < c.length; i++) if (!skip.test(c[i])) s.push(c[i] + ':' + c.getPropertyValue(c[i]));
-      r.push(e.tagName + '.' + (e.getAttribute('class') || '') + (ps || '') + ' ' + s.sort().join(';'));
+      r.push(e.tagName + '.' + name(e) + (ps || '') + ' ' + s.sort().join(';'));
     }
     return r;
   };
@@ -86,7 +92,7 @@ const collect = ({ list, stages, look }) => {
             if (put.length && state.dragPlaced) { state.dragPlaced.clear(); put.forEach(id => state.dragPlaced.add(id)); }
             render();
             const box = document.querySelector('.mbox');
-            out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box).map(code) : box.outerHTML.replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
+            out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box).map(code) : box.outerHTML.replace(/^(<div class="mbox q) (duo|snug)"/, '$1"').replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
           }
         }
       }
@@ -120,9 +126,12 @@ const collect = ({ list, stages, look }) => {
   const same = (x, y) => Array.isArray(x) && Array.isArray(y) ? x.length === y.length && x.every((s, i) => near(s, y[i])) : x === y;
   let bad = 0;
   const diff = (was, now, label, extra) => {
-    // 움직임(@keyframes)은 새로 더한 것은 괜찮고, 있던 것이 바뀌거나 없어지면 안 된다
-    const keys = Object.keys(was).concat(Object.keys(now).filter(k => !(k in was) && !k.startsWith('움직임|')));
+    // 움직임(@keyframes)은 새로 더한 것은 괜찮고, 있던 것이 바뀌면 안 된다. 없어져도 되는 것은 확정한 장면 어디에도 쓰이지 않던 것뿐
+    const used = new Set(Object.values(was).flatMap(v => Array.isArray(v) ? v.flatMap(s => (s.match(/animation-name:([^;]+)/) || ['', ''])[1].split(', ')) : []));
+    const gone = Object.keys(was).filter(k => k.startsWith('움직임|') && !(k in now) && !used.has(k.slice(4)));
+    const keys = Object.keys(was).filter(k => !gone.includes(k)).concat(Object.keys(now).filter(k => !(k in was) && !k.startsWith('움직임|')));
     const wrong = keys.filter(k => !same(was[k], now[k]));
+    if (gone.length) extra = (extra || '') + ` · 이 장면들에 쓰이지 않던 움직임 ${gone.length}개는 없어짐(${gone.map(k => k.slice(4)).join(', ')})`;
     bad += wrong.length;
     console.log(`${wrong.length ? '✗' : '✓'} ${label}: ${keys.length}장면${extra || ''}${wrong.length ? ` 가운데 ${wrong.length}장면이 다름` : ' 모두 똑같음'}`);
     for (const k of (process.env.ALL ? wrong.filter((k, i) => wrong.findIndex(w => w.split("|")[0] === k.split("|")[0]) === i) : wrong).slice(0, 4)) {
