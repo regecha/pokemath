@@ -1510,7 +1510,7 @@ function townPick(i,kind){const tm=townMeta(),acts={_close:()=>closeM(),x:()=>cl
 function townArcTip(){const A=townMeta().arcade,cur=TW;if(A.plays>0||A.best>0||Object.values(A.g||{}).some(v=>v>0))return;
  const e=document.createElement('div');e.className='tArcTip';e.innerHTML=matchMedia('(pointer:coarse)').matches?'화면을 누른 채 끌면 걸어요<br>오락기 앞에서 <b>A</b>를 눌러요':'방향키로 걸어요<br>오락기 앞에서 <b>스페이스</b>를 눌러요';cur.st.appendChild(e);
  const iv=setInterval(()=>{if(TW!==cur||cur.scene!=='hall'||modalOpen()){clearInterval(iv);e.remove();}},300);tmo(()=>{clearInterval(iv);e.remove();},15000);}
-function townEnterArcade(){townFadeTo(()=>{townSetScene('hall',HLDOOR[0],HLDOOR[1]-1,1);});}
+function townEnterArcade(){townFadeTo(()=>{townSetScene('hall',HLDOOR[0],HLDOOR[1]-2,1);});} // 문에서 한 걸음 들어온 자리: 파트너가 아래 단추에 가리지 않아요
 function townArcCanPause(){
  if(!TW||TW.scene!=='arcade'||TW.busy)return false;
  if(TW.gm)return TW.gm.st==='run'&&!TW.gm.vs&&!TW.gm.spec&&!TW.gm.dead;
@@ -1815,7 +1815,7 @@ async function townArcGate(onPass,o){ // o: 게임 도중 아이템을 쓸 때 {
 }
 function townHallGo(kind,vs){TW.hb={x:TW.p.x,y:TW.p.y,dir:TW.p.dir};townFadeTo(()=>{const b=TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
 function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 오락실 방으로 복귀: 미니게임 뒤 연습장은 꺼진 채로 둬요
- const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-1,dir:1};townSetScene('hall',b.x,b.y,b.dir);TW.game=null;TW.gm=null;TW.vs=null;gmUiClose();townArcPauseReset();}
+ const b=TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-2,dir:1};townSetScene('hall',b.x,b.y,b.dir);TW.game=null;TW.gm=null;TW.vs=null;gmUiClose();townArcPauseReset();}
 function townHallMenu(seat){const opp=townHallOpp(seat);TW.held.length=0;const A=townMeta().arcade;if(!TW.hmode)TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();TW.hmode=TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&TW.hmode==='vs';
@@ -6528,7 +6528,7 @@ function townOpen(){
   let scene='town';
   // 새로 진입(fresh)하거나 임시 귀환 위치가 없을 때는 내 방에서 시작해요 — 집 앞이 아니에요
   if(fresh||!hasPos){const c=homeSpawn();scene='home';sx=c[0];sy=c[1];sd=0;}
-  const arc=townAt==='arcade';townAt='';if(arc){scene='hall';sx=HLDOOR[0];sy=HLDOOR[1]-1;sd=1;}
+  const arc=townAt==='arcade';townAt='';if(arc){scene='hall';sx=HLDOOR[0];sy=HLDOOR[1]-2;sd=1;}
   TW={scene,arc:arc?1:0,w,st,cv,g:cv.getContext('2d'),bx:w.querySelector('#townBx'),tx:w.querySelector('#townTx'),mo:w.querySelector('#townMore'),fade:w.querySelector('#townFade'),
    p:{x:sx,y:sy,px:sx*T,py:sy*T,dir:sd,moving:false,t:0,nx:0,ny:0,par:0},held:[],pend:-1,
    D:{on:false,pages:[],pi:0,full:'',shown:0,state:'',cb:null},bub:null,busy:false,last:0,fr:0,errs:0,timers:[],s:3,vw:200,vh:150,cx:0,cy:0,parts:[],raf:0,
@@ -6603,7 +6603,7 @@ function townDockPlace(){try{const d=TW.w.querySelector('.tDock'),box=TW.w.query
 function townFit(){if(!TW)return;townDockPlace();const w=TW.st.clientWidth,h=TW.st.clientHeight;if(!w||!h)return;
  const isH=(TW.scene==='home'||TW.scene==='fhome'||TW.scene==='hall');let dp0=1;try{dp0=Math.min(3,Math.max(1,Math.round(window.devicePixelRatio||1)));}catch(e){}const hf=(isH&&dp0%2===0)?2:1; // 내 집은 화면이 선명한 기기에서 반 칸 단위로 더 크게 보여요
  let s=Math.max(1,Math.floor(Math.min(w,h)/(isH?150:144)*hf)/hf);
- if(TW.scene==='hall'&&Math.min(w,h)>=600){const st=1/hf,fit=Math.floor(Math.min(w/(HLW*16),h/(HLH*16))/st)*st;s=Math.min(s,Math.max(fit,Math.ceil(s*.8/st-1e-6)*st));} // 오락실: 태블릿·컴퓨터에서는 오락기 두 줄이 한눈에 보이게 조금 작게 그려요
+ if(TW.scene==='hall'&&Math.min(w,h)>=600){const st=1/hf,fit=Math.floor(Math.min(w/(HLW*16),h/(HLH*16))/st)*st;s=Math.min(s,Math.max(fit,Math.ceil(s*.65/st-1e-6)*st));} // 오락실: 태블릿·컴퓨터에서는 방 전체가 한눈에 보이게 조금 작게 그려요
   const isG=TW.scene==='arcade';TW.topH=isG&&window.ARCUI?ARCUI.top():78; // 오락실 미니게임 7종: 위아래가 낮은 PC 화면에서도 게임 칸이 충분하도록 도트를 작게 그려요
   if(isG){const stp=(dp0%2===0)?.5:1,need=TW.touch?(h<560?190:220):(h<700?180:205);while(s-stp>=1&&Math.ceil(h/s)-Math.ceil(TW.topH/s)<need)s-=stp;}
   const cw0=Math.ceil(w/s),cw=isG&&cw0>520?460:cw0,ch=Math.ceil(h/s); // 조금 넓은 화면은 양옆까지 꽉 채우고, 아주 넓은 화면만 가운데에 그려요
