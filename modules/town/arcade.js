@@ -1072,7 +1072,7 @@ const gmUrl=k=>GM_ASRC[k]?'data:image/png;base64,'+GM_ASRC[k]:'';
 const GMICO={calc:'lightning',catch:'k_ball_n',whack:'w_hammer',race:'r_me_n',claw:'c_cap_n',beat:'t_n_u'};
 function gmIcon(k){if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
 let _gmUiTag=null;
-function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=261281';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
+function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=261285';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
 gmUiLoad();
 let _gmFxTag=null;function gmReload(f){f._re=(f._re||0)+1;if(f._re<4)setTimeout(()=>{if(town.TW&&town.TW.gm)f();},1200*f._re);} // 와이파이가 순간 끊겨 못 받은 파일은 조금 뒤에 다시 받아요 (파일마다 세 번까지)
 let _gmFsTag=null;
@@ -1086,7 +1086,7 @@ function townDuelFinish(g,k,pid,a,b,dir){try{if(!k||S.meta.settings.lowfx||typeo
  const r=typeof zRect==='function'?zRect(town.TW.cv):town.TW.cv.getBoundingClientRect(),q=r.width/town.TW.vw,X=v=>r.left+v*q,Y=v=>r.top+v*q,t=document.createElement('div'),z=b.sz*q*.8,ax=X(a.x)+dir*a.sz*q*.3,ay=Y(a.y)-a.sz*q*.45,bx=X(b.x),by=Y(b.y),el=(x,y)=>{const d=document.createElement('div');d.style.cssText=`position:fixed;left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;pointer-events:none;opacity:0;z-index:1`;document.body.appendChild(d);return d;},A=el(X(a.x),ay),B=el(bx,by);
  Promise.resolve(k.sig&&typeof SIGFX!=='undefined'&&SIGFX[k.fx]?SIGFX[k.fx]({x0:ax,y0:ay,x1:bx,y1:by,R:z*.5,pw:.85,cb:false,epic:false,k,toEl:B,fromEl:A,mini:1,nocharge:1,soft:1}):townDuelBasic(k,ax,ay,bx,by,z,B)).catch(e=>console.warn('duel finish',e)).then(()=>setTimeout(()=>{A.remove();B.remove();},400));return true;}catch(e){console.warn('duel finish',e);return false;}}
 async function townDuelBasic(k,ax,ay,bx,by,z,B){const pw=.85;if(k.m==='sky'){if(k.fx==='bolt'){skBolt(k,bx,by,pw);await wait(90);}else{skRockFall(k,bx,by,pw);await wait(300);}}else if(k.m==='ground'){skUpheave(k,bx,by+z*.4,z*.4,pw);await wait(220);}else if(k.m==='proj')await skShoot(k,[ax,ay],[bx,by],pw);skBurst(k,B,pw,false);} // 전용 기술이 없는 포켓몬은 타입 기술
-function gmDuelLoad(){if(window.ARCDUEL||_gmDuTag)return;const e=_gmDuTag=document.createElement('script');e.src='modules/arcade-duel.js?v=261283';e.onload=()=>{_gmDuTag=null;if(window.ARCDUEL)townDuelLink();};e.onerror=()=>{_gmDuTag=null;e.remove();gmReload(gmDuelLoad);};document.head.appendChild(e);}
+function gmDuelLoad(){if(window.ARCDUEL||_gmDuTag)return;const e=_gmDuTag=document.createElement('script');e.src='modules/arcade-duel.js?v=261285';e.onload=()=>{_gmDuTag=null;if(window.ARCDUEL)townDuelLink();};e.onerror=()=>{_gmDuTag=null;e.remove();gmReload(gmDuelLoad);};document.head.appendChild(e);}
 function townDuelInit(g){if(!window.ARCDUEL){gmDuelLoad();return;}ARCDUEL.init(g);g._du=1;}
 function townDuelDraw(g,G,tx,vw,vh,yo,ts){if(!G._du){townDuelInit(G);if(!G._du){g.fillStyle='#2b1c18';g.fillRect(0,0,vw,vh);tx('불러오는 중…',vw/2,vh/2,10,'#fff');return;}}ARCDUEL.draw(g,G,tx,vw,vh,yo,ts);}
 function gmFxLoad(){if(window.ARCFX||_gmFxTag)return;const e=_gmFxTag=document.createElement('script');e.src='modules/arcade-fx.js?v=261281';e.onload=()=>{_gmFxTag=null;if(window.ARCFX)ARCFX.link({draw:gmDraw,low:()=>!!S.meta.settings.lowfx,k:()=>town.TW&&town.TW.k||2});};e.onerror=()=>{_gmFxTag=null;e.remove();gmReload(gmFxLoad);};document.head.appendChild(e);} // 큰 콤보 글자 · 팡 터지는 연출 (못 불러와도 게임은 그대로 돼요)
@@ -1095,6 +1095,10 @@ let _gmFntOn=0;
 function gmFontPrep(){if(_gmFntOn||!document.fonts||!document.fonts.load)return;_gmFntOn=1;try{const re=()=>{try{gmCacheClear();if(window.ARCFX)ARCFX.clear();}catch(e){}};document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(town.TW&&town.TW.gm)re();});
   document.fonts.load('12px Jua',[MM_T,MG_T,FS_T].map(t=>t.map(x=>x.n).join('')).join('')+'0123456789+-×!%연속콤보탄생피버퍼펙트좋아요놓침단계성공레벨업부스트돌진방어막아슬황금정중앙뽑기체크전설월척낚았다').then(re).catch(()=>{});}catch(e){}}
 function gmUiOpen(){if(!town.TW)return;gmFontPrep();gmFxLoad();if(!window.ARCUI){gmTheme('');gmUiLoad();return;}gmTheme(town.TW.gm&&town.TW.gm.kind);ARCUI.mount(town.TW.st,{start:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='ready')townGmAction();},again:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='over')townGmAction();},item:()=>gmItemAsk(),rank:()=>{const g=town.TW&&town.TW.gm;if(g&&g.st==='over'){gmTone(660,.06,'triangle',.04);townLbModal(g.kind,g.lb);}},
+  exit:()=>{
+   const t=town.TW;
+   if(t&&t.gm&&t.gm.st==='over'&&!t.busy)townGameExit(true);
+  },
   seg:v=>{const g=town.TW&&town.TW.gm;if(!g||g.st!=='ready'||g.kind!=='beat')return;const h=v==='1';if(g.hard!==h){g.hard=h;townBeatBuild(g);}gmTone(h?660:440,.06,'triangle',.04);}},town.TW.gm&&town.TW.gm.kind);}
 function gmUiClose(){if(window.ARCUI)ARCUI.unmount();}
 const gmTag=(i,t,c)=>({i,t,c}),gmSec=ms=>Math.ceil(ms/1000)+'초',gmHot=ms=>ms<=2000?'hot lo':'hot'; // lo=곧 끝나요(깜빡여요)
@@ -1167,7 +1171,7 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=town.TW.v
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
   if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
-  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,again:v?'오락실로':'다시 하기'});}
+  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
  else U.close();}
 function townGmDraw(ts){const t=town.TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;const low=!!S.meta.settings.lowfx,yo=gmYo(),tx=gmTx(g);g._txF='';g._txA='';
  let sx=0,sy=0;if(G.shake>0&&!low){const a=G.shake>180?4:2.2;sx=Math.round((Math.random()-.5)*a);sy=Math.round((Math.random()-.5)*a);}town.TW._shx=sx;town.TW._shy=sy;

@@ -84,6 +84,16 @@ const CSS=`
 .auBt{display:flex;gap:8px;margin-top:14px}
 .auBt .btn{flex:1 1 0;min-width:0;min-height:48px;font-size:18px;padding:8px 6px;white-space:nowrap}
 .auBt .btn.s{flex:0 0 36%}
+.auBt+.auBt{margin-top:7px}
+@media (max-height:380px) and (orientation:landscape){
+ .auCard.auResult{padding-bottom:7px}
+ .auResult .auHd{margin-bottom:3px;font-size:17px;padding-block:3px}
+ .auResult .auScB{font-size:30px}
+ .auResult .auSt{margin:2px 0}
+ .auResult .auSt img{width:21px;height:21px}
+ .auResult .auBt{margin-top:5px}
+ .auResult .auRk,.auResult .auNew{margin:2px 0;font-size:13px}
+}
 .auSeg{display:flex;gap:7px;margin:0 0 9px}
 .auSeg button{flex:1;height:38px;border-radius:7px;font:400 16px/1 'Jua','Noto Sans KR',sans-serif;border:1.2px solid var(--gm-pe);background:#fff;color:var(--gm-pi);box-shadow:inset 0 -3px 0 var(--gm-px);cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .auSeg button.on{background:var(--gm-b1);border-color:var(--gm-be);color:var(--gm-bi);box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.16)}
@@ -148,6 +158,12 @@ const CSS=`
  .auHd{font-size:20px;margin:0 -16px 8px;padding:6px 14px 7px;min-height:0}.auHd img{width:26px;height:26px}.auScB{font-size:40px}.auSt{margin:3px 0 5px}.auSt img{width:28px;height:28px}
  .auBt{margin-top:9px}.auBt .btn{min-height:42px}
 }
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .townBox.gmOn .tDockBar .tBtn{
+  min-width:calc(44px / var(--z,1))!important;
+  height:calc(44px / var(--z,1))!important;
+ }
+}
 @media (prefers-reduced-motion:reduce){.auCard,.auSt img.p,.auItem.on{animation:none}}
 `;
 let R=null,CB={},L={};
@@ -203,10 +219,12 @@ function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|'),'<
  +'<div class=auBt><button type=button tabindex=-1 class="btn gold" data-u=start>시작하기</button></div></div>');}
 /* 결과 창: {id,title,score,stars,isNew,sum,rank:[글,top],vs:[l1,l2,l3]|null,on,off,again} — 순위·대결 줄은 값이 오면 그 줄만 바꿔요 */
 function over(o){
- if(show('o|'+o.id,'<div class=auCard><div class=auHd>'+E(o.title)+'</div><div class=auScB>'+(o.score|0)+'</div><div class=auSt>'
+ if(show('o|'+o.id,'<div class="auCard auResult"><div class=auHd>'+E(o.title)+'</div><div class=auScB>'+(o.score|0)+'</div><div class=auSt>'
   +[0,1,2].map(i=>'<img alt="" src="'+(i<o.stars?o.sOn:o.sOff)+'"'+(i<o.stars?' class=p style="animation-delay:'+(.25+i*.28)+'s"':'')+'>').join('')+'</div>'
   +(o.isNew?'<div class=auNew>신기록!</div>':'')+(o.sum?'<div class=auRk>'+E(o.sum)+'</div>':'')+'<div class="auRk auRkL"></div><div class=auVs hidden></div>'
-  +'<div class=auBt><button type=button tabindex=-1 class="btn ghost s" data-u=rank>순위표</button><button type=button tabindex=-1 class="btn gold" data-u=again>'+E(o.again)+'</button></div></div>')){L.rk=L.vs=undefined;}
+  +'<div class=auBt><button type=button tabindex=-1 class="btn ghost s" data-u=rank>순위표</button><button type=button tabindex=-1 class="btn gold" data-u=again>'+E(o.again)+'</button></div>'
+  +(o.showExit?'<div class=auBt><button type=button tabindex=-1 class="btn ghost" data-u=exit>나가기</button></div>':'')
+  +'</div>')){L.rk=L.vs=undefined;}
  if(!R)return;const rk=o.rank||['',false],v=o.vs;
  set('rk',rk.join('|'),()=>{const e=R.wrap.querySelector('.auRkL');if(e){e.textContent=rk[0];e.classList.toggle('top',!!rk[1]);}});
  set('vs',v?v.join('|'):'',()=>{const e=R.wrap.querySelector('.auVs');if(e){e.hidden=!v;e.innerHTML=v?'<b>'+E(v[0])+'</b>'+(v[1]?E(v[1])+'<br>':'')+(v[2]?'<small>'+E(v[2])+'</small>':''):'';}});}

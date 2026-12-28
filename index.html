@@ -1084,9 +1084,49 @@ function xferSend(){
  const canScroll=(el,dx,dy)=>{for(;el&&el!==document.documentElement;el=el.parentElement){if(!(el instanceof Element))continue;const cs=getComputedStyle(el);
   if(Math.abs(dy)>=Math.abs(dx)){if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1){if(dy>0&&el.scrollTop>0)return true;if(dy<0&&el.scrollTop+el.clientHeight<el.scrollHeight-1)return true;}}
   else if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return true;}return false;};
- addEventListener('touchstart',e=>{if(e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}},{passive:true});
- addEventListener('touchmove',e=>{if(e.touches.length!==1)return;const t=e.touches[0];const dx=t.clientX-sx,dy=t.clientY-sy;const tg=e.target;if(tg&&(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'))return;
-  if(canScroll(tg,dx,dy))return;const E=window.__edge;if(Math.abs(dy)>Math.abs(dx)&&((dy>0&&!E.top)||(dy<0&&!E.bot)))return;if(e.cancelable)e.preventDefault();},{passive:false});})();
+ // 새로고침 방지로 브라우저가 클릭을 취소한 경우에만 짧은 버튼 터치를 복구합니다.
+ let tap=null;
+ const cancelTap=()=>{tap=null;};
+ const buttonAt=el=>el?.closest?.('button,.btn,.tile,[role="button"]');
+ addEventListener('touchstart',e=>{
+  tap=null;
+  if(e.touches.length!==1)return;
+  const t=e.touches[0];
+  sx=t.clientX;sy=t.clientY;
+  const button=buttonAt(e.target);
+  if(button&&!button.closest('.gf-pad,[disabled],[aria-disabled="true"]')){
+   tap={button,id:t.identifier,start:e.timeStamp,blocked:false};
+  }
+ },{passive:true,capture:true});
+ addEventListener('scroll',cancelTap,true);
+ addEventListener('touchcancel',cancelTap,true);
+ addEventListener('blur',cancelTap);
+ addEventListener('touchmove',e=>{
+  if(e.touches.length!==1){cancelTap();return;}
+  const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy,tg=e.target;
+  if(Math.hypot(dx,dy)>20)cancelTap();
+  if(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'||e.defaultPrevented)return;
+  if(canScroll(tg,dx,dy))return;
+  const E=window.__edge;
+  if(Math.abs(dy)>Math.abs(dx)&&((dy>0&&!E.top)||(dy<0&&!E.bot)))return;
+  if(e.cancelable){
+   e.preventDefault();
+   if(tap)tap.blocked=true;
+  }
+ },{passive:false});
+ addEventListener('touchend',e=>{
+  const pending=tap;
+  tap=null;
+  if(!pending?.blocked||e.touches.length||e.defaultPrevented||!e.cancelable)return;
+  const t=e.changedTouches[0];
+  if(!t||t.identifier!==pending.id||e.timeStamp-pending.start>450)return;
+  if(Math.hypot(t.clientX-sx,t.clientY-sy)>20)return;
+  const button=pending.button;
+  if(buttonAt(document.elementFromPoint(t.clientX,t.clientY))!==button)return;
+  e.preventDefault();
+  button.click();
+ },{passive:false});
+})();
 
 // ===== 보이는 영역에 맞추기 · 화면 크기 =====
 const FIT={top:0,h:0,z:1};
@@ -21149,7 +21189,7 @@ const UPDATE_NOTICE={
   try{toast((startAt?'오락실을':'마을 화면을')+' 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
  }
  // 일반 스크립트를 병렬로 받고, 모두 준비된 다음에만 마을을 초기화합니다.
- const townVersion='261283';
+ const townVersion='261285';
  const modules=window.TownModules=Object.create(null);
  const pending=Object.create(null);
  function loadPart(name){

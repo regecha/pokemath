@@ -427,9 +427,26 @@ function impact(g,e,L){
  star(g,0,0,16*(1-p),'#fff');blob(g,0,0,7*(1-p),'#fffce2');g.restore();
 }
 /* ---- 15. 전체 그리기 ---- */
+function guardShield(g,x,y,filled,last){
+ const rim=filled?(last?'#ffe3ac':'#d4f6ff'):'#9d8580';
+ const face=filled?(last?'#ff8154':'#56bbff'):'#352934';
+ const shade=filled?(last?'#c84632':'#216cc4'):'#352934';
+ g.save();
+ g.translate(x,y);
+ poly(g,[[0,1],[4,0],[8,1],[8,4],[7,6],[4,8],[1,6],[0,4]],rim);
+ poly(g,[[1,2],[4,1],[7,2],[7,4],[6,5.5],[4,7],[2,5.5],[1,4]],face);
+ if(filled){
+  poly(g,[[4,1],[7,2],[7,4],[6,5.5],[4,7]],shade);
+  R(g,2,2,1,2,'#ffffff');
+ }
+ g.restore();
+}
 function plate(g,G,f,x,y,w,right,L,tx){const F=D.F(),own=f===G.me,nm=G.vs?own?D.me():D.foe():D.mon(f.pid)||'상대',c=own?'#6fc3ff':'#ff9a7a';if(F)F.plate(g,x,y,w,21,c,{bg:'#33201c'});else R(g,x,y,w,21,'#33201c');
  tx(nm,right?x+w-5:x+5,y+7.2,8,'#ffffff',right?'right':'left',1);
- for(let i=0;i<GP;i++){const px=right?x+w-5-(i+1)*9:x+5+i*9,on=i<f.gp;R(g,px,y+13,8,4.5,'#1a0f0d');R(g,px+.5,y+13.5,7,3.5,on?(f.gp<=1?'#ff8a6a':'#7fd0ff'):'#5a4640');if(on)R(g,px+.5,y+13.5,7,1,'#d8f2ff');}
+ for(let i=0;i<GP;i++){
+  const px=right?x+w-13-i*10:x+5+i*10;
+  guardShield(g,px,y+11,i<f.gp,f.gp===1);
+ }
  if(G.vs){const n=own?G.wins:G.fw;for(let i=0;i<3;i++){const px=right?x+5+i*8:x+w-5-(i+1)*8+1;blob(g,px+3,y+7,3.2,'#1a0f0d');blob(g,px+3,y+7,2.4,i<n?'#ffd23f':'#5a4640');}}}
 function draw(g,G,tx,vw,vh,yo,ts){const L=geo(),F=D.F();
  stage(g,G,L,ts);const m=G.me,f=G.foe,pw=L.wide?Math.min(120,vw*.27):Math.floor((vw-16)/2),py=yo+3;
