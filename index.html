@@ -21148,6 +21148,26 @@ const UPDATE_NOTICE={
   paintCard();
   try{toast((startAt?'오락실을':'마을 화면을')+' 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
  }
+ // 일반 스크립트를 병렬로 받고, 모두 준비된 다음에만 마을을 초기화합니다.
+ const townVersion='261282';
+ const modules=window.TownModules=Object.create(null);
+ const pending=Object.create(null);
+ function loadPart(name){
+  if(typeof modules[name]==='function')return Promise.resolve();
+  if(pending[name])return pending[name];
+  pending[name]=new Promise((resolve,reject)=>{
+   const tag=document.createElement('script');
+   tag.src='modules/town/'+name+'.js?v='+townVersion;
+   tag.onload=tag.onerror=function(){
+    delete pending[name];
+    tag.remove();
+    if(typeof modules[name]==='function')resolve();
+    else reject(new Error('마을 모듈 로드 실패: '+name));
+   };
+   document.body.appendChild(tag);
+  });
+  return pending[name];
+ }
  window.__townGo=function(at){at=at==='arcade'?at:'';
   try{sfx('tap');}catch(e){}
   try{ac();}catch(e){}
@@ -21165,7 +21185,7 @@ const UPDATE_NOTICE={
   startWatch();paintCard();
   const sc=document.createElement('script');
   sc.id='town-mode-js';
-  sc.src='town-mode.js?v=261281';
+  sc.src='town-mode.js?v='+townVersion;
   sc.async=true;
   sc.onload=function(){
    loading=false;window.__townLoading=false;stopWatch();
@@ -21176,7 +21196,11 @@ const UPDATE_NOTICE={
    else if(typeof S!=='undefined'&&S&&S.screen==='hub'){try{renderHub();}catch(e){}}
   };
   sc.onerror=function(){failLoad(sc);};
-  document.body.appendChild(sc);
+  const parts=['assets','arcade','race','claw','rhythm','merge','match','cards','fish','snake'];
+  Promise.all(parts.map(loadPart)).then(()=>document.body.appendChild(sc),err=>{
+   console.warn(err);
+   failLoad(sc);
+  });
  };
  const _hub=renderHub;
  renderHub=function(){normTown();const r=_hub.apply(this,arguments);paintCard();return r;};
