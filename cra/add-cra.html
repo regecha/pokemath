@@ -3499,8 +3499,22 @@
   @media (max-width: 329px) { .mbox.q .hero-goal.slim.wee { font-size: 5.3vw; } }
   .mbox.q .step-choices.pics { gap: 9px; }
   .mbox.q .pics .step-choice { display: block; min-height: 0; padding: 7px 8px; }
+  .mbox.q .pics.tall .step-choice { padding: 5px 8px; }
   .mbox.q .pics .step-choice svg { display: block; width: 100%; height: auto; max-height: 118px; max-height: clamp(64px, calc((100dvh - 286px) / 3), 128px); pointer-events: none; }
   /* □만 남기기: 한 줄씩 아래로 써 내려간다. --k는 가장 긴 줄의 길이, --n은 줄 수 */
+  .mbox.q .pics.tall .step-choice svg { max-height: 128px; max-height: clamp(64px, calc((100dvh - 286px) / 3), 150px); }
+  /* 세 자리 □: 때(--at)와 길이(--t)를 --dur의 배수로 적어 차례로 움직인다 */
+  @keyframes wideOn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes wideOff { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes wideTen { 0% { transform: translate(0px, 0px); opacity: 1; } 72% { transform: translate(var(--sx, 0px), var(--sy, 0px)); opacity: 1; } 100% { transform: translate(var(--sx, 0px), var(--sy, 0px)); opacity: 0; } }
+  @keyframes wideRing { 0%, 100% { opacity: 0; } 18%, 72% { opacity: 1; } }
+  @keyframes wideDrop { from { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--k, 1)); } to { transform: translate(0px, 0px) scale(1); } }
+  .wide-go { animation: glideFrom calc(var(--dur) * var(--t, .5)) calc(var(--dur) * var(--at, 0)) cubic-bezier(.35,.05,.25,1) both; }
+  .wide-on { animation: wideOn calc(var(--dur) * var(--t, .12)) calc(var(--dur) * var(--at, 0)) linear both; }
+  .wide-off { animation: wideOff calc(var(--dur) * var(--t, .2)) calc(var(--dur) * var(--at, 0)) linear both; }
+  .wide-ten { animation: wideTen calc(var(--dur) * .5) calc(var(--dur) * var(--at, 0)) ease-in-out both; }
+  .wide-ring { animation: wideRing calc(var(--dur) * .55) calc(var(--dur) * var(--at, 0)) linear both; }
+  .wide-drop { transform-box: fill-box; transform-origin: center; animation: wideDrop calc(var(--dur) * .42) cubic-bezier(.25,.75,.35,1) both; }
   .peel { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; height: 262px; height: clamp(120px, calc(100dvh - 402px), 330px); padding: 9px 0 0; background: #fff; border: 2px solid #f0d799; border-radius: 8px; overflow: hidden; }
   .peel-rows { display: grid; grid-template-columns: auto auto auto; column-gap: .32em; font-size: 28px; font-size: min(35px, calc((min(100vw, 446px) - 66px) / var(--k)), calc((100dvh - 458px) / var(--n) / 1.36)); font-weight: 900; line-height: 1; color: #3a2d1c; }
   .peel-l, .peel-e, .peel-r, .peel-u, .peel-cut { display: flex; align-items: center; gap: .26em; }
@@ -3560,6 +3574,7 @@
   .pure-big.tri .step-blank span { width: .61em; text-align: center; }
   .pure-big.tri .step-blank .hole { font-size: .7em; width: .87em; }
   .game-viewport .mbox.q .pure-big.mid .step-eq { font-size: min(46px, calc((100vw - 76px) / var(--k) / .67)); }
+  .game-viewport .mbox.q .pure-big.mid.box3 .step-eq { font-size: min(40px, calc((100vw - 76px) / var(--k) / .67)); }
   .mbox.q .pure-big.mid .step-blank { min-width: 1.6em; height: 1.45em; font-size: .913em; margin: 0 .24em; }
   .game-viewport .mbox.q .pure-big.long .step-eq { font-size: min(36px, 9.2vw); }
   .mbox.q .pure-big.long .step-blank { min-width: 60px; height: 56px; font-size: 34px; margin: 0 0 0 10px; }
@@ -3655,6 +3670,7 @@
     .after-fill, .on-late, .wait-1, .wait-2, .anim-match, .anim-tuck, .anim-peel { animation-delay: 0s !important; }
     .anim-frame-vanish.on-late, .anim-snap-inplace.on-late { animation-duration: 0.01ms !important; }
     .pan-q.live, .pan-q.live .ring { animation: none; }
+    [class*="wide-"] { animation-duration: 0.01ms !important; animation-delay: 0s !important; }
     .pan-q.live .ring { opacity: .3; }
     .anim-glide, .anim-zone, .anim-snap-cube, .anim-snap-radial,
     [class*="anim-pair-"], [class*="anim-late-"], [class*="anim-ten-"], [class*="anim-pan-"], .anim-drop, .anim-stair-drop,
@@ -4249,8 +4265,9 @@
       ans = b + c; pattern = 'box-b=c'; wholeVal = ans; knownPart = b; relEq = `${c} + ${b} = ?`;
     }
     const enforceBounds = !(opts && opts.enforceCurriculumBounds === false);
-    const maxOpnd = Math.max(boxA ? 0 : a, boxB ? 0 : b, op === '-' ? c : 0);
-    if (enforceBounds && (maxOpnd > 99 || c > 198 || ans > 99)) return { ok: false, error: '□ 구하기는 초등 교육과정 범위(두 자리 수 이하)만 지원합니다.' };
+    const maxOpnd = Math.max(boxA ? 0 : a, boxB ? 0 : b, op === '-' ? c : 0), wide = op === '+' && c > 99;
+    if (enforceBounds && wide && (c > 999 || ans < 1 || knownPart < 1)) return { ok: false, error: '□가 있는 덧셈식은 합이 999까지이고, 더하는 두 수가 1 이상인 것만 지원합니다.' };
+    if (enforceBounds && !wide && (maxOpnd > 99 || c > 198 || ans > 99)) return { ok: false, error: '□ 구하기는 초등 교육과정 범위(두 자리 수 이하)만 지원합니다.' };
 
     const sOp = op === '-' ? '−' : '+';
     const sum = `${boxA ? '□' : a} ${sOp} ${boxB ? '□' : b}`, qDisplay = lead ? `${c} = ${sum}` : `${sum} = ${c}`;
@@ -4258,8 +4275,8 @@
       ok: true,
       domain: 'unknownBox',
       lead: Boolean(lead),
-      standard: '[2수01-09]',
-      gradeBand: '2-1',
+      standard: wide ? '[4수01-03]' : '[2수01-09]',
+      gradeBand: wide ? '3-1' : '2-1',
       op, pattern, a, b, c,
       wholeVal, knownPart,
       ansI: ans,
@@ -8705,6 +8722,8 @@
       const mine = boxSort(parsed), list = boxLike(parsed).filter(q => { const np = q !== parsed.qText && parseAddSubProblem(q); return np && np.ok && boxSort(np) === mine; });
       if (list.length) return list[randInt(0, list.length - 1)];
     }
+    const wideNew = isWideBox(parsed) && wideRetry(parsed);
+    if (wideNew) return wideNew;
     if (parsed.domain === 'unknownBox') {
       for (let t = 0; t < 30; t++) {
         const x = randInt(11, 39), y = randInt(11, 39);
@@ -13012,7 +13031,7 @@ const V52_UNIV_DRAG_TYPES = new Set([
   'dynDecSort','dynDecCarry','dynDecUnbundle','dynDecTake','dynMixConvert',
   'dynFaddSort','dynFaddCarry','dynFsubUnbundle','dynFsubTake',
   'dynFunlikeEquiv','dynFunlikeDrag',
-  'boxFill','boxPut','scaleMake','scaleMore','scaleFill'
+  'boxFill','boxPut','scaleMake','scaleMore','scaleFill','wideFill','widePut'
 ]);
 
 function v52ChoiceShuffle(correct, distractors) {
@@ -15169,6 +15188,7 @@ function getUniversalDynDragConfig(dragType) {
   const p = DYN_CTX.p;
   if (dragType === 'boxFill') return boxFillDrag(p);
   if (dragType === 'boxPut') return fillDrag(p);
+  if (dragType.startsWith('wide')) return wideDrag(dragType, p);
   if (dragType.startsWith('scale')) return scaleDrag(dragType, p);
   if (isPlateAdd(p)) return plateDrag(dragType, p);
   if (isHundredAdd(p)) return hundredDrag(p);
@@ -17378,7 +17398,7 @@ function checkPut() {
     return;
   }
   state.okLock = true;
-  if (cfg.keep) DYN_CTX[cfg.keep] = { r: putOf('r'), c: putOf('c') };
+  if (cfg.keep) DYN_CTX[cfg.keep] = cfg.draw ? wideCount(putOf) : { r: putOf('r'), c: putOf('c') };
   state.msg = cfg.good; state.msgKind = 'ok'; state.lastDrop = null;
   render();
   state.okTimer = setTimeout(() => {
@@ -17662,13 +17682,14 @@ function pickSteps(p) {
   order.splice((T + K) % 3, 0, eqs[0]);
   const heap = heapOf(p);
   let S = T > 9 ? .94 : 1.55;
-  const art = eq => {
+  const tall = isWideBox(p), art = eq => {
+    if (tall) return svgWideEq(eq, wideFit(eqs, 332));
     if (scale) return `<svg viewBox="22 0 296 128" xmlns="http://www.w3.org/2000/svg">${eqScale(eq, Math.min(T > 9 ? .74 : 1.25, ...eqs.map(q => 116 / Math.max(...q.split(' = ').map(s => panWide(s, heap))))), 79, heap)}</svg>`;
     while (S > .5 && eqs.some(q => eqWide(q, S, heap) > 330)) S -= .02;
     return `<svg viewBox="0 0 340 108" xmlns="http://www.w3.org/2000/svg">${eqArt(eq, S, 108, heap)}</svg>`;
   };
   return [{
-    short: '그림 고르기', text: `${p.qDisplay}${krJosa(p.qDisplay.split(' ').pop(), '을/를')} 나타내는\n그림은 어떤 것일까요?`, eq: '알맞은 그림 → □', ans: eqs[0], choice: order, pics: order.map(art), loud: true,
+    short: '그림 고르기', text: `${p.qDisplay}${krJosa(p.qDisplay.split(' ').pop(), '을/를')} 나타내는\n그림은 어떤 것일까요?`, eq: '알맞은 그림 → □', ans: eqs[0], choice: order, pics: order.map(art), tallPics: tall, loud: true,
     says: order.map(eq => `이 그림은 ${eq}${krJosa(eq.split(' ').pop(), '이에요/예요')}.`), model: () => svgPicked()
   }];
 }
@@ -17677,6 +17698,7 @@ const panWide = (s, heap) => s.split(' + ').reduce((n, t) => n + (t === '□' ? 
 // 고른 그림에 수를 적어 식과 나란히
 function svgPicked() {
   const p = DYN_CTX.p, q = p.qDisplay, heap = heapOf(p);
+  if (isWideBox(p)) return `<svg viewBox="12 12 316 222" xmlns="http://www.w3.org/2000/svg" aria-label="${q}">${boxMat}${wideEqArt(q, wideFit([q], 300), 24, true)}</svg>`;
   if (isScaleAdd(p)) { const T = p.domain === 'unknownBox' ? p.c : p.leftVal; return `<svg viewBox="12 12 316 222" xmlns="http://www.w3.org/2000/svg" aria-label="${q}">${eqScale(q, T > 9 ? 1.2 : 2, 180, heap, true)}</svg>`; }
   let S = p.wholeVal > 9 ? 1.15 : 2.1;
   while (S > .5 && eqWide(q, S, heap) > 306) S -= .02;
@@ -17811,6 +17833,7 @@ function peelSteps(p) {
 // 힌트: 저울의 양쪽에서 같은 수만큼 덜어 낸다. 덜어 내는 모형은 두 접시에서 함께 사라지고 저울은 그대로 수평이다
 // q는 몇째 물음인지: 0 □ 옆의 모형을 짚어 주기 · 1 덜어 내기 · 마지막은 남은 모습(양쪽이 두 수의 합이면 그 앞에 두 수를 더하는 물음이 있다)
 function svgPeel(p, q) {
+  if (isWideBox(p)) return svgWidePeel(p, q);
   const box = p.domain === 'unknownBox', K = box ? relOf(p).knownPart : p.boxC ? p.d : p.c, front = box ? p.digit || p.pattern === 'box+b=c' : p.boxC, heap = box ? heapOf(p) : n => ({ r: 0, k: n }), end = q >= (box ? 2 : 3);
   // 묶음마다 덜어 낼 낱개의 수(99는 모두). 두 수의 합에서는 앞의 수부터 덜어 낸다
   let need = K;
@@ -17864,9 +17887,251 @@ function boxScenario(p) {
   };
 }
 
+/* ── □가 있는 세 자리 수의 덧셈식(□ + 399 = 618) ── */
+// 합이 100부터 999까지인 식. 묻는 말과 차례는 □ + 31 = 44와 같고, 100판까지 놓을 수 있게 그림과 끌기만 새로 둔다
+function isWideBox(p) { return p.domain === 'unknownBox' && p.op === '+' && !p.digit && p.c > 99 && p.ansI > 0 && p.knownPart > 0; }
+const WIDE_KIND = ['h', 'r', 'c'], WIDE_SIZE = { h: [100, 100], r: [10, 100], c: [10, 10] }; // 100판, 긴 막대, 낱개와 그 [폭, 높이]
+const wideCount = f => Object.fromEntries(WIDE_KIND.map(kind => [kind, f(kind)]));
+const cutPlaces = n => ({ h: Math.floor(n / 100), r: Math.floor(n / 10) % 10, c: n % 10 });
+// 새 숫자를 고를 때 견주는 조건: 자리 수, 일의 자리가 0인지, 받아올림이 있는 자리, 전체의 십의 자리가 0인지
+function wideSort(p) {
+  const K = p.knownPart, n = p.ansI, one = K % 10 + n % 10, ten = Math.floor(K / 10) % 10 + Math.floor(n / 10) % 10 + (one > 9 ? 1 : 0);
+  return [p.lead, p.pattern, String(K).length, String(n).length, K % 100 > 0, n % 100 > 0, K % 10 > 0, n % 10 > 0, Math.sign(one - 10), ten > 9, one > 9 && ten % 10 === 0].join();
+}
+function wideRetry(p) {
+  const mine = wideSort(p), roll = v => { const low = [1, 10, 101][String(v).length - 1], high = [9, 99, 899][String(v).length - 1]; return low + Math.floor(Math.random() * (high - low + 1)); };
+  for (let i = 0; i < 6000; i++) {
+    const K = p.knownPart % 100 ? roll(p.knownPart) : Math.ceil(roll(p.knownPart) / 100) * 100, n = p.ansI % 100 ? roll(p.ansI) : Math.ceil(roll(p.ansI) / 100) * 100, T = K + n;
+    if (T < 100 || T > 999 || wideSort({ ...p, knownPart: K, ansI: n }) !== mine) continue;
+    const sum = p.pattern === 'box+b=c' ? `□ + ${K}` : `${K} + □`, q = p.lead ? `${T} = ${sum}` : `${sum} = ${T}`;
+    if (q !== p.qDisplay) return q;
+  }
+  return null;
+}
+
+// 모형 하나: 왼쪽 아래가 (x, y). blank는 세어 볼 빈칸, fresh는 10개를 붙여 새로 만든 것
+const wideInk = (kind, second) => kind === 'h' ? (second ? [C_H2, S_H2] : [C_H, S_H]) : panInk(kind, second);
+const blankPlate = `<rect x="0" y="-100" width="100" height="100" rx="4" fill="#fff" stroke="#e67700" stroke-width="2.4" stroke-dasharray="6,4"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${i * 10 + 10} -98V-2M2 ${-i * 10 - 10}H98" stroke="#e67700" stroke-width=".5" opacity=".26"/>`).join('')}`;
+function wideArt(kind, [x, y], S, ink) {
+  const f = v => +v.toFixed(1), blank = ink === 'blank';
+  const art = kind === 'h' ? `<rect x="-1.6" y="-101.6" width="103.2" height="103.2" rx="5" fill="#fff"/>${blank ? blankPlate : hundredPlate(0, -100, 100, ...ink, { noLabel: true })}`
+    : kind === 'r' ? (blank ? blankRod(0, -100) : rod(0, -100, ...ink, { thick: ink === FRESH })) : blank ? blankUnit(0, -10) : unit(0, -10, ...ink);
+  return `<g transform="translate(${f(x)},${f(y)}) scale(${+S.toFixed(3)})">${art}</g>`;
+}
+const wideRect = (kind, [x, y], S) => { const [w, h] = WIDE_SIZE[kind]; return [x, y - h * S, w * S, h * S]; };
+// 한 묶음의 자리: 위에는 비켜 겹친 100판(맨 오른쪽 것이 맨 앞), 아래에는 긴 막대와 10개씩 한 줄로 쌓은 낱개. 크기가 1일 때의 폭 w와 높이 t, at은 왼쪽 끝과 바닥에서 잰 곳
+function widePack({ h, r, c }, spread = 60) {
+  const lap = h > 1 ? Math.min(20, spread / (h - 1)) : 0, lift = h > 1 ? Math.min(4, 12 / (h - 1)) : 0;
+  const rw = r ? r * 12 - 2 : 0, gap = r && c ? 9 : 0, low = rw + gap + (c ? Math.ceil(c / 10) * 12 - 2 : 0), top = h ? 100 + (h - 1) * lap : 0, w = Math.max(low, top);
+  const lt = Math.max(r ? 100 : 0, c ? Math.min(10, c) * 12 - 2 : 0), up = lt ? lt + 8 : 0;
+  return {
+    w, t: h ? up + 100 + lift * (h - 1) : lt,
+    at: { h: i => [(w - top) / 2 + i * lap, -up - (h - 1 - i) * lift], r: i => [(w - low) / 2 + i * 12, 0], c: j => [(w - low) / 2 + rw + gap + Math.floor(j / 10) * 12, -(j % 10) * 12] }
+  };
+}
+// 묶음의 i번째 모형이 놓이는 곳(가운데 mid, 바닥 floor)
+const wideSpots = (pack, S, mid, floor) => (kind, i) => { const [x, y] = pack.at[kind](i); return [mid - pack.w * S / 2 + x * S, floor + y * S]; };
+const wideHeap = (n, S, mid, floor, spread) => { const at = wideSpots(widePack(n, spread), S, mid, floor); return WIDE_KIND.map(kind => upTo(0, n[kind], i => wideArt(kind, at(kind, i), S, wideInk(kind)))).join(''); };
+const wideMove = (cls, more, inner) => `<g class="wide-${cls}" style="${Object.entries(more).map(([k, v]) => `--${k}:${k[0] === 'd' || k[0] === 's' ? v.toFixed(1) + 'px' : +v.toFixed(2)}`).join(';')}">${inner}</g>`;
+const wideFrom = (from, to, at, t, inner) => Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]) < .3 ? inner : wideMove('go', { dx: from[0] - to[0], dy: from[1] - to[1], at, t }, inner);
+// 모은 모형을 같은 크기끼리 놓은 다음, 낱개 10개는 긴 막대 1개로, 긴 막대 10개는 100판 1개로 바꾼다
+// pieces[kind]는 모형마다 { ink, from 처음 자리(없으면 그 자리 그대로), dy 떨어지는 높이 }. s는 그림, end는 다 끝나는 때(--dur의 배수)
+function wideJoin({ pieces, S, mid, floor, spread, at: t0 = 0 }) {
+  const n = wideCount(kind => pieces[kind].length), one = Math.floor(n.c / 10), rods = n.r + one, ten = Math.floor(rods / 10), sum = { h: n.h + ten, r: rods - ten * 10, c: n.c - one * 10 };
+  const G = wideSpots(widePack(n, spread), S, mid, floor), F = wideSpots(widePack(sum, spread), S, mid, floor), moved = WIDE_KIND.some(kind => pieces[kind].some(q => q.from || q.dy));
+  const t1 = t0 + (moved ? .6 : .15), t2 = t1 + (one ? .75 : 0), t3 = t2 + (ten ? .75 : 0), end = t3 + (one || ten ? .5 : 0), row = [G('r', 0)[0], floor];
+  const born = m => [G('c', m * 10)[0], floor], start = (kind, i) => { const q = pieces[kind][i], to = G(kind, i); return s => wideFrom(q.dy ? [to[0], to[1] - q.dy] : q.from || to, to, t0, .5, s); };
+  const ring = ([x, y], w, h, at) => wideMove('ring', { at }, `<rect x="${(x - 3 * S).toFixed(1)}" y="${(y - h * S - 3 * S).toFixed(1)}" width="${((w + 6) * S).toFixed(1)}" height="${((h + 6) * S).toFixed(1)}" rx="${3 * S}" fill="none" stroke="#e03131" stroke-width="1.5" stroke-dasharray="3.4,2.2"/>`);
+  let s = upTo(0, n.h, i => wideFrom(G('h', i), F('h', i), t3, .5, start('h', i)(wideArt('h', F('h', i), S, pieces.h[i].ink))));
+  // 긴 막대: 앞의 10개씩은 붙어서 100판이 되고, 남는 것은 제자리로
+  s += upTo(0, rods, i => {
+    const old = i < n.r, at = old ? G('r', i) : born(i - n.r), look = q => { const a = wideArt('r', q, S, old ? pieces.r[i].ink : FRESH); return old ? start('r', i)(a) : wideMove('on', { at: t1 + .5 }, a); };
+    if (i >= ten * 10) { const to = F('r', i - ten * 10); return wideFrom(at, to, t3, .5, look(to)); }
+    return wideMove('ten', { sx: row[0] + i % 10 * 10 * S - at[0], sy: 0, at: t2 + .12 }, look(at));
+  });
+  s += upTo(0, n.c, j => {
+    const at = G('c', j), last = j - one * 10;
+    if (last < 0) return wideMove('ten', { sx: 0, sy: j % 10 * 2 * S, at: t1 + .12 }, start('c', j)(wideArt('c', at, S, pieces.c[j].ink)));
+    const to = F('c', last);
+    return wideFrom(at, to, t3, .5, start('c', j)(wideArt('c', to, S, pieces.c[j].ink)));
+  });
+  s += upTo(0, one, m => ring(born(m), 10, 118, t1)) + upTo(0, ten, m => ring(row, ((n.r > 9 ? G('r', 9) : born(9 - n.r))[0] - row[0]) / S + 10, 100, t2));
+  s += upTo(0, ten, m => { const to = F('h', n.h + m); return wideFrom(row, to, t3, .5, wideMove('on', { at: t2 + .5 }, wideArt('h', to, S, FRESH))); });
+  return { s, end };
+}
+// 놓은 모형(2단계는 put, 3단계는 fill). 건너뛰어 왔으면 자리마다 놓은 것으로
+function wideNow(p, key) { const q = DYN_CTX[key]; return q && q.h * 100 + q.r * 10 + q.c === p.ansI ? q : cutPlaces(p.ansI); }
+const wideList = (n, second, more = () => ({})) => wideCount(kind => Array.from({ length: n[kind] }, (_, i) => ({ ink: wideInk(kind, second), ...more(kind, i) })));
+const wideBoth = (a, b) => wideCount(kind => [...a[kind], ...b[kind]]);
+const wideCard = (x, w, c, name = '', size = 23) => `<rect x="${x}" y="14" width="${w}" height="218" rx="11" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.5"/><text x="${x + w / 2}" y="40" font-size="${size}" font-weight="900" fill="${c[2]}" text-anchor="middle">${name}</text>`;
+const WIDE_CARD = { known: ['#fff9db', '#ffe066', '#2b8a3e'], whole: ['#f8f0fc', '#d0bfff', '#5f3dc4'], more: ['#fff4e6', '#ffc078', '#d9480f'] };
+
+/* 1단계: 두 모형 견주기. 왼쪽은 아는 수와 필요한 만큼의 빈칸(□가 뒤에 있으면 ? 상자), 오른쪽은 전체 */
+function svgWideMatch(done) {
+  const p = DYN_CTX.p, T = p.wholeVal, K = p.knownPart, front = p.pattern === 'box+b=c', k = cutPlaces(K), n = cutPlaces(p.ansI), t = cutPlaces(T), all = wideCount(kind => k[kind] + n[kind]), word = v => `<tspan fill="#d9480f">${v}</tspan>`;
+  const askW = 34, packs = [widePack(all), widePack(t)], S = Math.min(.72, 172 / Math.max(...packs.map(q => q.t)), 130 / Math.max(...packs.map(q => q.w)), front ? 9 : (128 - askW - 8) / widePack(k).w), spread = Math.min(80, 130 / S - 100);
+  let b = wideCard(14, 144, WIDE_CARD.known, done ? (front ? `${word(p.ansI)} + ${K}` : `${K} + ${word(p.ansI)}`) : `${K}개`) + wideCard(182, 144, WIDE_CARD.whole, done ? T : `${T}개`) + wideHeap(t, S, 254, 222, spread), end = 0;
+  // 빈칸은 100판과 긴 막대에서는 왼쪽(□가 앞에 있으므로), 낱개에서는 위에
+  const own = widePack(k), wide = own.w * S + askW + 8, left = 86 - wide / 2, askH = Math.max(100 * S, own.t * S), ask = [left + own.w * S + 8, 222 - askH, askW, askH];
+  if (done) {
+    const add = kind => Array.from({ length: n[kind] }, () => ({ ink: wideInk(kind, true), ...(front ? { dy: 30 } : { from: [ask[0] + (askW - WIDE_SIZE[kind][0] * S) / 2, 222 - askH / 2 + WIDE_SIZE[kind][1] * S / 2] }) })), at = wideSpots(own, S, left + own.w * S / 2, 222);
+    const mine = wideList(k, false, (kind, i) => front ? {} : { from: at(kind, i) }), pieces = wideCount(kind => front && kind !== 'c' ? [...add(kind), ...mine[kind]] : [...mine[kind], ...add(kind)]);
+    const join = wideJoin({ pieces, S, mid: 86, floor: 222, spread });
+    b += join.s; end = join.end;
+  } else if (front) {
+    const at = wideSpots(widePack(all, spread), S, 86, 222);
+    b += WIDE_KIND.map(kind => upTo(0, all[kind], i => wideArt(kind, at(kind, i), S, (kind === 'c' ? i >= k.c : i < n[kind]) ? 'blank' : wideInk(kind)))).join('');
+  } else b += wideHeap(k, S, left + own.w * S / 2, 222) + askBox(...ask, 27);
+  return `<svg viewBox="12 12 316 222" xmlns="http://www.w3.org/2000/svg" aria-label="${K}개 모형과 ${T}개 모형">${b}${done ? midSign(32, '=', ` class="anim-match" style="--at:${end.toFixed(2)}"`) : midSign(32, '→')}</svg>`;
+}
+
+/* 2단계(wideFill)와 3단계의 둘째 물음(widePut)의 끌기: 아래 상자에서 100판·긴 막대·낱개를 꺼내 놓는다. 넘치게도 모자라게도 놓을 수 있다 */
+function wideStock(y, h, S, goal) {
+  const out = [], free = 'x' + state.dragPlaced.size, put = (sort, i, cx, cy, w, tall) => { const [a, b] = WIDE_SIZE[sort].map(v => v * S); out.push({ id: sort + i + free, kind: goal, sort, x: cx - a / 2, y: cy - b / 2, w: a, h: b, hit: [cx - w / 2, cy - tall / 2, w, tall] }); };
+  put('h', 0, 68, y + h / 2, 100 * S + 14, h - 4);
+  for (let i = 0; i < 3; i++) put('r', i, 144 + i * 31, y + h / 2, 30, h - 4);
+  for (let i = 0; i < 6; i++) put('c', i, 243 + i % 3 * 32, y + h * (i < 3 ? .28 : .72), 31, h * .43);
+  return out;
+}
+// 2단계의 판: 아는 수 뒤로 이어서 놓을 자리. most는 아는 수까지 더해 놓을 수 있는 가장 많은 수
+function wideBoard(p) {
+  const k = cutPlaces(p.knownPart), n = cutPlaces(p.ansI), S = .78, h = 204, floor = 12 + h - 11, most = { h: Math.min(10, k.h + n.h + 3), r: Math.min(19, Math.max(10, k.r + n.r + 3)), c: 20 };
+  const rw = most.r * 12 - 2 + (most.r > 10 ? 9 : 0), low = rw + 45, lap = Math.min(22, (290 / S - 100) / (most.h - 1)), x0 = 170 - S * low / 2, px = 170 - S * (100 + (most.h - 1) * lap) / 2, fx = x0 + S * (rw + 16), lift = Math.min(3, 12 / (most.h - 1));
+  const slot = (sort, i) => sort === 'h' ? [px + i * lap * S, floor - (126 + (most.h - 1 - i) * lift) * S] : sort === 'r' ? [x0 + (i * 12 + (i > 9 ? 9 : 0)) * S, floor] : [fx + Math.floor(i / 10) * 19 * S, floor - i % 10 * 12 * S];
+  return { k, S, h, floor, most, x0, fx, spot: (sort, i) => slot(sort, k[sort] + i), slot, room: wideCount(kind => most[kind] - k[kind]), stock: S, sh: 100 };
+}
+// 3단계의 칸: 식의 차례대로 놓은 그림 가운데 □ 칸에 놓는다
+function wideHole(p) {
+  const n = cutPlaces(p.ansI), room = { h: Math.max(2, n.h + 2), r: Math.max(4, n.r + 3), c: 20 }, lap = Math.min(14, 72 / (room.h - 1)), lift = Math.min(3, 12 / (room.h - 1)), u = Math.max(100 + (room.h - 1) * lap, room.r * 12 + 29);
+  const cells = p.qDisplay.split(' ').map(t => ({ t, box: t === '□', n: /\d/.test(t) ? cutPlaces(Number(t)) : null })).map(c => ({ ...c, pack: c.n && widePack(c.n) }));
+  const wide = (c, S) => c.box ? u * S + 12 : c.n ? Math.max(c.pack.w * S, c.t.length * 19) : 21, all = S => cells.reduce((s, c) => s + wide(c, S), 0);
+  let S = .6;
+  while (S > .3 && all(S) + 20 > 306) S -= .005;
+  const gap = Math.min(10, (306 - all(S)) / 4), high = 239 * S, floor = 25 + high;
+  let x = 170 - (all(S) + gap * 4) / 2;
+  cells.forEach(c => { const w = wide(c, S); c.mid = x + w / 2; x += w + gap; });
+  const x0 = cells.find(c => c.box).mid - u * S / 2;
+  return {
+    cells, S, room, high, floor, h: floor + 34, x0, u, stock: .72, sh: 94,
+    spot: (sort, i) => sort === 'h' ? [x0 + i * lap * S, floor - (126 + (room.h - 1 - i) * lift) * S] : sort === 'r' ? [x0 + i * 12 * S, floor] : [x0 + (room.r * 12 + 7 + Math.floor(i / 10) * 12) * S, floor - i % 10 * 12 * S]
+  };
+}
+function wideDrag(type, p) {
+  const fill = type === 'wideFill', plan = (fill ? wideBoard : wideHole)(p), { S, h, spot, room, stock, sh } = plan, sy = 20 + h, T = p.wholeVal, base = p.knownPart, n = putOf('h') * 100 + putOf('r') * 10 + putOf('c'), sum = () => base + putOf('h') * 100 + putOf('r') * 10 + putOf('c');
+  const placed = () => WIDE_KIND.flatMap(sort => Array.from({ length: putOf(sort) }, (_, i) => {
+    const [x, y, w, t] = wideRect(sort, spot(sort, i), S), last = i === putOf(sort) - 1, [l, r, up] = sort === 'h' ? [0, 0, 0] : sort === 'r' ? [i ? S : 4, last ? 5 : S, 4] : [4, 5, last ? 7 : S];
+    return { id: sort + i, kind: 'tray', sort, x, y, w, h: t, on: true, hit: [x - l, y - up, w + l + r, t + up + S] };
+  }));
+  const full = { r: '긴 막대가 가득 찼어요. 100판을 놓아 봐요!', c: '낱개가 가득 찼어요. 긴 막대를 놓아 봐요!' };
+  return {
+    plan, sum, sy, T, base, goal: 'fill', keep: fill ? 'put' : 'fill', btn: '확인', say: '끌어서 넣고 빼요', done: () => false, draw: fill ? svgWideFill : svgWideHole,
+    miss: fill ? `${T}개가 아니에요.` : !n ? '□ 칸에 모형을 놓아 봐요!' : `${base}에 ${n}${krJosa(n, '을/를')} 더하면 ${sum()}${krJosa(sum(), '이에요/예요')}. 다시 놓아 봐요!`,
+    good: fill ? `맞았어요! ${T}개가 되었어요.` : rightSay(p),
+    zones: [{ id: 'tray', x: 14, y: sy + 4, w: 312, h: sh - 4 }, fill ? { id: 'fill', x: 14, y: 12, w: 312, h } : { id: 'fill', x: plan.x0 - 14, y: 12, w: plan.u * S + 28, h }],
+    pieces: state.okLock ? [] : [...placed(), ...wideStock(sy, sh, stock, 'fill')],
+    drop: (pc, zone) => Boolean(zone && zone.id === pc.kind) && movePut(pc, room[pc.sort], sum(), sum() < T ? full[pc.sort] : undefined)
+  };
+}
+// 놓은 모형과 아래 상자. 방금 놓은 것은 손을 뗀 곳에서 제자리로 들어간다
+function widePieces({ plan, pieces, sy }) {
+  const { S, spot, stock, sh } = plan, now = dropNow(), f = v => +v.toFixed(1), lock = state.okLock;
+  return WIDE_KIND.map(sort => upTo(0, putOf(sort), i => {
+    const pc = pieces.find(q => q.id === sort + i), [x, y, w, h] = wideRect(sort, spot(sort, i), S), art = wideArt(sort, spot(sort, i), S, wideInk(sort, true));
+    const fell = now && !now.pc.on && now.pc.sort === sort && i === putOf(sort) - 1 ? ` class="wide-drop" style="--dx:${f(now.pc.x + now.pc.w / 2 + now.dx - x - w / 2)}px;--dy:${f(now.pc.y + now.pc.h / 2 + now.dy - y - h / 2)}px;--k:${(stock / S).toFixed(2)}"` : '';
+    return `<g ${pc ? `class="drag-piece" data-pid="${pc.id}" data-kind="tray"` : 'pointer-events="none"'}>${pc ? dragHit(...pc.hit.map(f)) : ''}<g${fell}>${art}</g></g>`;
+  })).join('') + (lock ? wideStock(sy, sh, stock, 'fill') : pieces.filter(pc => !pc.on)).map(pc => `<g class="drag-piece${lock ? ' is-out' : ''}" ${lock ? 'pointer-events="none"' : `data-pid="${pc.id}" data-kind="${pc.kind}"`}>${dragHit(...pc.hit.map(f))}${wideArt(pc.sort, [pc.x, pc.y + pc.h], stock, wideInk(pc.sort, true))}</g>`).join('');
+}
+const wideTray = (y, h) => `<rect class="dz-rect" data-dz="tray" x="14" y="${y.toFixed(1)}" width="312" height="${h}" rx="12" fill="#f8f9fa" stroke="#ced4da" stroke-width="1.6"/>`;
+const wideSvg = (cfg, name, b) => `<svg class="drag-svg act" viewBox="10 9 320 ${(cfg.sy + cfg.plan.sh - 6).toFixed(1)}" xmlns="http://www.w3.org/2000/svg" aria-label="${name}">${b}</svg>`;
+function svgWideFill(cfg) {
+  const { k, S, h, floor, x0, fx, slot } = cfg.plan, now = dropNow(), rods = k.r + putOf('r'), ones = k.c + putOf('c'), fresh = sort => Boolean(now && !now.pc.on && now.pc.sort === sort);
+  const ground = (x, inner) => `<g transform="translate(${x.toFixed(1)},${(floor - S * BASE_Y).toFixed(1)}) scale(${S})">${inner}</g>`;
+  const ring = rods < 10 ? rodFrame() : `<g${rods === 10 && fresh('r') ? ' class="anim-ten-made"' : ''} paint-order="stroke">${rodFrame(true)}</g>`;
+  return wideSvg(cfg, '모형을 마음대로 더 놓기', `<rect class="dz-rect" data-dz="fill" x="14" y="12" width="312" height="${h}" rx="12" fill="#fffaf0" stroke="#e6b800" stroke-width="2" stroke-dasharray="5,3"/>${wideTray(cfg.sy, cfg.plan.sh)}`
+    + `<g pointer-events="none">${ground(x0, ring)}${ground(fx, tenHold(0, Math.min(10, ones), fresh('c') && ones === 10))}${WIDE_KIND.map(sort => upTo(0, k[sort], i => wideArt(sort, slot(sort, i), S, wideInk(sort)))).join('')}</g>${widePieces(cfg)}`);
+}
+// 다 놓은 모습: 아는 수와 더 놓은 모형을 두 상자에 나누어, 더 놓은 것만 세어 볼 수 있게. 답을 쓰면 한데 모인다
+function svgWidePut(over) {
+  const p = DYN_CTX.p, k = cutPlaces(p.knownPart), put = wideNow(p, 'put'), packs = [k, put].map(n => widePack(n)), S = Math.min(.74, 170 / Math.max(...packs.map(q => q.t)), 130 / Math.max(...packs.map(q => q.w))), spread = Math.min(80, 130 / S - 100);
+  const spots = [k, put].map((n, i) => wideSpots(widePack(n, spread), S, i ? 254 : 86, 222)), plus = '<text x="170" y="130" font-size="20" font-weight="900" fill="#6e5f4f" text-anchor="middle">+</text>';
+  const cards = wideCard(14, 144, WIDE_CARD.known, p.knownPart) + wideCard(182, 144, WIDE_CARD.more, '더 놓은 모형', 19) + plus, two = [wideList(k, false, (kind, i) => ({ from: spots[0](kind, i) })), wideList(put, true, (kind, i) => ({ from: spots[1](kind, i) }))];
+  let b = '';
+  if (!over) b = cards + two.map(q => WIDE_KIND.map(kind => q[kind].map(m => wideArt(kind, m.from, S, m.ink)).join('')).join('')).join('');
+  else {
+    const all = widePack(wideCount(kind => k[kind] + put[kind])), join = wideJoin({ pieces: wideBoth(...two), S: Math.min(S, 172 / all.t, 290 / all.w), mid: 170, floor: 222, spread: 80, at: .15 });
+    b = wideMove('off', { at: 0, t: .3 }, cards) + wideMove('on', { at: 0, t: .3 }, wideCard(14, 312, WIDE_CARD.whole)) + join.s + `<g class="anim-match" style="--at:${join.end.toFixed(2)}"><text x="170" y="40" font-size="23" font-weight="900" fill="#5f3dc4" text-anchor="middle">${p.wholeVal}</text></g>`;
+  }
+  return `<svg viewBox="12 12 316 222" xmlns="http://www.w3.org/2000/svg" aria-label="더 놓은 모형">${b}</svg>`;
+}
+
+/* 3단계: 식을 그림으로 */
+const wideCells = (eq, S, nums) => eq.split(' ').map(t => { const n = /\d/.test(t) ? cutPlaces(Number(t)) : null, w = n ? widePack(n).w * S : t === '□' ? 38 : 20; return { t, n, w: Math.max(w, n && nums ? t.length * 18.5 : 0) }; });
+// 식 모두가 폭 room에 들어가는 크기
+function wideFit(eqs, room) {
+  let S = .6;
+  while (S > .3 && eqs.some(q => wideCells(q, S, room < 320).reduce((s, c) => s + c.w, 0) + 16 > room)) S -= .005;
+  return S;
+}
+function wideEqArt(eq, S, top, nums) {
+  const cells = wideCells(eq, S, nums), all = cells.reduce((s, c) => s + c.w, 0), gap = Math.min(14, ((nums ? 304 : 334) - all) / (cells.length - 1)), high = Math.max(...cells.filter(c => c.n).map(c => widePack(c.n).t)) * S, floor = top + high, mid = top + high / 2;
+  let x = 170 - (all + gap * (cells.length - 1)) / 2;
+  return cells.map(c => {
+    const cx = x + c.w / 2; x += c.w + gap;
+    return (c.n ? wideHeap(c.n, S, cx, floor) : c.t === '□' ? emptyBox(cx - 19, +(mid - 19).toFixed(1), 38) : `<text x="${cx.toFixed(1)}" y="${(mid + 10).toFixed(1)}" font-size="29" font-weight="900" fill="#6e5f4f" text-anchor="middle">${c.t}</text>`)
+      + (nums ? `<text x="${cx.toFixed(1)}" y="${(floor + 34).toFixed(1)}" font-size="${c.n ? 30 : 27}" font-weight="900" fill="#3a2d1c" text-anchor="middle">${c.t.replace('□', '<tspan fill="#d9480f">□</tspan>')}</text>` : '');
+  }).join('');
+}
+const svgWideEq = (eq, S) => { const h = Math.max(...eq.split(' ').filter(t => /\d/.test(t)).map(t => widePack(cutPlaces(Number(t))).t)) * S; return `<svg viewBox="0 0 340 ${Math.ceil(h + 6)}" xmlns="http://www.w3.org/2000/svg">${wideEqArt(eq, S, 3)}</svg>`; };
+function svgWideHole(cfg) {
+  const { plan } = cfg, { cells, S, floor, high, h, x0, u } = plan, lock = state.okLock;
+  return wideSvg(cfg, '그림의 빈칸에 모형 놓기', fillMat(h) + wideTray(cfg.sy, plan.sh) + `<g pointer-events="none">${cells.map(c => wideCell(c, plan)).join('')}${fillWords(wideWords(plan), lock ? DYN_CTX.p.ansI : '□')}</g>`
+    + putHole(x0 - 6, floor - high - 6, u * S + 12, high + 12, 'fill', lock) + widePieces(cfg));
+}
+const wideWords = plan => ({ floor: plan.floor, cells: plan.cells.map(c => ({ ...c, g: c.n })) }); // fillWords가 읽는 모양으로
+const wideCell = (c, { S, floor, high }) => c.n ? wideHeap(c.n, S, c.mid, floor) : c.box ? '' : `<text x="${c.mid.toFixed(1)}" y="${(floor - high / 2 + 10).toFixed(1)}" font-size="29" font-weight="900" fill="#6e5f4f" text-anchor="middle">${c.t}</text>`;
+// 다 놓은 뒤: 더하는 두 묶음이 모여 등호 건너편과 같은 모습이 된다
+function svgWideDone() {
+  const p = DYN_CTX.p, plan = wideHole(p), { cells, S, floor, high, h, x0, u, spot } = plan, put = wideNow(p, 'fill'), mark = cells.findIndex(c => c.t === '='), pair = p.lead ? cells.slice(mark + 1) : cells.slice(0, mark), whole = cells[p.lead ? 0 : mark + 1];
+  const parts = pair.filter(c => c.n || c.box).map(c => { const at = c.n && wideSpots(c.pack, S, c.mid, floor); return wideList(c.n || put, c.box, (kind, i) => ({ from: c.n ? at(kind, i) : spot(kind, i) })); });
+  const join = wideJoin({ pieces: wideBoth(...parts), S, mid: (pair[0].mid + pair[2].mid) / 2, floor });
+  const b = fillMat(h) + wideMove('off', { at: 0, t: .3 }, wideCell(pair[1], plan) + putHole(x0 - 6, floor - high - 6, u * S + 12, high + 12, 'none', true)) + join.s + wideCell(whole, plan)
+    + `<g transform="translate(${cells[mark].mid.toFixed(1)},${(floor - high / 2).toFixed(1)}) scale(.8) translate(-170,0)">${midSign(0, '=', ` class="anim-match" style="--at:${join.end.toFixed(2)}"`)}</g>` + fillWords(wideWords(plan), p.ansI);
+  return `<svg viewBox="12 10 316 ${(h + 4).toFixed(1)}" xmlns="http://www.w3.org/2000/svg" aria-label="두 묶음이 모여 ${p.wholeVal}개">${b}</svg>`;
+}
+
+/* 4·5단계의 힌트: 전체에서 아는 수를 빼는 세로셈. 받아내린 수만 적고 답은 적지 않는다 */
+function svgBorrow(p) {
+  const T = cutPlaces(p.wholeVal), K = cutPlaces(p.knownPart), one = T.c < K.c ? 1 : 0, ten = T.r - one < K.r ? 1 : 0, X = { h: 146, r: 198, c: 250 };
+  const digit = (kind, y, v, cut) => `<text x="${X[kind]}" y="${y}" font-size="38" font-weight="900" fill="${cut ? '#adb5bd' : '#3a2d1c'}" text-anchor="middle">${v}</text>${cut ? `<path d="M${X[kind] - 15} ${y - 5}L${X[kind] + 15} ${y - 22}" stroke="#e03131" stroke-width="2.6" stroke-linecap="round"/>` : ''}`;
+  const note = (kind, v, at) => `<g class="anim-match" style="--at:${at}"><rect x="${X[kind] - 19}" y="18" width="38" height="29" rx="6" fill="#fff5f5" stroke="#ffa8a8" stroke-width="1.6"/><text x="${X[kind]}" y="40" font-size="22" font-weight="900" fill="#e03131" text-anchor="middle">${v}</text></g>`;
+  const marks = (one ? note('c', 10, .1) : '') + (one || ten ? note('r', T.r - one + ten * 10 - (one ? 0 : T.r), ten ? .5 : .1) : '') + (ten && T.h > 1 ? note('h', T.h - 1, .5) : '');
+  return `<svg viewBox="12 12 316 156" xmlns="http://www.w3.org/2000/svg" aria-label="${p.wholeVal} − ${p.knownPart} 세로셈">${marks}${digit('h', 86, T.h, ten)}${digit('r', 86, T.r, one)}${digit('c', 86, T.c)}`
+    + WIDE_KIND.filter(kind => kind === 'c' || kind === 'h' ? kind === 'c' || K.h : K.h || K.r).map(kind => digit(kind, 134, K[kind])).join('') + '<text x="94" y="133" font-size="36" font-weight="900" fill="#3a2d1c" text-anchor="middle">−</text><path d="M72 150H282" stroke="#3a2d1c" stroke-width="3" stroke-linecap="round"/></svg>';
+}
+// 5단계의 힌트: 저울의 양쪽에서 아는 수만큼 덜어 낸다. 큰 수이므로 모형 대신 길이가 수에 맞는 막대로. 마지막 물음에서는 세로셈
+function svgWidePeel(p, q) {
+  if (q > 1) return svgBorrow(p);
+  const T = p.wholeVal, K = p.knownPart, W = 114, k = Math.round(W * Math.min(.76, Math.max(.32, K / T))), front = p.pattern === 'box+b=c', X = -W / 2;
+  const bar = (x, w, c, t = '') => `<rect x="${x}" y="-38" width="${w}" height="36" rx="6" fill="${c[0]}" stroke="${c[1]}" stroke-width="2.2"/><text x="${x + w / 2}" y="-13" font-size="${w < 40 ? 17 : 20}" font-weight="900" fill="${c[1]}" text-anchor="middle">${t}</text>`;
+  const green = ['#d3f9d8', '#2b8a3e'], purple = ['#e5dbff', '#5f3dc4'], gone = t => q ? `<g class="anim-take-up">${t}</g>` : t, kx = front ? X + W - k : X, bx = front ? X : X + k;
+  const mine = `<rect x="${bx + 1.5}" y="-38" width="${W - k - 3}" height="36" rx="6" fill="#fff3bf" stroke="#d9480f" stroke-width="3"/>` + gone(bar(kx, k, green, K)) + (q ? '' : `<rect class="peel-mark" x="${kx - 4}" y="-43" width="${k + 8}" height="44" rx="8"/>`);
+  const rest = q ? bar(bx, W - k, purple) + gone(bar(kx, k, purple, K)) : bar(X, W, purple, T), sides = p.lead ? [rest, mine] : [mine, rest];
+  return `<svg viewBox="22 0 296 134" xmlns="http://www.w3.org/2000/svg" aria-label="양쪽에서 ${K}씩 덜어 내는 저울">${scaleArt({ y: 85, to: 0, tags: ['', ''], mark: '=', side: i => sides[i] })}</svg>`;
+}
+// 모든 단계: 물음은 □ + 31 = 44와 같고 그림과 끌기만 바꾼다
+function wideScenario(p) {
+  const sc = boxScenario(p), drag = kind => ({ drag: kind, model: (_, pl) => renderDragSvg(kind, pl) }), [look] = sc.s1.steps, [work, count] = sc.s1b.steps, [pick, fill] = sc.s2.steps, [rel, take] = sc.s3a.steps;
+  sc.s1.steps = [{ ...look, slim: false, wee: false, thin: true, model: () => svgWideMatch(state.over) }];
+  sc.s1b.steps = [{ ...work, ...drag('wideFill') }, { ...count, model: () => svgWidePut(state.over) }];
+  sc.s2.steps = [pick, { ...fill, text: `${p.knownPart} 옆에 몇 개를 더 놓아야 ${p.wholeVal}${krJosa(p.wholeVal, '이/가')} 될까요?`, drag: 'widePut', model: (done, pl) => done ? svgWideDone() : renderDragSvg('widePut', pl) }];
+  sc.s3a.steps = [rel, { ...take, tally: true, model: () => state.showVertHint && !state.over ? svgBorrow(p) : svgBoxBar(state.over ? 'done' : 'take') }];
+  return sc;
+}
+
 function renderUniversalDynDragSvg(dragType, placedSet) {
   const cfg = getUniversalDynDragConfig(dragType);
   if (!cfg) return '';
+  if (cfg.draw) return cfg.draw(cfg);
   if (cfg.drop) return dragType === 'boxFill' ? svgBoxFillDrag(cfg) : dragType === 'boxPut' ? svgFillDrag(cfg) : svgScaleDrag(cfg);
   if (isPlateAdd(DYN_CTX.p)) return svgPlateDrag(dragType, cfg, placedSet);
   if (isHundredAdd(DYN_CTX.p)) return svgHundredDrag(cfg, placedSet);
@@ -20644,6 +20909,7 @@ function buildUniversalDynScenario(p) {
     });
   };
 
+  if (isWideBox(p)) return wideScenario(p);
   if (isBoxAdd(p) || isEqAdd(p)) return boxScenario(p);
   // 0-A) [2수01-09] □ 구하기 & [4수02-03] 등호와 동치 관계
   if (p.domain === 'unknownBox' || p.domain === 'equivalence') {
@@ -21680,7 +21946,7 @@ SCENARIOS.dsub = {
 const ALL_STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 function getAllowedStagesForProblem(p) {
   if (!p || !p.ok) return ALL_STAGES.slice();
-  if (isBoxAdd(p) || isEqAdd(p)) return ALL_STAGES.slice();
+  if (isBoxAdd(p) || isEqAdd(p) || isWideBox(p)) return ALL_STAGES.slice();
   if (p.domain === 'unknownBox' || p.domain === 'equivalence') return ['s1', 's3a', 's4'];
   // 한 자리 세 수의 덧셈(2 + 4 + 3, 7 + 3 + 6)은 자릿값표와 세로셈 대신 두 줄 계단식(3·4단계)과 밑줄 도식(5단계)으로 쓴다
   if (isTripleAdd(p) || isTrioAdd(p)) return ALL_STAGES.slice();
@@ -22623,7 +22889,7 @@ function render() {
         : `<button type="button" class="action-btn next-ready" data-act-next="1">확인했어요 · 다음 단계로</button>`);
   } else if (curStep.choice) {
     const isTwo = curStep.choice.length === 2 && curStep.choice.every(c => c.length <= 12);
-    ctrlHtml = `<div class="step-choices ${curStep.pics ? 'pics' : isTwo ? 'two' : ''}">${curStep.choice.map((c, i) =>
+    ctrlHtml = `<div class="step-choices ${curStep.pics ? curStep.tallPics ? 'pics tall' : 'pics' : isTwo ? 'two' : ''}">${curStep.choice.map((c, i) =>
       `<button type="button" class="step-choice ${state.wrongChoice === i ? 'wrong' : ''}" data-ch="${i}"${curStep.pics ? ` aria-label="${i + 1}번째 그림"` : ''}>${curStep.pics ? curStep.pics[i] : formatMath(c)}</button>`
     ).join('')}</div>`;
   } else {
@@ -22743,7 +23009,7 @@ function render() {
       return `<div class="pure-line ${cls}"><span class="pure-line-num">${mark}</span><span>${body}</span></div>`;
     }).join('');
     const solved = solvedHtml(sc), asks = solvedOf(sc) && asksSolved(activeDynP);
-    pinnedInner = sc.clear ? `<div class="pure-big${solved ? ' logged' : ''}${asks ? ' asks' : ''}${/□./.test(curStep.eq) ? ` mid" style="--k:${curStep.eq.length + (curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 || activeDynP && isThreeAdd(activeDynP) ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}">${solved}<div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div>${asks ? `<div class="pv-action-row"><button type="button" class="vert-hint-btn${solved ? ' on' : ''}" data-toggle-vhint="1">${solved ? '힌트 접기' : '힌트 보기'}</button></div>` : ''}</div>` : `<div class="pure-stage">
+    pinnedInner = sc.clear ? `<div class="pure-big${solved ? ' logged' : ''}${asks ? ' asks' : ''}${/□./.test(curStep.eq) ? ` mid${curStep.ans.length > 2 ? ' box3' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 2.2 : curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 || activeDynP && isThreeAdd(activeDynP) ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}">${solved}<div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div>${asks ? `<div class="pv-action-row"><button type="button" class="vert-hint-btn${solved ? ' on' : ''}" data-toggle-vhint="1">${solved ? '힌트 접기' : '힌트 보기'}</button></div>` : ''}</div>` : `<div class="pure-stage">
       <div class="pure-tag">🏆 구체물 없음 · 순수 알고리즘 단계풀이</div>
       <div class="pure-lines">${pureLinesHtml}</div>
     </div>`;
