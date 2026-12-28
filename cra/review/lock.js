@@ -64,7 +64,7 @@ const LOCKED = [
   { q: '366 + 902', name: '백의 자리에서 받아올림하는 세 자리 수', at: '116d5a5', list: [...hund('3+3 백', 2003), '366 + 902'], look: ['366 + 902', '500 + 500', '813 + 975'] },
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: '116d5a5', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: '116d5a5', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
-  { q: '405 + 87', name: '자리 수가 다른 덧셈', at: '91fdff8', list: [...mixed(97), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
+  { q: '405 + 87', name: '자리 수가 다른 덧셈', at: '91fdff8', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
