@@ -49,7 +49,9 @@ const GROUPS = [
   ]],
   ['4학년 · 등호', [
     ['28 + 15 = 30 + □', '양쪽이 같은 식, 두 자리', '등호 두 자리'],
-    ['28 + 15 = 15 + 28', '맞는 식인지 알아보기', '등호 참거짓'],
+    ['28 + 15 = 15 + 28', '옳은 식일까? 순서만 바뀐 식', '등호 순서'],
+    ['28 + 15 = 30 + 13', '옳은 식일까? 두 수가 바뀐 식', '등호 옳음'],
+    ['13 + 24 = 14 + 25', '옳은 식일까? 옳지 않은 식', '등호 틀림'],
   ]],
   ['4학년 · 소수', [
     ['1.2 + 2.3', '소수 한 자리', '소1 없음'],
@@ -96,8 +98,8 @@ const TYPES = GROUPS.flatMap(([g, l]) => l.map(([expr, name, kind]) => ({ g, exp
 // 덧셈식 하나가 어느 갈래인지
 function kind(s) {
   if (/□|=/.test(s)) {
-    if (!s.includes('□')) return '등호 참거짓';
     const [l, r] = s.split('=').map(x => x.trim()), n = x => (x.match(/\d+/g) || []).map(Number);
+    if (!s.includes('□')) { const [a, b, c, d] = n(s); return a + b !== c + d ? '등호 틀림' : a === d && b === c ? '등호 순서' : '등호 옳음'; }
     if (l.includes('+') && r.includes('+')) return n(l).some(x => x > 9) ? '등호 두 자리' : '등호 한 자리';
     if (!l.includes('+')) return '□ 등호 앞';
     if (/\d□/.test(l)) return '□ 일의 자리';
