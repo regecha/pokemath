@@ -3579,6 +3579,8 @@
   .pure-big.tri .step-blank .hole { font-size: .7em; width: .87em; }
   .game-viewport .mbox.q .pure-big.mid .step-eq { font-size: min(46px, calc((100vw - 76px) / var(--k) / .67)); }
   .game-viewport .mbox.q .pure-big.mid.box3 .step-eq { font-size: min(40px, calc((100vw - 76px) / var(--k) / .67)); }
+  .game-viewport .mbox.q .pure-big.mid.twin .step-eq { font-size: min(46px, calc((min(100vw, 446px) - 76px) / var(--k) / .67)); }
+  @media (max-width: 345px) { .game-viewport .mbox.q .pure-big.way3 .step-eq { font-size: 38px; } .mbox.q .pure-big.way3 .step-blank { font-size: 34px; } }
   .mbox.q .pure-big.mid .step-blank { min-width: 1.6em; height: 1.45em; font-size: .913em; margin: 0 .24em; }
   .game-viewport .mbox.q .pure-big.long .step-eq { font-size: min(36px, 9.2vw); }
   .mbox.q .pure-big.long .step-blank { min-width: 60px; height: 56px; font-size: 34px; margin: 0 0 0 10px; }
@@ -17961,7 +17963,7 @@ const wideNotes = (n, S, spot, size, slots) => [
   n.r > 2 ? wideNote((spot('r', 0)[0] + spot('r', n.r - 1)[0]) / 2 + 5 * S, spot('r', 0)[1] - 50 * S + size * .36, n.r, size)
     : n.r ? !slots && !n.h ? wideNote((spot('r', 0)[0] + spot('r', n.r - 1)[0]) / 2 + 5 * S, spot('r', 0)[1] - (n.c > 8 ? 119 : 102) * S - 3, n.r, size)
       : wideNote(slots ? spot('r', n.r - 1)[0] + 12 * S + size * .9 : spot('r', 0)[0] - 1 - size * .9, spot('r', 0)[1] - 50 * S + size * .36, n.r, size) : '',
-  n.c ? slots && size > 15 ? wideNote(spot('c', 0)[0] + 10 * S + size, spot('c', 0)[1] - 4 * S, n.c, size) : wideNote(spot('c', 0)[0] + 5 * S - (slots ? 5 : 0), spot('c', 0)[1] + size * .95, n.c, size) : ''
+  n.c ? slots && size > 15 ? wideNote(spot('c', 0)[0] + 10 * S + size, spot('c', 0)[1] - 4 * S, n.c, size) : wideNote(Math.min(spot('c', 0)[0] + 5 * S - (slots ? 5 : 0), 327 - size * .9), spot('c', 0)[1] + size * .95, n.c, size) : ''
 ].join('');
 const wideHeap = (n, S, mid, floor, spread) => { const at = wideSpots(widePack(n, spread), S, mid, floor); return WIDE_KIND.map(kind => upTo(0, n[kind], i => wideArt(kind, at(kind, i), S, wideInk(kind)))).join(''); };
 const wideMove = (cls, more, inner) => `<g class="wide-${cls}" style="${Object.entries(more).map(([k, v]) => `--${k}:${k[0] === 'd' || k[0] === 's' ? v.toFixed(1) + 'px' : +v.toFixed(2)}`).join(';')}">${inner}</g>`;
@@ -23249,7 +23251,7 @@ function render() {
       return `<div class="pure-line ${cls}"><span class="pure-line-num">${mark}</span><span>${body}</span></div>`;
     }).join('');
     const solved = solvedHtml(sc), asks = solvedOf(sc);
-    pinnedInner = sc.clear ? `<div class="pure-big${solved ? ' logged' : ''}${asks ? ' asks' : ''}${/□./.test(curStep.eq) || activeDynP && isTwinAdd(activeDynP) && curStep.eq.length > 11 ? ` mid${curStep.ans.length > 2 ? ' box3' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 2.2 : curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 || activeDynP && isThreeAdd(activeDynP) ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}">${solved}<div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div>${asks ? `<div class="pv-action-row"><button type="button" class="vert-hint-btn${solved ? ' on' : ''}" data-toggle-vhint="1">${solved ? '힌트 접기' : '힌트 보기'}</button></div>` : ''}</div>` : `<div class="pure-stage">
+    pinnedInner = sc.clear ? `<div class="pure-big${solved ? ' logged' : ''}${asks ? ' asks' : ''}${curStep.way && curStep.ans.length > 2 ? ' way3' : ''}${/□./.test(curStep.eq) || activeDynP && isTwinAdd(activeDynP) && curStep.eq.length > 11 ? ` mid${curStep.ans.length > 2 ? ' box3' : ''}${activeDynP && isTwinAdd(activeDynP) ? ' twin' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 2.2 : curStep.ans.length > 1 ? 1.2 : 0)}` : curStep.eq.length > 11 && !(activeDynP && isThreeAdd(activeDynP)) ? ' long' : curStep.eq.length > 9 ? ` wide${curStep.eq.length > 11 || activeDynP && isThreeAdd(activeDynP) ? ' tri' : ''}" style="--k:${curStep.eq.length + (curStep.ans.length > 2 ? 1.3 : 0)}${activeDynP && isBigAdd(activeDynP) ? `;--n:${probData.ans.length}` : ''}` : ''}">${solved}<div class="step-eq">${eqHtml(curStep, state.over, !state.over)}</div>${asks ? `<div class="pv-action-row"><button type="button" class="vert-hint-btn${solved ? ' on' : ''}" data-toggle-vhint="1">${solved ? '힌트 접기' : '힌트 보기'}</button></div>` : ''}</div>` : `<div class="pure-stage">
       <div class="pure-tag">🏆 구체물 없음 · 순수 알고리즘 단계풀이</div>
       <div class="pure-lines">${pureLinesHtml}</div>
     </div>`;
