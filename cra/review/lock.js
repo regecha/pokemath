@@ -27,6 +27,8 @@ const box = (k, step) => [...Array.from({ length: 99 * 99 }, (_, i) => [Math.flo
 const hund = (k, step) => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => `${100 + Math.floor(i / 900)} + ${100 + i % 900}`).filter(q => kind(q) === k);
 // 세 자리 수와 두 자리·한 자리 수
 const mixed = step => Array.from({ length: Math.ceil(180000 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 2) % 900, Math.floor(i / 1800), i % 2]).map(([a, b, turn]) => turn ? `${b} + ${a}` : `${a} + ${b}`).filter(q => kind(q) === '3+작은 수');
+// □가 있는 세 자리 식
+const wide = step => Array.from({ length: Math.ceil(404100 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 449) % 900, 1 + i % 449, i % 4]).filter(([t, k]) => k < t).map(([t, k, f]) => [`□ + ${k} = ${t}`, `${k} + □ = ${t}`, `${t} = □ + ${k}`, `${t} = ${k} + □`][f]);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -65,6 +67,7 @@ const LOCKED = [
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: '116d5a5', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: '116d5a5', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
   { q: '405 + 87', name: '자리 수가 다른 덧셈', at: '91fdff8', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
+  { q: '□ + 399 = 618', name: '세 자리 □', at: '5c27399', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
