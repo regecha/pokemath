@@ -276,6 +276,41 @@ function startBgm(mode){
 function stopBgm(){MUS.stop();AU.musicMode='';if(AU.ctx&&AU.musicGain){const c=AU.ctx;AU.musicGain.gain.cancelScheduledValues(c.currentTime);AU.musicGain.gain.setTargetAtTime(.0001,c.currentTime,.06);}}
 function tone(f,d=.1,type='sine',v=.1,delay=0,f2=0){if(S.meta.settings.sound)SND.tone(f,d,type,v,delay,f2);} // 악기 한 음 (파형 이름 → 악기: modules/sound.js)
 function noise(d=.08,v=.1,freq=1200,delay=0){if(S.meta.settings.sound)SND.noise(d,v,freq,delay);} // 짧은 바람·부딪힘 소리
+// 브라우저가 한 번에 재생할 짧은 진동만 전달합니다. 밀린 입력은 재생하지 않아요.
+const hapticSupported=typeof navigator.vibrate==='function';
+window.gameHaptic=(()=>{
+ if(!hapticSupported)return ()=>{};
+ // 숫자는 밀리초, 배열은 진동·쉼·진동 순서입니다.
+ const action={ok:13,wrong:22,hit:16,block:13,clash:20,lose:21};
+ const highlight={crit:28,knockout:34,guardBreak:30,parry:[10,26,15],
+  win:[12,42,22],level:[10,38,20],evolve:[14,44,24],legend:[16,52,28],
+  streak10:[10,32,16],capture:[12,48,24],bite:[10,32,10],record:[12,38,24]};
+ const cues=new Map();
+ for(const [priority,group] of [action,highlight].entries()){
+  for(const [key,pattern] of Object.entries(group)){
+   const length=Array.isArray(pattern)?pattern.reduce((a,b)=>a+b,0):pattern;
+   cues.set(key,{priority,pattern,length});
+  }
+ }
+ let quietUntil=0,nextAt=0,lastPriority=-1;
+ return function pulse(event){
+  const settings=S.meta?.settings;
+  if(!settings?.haptic||window.__sim||document.hidden)return;
+  const cue=cues.get(event);
+  if(!cue)return;
+  const reduced=settings.haptic==='light'||settings.lowfx||settings.cool;
+  const now=performance.now();
+  // 일반 타격 후에는 결정타를 우선하되 재생 중인 패턴은 끊지 않습니다.
+  if(now<quietUntil||(now<nextAt&&cue.priority<=lastPriority))return;
+  if(navigator.userActivation?.hasBeenActive===false)return;
+  const pattern=reduced?Math.min(18,Math.ceil(cue.length*.7)):cue.pattern;
+  const duration=reduced?pattern:cue.length;
+  lastPriority=cue.priority;
+  quietUntil=now+duration+24;
+  nextAt=now+(reduced?500:cue.priority===0?320:400);
+  try{navigator.vibrate(pattern);}catch(e){/* 진동이 차단된 환경에서도 게임 진행 */}
+ };
+})();
 function sfx(n,p=0){if(S.meta.settings.sound)SND.sfx(n,p);} // 효과음 (이름 목록: modules/sound.js · 소리: snd/x-ui.js, snd/x-fan.js)
 
 // ===== 아이콘 (이모지 대신 SVG) =====
@@ -425,7 +460,7 @@ function defaultMeta(){return{ver:SAVE_VER,name:'',pg:'m',code:'',gs:'',cls:'',f
  xp:0,lp:0,lpRetrofit:false,lpBonus5Done:false,trainerSkills:{heal:0,counter:0,attack:0,cheer:0,mana:0,study:0,vit:0,hand:0},coins:0,candy:0,packs:0,dust:0,pity:{p4:0,p5:0},col:{},seen:{},dexSeen:{},deck:[],
  sk:{},days:{},hist:[],train:{last:'',best:0,count:0,lastRes:null,daily:''},
  badges:{},gyms:{},battles:{w:0,l:0},stats:{q:0,c:0,streak:0,bestCombo:0,bestStreak:0,guessWrong:0,guessAlert:0,careful:0,lowerStar:0,shardDone:0,crafted:0,foundDone:0,superEff:0,gymTry:0,retryOk:0,bounce:0,fast:0,better:0,perfect:0,quickTrain:0,practice:0,comeback:0,flawless:0,defOk:0,candyAll:0,evolved:0,opened:0},
- unl:{},unlNew:{},ach:{},partner:0,bond:{},stoneSeen:null,card:null,uMaxAt:'',shard:{},season:null,seasons:[],bsave:null,thist:[],first20:null,first20t:null,found:{},balls:{},endless:{best:0,total:0,runs:0,caught:0},pvp:{n:0,w:0,l:0,gg:0,foes:{},last:0},tod:{m:0,a:0,e:0},firstPlay:0,scenario:{chapter:0,unlocked:0,cleared:[],seenIntro:false},settings:{anim:'gif',sound:true,bgm:true,lowfx:false,homeLite:true,easy:false,safe:'auto',zoom:(/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?'0.85':'auto'),fit:'auto',imgs:true,defq:true,iq:true}};}
+ unl:{},unlNew:{},ach:{},partner:0,bond:{},stoneSeen:null,card:null,uMaxAt:'',shard:{},season:null,seasons:[],bsave:null,thist:[],first20:null,first20t:null,found:{},balls:{},endless:{best:0,total:0,runs:0,caught:0},pvp:{n:0,w:0,l:0,gg:0,foes:{},last:0},tod:{m:0,a:0,e:0},firstPlay:0,scenario:{chapter:0,unlocked:0,cleared:[],seenIntro:false},settings:{anim:'gif',sound:true,haptic:false,bgm:true,lowfx:false,homeLite:true,easy:false,safe:'auto',zoom:(/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?'0.85':'auto'),fit:'auto',imgs:true,defq:true,iq:true}};}
 function mergeMeta(m){const d=defaultMeta();if(!m||typeof m!=='object')return d;for(const k in d){if(!(k in m))continue;if(d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))d[k]=Object.assign(d[k],m[k]);else d[k]=m[k];}for(const k in m){if(!(k in d))d[k]=m[k];}return d;}  // 기본값에 없는 키(예: 끝없는 모험 rl 기록)도 버리지 않고 그대로 이어받아요
 function upgradeMeta(m){
  // v1 → v2: 처음 20문제 기록·개념별 최근 기록이 생겼어요. 옛 기록에서 알 수 있는 만큼 채워요.
@@ -6472,7 +6507,7 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,se
  if(lock>600){const t=document.createElement('div');t.className='thinkBar';t.innerHTML=`<i style="animation-duration:${lock}ms"></i><span>문제를 끝까지 읽어요…</span>`;host.querySelector('.choices').before(t);}
  lockTimer=setTimeout(()=>{lockTimer=0;if(settled)return;chs.forEach(b=>b.classList.remove('wait'));const t=host.querySelector('.thinkBar');if(t)t.remove();},lock);
  host.querySelectorAll('.ch').forEach(b=>b.onclick=async()=>{if(settled||done||b.classList.contains('wait'))return;done=true;if(q.__listenShown){q.__listenAnswered=true;q.__listenPracticeOnly=!!(q.__listenAssist||!q.__listenComplete);if(q.__listenPracticeOnly){enListenStatus(q,'듣기 연습 기록에서는 제외돼요. 게임 점수는 그대로예요.');hinted=true;}}
-  const ms=performance.now()-t0;const c=q.ch[+b.dataset.i];const ok=c===q.a;try{opt.onPick&&opt.onPick(+b.dataset.i,ok);}catch(e){}
+  const ms=performance.now()-t0;const c=q.ch[+b.dataset.i];const ok=c===q.a;gameHaptic(ok?'ok':'wrong');try{opt.onPick&&opt.onPick(+b.dataset.i,ok);}catch(e){}
   const guess=guessCheck(q,ms,ok,+b.dataset.i)&&!ok;
   host.querySelectorAll('.ch').forEach(x=>{const v=q.ch[+x.dataset.i];if((q.ko||wbKind(q)==='math')&&!ok&&!window.__sim&&opt.reviveMode){if(x===b)x.classList.add('no');return;}if(!ok&&!window.__sim&&(q.en&&(!opt.fast||opt.reviveMode)||(q.ko||wbKind(q)==='math')&&!opt.fast)){if(x===b)x.classList.add('no');return;}if(v===q.a)x.classList.add('ok');else if(x===b)x.classList.add('no');else x.classList.add('dim');});
   if(ok){sfx('ok',Math.min(8,S.meta.stats.streak));
@@ -6853,6 +6888,7 @@ function captureFx(slot,k,ok){return new Promise(res=>{
    try{tgt.animate([{filter:'brightness(1)',transform:'scale(1)',opacity:1},{filter:'brightness(4) saturate(0)',transform:'scale(.9)',opacity:1,offset:.45},{filter:'brightness(6) saturate(0)',transform:'scale(.12)',opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'});}catch(_){}
    const shake=ball.animate([{transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(0)`},{transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(-22deg)`,offset:.25},{transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(20deg)`,offset:.55},{transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(0)`}],{duration:620,delay:380,fill:'both'});
    shake.onfinish=()=>{
+    gameHaptic('capture');
     try{sfx('rare');}catch(_){}
     add('capGlow','',tx,ty);add('capRing','',tx,ty);
     for(let i=0;i<12;i++){const a=i/12*Math.PI*2,d=add('capSpark','✦',tx,ty);d.style.setProperty('--sx',Math.cos(a)*(60+Math.random()*40)+'px');d.style.setProperty('--sy',Math.sin(a)*(60+Math.random()*40)+'px');d.style.animationDelay=(Math.random()*.1)+'s';}
@@ -7522,7 +7558,7 @@ async function showTrainResult(res,gh,rw){const m=S.meta;S.screen='result';setTi
 // 레벨 업: 선물(카드팩)은 바로 주고, 축하 글자는 메달 창과 겹치지 않게 보여 줘요. 메달 창이 떠 있거나 곧 뜰 때는(achSoon.on) 기다렸다가, 창을 닫을 때 다시 불려요
 function levelUpFx(){let w=S.lvWait;if(S.lvUp){w=S.lvWait=w||{gp:0,pk:0};w.gp+=S.lvUp+(S.lvBonus||0);w.pk++;S.lvUp=0;S.lvBonus=0;S.meta.packs+=1;autoSave();}
  if(!w||achSoon.on||$('#unlock').classList.contains('on'))return;
- S.lvWait=null;const L=lvOf(S.meta.xp);sfx('level');confetti(60);banner('레벨 업!',`Lv.${L.lv} ${L.title} · 레벨 포인트 +${w.gp}`);toast(`${I('pack')} 레벨 업 선물: 카드팩 +${w.pk}`);}
+ S.lvWait=null;const L=lvOf(S.meta.xp);gameHaptic('level');sfx('level');confetti(60);banner('레벨 업!',`Lv.${L.lv} ${L.title} · 레벨 포인트 +${w.gp}`);toast(`${I('pack')} 레벨 업 선물: 카드팩 +${w.pk}`);}
 function starsHTML(n){return `<span class=stars>${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`;}
 
 // ===== 카드 (콘텐츠 팩 → 카드) =====
@@ -8096,7 +8132,7 @@ function rollPack(){const p=S.meta.pity;const out=[];
  return out.sort((a,b)=>MON[a].rar-MON[b].rar);}
 function legBanner(b1,b2){banner(b1,b2);const el=$('#banner');el.classList.add('gold');clearTimeout(legBanner.t);legBanner.t=setTimeout(()=>el.classList.remove('gold'),2300);}
 // 전설 카드를 뒤집을 때: 황금 섬광 + 회전 빛살 + 빛기둥 + 충격파 3겹 + 불꽃, 카드가 튀어 오르고 화면이 흔들려요
-function legendPullFx(f,g,id){const m=MON[id],low=!!(S.meta.settings&&S.meta.settings.lowfx),P0=$('#pack');
+function legendPullFx(f,g,id){gameHaptic('legend');const m=MON[id],low=!!(S.meta.settings&&S.meta.settings.lowfx),P0=$('#pack');
  try{sfx('legshard');}catch(e){}
  const msg=g.k==='done'?['전설 조각 완성!',esc(m.name)+' 카드를 얻었어요']:g.k==='shard'?['전설의 조각!',esc(m.name)+' '+g.n+'/'+g.need]:['황금 전설!',esc(m.name)];
  legBanner(msg[0],msg[1]);confetti(low?20:(P0&&P0.classList.contains('multi')?18:40));
@@ -8206,7 +8242,7 @@ async function evolve(id,to){const m=MON[id],t=MON[to],need=evoCost(m);const me=
  const box=$('#evoBox');const im=box.querySelector('img');im.style.cssText='width:180px;height:180px;object-fit:contain;transition:filter .3s,transform .3s';
  for(let i=0;i<6;i++){im.style.filter='brightness(5)';im.style.transform='scale(.9)';sfx('tap');await wait(200-i*20);im.style.filter='';im.style.transform='';await wait(200-i*20);}
  box.innerHTML=monImg(to,'art');const im2=box.querySelector('img');im2.style.cssText='width:190px;height:190px;object-fit:contain;animation:unPop .6s';
- sfx('evolve');confetti(60);$('.pkInfo').innerHTML=`축하해요! ${josa(esc(m.name),'은는')} <b>${josa(esc(t.name),'이로')}</b> 진화했어요!`;
+ gameHaptic('evolve');sfx('evolve');confetti(60);$('.pkInfo').innerHTML=`축하해요! ${josa(esc(m.name),'은는')} <b>${josa(esc(t.name),'이로')}</b> 진화했어요!`;
  $('#evoOk').classList.remove('hidden');$('#evoOk').onclick=()=>{P.classList.remove('on');P.innerHTML='';if(S.lvUp)levelUpFx();renderDex();};}
 
 // ---- 카드 크게 보기 ----
@@ -10675,7 +10711,9 @@ function skBolt(k,x,y,pw){const p=PXF.pal(k),big=pw>=1;let px=x+skRand(-40,40);c
  if(big)PXF.add(0,170,0,0,(P_,pp,kk)=>{PXF.P.fill('#fff6b0',.14*(1-kk));},{nf:1});}
 // 맞는 곳에서 터지는 연출: 섬광 + 타입별 마무리
 const skCap=(v,a,b)=>v<=a?v:Math.min(b,a+(v-a)*.3); // 야생·보스처럼 큰 상대는 이펙트가 같이 커지지 않게 완만하게 제한
-function skBurst(k,el,pw,cb){if(!el)return;const[x,y]=center(el),r=zRect(el),R=Math.max(24,skCap(Math.min(r.width,r.height)/2,44,62)),s=pw>=1?(cb?1.9:1.45):.75,N=v=>Math.max(3,Math.round(v*s*1.3)),p=PXF.pal(k),F=PXF,P=F.P,ez=F.ez,hz=F.hz,Rg=R/F.S()*Math.pow(s,.85);
+function skBurst(k,el,pw,cb){if(!el)return;
+ if(S.screen==='battle')gameHaptic(cb||pw>=1.5?'crit':'hit');
+ const[x,y]=center(el),r=zRect(el),R=Math.max(24,skCap(Math.min(r.width,r.height)/2,44,62)),s=pw>=1?(cb?1.9:1.45):.75,N=v=>Math.max(3,Math.round(v*s*1.3)),p=PXF.pal(k),F=PXF,P=F.P,ez=F.ez,hz=F.hz,Rg=R/F.S()*Math.pow(s,.85);
  const old=k.fx==='water'||k.fx==='swarm',shock=old?F.shock0:F.shock; /* 물대포·벌레 떼는 선생님이 고르신 예전 모습 그대로예요 */
  if(old)F.hold(pw>=1?70:30);else{const hd=F.hold;setTimeout(()=>hd(pw>=1?60:30),45);} /* 멈칫: 맞은 자국이 보이고 나서 아주 잠깐 (일제 공격처럼 멈칫을 꺼 둔 자리에서는 안 멈춰요) */
  if(k.fx==='fire'&&!pxFxOff()&&!skLite()){skFireBlast(x,y,R,pw,cb);return;}
@@ -10838,6 +10876,7 @@ async function skillMove(A,si,toEl,ok,cb,ov){const a=ov?{id:ov.id}:A.board[si];c
    skAura(k,fromEl,pw);window.SKSND&&SKSND.cast(k.t,pw,cb,epic&&ok,0,center(fromEl)[0]);
    try{fromEl.animate([{transform:'none'},{transform:`translateY(${A===B.me?6:-6}px) scale(${epic&&ok?1.12:.94})`,offset:.5},{transform:'none'}],{duration:260});}catch(e){}
    try{await SIGFX[k.fx]({x0:sx0,y0:sy0,x1:bx0,y1:by0,R:rr0,pw,cb,epic:epic&&ok,k,toEl,fromEl,sf,lg:!!MON[a.id]&&MON[a.id].rar===5});}catch(e){console.warn('sig fx',e);}
+   gameHaptic(cb||epic&&ok?'crit':'hit');
    window.SKSND&&SKSND.hit(k.t,pw,cb,epic&&ok,0,bx0);return;}
   // 트레이너를 공격할 때도 포켓몬을 공격할 때와 똑같이, 공격하는 포켓몬에서 기술 이펙트가 날아가요
   if(k.m==='melee'){skAura(k,fromEl,pw);window.SKSND&&SKSND.cast(k.t,pw,cb,epic&&ok,0,center(fromEl)[0]);await lunge(fromEl,toEl);skBurst(k,toEl,pw,cb);if(epic&&ok)skEpicBurst(k,toEl);skTint(k,toEl,ok);return;}
@@ -11463,7 +11502,7 @@ async function endBattle(win){if(B&&B.t2)return t2Quit();try{pvSpecHide();}catch
  me.stats.candyAll=(me.stats.candyAll||0)+candy;
  if(first){me.gyms[gi]=today();packs=2;if(gi===8){legend=rpick(MON_IDS.filter(id=>MON[id].rar===5&&!me.col[id]))||rpick(MON_IDS.filter(id=>MON[id].rar===5));lgNew=!me.col[legend];addCard(legend);}}
  me.coins+=coins;me.candy+=candy;me.packs+=packs;gainXP(win?40:15);autoSave();
- sfx(win?'win':'lose');if(win)confetti(70);
+ gameHaptic(win?'win':'lose');sfx(win?'win':'lose');if(win)confetti(70);
  $('#bq').classList.remove('on');
  if(legend){try{await cardRewardFx([{id:legend,isNew:lgNew}],{title:'🏆 챔피언 기념 전설 카드!',logo:'CHAMPION'});}catch(e){}}
  M(`<div style="text-align:center"><h2 style="font-size:34px">${win?'승리!':'아쉬워요…'}</h2>
@@ -11484,7 +11523,7 @@ async function endHard(win){const me=S.meta,hi=B.hard,H=HARD[hi];me.hard=me.hard
   const all5=MON_IDS.filter(id=>MON[id].rar===5);const pool5=(H.types?all5.filter(id=>MON[id].types.some(t=>H.types.includes(t))):all5);const base5=pool5.length?pool5:all5;
   for(let k=0;k<HARD_RW.legend[hi];k++){let p=base5.filter(id=>!me.col[id]&&!legends.some(l=>l.id===id));if(!p.length)p=base5.filter(id=>!legends.some(l=>l.id===id));if(!p.length)p=base5;const id=rpick(p);legends.push({id,isNew:!me.col[id]});addCard(id);}}
  me.coins+=coins;me.candy+=candy;me.packs+=packs;gainXP(win?70:20);autoSave();
- sfx(win?'win':'lose');if(win)confetti(80);
+ gameHaptic(win?'win':'lose');sfx(win?'win':'lose');if(win)confetti(80);
  $('#bq').classList.remove('on');
  if(legends.length){try{await cardRewardFx(legends,{title:H.hg?'🔥 '+H.ldr+' 격파! 전설 포켓몬':hi===4?'👑 포켓몬 마스터 기념 5성 카드!':'🏆 사천왕 격파 5성 카드!',logo:H.hg?'HARD':hi===4?'MASTER':'ELITE 4'});}catch(e){}}
  M(`<div style="text-align:center"><h2 style="font-size:34px">${win?(hi===4&&first?'포켓몬 마스터!':'승리!'):'아쉬워요…'}</h2>
@@ -12991,7 +13030,7 @@ async function pvpEnd(win){try{pvSpecHide();}catch(e){}if(B&&B.pvp){if(B.__pvDon
  if(win!==null){me.pvp=me.pvp||{n:0,w:0,l:0,gg:0,foes:{}};me.pvp.n++;if(win)me.pvp.w++;else me.pvp.l++;me.pvp.foes[f.name]=(me.pvp.foes[f.name]||0)+1;me.pvp.last=Date.now();
   if(win)me.coins+=PVP_WIN;me.candy+=B.qc;me.stats.candyAll=(me.stats.candyAll||0)+B.qc;gainXP(win?30:15);}
  else if(PV.charged){me.coins+=Math.round(PVP_COST/2);}
- autoSave();sfx(win?'win':'lose');if(win)confetti(60);
+ autoSave();gameHaptic(win?'win':'lose');sfx(win?'win':'lose');if(win)confetti(60);
  const qn=B?B.qn:0,qc=B?B.qc:0;
  M(`<div style="text-align:center"><h2 style="font-size:32px">${win===null?'대전이 멈췄어요':win?'승리!':'아쉬워요!'}</h2>
   <div style="display:flex;justify-content:center;height:96px">${monImg(partnerId(),'anim')}</div>
@@ -14482,7 +14521,7 @@ let SET_TAB='',SET_MORE=false;
 const SET_TABS=[['me','👤','내 기록'],['play','✏️','문제'],['snd','🔊','소리'],['scr','📱','화면']];
 // 가볍게 하기: 예전의 '홈 화면 최적화·발열 줄이기·저사양 모드' 세 가지를 한 줄로 합쳤어요
 function setLite(st){return st.lowfx&&!window.__autoLow?2:(st.homeLite||st.cool)?1:0;}
-function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(st.cool===undefined)st.cool=false;if(st.easy===undefined)st.easy=false;if(st.enTts===undefined)st.enTts=true;if(st.iq===undefined)st.iq=true;if(st.homeLite===undefined)st.homeLite=false;if(st.bgmMix===undefined)st.bgmMix=true;const seg=(k,opts)=>`<div class=seg>${opts.map(([v,n])=>`<button class="${String(k==='lite'?setLite(st):st[k])===String(v)?'on':''}" data-s="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(st.haptic===undefined)st.haptic=false;if(st.cool===undefined)st.cool=false;if(st.easy===undefined)st.easy=false;if(st.enTts===undefined)st.enTts=true;if(st.iq===undefined)st.iq=true;if(st.homeLite===undefined)st.homeLite=false;if(st.bgmMix===undefined)st.bgmMix=true;const seg=(k,opts)=>`<div class=seg>${opts.map(([v,n])=>`<button class="${String(k==='lite'?setLite(st):st[k])===String(v)?'on':''}" data-s="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
  if(!SET_TAB)SET_TAB=PT?'scr':'me';
  const OO=[[true,'켜기'],[false,'끄기']],row=(t,k,o,d,x)=>`<div class=setRow><div class=setHead><b>${t}</b>${seg(k,o)}</div>${d?`<span class="mut setD">${d}</span>`:''}${x||''}</div>`;
  const vol=(id,v,n)=>`<div class=volBar><span class="mut setD" style="white-space:nowrap">크기</span><input type=range id=${id} min=0 max=100 step=5 value="${v==null?100:v}" aria-label="${n} 음량"><b id=${id}N>${v==null?100:v}%</b></div>`;
@@ -14496,6 +14535,7 @@ function showSettings(l2){const PT=pwaTipSettings();const st=S.meta.settings;if(
    +row('영어 읽어 주기','enTts',[[true,'자동'],[false,'누를 때만']]),
   snd:()=>row('배경음악','bgm',OO,'',vol('bgmVol',st.bgmVol,'배경음악'))
    +row('효과음','sound',OO,'',vol('sfxVol',st.sfxVol,'효과음'))
+   +(hapticSupported?row('햅틱 진동','haptic',[[false,'끄기'],['light','약하게'],[true,'기본']],'문제 채점, 전투 타격, 포획 성공, 신기록 등 주요 순간에만 울려요. 약하게는 한 번만 짧게 울려요.'):'<p class="mut setD">이 브라우저는 햅틱 진동을 지원하지 않아요.</p>')
    +row('홈 음악','bgmMix',[[true,'여러 곡'],[false,'기본 곡']]),
   scr:()=>`<div class="mbtns setBtnGrid cols3"><button class="btn ghost" data-a=full>${I('full')} 전체 화면</button><button class="btn ghost${PT?' pwaPulse':''}" data-a=pwa>📲 바로가기</button><button class="btn ghost" data-a=upd>🔄 업데이트</button></div>${PT?'<div class=pwaTipLine style="margin-top:6px">👆 <b style="color:#c2255c">바로가기</b>를 누르면 홈 화면에 <b>게임 아이콘</b>이 생겨요!</div>':''}`
    +row('느리거나 뜨거울 때','lite',[[0,'보통'],[1,'가볍게'],[2,'더 가볍게']],'가볍게: 홈 화면 움직임을 줄여요 · 더 가볍게: 전투 효과도 줄여요')
@@ -15339,7 +15379,7 @@ async function scYiFinale(fin){
   for(let i=0;i<dots.length;i++){if(skip)break;dots[i].classList.add('on');try{sfx(i<6?'flip':'rare');}catch(e){}if(!low)confetti(8);await nap(360);}
   dots.forEach(d=>d.classList.add('on'));
   skip=false;
-  try{sfx('streak10');}catch(e){}
+  gameHaptic('streak10');try{sfx('streak10');}catch(e){}
   if(!low){o.classList.add('shake');const r=document.createElement('div');r.className='yfRing';o.appendChild(r);setTimeout(()=>{r.remove();o.classList.remove('shake');},1200);confetti(70);}
   await nap(1300);
   // 룰렛: 전설 실루엣이 빠르게 바뀌다가 점점 느려지며 멈춰요 (마지막은 실루엣 그대로 → 카드 공개에서 정체가 드러나요)
@@ -15810,7 +15850,7 @@ function scDuelDone(d,win){
 // 전투 엔진 연결: 이안 대결 종료, 전투 메뉴
 const __scEndBattle=endBattle;
 endBattle=async function(win){
- if(B&&B.scDuel){const d=B.scDuel;sfx(win?'win':'lose');if(win)confetti(70);$('#bq').classList.remove('on');closeInfo();B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');S.screen='scenarioStory';scDuelDone(d,!!win);return;}
+ if(B&&B.scDuel){const d=B.scDuel;gameHaptic(win?'win':'lose');sfx(win?'win':'lose');if(win)confetti(70);$('#bq').classList.remove('on');closeInfo();B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');S.screen='scenarioStory';scDuelDone(d,!!win);return;}
  return __scEndBattle.apply(this,arguments);
 };
 const __scBattleMenu=battleMenu;
@@ -18637,7 +18677,7 @@ renderBattle=function(){__rlRenderBattle.apply(this,arguments);
   if(run&&B.me){document.querySelectorAll('#myLane .slot').forEach(sl=>{const i=+sl.dataset.i,u=B.me.board[i];if(!u)return;const mul=rlAtkMul(u);const el=sl.querySelector('.st.atk');if(!el||mul<=1)return;const v=Math.ceil(u.atk*mul);if(v>u.atk){el.textContent=v;el.style.color='#ffe36b';el.title=`기본 공격 ${u.atk} → 유물 효과로 ${v}`;if(!el.querySelector('.rl-up')){const t=document.createElement('sup');t.className='rl-up';t.textContent='▲';t.style.cssText='font-size:9px;margin-left:1px;color:#7dffb0';el.appendChild(t);}}});}}};
 const __rlEndBattle=endBattle;
 endBattle=async function(win){
- if(B&&B.rl&&B.rl.duel){const r=B.rl,me=B.me;B.over=true;sfx(win?'win':'lose');if(win)confetti(60);$('#bq').classList.remove('on');closeInfo();try{recapData();}catch(e){}B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');rlBattleEnd(r.node,'gym',!!win&&me.hp>0,me,!!r.fled);return;}
+ if(B&&B.rl&&B.rl.duel){const r=B.rl,me=B.me;B.over=true;gameHaptic(win?'win':'lose');sfx(win?'win':'lose');if(win)confetti(60);$('#bq').classList.remove('on');closeInfo();try{recapData();}catch(e){}B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';startBgm('adventure');rlBattleEnd(r.node,'gym',!!win&&me.hp>0,me,!!r.fled);return;}
  return __rlEndBattle.apply(this,arguments);};
 const __rlBattleMenu=battleMenu;
 battleMenu=function(){
@@ -21189,7 +21229,7 @@ const UPDATE_NOTICE={
   try{toast((startAt?'오락실을':'마을 화면을')+' 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
  }
  // 일반 스크립트를 병렬로 받고, 모두 준비된 다음에만 마을을 초기화합니다.
- const townVersion='261285';
+ const townVersion='261290';
  const modules=window.TownModules=Object.create(null);
  const pending=Object.create(null);
  function loadPart(name){

@@ -2157,6 +2157,10 @@ function townFit(){if(!TW)return;townDockPlace();const w=TW.st.clientWidth,h=TW.
  if(TW.scene==='hall'&&Math.min(w,h)>=600){const st=1/hf,fit=Math.floor(Math.min(w/(HLW*16),h/(HLH*16))/st)*st;s=Math.min(s,Math.max(fit,Math.ceil(s*.65/st-1e-6)*st));} // 오락실: 태블릿·컴퓨터에서는 방 전체가 한눈에 보이게 조금 작게 그려요
   const isG=TW.scene==='arcade';TW.topH=isG&&window.ARCUI?ARCUI.top(TW.gm&&TW.gm.kind):78; // 오락실 미니게임 7종: 위아래가 낮은 PC 화면에서도 게임 칸이 충분하도록 도트를 작게 그려요
   if(isG){const stp=(dp0%2===0)?.5:1,need=TW.touch?(h<560?190:220):(h<700?180:205);while(s-stp>=1&&Math.ceil(h/s)-Math.ceil(TW.topH/s)<need)s-=stp;}
+  // 가로 휴대폰에서 낚시 계기판과 수면을 화면 폭에 맞춥니다.
+  if(isG&&TW.touch&&TW.gm?.kind==='fish'&&w>h*1.25){
+   s=Math.max(1,Math.min(w/460,(h-TW.topH)/166));
+  }
   const cw0=Math.ceil(w/s),cw=isG&&cw0>520?460:cw0,ch=Math.ceil(h/s); // 조금 넓은 화면은 양옆까지 꽉 채우고, 아주 넓은 화면만 가운데에 그려요
  const cool=!!(S.meta.settings&&(S.meta.settings.cool||S.meta.settings.lowfx));
  let dp=1;try{dp=Math.min(2,Math.max(1,Math.round(window.devicePixelRatio||1)));}catch(e){}

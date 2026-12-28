@@ -87,16 +87,18 @@ function blocked(g,a,b,just,remote){const M=mv(a)||Q,st=a.act===A.strong,P=pos(g
  if(!g.vs)g.stop=just?72:38;
  if(just&&!remote){if(b===g.me)g._buf='';set(b,0);b.gcd=REARM;g.shake=85;}
  if(!remote){if(!just){b.gt=0;b.gp-=st?2:1;b.vx=st?-90:-26;if(b.gp<=0)brk(g,b);}else b.gp=Math.min(GP,b.gp+1);}
+ D.haptic?.(just?'parry':b.gp<=0?'guardBreak':'block');
  g.sfx.push({k:'guard',f:b,t:0,d:240,just});D.ring(g,fx,fy,just?30:20,just?'#ffe27a':'#9bd8ff',260);D.burst(g,fx,fy,just?['#ffe27a','#ffffff']:['#9bd8ff','#ffffff'],just?12:7,70);
  D.pop(g,P.x,P.y-P.sz-4,just?'딱 막았어요!':'막기!',just?'#ffe27a':'#bfe6ff',just?10.5:8.5);
  if(just){D.tone(988,.07,'square',.045);D.tone(1480,.14,'triangle',.05,.05);}else D.tone(520,.08,'square',.04,0,360);
  if(b===g.me&&just&&!g.vs){g.just++;g.just0++;}}
-function clash(g){const x=(pos(g,g.me).x+pos(g,g.foe).x)/2,P=pos(g,g.me),y=P.y-P.sz*.5;[g.me,g.foe].forEach(f=>{set(f,A.stun,330);f.vx=-150;});D.ring(g,x,y,26,'#fff3b0',260);D.burst(g,x,y,['#fff3b0','#ffffff'],14,95);D.pop(g,x,y-P.sz*.7,'챙!','#fff3b0',12);D.tone(1240,.08,'square',.05);D.tone(1760,.16,'triangle',.045,.04);g.shake=130;if(!g.vs)g.stop=65;}
+function clash(g){D.haptic?.('clash');const x=(pos(g,g.me).x+pos(g,g.foe).x)/2,P=pos(g,g.me),y=P.y-P.sz*.5;[g.me,g.foe].forEach(f=>{set(f,A.stun,330);f.vx=-150;});D.ring(g,x,y,26,'#fff3b0',260);D.burst(g,x,y,['#fff3b0','#ffffff'],14,95);D.pop(g,x,y-P.sz*.7,'챙!','#fff3b0',12);D.tone(1240,.08,'square',.05);D.tone(1760,.16,'triangle',.045,.04);g.shake=130;if(!g.vs)g.stop=65;}
 /* ---- 5. 판이 끝나는 순간 ---- */
 function ko(g,w,l,draw){ // w 이긴 쪽 · l 쓰러진 쪽
  g.ph='ko';g.pt=0;g.res=draw?0:w===g.me?1:-1;g.slow=260;g.shake=220;g._buf='';
  const strong=w.act===A.strong,hitBy=(f,a)=>{set(f,A.ko);f.vx=0;f.hold=0;f.kv=a?125:85;f.kh=0;f.kvh=a?150:110;};
  hitBy(l,strong);if(draw)hitBy(w,strong);g._last=strong?'s':'q';
+ D.haptic?.(strong?'knockout':'hit');
  g.stop=strong?108:62;
  D.tone(strong?155:230,strong?.19:.11,'sine',.105,0,38);
  const P=pos(g,l),y=P.y-P.sz*.5,k=skill(w);D.ring(g,P.x,y,34,k.c,300);D.burst(g,P.x,y,[k.c,k.c2,'#ffffff'],strong?20:14,strong?125:95);D.hitSnd(k.t,strong);

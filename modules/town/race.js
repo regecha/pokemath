@@ -54,7 +54,7 @@ function townRaceUpdate(g,dt){const s=dt/1000,G=townRaceGeo();
   if(g.boost>0&&o.k!=='oil'){o.hit=1;g.bonus+=3;g.shake=100;gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-24,'💥 스매시! +3','#ffd23f',10);gmBurst(g,G.rx+(o.lane+.5)*G.lw,G.py-6,['#ffd23f','#ff7a3c','#fff'],14,95);gmTone(580,.08,'square',.05);continue;}
   if(g.inv<=0&&g.spin<=0){o.hit=1;
    if(g.shield&&o.k!=='oil'){g.shield=0;g.shBlockT=360;g.inv=900;g.bonus+=2;g.shake=120;g.flash=180;g.fc='#9bd0ff';gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-24,'🛡️ 방어! +2','#9bd0ff',10);gmBurst(g,G.rx+(o.lane+.5)*G.lw,G.py-6,['#9bd0ff','#fff'],12,80);gmTone(360,.15,'triangle',.06,0,720);break;}
-   g.inv=1100;g.crash=o.k;gmMiss(g);g.shake=260;g.flash=220;g.fc='#ff7a8a';g.slow=o.k==='oil'?380:850;g.spin=o.k==='oil'?280:0;
+   window.gameHaptic?.('hit');g.inv=1100;g.crash=o.k;gmMiss(g);g.shake=260;g.flash=220;g.fc='#ff7a8a';g.slow=o.k==='oil'?380:850;g.spin=o.k==='oil'?280:0;
    if(o.k==='oil'){gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-24,'미끌!','#9bd0ff',9);}
    else{g.hp=Math.max(0,(g.hp||0)-1);gmPop(g,G.rx+(o.lane+.5)*G.lw,G.py-24,'💔 충돌! ('+g.hp+'/'+g.maxHp+')','#ff7a8a',10);}
    gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py-6,o.k==='oil'?['#222','#7a6a3a']:['#ff7a8a','#ffd23f','#fff'],12,85);gmTone(150,.3,'sawtooth',.07,0,70);

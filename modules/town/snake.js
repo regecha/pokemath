@@ -225,7 +225,7 @@ function townSnakeStep(g){
    gmTone(240,.03,'square',.025);
    return;
   }else{
-   g.dead=1;g.deadT=0;g.boost=0;g.shake=320;g.flash=260;g.fc='#ff5c93';
+   window.gameHaptic?.('hit');g.dead=1;g.deadT=0;g.boost=0;g.shake=320;g.flash=260;g.fc='#ff5c93';
    gmBurst(g,hx,hy,['#ff5c93','#ffd23f','#fff'],24,115);
    gmTone(220,.32,'sawtooth',.065,0,75);
    townArcPauseUi();
