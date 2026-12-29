@@ -31,6 +31,9 @@ const mixed = step => Array.from({ length: Math.ceil(180000 / step) }, (_, i) =>
 const wide = step => Array.from({ length: Math.ceil(404100 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 449) % 900, 1 + i % 449, i % 4]).filter(([t, k]) => k < t).map(([t, k, f]) => [`□ + ${k} = ${t}`, `${k} + □ = ${t}`, `${t} = □ + ${k}`, `${t} = ${k} + □`][f]);
 // 두 자리 수가 있는 양쪽이 같은 식
 const even = step => Array.from({ length: Math.ceil(98 * 98 * 98 / step) }, (_, i) => i * step).map(i => [1 + Math.floor(i / 9604), 1 + Math.floor(i / 98) % 98, 1 + i % 98, i % 2]).filter(([a, b, c]) => a + b < 100 && c < a + b && Math.max(a, b) > 9).map(([a, b, c, turn]) => `${a} + ${b} = ${turn ? `□ + ${c}` : `${c} + □`}`);
+// 옳은 식인지 알아보기: 유형 k의 식을 step개마다 하나씩
+const judge = (k, step) => Array.from({ length: Math.ceil(98 * 98 * 98 / step) }, (_, i) => i * step).map(i => [1 + Math.floor(i / 9604), 1 + Math.floor(i / 98) % 98, 1 + i % 98, i % 5]).filter(([a, b]) => a + b < 100)
+  .map(([a, b, c, e]) => k === '등호 순서' ? [a, b, b, a] : [a, b, c, a + b - c + (k === '등호 틀림' ? [-3, -1, 1, 2, 12][e] : 0)]).filter(([a, b, c, d]) => d > 0 && c + d < 100).map(([a, b, c, d]) => `${a} + ${b} = ${c} + ${d}`).filter((q, i, l) => kind(q) === k && l.indexOf(q) === i);
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -69,8 +72,12 @@ const LOCKED = [
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
   { q: '405 + 87', name: '자리 수가 다른 덧셈', at: 'bd1411c', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
-  { q: '□ + 399 = 618', name: '세 자리 □', at: 'bd1411c', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
-  { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: 'bd1411c', list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
+  // 자릿값표와 세로셈이 앞에 들어와 옛 6단계가 8단계로 바뀐 것만 다르다
+  { q: '□ + 399 = 618', name: '세 자리 □', at: '2890b45', now: x => x.replace(/8단계/g, '6단계'), list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
+  { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: '2890b45', first: ['s1b'], list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
+  { q: '28 + 15 = 15 + 28', name: '순서만 바뀐 식', at: '2890b45', list: [...judge('등호 순서', 4999), '28 + 15 = 15 + 28'], look: ['28 + 15 = 15 + 28', '3 + 40 = 40 + 3'] },
+  { q: '28 + 15 = 30 + 13', name: '두 수가 바뀐 옳은 식', at: '2890b45', list: [...judge('등호 옳음', 3001), '28 + 15 = 30 + 13'], look: ['28 + 15 = 30 + 13', '19 + 45 = 20 + 44'] },
+  { q: '13 + 24 = 14 + 25', name: '옳지 않은 식', at: '2890b45', list: [...judge('등호 틀림', 3001), '13 + 24 = 14 + 25'], look: ['13 + 24 = 14 + 25', '48 + 27 = 51 + 27'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -176,7 +183,7 @@ const collect = ({ list, stages, look, part, first = [] }) => {
   const jobs = [];
   for (const L of LOCKED) {
     const was = old(L.at + ':cra/add-cra.html'), list = L.list || sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
-    const pass = async (...a) => { const o = await run(...a); for (const k in o) if (L.skip && L.skip.test(k)) delete o[k]; return o; };
+    const pass = async (...a) => { const o = await run(...a); for (const k in o) { if (L.skip && L.skip.test(k)) delete o[k]; else if (L.now && typeof o[k] === 'string') o[k] = L.now(o[k]); } return o; };
     jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part, first: L.first }; diff(await pass(was, arg), await pass(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => ALL.indexOf(s) + 1).join('·') + '단계'}${L.first ? '와 3단계 첫 물음' : ''} · 글과 그림`, ` · 식 ${list.length}개`); });
     for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, first: L.first, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }

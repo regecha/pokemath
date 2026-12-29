@@ -118,13 +118,14 @@
 <script>
 {
   const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, NOW = /*NOW*/[], LACK = /*LACK*/{}, SRC = /*SRC*/['before.html', 'after.html'];
-  const STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 's4'], KEY = 'cra-add-review';
+  const STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 'tab', 'col', 's4'], KEY = 'cra-add-review';
   const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const exprs = Object.keys(CHANGES);
   // 저장소의 문서 이름: 9 + 8의 2단계 → 9p8-s1b
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
-  const step = stage => STAGES.indexOf(stage) + 1 + '단계';
+  // 자릿값표(tab)와 세로셈(col)이 있는 유형만 여덟 단계
+  const nth = (stage, expr) => stage !== 's4' ? STAGES.indexOf(stage) + 1 : 'tab' in CHANGES[expr] ? 8 : 6, step = (stage, expr = at.expr) => nth(stage, expr) + '단계';
   // 한쪽 버전에만 있는 단계의 까닭: 처음 버전에 없던 단계(lack), 변경 버전에서 뺀 단계(cut)
   const lackOf = (expr, stage) => { const l = LACK[expr]; return typeof l === 'string' ? l : l && l.includes(stage) ? '변경 버전에 새로 넣었어요.' : ''; };
   const cutOf = (expr, stage) => { const c = CHANGES[expr][stage]; return c && c.cut || ''; };
@@ -252,9 +253,9 @@
     });
     document.querySelectorAll('[data-v]').forEach((b, i) => { b.classList.toggle('on', i === at.ver); b.setAttribute('aria-pressed', i === at.ver); });
     const have = stagesOf(at.expr), few = have.length < 4, out = gone(at.ver);
-    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); ['none', 'cut'].forEach((c, i) => b.classList.toggle(c, at.ver === i && !b.hidden && missing(i, b.dataset.s))); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('stages').querySelectorAll('button').forEach(b => { const on = b.dataset.s === at.stage; b.hidden = !have.includes(b.dataset.s); b.textContent = have.length > 6 ? nth(b.dataset.s, at.expr) : step(b.dataset.s); ['none', 'cut'].forEach((c, i) => b.classList.toggle(c, at.ver === i && !b.hidden && missing(i, b.dataset.s))); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('stages').classList.toggle('few', few); $('few').hidden = !few;
-    $('few').textContent = `처음 설계부터 ${have.map(s => STAGES.indexOf(s) + 1).join('·')}단계만 있어요`;
+    $('few').textContent = `처음 설계부터 ${have.map(s => nth(s, at.expr)).join('·')}단계만 있어요`;
     frames.forEach((f, i) => f.classList.toggle('off', i !== at.ver || out));
     $('gone').hidden = !out;
     if (out && !at.ver) {
@@ -308,7 +309,7 @@
     stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
     if (!fresh && s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
     exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; b.className = NOW.includes(e) ? 'new' : redo(e) ? 'redo' : 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : entry(e)); $('tabs').append(b); });
-    STAGES.forEach(s => { const b = make('button', step(s)); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
+    STAGES.forEach(s => { const b = make('button'); b.type = 'button'; b.dataset.s = s; b.onclick = () => show(at.expr, s, { expr: seenExpr() }); $('stages').append(b); });
     const few = make('p'); few.id = 'few'; $('stages').append(few);
     document.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => flip(+b.dataset.v); });
     $('goneOld').onclick = () => flip(0);
