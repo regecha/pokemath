@@ -58,13 +58,13 @@ const LOCKED = [
   { q: '96 + 8', name: '합이 100을 넘는 두 자리 + 한 자리', at: 'bd1411c', list: two('2+1 일십', 1), look: ['96 + 8', '8 + 96', '1 + 99'] },
   { q: '15 + 23 + 14', name: '두 자리 세 수', at: 'b3684fe', list: [...three('세 수 두 자리'), '15 + 23 + 14'], look: ['15 + 23 + 14', '29 + 39 + 28', '10 + 20 + 30'] },
   { q: '33 + 25 + 2', name: '두 자리와 한 자리가 섞인 세 수', at: 'b3684fe', list: [...three('세 수 섞임'), '33 + 25 + 2'], look: ['33 + 25 + 2', '3 + 4 + 20', '58 + 7 + 8'] },
-  { q: '4 + □ = 6', name: '□가 있는 식', at: '3fbf2dd', list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
-  { q: '6 + □ = 10', name: '10이 되는 □', at: '3fbf2dd', list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
-  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: '116d5a5', list: [...new Set(['8 = 6 + □', ...box('□ 등호 앞', 1).filter(q => parseInt(q) < 20).filter((_, i) => i % 3 === 0), ...box('□ 등호 앞', 47)])], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'] },
-  { q: '15 + □ = 23', name: '두 자리 □', at: '116d5a5', list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
-  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: '3fbf2dd', list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
-  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: '116d5a5', list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
-  { q: '1□ + 16 = 32', name: '일의 자리 숫자가 □', at: '3fbf2dd', list: [...box('□ 일의 자리', 23), '1□ + 16 = 32'], look: ['1□ + 16 = 32', '4□ + 45 = 91', '2□ + 50 = 79'] },
+  { q: '4 + □ = 6', name: '□가 있는 식', at: '0ff8576', list: box('□ 한 자리', 1), look: ['4 + □ = 6', '1 + □ = 9'] },
+  { q: '6 + □ = 10', name: '10이 되는 □', at: '0ff8576', list: box('□ 10', 1), look: ['6 + □ = 10', '9 + □ = 10'] },
+  { q: '8 = 6 + □', name: '등호가 앞에 있는 식', at: '0ff8576', list: [...new Set(['8 = 6 + □', ...box('□ 등호 앞', 1).filter(q => parseInt(q) < 20).filter((_, i) => i % 3 === 0), ...box('□ 등호 앞', 47)])], look: ['8 = 6 + □', '19 = □ + 7', '85 = 27 + □'] },
+  { q: '15 + □ = 23', name: '두 자리 □', at: '0ff8576', list: [...box('□ 두 자리', 23), '15 + □ = 23'], look: ['15 + □ = 23', '6 + □ = 99', '58 + □ = 60'] },
+  { q: '□ + 31 = 44', name: '□가 맨 앞에 있는 식', at: '0ff8576', list: [...box('□ 맨 앞', 23), '□ + 31 = 44'], look: ['□ + 31 = 44', '□ + 2 = 5', '□ + 9 = 98'] },
+  { q: '8 + 5 = 10 + □', name: '양쪽이 같은 식', at: '0ff8576', list: [...box('등호 한 자리', 7), '8 + 5 = 10 + □'], look: ['8 + 5 = 10 + □', '2 + 5 = 5 + □', '3 + 4 = □ + 6'] },
+  { q: '1□ + 16 = 32', name: '일의 자리 숫자가 □', at: '0ff8576', list: [...box('□ 일의 자리', 23), '1□ + 16 = 32'], look: ['1□ + 16 = 32', '4□ + 45 = 91', '2□ + 50 = 79'] },
   { q: '123 + 456', name: '받아올림 없는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 없음', 1009), '123 + 456'], look: ['123 + 456', '200 + 300', '523 + 304'] },
   { q: '128 + 345', name: '일의 자리에서 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 일', 1009), '128 + 345'], look: ['128 + 345', '505 + 205', '409 + 301'] },
   { q: '793 + 142', name: '십의 자리에서 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 십', 1009), '793 + 142'], look: ['793 + 142', '250 + 150', '190 + 390'] },
@@ -72,12 +72,11 @@ const LOCKED = [
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
   { q: '405 + 87', name: '자리 수가 다른 덧셈', at: 'bd1411c', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
-  // 자릿값표와 세로셈이 앞에 들어와 옛 6단계가 8단계로 바뀐 것만 다르다
-  { q: '□ + 399 = 618', name: '세 자리 □', at: '2890b45', now: x => x.replace(/8단계/g, '6단계'), list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
-  { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: '2890b45', first: ['s1b'], list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
-  { q: '28 + 15 = 15 + 28', name: '순서만 바뀐 식', at: '2890b45', list: [...judge('등호 순서', 4999), '28 + 15 = 15 + 28'], look: ['28 + 15 = 15 + 28', '3 + 40 = 40 + 3'] },
-  { q: '28 + 15 = 30 + 13', name: '두 수가 바뀐 옳은 식', at: '2890b45', list: [...judge('등호 옳음', 3001), '28 + 15 = 30 + 13'], look: ['28 + 15 = 30 + 13', '19 + 45 = 20 + 44'] },
-  { q: '13 + 24 = 14 + 25', name: '옳지 않은 식', at: '2890b45', list: [...judge('등호 틀림', 3001), '13 + 24 = 14 + 25'], look: ['13 + 24 = 14 + 25', '48 + 27 = 51 + 27'] },
+  { q: '□ + 399 = 618', name: '세 자리 □', at: '0ff8576', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
+  { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: '0ff8576', list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
+  { q: '28 + 15 = 15 + 28', name: '순서만 바뀐 식', at: '0ff8576', list: [...judge('등호 순서', 4999), '28 + 15 = 15 + 28'], look: ['28 + 15 = 15 + 28', '3 + 40 = 40 + 3'] },
+  { q: '28 + 15 = 30 + 13', name: '두 수가 바뀐 옳은 식', at: '0ff8576', list: [...judge('등호 옳음', 3001), '28 + 15 = 30 + 13'], look: ['28 + 15 = 30 + 13', '19 + 45 = 20 + 44'] },
+  { q: '13 + 24 = 14 + 25', name: '옳지 않은 식', at: '0ff8576', list: [...judge('등호 틀림', 3001), '13 + 24 = 14 + 25'], look: ['13 + 24 = 14 + 25', '48 + 27 = 51 + 27'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ALL.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -93,6 +92,7 @@ const old = ref => {
 
 // 페이지 안에서: 식마다, 단계마다, 장면마다, 상태마다 화면을 모은다
 const collect = ({ list, stages, look, part, first = [] }) => {
+  performance.now = () => 0; Date.now = () => 0; // 맥박을 이어 주는 값(--beat)이 시각에 따라 달라지지 않게 한다
   const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
   const out = {}, bank = new Map(), code = s => bank.get(s) ?? (bank.set(s, bank.size), bank.size - 1); // 되풀이되는 모양 글은 한 번만 담고 번호로 적는다
   // 물려받은 변수와, 폭·높이를 이름만 바꿔 되풀이하는 성질은 뺀다
@@ -163,12 +163,14 @@ const collect = ({ list, stages, look, part, first = [] }) => {
   const same = (x, y) => Array.isArray(x) && Array.isArray(y) ? x.length === y.length && x.every((s, i) => near(s, y[i])) : x === y;
   let bad = 0;
   const diff = (was, now, label, extra) => {
-    // 움직임(@keyframes)은 새로 더한 것은 괜찮고, 있던 것이 바뀌면 안 된다. 없어져도 되는 것은 확정한 장면 어디에도 쓰이지 않던 것뿐
+    // 움직임(@keyframes)은 새로 더한 것은 괜찮고, 있던 것이 바뀌면 안 된다. 바뀌거나 없어져도 되는 것은 이 장면들 어디에도 쓰이지 않는 것뿐이고, 그 이름을 적어 준다
     const used = new Set(Object.values(was).flatMap(v => Array.isArray(v) ? v.flatMap(s => (s.match(/animation-name:([^;]+)/) || ['', ''])[1].split(', ')) : []));
     const gone = Object.keys(was).filter(k => k.startsWith('움직임|') && !(k in now) && !used.has(k.slice(4)));
     const keys = Object.keys(was).filter(k => !gone.includes(k)).concat(Object.keys(now).filter(k => !(k in was) && !k.startsWith('움직임|')));
-    const wrong = keys.filter(k => !same(was[k], now[k]));
+    const idle = keys.filter(k => k.startsWith('움직임|') && !used.has(k.slice(4)) && !same(was[k], now[k]));
+    const wrong = keys.filter(k => !idle.includes(k) && !same(was[k], now[k]));
     if (gone.length) extra = (extra || '') + ` · 이 장면들에 쓰이지 않던 움직임 ${gone.length}개는 없어짐(${gone.map(k => k.slice(4)).join(', ')})`;
+    if (idle.length) extra = (extra || '') + ` · 이 장면들에 쓰이지 않는 움직임 ${idle.length}개는 바뀜(${idle.map(k => k.slice(4)).join(', ')})`;
     bad += wrong.length;
     console.log(`${wrong.length ? '✗' : '✓'} ${label}: ${keys.length}장면${extra || ''}${wrong.length ? ` 가운데 ${wrong.length}장면이 다름` : ' 모두 똑같음'}`);
     for (const k of (process.env.ALL ? wrong.filter((k, i) => wrong.findIndex(w => w.split("|")[0] === k.split("|")[0]) === i) : wrong).slice(0, 4)) {
