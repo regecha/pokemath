@@ -3422,6 +3422,7 @@
     .mbox.q .has-table:has(.has-aux) .step-model svg.up { max-height: 84px; }
     .mbox.q .has-table .step-model svg.tall { max-height: 112px; max-height: min(112px, calc(100dvh - 557px)); }
     .mbox.q .has-table:has(.has-aux) .step-model svg.tall { max-height: clamp(80px, calc((100dvh - 475px) * .46), 112px); }
+    .mbox.q .has-table:has(.cent.has-aux) .step-model svg.tall { max-height: clamp(72px, calc((100dvh - 475px) * .46 - 12px), 112px); }
     .has-table:has(svg.tall) .pv-big.pv-ten.has-aux:not(:first-child) { --r: clamp(20px, calc((100dvh - 482px) * .18), 40px); }
   }
   .mbox.q .vert-hint-panel .step-model svg { max-height: 176px; }
@@ -3557,6 +3558,7 @@
   .pv-point.whole .pv-res-row .strike { opacity: .5; }
   .pv-ten-say { display: inline-block; font-size: 14px; font-weight: 900; color: #c92a2a; white-space: nowrap; animation: tenSay calc(var(--dur) * 2.1) both; }
   .pv-big:not(:first-child) .pv-ten-say { font-size: 12.5px; }
+  .pv-ten-say.duo, .pv-big:not(:first-child) .pv-ten-say.duo { font-size: 12.5px; line-height: 1.12; }
   @keyframes tenSay { 0%, 12% { opacity: 0; transform: translateY(4px); } 24%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; } }
   .v-point .v-digs, .v-point .v-col-hdr, .v-point .v-aux { gap: 26px; }
   .v-point .v-digs { position: relative; }
@@ -3610,7 +3612,7 @@
   @media (max-width: 330px) and (max-height: 700px) { .mbox.q:has(.mis-route-btn) .pure-big.pt.logged { height: clamp(90px, calc(100dvh - 490px), 260px); } }
   @media (max-height: 625px) { .mbox.q:has(.mis-route-btn) .pure-log.tenth em { display: none; } }
   @media (max-height: 580px) { .pure-log.tenth { top: 0; font-size: 14px; } .pure-log.tenth > span { padding: 1px 7px; } .pure-log.tenth em { line-height: 1; } .mbox.q .pure-big.pt.logged .step-blank { height: 33px; } .mbox.q:has(.pv-point) .step-choice { min-height: 35px; } }
-  @media (min-height: 701px) and (max-height: 760px) { .mbox.q .has-table:has(.pv-point.has-aux) .step-model svg { max-height: 92px; } }
+  @media (min-height: 701px) and (max-height: 760px) { .mbox.q .has-table:has(.pv-point.has-aux) .step-model svg { max-height: 92px; } .mbox.q .has-table:has(.pv-point.cent.has-aux) .step-model svg.tall { max-height: 80px; } }
   @media (max-width: 350px) { .pv-point.pv-big:first-child .pv-table thead th { padding: 6px 1px; font-size: 12.5px; } .pv-point.pv-big .pv-table .pv-th-unit { font-size: 10.5px; } }
   .pure-log.tenth { flex-wrap: wrap; row-gap: 4px; }
   .pure-log.tenth em { flex: 1 0 100%; padding-bottom: 14px; text-align: center; font-style: normal; color: #5c4a2e; }
@@ -3619,6 +3621,7 @@
   .pv-big.pv-three .pv-th-unit { font-size: .78em; }
   .pv-big.pv-three .pv-table thead th.col-h { background: #f3f0ff; color: #5f3dc4; }
   @media (max-width: 370px) { .pv-big.pv-three .pv-ca-split { gap: 3px; } }
+  @media (max-width: 340px) { .pv-big.pv-three.cent .pv-ca-split { zoom: .84; } }
   .pv-big.pv-three .pv-table td:nth-child(2).hi-t { background: #f3f0ff !important; }
   /* 네 칸 표(678 + 549): 자리 이름 아래에 (1000)을 쓰고, 힌트를 펴면 자리 이름만 */
   .pv-big.pv-four .pv-table td:nth-child(3).hi-t { background: #f3f0ff !important; }
@@ -16833,10 +16836,10 @@ function svgCentHint(p, look) {
     k ? F.cents.length ? [F.cents] : [] : apart('C', 1, 'cent')
   ];
   const most = one ? lists.map(l => l.length || 1) : [K.M || 1, pair.filter(k => k.T).length + up1 || 1, 2];
-  let P = 80, rows, cols; for (; P > 10; P--) { rows = P > 45 ? 1 : P > 28 ? 2 : 3; cols = most.map(n => Math.ceil(n / rows)); if (cols.reduce((s, c) => s + c * (P + GAP) - GAP, 0) + 48 <= 296) break; }
+  let P = 80, rows, cols; for (; P > 10; P--) { rows = P > (H - 12) / 2 ? 1 : P > (H - 16) / 3 ? 2 : 3; cols = most.map(n => Math.ceil(n / rows)); if (cols.reduce((s, c) => s + c * (P + GAP) - GAP, 0) + 48 <= 296) break; }
   const ws = cols.map(c => c * (P + GAP) - GAP + 16), extra = (296 - ws.reduce((s, w) => s + w, 0)) / 3, wide = ws.map(w => w + extra), xs = [14, 22 + wide[0], 30 + wide[0] + wide[1]];
   const come = [k > 1 && up2, k === 1 && up1, 0], lit = [!look && !one || look === 'H', !look && !one || look === 'T', !look && !one || one || look === 'C'];
-  const row = (list, i) => { const c = Math.ceil(list.length / rows), w = c * (P + GAP) - GAP, tall = Math.ceil(list.length / c) * (P + GAP) - GAP; return list.map((f, j) => gridAt([xs[i] + (wide[i] - w) / 2 + j % c * (P + GAP), 63 - tall / 2 + Math.floor(j / c) * (P + GAP)], gridPlate(P, f) + (come[i] && j === list.length - 1 ? `<rect x="-2" y="-2" width="${((i ? P / 10 : P) + 4).toFixed(1)}" height="${P + 4}" rx="3" fill="none" stroke="#e03131" stroke-width="1.9" stroke-dasharray="4,2.5"/>` : ''))).join(''); };
+  const row = (list, i) => { const c = Math.ceil(list.length / rows), w = c * (P + GAP) - GAP, tall = Math.ceil(list.length / c) * (P + GAP) - GAP; return list.map((f, j) => gridAt([xs[i] + (wide[i] - w) / 2 + j % c * (P + GAP), 12 + H / 2 - tall / 2 + Math.floor(j / c) * (P + GAP)], gridPlate(P, f) + (come[i] && j === list.length - 1 ? `<rect x="-2" y="-2" width="${((i ? P / 10 : P) + 4).toFixed(1)}" height="${P + 4}" rx="3" fill="none" stroke="#e03131" stroke-width="1.9" stroke-dasharray="4,2.5"/>` : ''))).join(''); };
   return `<svg class="tall" viewBox="8 8 324 ${H + 8}" xmlns="http://www.w3.org/2000/svg" aria-label="${one ? `${pair[look].n}만큼 칠한 모눈` : `1이 ${k > 1 ? K.M : K.N}개, 0.1이 ${k > 1 ? K.t : k ? K.T1 : K.T0}개, 0.01이 ${k ? K.c : K.C}개`}">${lists.map((list, i) => `<rect x="${xs[i].toFixed(1)}" y="12" width="${wide[i].toFixed(1)}" height="${H}" rx="11" fill="${CENT_BOX[i][0]}" stroke="${CENT_BOX[i][1]}" stroke-width="1.5"/>${list.length ? lit[i] ? row(list, i) : `<g opacity=".3">${row(list, i)}</g>` : ''}`).join('')}</svg>`;
 }
 // 6단계 마지막 식 위에: 먼저 구한 값
@@ -16864,7 +16867,7 @@ function centScenario(p) {
     if (meta.phase === 'carry') { const [small, big] = at > 1 ? ['0.01', '0.1'] : ['0.1', '1']; return { ...step, hold: true, room: 2, fly: true, after: 3300, oops: v => v === '10' ? `${small}이 10개 모이면 ${big > 0.5 ? '일의 자리 1' : '소수 첫째 자리 1'}이 돼요! 1을 써 봐요.` : '', model: () => state.okLock ? col(k + 1, null, true)() : col(k, look)() }; }
     if (meta.phase === 'rem') return { ...step, back, oops: null, text: `${meta.overflowSum}에서 10을 올리고 남는 숫자를 써 봐요!`, model: col(k + 1, look) };
     const from = at < 2 && (at ? up1 : up2), [u, v] = at === 2 ? [a.C, b.C] : at ? [a.T, b.T] : [a.H, b.H];
-    return { ...step, back, ...(from ? { lines: true, text: `받아올림한 1과 ${['일의 자리', '소수 첫째 자리'][at]} ${u} + ${v}${J(v, '을/를')}\n${meta.phase === 'sum' ? '먼저 더해 봐요!' : '계산해 써 봐요!'}` } : {}) };
+    return { ...step, back, ...(from ? meta.phase === 'sum' ? { thin: true, text: `받아올림한 1과 ${u} + ${v}${J(v, '을/를')} 먼저 더해 봐요!` } : { lines: true, text: `받아올림한 1과 ${['일의 자리', '소수 첫째 자리'][at]} ${u} + ${v}${J(v, '을/를')}\n계산해 써 봐요!` } : {}) };
   });
   const tap = (kind, more) => ({ tap: kind, eq: '□', live: true, after: 1100, vertMeta: { phase: kind, activeCol: -1, filledCols: [0, 1, 2], auxCarries: placed }, model: col(2), ...more });
   const kinds = [N && '1끼리', T0 && '0.1끼리', '0.01끼리'].filter(Boolean).join(', '), wrong = [over >= 0 ? `${N}.${F}` : up1 ? `${N}.${T0}${C}` : T !== c && T ? `${N}.${c}${T}` : T ? tenthDec(p.ansI) : `${N}.${c}`, String(p.ansI)];
@@ -20916,7 +20919,7 @@ function placeValueTableDynUniv(kind, stepIdx, isOver) {
               return `<td class="pv-carry-target"><span class="pv-ca-land${calm ? ' is-on' : ''}">${clear ? carryMark() : '10 ➜ <span class="pv-carry-one">1</span>'}</span></td>`;
             }
             if (animC && animC.fromCol === i && !(clear && carriesPlaced[i])) {
-              return clear ? `<td>${isPointAdd(p) && !calm ? `<span class="pv-ten-say">${cols[i].unit}이 10개 → ${cols[i - 1].unit}</span>` : ''}</td>` : `<td><span class="pv-ca-aux" style="color:#d9480f">${animC.sum} = 10 + ${animC.rem}</span></td>`;
+              return clear ? `<td>${isPointAdd(p) && !calm ? `<span class="pv-ten-say${cols.length > 2 ? ' duo' : ''}">${cols[i].unit}이 10개${cols.length > 2 ? '<br>' : ' '}→ ${cols[i - 1].unit}</span>` : ''}</td>` : `<td><span class="pv-ca-aux" style="color:#d9480f">${animC.sum} = 10 + ${animC.rem}</span></td>`;
             }
             if (carriesPlaced[i]) {
               return clear ? `<td><span class="pv-ca-land is-on">${carryMark()}</span></td>` : `<td>올림 1</td>`;
