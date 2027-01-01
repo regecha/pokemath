@@ -550,7 +550,7 @@ function t2OnResult(d){if(T2.resDone)return;T2.resDone=true;t2Done();const me=S.
   <div style="display:flex;justify-content:center;height:96px">${monImg(partnerId(),'anim')}</div>
   <p><b>${mates.map(esc).join(' · ')}</b> 팀 vs <b>${foes.map(esc).join(' · ')}</b> 팀</p>${why?`<p class=mut>${why}</p>`:''}
   <p>내가 맞힌 문제 ${qc}개</p>
-  <div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} +${PVP_WIN}</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>
+  <div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} ${PVP_WIN}개 돌려받았어요</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>
   <div class=mbtns><button class="btn gold" data-a=x>확인</button></div></div>`,{x:()=>t2AfterResult(),_close:()=>{}});}
 function t2AfterResult(){const md=t2Md();closeM();B=null;try{$('#battle').classList.remove('on');$('#battle').innerHTML='';}catch(e){}t2Close();if(S.lvUp)try{levelUpFx();}catch(e){}(window.townReturnGo||function(f){f&&f();})(function(){t2Home(md);});}
 

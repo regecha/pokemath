@@ -12755,9 +12755,9 @@ async function bossAnswerDefense(d){if(!B||!B.coop)return;const q=pickQ({cyc:1})
 // ===== 친구 대전 (인터넷 연결 · 방 번호 4자리) =====
 // 두 기기가 같은 규칙으로 배틀을 돌리고, 행동(카드 내기·공격·차례 끝)만 주고받아요.
 // 연결은 WebRTC(PeerJS). 처음 연결할 때만 PeerJS 공개 서버를 거치고, 그 뒤는 기기끼리 바로 주고받아요.
-const PVP_COST=100;      // 한 판에 모두가 내는 코인. 이긴 사람이 진 사람 몫까지 가져가요
+const PVP_COST=100;      // 한 판에 모두가 내는 코인. 이기면 낸 만큼 그대로 돌려받고, 지면 잃어요
 const BOSS_FEE=50; // 협동 보스전 참가비 (친구가 방장에게 내는 코인)
-const PVP_WIN=PVP_COST*2; // 진 사람은 0개
+const PVP_WIN=PVP_COST; // 이긴 사람이 돌려받는 코인 (진 사람 몫은 가져가지 않아요). 진 사람은 0개
 const PVP_VER=7; // 7: 춤추새·오거폰 스킨 속성을 서로 보내 같은 속성으로 계산하는 버전 (6: 마나 연구·공부 강화·카드 보유량 패시브가 대전에도 적용)
 const PV={peer:null,conn:null,host:false,code:'',q:[],busy:false,foe:null,started:false,charged:false,tx:0,rx:0,out:[]};
 const TURN_SECRET='openrelayprojectsecret';let _turnCred=null;
@@ -12811,7 +12811,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
  if(!t.closest('#emoMenu')){const m=document.getElementById('emoMenu');if(m)m.remove();}});
 
 const pvRjTip='나갔다가 다시 들어올 때는 <b>같은 닉네임</b>을 써야 이어서 할 수 있어요.',pvNetTip=id=>`연결이 안 되나요? <a href="#" id=${id} style="color:inherit">📶 연결 시험</a>을 해 봐요. 학교 와이파이는 안 될 수 있어요.`;
-const pvCost=team=>{const c=S.meta.coins;return `<p class=bcost>${I('coin')} 참가비 <b>${PVP_COST}개</b> · 이기면 ${team?'한 명당 ':''}<b>${PVP_WIN}개</b></p>${c>=PVP_COST?'':`<p class=bcost style="background:#fff3d6;border-color:#f0a35e">${I('coin')} <b>코인이 ${PVP_COST-c}개 모자라요!</b> 문제를 맞혀 모아요.</p>`}`;};
+const pvCost=team=>{const c=S.meta.coins;return `<p class=bcost>${I('coin')} 참가비 ${team?'한 명당 ':''}<b>${PVP_COST}개</b> · 이기면 <b>돌려받고</b>, 지면 <b>잃어요</b></p>${c>=PVP_COST?'':`<p class=bcost style="background:#fff3d6;border-color:#f0a35e">${I('coin')} <b>코인이 ${PVP_COST-c}개 모자라요!</b> 문제를 맞혀 모아요.</p>`}`;};
 function renderPvp1(){S.screen='pvp';pvpClose();try{if(window.townReturnClear)townReturnClear();}catch(e){}const m=S.meta;ensureDeck();const can=m.coins>=PVP_COST;
  $('#view').innerHTML=hudHTML()+`<div class=wrap><div class="panel roomPn"><h2>${I('teacher')} 친구 대전</h2>
   <div class=roomBox id=pvBox style="display:none"></div>
@@ -13035,7 +13035,7 @@ async function pvpEnd(win){try{pvSpecHide();}catch(e){}if(B&&B.pvp){if(B.__pvDon
  M(`<div style="text-align:center"><h2 style="font-size:32px">${win===null?'대전이 멈췄어요':win?'승리!':'아쉬워요!'}</h2>
   <div style="display:flex;justify-content:center;height:96px">${monImg(partnerId(),'anim')}</div>
   <p>${esc(josa(f.name,'와과'))}의 대전 · 문제 ${qn}개 중 ${qc}개 정답</p>${win===null?'':recapHTML()}
-  ${win===null?`<p class=mut>연결이 끊겨서 코인 ${Math.round(PVP_COST/2)}개를 돌려받았어요.</p>`:`<div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} +${PVP_WIN}</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>`}
+  ${win===null?`<p class=mut>연결이 끊겨서 코인 ${Math.round(PVP_COST/2)}개를 돌려받았어요.</p>`:`<div class=row style="justify-content:center;gap:8px">${win?`<span class=pill>${I('coin')} ${PVP_WIN}개 돌려받았어요</span>`:''}<span class=pill>${I('candy')} +${qc}</span></div>`}
   ${win!==null?`<p style="margin-top:10px">이기든 지든, 친구에게 인사해 볼까요?</p>`:''}
   <div class=mbtns>${win!==null?`<button class="btn green big" data-a=gg>${I('heart')} 좋은 경기!</button>`:''}<button class="btn gold" data-a=x>확인</button></div></div>`,
   {rcCopy:recapCopy,gg:b=>{pvpSend({t:'gg'});me.pvp.gg=(me.pvp.gg||0)+1;autoSave();toast('친구에게 "좋은 경기!"라고 인사했어요');b.disabled=true;},x:()=>{closeM();B=null;$('#battle').classList.remove('on');$('#battle').innerHTML='';setTimeout(pvpClose,1500);if(S.lvUp)levelUpFx();(window.townReturnGo||function(f){f&&f();})(function(){renderPvp();});},_close:()=>{}});}
@@ -13839,7 +13839,7 @@ function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return render
  try{m.unl=m.unl||{};FEAT.forEach(f=>{m.unl[f.k]=1;});}catch(e){} /* 처음부터 모든 메뉴 해금 */
  const done=trainDone(m);const gh=lastTrain();const partner=bestPartner();
  const tiles=FEAT.filter(f=>m.unl[f.k]).map(f=>{const extra=f.k==='pack'&&m.packs>0?`<span class=badgeDot>${m.packs}</span>`:(f.k==='season'&&attCanClaim(m)?`<span class=badgeDot>!</span>`:'');
-  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`이기면 ${PVP_WIN}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`메달 ${achSum(m)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
+  const td={pack:m.packs>0?'눌러서 열기!':`코인 100개 = 카드팩 1개 (지금 ${m.coins})`,dex:`${ownCount()} / ${MON_IDS.length}마리`,league:`배지 ${Object.keys(m.gyms).length}/9`,grow:`${streakDays()>0?streakDays()+'일째 공부 중':'오늘 첫 기록을 남겨 봐요'}${wbOpenN(m)?` · 📝 오답 ${wbOpenN(m)}`:''}`,endless:`포획 ${(m.endless&&m.endless.caught)||0}마리 · 오답 복습·전설 등장`,season:attHubText(m),rescue:(window.RESQ?RESQ.hubText():''),pvp:`참가비 ${PVP_COST}코인 · ${(m.pvp&&m.pvp.n)||0}판`,bosscoop:'🎟️ 티켓 '+bossTickets()+'장 · 협동 보스 공략',map:`${Object.keys(m.badges).length}개 단원 배지`,deck:`${m.deck.length}장`,card:(()=>{const t=cardTier(m);return t?`${t.n} 카드`:`에너지 ${stoneList(m).length}/5`;})(),ach:`메달 ${achSum(m)}/${ACH.length*3}${strengths(m)[0]?' · '+STR[strengths(m)[0].k].n:''}`}[f.k];
   return `<button class=tile data-f="${f.k}">${extra}${m.unlNew[f.k]?'<i class=newTag>NEW</i>':''}<span class=ti>${I(f.ic,'ti')}</span><span class=tn>${f.n}</span><span class=td>${td}</span></button>`;}).join('');
  const next=FEAT.find(f=>!m.unl[f.k]);
  $('#view').innerHTML=hudHTML()+`<div class=wrap>
@@ -20669,7 +20669,7 @@ rlTutorial=function(){
 })();
 </script>
 
-<script id="team2v2" src="team2v2.js?v=261247"></script>
+<script id="team2v2" src="team2v2.js?v=270101"></script>
 <script id="rm-js">
 /* ===================================================================
    🎲 랜덤 매칭 (지금은 AI 친구와 함께) — 1:1 · 2:2 · 2인 보스전(턴제·동시) · 3인 보스전 · 4인 보스전 · 5인 보스전
@@ -21229,7 +21229,7 @@ const UPDATE_NOTICE={
   try{toast((startAt?'오락실을':'마을 화면을')+' 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');}catch(e){}
  }
  // 일반 스크립트를 병렬로 받고, 모두 준비된 다음에만 마을을 초기화합니다.
- const townVersion='261290';
+ const townVersion='270101';
  const modules=window.TownModules=Object.create(null);
  const pending=Object.create(null);
  function loadPart(name){

@@ -1811,7 +1811,7 @@ function t2PvpPick(){
  const who=T2.host?'마을 친구 모두에게':(nFr>1?'방장과 다른 친구 모두에게':'방장에게');
  TW.held.length=0;const acts={_close:()=>closeM(),x:()=>closeM(),solo:()=>{closeM();townLeave(()=>{ac&&ac();NAV.pvp();});},
   p1:()=>{closeM();t2InviteStart('pvp1',1,'1:1 친구 대전');},p2:()=>{closeM();t2InviteStart('pvp2',3,'2:2 팀 대전');}};
- M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${cost}개씩 내고 이기면 ${cost*2}개! (지금 ${S.meta.coins}개) · ${who} 알림이 가고 선착순으로 입장해요!</p>
+ M(`<h2>⚔️ 친구 대전 · 같이 할 친구 모으기</h2><p class=mut style="text-align:center;font-size:13.5px;margin:2px 0 8px">한 판에 코인 ${cost}개씩 내요. 이기면 돌려받고, 지면 잃어요! (지금 ${S.meta.coins}개) · ${who} 알림이 가고 선착순으로 입장해요!</p>
   <div class=wmList>
    <button class="btn ghost wmBtn" data-a=p1 ${(!can||nFr<1)?'disabled':''}><span class=wmIc>⚔️</span><span class=wmTx><b>1:1 친구 대전</b><small>${!can?'코인이 모자라요':nFr<1?'친구가 1명 이상 필요해요':'선착순 1명과 대결'}</small></span></button>
    <button class="btn ghost wmBtn" data-a=p2 ${(!can||nFr<3)?'disabled':''}><span class=wmIc>🤝</span><span class=wmTx><b>2:2 팀 대전</b><small>${!can?'코인이 모자라요':nFr<3?'지금 마을 친구 '+nFr+'명 (3명 필요)':'선착순 3명과 2:2 팀 대결'}</small></span></button>
