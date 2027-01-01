@@ -352,7 +352,7 @@ async function townArcGate(onPass,o){ // o: 게임 도중 아이템을 쓸 때 {
 }
 function townHallGo(kind,vs){town.TW.hb={x:town.TW.p.x,y:town.TW.p.y,dir:town.TW.p.dir};townFadeTo(()=>{const b=town.TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
 function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 오락실 방으로 복귀: 미니게임 뒤 연습장은 꺼진 채로 둬요
- if(town.TW.gm&&town.TW.gm.caught)try{autoSave();}catch(e){} // 판을 끝내지 않고 나가도 낚은 포켓몬은 수첩에 남아요
+ if(town.TW.gm&&(town.TW.gm.caught||town.TW.gm._wbN))try{autoSave();}catch(e){} // 판을 끝내지 않고 나가도 낚은 포켓몬은 수첩에, 틀린 계산은 오답 노트에 남아요
  const b=town.TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-2,dir:1};townSetScene('hall',b.x,b.y,b.dir);town.TW.game=null;town.TW.gm=null;town.TW.vs=null;gmUiClose();townArcPauseReset();}
 function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;const A=townMeta().arcade;if(!town.TW.hmode)town.TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();town.TW.hmode=town.TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
@@ -856,7 +856,7 @@ function townGmBegin(kind,vs){town.TW.vs=vs||null;town.TW.gm=null;town.TW.game=n
   const seed=vs?vs.seed:((Math.random()*2147483000)|0),g={kind,st:vs?'count':'ready',t:0,rt:0,score:0,rng:townGmRng(seed),seed,newBest:false,overAt:0,vs:!!vs,over:false,flash:0,shake:0,fx:{parts:[],pops:[]},combo:0,maxc:0,mul:1,sp:0,sec:99,pid:25,_best0:b0,_nbPop:0};
  try{g.pid=partnerId()||S.meta.starter||25;}catch(e){g.pid=S.meta.starter||25;}
  town.TW.gm=g;try{townFit();}catch(e){} // 화면 크기부터 맞추고 만들어요: 인형·바구니가 틀 밖에서 시작하지 않게
- if(kind==='calc'){g.q=null;g.lock=0;g.n=0;g.qt=0;g.pk=-1;g.pkAt=-999;g.pkOk=false;g.hop=0;g.gold=false;g.slow=0;g.fever=0;g.fs=0;}
+ if(kind==='calc'){g.q=null;g.lock=0;g.n=0;g.qt=0;g.pk=-1;g.pkAt=-999;g.pkOk=false;g.rv=0;g._wbN=0;g.hop=0;g.gold=false;g.slow=0;g.fever=0;g.fs=0;}
  if(kind==='catch'){g.bx=(town.TW.vw||160)/2;g.tx=g.bx;g.vx=0;g.balls=[];g.rings=[];g.nxt=700;g.mag=0;g.dbl=0;g.sq=0;g.face=0;g.star=0;g.rush=0;g.clk=0;}
  if(kind==='whack'){g.holes=[];g.nxt=800;g.hm=null;g.fz=0;g.wfever=0;}
  if(kind==='jump')townJumpInit(g);
@@ -896,15 +896,64 @@ function townGmUpdate(dt){const g=town.TW.gm;if(!g)return;g.t+=dt;townVsPush(g.s
  if(g.kind==='whack')townWhackUpdate(g,dt);
  if(g.rt>=lim&&g.st==='run'&&!(g.kind==='fish'&&townFishLast(g,lim))){g.st='timeup';g.tuAt=g.t;townArcPauseUi();gmTone(220,.4,'sawtooth',.05,0,110);}}
 // ---- ➕ 번개 계산 ----
-function townCalcQ(r,n){let gr=3;try{gr=parseInt(String(S.meta.gs).split('-')[0])||3;}catch(e){}const lv=Math.min(3,Math.floor((n||0)/6)),m=1+lv*.4,ri=(a,b)=>a+Math.floor(r()*(Math.max(a,Math.floor(b*m))-a+1));let a,b,ans,txt;const kind=r();
- if(gr<=2){if(kind<.55){a=ri(1,20);b=ri(1,20);ans=a+b;txt=a+' + '+b;}else{a=ri(5,30);b=ri(1,a);if(b>a)[a,b]=[b,a];ans=a-b;txt=a+' − '+b;}}
- else if(gr<=4){if(kind<.3){a=ri(10,99);b=ri(10,99);ans=a+b;txt=a+' + '+b;}else if(kind<.55){a=ri(20,99);b=ri(10,a);if(b>a)[a,b]=[b,a];ans=a-b;txt=a+' − '+b;}else{a=ri(2,9);b=ri(2,9);ans=a*b;txt=a+' × '+b;}}
- else{if(kind<.25){a=ri(50,300);b=ri(20,200);ans=a+b;txt=a+' + '+b;}else if(kind<.45){a=ri(100,400);b=ri(20,a-10);if(b>a)[a,b]=[b,a];ans=a-b;txt=a+' − '+b;}else if(kind<.75){a=ri(3,12);b=ri(3,12);ans=a*b;txt=a+' × '+b;}else{b=ri(2,9);const c=ri(2,12);a=b*c;ans=c;txt=a+' ÷ '+b;}}
- const set=[ans];let guard=0;while(set.length<3&&guard++<40){const d=[1,2,3,10,-1,-2,-10][Math.floor(r()*7)],v=ans+d;if(v>=0&&set.indexOf(v)<0)set.push(v);}while(set.length<3)set.push(ans+set.length+10);
- for(let i=2;i>0;i--){const j=Math.floor(r()*(i+1));[set[i],set[j]]=[set[j],set[i]];}
- return{txt,ans,opts:set};}
+/* 문제 갈래. 저마다 {t 식, a 정답, w 아이들이 실제로 하는 실수로 나오는 답, k 오답 노트에 넣을 단원, e 짧은 풀이, u 가장 작은 자리}
+   받아올림을 빠뜨린 답, 큰 수에서 작은 수를 그냥 뺀 답, 구구단을 한 칸 건너뛴 답, 계산 순서를 바꾼 답처럼요. i(a,b)는 a부터 b까지 아무 수 */
+const CQ_E={up:'낱개끼리 더해 10이 되면 윗자리로 1을 올려요. → ',dn:'낱개끼리 못 빼면 윗자리에서 10을 빌려 와요. → ',md:'곱셈과 나눗셈을 먼저 계산해요. → ',br:'괄호 안을 먼저 계산해요. → ',pt:'자연수처럼 계산한 다음 소수점을 찍어요. → '};
+const cqAdd=(a,b,k,z=1)=>{const v=a+b,c=(a/z)%10+(b/z)%10>=10;return{t:a+' + '+b,a:v,w:v<10?[v-1,v+1,Math.abs(a-b)]:c?[v-10*z,v-z,v+z]:[v+10*z,v-10*z,Math.abs(a-b)],k,e:c?CQ_E.up:'같은 자리끼리 더해요. → ',u:z};};
+const cqSub=(a,b,k,z=1)=>{const v=a-b,A=(a/z)%10,B=(b/z)%10,c=A<B;return{t:a+' − '+b,a:v,w:a<20?[c?B-A:v+2,v+1,v-1]:c?[v+10*z,v+2*(B-A)*z,v-10*z]:[v+10*z,v-10*z,v+z],k,e:c?CQ_E.dn:'같은 자리끼리 빼요. → ',u:z};};
+const CQ_T={
+ a5:i=>{const a=i(1,4);return cqAdd(a,i(1,5-a),'1d');},s5:i=>{const a=i(2,5);return cqSub(a,i(1,a-1),'1e');},
+ a9:i=>{const a=i(1,8);return cqAdd(a,i(1,9-a),'1d');},s9:i=>{const a=i(3,9);return cqSub(a,i(1,a-1),'1e');},
+ a18:i=>{const a=i(2,9);return cqAdd(a,i(11-a,9),'1y226');},s18:i=>{const a=i(11,18);return cqSub(a,i(a-9,9),'1y229');},
+ a2n:i=>{const u=i(1,8);return cqAdd(i(1,8)*10+u,i(1,9-u),'2b');},s2n:i=>{const u=i(2,9);return cqSub(i(1,9)*10+u,i(1,u-1),'2b');},
+ a22:i=>{const a=i(12,78),b=i(11,99-a);return cqAdd(a,b,a%10+b%10>9?'3b':'2l');},s22:i=>{const a=i(31,98),b=i(11,a-4);return cqSub(a,b,a%10<b%10?'3c':'2m');},
+ a33:i=>cqAdd(i(11,49)*10,i(11,49)*10,'5a',10),s33:i=>{const a=i(31,98);return cqSub(a*10,i(11,a-4)*10,'5b',10);},
+ t25:i=>cqMul([2,5][i(0,1)],i(2,9)),t9:i=>cqMul(i(2,9),i(2,9)),
+ d9:i=>{const b=i(2,9),c=i(2,9);return{t:b*c+' ÷ '+b,a:c,w:[c+1,c-1,b],k:'5c',e:b+'단 곱셈구구에서 '+b*c+'이 되는 수를 찾아요. → '};},
+ m21:i=>{const a=i(12,39),b=i(2,5),T=a-a%10,u=a%10*b;return{t:a+' × '+b,a:a*b,w:u>9?[T*b+u%10,T*b+u+10,a*(b-1)]:[T*b+a%10,a*(b+1),a*b+10],k:'5d',e:'십의 자리와 일의 자리를 따로 곱해서 더해요. → '};},
+ m2t:i=>{const a=i(0,1)?i(2,9)*10:i(11,24),b=i(2,5)*10;return{t:a+' × '+b,a:a*b,w:[a*b/10,a*b*10,a*(b-10),a*(b+10),a*b-100,a*b+100],k:'6j',u:10,e:'0을 빼고 곱한 다음 뺀 0을 다시 붙여요. → '};},
+ m31:i=>{const a=i(11,25),b=i(2,5),u=a%10*b;return{t:a*10+' × '+b,a:a*b*10,w:[a*b,a*b*100,u>9?a*b*10-100:a*b*10+100,a*(b+1)*10],k:'6a',u:10,e:a+' × '+b+'를 먼저 구하고 0을 붙여요. → '};},
+ d21:i=>{const b=i(2,6),c=i(11,30);return{t:b*c+' ÷ '+b,a:c,w:[c+10,c-10,c+1,c-1],k:b*c>99?'6d':'3y210',e:'십의 자리부터 나누고 남은 것을 내려요. → '};},
+ d2t:i=>{const b=i(2,9),c=i(2,9);return{t:b*c*10+' ÷ '+b*10,a:c,w:[c*10,c+1,c-1],k:'7p',e:'0을 하나씩 빼고 '+b*c+' ÷ '+b+'로 생각해요. → '};},
+ x1:i=>{const a=i(2,20),b=i(2,9),c=i(2,9);return{t:a+' + '+b+' × '+c,a:a+b*c,w:[(a+b)*c,a+b*c+b,a+b*c-10],k:'es:6수01-01-03',e:CQ_E.md};},
+ x2:i=>{const b=i(2,9),c=i(2,9),a=b*c+i(1,20);return{t:a+' − '+b+' × '+c,a:a-b*c,w:[(a-b)*c,a-b*c+b,a-b*c+10],k:'es:6수01-01-03',e:CQ_E.md};},
+ x3:i=>{const c=i(2,6),q=i(2,9),b=c*q,m=i(0,1),a=m?q+i(2,20):i(2,20);return{t:a+(m?' − ':' + ')+b+' ÷ '+c,a:m?a-q:a+q,w:[m?a-q-1:Math.floor((a+b)/c),m?a+q:Math.abs(a-q),(m?a-q:a+q)+1],k:'es:6수01-01-04',e:CQ_E.md};},
+ x4:i=>{const c=i(2,6),m=i(0,1),a=m?i(6,20):i(2,12),b=m?i(2,a-3):i(2,9),v=m?a-b:a+b;return{t:'('+a+(m?' − ':' + ')+b+') × '+c,a:v*c,w:[m?a*c-b:a+b*c,v*c+c,v*c-10],k:'es:6수01-01-05',e:CQ_E.br};},
+ x5:i=>{const c=i(2,6),q=i(2,9),b=i(1,c*q-1);return{t:'('+(c*q-b)+' + '+b+') ÷ '+c,a:q,w:[q+1,q-1,q+c],k:'es:6수01-01-05',e:CQ_E.br};},
+ x6:i=>{const c=i(2,6),q=i(2,6),b=i(2,9);return{t:c*q+' × '+b+' ÷ '+c,a:q*b,w:[q*b+q,q*b-10,q+b],k:'es:6수01-01-02',e:'앞에서부터 차례로 계산해요. → '};},
+ af:i=>{const a=i(3,19),b=i(2,9);return cqDot(a+b,a/10+' + '+b/10,'8e',[a+b-10,(a+b)*10,(a+b)/10],'소수점끼리 자리를 맞춰 더해요. → ');},
+ sf:i=>{const a=i(11,29),b=i(2,9);return cqDot(a-b,a/10+' − '+b/10,'8f',[a-b+10,(a-b)*10,(a-b)/10],'소수점끼리 자리를 맞춰 빼요. → ');},
+ mf:i=>{const a=i(2,15),b=i(2,9);return cqDot(a*b,a/10+' × '+b,'es:6수01-13-01',[a*b*10,a*b/10,a*b+a],CQ_E.pt);},
+ df:i=>{const b=i(2,9),c=i(2,15);return cqDot(c,b*c/10+' ÷ '+b,c<10?'es:6수01-15-02':'es:6수01-15-01',[c*10,c/10,c+1],CQ_E.pt);}
+};
+function cqMul(a,b){return{t:a+' × '+b,a:a*b,w:[a*(b+1),a*(b-1),(a+1)*b,(a-1)*b,a*b+10,a*b-10],k:'4b'+a,e:a+'씩 '+b+'번 더한 수예요. → '};}
+function cqDot(v,t,k,w,e){return{t,a:v/10,w:w.map(x=>x/10),k,e,u:.1};}
+/* 학년·학기마다 [처음 여섯 문제(한 학년 아래) · 일곱 번째부터 · 열여섯 번째부터] */
+const CQ_L={'1-1':['a5 s5','a9 s9','a9 s9'],'1-2':['a9 s9','a18 s18 a2n','a18 s18 a2n s2n'],
+ '2-1':['a18 s18','a22 s22 a2n','a22 s22'],'2-2':['a18 s18','t25 a22 s22','t9 t9 a22 s22'],
+ '3-1':['t9 a22 s22','t9 d9 a22 s22','t9 d9 m21 a33 s33'],'3-2':['t9 a22 s22','d9 m21 a33 s33','m21 d21 a33 s33'],
+ '4-1':['d9 m21 a33','m21 d21 m31 s33','m2t d2t m31 d21'],'4-2':['d9 m21 a33','m2t d2t m31 d21','m2t d2t m31 af sf'],
+ '5-1':['m21 d21 d2t','x1 x2 x3','x1 x3 x4 x5'],'5-2':['m21 d21 d2t','x1 x2 x3 x4','x3 x4 x5 mf'],
+ '6-1':['x1 x3 m31','x4 x5 x6 mf','x2 x4 x6 mf df'],'6-2':['x1 x3 m31','x4 x5 x6 mf','x2 x4 x6 mf df']};
+/* 보기 세 개: 정답이 작은 수·가운데 수·큰 수가 되는 일이 똑같이 나와요. 20이 넘는 답에는 일의 자리가 같은 보기를 꼭 섞어서, 끝자리만 보고는 못 골라요 */
+function townCalcOpts(r,a,w,u){
+ const R=v=>Math.round(v*1000)/1000,big=a/u>=20,end=v=>Math.round(v/u)%10,same=v=>Math.abs(v/u-Math.round(v/u))<.01&&end(v)===end(a),near=(big?[10,1,20,2,9,11,30]:[1,2,3,4]).reduce((L,d)=>L.concat(a+d*u,a-d*u),[]);
+ const W=w.map(R),all=[...new Set(W.concat(near.map(R)))].filter(v=>v>=0&&v!==a),lo=all.filter(v=>v<a),hi=all.filter(v=>v>a),got=[];
+ let rk=Math.floor(r()*3);if(rk===2&&lo.length<2)rk=1;if(rk===1&&!lo.length)rk=0;
+ const sides=rk===0?[hi,hi]:rk===2?[lo,lo]:r()<.5?[lo,hi]:[hi,lo],tri=r()<.35;
+ sides.forEach((L,i)=>{L=L.filter(v=>got.indexOf(v)<0);const S=big?L.filter(v=>same(v)===(i===0||tri)):L,A=S.length?S:L,M=A.filter(v=>W.indexOf(v)>=0),P=M.length&&r()<.8?M:A.slice(0,3);got.push(P[Math.floor(r()*P.length)]);});
+ const set=[a].concat(got);for(let i=2;i>0;i--){const j=Math.floor(r()*(i+1));[set[i],set[j]]=[set[j],set[i]];}
+ return set;}
+function townCalcQ(r,n){let gs='3-1';try{const m=/^([1-6])(?:-([12]))?/.exec(String(S.meta.gs));if(m)gs=m[1]+'-'+(m[2]||1);}catch(e){}
+ const L=CQ_L[gs][(n|0)<6?0:(n|0)<15?1:2].split(' '),i=(a,b)=>a+Math.floor(r()*(b-a+1)),q=CQ_T[L[Math.floor(r()*L.length)]](i);
+ return{txt:q.t,ans:q.a,opts:townCalcOpts(r,q.a,q.w,q.u||1),k:q.k,e:q.e};}
+/* 틀린 문제는 오답 노트에 평소 문제와 같은 모양으로 넣어요. 노트가 넘치지 않게 한 판에 3개까지, 오늘 담긴 문제가 12개가 되거나 수학 칸이 45개 차면 그만 넣고, 보자마자 아무거나 누른 것(0.7초 안)은 안 넣어요 */
+function townCalcNote(g,i){try{const q=g.q,m=S.meta;if(g.spec||g.qt<700||(g._wbN|0)>=3||typeof wbAdd!=='function'||!q.k||typeof SKM==='undefined'||!SKM[q.k])return;
+  const L=Array.isArray(m.wb)?m.wb:[],d=today();if(L.filter(e=>e&&e.t===d).length>=12||wbOpenN(m,'math')>=45)return;
+  const a=nf(q.ans),t=q.txt+' = ?';wbAdd({sk:q.k,key:q.k+'|'+t+'|0|'+a,q:t,a,ch:q.opts.map(nf),e:q.e+q.txt+' = '+a},false,{choice:nf(q.opts[i])});g._wbN=(g._wbN|0)+1;}catch(e){}}
+const CQ_SHOW=800; // 틀리면 정답을 이만큼(ms) 보여 주고 다음 문제로 넘어가요
 function townCalcNext(g){g.q=townCalcQ(g.rng,g.n);g.n++;g.qt=0;g.slow=0;g.gold=(g.n%7===0);}
-function townCalcUpdate(g,dt){g.qt+=dt;if(g.fever>0){g.fever-=dt;if(g.fever<=0)g.fever=0;}if(g.qt>6000&&!g.slow&&g.st==='run'){g.slow=1;g.fs=0;if(g.combo>0){gmMiss(g);gmNote(g,'⏰ 너무 느려요','#c9c2ff',8);}}if(g.lock>0)g.lock-=dt;if(g.hop>0)g.hop-=dt;}
+function townCalcUpdate(g,dt){if(!g.rv)g.qt+=dt;if(g.fever>0){g.fever-=dt;if(g.fever<=0)g.fever=0;}if(g.qt>6000&&!g.slow&&!g.rv&&g.st==='run'){g.slow=1;g.fs=0;if(g.combo>0){gmMiss(g);gmNote(g,'⏰ 너무 느려요','#c9c2ff',8);}}if(g.lock>0){g.lock-=dt;if(g.lock<=0&&g.rv){g.rv=0;townCalcNext(g);}}if(g.hop>0)g.hop-=dt;} // rv: 틀린 뒤 정답을 초록색으로 보여 주는 중
 function townCalcPick(g,i){if(g.st!=='run'||g.lock>0||!g.q||i<0||i>2)return;const L=g.btn&&g.btn[i],bx=L?L.x+L.w/2:town.TW.vw/2,by=L?L.y:town.TW.vh*.7;
  g.pk=i;g.pkAt=g.t;g.evn=(g.evn|0)+1;g.evok=g.q.opts[i]===g.q.ans?1:0;
  if(g.q.opts[i]===g.q.ans){g.pkOk=true;gmMul(g,4);const gd=g.gold,fv=g.fever>0?2:1;gmGain(g,(gd?2:1)*fv,bx,by-6);
@@ -913,8 +962,8 @@ function townCalcPick(g,i){if(g.st!=='run'||g.lock>0||!g.q||i<0||i>2)return;cons
   if(gd){gmNote(g,'★ 보너스 문제!','#ffd23f',11);if(g.qt<2500){g.rt=Math.max(0,g.rt-2000);gmTimeFx('+2초',1);}}
   g.flash=140;g.fc=fv>1?'#ffd23f':'#7dffb0';g.hop=300;gmBurst(g,bx,by,['#7dffb0','#ffd23f','#fff'],12,90);gmTone(520+Math.min(g.combo,10)*50,.07,'square',.05);gmTone(780+Math.min(g.combo,10)*50,.09,'square',.05,.06);
   if(g.combo>0&&g.combo%10===0)gmNote(g,'🔥 '+g.combo+'연속!','#ff9a3c',12);townCalcNext(g);}
- else{g.pkOk=false;g.fs=0;if(g.fever>0){g.fever=0;g.lock=350;g.flash=200;g.fc='#9bd0ff';gmPop(g,bx,by-8,'⚡ 피버 방어!','#9bd0ff',10);gmTone(300,.15,'triangle',.05);return;}
-  window.gameHaptic?.('wrong');gmMiss(g);g.lock=450;g.rt+=1500;g.flash=260;g.fc='#ff7a8a';g.shake=240;gmTimeFx('−1.5초',0);gmBurst(g,bx,by,'#ff7a8a',8,60);gmTone(180,.25,'sawtooth',.05,0,110);}}
+ else{g.pkOk=false;g.fs=0;g.rv=1;g.lock=CQ_SHOW;townCalcNote(g,i);if(g.fever>0){g.fever=0;g.flash=200;g.fc='#9bd0ff';gmPop(g,bx,by-8,'⚡ 피버 방어!','#9bd0ff',10);gmTone(300,.15,'triangle',.05);return;}
+  window.gameHaptic?.('wrong');gmMiss(g);g.rt+=1500;g.flash=260;g.fc='#ff7a8a';g.shake=240;gmTimeFx('−1.5초',0);gmBurst(g,bx,by,'#ff7a8a',8,60);gmTone(180,.25,'sawtooth',.05,0,110);}}
 // ---- 🧺 볼 받기 ----
 function townCatchUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,yo=gmYo(),by=vh-30;
  if(g.mag>0)g.mag-=dt;if(g.dbl>0)g.dbl-=dt;if(g.clk>0)g.clk-=dt;if(g.star>0){g.star-=dt;if(g.star<=0)g.star=0;}if(g.rt>=30000&&!g.rush){g.rush=1;gmHype(g,'볼 소나기!','blue',{sz:18,d:800,p:2});gmTone(880,.1,'square',.05);gmTone(1320,.14,'square',.05,.08);}if(g.sq>0)g.sq-=dt;
@@ -1407,7 +1456,7 @@ function gmNewKey(e,k,g){
  }
  return false;}
 
-function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.fresh?' · 수첩에 새로 '+G.fresh+'마리':'')+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');if(G.kind==='duel')return (G.wins|0)+'번 이겼어요'+(G.just?' · 딱 막기 '+G.just+'번':'');return '';}
+function gmSum(G){if(G.kind==='calc'&&G._wbN)return (G.maxc>=3?'최고 연속 '+G.maxc+' · ':'')+'틀린 문제 '+G._wbN+'개를 오답 노트에 넣었어요';if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.fresh?' · 수첩에 새로 '+G.fresh+'마리':'')+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');if(G.kind==='duel')return (G.wins|0)+'번 이겼어요'+(G.just?' · 딱 막기 '+G.just+'번':'');return '';}
 // 진행 중 바뀌는 상태와 테마는 게임을 실행할 때마다 읽습니다.
 const api = {
  get TW(){return town.TW;}, get GT(){return GT;}, gmTone, gmCompact, gmCacheCv, gmBurst,
@@ -1645,7 +1694,7 @@ function townCalcDraw(g,G,tx,vw,vh,yo,ts){const top=yo+4,bh=vh-top-4,low=!!S.met
  if(!gmTileX(g,G.gold?'m_flr_bon':'m_flr_norm',0,fy,vw,8,0)){for(let x=0;x<vw;x+=10){g.fillStyle=((x/10)|0)%2?(G.gold?'#6a4616':'#3a2d7a'):(G.gold?'#5a3a14':'#2f2466');g.fillRect(x,fy+2,10,6);}g.fillStyle=G.gold?'#ffd23f':'#ff7ad9';g.fillRect(0,fy,vw,2);}
  const q=G.q,on=G.st==='run'||G.st==='timeup'||G.st==='over',W=Math.min(vw-16,264),wx=Math.round((vw-W)/2),ch=Math.max(50,Math.min(84,Math.round(bh*.25))),sp0=fy-28-top,cy=Math.round(top+Math.max(2,(sp0-ch)*.55));
  if(on){gmCard(g,wx,cy,W,ch,G.gold?'gold':'panel');
-  if(q){const txt=q.txt+' = ?';const fs=Math.max(12,Math.min(27,Math.round(ch*.46),Math.floor((W-18)/townCalcWid(g,txt).w*100)));townCalcQImg(g,G,txt,wx+W/2,cy+Math.round(ch*.47),fs,1+Math.max(0,(140-G.qt)/140)*.1,G.gold?'#5a3200':GT.pi);}
+  if(q){const txt=q.txt+' = '+(G.rv?q.ans:'?');const fs=Math.max(12,Math.min(27,Math.round(ch*.46),Math.floor((W-18)/townCalcWid(g,txt).w*100)));townCalcQImg(g,G,txt,wx+W/2,cy+Math.round(ch*.47),fs,1+Math.max(0,(140-G.qt)/140)*.1,G.gold?'#5a3200':GT.pi);}
   tx(G.gold?'보너스 문제 ×2':'문제 '+Math.max(1,G.n),wx+9,cy+9,7.5,G.gold?'#8a4300':GT.pm,'left',1);
   if(G.st==='run'){const bw=W-18,by=cy+ch-10;gmBar(g,wx+9,by,bw,5.5,1-G.qt/6000,G.qt<1000?'#f2b02e':(G.qt<2000?'#5cba82':'#9a97ad'),G.gold?{ln:'#9a6410',bg:'#fff1cf'}:{ln:GT.pe,bg:GT.ph||'#e3d9c0'});gmDraw(g,'lightning',wx+9+bw*(4000/6000),by+2.5,8,10,{center:true});}}
  const gap=6,w=Math.floor((W-gap*2)/3),h=Math.max(34,Math.min(54,Math.round(bh*.24))),byy=vh-h-10;
@@ -1656,9 +1705,9 @@ function townCalcDraw(g,G,tx,vw,vh,yo,ts){const top=yo+4,bh=vh-top-4,low=!!S.met
  else if(G.hop>0){if(!gmDraw(g,'sparkle',px+16,py-24,7,7,{center:true}))tx('✨',px+16,py-24,10,'#ffd23f');}
  if(hot&&!low)for(let i=0;i<6;i++){const a=ts/400+i*1.05;g.fillStyle=cols[i%5];g.fillRect(Math.round(px+Math.cos(a)*22),Math.round(py-12+Math.sin(a)*8),2,2);}
  G.btn=[];
- if(on)for(let i=0;i<3;i++){const bx=wx+i*(w+gap),mine=G.pk===i&&G.t-G.pkAt<280,bad=G.lock>0&&G.pk===i&&!G.pkOk,dim=G.lock>0&&q&&q.opts[i]!==q.ans&&G.pk!==i,x=bx+(bad&&!low?Math.round(Math.sin(ts/22)*3):0);G.btn.push({x:bx,y:byy,w,h});
-  const dn=gmCard(g,x,byy,w,h,bad?'red':(mine&&G.pkOk?'green':['pink','blue','gold'][i]),{e:5,r:9,dn:G.pk===i&&G.t-G.pkAt<160,a:dim?.5:1});
-  if(q)tx(String(q.opts[i]),x+w/2,byy+dn+h/2,Math.max(14,Math.min(23,Math.round(w/3))),'#472a10','center',1);
+ if(on)for(let i=0;i<3;i++){const bx=wx+i*(w+gap),mine=G.pk===i&&G.t-G.pkAt<280,bad=G.lock>0&&G.pk===i&&!G.pkOk,good=G.rv&&q&&q.opts[i]===q.ans,dim=G.lock>0&&q&&!good&&G.pk!==i,x=bx+(bad&&!low?Math.round(Math.sin(ts/22)*3):0);G.btn.push({x:bx,y:byy,w,h});
+  const dn=gmCard(g,x,byy,w,h,bad?'red':(good||mine&&G.pkOk?'green':['pink','blue','gold'][i]),{e:5,r:9,dn:G.pk===i&&G.t-G.pkAt<160,a:dim?.5:1});
+  if(good)tx('정답!',x+w/2,byy-7-(low?0:Math.abs(Math.sin(ts/110))*3),10,'#a8f0b4');if(q)tx(nf(q.opts[i]),x+w/2,byy+dn+h/2,Math.max(12,Math.min(23,Math.round(w/3),Math.floor(w*1.55/Math.max(3,nf(q.opts[i]).length)))),'#472a10','center',1);
   if(!town.TW.touch)tx(String(i+1),x+8,byy+dn+8,8,'rgba(71,42,16,.6)','center',1);}}
 
 // ---------------------------------------------------------------------
