@@ -132,8 +132,8 @@ function townRaceDraw(g,G,tx,vw,vh,yo,ts){const Q=townRaceGeo(),{rx,rw,lw,py}=Q,
   // 아래 계기판(달린 거리 · 부스트 세 칸 · 시속)과 ◀ ▶ · 부스트 단추 — 단추 그림은 r_nbtn_*
   if(!G.hide){const F=window.ARCFX,on=G.boost>0,full=(G.nitro||0)>=3&&!on,kmh=Math.round(G.speed*1.2),py2=vh-20;
    const pw=Math.min(vw-8,270),p0=Math.round((vw-pw)/2);if(F)F.plate(g,p0,py2,pw,17,on?'#ffd23f':'#7a68c8',{bg:'#160f32'});else gmBox(g,p0,py2,pw,17,'rgba(14,10,36,.88)','#4c408a',true);
-   tx(Math.floor(G.dist/10)+'m',p0+8,py2+9,11,'#fff','left',1);
-   for(let ni=0;ni<3;ni++){const lit=on||ni<(G.nitro||0),nx=Math.round(vw/2-37+ni*15);g.fillStyle='#0d0822';g.fillRect(nx-1,py2+4,14,9);g.fillStyle=lit?(on||full)&&((ts/120|0)+ni)%2?'#fff6b0':'#ffd23f':'#2f2660';g.fillRect(nx,py2+5,12,7);if(lit){g.fillStyle='rgba(255,255,255,.6)';g.fillRect(nx,py2+5,12,2);}}
+   tx(Math.floor(G.dist/10)+'m',p0+7,py2+9,G.dist>=10000?9.5:11,'#fff','left',1);
+   for(let ni=0;ni<3;ni++){const lit=on||ni<(G.nitro||0),nx=Math.round(vw/2-35+ni*15);g.fillStyle='#0d0822';g.fillRect(nx-1,py2+4,14,9);g.fillStyle=lit?(on||full)&&((ts/120|0)+ni)%2?'#fff6b0':'#ffd23f':'#2f2660';g.fillRect(nx,py2+5,12,7);if(lit){g.fillStyle='rgba(255,255,255,.6)';g.fillRect(nx,py2+5,12,2);}}
    if(F){const nw=F.width(String(kmh),14),kx=p0+pw-8;tx('km/h',kx,py2+10,8,on?'#ffe27a':'#a9d6ff','right',1);F.txt(g,String(kmh),kx-24-nw/2,py2+8.5,14,on?'gold':'white',on&&!low?{rot:Math.sin(ts/60)*.03}:null);}else tx(kmh+' km/h',p0+pw-8,py2+9,10,on?'#ffd23f':'#bfe3ff','right',1);
    if(!G.spec&&(G.st==='ready'||G.st==='count'||G.st==='run')){const al=G._btnL>0,ar=G._btnR>0;
     if(F){F.btn(g,Q.lx,Q.by,Q.bw,Q.bh,{c:al?'gold':'blue',dir:3,dn:al});F.btn(g,Q.rxB,Q.by,Q.bw,Q.bh,{c:ar?'gold':'blue',dir:1,dn:ar});}
