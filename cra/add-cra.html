@@ -6173,6 +6173,23 @@
       }
 
       const stepFactor = Math.pow(10, cmpDp - parsed.dp);
+      if (parsed.intDec && parsed.op === '+' && uScaledCmp !== null) {
+        const sc = parsed.scale, ones = n => Math.floor(n / sc) % 10, rest = parsed.ansI % sc;
+        if (ones(parsed.ai) + ones(parsed.bi) > 9 && uScaledCmp === (parsed.ansI - 10 * sc) * stepFactor) {
+          return {
+            isCorrect: false, code: 'D-CARRY-MISS', entryStage: 's2',
+            studentMsg: '일의 자리에서 10이 모이면 십의 자리로 받아올림해야 해요!',
+            label: '받아올림 누락'
+          };
+        }
+        if (rest && uScaledCmp === (parsed.ansI - rest) * stepFactor) {
+          return {
+            isCorrect: false, code: 'D-PART-MISS', entryStage: 's3a',
+            studentMsg: `소수 부분 ${rest / sc}도 함께 더해야 해요!`,
+            label: '소수 부분 누락'
+          };
+        }
+      }
       if (uScaledCmp !== null && uScaledCmp % stepFactor === 0) {
         const intDiag = diagnoseWholeError(parsed.ai, parsed.bi, parsed.op, uScaledCmp / stepFactor, parsed.digitInfo, 'decimal', parsed.dp);
         if (intDiag) return intDiag;

@@ -11,6 +11,7 @@ const { CHANGES } = require('./changes.js');
 
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
+// calm은 움직임만 새로 넣은 단계: 움직임이 끝난 모습이 확정본과 같아야 한다([다시 보기] 단추는 빼고 견준다)
 // first는 첫 물음만 확정한 단계: 뒤의 물음을 고쳐도 첫 물음은 그대로여야 한다. skip은 견주지 않는 장면
 // 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
 const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -41,6 +42,8 @@ const small = ONES.flatMap(a => ONES.filter(b => a && b && a + b > 9).map(b => `
 const cent = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 900), 100 + i % 900]).filter(([a, b]) => a % 10 && b % 10 && a % 10 + b % 10 < 10 && a % 100 + b % 100 < 100 && a + b < 1000).map(l => l.map(n => (n / 100).toFixed(2)).join(' + '));
 // 받아올림이 있는 소수 두 자리 수(ten이 참이면 소수 둘째 자리의 합이 꼭 10)
 const lift = (ten, step) => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 900), 100 + i % 900]).filter(([a, b]) => a % 10 && b % 10 && a + b < 1000 && (ten ? a % 10 + b % 10 === 10 : a % 10 + b % 10 !== 10 && (a % 10 + b % 10 > 10 || a % 100 + b % 100 > 99))).map(l => l.map(n => (n / 100).toFixed(2)).join(' + '));
+// 한 자리 수와 두 자리 수가 섞인 소수: 1.5 + 0.25, 2.64 + 1.7
+const uneven = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 900), 100 + i % 900, i % 2]).map(([a, b, t]) => [a - a % 10, b, t]).filter(([a, b]) => a % 100 && b % 10 && a + b < 1000).map(([a, b, t]) => [(a / 100).toFixed(1), (b / 100).toFixed(2)]).map((l, i) => (i % 2 ? l.reverse() : l).join(' + '));
 const ORDER = [...ALL.slice(0, 5), 'tab', 'col', 's4']; // tab · col은 세 자리 □에만 있는 6·7단계
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
@@ -80,19 +83,20 @@ const LOCKED = [
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
   { q: '405 + 87', name: '자리 수가 다른 덧셈', at: 'bd1411c', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
-  { q: '□ + 399 = 618', name: '세 자리 □', at: 'da07347', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
+  { q: '□ + 399 = 618', name: '세 자리 □', at: '069766d', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
   { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: 'da07347', list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
   { q: '28 + 15 = 15 + 28', name: '순서만 바뀐 식', at: 'da07347', list: [...judge('등호 순서', 4999), '28 + 15 = 15 + 28'], look: ['28 + 15 = 15 + 28', '3 + 40 = 40 + 3'] },
   { q: '28 + 15 = 30 + 13', name: '두 수가 바뀐 옳은 식', at: 'da07347', list: [...judge('등호 옳음', 3001), '28 + 15 = 30 + 13'], look: ['28 + 15 = 30 + 13', '19 + 45 = 20 + 44'] },
   { q: '13 + 24 = 14 + 25', name: '옳지 않은 식', at: 'da07347', list: [...judge('등호 틀림', 3001), '13 + 24 = 14 + 25'], look: ['13 + 24 = 14 + 25', '48 + 27 = 51 + 27'] },
-  { q: '1.2 + 2.3', name: '소수 한 자리', at: 'da07347', list: tenth(1, 7), look: ['1.2 + 2.3', '8.1 + 1.8'] },
-  { q: '1.7 + 1.5', name: '소수 한 자리, 받아올림', at: 'da07347', list: tenth(0, 7), look: ['1.7 + 1.5', '4.7 + 4.5'] },
-  { q: '1.4 + 2.6', name: '합이 자연수인 소수', at: 'da07347', list: tenth(2, 3), look: ['1.4 + 2.6', '5.6 + 2.4'] },
-  { q: '0.7 + 0.6', name: '1보다 작은 소수, 받아올림', at: 'da07347', list: small, look: ['0.7 + 0.6', '0.4 + 0.6'] },
-  { q: '5.14 + 3.31', name: '소수 두 자리', at: 'da07347', list: [...cent(1009), '5.14 + 3.31'], look: ['5.14 + 3.31', '1.11 + 8.88'] },
-  { q: '1.78 + 2.56', name: '소수 두 자리, 받아올림', at: 'da07347', list: [...lift(false, 4001), '1.78 + 2.56'], look: ['1.78 + 2.56', '4.99 + 2.98'] },
-  { q: '6.54 + 1.26', name: '합의 끝자리가 0인 소수', at: 'da07347', list: [...lift(true, 1009), '6.54 + 1.26', '1.25 + 2.75'], look: ['6.54 + 1.26', '1.25 + 2.75'] },
-].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ORDER.filter(s => CHANGES[L.q][s] === null), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
+  { q: '1.2 + 2.3', name: '소수 한 자리', at: '069766d', calm: ['s2'], list: tenth(1, 7), look: ['1.2 + 2.3', '8.1 + 1.8'] },
+  { q: '1.7 + 1.5', name: '소수 한 자리, 받아올림', at: '069766d', calm: ['s2'], list: tenth(0, 7), look: ['1.7 + 1.5', '4.7 + 4.5'] },
+  { q: '1.4 + 2.6', name: '합이 자연수인 소수', at: '069766d', calm: ['s2'], list: tenth(2, 3), look: ['1.4 + 2.6', '5.6 + 2.4'] },
+  { q: '0.7 + 0.6', name: '1보다 작은 소수, 받아올림', at: '069766d', calm: ['s2'], list: small, look: ['0.7 + 0.6', '0.4 + 0.6'] },
+  { q: '5.14 + 3.31', name: '소수 두 자리', at: '069766d', calm: ['s2'], list: [...cent(1009), '5.14 + 3.31'], look: ['5.14 + 3.31', '1.11 + 8.88'] },
+  { q: '1.78 + 2.56', name: '소수 두 자리, 받아올림', at: '069766d', calm: ['s2'], list: [...lift(false, 4001), '1.78 + 2.56'], look: ['1.78 + 2.56', '4.99 + 2.98'] },
+  { q: '6.54 + 1.26', name: '합의 끝자리가 0인 소수', at: '069766d', calm: ['s2'], list: [...lift(true, 1009), '6.54 + 1.26', '1.25 + 2.75'], look: ['6.54 + 1.26', '1.25 + 2.75'] },
+  { q: '1.5 + 0.25', name: '소수점 아래 자리 수가 다른 소수', at: '069766d', calm: ['s2'], list: [...uneven(1009), '1.5 + 0.25'], look: ['1.5 + 0.25', '2.64 + 1.7'] },
+].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ORDER.filter(s => CHANGES[L.q][s] === null || (L.calm || []).includes(s)), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
 const SIZES = [[402, 685], [402, 556], [375, 540], [820, 1100]];
@@ -106,7 +110,7 @@ const old = ref => {
 };
 
 // 페이지 안에서: 식마다, 단계마다, 장면마다, 상태마다 화면을 모은다
-const collect = ({ list, stages, look, part, first = [] }) => {
+const collect = ({ list, stages, look, part, first = [], calm = [] }) => {
   performance.now = () => 0; Date.now = () => 0; // 맥박을 이어 주는 값(--beat)이 시각에 따라 달라지지 않게 한다
   const seed = () => { let z = 7; Math.random = () => (z = (z * 16807) % 2147483647) / 2147483647; };
   const out = {}, bank = new Map(), code = s => bank.get(s) ?? (bank.set(s, bank.size), bank.size - 1); // 되풀이되는 모양 글은 한 번만 담고 번호로 적는다
@@ -141,8 +145,10 @@ const collect = ({ list, stages, look, part, first = [] }) => {
             state.acted = m === '누른 뒤'; state.showVertHint = m === '힌트'; state.typed = m === '쓰는 중' ? '1' : ''; state.wrongShow = m === '틀림' ? '9' : '';
             const put = m === '다 놓음' ? ids : m.startsWith('놓기') ? ids.slice(0, +m.slice(2)) : [];
             if (put.length && state.dragPlaced) { state.dragPlaced.clear(); put.forEach(id => state.dragPlaced.add(id)); }
+            if (calm.includes(s)) state.played = new Proxy({}, { get: () => -1 }); // 한 번만 재생하는 움직임을 이미 본 것으로
             render();
             const box = document.querySelector('.mbox');
+            if (calm.includes(s)) box.querySelectorAll('[data-replay]').forEach(e => e.remove());
             if (first.includes(s)) box.querySelector('.spk-prog-row').remove(); // 물음 수가 적힌 진행 표시
             out[`${q}|${s}-${i === n ? '끝' : i + 1} ${m}`] = look ? styles(box).map(code) : box.outerHTML.replace(/^(<div class="mbox q) (duo|snug)"/, '$1"').replace(/ data-(k|ak|vkey)="[^"]*"/g, '').replace(/\s+/g, ' ');
           }
@@ -201,8 +207,8 @@ const collect = ({ list, stages, look, part, first = [] }) => {
   for (const L of LOCKED) {
     const was = old(L.at + ':cra/add-cra.html'), list = L.list || sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
     const pass = async (...a) => { const o = await run(...a); for (const k in o) { if (L.skip && L.skip.test(k)) delete o[k]; else if (L.now && typeof o[k] === 'string') o[k] = L.now(o[k]); } return o; };
-    jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part, first: L.first }; diff(await pass(was, arg), await pass(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => (L.stages.includes('tab') ? ORDER : ALL).indexOf(s) + 1).join('·') + '단계'}${L.first ? '와 3단계 첫 물음' : ''} · 글과 그림`, ` · 식 ${list.length}개`); });
-    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, first: L.first, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
+    jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part, first: L.first, calm: L.calm }; diff(await pass(was, arg), await pass(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => (L.stages.includes('tab') ? ORDER : ALL).indexOf(s) + 1).join('·') + '단계'}${L.first ? '와 3단계 첫 물음' : ''} · 글과 그림`, ` · 식 ${list.length}개`); });
+    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, first: L.first, calm: L.calm, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }
   for (const half of [0, 1]) jobs.push(async () => {
     const f = old(ORIG), src = fs.readFileSync(f, 'utf8'), A = src.indexOf('const ALL_ELEM_CASES = [');
