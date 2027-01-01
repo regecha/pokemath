@@ -2031,6 +2031,8 @@ html.isfs .tHud #townFullB .fsX{display:inline}
 .tsCoin{text-align:center;font-size:15px;margin:2px 0 6px}.tsTabs{display:flex;gap:5px;overflow-x:auto;margin-bottom:4px}.tsTabs .btn{flex:1;white-space:nowrap;font-size:13px;padding:7px 6px}
 .tsTabOn{background:linear-gradient(180deg,#ffd95a,#ffb53a)!important;color:#5a3a06!important}
 .tsGrid{grid-template-columns:repeat(3,1fr);max-height:44vh;overflow-y:auto;gap:7px}
+.gmSel{grid-template-columns:repeat(4,1fr);max-height:60vh;gap:6px}.gmSel .tsItem{padding:6px 1px!important;min-width:0;justify-content:flex-start}.gmSel .tsNm{font-size:12px;white-space:nowrap;letter-spacing:-.3px}.gmSel .tsPr{font-size:11.5px}
+@media (max-height:520px) and (orientation:landscape){.gmSel{grid-template-columns:repeat(7,1fr)}}
 .tsH{grid-column:1/-1;font-size:12.5px;color:#8a7a9a;text-align:left;margin-top:2px}
 .tsItem{display:flex!important;flex-direction:column;align-items:center;gap:2px;padding:8px 2px!important;font-size:13px!important;line-height:1.2}
 .tsIc{font-size:22px}.tsNm{font-size:12.5px}.tsPr{font-size:12.5px;color:#a8700f}.tsPoor .tsPr{color:#b0a6bc}.tsOn{background:#e6f7ec!important}.tsOn .tsPr{color:#2f9a5f}
