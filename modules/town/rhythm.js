@@ -33,10 +33,29 @@ function townBeatInit(g){g.notes=[];g.beatI=-1;g.press=[0,0,0,0];g.hitPop=[0,0,0
  townBeatBuild(g);}
 function townBeatRelease(g,lane){if(!g||g.kind!=='beat'||!g.heldLanes)return;if(lane>=0&&lane<4)g.heldLanes[lane]=0;}
 function townBeatReleaseAll(g){if(!g||g.kind!=='beat'||!g.heldLanes)return;for(let i=0;i<4;i++)g.heldLanes[i]=0;}
+/* 음표가 없는 줄을 누르면 1점(하드는 2점)이 깎이고 콤보가 끊겨요 (아무 줄이나 막 두드리면 손해). 조금 이르게 누른 것, 길게 누르는 음표를 다시 누른 것, 첫 음표 전과 마지막 음표 뒤는 봐줘요 */
+function townBeatEmpty(g,lane,near,px,L){
+ if(near||g.rt<BT.START-g.win[2]||g.notes.some(o=>o.lane===lane&&o.hold&&!o.done)||!g.notes.some(o=>!o.done))return;
+ g.cnt.e=(g.cnt.e|0)+1;const p=Math.min(g.score,g.hard?2:1);if(p>0){g.score-=p;gmPop(g,px,L.line-26,'-'+p,'#ff9aa8',10);}
+ if(!(g.cheer>0)){g.fever=false;gmMiss(g);}
+ g.jt=300;g.jtx='MISS';g.jtc='#ff7a8a';g.jdir='';}
+/* ---- 배경 곡: 노래마다 코드 네 마디에 맞춰 직접 지은 반주예요. 음표와 같은 박자표로, 반 박자가 오기 바로 전에 미리 잡아 둬서 밀리지 않아요 ----
+   arp: 펼친 화음(0 으뜸음 · 1 셋째 음 · 2 다섯째 음 · 3 한 옥타브 위) · lead: 네 마디 선율(반음 수) · null은 쉼 */
+const _=null,BT_TUNE=[
+ {arp:[0,2,1,2,3,2,1,2],lead:[7,_,_,4,7,_,9,_, 9,_,7,_,4,_,_,_, 5,_,_,9,12,_,9,_, 11,_,9,_,7,_,_,_]},
+ {arp:[0,1,2,3,2,3,1,2],lead:[0,4,7,_,4,7,_,12, 9,_,5,9,_,12,_,_, 11,7,_,11,14,_,12,_, 9,_,12,_,9,5,_,_]},
+ {arp:[0,_,2,1,3,_,2,1],lead:[12,_,_,7,_,_,10,_, 10,_,_,5,_,_,7,_, 7,_,11,_,14,_,11,_, 9,_,_,5,_,9,_,_]}];
+function townBeatTune(g,half8,at){ // half8: 네 마디(반 박자 32칸) 가운데 몇 번째 · at: 몇 초 뒤에 낼지
+ let v=1;try{if(!S.meta.settings.bgm)return;v=typeof bgmVol==='function'?bgmVol():1;}catch(e){}if(!v)return; // 배경음악을 꺼 두면 박자 소리만 나요
+ const T=BT_TUNE[g.song|0]||BT_TUNE[0],rt=(BT_SONGS[g.song|0]||BT_SONGS[0]).r[half8>>3],st=half8%8,q=(g.beatMs||BT.BEAT)/1000,low=!!S.meta.settings.lowfx;
+ const ch=[0,rt===-3?3:4,7,12],f=n=>261.6*Math.pow(2,n/12),a=T.arp[st];
+ if(a!==null)gmTone(f(rt+ch[a]),q*.55,'triangle',(.026+g.sec*.004)*v,at);
+ if(st===0&&!low)for(let i=0;i<3;i++)gmTone(f(rt+ch[i]),q*3.4,'sine',.014*v,at+i*.012);
+ if(g.sec>=1&&!low){const n=T.lead[half8];if(n!==null)gmTone(f(n)*(g.sec>1?2:1),q*.8,'square',.017*v,at);}}
 function townBeatHit(g,lane){if(g.st!=='run')return;g.press[lane]=160;if(g.heldLanes)g.heldLanes[lane]=1;
  let best=null,bd=1e9;g.notes.forEach(o=>{if(o.done||o.hold||o.lane!==lane)return;const d=Math.abs(o.hit-g.rt);if(d<bd){bd=d;best=o;}});
  const L=townBeatLayout(),px=L.x0+lane*L.lw+L.lw/2,cols=['#ff6b9d','#5ce1e6','#ffd23f','#7dffb0'],W=g.win||BT.W;
- if(!best||bd>W[2]){gmTone(150+lane*20,.04,'triangle',.022);return;}
+ if(!best||bd>W[2]){gmTone(150+lane*20,.04,'triangle',.022);townBeatEmpty(g,lane,best&&bd<=W[2]*1.5,px,L);return;}
  if(best.dur>0){best.hold=1;best.holdTick=0;}else{best.done=1;}
  const q=bd<=W[0]?0:(bd<=W[1]?1:2);g.evn=(g.evn|0)+1;g.evq=q;gmMul(g,12);
  const basePts=[3,2,1][q]+(best.gold?4:0)+(g.hard?1:0);
@@ -75,13 +94,12 @@ function townBeatUpdate(g,dt){
   }
   if(!o.done&&!o.hold&&g.rt-o.hit>W[2]){o.done=2;g.evn=(g.evn|0)+1;g.evq=3;g.cnt.m++;if(!(g.cheer>0)){g.fever=false;if(g.combo>=3)gmMiss(g);else{g.combo=0;g.mul=1;}}g.jt=420;g.jtx='MISS';g.jtc='#ff7a8a';g.jdir='';g.shake=110;gmTone(150,.12,'sawtooth',.04,0,90);}
  });
- const bi=Math.floor((g.rt-BT.START+beatMs*8)/(beatMs/2));
- if(bi!==g.beatI&&g.rt>0){g.beatI=bi;const half=bi%2,beat=Math.floor(bi/2),bar=Math.floor(beat/4)%4,rt=sRoots[bar],sc=g.sec;
-  if(!half){g.pulse=160;gmTone(95,.12,'sine',.07,0,42);gmTone(65.4*2*Math.pow(2,rt/12),.28,'triangle',.05);
-   if(sc>=1&&(beat%4===1||beat%4===3)){gmTone(210,.07,'sawtooth',.028,0,120);gmTone(2400,.04,'square',.012);}
-   if(sc>=2&&beat%4===0){const b=65.4*4*Math.pow(2,rt/12);gmTone(b,.9,'sine',.022);gmTone(b*1.26,.9,'sine',.018);gmTone(b*1.5,.9,'sine',.018);}}
-  else{gmTone(6200,.022,'square',.01);if(sc>=1)gmTone(65.4*4*Math.pow(2,rt/12),.1,'triangle',.03);}
-  if(sc>=1&&!half)gmTone(6200,.022,'square',.008,.25);}
+ const h2=beatMs/2,t0=BT.START-beatMs*8,bi=Math.floor((g.rt+45-t0)/h2); // 반 박자마다 · 소리는 0.045초 앞에서 미리 잡아 둬요
+ if(bi!==g.beatI&&g.rt>0){g.beatI=bi;const at=Math.max(0,t0+bi*h2-g.rt)/1000,half=bi%2,beat=Math.floor(bi/2),bar=Math.floor(beat/4)%4,rt=sRoots[bar],sc=g.sec;
+  if(!half){g.pulse=160;gmTone(95,.12,'sine',.07,at,42);gmTone(65.4*2*Math.pow(2,rt/12),.28,'triangle',.05,at);
+   if(sc>=1&&(beat%4===1||beat%4===3)){gmTone(210,.07,'sawtooth',.028,at,120);gmTone(2400,.04,'square',.012,at);}}
+  else{gmTone(6200,.022,'square',.01,at);if(sc>=1)gmTone(65.4*4*Math.pow(2,rt/12),.1,'triangle',.03,at);}
+  townBeatTune(g,bi%32,at);}
 }
 function townBeatDraw(g,G,tx,vw,vh,yo,ts){const L=townBeatLayout(),{lw,x0,top,line}=L,pu=G.pulse>0?G.pulse/160:0,lf=G.lineFlash>0?G.lineFlash/180:0,low=!!S.meta.settings.lowfx,fev=G.fever,tt=G.tt||BT.TT,beatMs=G.beatMs||BT.BEAT;
  const bg=gmGrad(g,'bt_bg_'+vh+'_'+(fev?2:(G.hard?1:0)),c=>{const b=c.createLinearGradient(0,0,0,vh);b.addColorStop(0,fev?'#290d4a':(G.hard?'#1c0c33':'#0e0b26'));b.addColorStop(.55,fev?'#421361':(G.hard?'#29124a':'#191442'));b.addColorStop(1,'#09071a');return b;});g.fillStyle=bg;g.fillRect(0,0,vw,vh);
