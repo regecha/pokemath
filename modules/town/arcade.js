@@ -69,7 +69,7 @@ function townArcPauseUi(){
    if(tt){const info=town.TW.gm&&GMI[town.TW.gm.kind];tt.textContent=info?info.n:'포켓몬 점프';}
    if(mt&&g){
     const parts=['<span>점수 '+(g.score|0)+'</span>'];
-    if(town.TW.gm&&town.TW.gm.kind==='merge')parts.push('<span>최고 '+(MG_T[town.TW.gm.maxT|0]?MG_T[town.TW.gm.maxT|0].n:'피츄')+'</span>');
+    if(town.TW.gm&&town.TW.gm.kind==='merge')parts.push('<span>최고 '+(MG_T[town.TW.gm.maxT|0]?MG_T[town.TW.gm.maxT|0].n:'피츄')+'</span>'+(gmKeeps(town.TW.gm)?'<span>나가도 점수가 남아요</span>':''));
     else if(town.TW.gm&&town.TW.gm.kind==='duel')parts.push('<span>'+(town.TW.gm.wins|0)+'승 · 하트 '+(town.TW.gm.lives|0)+'개</span>');
     else if(town.TW.gm&&town.TW.gm.kind==='snake')parts.push('<span>행렬 '+(town.TW.gm.seg?town.TW.gm.seg.length:3)+'마리 · Lv.'+(town.TW.gm.lv||1)+'</span>');
     else if(town.TW.gm&&town.TW.gm.kind!=='jump'&&town.TW.gm.kind!=='race'&&town.TW.gm.kind!=='duel')parts.push('<span>남은 시간 '+Math.ceil(Math.max(0,gmLim(town.TW.gm)-town.TW.gm.rt)/1000)+'초</span>');
@@ -122,7 +122,7 @@ function townArcCount(f){ // 3·2·1을 세고 이어 해요. f: 다 센 다음�
 function townGameExit(force){if(!town.TW||town.TW.scene!=='arcade'||town.TW.busy)return;
  if(force){townArcPauseReset();town.TW._arcPause=false;town.TW._arcAsk=false;townFadeTo(()=>{townHallBack();});return;}
  if(town.TW._arcAsk)return;town.TW._arcAsk=true;town.TW._arcPause=true;town.TW.held.length=0;
- confirmBox('미니게임을 그만하고 오락실로 나갈까요?','나가기','계속하기').then(ok=>{
+ confirmBox(gmKeeps(town.TW.gm)?'그만하고 오락실로 나갈까요? 지금 점수 '+town.TW.gm.score+'점은 그대로 남아요.':'미니게임을 그만하고 오락실로 나갈까요?','나가기','계속하기').then(ok=>{
   if(!town.TW)return;town.TW._arcAsk=false;town.TW._arcPause=false;
   if(ok&&town.TW.scene==='arcade'){townArcPauseReset();townFadeTo(()=>{townHallBack();});}
   else if(!town.TW._arcUserPause&&!(town.TW._arcResCd>0)){town.TW._arcPauseTs=0;town.TW.last=0;town.TW._sdt=0;}
@@ -351,7 +351,11 @@ async function townArcGate(onPass,o){ // o: 게임 도중 아이템을 쓸 때 {
  askOne(picked);
 }
 function townHallGo(kind,vs){town.TW.hb={x:town.TW.p.x,y:town.TW.p.y,dir:town.TW.p.dir};townFadeTo(()=>{const b=town.TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
+/* 합치기는 정해진 시간이 없어서, 하다가 그만둬도 그때까지의 점수를 한 판 점수로 남겨요 */
+const gmKeeps=g=>!!g&&g.kind==='merge'&&g.st==='run'&&!g.vs&&!g.spec&&g.score>0;
+function gmKeepNow(g){if(!gmKeeps(g))return;const nb=gmKeepBest('merge',g.score);try{autoSave();}catch(e){}try{townLbFetch('merge',g.score,g.pid,null);}catch(e){}try{toast((nb?'🏆 새 기록! ':'')+'합치기 점수 '+g.score+'점을 남겼어요');}catch(e){}}
 function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 오락실 방으로 복귀: 미니게임 뒤 연습장은 꺼진 채로 둬요
+ gmKeepNow(town.TW.gm);
  if(town.TW.gm&&(town.TW.gm.caught||town.TW.gm._wbN))try{autoSave();}catch(e){} // 판을 끝내지 않고 나가도 낚은 포켓몬은 수첩에, 틀린 계산은 오답 노트에 남아요
  const b=town.TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-2,dir:1};townSetScene('hall',b.x,b.y,b.dir);town.TW.game=null;town.TW.gm=null;town.TW.vs=null;gmUiClose();townArcPauseReset();}
 function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;const A=townMeta().arcade;if(!town.TW.hmode)town.TW.hmode='vs';
