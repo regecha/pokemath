@@ -18,6 +18,7 @@ const PG_T=[
  {id:39,n:'푸린',bg:'#ffa2d2',ed:'#cf3a8a',gl:'#ffd6eb'},
  {id:94,n:'팬텀',bg:'#c59aff',ed:'#672fd6',gl:'#e4d0ff'}
 ];
+const PG={rest:600,lose:10}; // 짝이 안 맞는 자리를 바꿨을 때: 쉬는 시간(ms)과 깎이는 점수
 const PG_NOTES=[523,587,659,784,880,1046,1175,1318,1568,1760];
 function townPangGeo(){
  const vw=api.TW.vw,vh=api.TW.vh,yo=gmYo();
@@ -118,6 +119,18 @@ function townPangFindHint(g){
  // 2순위: 단독 탭으로 터뜨릴 수 있는 특수 블록
  for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)if(gr[r][c]&&gr[r][c].sp>=1)return{r1:r,c1:c,r2:r,c2:c};
  return null;
+}
+/* 네 마리 이상 모이는 자리 찾기: 한 판에 한 번 이런 자리를 힌트로 보여 줘요 */
+function townPangFindBig(g){
+ const gr=g.grid;let best=null,bn=3;if(!gr)return null;
+ for(let r=0;r<PG_N;r++)for(let c=0;c<PG_N;c++)for(let d=0;d<2;d++){
+  const r2=r+d,c2=c+1-d;if(r2>=PG_N||c2>=PG_N)continue;
+  const a=gr[r][c],b=gr[r2][c2];if(!a||!b||a.sp||b.sp||a.k===b.k)continue;
+  gr[r][c]=b;gr[r2][c2]=a;
+  if(townPangCellMatches(gr,r,c)||townPangCellMatches(gr,r2,c2))townPangFindMatches(gr).forEach(q=>{const n=Math.max(q.maxH,q.maxV,q.maxH>=3&&q.maxV>=3?4:0);if(n>bn){bn=n;best={r1:r,c1:c,r2,c2,big:n};}});
+  gr[r][c]=a;gr[r2][c2]=b;
+ }
+ return best;
 }
 function townPangFillBoard(g){
  const rng=g.rng||Math.random;
@@ -388,8 +401,10 @@ function townPangResolveSwap(g){
  if(groups.length){townPangGroupsToTrigger(g,groups,{r1,c1,r2,c2});return;}
  // 매치 없으면 원위치 튕김
  gr[r1][c1]=a;gr[r2][c2]=b;
- g.sw={r1,c1,r2,c2,t:0,d:115,back:1};g.phase='swap';
- gmTone(210,.06,'triangle',.04,0,155);
+ g.sw={r1,c1,r2,c2,t:0,d:PG.rest,back:1};g.phase='swap';
+ const ls=Math.min(g.score,PG.lose),[wx,wy]=cellXY((r1+r2)/2,(c1+c2)/2);g.score-=ls;g.combo=0;g.comboT=0;g.mul=1;
+ gmPop(g,wx,wy-8,ls?'짝이 안 맞아요 −'+ls:'짝이 안 맞아요','#ffb3b3',11);
+ gmTone(210,.06,'triangle',.04,0,155);gmTone(165,.09,'triangle',.035,.1,130);
 }
 /* 포켓몬이 떨어지는 동안 미리 민 것: 다 떨어진 뒤 그 포켓몬을 찾아, 맞춰질 때만 바꿔요 */
 function townPangQueued(g){const q=g._pq,G=g.grid;g._pq=null;
@@ -435,7 +450,7 @@ function townPangUpdate(g,dt){
  }else if(g.phase==='idle'){
   if(g._mb)gmItMaster(g);
   g.idleT+=dt;
-  if(g.idleT>=3600&&!g.hint)g.hint=townPangFindHint(g);
+  if(g.idleT>=3600&&!g.hint){const big=g._bigH?null:townPangFindBig(g);if(big){g._bigH=1;const Q=townPangGeo();gmPop(g,Q.bx+((big.c1+big.c2)/2+.5)*Q.cs,Q.by+(Math.min(big.r1,big.r2)+.5)*Q.cs-6,big.big>=5?'여기서 5마리!':'여기서 4마리!','#ffe37a',12);}g.hint=big||townPangFindHint(g);}
  }
 }
 const _PG_ST=Object.create(null);
@@ -552,7 +567,7 @@ function townPangDraw(g,G,tx,vw,vh,yo,ts){
    const t=G.grid&&G.grid[r][c];if(!t)continue;
    let cx=bx+(c+.5)*cs,cy=by+(r+.5+t.dy)*cs;
    if(G.phase==='swap'&&G.sw){
-    const sw=G.sw,k=Math.min(1,sw.t/sw.d),e=sw.back?(1-k):k;
+    const sw=G.sw,k=Math.min(1,sw.t/(sw.back?115:sw.d)),e=sw.back?(1-k):k;
     if(r===sw.r1&&c===sw.c1){cx=bx+(sw.c1+(sw.c2-sw.c1)*e+.5)*cs;cy=by+(sw.r1+(sw.r2-sw.r1)*e+.5)*cs;}
     else if(r===sw.r2&&c===sw.c2){cx=bx+(sw.c2+(sw.c1-sw.c2)*e+.5)*cs;cy=by+(sw.r2+(sw.r1-sw.r2)*e+.5)*cs;}
    }
