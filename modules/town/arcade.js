@@ -576,7 +576,8 @@ function gmCacheCv(key,w,h,fn){let c=_GM_CV[key];const iw=Math.max(1,Math.round(
 function gmCacheHi(key,w,h,fn){const k=town.TW.k||2,iw=Math.max(1,Math.round(w*k)),ih=Math.max(1,Math.round(h*k));let c=_GM_CV[key];if(!c||c._w!==iw||c._h!==ih){if(!c)c=document.createElement('canvas');c.width=c._w=iw;c.height=c._h=ih;const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;x._txF='';x._txA='';fn(x,w,h);_GM_CV[key]=c;}return c;}
 function gmCacheClear(){for(const k in _GM_GR)delete _GM_GR[k];for(const k in _GM_CV)delete _GM_CV[k];for(const k in _PG_ST)delete _PG_ST[k];for(const k in _MM_BK)delete _MM_BK[k];for(const k in _MM_FR)delete _MM_FR[k];for(const k in _MG_ST)delete _MG_ST[k];if(window.ARCFISH)ARCFISH.clear();if(window.ARCFX)ARCFX.clear();}
 function gmStars(k,sc){const a=GM_STAR[k]||[10,20,30];return sc>=a[2]?3:sc>=a[1]?2:sc>=a[0]?1:0;}
-function gmNextStar(k,sc){const n=gmStars(k,sc);return n<3?[n+1,GM_STAR[k][n]-sc]:null;} // 다음 별 번호와 남은 점수 (별이 3개면 없어요)
+const gmSk=g=>g.kind==='beat'&&g.hard?'beath':g.kind; // 별 기준·내 최고·순위표를 나누는 이름: 리듬 댄스 하드는 노말과 따로 재요
+function gmNextStar(k,sc){const n=gmStars(k,sc);return n<3&&GM_STAR[k]?[n+1,GM_STAR[k][n]-sc]:null;} // 다음 별 번호와 남은 점수 (별이 3개면 없어요)
 // 낚시 수첩: 낚은 물 포켓몬과 가장 큰 크기(cm). 저장은 S.meta.town.arcade.fish 한 곳에 {번호:크기}로만 해요
 function gmFishNote(id,cm){const F=townMeta().arcade.fish,old=F[id]|0;if(cm<=old)return 0;F[id]=cm;return old?2:1;} // 1 처음 · 2 더 큰 기록 · 0 그대로
 function gmFishBookTx(){const F=townMeta().arcade.fish;return '낚시 수첩 '+FS_T.filter(f=>F[f.id]).length+'/'+FS_T.length;}
@@ -691,7 +692,7 @@ function townLbUid(){try{if(typeof CL!=='undefined'&&CL.user&&CL.user.uid)return
  try{let id=localStorage.getItem('monstudy_lb_uid');if(!id){id='g_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('monstudy_lb_uid',id);}return id;}catch(e){return 'guest';}}
 function townLbName(){try{return String((S&&S.meta&&S.meta.name)||'트레이너').trim().slice(0,12)||'트레이너';}catch(e){return '트레이너';}}
 async function townLbFetch(kind,submitScore,pid,targetObj){
- let uid=townLbUid();const name=townLbName(),A=townMeta().arcade,localBest=kind==='jump'?(A.best|0):(A.g[kind]|0);
+ let uid=townLbUid();const name=townLbName(),localBest=gmBest(kind);
  if(targetObj)targetObj.lb={status:'loading',top10:[],myRank:null,total:0,myBest:localBest,uid};
  try{
   if(typeof cloudSdk!=='function'||typeof CL==='undefined')throw new Error('no_sdk');
@@ -725,12 +726,14 @@ async function townLbFetch(kind,submitScore,pid,targetObj){
  }
 }
 function townLbModal(kind,cached){
- const tabs=GMK.map(k=>`<button type=button class="btn ${k===kind?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${GMI[k].ic} ${GMI[k].n}</button>`).join('');
+ const hard=kind==='beath',K0=hard?'beat':kind,tabs=GMK.map(k=>`<button type=button class="btn ${k===K0?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${GMI[k].ic} ${GMI[k].n}</button>`).join('');
+ const seg=K0==='beat'?`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">${[['beat','노말'],['beath','하드']].map(([k,n])=>`<button type=button class="btn ${k===kind?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:5px 20px;font-size:14px">${n}</button>`).join('')}</div>`:''; // 리듬 댄스는 노말과 하드의 점수 크기가 달라서 순위표를 나눠요
  const render=(lb)=>{
-  const A=townMeta().arcade,localBest=kind==='jump'?(A.best|0):(A.g[kind]|0);
+  const localBest=gmBest(kind);
   let body='';
   if(!lb||lb.status==='loading')body='<p style="text-align:center;padding:18px 0">🏆 순위를 불러오는 중…</p>';
-  else if(lb.status==='err')body=`<p style="text-align:center;padding:14px 0">🌐 온라인 순위표를 불러오지 못했어요.<br><span class=mut style="font-size:12px">인터넷 연결이나 Firebase 권한을 확인해 주세요.<br>내 최고 기록: <b>${localBest}점</b></span></p>`;
+  else if(lb.status==='err'&&hard&&/permission/.test(String(lb.err)))body=`<p style="text-align:center;padding:14px 0">🎵 하드 모드 순위표는 아직 열리지 않았어요.<br>내 최고 기록: <b>${localBest}점</b></p>`; // 순위 서버가 새 이름(beath)을 받아 주기 전까지
+   else if(lb.status==='err')body=`<p style="text-align:center;padding:14px 0">🌐 온라인 순위표를 불러오지 못했어요.<br><span class=mut style="font-size:12px">인터넷 연결이나 Firebase 권한을 확인해 주세요.<br>내 최고 기록: <b>${localBest}점</b></span></p>`;
   else if(!lb.top10.length)body='<p style="text-align:center;padding:16px 0">아직 등록된 기록이 없어요! 첫 1등에 도전해요 🎉</p>';
   else{
    const rows=lb.top10.map((r,idx)=>{
@@ -742,8 +745,8 @@ function townLbModal(kind,cached){
    body=`<div style="display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow:auto;padding:2px">${rows}</div><div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#eef6ff;border:1.5px solid #7fb8f0;color:#1e3a5f;text-align:center;font-size:13px">${myTxt}</div>`;
   }
   const acts={_close:()=>closeM(),x:()=>closeM()};
-  GMK.forEach(k=>{acts['lb_'+k]=()=>{closeM();townLbModal(k,null);};});
-  M(`<h2>🏆 ${GMI[kind].ic} ${GMI[kind].n} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
+  GMK.concat('beath').forEach(k=>{acts['lb_'+k]=()=>{closeM();townLbModal(k,null);};});
+  M(`<h2>🏆 ${GMI[K0].ic} ${GMI[K0].n}${hard?' 하드':''} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${seg}${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  };
  if(cached&&cached.status==='ok'){render(cached);return;}
  render({status:'loading'});
@@ -849,7 +852,7 @@ function townRankModal(tab='score',sub='all'){
  townRankSync(true).then(rc=>{if(modalOpen())render(rc);});
 }
 function townGmBegin(kind,vs){town.TW.vs=vs||null;town.TW.gm=null;town.TW.game=null;
-  const A0=townMeta().arcade,b0=kind==='jump'?(A0.best|0):(A0.g[kind]|0);
+  const b0=gmBest(kind==='beat'&&vs&&vs.hard?'beath':kind);
   const seed=vs?vs.seed:((Math.random()*2147483000)|0),g={kind,st:vs?'count':'ready',t:0,rt:0,score:0,rng:townGmRng(seed),seed,newBest:false,overAt:0,vs:!!vs,over:false,flash:0,shake:0,fx:{parts:[],pops:[]},combo:0,maxc:0,mul:1,sp:0,sec:99,pid:25,_best0:b0,_nbPop:0};
  try{g.pid=partnerId()||S.meta.starter||25;}catch(e){g.pid=S.meta.starter||25;}
  town.TW.gm=g;try{townFit();}catch(e){} // 화면 크기부터 맞추고 만들어요: 인형·바구니가 틀 밖에서 시작하지 않게
@@ -870,9 +873,11 @@ function townGmAction(){const g=town.TW.gm;if(!g||town.TW.busy||townArcIsPaused(
  if(g.st==='run'&&g.kind==='merge'){townMergeDrop(g);return;}
  if(g.st==='run'&&g.kind==='fish'){townFishPress(g);return;}
  if(g.st==='over'&&g.t-g.overAt>900){if(g.vs)townGameExit(true);else{townArcGate(()=>{townGmBegin(g.kind,null);});}return;}}
-function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;townArcPauseReset();const A=townMeta().arcade,b=g.kind==='jump'?(A.best|0):(A.g[g.kind]|0),duV=g.kind==='duel'&&g.vs;if(g.score>b&&!duV){if(g.kind==='jump')A.best=Math.min(99999,g.score);else A.g[g.kind]=Math.min(99999,g.score);g.newBest=true;}try{autoSave();}catch(e){}
+function gmBest(k){const A=townMeta().arcade;return k==='jump'?(A.best|0):(A.g[k]|0);} // 이 기기에 남은 내 최고 점수
+function gmKeepBest(k,sc){if(sc<=gmBest(k))return false;const A=townMeta().arcade;if(k==='jump')A.best=Math.min(99999,sc);else A.g[k]=Math.min(99999,sc);return true;}
+function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;townArcPauseReset();const sk=gmSk(g),duV=g.kind==='duel'&&g.vs;if(!duV&&gmKeepBest(sk,g.score))g.newBest=true;try{autoSave();}catch(e){}
  if(!g.spec&&g.newBest)window.gameHaptic?.('record');
- if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);try{townLbFetch(g.kind,duV?0:g.score,g.pid,g);}catch(e){}}
+ if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);try{townLbFetch(sk,duV?0:g.score,g.pid,g);}catch(e){}}
 function townGmUpdate(dt){const g=town.TW.gm;if(!g)return;g.t+=dt;townVsPush(g.score,g.st==='timeup'?'run':g.st);if(g.vs){townVsGhostSend(g);townVsGhostStep(dt);}gmFxUpdate(g,dt);
  if(g.flash>0)g.flash-=dt;if(g.shake>0)g.shake-=dt;if(g.sp>0)g.sp-=dt;
  if(g.st==='count'){const n=Math.ceil((3000-g.t)/1000);if(n!==g.cn){g.cn=n;gmTone(n>0?440:880,.09,'square',.05);}if(g.t>=3000)townGmStartRun(g);return;}
@@ -1107,13 +1112,13 @@ gmFxLoad();
 let _gmFntOn=0;
 function gmFontPrep(){if(_gmFntOn||!document.fonts||!document.fonts.load)return;_gmFntOn=1;try{const re=()=>{try{gmCacheClear();if(window.ARCFX)ARCFX.clear();}catch(e){}};document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(town.TW&&town.TW.gm)re();});
   document.fonts.load('12px Jua',[MM_T,MG_T,FS_T].map(t=>t.map(x=>x.n).join('')).join('')+'0123456789+-×!%연속콤보탄생피버퍼펙트좋아요놓침단계성공레벨업부스트돌진방어막아슬황금정중앙뽑기체크전설월척낚았다').then(re).catch(()=>{});}catch(e){}}
-function gmUiOpen(){if(!town.TW)return;gmFontPrep();gmFxLoad();if(!window.ARCUI){gmTheme('');gmUiLoad();return;}gmTheme(town.TW.gm&&town.TW.gm.kind);ARCUI.mount(town.TW.st,{start:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='ready')townGmAction();},again:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='over')townGmAction();},item:()=>gmItemAsk(),rank:()=>{const g=town.TW&&town.TW.gm;if(g&&g.st==='over'){gmTone(660,.06,'triangle',.04);townLbModal(g.kind,g.lb);}},
+function gmUiOpen(){if(!town.TW)return;gmFontPrep();gmFxLoad();if(!window.ARCUI){gmTheme('');gmUiLoad();return;}gmTheme(town.TW.gm&&town.TW.gm.kind);ARCUI.mount(town.TW.st,{start:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='ready')townGmAction();},again:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='over')townGmAction();},item:()=>gmItemAsk(),rank:()=>{const g=town.TW&&town.TW.gm;if(g&&g.st==='over'){gmTone(660,.06,'triangle',.04);townLbModal(gmSk(g),g.lb);}},
   book:()=>{const g=town.TW&&town.TW.gm;if(g&&g.kind==='fish'&&(g.st==='ready'||g.st==='over')){gmTone(660,.06,'triangle',.04);townFishBook();}},
   exit:()=>{
    const t=town.TW;
    if(t&&t.gm&&t.gm.st==='over'&&!t.busy)townGameExit(true);
   },
-  seg:v=>{const g=town.TW&&town.TW.gm;if(!g||g.st!=='ready'||g.kind!=='beat')return;const h=v==='1';if(g.hard!==h){g.hard=h;townBeatBuild(g);}gmTone(h?660:440,.06,'triangle',.04);}},town.TW.gm&&town.TW.gm.kind);}
+  seg:v=>{const g=town.TW&&town.TW.gm;if(!g||g.st!=='ready'||g.kind!=='beat')return;const h=v==='1';if(g.hard!==h){g.hard=h;g._best0=gmBest(gmSk(g));townBeatBuild(g);}gmTone(h?660:440,.06,'triangle',.04);}},town.TW.gm&&town.TW.gm.kind);}
 function gmUiClose(){if(window.ARCUI)ARCUI.unmount();}
 const gmTag=(i,t,c)=>({i,t,c}),gmSec=ms=>Math.ceil(ms/1000)+'초',gmHot=ms=>ms<=2000?'hot lo':'hot'; // lo=곧 끝나요(깜빡여요)
 /* 게임마다 위쪽 줄에 보여 줄 것: info=시간 제한이 없는 게임의 가운데 칸, r=오른쪽 상태표 */
@@ -1132,7 +1137,7 @@ function gmInfo(G){const l=[],r=[];let info='';if(G.combo>=2&&G.kind!=='jump'&&(
  case'duel':{let h='';if(!G.vs)for(let i=0;i<3;i++)h+=i<(G.lives|0)?I('heart'):'<span class=off>'+I('heart')+'</span>';info=G.vs?'<span>3판 먼저 이기기</span>':h;break;}
  case'snake':info='<span>Lv.'+(G.lv||1)+'</span><span>'+((G.seg||[]).length)+'마리</span>';if(G.shield)r.push(gmTag('shield','방어막'));if(G.fever>0)r.push(gmTag('bolt','피버 ×2 '+gmSec(G.fever),'hot'));break;}
  return{info:info||I('crown')+'<span>'+Math.max(G._best0|0,G.score|0)+'</span>',l,r};}
-// ===== 게임 도중 아이템: 혼자 할 때 30초쯤 놀면 단추가 뜨고, 문제를 1개 맞히면 써요 (푸는 동안 게임은 멈춰요) =====
+// ===== 게임 도중 아이템: 혼자 할 때 30초쯤(시간 제한이 없는 게임은 12초쯤) 놀면 단추가 뜨고, 문제를 1개 맞히면 써요 (푸는 동안 게임은 멈춰요) =====
 // 새로 그린 도트 그림: c는 색, r은 한 줄씩이에요 ('4.3a' = 빈칸 4개, 첫째 색 3개)
 const GMIT_PX={bait:{w:19,h:23,c:'2b2140 f2f6ff a9b8d2 fff2a8 fff6c8 ffd84d ffffff f5ae2c cf7a1c a85a14',r:'7.2a 6.abca .d4.abca 5.2abc2a5.d 3.2a2e4f2a2.dgd 2.a3e5f2ha2.d .a2e2gh3f4ha .aefg4fi4ha ae6f6hia a5f7h2ia2.d a3fi6hj3ia a3f7h4ia .af4hjh5ia .a3hi2h2ij3ia 2.a4h6i2a 3.2ah5i3aba 5.2abc2a.a2ba 6.abca2.a2ba 6.abca3.aba 7.ab4acba 7.ab4cba 8.a4ba 9.4a'},stick:{w:20,h:24,c:'2b2140 ffffff ffc9ec ffe27a ff8ed8 e257b4 f6f2ff a99fcc 8ee8ff 3fa9e0',r:'8.a2ba 8.a2ba 7.a3bca5.d .d5.a2b2ca 5.3ab3c3a 2.3a2b7ce3a .a4b6c6ea 2.a2b6c6ea 3.2a5c5e2a 5.a2c6ea 5.ac6efa 4.ac5e4fa 4.a4e2a4fa 4.a2e6a2fa3.d d3.aea.agha.afa 5.a2.agha2.a 8.aija 8.agha 8.agha 8.agha 8.aija 8.agha 8.agha 9.2a'},lens:{w:20,h:20,c:'2b2140 ffe08a e0a02a ffffff d8f4ff 9adcff 5fb4ea a86a14 b9703a 7e4520',r:'5.6a 3.2a3b3c2a 2.a2b5a3ca .a2ba2d2e2fa2ca .aba2d3e3faca aba2d3e4fa2ca abad3e5fa2ca abad2e5fgacha aba2e5f2gacha abae5f3gacha .aca4f3gacha .a2ca2f3gac2ha 2.a2c5ac2ha 3.2a3c4h3a 5.8a2ha 13.aija 13.a2ija 14.a2ija 15.ai2ja 16.3a'},hammer:{w:19,h:19,c:'2b2140 ffe27a ffc42e fffbe0 ffffff d98d16 a8620c d79a5a 9a5f2c',r:'10.3a 9.a2bca 8.abdb2ca 7.ab2db3ca.e 6.ab2d3b2cfa 5.a2bd3b3c2fa 4.2ac4b4c2fga 3.a2dac2b4c3fa 2.a2d2bacb4c2fa 2.abd3ba4c2fa 3.a3b2cac3fa 4.ab2c2fgafa 4.2ac2f2g2a 3.ahiaf2ga 2.a2hia.2a .a2hia10.e a2hia ahia .2a'}};
 function gmItArt(k){const K='it_'+k;if(!GM_ASRC[K]){const a=GMIT_PX[k],c=document.createElement('canvas'),C=a.c.split(' ');c.width=a.w;c.height=a.h;const g=c.getContext('2d');
@@ -1154,11 +1159,11 @@ const GMIT={
  mem:{n:'돋보기',d:'카드를 3초 동안 모두 보여 줘요. 시간은 멈춰요!',i:()=>gmUrl(gmItArt('lens')),off:6000,use:g=>{g._mp=1;gmNote(g,'잘 보고 외워요!','#9adcff');}},
  snake:{n:'무지개 사탕',d:'6초 동안 무적! 부딪혀도 괜찮아요.',i:()=>PXI.gen('🍭')||gmUrl('star_on'),use:g=>{const f=Math.max(0,g.fever||0);townSnakeTriggerFever(g);g.fever+=f;}}
 };
-const GMIT_AT=30000,GMIT_RE=60000; // 처음은 30초 뒤, 시간 제한이 없는 게임은 쓰고 나서 1분 뒤에 다시
+const GMIT_AT=30000,GMIT_AT0=12000,GMIT_RE=60000; // 처음은 30초 뒤, 시간 제한이 없는 게임은 12초 뒤(첫판이 짧아서)와 쓰고 나서 1분 뒤에 다시
 const gmTimed=g=>g.kind!=='jump'&&g.kind!=='race'&&g.kind!=='merge'&&g.kind!=='snake'&&g.kind!=='duel';
 function gmItemOk(g){const I=GMIT[g.kind];return I&&g._itN&&g.st==='run'&&!g.vs&&!g.spec&&!g.dead&&!(I.off&&gmLim(g)-g.rt<I.off)?I:null;}
 function gmItemTick(g,dt){const I=GMIT[g.kind];if(!I||g.vs||g.spec||g.dead||g._itN||(g._itU&&gmTimed(g)))return;
- g._itT=(g._itT||0)+dt;if(g._itT<(g._itU?GMIT_RE:GMIT_AT)||(I.off&&gmLim(g)-g.rt<I.off))return;
+ g._itT=(g._itT||0)+dt;if(g._itT<(g._itU?GMIT_RE:gmTimed(g)?GMIT_AT:GMIT_AT0)||(I.off&&gmLim(g)-g.rt<I.off))return;
  g._itN=1;gmNote(g,I.n+' 도착!','#ffe27a');gmTone(784,.08,'triangle',.05);gmTone(1175,.16,'triangle',.05,.09);}
 function gmItemAsk(){const g=town.TW&&town.TW.gm,I=g&&gmItemOk(g);if(!I||!townArcCanPause()||townArcIsPaused()||town.TW._arcGateOn)return;
  gmTone(660,.06,'triangle',.04);townArcLetGo();
@@ -1184,14 +1189,20 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=town.TW.v
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
   if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
-  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),next:G.kind==='fish'?gmNextStar('fish',G.score):null,book:G.kind==='fish'&&!v?gmFishBookTx():'',sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
+  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(gmSk(G),G.score),next:G.kind==='duel'&&v?null:gmNextStar(gmSk(G),G.score),book:G.kind==='fish'&&!v?gmFishBookTx():'',sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
  else U.close();}
+/* 멈춘 동안에는 판을 가려요: 멈춰 놓고 카드를 외우거나 문제를 풀지 못하게. 생각하는 게임은 3·2·1을 다 센 뒤에, 움직이는 게임은 준비할 수 있게 세는 동안부터 다시 보여요 */
+const GM_THINK={calc:1,mem:1,pang:1};
+function townArcHide(G){const t=town.TW;return G.st==='run'&&!G.spec&&(!!t._arcUserPause||!!t._arcPause||t._arcResCd>0&&!!GM_THINK[G.kind]);}
+function gmPauseCover(c,w,h){const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2b2560');gr.addColorStop(1,'#171338');c.fillStyle=gr;c.fillRect(0,0,w,h);
+ c.fillStyle='rgba(255,255,255,.045)';for(let y=0,j=0;y<h;y+=22,j++)for(let x=(j%2)*22;x<w;x+=44)c.fillRect(x,y,22,22);}
 function townGmDraw(ts){const t=town.TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;const low=!!S.meta.settings.lowfx,yo=gmYo(),tx=gmTx(g);g._txF='';g._txA='';
  let sx=0,sy=0;if(G.shake>0&&!low){const a=G.shake>180?4:2.2;sx=Math.round((Math.random()-.5)*a);sy=Math.round((Math.random()-.5)*a);}town.TW._shx=sx;town.TW._shy=sy;
  const shk=sx!==0||sy!==0;if(shk){g.save();g.translate(sx,sy);}
  if(G.kind==='calc')townCalcDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='catch')townCatchDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='whack')townWhackDraw(g,G,tx,vw,vh,yo,ts);else if(G.kind==='jump')townJumpDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);else gmNewDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);
  townVsGhostDraw(g,G.spec&&G.sp||G,tx,vw,vh,yo,ts);gmFxDraw(G,tx);if(shk){g.restore();g._txF='';g._txA='';}
  if(G.flash>0&&G.fc&&!low){g.fillStyle=G.fc;g.globalAlpha=Math.min(.13,G.flash/1700);g.fillRect(0,0,vw,vh);g.globalAlpha=1;}
+ if(townArcHide(G))g.drawImage(gmCacheHi('pz_cover',vw,vh,gmPauseCover),0,0,vw,vh);
  gmUi(G,ts);
  if(G.spec&&!G._spAt)G._spAt=ts;
  if(G.spec&&ts-G._spAt>900){const bx=Math.round(vw/2-32),by=vh-32,bw=64,bh=22; // 게임하던 손이 바로 누르지 않게 조금 뒤에 떠요
