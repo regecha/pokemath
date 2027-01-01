@@ -569,7 +569,7 @@ function townVsTick(over,score){const v=town.TW.vs;if(!v)return;
  else{v.l1='상대가 끝나길 기다려요…';v.l2=null;}}
 // ===== 오락실 미니게임: 번개 계산 · 볼 받기 · 포켓몬 두더지 (콤보 · 아이템 · 효과 · 별 등급) =====
 // 같은 씨앗(seed)이면 문제·아이템이 같은 순서로 나와요. 효과(반짝이·글씨)는 Math.random을 써서 순서에 영향을 주지 않아요.
-const GM_STAR={calc:[10,40,100],catch:[300,1000,2000],whack:[50,180,400],jump:[200,600,1500],race:[300,1200,3500],claw:[50,110,220],beat:[120,350,700],beath:[300,900,2000],merge:[900,2200,4500],pang:[500,2500,8000],mem:[400,1200,3000],fish:[200,900,2500],snake:[500,2500,7000],duel:[300,800,1600]};
+const GM_STAR={calc:[10,40,100],catch:[300,1000,2000],whack:[40,180,400],jump:[200,600,1500],race:[300,1200,3500],claw:[50,110,220],beat:[120,350,700],beath:[300,900,2000],merge:[900,2000,4000],pang:[500,2500,8000],mem:[400,1200,3000],fish:[200,900,2500],snake:[300,2000,7000],duel:[300,800,1600]};
 const WK_PIDS=[25,133,1,4,7,39,52,54,92,63];
 const _GM_TWIN=[],_GM_TLK=Object.create(null);
 function gmTone(f,d,type,v,delay,f2){try{if(!soundOn())return;const now=performance.now(),del=delay||0,k=((f/12)|0)+'_'+(type||'s')+'_'+((del*40)|0);if(_GM_TLK[k]&&now-_GM_TLK[k]<24)return;while(_GM_TWIN.length&&now-_GM_TWIN[0]>100)_GM_TWIN.shift();if(_GM_TWIN.length>=10&&del===0)return;_GM_TLK[k]=now;_GM_TWIN.push(now);tone(f,d,type||'square',v||.05,del,f2||0);}catch(e){}}
