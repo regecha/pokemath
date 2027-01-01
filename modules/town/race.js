@@ -9,8 +9,9 @@ const {
 // 🏎️ 레이싱 — 3차선 · 길을 달리며 코인 · 부스터 · 장애물 피하기
 // =====================================================================
 const RC={rw:150};
+const RH={st:3,at:1000,hp:1}; // 하트 3개로 시작하고 1,000 · 3,000 · 6,000 · 10,000점에서 하나씩 돌려줘요 (사이가 점점 벌어져서 끝없이 이어지지 않아요)
 function townRaceGeo(){const vw=api.TW.vw,vh=api.TW.vh,rw=Math.min(vw-26,150),lw=rw/3,rx=Math.round((vw-rw)/2),bh=30,by=vh-54,bw=vw<240?38:46,lx=Math.max(5,rx-bw-8),rxB=Math.min(vw-bw-5,rx+rw+8),nbw=Math.min(84,vw-bw*2-24),nbh=30,nbx=Math.round((vw-nbw)/2),nby=by;return{vw,vh,rw,lw,rx,py:vh-62,bw,bh,by,lx,rxB,nbx,nby,nbw,nbh};}
-function townRaceInit(g){g.lane=1;g.lx=1;g.dist=0;g.speed=95;g.boost=0;g.inv=0;g.slow=0;g.obs=[];g.items=[];g.nextD=170;g.bonus=0;g.coins=0;g.spin=0;g.ch=0;g.crash=0;g.pads=0;g.nextCp=600;g.cps=0;g.puff=0;g.near=0;g.nitro=0;g.shield=0;g.shBlockT=0;g.hp=2;g.maxHp=2;g._btnL=0;g._btnR=0;g._px0=null;}
+function townRaceInit(g){g.lane=1;g.lx=1;g.dist=0;g.speed=95;g.boost=0;g.inv=0;g.slow=0;g.obs=[];g.items=[];g.nextD=170;g.bonus=0;g.coins=0;g.spin=0;g.ch=0;g.crash=0;g.pads=0;g.nextCp=600;g.cps=0;g.puff=0;g.near=0;g.nitro=0;g.shield=0;g.shBlockT=0;g.hp=RH.st;g.maxHp=RH.st;g.hn=0;g.nextH=RH.at;g._btnL=0;g._btnR=0;g._px0=null;}
 function townRaceBoost(g){if(!g||g.spec||g.st!=='run'||(g.nitro||0)<3||g.boost>0)return false;g.nitro=0;g.boost=2400;g.inv=Math.max(g.inv,2400);g.flash=240;g.fc='#38bdf8';g.shake=140;gmHype(g,'부스트!','rainbow',{sz:19,d:650,p:3});gmTone(240,.14,'sawtooth',.07,0,880);gmTone(520,.24,'square',.06,.06,1280);gmTone(1046,.2,'triangle',.065,.12,1568);const G=townRaceGeo();gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py,['#38bdf8','#ffd23f','#fff'],22,115);return true;}
 function townRaceMove(g,d){if(g.spec||g.st!=='run')return;if(d<0)g._btnL=140;else if(d>0)g._btnR=140;if(g.spin>0)return;const n=Math.max(0,Math.min(2,g.lane+d));if(n!==g.lane){g.lane=n;gmTone(300+n*60,.05,'square',.04,0,520);}}
 function townRaceSpawn(g){const r=g.rng,at=g.nextD;let free=[0,1,2];const k=r();
@@ -44,6 +45,7 @@ function townRaceUpdate(g,dt){const s=dt/1000,G=townRaceGeo();
  const spawnAhead=Math.max(560,(api.TW.vh||320)+180);while(g.nextD<g.dist+spawnAhead)townRaceSpawn(g);
  g.obs.forEach(o=>{if(o.v)o.d=o.d0+o.v*g.rt/1000;});gmCompact(g.obs,o=>o.d>g.dist-40);gmCompact(g.items,o=>o.d>g.dist-40&&!o.x);
  while(g.dist>=g.nextCp){g.nextCp+=600;g.cps++;g.bonus+=3;g.flash=200;g.fc='#7dffb0';gmHype(g,'체크! +3','green',{sz:14,d:650});gmTone(660,.08,'square',.05);gmTone(990,.12,'square',.05,.08);}
+ if(!g.spec&&g.score>=g.nextH&&g.hp<g.maxHp){g.hn++;g.nextH=RH.at*(g.hn+1)*(g.hn+2)/2;g.hp=Math.min(g.maxHp,g.hp+RH.hp);gmHype(g,'하트 하나 회복!','pink',{sz:16,d:900,p:2});gmBurst(g,G.rx+(g.lx+.5)*G.lw,G.py-8,['#ff7ad9','#ff4d6d','#fff'],18,95);gmTone(700,.08,'triangle',.06);gmTone(1050,.12,'triangle',.06,.08);gmTone(1400,.16,'triangle',.06,.16);}
  const px=g.lx;
  for(const o of g.items){if(o.x)continue;const dy=o.d-g.dist;if(Math.abs(dy)<12&&Math.abs(o.lane-px)<.60){o.x=1;
   if(o.k==='coin'){g.coins++;gmMul(g,6);{const b0=g.score;gmGain(g,1,G.rx+(o.lane+.5)*G.lw,G.py-18,'#ffd23f');g.bonus+=g.score-b0;}gmTone(900+Math.min(g.combo,10)*45,.06,'square',.05);}
@@ -106,6 +108,10 @@ function townRaceDraw(g,G,tx,vw,vh,yo,ts){const Q=townRaceGeo(),{rx,rw,lw,py}=Q,
   else{const c=[['#3f93e0','#1f5aa0'],['#7bd36a','#3f8f3a'],['#e8a63a','#a06a12']][o.col%3];townRaceCar(g,x,y,c[0],c[1],false,0);}});
  // 밤 조명
  if(dn>.28){g.fillStyle='rgba(8,6,40,'+((dn-.28)*.5).toFixed(2)+')';g.fillRect(0,0,vw,vh);}
+ // 밤에는 기름 웅덩이가 길에 묻혀서, 어두워진 다음에 밝은 테두리와 반짝이를 한 번 더 그려요
+ if(dn>.18)for(const o of G.obs){if(o.k!=='oil'||o.hit)continue;const y=Math.round(py-(o.d-G.dist)),x=Math.round(rx+(o.lane+.5)*lw);if(y<-28||y>vh+28)continue;const q=.5+.5*Math.sin(ts/190+o.d0),a=Math.min(1,(dn-.18)*3);
+  g.save();g.globalAlpha=a*(.75+.25*q);g.strokeStyle='#8ff0ff';g.lineWidth=2;g.beginPath();g.ellipse(x,y,lw*.37,9.5,0,0,6.283);g.stroke();g.globalAlpha=a*.28;g.fillStyle='#b48aff';g.beginPath();g.ellipse(x,y,lw*.33,8,0,0,6.283);g.fill();
+  g.globalAlpha=a;g.fillStyle='#fff';for(let i=0;i<3;i++){const r=((ts/260+i*1.7+o.d0*.1)%3)<1.2?2:1,sx=Math.round(x+[-.2,.06,.22][i]*lw),sy=Math.round(y+[-3,4,-1][i]);g.fillRect(sx-r,sy,r*2+1,1);g.fillRect(sx,sy-r,1,r*2+1);}g.restore();}
  const cxp=Math.round(rx+(G.lx+.5)*lw);
  if(dn>.28&&!low){g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,(dn-.28)*1.8);if(!gmDraw(g,'r_beam',cxp-44,py-118,88,110)){const bg=g.createLinearGradient(0,py-10,0,py-120);bg.addColorStop(0,'rgba(255,240,170,.3)');bg.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=bg;g.beginPath();g.moveTo(cxp-6,py-10);g.lineTo(cxp+6,py-10);g.lineTo(cxp+44,py-120);g.lineTo(cxp-44,py-120);g.fill();}g.restore();}
  // 아이템
