@@ -9,7 +9,7 @@ const {
 // 🧸 인형뽑기 — 집게를 알맞은 때에 내려서 인형을 뽑아 출구로!
 // =====================================================================
 /* grip 잡히는 폭(인형 폭에 곱해요) · magGrip 자석 집게일 때 · mid 정중앙으로 치는 거리 · perf 정중앙 보너스 · empty 빈손일 때 깎이는 점수 · down·up 내려가고 올라오는 시간(ms): 화면 높이가 달라도 똑같아요 */
-const CL={grip:.47,magGrip:.78,mid:4.5,perf:6,empty:2,down:620,up:760};
+const CL={grip:.42,magGrip:.78,mid:3,perf:8,empty:3,down:620,up:760};
 function townClawGeo(){const vw=api.TW.vw,vh=api.TW.vh,yo=gmYo(),mw0=Math.min(vw-24,300),x0=Math.round((vw-mw0)/2),x1=x0+mw0,top=yo+31,floor=Math.max(top+88,vh-(api.TW&&api.TW.clawMob?44:92)),chute=x0+26;return{vw,vh,yo,x0,x1,top,floor,chute,lo:x0+34,hi:x1-14};}
 function townClawNewPrize(g,x,first){const r=g.rng,t=r();const k=first?'n':(t<.12?'g':(t<.22?'l':(t<.44?'r':'n')));return{x,id:WK_PIDS[Math.floor(r()*WK_PIDS.length)],k,w:k==='g'?10:(k==='r'||k==='l'?14:18),val:k==='g'?8:(k==='l'?6:(k==='r'?5:3)),dy:0,dv:0,alive:true};}
 function townClawInit(g){const Q=townClawGeo();g.cx=(Q.lo+Q.hi)/2;g.dir=1;g.cy=Q.top+8;g.cs='sweep';g.cst=0;g.open=1;g.pz=[];g._lo=Q.lo;g._hi=Q.hi;g.held=null;g.sv=66;g.hits=0;g.miss=0;g.perf=0;g.fall=null;g.winPop=null;g.slip=null;g.cx0=0;g.swv=0;g.drops=0;g.bg=[];g._cpx=null;

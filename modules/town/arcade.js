@@ -858,7 +858,7 @@ function townGmBegin(kind,vs){town.TW.vs=vs||null;town.TW.gm=null;town.TW.game=n
  town.TW.gm=g;try{townFit();}catch(e){} // 화면 크기부터 맞추고 만들어요: 인형·바구니가 틀 밖에서 시작하지 않게
  if(kind==='calc'){g.q=null;g.lock=0;g.n=0;g.qt=0;g.pk=-1;g.pkAt=-999;g.pkOk=false;g.rv=0;g._wbN=0;g.hop=0;g.gold=false;g.slow=0;g.fever=0;g.fs=0;}
  if(kind==='catch'){g.bx=(town.TW.vw||160)/2;g.tx=g.bx;g.vx=0;g.balls=[];g.rings=[];g.nxt=700;g.mag=0;g.dbl=0;g.sq=0;g.face=0;g.star=0;g.rush=0;g.clk=0;}
- if(kind==='whack'){g.holes=[];g.nxt=800;g.hm=null;g.fz=0;g.wfever=0;}
+ if(kind==='whack'){g.holes=[];g.nxt=800;g.hm=null;g.fz=0;g.wfever=0;g.rest=0;g.restM=1;}
  if(kind==='jump')townJumpInit(g);
  if(kind==='beat')g.hard=!!(vs&&vs.hard);
  if(kind==='race'||kind==='claw'||kind==='beat'||kind==='merge'||kind==='pang'||kind==='mem'||kind==='fish'||kind==='snake'||kind==='duel')gmNewInit(g);
@@ -988,7 +988,7 @@ function townCatchUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,yo=gm
   else if(!b.d&&b.y>vh-14){b.d=1;if(b.k==='ball'||b.k==='gold'){if(g.combo>=3)gmPop(g,b.x,vh-22,'앗!','#c9c2ff',8);g.combo=0;g.mul=1;}}});
  gmCompact(g.balls,b=>!b.d);}
 // ---- 🔨 포켓몬 두더지 ----
-function townWhackUpdate(g,dt){g.nxt-=dt;if(g.wfever>0){g.wfever-=dt;if(g.wfever<=0)g.wfever=0;}const r=g.rt/1000;if(r>=30&&!g.fz){g.fz=1;gmHype(g,'더 빠르게!','red',{sz:18,d:800,p:2});gmTone(300,.12,'sawtooth',.05,0,600);}
+function townWhackUpdate(g,dt){g.nxt-=dt;if(g.rest>0)g.rest=Math.max(0,g.rest-dt);if(g.wfever>0){g.wfever-=dt;if(g.wfever<=0)g.wfever=0;}const r=g.rt/1000;if(r>=30&&!g.fz){g.fz=1;gmHype(g,'더 빠르게!','red',{sz:18,d:800,p:2});gmTone(300,.12,'sawtooth',.05,0,600);}
  if(g.nxt<=0){const rr=g.rng,ri=rr(),rk=rr(),rp=rr(),rv=rr(),free=[];for(let i=0;i<9;i++)if(!g.holes.some(h=>h.i===i))free.push(i);
   if(free.length&&g.holes.length<Math.min(g.fz||g.wfever>0?6:5,3+Math.floor(r/10))){const k=rk;let type=g.wfever>0?(k<.35?'gold':'n'):(k<.12?'bomb':k<.16?'clock':k<.20?'fever':k<.26?'gold':k<.37?'big':k<.50?'fast':'n');if(r<8&&(type==='clock'||type==='fever'))type='n';const base=Math.max(900,1450-r*11);
    g.holes.push({i:free[Math.floor(ri*free.length)],type,t:0,hp:type==='big'?2:1,life:type==='fast'?base*.74:type==='gold'||type==='fever'?base*.78:type==='big'?base*1.35:base,pid:WK_PIDS[Math.floor(rp*WK_PIDS.length)],d:0,dt:0,sh:0});}
@@ -997,10 +997,12 @@ function townWhackUpdate(g,dt){g.nxt-=dt;if(g.wfever>0){g.wfever-=dt;if(g.wfever
  gmCompact(g.holes,h=>!(h.d&&h.dt>(h.d===1?220:120)));
  if(g.hm)g.hm.t+=dt;}
 function townWhackLayout(){const vw=town.TW.vw,vh=town.TW.vh,yo=gmYo(),y0=yo+24,cs=Math.max(30,Math.min(84,Math.floor((vw-16)/3),Math.floor((vh-y0-8)/3))),gx=Math.round((vw-cs*3)/2),rh=Math.max(cs,Math.min(Math.round(cs*1.36),Math.floor((vh-y0-10)/3))),gy=y0+Math.max(0,Math.round((vh-y0-rh*3)/2)-1);return{cs,rh,oy:rh-cs,gx,gy};}
-function townWhackHit(g,i){if(g.st!=='run'||i<0||i>8)return;const L=townWhackLayout(),mx=L.gx+(i%3)*L.cs+L.cs/2,my=L.gy+Math.floor(i/3)*L.rh+L.oy+L.cs*.7;g.hm={x:mx,y:my,t:0};
+/* 빈 구멍과 폭탄은 점수가 깎이고 망치가 잠깐 쉬어요 (막 두드리면 손해). 방금 맞힌 자리를 한 번 더 두드린 것은 봐줘요 */
+const WK={empty:1,rest:350,bomb:10,bombRest:1000};
+function townWhackHit(g,i){if(g.st!=='run'||i<0||i>8||g.rest>0)return;const L=townWhackLayout(),mx=L.gx+(i%3)*L.cs+L.cs/2,my=L.gy+Math.floor(i/3)*L.rh+L.oy+L.cs*.7;if(g.holes.some(o=>o.i===i&&o.d===1&&o.dt<260)&&!g.holes.some(o=>o.i===i&&!o.d))return;g.hm={x:mx,y:my,t:0};
  const h=g.holes.find(o=>o.i===i&&!o.d);g.evn=(g.evn|0)+1;g.evi=i;g.evok=h&&h.type!=='bomb'?1:0;
- if(!h){gmMiss(g);gmPop(g,mx,my-8,'헛!','#c9c2ff',8);gmTone(260,.08,'triangle',.04);return;}
- if(h.type==='bomb'){window.gameHaptic?.('hit');h.d=1;h.dt=0;gmMiss(g);g.score=Math.max(0,g.score-2);g.flash=300;g.fc='#ff7a8a';g.shake=280;gmPop(g,mx,my-12,'-2','#ff5a6a',15);gmRing(g,mx,my-10,L.cs*.9,'#ff5a6a',420);gmFxSpr(g,'k_fx_boom',mx,my-14,L.cs*.6,L.cs*1.35,{d:380});gmBurst(g,mx,my-8,['#ff7a8a','#ffb066','#555'],16,100);gmTone(150,.3,'sawtooth',.06,0,70);return;}
+ if(!h){const p=Math.min(g.score,WK.empty);g.score-=p;g.rest=g.restM=WK.rest;gmMiss(g);gmPop(g,mx,my-8,p?'헛! -'+p:'헛!','#c9c2ff',9);gmTone(260,.08,'triangle',.04);return;}
+ if(h.type==='bomb'){window.gameHaptic?.('hit');h.d=1;h.dt=0;gmMiss(g);{const p=Math.min(g.score,WK.bomb);g.score-=p;g.rest=g.restM=WK.bombRest;gmPop(g,mx,my-12,p?'-'+p:'펑!','#ff5a6a',16);}g.flash=300;g.fc='#ff7a8a';g.shake=280;gmRing(g,mx,my-10,L.cs*.9,'#ff5a6a',420);gmFxSpr(g,'k_fx_boom',mx,my-14,L.cs*.6,L.cs*1.35,{d:380});gmBurst(g,mx,my-8,['#ff7a8a','#ffb066','#555'],16,100);gmTone(150,.3,'sawtooth',.06,0,70);return;}
  h.hp--;if(h.hp>0){h.sh=200;g.shake=Math.max(g.shake,90);g.score+=1;gmPop(g,mx,my-14,'한 번 더! +1','#ffd23f',9);gmBurst(g,mx,my-10,['#ffd23f','#fff'],10,80);gmTone(180,.06,'square',.06,0,90);gmTone(440,.06,'square',.05);return;}
  const qk=h.t<420;h.d=1;h.dt=0;gmMul(g,5);if(qk){g.score+=1;gmPop(g,mx,my-28,'빨라요! +1','#7ad7ff',8);}
  if(h.type==='clock'){g.rt=Math.max(0,g.rt-2000);gmTimeFx('+2초',1);}
@@ -1864,6 +1866,10 @@ function townWhackDraw(g,G,tx,vw,vh,yo,ts){const L=townWhackLayout(),cs=L.cs,low
    g.fillStyle='#1b1430';gmRRect(g,-cs*.18,-cs*.34,cs*.36,cs*.18,4);g.fill();g.fillStyle='#ff5c93';gmRRect(g,-cs*.16,-cs*.32,cs*.32,cs*.14,3);g.fill();
   }
   g.restore();}
+ if(G.rest>0&&G.hm&&G.st==='run'){const k=G.rest/G.restM,x=G.hm.x+cs*.2,y=G.hm.y-cs*.34,r=Math.max(7,cs*.2); // 망치가 쉬는 동안: 남은 만큼 줄어드는 동그라미와 어질어질 별
+  g.fillStyle='rgba(20,12,40,.72)';g.beginPath();g.arc(x,y,r+1.5,0,6.283);g.fill();g.strokeStyle='#c9c2ff';g.lineWidth=2.2;g.beginPath();g.arc(x,y,r,-Math.PI/2,-Math.PI/2+6.283*k);g.stroke();
+  if(!gmDraw(g,'w_hammer',x,y,Math.round(r*1.35),Math.round(r*1.35),{center:true,alpha:.55}))tx('쉼',x,y+.5,8,'#fff');
+  if(G.restM>600)for(let i=0;i<3;i++){const a=ts/190+i*2.09;g.fillStyle=i%2?'#ffe27a':'#fff';const sx=x+Math.cos(a)*r*1.35,sy=y-r*.9+Math.sin(a)*r*.4;g.fillRect(sx-1.5,sy-.5,3,1);g.fillRect(sx-.5,sy-1.5,1,3);}}
  if(fr&&!low){const a=.08+.06*Math.sin(ts/120);g.fillStyle='rgba(255,60,80,'+a.toFixed(2)+')';g.fillRect(0,0,vw,6);g.fillRect(0,vh-6,vw,6);g.fillRect(0,0,5,vh);g.fillRect(vw-5,0,5,vh);}}
 // ===== 오락실 대결: 한 화면에 상대도 같이 보여요 (고스트) =====
 // 같은 씨앗이라 코스·문제·두더지가 똑같아서, 상대의 위치와 몸짓만 가볍게 주고받아요. (점수 겨루기는 그대로)
