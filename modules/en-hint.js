@@ -149,10 +149,17 @@
   return best;
  }
  // 같은 뿌리(어근)를 가진 낱말: responsible ↔ responsibility(책임)
- function family(w,l){
+ function family(w,l,o){
+  o=o||{};
   const lw=String(w).toLowerCase();if(lw.length<6||/ /.test(lw))return null;
+  const ans=o.ans?String(o.ans).toLowerCase().trim():'';
+  const skip=new Set((o.skip||[]).map(x=>String(x).toLowerCase()));
   const stem=lw.slice(0,Math.max(5,lw.length-3)),m=kmap(l||1),out=[];
-  m.forEach((ko,k)=>{if(k!==lw&&k.indexOf(stem)===0&&Math.abs(k.length-lw.length)<=5&&!/ /.test(k)&&out.length<2)out.push(B(k)+'('+ko+')');});
+  m.forEach((ko,k)=>{
+   if(k===lw||k.indexOf(stem)!==0||Math.abs(k.length-lw.length)>5||/ /.test(k)||out.length>=2)return;
+   if(skip.has(k)||(ans&&(k.startsWith(ans)||ans.startsWith(k))))return;
+   out.push(B(k)+'('+ko+')');
+  });
   return out.length?'🌱 같은 뿌리 낱말 '+out.join(' · ')+' → 뜻이 이어져요.':null;
  }
 
@@ -160,7 +167,7 @@
  function hVocab(q,r,d,l){
   const ws=(typeof EN_WORDS!=='undefined')&&EN_WORDS[l-1],it=ws&&ws[r.i];if(!it)return null;
   const w=it[0],ko=it[1],L=[],lens=w.replace(/[^A-Za-z]/g,'').length;
-  const ex=exampleFor(w,ko),fam=family(w,l);
+  const ex=exampleFor(w,ko),fam=family(w,l,d==='ke'?{ans:q.a,skip:[w]}:null);
   const pat=(f,e)=>w.split('').map((c,k)=>c===' '?'·':((k===0&&f)||(k===w.length-1&&e))?c:'_').join(' ');
   const mo=morph(w);
   if(d==='ke'){
@@ -192,11 +199,13 @@
   }else if(d==='an'){
    if(typeof EN_PAIR_CONTEXT!=='undefined'&&EN_PAIR_CONTEXT.has(w+'|'+q.a))return ['🔄 먼저 제시된 낱말의 뜻을 떠올려요.','👉 이어지는 상황을 읽고, 그 뜻에 맞는 다른 낱말을 찾아요.'];
    L.push('🔄 '+B(w)+'('+ko+')와 '+B('뜻이 정반대')+'인 낱말을 찾아요.');
-   const g=gloss(q.ch.join(' '),l,{skip:[w],max:4});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
-   L.push('👉 먼저 반대 뜻을 한국어로 떠올린 뒤, 보기 뜻과 비교해요.');
+   const wrongs=(q.ch||[]).filter(x=>x!==q.a);
+   const g=gloss(wrongs.join(' '),l,{skip:[w,q.a],hideKo:lookup(q.a,l),max:2});if(g.length)L.push('🔑 일부 보기 뜻 '+g.join(' · ')+' → 반대말이 아니면 지워 봐요.');
+   L.push('👉 먼저 반대 뜻을 한국어로 떠올린 뒤, 남은 보기와 비교해요.');
   }else if(d==='od'){
-   const g=gloss(q.ch.join(' '),l,{max:4});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
-   L.push('🧩 보기 중 세 개는 같은 종류(동물·음식·색깔·동작처럼)예요. 뜻을 보고 혼자 다른 하나를 찾아요.');
+   const wrongs=(q.ch||[]).filter(x=>x!==q.a);
+   const g=gloss(wrongs.join(' '),l,{skip:[q.a],hideKo:lookup(q.a,l),max:2});if(g.length)L.push('🔑 일부 보기 뜻 '+g.join(' · ')+' → 이 무리에 속하는 낱말이 하나 더 있어요.');
+   L.push('🧩 보기 중 세 개는 같은 종류예요. 나머지 두 보기 중 혼자 다른 종류인 낱말을 찾아요.');
   }else return null;
   return L;
  }
@@ -306,13 +315,15 @@
    L.push('👉 같은 뜻을 다른 말로 썼는지, 하지 않은 일을 했다고 바꾸지는 않았는지 살펴요.');
   }else if(d==='cz'){
    const pass=passageOf(q),sents=(typeof enSents==='function')?enSents(pass):[],bi=sents.findIndex(s=>/_{3,}/.test(s));
+   const ak=ansKo(q.a);
    if(bi>=0){
     const m=sents[bi].match(/(?:([A-Za-z']+)\s+)?_{3,}(?:\s+([A-Za-z']+))?/);
-    if(m)L.push('✏️ 빈칸 바로 앞 '+B(m[1]||'(문장 처음)')+' · 바로 뒤 '+B(m[2]||'(문장 끝)')+' → 앞뒤와 어울리는 말이에요.');
-    const ko=P.ko&&P.ko.length===sents.length?P.ko[bi]:null,mk=ko&&ansKo(q.a)?maskKo(ko,ansKo(q.a)):null;
-    if(mk)L.push('📌 이 문장의 뜻: '+mk);
+    if(m&&![m[1],m[2]].some(w=>w&&w.toLowerCase()===String(q.a).toLowerCase()))L.push('✏️ 빈칸 바로 앞 '+B(m[1]||'(문장 처음)')+' · 바로 뒤 '+B(m[2]||'(문장 끝)')+' → 앞뒤와 어울리는 말이에요.');
+    const ko=P.ko&&P.ko.length===sents.length?P.ko[bi]:null,mk=ko&&ak?maskKo(ko,ak):null;
+    if(mk&&!leaks(mk,q))L.push('📌 이 문장의 뜻: '+mk);
    }
-   const g=gloss(q.ch.join(' '),l,{max:4});if(g.length)L.push('🔑 보기 기본 뜻 '+g.join(' · '));
+   const wrongs=(q.ch||[]).filter(x=>x!==q.a);
+   const g=gloss(wrongs.join(' '),l,{skip:[q.a],hideKo:ak,max:2});if(g.length)L.push('🔑 일부 보기 뜻 '+g.join(' · ')+' → 문맥에 맞지 않으면 지워 봐요.');
    L.push('👉 빈칸이 있는 문장 앞뒤를 읽고, 뜻이 자연스러운 낱말을 골라요.');
   }else if(d==='ct'){
    const mm=plain(q.e).match(/^\s*([A-Za-z' -]+?)\s*=/),w=mm&&mm[1].trim();

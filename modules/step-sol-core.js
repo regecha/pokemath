@@ -354,7 +354,7 @@ function scheduleEnRuleFollowUp(q){
       const js=t==='reading'?EN_READ[lv-1][i].qs.map((_,j)=>j):t==='dialogue'?EN_DIAL[lv-1][i].qs.map((_,j)=>j):[0];
       for(const j of js){
         if(i===q.ref.i&&j===q.ref.j)continue;
-        const ds=enDirs(lv,t,i);
+        const ds=typeof enDirsFor==='function'?enDirsFor(lv,t,i,j):((t==='reading'&&j>0)?['ek']:enDirs(lv,t,i));
         const d=ds.includes(q.ref.d)?q.ref.d:ds[0];
         if(!d)continue;
         all.push({t,i,j,d,l:lv,k:`${lv}|${t}|${i}|${j}|${d}`});
@@ -401,9 +401,20 @@ function stepSolEn(q){
       }
       // 실제 지문에 있는 단어/없는 단어로만 첫 단계의 선택지를 구성한다.
       if(t==='reading'&&d==='nw'){
-        const R=EN_READ[l-1]&&EN_READ[l-1][r.i], real=R&&new Set((R.p.toLowerCase().match(/[a-z']+/g)||[]));
+        const R=EN_READ[l-1]&&EN_READ[l-1][r.i], toks=R?(R.p.toLowerCase().match(/[a-z']+/g)||[]):[], real=R&&new Set(toks);
         const inPass=real&&q.ch.find(x=>x!==q.a&&real.has(String(x).toLowerCase()));
-        if(inPass){const absent=[...new Set(EN_WORDS[l-1].map(w=>w[0].toLowerCase()))].filter(x=>/^[a-z]+$/.test(x)&&!real.has(x)&&x!==String(q.a).toLowerCase()).slice(0,3);
+        if(inPass){
+          const near=typeof enMakeNear==='function'?enMakeNear(toks):(w=>{
+            if(real.has(w))return true;
+            const s4=w.length>=4?w.slice(0,4):'';
+            const dbl=/[bcdfghjklmnpqrstvwxyz]$/.test(w)?w+w[w.length-1]:'';
+            const dropE=w.endsWith('e')?w.slice(0,-1):'';
+            const dropY=w.endsWith('y')?w.slice(0,-1):'';
+            const re=new RegExp('^(?:'+w+'(?:s|es|ed|d|ing|er|est|ly|y|ies|ied|n|en)?'+(dbl?'|'+dbl+'(?:ed|ing|er|est|y)':'')+(dropE?'|'+dropE+'(?:ing|ed|er|est|y)':'')+(dropY?'|'+dropY+'(?:ies|ied|ier|iest|ily)':'')+')$');
+            return toks.some(tw=>{const c=tw.replace(/^'|'s$|'$/g,'');return c===w||re.test(c)||(s4&&c.length>=4&&c.slice(0,4)===s4)||(w.length>=3&&c.length>=3&&(c.startsWith(w)||w.startsWith(c)));});
+          });
+          const chLow=new Set(q.ch.map(c=>String(c).toLowerCase()));
+          const absent=shuf([...new Set(EN_WORDS[l-1].map(w=>w[0].toLowerCase()))].filter(x=>/^[a-z]{3,}$/.test(x)&&!near(x)&&!chLow.has(x))).slice(0,3);
           if(absent.length===3)return{steps:[{text:'글 속에 실제로 나온 단어를 하나 골라 확인해요.',eq:'글 속 단어: □',ans:inPass,choice:mkCh(inPass,absent)},{text:'이제 글에 나오지 않은 단어를 골라요.',eq:'없는 단어: □',ans:q.a,choice:q.ch.slice()}],final:q.a};
         }
       }

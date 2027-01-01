@@ -16012,13 +16012,14 @@ function enInfo(l){enInfo.c=enInfo.c||{};if(enInfo.c[l])return enInfo.c[l];const
 function enToks(s){return s.replace(/[.!?]$/,'').split(' ');}
 function enDirs(l,t,i){if(!EN_X.includes(l))return t==='vocabulary'?['ke','ek']:['ek'];
  if(t==='grammar'){const ds=['ek'],s=enGInfo(l,i);if(s){if(s.k==='b')ds.push('ok');ds.push('er');if(s.k==='b')ds.push('pr');}if(l===7)ds.push(...enADirs(i));return ds;}
- if(t==='reading'){const ds=['ek'],R=enRInfo(l,i);if(R.mt)ds.push('mt');if(R.cz)ds.push('cz');if(R.ct)ds.push('ct');if(R.nw)ds.push('nw');return ds;}
+ if(t==='reading'){const ds=['ek'],R=enRInfo(l,i);if(R.mt)ds.push('mt');if(R.cz)ds.push('cz');if(R.ct)ds.push('ct');if(R.nw&&(l===7||l===1||l===2))ds.push('nw');return ds;}
  if(t==='dialogue')return EN_DIAL[l-1].length?['ek']:[];
  if(t==='listen')return EN_LISTEN[l-1].length?['ek']:[];
  if(t==='vocabulary'){const ds=['ke','ek'],w=EN_WORDS[l-1][i][0],inf=enInfo(l);if(/^[a-z]{3,}$/.test(w))ds.push('sp','ms');if(inf.ant[w])ds.push('an');if(inf.catOf[w]&&Object.keys(inf.cats).length>2)ds.push('od');return ds;}
  if(t==='translation'){const ds=['ek','ke'],tk=enToks(EN_TRANS[l-1][i].s);if(tk.length>=4&&tk.length<=8&&!(EN_WO_SKIP[l]||[]).includes(i))ds.push('wo');if(tk.some(x=>x.replace(/[^A-Za-z]/g,'').length>=3))ds.push('bl');return ds;}
  return['ek'];}
-function enKnown(){if(enKnown.s)return enKnown.s;const s=new Set();EN_WORDS.forEach(L=>L.forEach(w=>{if(/^[a-z]+$/i.test(w[0]))s.add(w[0].toLowerCase());}));EN_TRANS.forEach(T=>T.forEach(t=>(t.s.match(/[A-Za-z']+/g)||[]).forEach(x=>s.add(x.toLowerCase()))));return enKnown.s=s;}
+function enDirsFor(l,t,i,j){return (t==='reading'&&j>0)?['ek']:enDirs(l,t,i);}
+function enKnown(){if(enKnown.s)return enKnown.s;const s=new Set(),addTxt=tx=>(String(tx||'').match(/[A-Za-z']+/g)||[]).forEach(x=>s.add(x.toLowerCase()));EN_WORDS.forEach(L=>L.forEach(w=>{if(/^[a-z]+$/i.test(w[0]))s.add(w[0].toLowerCase());}));EN_TRANS.forEach(T=>T.forEach(t=>addTxt(t.s)));EN_READ.forEach(L=>L.forEach(r=>addTxt(r.p)));EN_DIAL.forEach(L=>L.forEach(d=>addTxt(d.d)));EN_LISTEN.forEach(L=>L.forEach(x=>addTxt(x.s)));return enKnown.s=s;}
 // 한 구의 위치 이동, be 양쪽의 자리 교환은 뜻을 유지할 수 있어 어순 오답에서 제외한다.
 function enWoAmbiguous(tk){
  const key=tk.join(' ').toLowerCase(),cache=enWoAmbiguous.cache||(enWoAmbiguous.cache=new Map());
@@ -16035,6 +16036,11 @@ function enWoAmbiguous(tk){
 // 영국식·미국식이 모두 맞는 철자는 틀린 철자로 만들지 않는다.
 const EN_SPELL_EQ = {hello:['hallo','hullo'],mom:['mum','mam'],fulfill:['fulfil'],gray:['grey'],theater:['theatre'],practice:['practise'],organize:['organise'],realize:['realise'],analyze:['analyse'],favorite:['favourite'],neighbor:['neighbour'],flavor:['flavour'],behavior:['behaviour'],tire:['tyre'],center:['centre'],color:['colour'],meter:['metre'],defense:['defence'],license:['licence'],skeptical:['sceptical'],skepticism:['scepticism'],organization:['organisation']};
 for(const w of ['apologize','recognize','emphasize','minimize','maximize','criticize','summarize','utilize','authorize','hypothesize','jeopardize','scrutinize','marginalize','trivialize'])EN_SPELL_EQ[w]=[w.slice(0,-2)+'se'];
+for(const [a,b] of [['traveling','travelling'],['canceled','cancelled'],['program','programme'],['dialog','dialogue'],['catalog','catalogue'],['judgment','judgement'],['skillful','skilful'],['enroll','enrol'],['counselor','counsellor'],['jewelry','jewellery'],['modeling','modelling'],['labeled','labelled'],['marvelous','marvellous'],['honor','honour'],['humor','humour'],['labor','labour'],['favor','favour'],['harbor','harbour'],['odor','odour'],['rumor','rumour'],['vapor','vapour'],['vigor','vigour'],['parlor','parlour'],['splendor','splendour'],['clamor','clamour'],['fervor','fervour'],['ardor','ardour'],['candor','candour'],['glamor','glamour'],['acknowledgment','acknowledgement'],['aging','ageing'],['airplane','aeroplane'],['plow','plough'],['check','cheque'],['curb','kerb'],['draft','draught'],['donut','doughnut'],['pajamas','pyjamas'],['mustache','moustache'],['omelet','omelette'],['cozy','cosy'],['maneuver','manoeuvre'],['pediatric','paediatric'],['encyclopedia','encyclopaedia'],['anemia','anaemia'],['leukemia','leukaemia'],['medieval','mediaeval'],['archeology','archaeology'],['sulfur','sulphur'],['aluminum','aluminium']]){
+ (EN_SPELL_EQ[a]=EN_SPELL_EQ[a]||[]).includes(b)||EN_SPELL_EQ[a].push(b);
+ (EN_SPELL_EQ[b]=EN_SPELL_EQ[b]||[]).includes(a)||EN_SPELL_EQ[b].push(a);
+}
+for(const [a,alts] of Object.entries(EN_SPELL_EQ))for(const b of alts){(EN_SPELL_EQ[b]=EN_SPELL_EQ[b]||[]).includes(a)||EN_SPELL_EQ[b].push(a);}
 // 단순 반대말이 아닌 짝은 관계·상황으로 묻는다. 기존 방향·문제 ID는 보존한다.
 const EN_PAIR_CONTEXT = new Map();
 for(const [a,b,toB,toA,note] of [
@@ -16075,7 +16081,7 @@ function enExtra0(l,type,i,d){
  const B=s=>`<b style="font-size:1.18em;color:#2f5aa8">${s}</b>`,V='aeiou',AZ='abcdefghijklmnopqrstuvwxyz'.split('');
  if(type==='vocabulary'&&['sp','ms','an','od'].includes(d)){const ws=EN_WORDS[l-1],[word,ko]=ws[i],inf=enInfo(l);let q,a,ch,e=`${word} = ${ko}`;
   if(d==='sp'){let pos=[...word].map((c,k)=>k);const vp=pos.filter(k=>V.includes(word[k]));if(vp.length&&rnd()<.65)pos=vp;const k=enRand(pos);a=word[k];const ok=c=>!(EN_SPELL_EQ[word]||[]).includes(word.slice(0,k)+c+word.slice(k+1)),pool=(V.includes(a)?V.split('').filter(c=>c!==a):AZ.filter(c=>c!==a&&!V.includes(c))).filter(ok);const ds=enShuffle(pool).slice(0,3);if(ds.length<3)ds.push(...enShuffle(AZ.filter(c=>c!==a&&ok(c)&&!ds.includes(c))).slice(0,3-ds.length));ch=[a,...ds];q=`빈칸에 들어갈 알파벳은?<br>${B(esc(ko))}<br>${B([...word].map((c,j)=>j===k?'_':c).join(' '))}`;}
-  else if(d==='ms'){const o=new Set(),n=word.length;for(let j=0;j<n-1;j++)if(word[j]!==word[j+1])o.add(word.slice(0,j)+word[j+1]+word[j]+word.slice(j+2));if(n>3)for(let j=0;j<n;j++)o.add(word.slice(0,j)+word.slice(j+1));for(let j=0;j<n;j++)o.add(word.slice(0,j+1)+word.slice(j));for(let j=0;j<n;j++)if(V.includes(word[j]))for(const v of V)if(v!==word[j])o.add(word.slice(0,j)+v+word.slice(j+1));o.delete(word);for(const alt of EN_SPELL_EQ[word]||[])o.delete(alt);a=word;ch=[a,...enShuffle([...o]).slice(0,3)];q=`뜻에 맞는 올바른 철자는?<br>${B(esc(ko))}`;}
+  else if(d==='ms'){const o=new Set(),n=word.length;for(let j=0;j<n-1;j++)if(word[j]!==word[j+1])o.add(word.slice(0,j)+word[j+1]+word[j]+word.slice(j+2));if(n>3)for(let j=0;j<n;j++)o.add(word.slice(0,j)+word.slice(j+1));for(let j=0;j<n;j++)o.add(word.slice(0,j+1)+word.slice(j));for(let j=0;j<n;j++)if(V.includes(word[j]))for(const v of V)if(v!==word[j])o.add(word.slice(0,j)+v+word.slice(j+1));o.delete(word);for(const alt of EN_SPELL_EQ[word]||[])o.delete(alt);const K=enKnown(),allO=[...o],nonWord=allO.filter(x=>!K.has(x)),knownFb=allO.filter(x=>K.has(x)),picks=enShuffle(nonWord).slice(0,3);if(picks.length<3)picks.push(...enShuffle(knownFb).slice(0,3-picks.length));a=word;ch=[a,...picks];q=`뜻에 맞는 올바른 철자는?<br>${B(esc(ko))}`;}
   else if(d==='an'){a=inf.ant[word];const kmap={};ws.forEach(w=>kmap[w[0]]=w[1]);const cls=enCls(kmap[a]);const ar=EN_VOCAB_RIVALS.get(a),senses=enWordSenses(),sense=senses.get(a.toLowerCase()),safe=x=>x!==a&&x!==word&&!(ar&&ar.has(x))&&!(sense&&senses.get(x.toLowerCase())&&[...senses.get(x.toLowerCase())].some(k=>sense.has(k)));let pool=ws.map(w=>w[0]).filter(x=>safe(x)&&enCls(kmap[x])===cls);if(pool.length<3)pool=ws.map(w=>w[0]).filter(safe);ch=[a,...enShuffle(pool).slice(0,3)];const rel=EN_PAIR_CONTEXT.get(word+"|"+a);q=rel?`두 낱말의 뜻을 구별해요.<br>${B(esc(word))} <small>(${esc(ko)})</small><br>${esc(rel[0])}`:`다음 단어의 반대말은?<br>${B(esc(word))} <small>(${esc(ko)})</small>`;e=`${word} · ${a}`;}
   else{const {c,pools}=enOddSets(l,i),[g,pool]=enRand(pools),three=enShuffle(pool).slice(0,3),label=k=>EN_OD_LABEL[k]||EN_CATK[k]||k;
    a=word;ch=[a,...three];const names=enShuffle([label(c),label(g)]);
@@ -16147,6 +16153,35 @@ function enSents(t){
  const u=t.replace(/\b(?:a|p)\.m\./gi,(abbr,at,src)=>{const rest=src.slice(at+abbr.length);return abbr.replace(/\./g,'\u0001')+(!rest.trim()||/^\s*[A-Z]/.test(rest)?'\u0002':'');}).replace(/\n/g,' ').replace(/\b(Mr|Mrs|Ms|Dr)\./g,'$1\u0001');
  return (u.match(/[^.!?\u0002]+(?:[.!?]+|\u0002|$)/g)||[u]).map(x=>x.trim().replace(/\u0002/g,'').replace(/\u0001/g,'.')).filter(Boolean);
 }
+const EN_IRR_MAP=(()=>{const m=new Map();for(const g of [['eat','ate','eaten'],['run','ran'],['sit','sat'],['see','saw','seen'],['go','went','gone'],['come','came'],['make','made'],['take','took','taken'],['give','gave','given'],['get','got','gotten'],['buy','bought'],['bring','brought'],['think','thought'],['catch','caught'],['teach','taught'],['fly','flew','flown'],['swim','swam','swum'],['sing','sang','sung'],['drink','drank','drunk'],['write','wrote','written'],['ride','rode','ridden'],['drive','drove','driven'],['draw','drew','drawn'],['grow','grew','grown'],['know','knew','known'],['throw','threw','thrown'],['wear','wore','worn'],['fall','fell','fallen'],['feel','felt'],['keep','kept'],['sleep','slept'],['leave','left'],['meet','met'],['find','found'],['win','won'],['lose','lost'],['say','said'],['tell','told'],['sell','sold'],['hear','heard'],['hold','held'],['stand','stood'],['begin','began','begun'],['break','broke','broken'],['speak','spoke','spoken'],['choose','chose','chosen'],['build','built'],['send','sent'],['spend','spent'],['pay','paid'],['man','men'],['woman','women'],['child','children'],['foot','feet'],['tooth','teeth'],['mouse','mice'],['good','better','best'],['bad','worse','worst']])for(const w of g)m.set(w,g);return m;})();
+function enMakeNear(toks){
+ const exact=new Set(),stem4=new Set(),irr=new Set(),list=[];
+ for(const raw of toks){
+  const t=String(raw||'').toLowerCase().replace(/^'|'s$|'$/g,'');
+  if(!t)continue;
+  if(!exact.has(t)){exact.add(t);if(t.length>=3)list.push(t);if(t.length>=4)stem4.add(t.slice(0,4));const g=EN_IRR_MAP.get(t);if(g)for(const x of g)irr.add(x);}
+ }
+ const suf=['s','es','ed','d','ing','er','est','ly','y','ies','ied','n','en'];
+ const dblSuf=['ed','ing','er','est','y'];
+ const eSuf=['ing','ed','er','est','y'];
+ const ySuf=['ies','ied','ier','iest','ily'];
+ return w=>{
+  w=String(w||'').toLowerCase();
+  if(exact.has(w)||irr.has(w))return true;
+  if(w.length>=4&&stem4.has(w.slice(0,4)))return true;
+  for(const s of suf)if(exact.has(w+s))return true;
+  if(/[bcdfghjklmnpqrstvwxyz]$/.test(w)){const d=w+w[w.length-1];for(const s of dblSuf)if(exact.has(d+s))return true;}
+  if(w.length>=3&&w.endsWith('e')){const b=w.slice(0,-1);for(const s of eSuf)if(exact.has(b+s))return true;}
+  if(w.length>=3&&w.endsWith('y')){const b=w.slice(0,-1);for(const s of ySuf)if(exact.has(b+s))return true;}
+  if(w.length>=3)for(const t of list){
+   if(t.startsWith(w)||w.startsWith(t))return true;
+   if(t.endsWith('e')&&w.startsWith(t.slice(0,-1))&&/^(?:ing|ed|er|est|y)$/.test(w.slice(t.length-1)))return true;
+   if(t.endsWith('y')&&w.startsWith(t.slice(0,-1))&&/^(?:ies|ied|ier|iest|ily)$/.test(w.slice(t.length-1)))return true;
+   if(/[bcdfghjklmnpqrstvwxyz]$/.test(t)&&w.startsWith(t+t[t.length-1])&&/^(?:ed|ing|er|est|y)$/.test(w.slice(t.length+1)))return true;
+  }
+  return false;
+ };
+}
 function enRInfo(l,i){enRInfo.c=enRInfo.c||{};const ck=l+'|'+i;if(enRInfo.c[ck])return enRInfo.c[ck];
  const R=EN_READ[l-1][i],inf=enInfo(l),wl=new Map(EN_WORDS[l-1].map(w=>[w[0].toLowerCase(),w[1]])),toks=[],re=/[A-Za-z']+/g;let m;
  while((m=re.exec(R.p))){const pre=R.p.slice(0,m.index).trimEnd(),st=pre===''||/[.!?]$/.test(pre);toks.push({w:m[0],lw:m[0].toLowerCase(),idx:m.index,len:m[0].length,name:/^[A-Z]/.test(m[0])&&(!st||!wl.has(m[0].toLowerCase()))});}
@@ -16157,14 +16192,14 @@ function enRInfo(l,i){enRInfo.c=enRInfo.c||{};const ck=l+'|'+i;if(enRInfo.c[ck])
  const cz=toks.filter(t=>ok(t)&&cnt[t.lw]===1&&(inf.catOf[t.lw]||[]).length&&!((inf.catOf[t.lw]||[]).includes('action')&&['the','a','an','my','his','her','your','our'].includes(prevW(t))));
  const ct=toks.filter(t=>ok(t)&&wl.has(t.lw));
  const content=[...new Set(toks.filter(ok).map(t=>t.lw))],have=new Set(toks.map(t=>t.lw));
- const stem=w=>w.slice(0,Math.min(4,w.length)),near=w=>toks.some(t=>t.lw===w||stem(t.lw)===stem(w));
+ const near=enMakeNear(toks.map(t=>t.lw));
  const nwPool=[...new Set(EN_WORDS[l-1].map(w=>w[0].toLowerCase()))].filter(w=>/^[a-z]{3,}$/.test(w)&&!EN_STOP.has(w)&&!near(w));
  const sents=enSents(R.p),mine=new Set(sents.map(x=>x.toLowerCase())),mtC=sents.filter(x=>x.split(' ').length>=3),ms=new Set();
  EN_READ[l-1].forEach((o,k)=>{if(k===i)return;enSents(o.p).forEach(x=>{if(x.split(' ').length<3||mine.has(x.toLowerCase()))return;const ws=(x.toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.length>=3&&!EN_STOP.has(w));if(!ws.length)return;if(ws.filter(w=>have.has(w)).length/ws.length>0.5)return;ms.add(x);});});
  const r={cz,ct,content,have,nwPool,mtC,mtW:[...ms],wl,mt:mtC.length>0&&ms.size>=3};
  r.cz=cz;r.czOk=cz.length>0;r.ctOk=ct.length>0;r.nwOk=content.length>=3&&nwPool.length>=1;
  const out=Object.assign(r,{mt:r.mt,cz:r.czOk,ct:r.ctOk,nw:r.nwOk,czL:cz,ctL:ct});enRInfo.c[ck]=out;return out;}
-const EN_CT_CONTEXT={"1.0.walk":["산책",["휴식","여행","운동 경기"],null,null],"2.16.walk":["산책",["휴식","여행","운동 경기"],null,null],"1.4.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"1.13.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"2.39.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"1.4.brother":["남자 형제",["남자 사촌","남자 조카","할아버지"],null,null],"1.12.brother":["남자 형제",["남자 사촌","남자 조카","할아버지"],null,null],"1.4.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.6.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.16.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.9.hot":["더운",["시원한","습한","흐린"],null,null],"2.10.hot":["더운",["시원한","습한","흐린"],null,null],"1.9.play":["공놀이를 하다",["공을 찾다","공을 만들다","공을 빌리다"],"play ball",null],"1.15.grass":["풀",["씨앗","나뭇가지","뿌리"],null,null],"1.19.play":["축구를 하다",["축구를 관람하다","축구를 가르치다","축구를 중계하다"],"play soccer",null],"1.22.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.10.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.33.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.0.while":["~인 반면에",["~하기 위해","~한 결과","~하지 않는다면"],null,null],"2.2.about":["~은/는 어때요?",["얼마예요?","얼마나 멀어요?","언제였어요?"],"How about",null],"2.45.about":["~은/는 어때요?",["얼마예요?","얼마나 멀어요?","언제였어요?"],"How about",null],"2.3.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.13.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.38.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.4.snow":["스노우(토끼의 이름)",["토끼의 색깔","토끼의 품종","토끼의 먹이"],null,null],"2.10.open":["피다",["시들다","떨어지다","마르다"],null,null],"2.10.turn":["~하게 변하다",["~을 향해 돌다","~한 상태로 남다","~처럼 보이다"],null,null],"2.22.turn":["~하게 변하다",["~을 향해 돌다","~한 상태로 남다","~처럼 보이다"],null,null],"2.16.take":["~을 데리고 산책하다",["~을 집에 두다","~을 위해 기다리다","~에게 먹이를 주다"],"take him for a walk",null],"2.20.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.41.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.42.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.22.take":["사진을 찍다",["사진을 정리하다","사진을 보내다","사진을 인화하다"],"take a lot of pictures",null],"2.23.cold":["감기",["기침","두통","콧물"],null,null],"2.28.full":["보름달",["초승달","반달","그믐달"],"full moon",null],"2.30.clean":["깨끗한",["조용한","안전한","편리한"],null,null],"2.31.game":["경기",["연습","응원","우승"],null,null],"2.47.game":["경기",["연습","응원","우승"],null,null],"2.37.fast":["빠르게",["높이","멀리","가볍게"],null,null],"7.21.fast":["빠르게",["높이","멀리","가볍게"],null,null],"2.42.high":["높이",["멀리","빠르게","자주"],null,null],"2.45.take":["그걸로 살게요",["그걸로 바꿔 주세요","그걸 빌릴게요","그걸 반품할게요"],"I'll take it",null],"2.47.jump":["줄넘기",["멀리뛰기","달리기","높이뛰기"],"jump rope",null],"2.47.rope":["줄넘기",["멀리뛰기","달리기","높이뛰기"],"jump rope",null],"3.2.wear":["(목도리를) 두르다",["(목도리를) 접다","(목도리를) 뜨다","(목도리를) 풀다"],null,null],"3.3.only":["유일한",["흔한","마지막의","대표적인"],null,null],"3.5.practice":["연습 시간",["공연","오디션","정규 수업"],null,null],"3.6.work":["직장",["집","공원","교실"],null,null],"3.7.hurt":["아팠다",["부러졌다","빠졌다","흔들렸다"],null,null],"3.10.far":["먼",["큰","넓은","높은"],null,null],"3.13.show":["공연",["연습","수업","모집"],null,null],"3.16.still":["그래도",["이제야","아직도 못","언제까지나"],null,null],"3.22.throw":["버리다",["줍다","보관하다","되돌려 주다"],"throw away",null],"3.22.away":["버리다",["줍다","보관하다","되돌려 주다"],"throw away",null],"3.22.ask":["부탁하다",["묻다","허락하다","거절하다"],null,null],"3.22.change":["변화",["약속","원인","규칙"],null,null],"3.26.stop":["버스 정류장",["기차역","주차장","횡단보도"],null,null],"2.25.office":["우체국",["사무실","시청","은행"],"post office",null],"3.10.office":["우체국",["사무실","시청","은행"],"post office",null],"3.29.station":["경찰서",["기차역","우체국","소방서"],"police station",null],"4.0.path":["자전거 도로",["자동차 전용도로","기찻길","골목길"],null,null],"4.9.attend":["~에 다니다",["~을 운영하다","~을 세우다","~을 떠나다"],null,null],"4.27.mistake":["잘못 생각하다",["주의 깊게 살피다","정확히 구분하다","일부러 피하다"],null,null],"4.27.waste":["쓰레기",["재료","포장","제품"],null,null],"5.3.competition":["대회",["훈련","모임","심사"],null,null],"5.21.competition":["대회",["훈련","모임","심사"],null,null],"5.11.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.15.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.22.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.28.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.19.gain":["얻다",["나누다","잃다","감추다"],null,null],"5.20.emotional":["감정을 자극하는",["기록에 근거한","이해하기 어려운","중립적인"],null,null],"5.26.thoughtful":["깊이 생각한",["성급한","계획에 없던","반복되는"],null,null],"5.29.commitment":["헌신",["재능","지식","유명세"],null,null],"5.10.shelter":["몸을 숨기고 쉴 곳",["먹이를 구하는 행동","빠르게 이동하는 길","물고기를 잡는 도구"],null,null],"5.29.shelter":["보호 시설",["판매점","운동장","도서관"],null,null],"6.12.bias":["편향",["증명","집중","평균"],null,null],"6.12.deliberately":["의도적으로",["우연히","마지못해","무심코"],null,null],"6.14.emerge":["생겨나다",["사라지다","유지되다","옮겨 가다"],null,null],"6.16.benefit":["도움을 얻다",["해를 입다","비교하다","판단하다"],null,null],"6.21.benefit":["이익을 얻다",["손해를 보다","경쟁하다","양보하다"],null,"partners benefit"],"6.20.moderate":["적당한",["극심한","갑작스러운","끊임없는"],null,null],"6.23.outcome":["결과",["목표","근거","의견"],null,null],"1.14.box":["도시락통",["필통","장바구니","우편함"],"lunch box",null],"2.27.lunch":["도시락통",["필통","장바구니","우편함"],"lunch box",null]};
+const EN_CT_CONTEXT={"1.0.walk":["산책",["휴식","여행","운동 경기"],null,null],"2.16.walk":["산책",["휴식","여행","운동 경기"],null,null],"1.4.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"1.13.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"2.39.old":["~살인",["~년 뒤에","~번이나","~개월 동안"],null,null],"1.4.brother":["남자 형제",["남자 사촌","남자 조카","할아버지"],null,null],"1.12.brother":["남자 형제",["남자 사촌","남자 조카","할아버지"],null,null],"1.4.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.6.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.16.sister":["여자 형제",["여자 사촌","여자 조카","할머니"],null,null],"1.9.hot":["더운",["시원한","습한","흐린"],null,null],"2.10.hot":["더운",["시원한","습한","흐린"],null,null],"1.9.play":["공놀이를 하다",["공을 찾다","공을 만들다","공을 빌리다"],"play ball",null],"1.12.day":["날",["밤","계절","주말"],null,"rainy day"],"1.15.grass":["풀",["씨앗","나뭇가지","뿌리"],null,null],"1.18.coat":["(의사의) 흰 가운",["겨울 외투","비옷","앞치마"],"white coat",null],"1.18.day":["매일",["어제","내일","주말마다"],"every day",null],"1.19.play":["축구를 하다",["축구를 관람하다","축구를 가르치다","축구를 중계하다"],"play soccer",null],"1.22.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.10.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.33.cold":["추운",["따뜻한","흐린","습한"],null,null],"2.0.while":["~인 반면에",["~하기 위해","~한 결과","~하지 않는다면"],null,null],"2.2.about":["~은/는 어때요?",["얼마예요?","얼마나 멀어요?","언제였어요?"],"How about",null],"2.45.about":["~은/는 어때요?",["얼마예요?","얼마나 멀어요?","언제였어요?"],"How about",null],"2.3.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.5.read":["읽었다(과거형)",["썼다(과거형)","그렸다(과거형)","샀다(과거형)"],null,"read books"],"2.13.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.17.read":[["읽었다(과거형)",["썼다(과거형)","빌렸다(과거형)","샀다(과거형)"],null,"she read"],["읽다",["쓰다","빌리다","팔다"],null,"to read"]],"2.35.close":["(빵으로) 덮다",["자르다","씻다","굽다"],null,"close it"],"2.38.bring":["데려오다",["만나다","기다리다","찾다"],null,"bring your friends"],"2.38.playground":["학교 운동장",["체육관","강당","급식실"],null,null],"2.4.snow":["스노우(토끼의 이름)",["토끼의 색깔","토끼의 품종","토끼의 먹이"],null,null],"2.10.open":["피다",["시들다","떨어지다","마르다"],null,null],"2.10.turn":["~하게 변하다",["~을 향해 돌다","~한 상태로 남다","~처럼 보이다"],null,null],"2.22.turn":["~하게 변하다",["~을 향해 돌다","~한 상태로 남다","~처럼 보이다"],null,null],"2.16.take":["~을 데리고 산책하다",["~을 집에 두다","~을 위해 기다리다","~에게 먹이를 주다"],"take him for a walk",null],"2.20.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.41.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.42.near":["~ 가까이에",["~을 가로질러","~에서 멀리","~ 한가운데에"],null,null],"2.22.take":["사진을 찍다",["사진을 정리하다","사진을 보내다","사진을 인화하다"],"take a lot of pictures",null],"2.23.cold":["감기",["기침","두통","콧물"],null,null],"2.28.full":["보름달",["초승달","반달","그믐달"],"full moon",null],"2.30.clean":["깨끗한",["조용한","안전한","편리한"],null,null],"2.31.game":["경기",["연습","응원","우승"],null,null],"2.47.game":["경기",["연습","응원","우승"],null,null],"2.37.fast":["빠르게",["높이","멀리","가볍게"],null,null],"7.21.fast":["빠르게",["높이","멀리","가볍게"],null,null],"2.42.high":["높이",["멀리","빠르게","자주"],null,null],"2.45.take":["그걸로 살게요",["그걸로 바꿔 주세요","그걸 빌릴게요","그걸 반품할게요"],"I'll take it",null],"2.47.jump":["줄넘기",["멀리뛰기","달리기","높이뛰기"],"jump rope",null],"2.47.rope":["줄넘기",["멀리뛰기","달리기","높이뛰기"],"jump rope",null],"3.0.warm":["열렬한(따뜻한 격려의)",["조용한","차가운","어색한"],null,"warm applause"],"3.2.wear":["(목도리를) 두르다",["(목도리를) 접다","(목도리를) 뜨다","(목도리를) 풀다"],null,null],"3.3.only":["유일한",["흔한","마지막의","대표적인"],null,null],"3.5.practice":["연습 시간",["공연","오디션","정규 수업"],null,null],"3.6.work":["직장",["집","공원","교실"],null,null],"3.7.hurt":["아팠다",["부러졌다","빠졌다","흔들렸다"],null,null],"3.9.stay":["(~한 상태를) 유지하다",["떠나다","기다리다","숨기다"],null,"stay warm"],"3.10.far":["먼",["큰","넓은","높은"],null,null],"3.13.show":["공연",["연습","수업","모집"],null,null],"3.16.still":["그래도",["이제야","아직도 못","언제까지나"],null,null],"3.22.throw":["버리다",["줍다","보관하다","되돌려 주다"],"throw away",null],"3.22.away":["버리다",["줍다","보관하다","되돌려 주다"],"throw away",null],"3.22.ask":["부탁하다",["묻다","허락하다","거절하다"],null,null],"3.22.change":["변화",["약속","원인","규칙"],null,null],"3.26.stop":["버스 정류장",["기차역","주차장","횡단보도"],null,null],"2.25.office":["우체국",["사무실","시청","은행"],"post office",null],"3.10.office":["우체국",["사무실","시청","은행"],"post office",null],"3.29.station":["경찰서",["기차역","우체국","소방서"],"police station",null],"4.0.path":["자전거 도로",["자동차 전용도로","기찻길","골목길"],null,null],"4.9.attend":["~에 다니다",["~을 운영하다","~을 세우다","~을 떠나다"],null,null],"4.27.mistake":["잘못 생각하다",["주의 깊게 살피다","정확히 구분하다","일부러 피하다"],null,null],"4.27.waste":["쓰레기",["재료","포장","제품"],null,null],"5.3.competition":["대회",["훈련","모임","심사"],null,null],"5.21.competition":["대회",["훈련","모임","심사"],null,null],"5.11.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.15.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.22.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.28.argue":["주장하다",["반문하다","명령하다","부인하다"],null,null],"5.19.gain":["얻다",["나누다","잃다","감추다"],null,null],"5.20.emotional":["감정을 자극하는",["기록에 근거한","이해하기 어려운","중립적인"],null,null],"5.26.thoughtful":["깊이 생각한",["성급한","계획에 없던","반복되는"],null,null],"5.29.commitment":["헌신",["재능","지식","유명세"],null,null],"5.10.shelter":["몸을 숨기고 쉴 곳",["먹이를 구하는 행동","빠르게 이동하는 길","물고기를 잡는 도구"],null,null],"5.29.shelter":["보호 시설",["판매점","운동장","도서관"],null,null],"6.12.bias":["편향",["증명","집중","평균"],null,null],"6.12.deliberately":["의도적으로",["우연히","마지못해","무심코"],null,null],"6.14.emerge":["생겨나다",["사라지다","유지되다","옮겨 가다"],null,null],"6.16.benefit":["도움을 얻다",["해를 입다","비교하다","판단하다"],null,null],"6.21.benefit":[["이익을 얻다",["손해를 보다","경쟁하다","양보하다"],null,"partners benefit"],["이익(이득)",["손실","경쟁","비용"],null,"balance of benefit"]],"6.20.moderate":["적당한",["극심한","갑작스러운","끊임없는"],null,null],"6.23.outcome":["결과",["목표","근거","의견"],null,null],"1.14.box":["도시락통",["필통","장바구니","우편함"],"lunch box",null],"2.27.lunch":["도시락통",["필통","장바구니","우편함"],"lunch box",null]};
 function enExtraR(l,i,d){
  if(d!=='mt'&&d!=='cz'&&d!=='ct'&&d!=='nw')return null;
  const R=EN_READ[l-1][i],I=enRInfo(l,i),inf=enInfo(l),say=R.p.replace(/\n/g,' ');
@@ -16180,13 +16215,15 @@ function enExtraR(l,i,d){
   return{q:`${head}${box(pH(t,'<b style="color:#2f5aa8;letter-spacing:1px">______</b>'))}${Q('빈칸에 알맞은 단어를 고르세요.')}`,a:t.w,ch:enShuffle([t.w,...ds]),e:`${esc(t.lw)} = ${esc(I.wl.get(t.lw)||'')}`,say};}
  if(d==='ct'){const t=enRand(I.ctL);
  // 독해 지문에 한정한 다의어·품사·묶음 표현의 뜻/오답(동일 단어의 다른 문맥은 일반 사전 유지).
- const ctContext=EN_CT_CONTEXT[l+'.'+i+'.'+t.lw], low=R.p.toLowerCase();
- if(ctContext){
-  const [meaning,wrong,phrase,context]=ctContext;
+ const rawCt=EN_CT_CONTEXT[l+'.'+i+'.'+t.lw], low=R.p.toLowerCase();
+ if(rawCt){
+  const ctList=Array.isArray(rawCt[0])?rawCt:[rawCt];
   const startIn=fragment=>{const s=fragment.toLowerCase(),idx=low.lastIndexOf(s,t.idx);return idx>=0&&idx+s.length>=t.idx+t.len?idx:-1;};
-  if((!context||startIn(context)>=0)&&(!phrase||startIn(phrase)>=0)){
-   const idx=phrase?startIn(phrase):t.idx,len=phrase?phrase.length:t.len,focus=R.p.slice(idx,idx+len);
-   return{q:head+box(pH({idx,len},'<u><b style="color:#2f5aa8">'+esc(focus)+'</b></u>'))+Q('밑줄 친 표현의 문맥상 뜻은 무엇인가요?'),a:meaning,ch:enShuffle([meaning,...wrong]),e:esc(focus)+' = '+esc(meaning),say};
+  for(const [meaning,wrong,phrase,context] of ctList){
+   if((!context||startIn(context)>=0)&&(!phrase||startIn(phrase)>=0)){
+    const idx=phrase?startIn(phrase):t.idx,len=phrase?phrase.length:t.len,focus=R.p.slice(idx,idx+len);
+    return{q:head+box(pH({idx,len},'<u><b style="color:#2f5aa8">'+esc(focus)+'</b></u>'))+Q('밑줄 친 표현의 문맥상 뜻은 무엇인가요?'),a:meaning,ch:enShuffle([meaning,...wrong]),e:esc(focus)+' = '+esc(meaning),say};
+   }
   }
  }
  const ko=I.wl.get(t.lw),cls=enCls(ko),all=EN_WORDS[l-1].filter(x=>x[0].toLowerCase()!==t.lw&&x[1]!==ko);
@@ -16248,7 +16285,7 @@ function enExtra(l,type,i,d){const x=enExtra0(l,type,i,d);if(x)return x;if(!EN_X
  const cues={'2|3|cafeteria':'학교에서 학생들이 함께 점심을 먹는 급식실','2|29|sky':'달이 떠 있는 밤하늘','4|12|plastic':'종이·유리병과 함께 분리한 합성수지 재료'};
  const cue=cues[l+'|'+i+'|'+y.a.toLowerCase()];if(cue)y.q+='<br><small>빈칸의 뜻: '+esc(cue)+'</small>';
 }if(y&&d==='cz'){
- const ctx=EN_CT_CONTEXT[l+'.'+i+'.'+y.a.toLowerCase()];
+ const rawCtx=EN_CT_CONTEXT[l+'.'+i+'.'+y.a.toLowerCase()],ctx=rawCtx&&!Array.isArray(rawCtx[0])?rawCtx:null;
  if(ctx&&!ctx[3])y.e=esc(ctx[2]||y.a)+' = '+esc(ctx[0]);
 }if(y&&rr.k)y.e+=`<br>📖 글 해석: ${rr.k}`;return y;}return null;}
 function enOrder(){return EN_LEVELS.map((v,i)=>i).sort((a,b)=>(EN_LEVELS[a].o!==undefined?EN_LEVELS[a].o:a)-(EN_LEVELS[b].o!==undefined?EN_LEVELS[b].o:b));}
@@ -16487,7 +16524,7 @@ function enPromoCheck(q){
   const curLv=enLvFor(t,m),ord=enOrder(),curPos=ord.indexOf(curLv-1);
   if(curPos<0||curPos>=ord.length-1)return;
   const eg=m.enGrad||{};let tot=0,done=0;
-  for(let i=0;i<enSize(curLv,t);i++){const js=enSubquestions(curLv,t,i);for(const j of js){const ds=enDirs(curLv,t,i);for(const d of ds){tot++;const k=`${curLv}|${t}|${i}|${j}|${d}`;if((eg[k]||0)>=3)done++;}}}
+  for(let i=0;i<enSize(curLv,t);i++){const js=enSubquestions(curLv,t,i);for(const j of js){const ds=enDirsFor(curLv,t,i,j);for(const d of ds){tot++;const k=`${curLv}|${t}|${i}|${j}|${d}`;if((eg[k]||0)>=3)done++;}}}
   if(tot>0&&done/tot>=0.80){const nextLv=ord[curPos+1]+1;m.enTypeLv=m.enTypeLv||{};m.enTypeLv[t]=nextLv;autoSave();setTimeout(()=>{try{toast(`🎓 영어 [${EN_TYPE_NAME[t]||t}] ${EN_LEVELS[curLv-1].n} 80% 졸업! <b>${EN_LEVELS[nextLv-1].n}</b> 단계로 승급했어요! (남은 20%는 복습으로 계속 나와요)`);}catch(e){}},400);}
  }catch(e){}
 }
@@ -16526,7 +16563,7 @@ function enMastTick(q,ok){
 const EN_CANDS=new Map(),EN_RULE_MEMO=new Map();
 function enCandsOf(lv,t){
  const key=lv+'|'+t;let L=EN_CANDS.get(key);if(L)return L;L=[];
- for(let i=0;i<enSize(lv,t);i++){const ds=enDirs(lv,t,i);for(const j of enSubquestions(lv,t,i))for(const d of ds)L.push({t,i,j,d,l:lv,k:`${lv}|${t}|${i}|${j}|${d}`,g:`${lv}|${t}|${i}|${j}`});}
+ for(let i=0;i<enSize(lv,t);i++){for(const j of enSubquestions(lv,t,i))for(const d of enDirsFor(lv,t,i,j))L.push({t,i,j,d,l:lv,k:`${lv}|${t}|${i}|${j}|${d}`,g:`${lv}|${t}|${i}|${j}`});}
  EN_CANDS.set(key,L);return L;
 }
 function enRuleAt(x){
@@ -16557,7 +16594,7 @@ function makeEnglishQ(){
  let item=null,review=false;
  const validRef=x=>{if(!x||!types.includes(x.t))return false;const tl=(FX&&FX.lv)?FX.lv:enLvFor(x.t,m),ord=enOrder();return Number.isInteger(x.l)&&x.l>=1&&x.l<=EN_LEVELS.length&&((FX&&FX.lv)?x.l===tl:ord.indexOf(x.l-1)<=ord.indexOf(tl-1))&&Number.isInteger(x.i)&&x.i>=0&&x.i<enSize(x.l,x.t)&&
    enSubquestions(x.l,x.t,x.i).includes(x.j)&&
-   enDirs(x.l,x.t,x.i).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d));};
+   enDirsFor(x.l,x.t,x.i,x.j).includes(x.d)&&typeof x.k==='string'&&(!FX||enForceOK(FX,x.d));};
  if(S._enFollowUp){
   const fu=S._enFollowUp;S._enFollowUp=null;
   if(fu&&fu.l>=1&&fu.l<=EN_LEVELS.length&&types.includes(fu.t)&&((FX&&FX.lv)||enOrder().indexOf(fu.l-1)<=enOrder().indexOf(enLvFor(fu.t,m)-1))&&fu.i>=0&&fu.i<enSize(fu.l,fu.t)&&enSubquestions(fu.l,fu.t,fu.i).includes(fu.j)&&!enG[`${fu.l}|${fu.t}|${fu.i}|${fu.j}`]&&(!FX||(enForceOK(FX,fu.d)&&(!FX.lv||fu.l===FX.lv)))){
@@ -16574,7 +16611,7 @@ function makeEnglishQ(){
  }
  let slowTag=false;
  if(!item&&m.enSlow){const slowRules=Object.keys(m.enSlow).filter(k=>(m.enSlow[k]||0)>=2);if(slowRules.length&&rnd()<0.18){item=enPickByRule(types,slowRules[Math.floor(rnd()*slowRules.length)],FX,m);if(item)slowTag=true;}}
- if(!item&&m.enWrong.length&&rnd()<0.3){const td=today();const cand=m.enWrong.filter(x=>validRef(x)&&(!x.nx||x.nx<=td));if(cand.length){const picked=enRand(cand);const ds=enDirs(picked.l,picked.t,picked.i);const altD=(picked.n>=1&&ds.length>1)?ds.find(dd=>dd!==picked.d&&(!FX||enForceOK(FX,dd))):null;item=altD?Object.assign({},picked,{d:altD,k:`${picked.l}|${picked.t}|${picked.i}|${picked.j}|${altD}`,_varDir:1,_sourceK:picked.k}):picked;review=true;}}
+ if(!item&&m.enWrong.length&&rnd()<0.3){const td=today();const cand=m.enWrong.filter(x=>validRef(x)&&(!x.nx||x.nx<=td));if(cand.length){const picked=enRand(cand);const ds=enDirsFor(picked.l,picked.t,picked.i,picked.j);const altD=(picked.n>=1&&ds.length>1)?ds.find(dd=>dd!==picked.d&&(!FX||enForceOK(FX,dd))):null;item=altD?Object.assign({},picked,{d:altD,k:`${picked.l}|${picked.t}|${picked.i}|${picked.j}|${altD}`,_varDir:1,_sourceK:picked.k}):picked;review=true;}}
  if(!item){
   const recSet=new Set(EN_RECENT);
   const makeCandidatesForType=(t,lv,onlyUngrad,skipRecent)=>{
@@ -16856,17 +16893,51 @@ if(independent)try{const rk=enRuleOf(q);if(rk){const rs=m.enRuleStat=m.enRuleSta
  gainXP(ok?10:opt.guess?0:3);autoSave();};
 const __qHTMLBeforeEnglish=qHTML;
 qHTML=function(q,head=''){if(!q||!q.en)return __qHTMLBeforeEnglish(q,head);const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';return `${head}<div class=qCard>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:''}<span class="qSk">영어 · ${esc((EN_LEVELS[((q.ref&&q.ref.l)||S.meta.enLevel||1)-1]||EN_LEVELS[0]).n)} · ${((q.ref&&q.ref.l===7&&q.type==='grammar')?'알파벳·파닉스·문장':{vocabulary:'단어',grammar:'문법',translation:'문장 해석',reading:'독해',dialogue:'대화',listen:'듣기'}[q.type])||'영어'}${q.rv?' · 복습':''}${nw}</span><div class=qText>${q.q}</div></div><div class="choices${two?' two':''}">${q.ch.map((c,i)=>`<button class=ch data-i="${i}">${esc(c)}</button>`).join('')}</div><div class=qAfter></div>`;};
-// ---- 영어 발음(TTS): iOS 사파리·바로가기 대응 경량 재설계 ----
-// 내장 음성(speechSynthesis) 1순위 + iOS 실패/조기 끊김 시 단일 <audio> 구글 음성 폴백
+// ---- 영어 발음(TTS): 내장 음성(speechSynthesis) 1순위 + 선택적 상용 TTS 훅(window.EN_TTS_ENDPOINT) ----
+// 비공식 스크래핑은 사용하지 않으며, EN_TTS_ENDPOINT 미설정 시 내장 음성 재시도 및 대본 읽기 폴백으로 처리해요.
 const ENTTS={
  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
  voice:null,bad:new Set(),keep:[],seq:0,active:false,postActive:false,cur:'',reqAt:0,
- warmed:false,aud:null,audUnlocked:false,audBusy:false,netBlocked:false,netFails:0,
+ warmed:false,aud:null,audObjUrl:null,audUnlocked:false,audBusy:false,netBlocked:false,netFails:0,
  err:null,audErr:null,blocked:false,lastWarn:0,
  tmCancel:0,tmStart:0,tmEnd:0,tmAuto:0,waiters:[],listenTarget:null,
  ok(){return typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';},
  auto(){try{return S.meta.settings.enTts!==false;}catch(e){return true;}}
 };
+const EN_RATES=[{v:0.75,l:'0.75x 느리게'},{v:0.9,l:'0.9x 보통'},{v:1.05,l:'1.05x 빠르게'}];
+function enGetRate(){
+ try{
+  const r=+(S&&S.meta&&S.meta.settings&&S.meta.settings.enRate);
+  if(EN_RATES.some(x=>x.v===r))return r;
+ }catch(e){}
+ return 0.9;
+}
+function enRateLabel(r){
+ const v=r===undefined?enGetRate():r;
+ const hit=EN_RATES.find(x=>x.v===v)||EN_RATES[1];
+ return hit.l;
+}
+function enRateBtnHTML(){
+ const lb=enRateLabel();
+ return '<button type="button" class="enRate" aria-label="재생 속도 변경 ('+esc(lb)+')">'+esc(lb)+'</button>';
+}
+function enCycleRate(){
+ const cur=enGetRate(),idx=EN_RATES.findIndex(x=>x.v===cur);
+ const next=EN_RATES[(idx+1)%EN_RATES.length];
+ try{
+  S.meta=S.meta||{};S.meta.settings=S.meta.settings||{};
+  S.meta.settings.enRate=next.v;
+ }catch(e){}
+ try{document.querySelectorAll('.enRate').forEach(b=>{b.textContent=next.l;b.setAttribute('aria-label','재생 속도 변경 ('+next.l+')');});}catch(e){}
+ try{autoSave();}catch(e){}
+ return next.v;
+}
+function enTtsEndpoint(){
+ try{
+  const ep=typeof window!=='undefined'&&typeof window.EN_TTS_ENDPOINT==='string'?window.EN_TTS_ENDPOINT.trim():'';
+  return (/^https?:\/\//i.test(ep)||ep.startsWith('/'))?ep:null;
+ }catch(e){return null;}
+}
 const EN_SKIP_VOICE=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Fred|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
 const EN_VOICE_PREF=[
  /\b(Samantha|Ava|Allison|Nicky|Aria|Jenny|Zira)\b|Google US English/i,
@@ -16924,9 +16995,12 @@ function enWaitDone(maxMs=1800){
 }
 function enCleanText(raw){
  return String(raw==null?'':raw)
+  .replace(/<br\s*\/?>/gi,'\n')
   .replace(/<[^>]*>/g,' ')
   .replace(/[<>]/g,' ')
+  .replace(/(?:^|[\r\n])\s*[A-Z]:\s*/g,'\n')
   .replace(/_{2,}/g,', ')
+  .replace(/\r?\n+/g,' ')
   .replace(/\s+/g,' ')
   .trim();
 }
@@ -16942,6 +17016,39 @@ function enSplit(text){
  }
  if(rest)out.push(rest);
  return out;
+}
+function enParseTurns(raw){
+ const pre=String(raw==null?'':raw).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/[<>]/g,' ').replace(/_{2,}/g,', ');
+ const rawLines=pre.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const flatLines=[];
+ for(const ln of rawLines){
+  if(/(?:^|\s)[AB]:\s+/.test(ln)&&!/^[A-Z]:\s*/.test(ln)){
+   ln.split(/(?=(?:^|\s)[AB]:\s+)/).map(s=>s.trim()).filter(Boolean).forEach(s=>flatLines.push(s));
+  }else if(/^[AB]:\s+/.test(ln)&&/\s[AB]:\s+/.test(ln)){
+   ln.split(/(?=(?:^|\s)[AB]:\s+)/).map(s=>s.trim()).filter(Boolean).forEach(s=>flatLines.push(s));
+  }else flatLines.push(ln);
+ }
+ const items=[],spkMap=new Map();let prevSpk=-1;
+ for(const ln of flatLines){
+  const sm=ln.match(/^([A-Z]):\s*(.*)$/);
+  const qm=!sm&&/^Question\.\s*(.*)$/i.exec(ln);
+  let body=ln,spk=0,pauseMs=0;
+  if(sm){
+   const tag=sm[1];body=sm[2].trim();
+   if(!spkMap.has(tag))spkMap.set(tag,spkMap.size%2);
+   spk=spkMap.get(tag);
+   if(items.length)pauseMs=(prevSpk!==spk)?180:100;
+  }else if(qm){
+   body='Question. '+qm[1].trim();spk=0;
+   if(items.length)pauseMs=280;
+  }else if(items.length){
+   pauseMs=120;
+  }
+  const parts=enSplit(body);
+  parts.forEach((p,k)=>items.push({text:p,spk,pauseMs:k===0?pauseMs:0}));
+  if(parts.length)prevSpk=spk;
+ }
+ return items;
 }
 function enPickVoice(){
  if(!ENTTS.ok())return null;
@@ -16960,8 +17067,8 @@ function enPickVoice(){
 }
 function enAltVoice(skip){
  try{
-  const en=(speechSynthesis.getVoices()||[]).filter(v=>/^en[-_]/i.test(v.lang)&&!EN_SKIP_VOICE.test(v.name)&&!(skip&&v.name===skip.name));
-  return en.find(v=>EN_VOICE_PREF[0].test(v.name))||en.find(v=>/^en[-_]US/i.test(v.lang))||en[0]||null;
+  const en=(speechSynthesis.getVoices()||[]).filter(v=>/^en[-_]/i.test(v.lang)&&!ENTTS.bad.has(v.name)&&!EN_SKIP_VOICE.test(v.name)&&!(skip&&v.name===skip.name));
+  return en.find(v=>EN_VOICE_PREF[1].test(v.name))||en.find(v=>EN_VOICE_PREF[0].test(v.name))||en.find(v=>/^en[-_]US/i.test(v.lang))||en[0]||null;
  }catch(e){return null;}
 }
 function enVoicesReady(cb){
@@ -16987,6 +17094,7 @@ function enAud(){
 function enAudStop(){
  const a=ENTTS.aud;
  ENTTS.audBusy=false;
+ if(ENTTS.audObjUrl){try{URL.revokeObjectURL(ENTTS.audObjUrl);}catch(e){}ENTTS.audObjUrl=null;}
  if(!a)return;
  a.onended=a.onplaying=a.onerror=null;
  try{if(!a.paused)a.pause();}catch(e){}
@@ -16997,14 +17105,15 @@ function enTtsFail(){
  ENTTS.lastWarn=now;
  const msg=ENTTS.blocked
   ?'🔇 브라우저가 소리를 막았어요. 화면을 한 번 누른 뒤 🔊 듣기를 눌러 보세요.'
-  :(ENTTS.ios?'🔇 영어 음성을 재생하지 못했어요. 무음 모드 해제와 기기 영어 음성 설정을 확인해 주세요.':'🔇 이 브라우저에서 영어 음성을 찾지 못했어요.');
+  :(ENTTS.ios?'🔇 영어 음성을 재생하지 못했어요. 무음 모드 해제·기기 영어 음성 설정을 확인하거나 대본 읽기를 이용해 주세요.':'🔇 이 브라우저에서 영어 음성을 찾지 못했어요. 대본 읽기를 이용해 연습할 수 있어요.');
  try{toast(msg);}catch(e){}
 }
-function enNetSpeak(chunks,id,isLong){
+function enNetSpeak(items,id,rateVal){
  if(id!==ENTTS.seq)return;
- if(ENTTS.netBlocked||!chunks.length){enFinish(id);enTtsFail();return;}
+ const ep=enTtsEndpoint();
+ if(!ep||ENTTS.netBlocked||!items.length){enFinish(id);enTtsFail();return;}
  const a=enAud();
- let idx=0,anyPlaying=false,finished=false;
+ let idx=0,finished=false;
  ENTTS.audBusy=true;
  try{if(AU.pauseKeep)AU.pauseKeep();}catch(e){}
  const fail=(fatal)=>{
@@ -17016,37 +17125,67 @@ function enNetSpeak(chunks,id,isLong){
  const playNext=()=>{
   if(id!==ENTTS.seq||finished)return;
   enClrTimers();
-  if(idx>=chunks.length){finished=true;enAudStop();enFinish(id,true);return;}
-  const part=chunks[idx++],partNo=idx;
+  if(idx>=items.length){finished=true;enAudStop();enFinish(id,true);return;}
+  const curItem=items[idx++],partNo=idx;
+  const part=typeof curItem==='string'?curItem:curItem.text;
+  const voiceTag=(typeof curItem==='object'&&curItem.spk===1)?'alt':'main';
   let chunkStarted=false;
   const valid=()=>!finished&&id===ENTTS.seq&&partNo===idx;
   a.onplaying=()=>{
    if(!valid())return;
-   anyPlaying=true;chunkStarted=true;ENTTS.audUnlocked=true;ENTTS.netFails=0;
+   chunkStarted=true;ENTTS.audUnlocked=true;ENTTS.netFails=0;
    enClrTimers();ENTTS.tmEnd=setTimeout(()=>fail(false),45000);
   };
-  a.onended=()=>{if(valid())playNext();};
+  a.onended=()=>{
+   if(!valid())return;
+   const nextPause=(idx<items.length&&items[idx]&&items[idx].pauseMs)||0;
+   if(nextPause>0)ENTTS.tmCancel=setTimeout(()=>playNext(),nextPause);
+   else playNext();
+  };
   a.onerror=()=>{
    if(!valid())return;
    const code=a.error?a.error.code:null;
    ENTTS.audErr=code;
    fail(code===4);
   };
-  a.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&ttsspeed='+(isLong?'0.85':'0.7')+'&q='+encodeURIComponent(part);
-  a.volume=1;
-  try{
-   const p=a.play();
-   if(p&&p.catch)p.catch(err=>{
+  const sep=ep.includes('?')?'&':'?';
+  const url=ep+sep+'text='+encodeURIComponent(part)+'&rate='+encodeURIComponent(String(rateVal||0.9))+'&voice='+encodeURIComponent(voiceTag);
+  const startAudio=(src,isBlob)=>{
+   if(!valid())return;
+   if(ENTTS.audObjUrl&&ENTTS.audObjUrl!==src){try{URL.revokeObjectURL(ENTTS.audObjUrl);}catch(e){}ENTTS.audObjUrl=null;}
+   if(isBlob)ENTTS.audObjUrl=src;
+   a.src=src;a.volume=1;
+   try{
+    const p=a.play();
+    if(p&&p.catch)p.catch(err=>{
+     if(!valid())return;
+     const name=err&&err.name;
+     if(name==='NotAllowedError')ENTTS.blocked=true;
+     fail(name==='NotSupportedError');
+    });
+   }catch(e){fail(false);return;}
+   ENTTS.tmStart=setTimeout(()=>{
+    if(!valid()||chunkStarted)return;
+    fail(false);
+   },5000);
+  };
+  if(typeof fetch==='function'){
+   fetch(url).then(res=>{
     if(!valid())return;
-    const name=err&&err.name;
-    if(name==='NotAllowedError')ENTTS.blocked=true;
-    fail(name==='NotSupportedError');
-   });
-  }catch(e){fail(false);return;}
-  ENTTS.tmStart=setTimeout(()=>{
-   if(!valid()||chunkStarted)return;
-   fail(false);
-  },3500);
+    if(!res.ok)throw new Error('http '+res.status);
+    const ct=(res.headers.get('content-type')||'').toLowerCase();
+    if(ct.includes('application/json')){
+     return res.json().then(d=>{
+      const src=d&&(d.url||d.audioUrl||d.src||(d.audio?(String(d.audio).startsWith('data:')?d.audio:'data:audio/mpeg;base64,'+d.audio):''));
+      if(!src)throw new Error('no audio url');
+      startAudio(src,false);
+     });
+    }
+    return res.blob().then(b=>startAudio(URL.createObjectURL(b),true));
+   }).catch(()=>{if(valid())startAudio(url,false);});
+  }else{
+   startAudio(url,false);
+  }
  };
  enAudStop();ENTTS.audBusy=true;playNext();
 }
@@ -17074,9 +17213,11 @@ function enSpeak(text,opts={}){
  const now=performance.now();
  if(!opts.force&&ENTTS.cur===clean&&ENTTS.active&&now-ENTTS.reqAt<450)return;
  if(opts.force&&ENTTS.cur===clean&&ENTTS.active&&now-ENTTS.reqAt<250)return;
- const chunks=enSplit(clean);
- if(!chunks.length)return;
+ const items=enParseTurns(text);
+ if(!items.length)return;
  const isLong=clean.length>40;
+ const baseRate=enGetRate();
+ const rateVal=isLong?baseRate:Math.max(0.6,Math.min(1.2,+(baseRate*(0.82/0.9)).toFixed(2)));
  const id=++ENTTS.seq;
  ENTTS.listenTarget=opts.listenQ&&opts.listenQ===S.curQ?opts.listenQ:null;
  enClrTimers();enAudStop();enResolveWaiters();
@@ -17084,30 +17225,33 @@ function enSpeak(text,opts={}){
  enSetBtnState(true);enDuckBgm(true);
  // 발화 시작 전(onstart 이전)에 미리 구형 무음 루프를 멈춰 iOS 오디오 세션 전환 충돌을 막아요.
  try{if(AU.pauseKeep)AU.pauseKeep();}catch(e){}
- if(!ENTTS.ok()){
-  if(ENTTS.ios)enNetSpeak(chunks,id,isLong);
-  else{enFinish(id);enTtsFail();}
+ const ep=enTtsEndpoint();
+ if(!ENTTS.ok()||(ep&&typeof window!=='undefined'&&window.EN_TTS_PREFER_REMOTE&&!ENTTS.netBlocked)){
+  if(ep&&!ENTTS.netBlocked)enNetSpeak(items,id,rateVal);
+  else{enFinish(id);if(!opts.auto)enTtsFail();}
   return;
  }
  const ss=speechSynthesis;
  const run=()=>{
   if(id!==ENTTS.seq)return;
   const firstVoice=enPickVoice(),altVoice=enAltVoice(firstVoice);
-  const voiceTries=firstVoice?(altVoice?[firstVoice,altVoice]:[firstVoice,null]):[null];
+  const voiceTries=firstVoice?(altVoice?[firstVoice,altVoice,null]:[firstVoice,null]):[null];
   let tryIdx=0;
   const speakSeq=(cIdx)=>{
    if(id!==ENTTS.seq)return;
    enClrTimers();
-   if(cIdx>=chunks.length){enFinish(id,true);return;}
-   const part=chunks[cIdx];
+   if(cIdx>=items.length){enFinish(id,true);return;}
+   const item=items[cIdx],part=item.text;
    const letters=(part.match(/[A-Za-z]/g)||[]).length;
    const minMs=letters>=12?280:(letters>=4?120:0);
-   const v=voiceTries[tryIdx]||null;
+   const baseV=voiceTries[tryIdx]||null;
+   const v=(tryIdx===0&&item.spk===1&&altVoice)?altVoice:baseV;
    const u=new SpeechSynthesisUtterance(part);
    u.lang=(v&&v.lang)||'en-US';
    if(v)u.voice=v;
-   u.rate=isLong?.9:.82;
-   u.pitch=1;u.volume=1;
+   u.rate=rateVal;
+   u.pitch=(item.spk===1&&(!altVoice||(firstVoice&&altVoice.name===firstVoice.name)))?1.08:1;
+   u.volume=1;
    ENTTS.keep.push(u);if(ENTTS.keep.length>4)ENTTS.keep.shift();
    let started=false,settled=false,startAt=0;
    const retryOrFallback=(markBad)=>{
@@ -17121,7 +17265,7 @@ function enSpeak(text,opts={}){
      return;
     }
     try{if(ss.speaking||ss.pending)ss.cancel();}catch(e){}
-    if(ENTTS.ios&&!ENTTS.netBlocked){enNetSpeak(chunks.slice(cIdx),id,isLong);return;}
+    if(enTtsEndpoint()&&!ENTTS.netBlocked){enNetSpeak(items.slice(cIdx),id,rateVal);return;}
     enFinish(id);
     if(!opts.auto)enTtsFail();
    };
@@ -17135,7 +17279,9 @@ function enSpeak(text,opts={}){
     const elapsed=startAt?performance.now()-startAt:0;
     if(ENTTS.ios&&cIdx===0&&minMs>0&&elapsed>0&&elapsed<minMs){retryOrFallback(true);return;}
     settled=true;enClrTimers();
-    speakSeq(cIdx+1);
+    const nextPause=(cIdx+1<items.length&&items[cIdx+1].pauseMs)||0;
+    if(nextPause>0)ENTTS.tmCancel=setTimeout(()=>speakSeq(cIdx+1),nextPause);
+    else speakSeq(cIdx+1);
    };
    u.onerror=ev=>{
     if(settled||id!==ENTTS.seq)return;
@@ -17168,12 +17314,12 @@ function enSpeak(text,opts={}){
  };
  enVoicesReady(run);
 }
-// iOS 첫 일반 터치에서 내장 음성·단일 폴백 <audio>를 1회만 준비해요 (🔊 듣기 버튼은 가로채지 않음).
+// iOS 첫 일반 터치에서 내장 음성(및 상용 TTS 훅 설정 시 <audio>)을 1회만 준비해요 (🔊 듣기 버튼은 가로채지 않음).
 if(ENTTS.ios){
  (function enPrimeOnce(){
   const evs=['touchend','click'];
   const prime=(ev)=>{
-   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.ch'))return;
+   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.enRate,.ch'))return;
    if(!ENTTS.warmed&&ENTTS.ok()){
     try{
      const ss=speechSynthesis;
@@ -17185,14 +17331,15 @@ if(ENTTS.ios){
      }
     }catch(e){}
    }
-   if(!ENTTS.audUnlocked&&!ENTTS.audBusy){
+   const needAud=!!enTtsEndpoint();
+   if(needAud&&!ENTTS.audUnlocked&&!ENTTS.audBusy){
     try{
      const a=enAud();a.src=EN_SILENT_WAV;a.volume=.01;
      const p=a.play();
      if(p&&p.then)p.then(()=>{if(!ENTTS.audBusy){try{a.pause();}catch(e){}}ENTTS.audUnlocked=true;if(ENTTS.warmed)evs.forEach(n=>removeEventListener(n,prime,true));}).catch(()=>{});
     }catch(e){}
    }
-   if(ENTTS.warmed&&ENTTS.audUnlocked)evs.forEach(n=>removeEventListener(n,prime,true));
+   if(ENTTS.warmed&&(!needAud||ENTTS.audUnlocked))evs.forEach(n=>removeEventListener(n,prime,true));
   };
   evs.forEach(n=>addEventListener(n,prime,{capture:true,passive:true}));
  })();
@@ -17203,7 +17350,7 @@ function enPracticeListenHTML(q){
  if(!ex)return '';
  const choices=ex.c.slice();choices.splice((r.l+r.i)%4,0,ex.a);
  const buttons=choices.map((v,i)=>`<button type="button" class="btn ghost sm" data-en-listen-practice-pick="${esc(v)}">${esc(v)}</button>`).join(' ');
- const audio=(ENTTS.ok()||ENTTS.ios)?`<button type="button" class="enSay" data-say="${esc(ex.s)}" aria-label="새 듣기 연습 영어 음성">🔊 새 문장 듣기</button>`:'<span>이 기기에서는 음성을 지원하지 않아요. 대본 읽기 연습은 할 수 있어요.</span>';
+ const audio=(ENTTS.ok()||!!enTtsEndpoint())?`<button type="button" class="enSay" data-say="${esc(ex.s)}" aria-label="새 듣기 연습 영어 음성">🔊 새 문장 듣기</button>${enRateBtnHTML()}`:'<span>이 기기에서는 음성을 지원하지 않아요. 대본 읽기 연습은 할 수 있어요.</span>';
  return `<details class="enListenPractice" data-level="${r.l}" data-index="${r.i}" style="margin-top:8px"><summary>🎧 새로운 상황에서 한 번 더 (선택 · 점수 없음)</summary>
  <p style="margin:6px 0">${esc(ex.goal||'새로운 상황 이해')}</p>${audio}
  <p><b>${esc(ex.q)}</b></p><details><summary>힌트</summary><p>${esc(ex.h||'무엇을 묻는지 생각하고 다시 들어 보세요.')}</p></details><div style="display:flex;flex-wrap:wrap;gap:5px">${buttons}</div>
@@ -17261,8 +17408,8 @@ function enSayText(q){const r=q&&q.ref;if(!r)return'';const i=r.l-1;try{
   const line=g.p?String(g.a):String(g.q).replace(/_{2,}/,g.a).replace(/\s*\([^()]*[가-힣][^()]*\)\s*/g,' ').trim();
   if(r.l===7&&r.i>=146&&r.i<156)return line+', '+g.a;
   return /[가-힣]/.test(line)?'':line;}
- if(r.t==='reading'){const p=EN_READ[i][r.i];return p.p.replace(/\n/g,' ')+' '+p.qs[r.j].q;}
- if(r.t==='dialogue'){const d=EN_DIAL[i][r.i];return d.d.replace(/\n/g,' ')+' '+d.qs[r.j].q;}
+ if(r.t==='reading'){const p=EN_READ[i][r.i],qq=(p.qs[r.j]&&p.qs[r.j].q)||'';return p.p.replace(/\n+/g,' ').trim()+(qq?'\nQuestion. '+qq:'');}
+ if(r.t==='dialogue'){const d=EN_DIAL[i][r.i],qq=(d.qs[r.j]&&d.qs[r.j].q)||'';return d.d.trim()+(qq?'\nQuestion. '+qq:'');}
  if(r.t==='listen')return EN_LISTEN[i][r.i].s;
  }catch(e){}return'';}
 const __makeEnglishQBeforeTts=makeEnglishQ;
@@ -17272,11 +17419,12 @@ qHTML=function(q,head=''){
  let h=__qHTMLBeforeTts(q,head);
  if(enIsListen(q)&&!q.say)q.say=enSayText(q);
  if(!q||!q.en||!q.say||!enCanReadPrompt(q))return h;
- const available=ENTTS.ok()||ENTTS.ios;
+ const available=ENTTS.ok()||!!enTtsEndpoint();
  if(!available&&!enIsListen(q))return h;
  if(enIsListen(q)&&!available)return h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1'+enListenAssistHTML(q,false));
- h=h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1<button type="button" class="enSay" data-say="'+esc(q.say)+'" aria-label="영어 발음 듣기">🔊 듣기</button>');
- if(enIsListen(q))h=h.replace(/(<button type="button" class="enSay"[^>]*>[\s\S]*?<\/button>)/,'$1'+enListenAssistHTML(q,true));
+ const showRate=['listen','reading','dialogue','translation'].includes(q.ref&&q.ref.t);
+ const controls='<button type="button" class="enSay" data-say="'+esc(q.say)+'" aria-label="영어 발음 듣기">🔊 듣기</button>'+(showRate?enRateBtnHTML():'');
+ h=h.replace(/(<span class="qSk">[\s\S]*?<\/span>)/,'$1'+controls+(enIsListen(q)?enListenAssistHTML(q,true):''));
  if(ENTTS.auto()&&enAutoOnShow(q)&&!q.__autoArmed){
   q.__autoArmed=1;
   if(ENTTS.tmAuto){clearTimeout(ENTTS.tmAuto);ENTTS.tmAuto=0;}
@@ -17294,6 +17442,8 @@ document.addEventListener('click',e=>{
   if(transcript){q.__listenAssist=true;transcript.textContent=q.say;transcript.hidden=false;assist.disabled=true;enListenStatus(q);}
   return;
  }
+ const rb=t.closest('.enRate');
+ if(rb){e.stopPropagation();e.preventDefault();enCycleRate();return;}
  const sb=t.closest('.enSay');
  if(sb){e.stopPropagation();e.preventDefault();const txt=sb.getAttribute('data-say')||(S.curQ&&S.curQ.say);
   const q=S.curQ,main=sb.closest('.qCard')&&enIsListen(q)&&txt===q.say&&!q.__listenAnswered;
@@ -17304,7 +17454,7 @@ document.addEventListener('click',e=>{
  q.__said=1;
  enSpeak(q.say,{fromGesture:true,postAnswer:true});
 },true);
-try{const st=document.createElement('style');st.textContent='.enSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on{background:#cfe0ff;color:#1d428a}';document.head.appendChild(st);}catch(e){}
+try{const st=document.createElement('style');st.textContent='.enSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on{background:#cfe0ff;color:#1d428a}.enRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active{transform:scale(.95);background:#e6f0ff}';document.head.appendChild(st);}catch(e){}
 
 const __renderTitleWithScenario=renderTitle;
 const EN_MODE_ALL=['word','reading','grammar','sentence'],EN_MODE_NAME={word:'단어',reading:'독해',grammar:'문법',sentence:'문장 해석'};
