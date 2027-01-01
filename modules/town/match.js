@@ -403,7 +403,7 @@ function townPangResolveSwap(g){
  gr[r1][c1]=a;gr[r2][c2]=b;
  g.sw={r1,c1,r2,c2,t:0,d:PG.rest,back:1};g.phase='swap';
  const ls=Math.min(g.score,PG.lose),[wx,wy]=cellXY((r1+r2)/2,(c1+c2)/2);g.score-=ls;g.combo=0;g.comboT=0;g.mul=1;
- gmPop(g,wx,wy-8,ls?'짝이 안 맞아요 −'+ls:'짝이 안 맞아요','#ffb3b3',11);
+ gmPop(g,wx,wy-8,ls?'−'+ls:'앗!','#ff9aa8',14);
  gmTone(210,.06,'triangle',.04,0,155);gmTone(165,.09,'triangle',.035,.1,130);
 }
 /* 포켓몬이 떨어지는 동안 미리 민 것: 다 떨어진 뒤 그 포켓몬을 찾아, 맞춰질 때만 바꿔요 */

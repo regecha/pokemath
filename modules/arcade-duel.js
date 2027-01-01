@@ -502,7 +502,7 @@ function buttons(g,G,L,tx,ts){if(G.st!=='run'&&G.st!=='count')return;const F=D.F
  const key=k=>tch?'':({l:'←',r:'→',db:'Q',df:'E',g:'D',s:'S',q:'A'})[k];
  const nw=G.vs||G.ph==='ko'?'':newBtn(G),b=(k,o)=>{if(!opened(G,k))return;const q=box(G,k);o.dn=k==='g'?m.act===A.guard:on(k);const kk=key(k);if(!F){R(g,q.x,q.y,q.w,q.h,'#7a4a30');tx(o.t||'',q.x+q.w/2,q.y+q.h/2,9,'#fff');return;}if(kk&&k!=='l'&&k!=='r')o.sub=kk;F.btn(g,q.x,q.y,q.w,q.h,o);
   if(k===nw&&(G.ph==='intro'||G.ft<4000)){const u=.5+.5*Math.sin(ts/130);g.save();g.globalAlpha=.45+.55*u;g.strokeStyle='#fff3a0';g.lineWidth=2.4;g.strokeRect(q.x-2-u*1.5,q.y-2-u*1.5,q.w+4+u*3,q.h+4+u*3);g.restore();}};
- const s=L.wide?10.5:9.5;b('db',{c:cd?'off':'aqua',t:'뒤로 쏙',sz:s});b('df',{c:cd?'off':'aqua',t:'앞으로 휙',sz:s-(L.wide?0:.8)});b('l',{c:'navy',dir:3});b('r',{c:'navy',dir:1});b('g',{c:m.gcd>0&&m.act!==A.guard?'off':'blue',t:'방어',sz:s+1});b('s',{c:'orange',t:'강한 공격',sz:s-(L.wide?0:.7)});b('q',{c:'pink',t:'빠른 공격',sz:s+2});
+ const s=L.wide?10.5:9.5;b('db',{c:cd?'off':'aqua',t:'뒤로 쏙',sz:s});b('df',{c:cd?'off':'aqua',t:'앞으로 휙',sz:s-(L.wide?0:1.5)});b('l',{c:'navy',dir:3});b('r',{c:'navy',dir:1});b('g',{c:m.gcd>0&&m.act!==A.guard?'off':'blue',t:'방어',sz:s+1});b('s',{c:'orange',t:'강한 공격',sz:s-(L.wide?0:.7)});b('q',{c:'pink',t:'빠른 공격',sz:s+2});
  for(const k of ['g','db','df']){
   if(!opened(G,k))continue;
   const btn=box(G,k),block=k==='g',active=block&&m.act===A.guard;
