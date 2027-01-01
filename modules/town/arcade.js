@@ -362,7 +362,7 @@ function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;co
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();town.TW.hmode=town.TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&town.TW.hmode==='vs';
  const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
-  return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${gmIcTx(k)}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
+  return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${gmIcTx(k)}</span><span class=tsNm>${GMI[k].n.replace(/^포켓몬 /,"")}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
  M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 옆자리에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold sel':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">옆자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 해요!</p>'}<div class="townMenuGrid tsGrid gmSel">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
 function t2Dm(peer,m){if(!peer||!t2On())return;try{if(town.T2.host){const c=t2PeerConn(peer);c&&c.open&&c.send({t:'town-dm',m});}else town.T2.conn.send({t:'town-dm',to:peer.uid,m});}catch(e){}}
@@ -569,7 +569,7 @@ function townVsTick(over,score){const v=town.TW.vs;if(!v)return;
  else{v.l1='상대가 끝나길 기다려요…';v.l2=null;}}
 // ===== 오락실 미니게임: 번개 계산 · 볼 받기 · 포켓몬 두더지 (콤보 · 아이템 · 효과 · 별 등급) =====
 // 같은 씨앗(seed)이면 문제·아이템이 같은 순서로 나와요. 효과(반짝이·글씨)는 Math.random을 써서 순서에 영향을 주지 않아요.
-const GM_STAR={calc:[8,40,100],catch:[300,1000,2000],whack:[50,180,400],jump:[200,600,1500],race:[300,1200,3500],claw:[50,110,220],beat:[120,350,700],beath:[300,900,2000],merge:[900,2200,4500],pang:[500,2500,8000],mem:[400,1200,3000],fish:[200,900,2500],snake:[500,2500,7000],duel:[300,800,1600]};
+const GM_STAR={calc:[10,40,100],catch:[300,1000,2000],whack:[50,180,400],jump:[200,600,1500],race:[300,1200,3500],claw:[50,110,220],beat:[120,350,700],beath:[300,900,2000],merge:[900,2200,4500],pang:[500,2500,8000],mem:[400,1200,3000],fish:[200,900,2500],snake:[500,2500,7000],duel:[300,800,1600]};
 const WK_PIDS=[25,133,1,4,7,39,52,54,92,63];
 const _GM_TWIN=[],_GM_TLK=Object.create(null);
 function gmTone(f,d,type,v,delay,f2){try{if(!soundOn())return;const now=performance.now(),del=delay||0,k=((f/12)|0)+'_'+(type||'s')+'_'+((del*40)|0);if(_GM_TLK[k]&&now-_GM_TLK[k]<24)return;while(_GM_TWIN.length&&now-_GM_TWIN[0]>100)_GM_TWIN.shift();if(_GM_TWIN.length>=10&&del===0)return;_GM_TLK[k]=now;_GM_TWIN.push(now);tone(f,d,type||'square',v||.05,del,f2||0);}catch(e){}}
@@ -1153,7 +1153,7 @@ function gmSnakeIc(){const K='ic_snake';if(!GM_ASRC[K]){const n=28,c=document.cr
 const gmIcTx=k=>k==='snake'?'<img src="'+gmSnakeIc()+'" alt="" style="height:1.15em;width:1.15em;vertical-align:-.2em;image-rendering:pixelated">':GMI[k].ic;
 function gmIcon(k){if(k==='snake')return gmSnakeIc();if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
 let _gmUiTag=null;
-function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=270102';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
+function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=270103';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
 gmUiLoad();
 let _gmFxTag=null;function gmReload(f){f._re=(f._re||0)+1;if(f._re<4)setTimeout(()=>{if(town.TW&&town.TW.gm)f();},1200*f._re);} // 와이파이가 순간 끊겨 못 받은 파일은 조금 뒤에 다시 받아요 (파일마다 세 번까지)
 let _gmFsTag=null;
@@ -1167,7 +1167,7 @@ function townDuelFinish(g,k,pid,a,b,dir){try{if(!k||S.meta.settings.lowfx||typeo
  const r=typeof zRect==='function'?zRect(town.TW.cv):town.TW.cv.getBoundingClientRect(),q=r.width/town.TW.vw,X=v=>r.left+v*q,Y=v=>r.top+v*q,t=document.createElement('div'),z=b.sz*q*.8,ax=X(a.x)+dir*a.sz*q*.3,ay=Y(a.y)-a.sz*q*.45,bx=X(b.x),by=Y(b.y),el=(x,y)=>{const d=document.createElement('div');d.style.cssText=`position:fixed;left:${x-z/2}px;top:${y-z/2}px;width:${z}px;height:${z}px;pointer-events:none;opacity:0;z-index:1`;document.body.appendChild(d);return d;},A=el(X(a.x),ay),B=el(bx,by);
  Promise.resolve(k.sig&&typeof SIGFX!=='undefined'&&SIGFX[k.fx]?SIGFX[k.fx]({x0:ax,y0:ay,x1:bx,y1:by,R:z*.5,pw:.85,cb:false,epic:false,k,toEl:B,fromEl:A,mini:1,nocharge:1,soft:1}):townDuelBasic(k,ax,ay,bx,by,z,B)).catch(e=>console.warn('duel finish',e)).then(()=>setTimeout(()=>{A.remove();B.remove();},400));return true;}catch(e){console.warn('duel finish',e);return false;}}
 async function townDuelBasic(k,ax,ay,bx,by,z,B){const pw=.85;if(k.m==='sky'){if(k.fx==='bolt'){skBolt(k,bx,by,pw);await wait(90);}else{skRockFall(k,bx,by,pw);await wait(300);}}else if(k.m==='ground'){skUpheave(k,bx,by+z*.4,z*.4,pw);await wait(220);}else if(k.m==='proj')await skShoot(k,[ax,ay],[bx,by],pw);skBurst(k,B,pw,false);} // 전용 기술이 없는 포켓몬은 타입 기술
-function gmDuelLoad(){if(window.ARCDUEL||_gmDuTag)return;const e=_gmDuTag=document.createElement('script');e.src='modules/arcade-duel.js?v=261286';e.onload=()=>{_gmDuTag=null;if(window.ARCDUEL)townDuelLink();};e.onerror=()=>{_gmDuTag=null;e.remove();gmReload(gmDuelLoad);};document.head.appendChild(e);}
+function gmDuelLoad(){if(window.ARCDUEL||_gmDuTag)return;const e=_gmDuTag=document.createElement('script');e.src='modules/arcade-duel.js?v=270103';e.onload=()=>{_gmDuTag=null;if(window.ARCDUEL)townDuelLink();};e.onerror=()=>{_gmDuTag=null;e.remove();gmReload(gmDuelLoad);};document.head.appendChild(e);}
 function townDuelInit(g){if(!window.ARCDUEL){gmDuelLoad();return;}ARCDUEL.init(g);g._du=1;}
 function townDuelDraw(g,G,tx,vw,vh,yo,ts){if(!G._du){townDuelInit(G);if(!G._du){g.fillStyle='#2b1c18';g.fillRect(0,0,vw,vh);tx('불러오는 중…',vw/2,vh/2,10,'#fff');return;}}ARCDUEL.draw(g,G,tx,vw,vh,yo,ts);}
 function gmFxLoad(){if(window.ARCFX||_gmFxTag)return;const e=_gmFxTag=document.createElement('script');e.src='modules/arcade-fx.js?v=261281';e.onload=()=>{_gmFxTag=null;if(window.ARCFX)ARCFX.link({draw:gmDraw,low:()=>!!S.meta.settings.lowfx,k:()=>town.TW&&town.TW.k||2});};e.onerror=()=>{_gmFxTag=null;e.remove();gmReload(gmFxLoad);};document.head.appendChild(e);} // 큰 콤보 글자 · 팡 터지는 연출 (못 불러와도 게임은 그대로 돼요)
