@@ -77,6 +77,18 @@ const CSS=`
 .auHd img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;flex:none}
 .auTx{font-family:'Noto Sans KR',sans-serif;font-size:15px;line-height:1.62;font-weight:500;color:var(--gm-pi);word-break:keep-all}
 .auTx p{margin:0}
+.auPics{display:flex;gap:7px;margin:0 0 9px}
+.auPics figure{flex:1 1 0;min-width:0;margin:0}
+.auPics img{display:block;width:100%;aspect-ratio:88/66;border-radius:6px;border:1.5px solid var(--gm-pl);box-sizing:border-box;image-rendering:pixelated}
+.auPics figcaption{margin-top:4px;font-size:14px;line-height:1.25;word-break:keep-all;color:var(--gm-pi)}
+.auNx{display:inline-block;font-size:16px;line-height:26px;padding:0 12px;border-radius:6px;background:var(--gm-px);border:1px solid var(--gm-ph);color:var(--gm-pi);margin-bottom:6px}
+.auNx b{font-weight:400;color:#b45309}
+/* 낚시 수첩 (홈 화면 도감과 같은 칸) */
+.fbH{display:flex;align-items:baseline;gap:6px;margin:12px 2px 6px;font:400 17px/1.2 'Jua','Noto Sans KR',sans-serif;color:#1f5f7a}
+.fbH small{font-size:14px;color:#8c7550}
+.fbH.r1{color:#1f7a4d}.fbH.r2{color:#7b3fb3}.fbH.r3{color:#9a5b00}
+.fbGrid .dexCell{aspect-ratio:1/1.3;padding:3px 2px;cursor:default}
+.fbGrid .fbCm{min-height:14px;font:400 12px/14px 'Jua','Noto Sans KR',sans-serif;color:#b45309}
 .auBest{margin-top:8px;font-size:14px;color:var(--gm-pm)}
 .auBest .ic{font-size:16px;margin-right:4px}
 #arcUi .btn.ghost{--a:#fff;--b:var(--gm-px);--fr:var(--gm-ph);--fg:var(--gm-pi)}
@@ -93,6 +105,7 @@ const CSS=`
  .auResult .auSt img{width:21px;height:21px}
  .auResult .auBt{margin-top:5px}
  .auResult .auRk,.auResult .auNew{margin:2px 0;font-size:13px}
+ .auResult .auNx{margin:0 0 2px;font-size:13px;line-height:20px}
 }
 .auSeg{display:flex;gap:7px;margin:0 0 9px}
 .auSeg button{flex:1;height:38px;border-radius:7px;font:400 16px/1 'Jua','Noto Sans KR',sans-serif;border:1.2px solid var(--gm-pe);background:#fff;color:var(--gm-pi);box-shadow:inset 0 -3px 0 var(--gm-px);cursor:pointer;pointer-events:auto;touch-action:manipulation}
@@ -103,7 +116,7 @@ const CSS=`
 .auSt img.p{animation:auPop .34s cubic-bezier(.2,1.8,.4,1) both}
 @keyframes auPop{from{transform:scale(.2);opacity:0}}
 .auNew{display:inline-block;font-size:15px;line-height:24px;padding:0 12px;border-radius:6px;background:#ffd77a;border:1px solid #d39a2c;color:#7a4300;margin-bottom:5px}
-.auRk{font-size:15px;line-height:1.5;color:var(--gm-pi)}
+.auRk{font-size:15px;line-height:1.5;word-break:keep-all;color:var(--gm-pi)}
 .auRk.top{color:#b45309}
 .auVs{margin-top:9px;padding:8px 6px;border-radius:7px;background:var(--gm-px);border:1px solid var(--gm-ph);font-size:15px;line-height:1.5;color:var(--gm-pi)}
 .auVs b{display:block;font-weight:400;font-size:19px}
@@ -157,6 +170,8 @@ const CSS=`
  .auCard{width:330px;padding:0 16px 12px}
  .auHd{font-size:20px;margin:0 -16px 8px;padding:6px 14px 7px;min-height:0}.auHd img{width:26px;height:26px}.auScB{font-size:40px}.auSt{margin:3px 0 5px}.auSt img{width:28px;height:28px}
  .auBt{margin-top:9px}.auBt .btn{min-height:42px}
+ .auPics{gap:10px;margin-bottom:4px}.auPics img{width:auto;height:60px;margin:0 auto}.auPics figcaption{font-size:13px;margin-top:2px}
+ .auCard:has(.auPics){width:400px}
 }
 @media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
  .townBox.gmOn .tDockBar .tBtn{
@@ -212,18 +227,21 @@ function big(t,sub){if(!R)return;set('big',(t||'')+'|'+(sub||''),()=>{R.big.clas
 function show(k,h){if(!R)return false;if(L.pn===k)return false;L.pn=k;R.wrap.innerHTML=h;R.wrap.classList.toggle('on',!!h);return true;}
 function close(){show('','');}
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* 시작 창: {k,name,img,lines[],best,seg:{on,opts[]}|null,key} */
-function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|'),'<div class=auCard><div class=auHd>'+(o.img?'<img src="'+o.img+'" alt="">':'')+E(o.name)+'</div>'
+/* 시작 창: {k,name,img,lines[],pics:[{img,t}]|null,best,book:수첩 단추 글|'',seg:{on,opts[]}|null,key} */
+const bookBtn=(t,s)=>'<button type=button tabindex=-1 class="btn ghost'+(s||'')+'" data-u=book>'+E(t)+'</button>';
+function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|')+'|'+(o.book||''),'<div class=auCard><div class=auHd>'+(o.img?'<img src="'+o.img+'" alt="">':'')+E(o.name)+'</div>'
  +(o.seg?'<div class=auSeg>'+o.seg.opts.map((t,i)=>'<button type=button tabindex=-1 data-u=seg data-v='+i+(o.seg.on===i?' class=on':'')+'>'+E(t)+'</button>').join('')+'</div>':'')
+ +(o.pics?'<div class=auPics>'+o.pics.map(p=>'<figure><img src="'+p.img+'" alt=""><figcaption>'+E(p.t)+'</figcaption></figure>').join('')+'</div>':'')
  +'<div class=auTx>'+o.lines.map(t=>'<p>'+E(t)+'</p>').join('')+'</div>'+(o.best>0?'<div class=auBest>'+ic('crown')+'내 최고 '+o.best+'점</div>':'')
- +'<div class=auBt><button type=button tabindex=-1 class="btn gold" data-u=start>시작하기</button></div></div>');}
-/* 결과 창: {id,title,score,stars,isNew,sum,rank:[글,top],vs:[l1,l2,l3]|null,on,off,again} — 순위·대결 줄은 값이 오면 그 줄만 바꿔요 */
+ +'<div class=auBt><button type=button tabindex=-1 class="btn gold" data-u=start>시작하기</button></div>'+(o.book?'<div class=auBt>'+bookBtn(o.book)+'</div>':'')+'</div>');}
+/* 결과 창: {id,title,score,stars,next:[다음 별, 남은 점수]|null,book,isNew,sum,rank:[글,top],vs:[l1,l2,l3]|null,on,off,again} — 순위·대결 줄은 값이 오면 그 줄만 바꿔요 */
 function over(o){
  if(show('o|'+o.id,'<div class="auCard auResult"><div class=auHd>'+E(o.title)+'</div><div class=auScB>'+(o.score|0)+'</div><div class=auSt>'
   +[0,1,2].map(i=>'<img alt="" src="'+(i<o.stars?o.sOn:o.sOff)+'"'+(i<o.stars?' class=p style="animation-delay:'+(.25+i*.28)+'s"':'')+'>').join('')+'</div>'
+  +(o.next?'<div><div class=auNx>별 '+o.next[0]+'개까지 <b>'+o.next[1]+'점</b></div></div>':'')
   +(o.isNew?'<div class=auNew>신기록!</div>':'')+(o.sum?'<div class=auRk>'+E(o.sum)+'</div>':'')+'<div class="auRk auRkL"></div><div class=auVs hidden></div>'
   +'<div class=auBt><button type=button tabindex=-1 class="btn ghost s" data-u=rank>순위표</button><button type=button tabindex=-1 class="btn gold" data-u=again>'+E(o.again)+'</button></div>'
-  +(o.showExit?'<div class=auBt><button type=button tabindex=-1 class="btn ghost" data-u=exit>나가기</button></div>':'')
+  +(o.showExit?'<div class=auBt>'+(o.book?bookBtn(o.book):'')+'<button type=button tabindex=-1 class="btn ghost'+(o.book?' s':'')+'" data-u=exit>나가기</button></div>':'')
   +'</div>')){L.rk=L.vs=undefined;}
  if(!R)return;const rk=o.rank||['',false],v=o.vs;
  set('rk',rk.join('|'),()=>{const e=R.wrap.querySelector('.auRkL');if(e){e.textContent=rk[0];e.classList.toggle('top',!!rk[1]);}});

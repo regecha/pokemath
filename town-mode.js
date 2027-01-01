@@ -27,6 +27,7 @@ let TFRESH=0;         // 마을로 새로 들어가는 순간만 1 → 내 집�
 let townActive=false; // 이번 접속에서 '마을로 가기'로 들어와 있는 동안만 true (저장하지 않아요)
 let townResume=null;  // 같은 접속 중 전투·메뉴를 열었다 돌아올 때만 쓰는 임시 위치 {zone,pos}
 let townAt='';           // 'arcade' = 모험 탭의 '오락실'로 들어왔어요 → 오락실 방에서 시작하고, 나가면 모험 탭으로 돌아가요 (TW.arc)
+let fishBookOk=null;  // 확인을 마친 낚시 수첩 (같은 기록을 매번 다시 살피지 않아요)
 let townBroken=false; // 마을에서 오류가 나면 true → 이번 접속에서는 기존 로비만 써요
 
 // ===== 마을 모드: 저장 필드 (S.meta.town) =====
@@ -54,6 +55,9 @@ function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={
   for(let i=0;i<6;i++){const v=sl[i];const ok=Array.isArray(v)&&((v[0]==='p'&&Number.isInteger(v[1]))||(v[0]==='t'&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=12)||(v[0]==='f'&&typeof v[1]==='string'&&FURN[v[1]]));if(!ok)sl[i]=null;}}
  // arcade: 오락실 '포켓몬 점프' 최고 점수와 한 횟수 (점수만 저장해요. 보상·카드팩·경험치와는 연결하지 않아요)
  if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake','duel'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
+ // arcade.fish: 낚시 수첩 {포켓몬 번호:가장 큰 크기(cm)}. 새로 불러온 기록일 때 한 번만 확인해요
+ if(!t.arcade.fish||typeof t.arcade.fish!=='object'||Array.isArray(t.arcade.fish))t.arcade.fish={};
+ if(fishBookOk!==t.arcade.fish){const F=fishBookOk=t.arcade.fish;Object.keys(F).forEach(k=>{const cm=Math.round(+F[k]);if(!MON[k]||!(cm>0))delete F[k];else F[k]=Math.min(99999,cm);});}
  if(typeof t.skin!=='string')t.skin=''; // ''=자동(12월엔 눈, 10~11월엔 단풍) · 'snow' · 'autumn' · 'normal'  (선생님 확인용으로 바꿀 수 있어요)
  // coin: 코인 (잔액·누적·오늘 받은 몫·오락실 시작 횟수·의뢰 받음) · shop.own: 산 물건 · home.wall/floor · plaza.ped: 꾸밈
  if(!t.coin||typeof t.coin!=='object')t.coin={};{const c=t.coin;c.bal=Math.max(0,c.bal|0);c.total=Math.max(c.bal,c.total|0);if(typeof c.d!=='string')c.d='';c.paid=Math.max(0,Math.min(30,c.paid|0));c.p0=Math.max(0,c.p0|0);c.qn=Math.max(0,c.qn|0);c.lv=Math.max(0,Math.min(6,c.lv|0));

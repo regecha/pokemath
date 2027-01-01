@@ -150,9 +150,18 @@
   else if(vw>vh()&&vw-272-gap>=460)moveQ(w,0,Math.floor(vw-272+gap));               // 눕힌 작은 태블릿
   else moveQ(w);
  }
+ /* 태블릿의 오락실 문제 창: 가운데 두면 옆에도 아래에도 연습장 자리가 안 나와, 연습장 윗선이 문제 글을 가로질러요. 그때만 창을 왼쪽에 붙여 연습장을 오른쪽에 나란히 놓아요 (모양은 scratch-pad.css의 body.padSide) */
+ function gateSpot(){
+  const B=document.body.classList,b=isGate()&&!isMob()&&!sideGate()&&P.host.closest('#mbox');
+  if(!b){B.remove('padSide');return;}
+  const vw=window.innerWidth/zm(),mid=(vw-Math.min(560,vw-28))/2-8>=264; // mid: 가운데 두어도 옆에 자리가 있어요 (PC)
+  if(mid)B.remove('padSide');
+  else if(aftBottom()==null)B.toggle('padSide',gateRoom()==null); // 답을 고른 뒤에는 창을 옮기지 않아요
+ }
  function layout(){
   if(!el||!P.on)return;
   if(isMob())moveQ(qFrame());else if(P.mode!=='top')sideSpot();
+  gateSpot();
   const H=vh(),T=vt();P._docked=false;el.style.visibility='';el.style.width='';el.style.maxWidth='';el.classList.remove('dock','rightBar');
   if(!isMob()&&P.big){
    /* PC 확대: 화면 전체가 연습장. 전투화면에서는 문제 팝업이 가려지지 않게 메뉴줄을 오른쪽 세로로 둬요 */
@@ -439,7 +448,7 @@
   if(!reset&&!P._susp)moveQ(qFrame()); // 직접 껐을 때만 문제를 가운데로
   if(tipOff)tipOff();
   if(el)el.classList.remove('on');
-  document.body.classList.remove('padBot','padBarBot');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
+  document.body.classList.remove('padBot','padBarBot','padSide');document.documentElement.style.removeProperty('--padH');document.documentElement.style.removeProperty('--padBarH');
   if(reset){P.strokes=[];P.undone=null;P.cur=null;P.pid=null;if(ctx&&cv){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);}V.s=1;V.tx=0;V.ty=0;P.hy=P.hs=0;gest=null;glock=false;touches.clear();if(paper)applyView();}
   sync();
  }

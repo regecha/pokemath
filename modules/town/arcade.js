@@ -352,6 +352,7 @@ async function townArcGate(onPass,o){ // o: 게임 도중 아이템을 쓸 때 {
 }
 function townHallGo(kind,vs){town.TW.hb={x:town.TW.p.x,y:town.TW.p.y,dir:town.TW.p.dir};townFadeTo(()=>{const b=town.TW.hb;townSetScene('arcade',b.x,b.y,b.dir);townGmBegin(kind,vs);});}
 function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch(e){} // 오락실 방으로 복귀: 미니게임 뒤 연습장은 꺼진 채로 둬요
+ if(town.TW.gm&&town.TW.gm.caught)try{autoSave();}catch(e){} // 판을 끝내지 않고 나가도 낚은 포켓몬은 수첩에 남아요
  const b=town.TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-2,dir:1};townSetScene('hall',b.x,b.y,b.dir);town.TW.game=null;town.TW.gm=null;town.TW.vs=null;gmUiClose();townArcPauseReset();}
 function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;const A=townMeta().arcade;if(!town.TW.hmode)town.TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();town.TW.hmode=town.TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
@@ -564,7 +565,7 @@ function townVsTick(over,score){const v=town.TW.vs;if(!v)return;
  else{v.l1='상대가 끝나길 기다려요…';v.l2=null;}}
 // ===== 오락실 미니게임: 번개 계산 · 볼 받기 · 포켓몬 두더지 (콤보 · 아이템 · 효과 · 별 등급) =====
 // 같은 씨앗(seed)이면 문제·아이템이 같은 순서로 나와요. 효과(반짝이·글씨)는 Math.random을 써서 순서에 영향을 주지 않아요.
-const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500],pang:[400,1100,2200],mem:[350,850,1600],fish:[300,750,1500],snake:[350,900,1800],duel:[300,800,1600]};
+const GM_STAR={calc:[38,75,120],catch:[30,60,98],whack:[45,90,150],jump:[80,170,280],race:[180,345,510],claw:[38,75,128],beat:[225,450,675],merge:[250,700,1500],pang:[400,1100,2200],mem:[350,850,1600],fish:[200,900,2500],snake:[350,900,1800],duel:[300,800,1600]};
 const WK_PIDS=[25,133,1,4,7,39,52,54,92,63];
 const _GM_TWIN=[],_GM_TLK=Object.create(null);
 function gmTone(f,d,type,v,delay,f2){try{if(!soundOn())return;const now=performance.now(),del=delay||0,k=((f/12)|0)+'_'+(type||'s')+'_'+((del*40)|0);if(_GM_TLK[k]&&now-_GM_TLK[k]<24)return;while(_GM_TWIN.length&&now-_GM_TWIN[0]>100)_GM_TWIN.shift();if(_GM_TWIN.length>=10&&del===0)return;_GM_TLK[k]=now;_GM_TWIN.push(now);tone(f,d,type||'square',v||.05,del,f2||0);}catch(e){}}
@@ -575,6 +576,15 @@ function gmCacheCv(key,w,h,fn){let c=_GM_CV[key];const iw=Math.max(1,Math.round(
 function gmCacheHi(key,w,h,fn){const k=town.TW.k||2,iw=Math.max(1,Math.round(w*k)),ih=Math.max(1,Math.round(h*k));let c=_GM_CV[key];if(!c||c._w!==iw||c._h!==ih){if(!c)c=document.createElement('canvas');c.width=c._w=iw;c.height=c._h=ih;const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;x._txF='';x._txA='';fn(x,w,h);_GM_CV[key]=c;}return c;}
 function gmCacheClear(){for(const k in _GM_GR)delete _GM_GR[k];for(const k in _GM_CV)delete _GM_CV[k];for(const k in _PG_ST)delete _PG_ST[k];for(const k in _MM_BK)delete _MM_BK[k];for(const k in _MM_FR)delete _MM_FR[k];for(const k in _MG_ST)delete _MG_ST[k];if(window.ARCFISH)ARCFISH.clear();if(window.ARCFX)ARCFX.clear();}
 function gmStars(k,sc){const a=GM_STAR[k]||[10,20,30];return sc>=a[2]?3:sc>=a[1]?2:sc>=a[0]?1:0;}
+function gmNextStar(k,sc){const n=gmStars(k,sc);return n<3?[n+1,GM_STAR[k][n]-sc]:null;} // 다음 별 번호와 남은 점수 (별이 3개면 없어요)
+// 낚시 수첩: 낚은 물 포켓몬과 가장 큰 크기(cm). 저장은 S.meta.town.arcade.fish 한 곳에 {번호:크기}로만 해요
+function gmFishNote(id,cm){const F=townMeta().arcade.fish,old=F[id]|0;if(cm<=old)return 0;F[id]=cm;return old?2:1;} // 1 처음 · 2 더 큰 기록 · 0 그대로
+function gmFishBookTx(){const F=townMeta().arcade.fish;return '낚시 수첩 '+FS_T.filter(f=>F[f.id]).length+'/'+FS_T.length;}
+function townFishBook(){
+ const F=townMeta().arcade.fish,tiers=['일반','고급','희귀','전설'];
+ const cell=f=>{const cm=F[f.id]|0;return `<div class="dexCell${cm?'':' seen'}">${monImg(f.id)}<span class=nm>${cm?esc(f.n):'???'}</span><span class=fbCm>${cm?cm+'cm':''}</span></div>`;};
+ const part=(name,r)=>{const L=FS_T.filter(f=>f.r===r).sort((a,b)=>!F[a.id]-!F[b.id]);return `<h3 class="fbH r${r}">${name} <small>${L.filter(f=>F[f.id]).length}/${L.length}</small></h3><div class="dexGrid fbGrid">${L.map(cell).join('')}</div>`;};
+ M(`<h2>🎣 ${gmFishBookTx()}</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 6px">낚으면 색이 들어오고, 가장 큰 크기가 적혀요</p>${tiers.map(part).join('')}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 function gmBurst(g,x,y,col,n,sp){const lo=!!S.meta.settings.lowfx,lim=lo?32:80,ps=g.fx.parts;n=Math.ceil(n*(lo?.35:1));if(ps.length+n>lim){const rm=ps.length+n-lim;if(rm>=ps.length)ps.length=0;else ps.splice(0,rm);}for(let i=0;i<n;i++){const a=Math.random()*6.283,s=(.4+Math.random())*sp;ps.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-sp*.45,l:0,m:(n>4?460:380)+Math.random()*320,c:Array.isArray(col)?col[i%col.length]:col,k:n>4?(i%3?i%3===1?'spk':'':'star'):'',z:.55+Math.random()*.6});}}
 const gmClean=s=>String(s).replace(/[\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g,'').replace(/\s{2,}/g,' ').trim(); // 그림 글자(이모지)는 도트 화면과 안 어울려서 글만 남겨요
 function gmYo(){return Math.ceil((town.TW.topH||78)/(town.TW.s||2));} // 위쪽 정보 줄이 차지하는 높이
@@ -879,7 +889,7 @@ function townGmUpdate(dt){const g=town.TW.gm;if(!g)return;g.t+=dt;townVsPush(g.s
  if(g.kind==='calc')townCalcUpdate(g,dt);
  if(g.kind==='catch')townCatchUpdate(g,dt);
  if(g.kind==='whack')townWhackUpdate(g,dt);
- if(g.rt>=lim&&g.st==='run'){g.st='timeup';g.tuAt=g.t;townArcPauseUi();gmTone(220,.4,'sawtooth',.05,0,110);}}
+ if(g.rt>=lim&&g.st==='run'&&!(g.kind==='fish'&&townFishLast(g,lim))){g.st='timeup';g.tuAt=g.t;townArcPauseUi();gmTone(220,.4,'sawtooth',.05,0,110);}}
 // ---- ➕ 번개 계산 ----
 function townCalcQ(r,n){let gr=3;try{gr=parseInt(String(S.meta.gs).split('-')[0])||3;}catch(e){}const lv=Math.min(3,Math.floor((n||0)/6)),m=1+lv*.4,ri=(a,b)=>a+Math.floor(r()*(Math.max(a,Math.floor(b*m))-a+1));let a,b,ans,txt;const kind=r();
  if(gr<=2){if(kind<.55){a=ri(1,20);b=ri(1,20);ans=a+b;txt=a+' + '+b;}else{a=ri(5,30);b=ri(1,a);if(b>a)[a,b]=[b,a];ans=a-b;txt=a+' − '+b;}}
@@ -1064,7 +1074,7 @@ const GMHELP={calc:()=>['정답을 빨리 맞힐수록 점수가 커요','연속
  merge:t=>[t?'좌우로 조준하고 손을 떼면 떨어져요':'마우스나 방향키로 조준하고 스페이스로 떨어뜨려요','같은 포켓몬끼리 닿으면 진화해요','점선 위로 넘치면 끝나요'],
  pang:t=>[t?'밀거나 눌러서 같은 포켓몬 3마리를 맞춰요':'마우스로 밀어서 같은 포켓몬 3마리를 맞춰요','4마리는 번개, 5마리는 마스터볼!','ㄱ 모양이나 T 모양은 폭탄이 돼요'],
  mem:()=>['카드를 뒤집어 같은 포켓몬 짝을 찾아요','황금 짝은 점수 2배!','3번 연속 맞히면 엿보기가 생겨요'],
- fish:t=>[t?'노란 칸에서 터치! 입질에 한 번 더':'노란 칸에서 스페이스! 입질에 한 번 더','누르면 오른쪽, 떼면 왼쪽으로 움직여요','물고기를 초록 칸 중앙에 오래 두면 +15%'],
+ fish:t=>['물고기를 초록 칸에 두면 낚여요'].concat(t?[]:['스페이스나 마우스로 눌러요']), // 나머지는 그림 세 장으로 알려 줘요
  duel:t=>['한 방 승부 · 뒤대시로 피하세요',t?'빠른 공격은 짧고, 강한 공격은 길어요':'←→ 이동 · A 빠른 · S 강한 · D 방어','방어는 한 번씩! 딱 막고 반격해요'],
  snake:t=>[t?'화면을 밀거나 단추를 눌러 방향을 바꿔요':'방향키로 움직이고 스페이스로 빨라져요','길어질수록 빨라져요. 벽과 꼬리를 조심해요']};
 const _GMPU={},_GMPI={};
@@ -1075,11 +1085,11 @@ const gmUrl=k=>GM_ASRC[k]?'data:image/png;base64,'+GM_ASRC[k]:'';
 const GMICO={calc:'lightning',catch:'k_ball_n',whack:'w_hammer',race:'r_me_n',claw:'c_cap_n',beat:'t_n_u'};
 function gmIcon(k){if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
 let _gmUiTag=null;
-function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=261285';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
+function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=270102';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
 gmUiLoad();
 let _gmFxTag=null;function gmReload(f){f._re=(f._re||0)+1;if(f._re<4)setTimeout(()=>{if(town.TW&&town.TW.gm)f();},1200*f._re);} // 와이파이가 순간 끊겨 못 받은 파일은 조금 뒤에 다시 받아요 (파일마다 세 번까지)
 let _gmFsTag=null;
-function gmFishLoad(){if(window.ARCFISH||_gmFsTag)return;const e=_gmFsTag=document.createElement('script');e.src='modules/arcade-fish.js?v=261290';e.onload=()=>{_gmFsTag=null;if(window.ARCFISH)ARCFISH.link({draw:gmDraw,ok:gmImgOk,pet:gmPetDraw,snap:gmPetSnap,clean:gmClean,combo:gmCombo,low:()=>!!S.meta.settings.lowfx,touch:()=>!!(town.TW&&town.TW.touch)});};e.onerror=()=>{_gmFsTag=null;e.remove();gmReload(gmFishLoad);};document.head.appendChild(e);} // 낚시왕 그림 (못 불러오면 예전 화면으로 나와요)
+function gmFishLoad(){if(window.ARCFISH||_gmFsTag)return;const e=_gmFsTag=document.createElement('script');e.src='modules/arcade-fish.js?v=270102';e.onload=()=>{_gmFsTag=null;if(window.ARCFISH)ARCFISH.link({draw:gmDraw,ok:gmImgOk,pet:gmPetDraw,snap:gmPetSnap,clean:gmClean,combo:gmCombo,low:()=>!!S.meta.settings.lowfx,touch:()=>!!(town.TW&&town.TW.touch),art:townFishArt,help:townFishHelp});};e.onerror=()=>{_gmFsTag=null;e.remove();gmReload(gmFishLoad);};document.head.appendChild(e);} // 낚시왕 그림 (못 불러오면 예전 화면으로 나와요)
 /* 포켓몬 한방 승부: 규칙·그림은 modules/arcade-duel.js에 있어요. 강한 공격으로 이기면 전투에서 쓰는 진짜 기술 연출이 나와요 */
 let _gmDuTag=null;const duNm=n=>n.length>5?n.slice(0,5)+'…':n;
 function townDuelLink(){ARCDUEL.link({haptic:window.gameHaptic,vw:()=>town.TW.vw,vh:()=>town.TW.vh,yo:()=>gmYo(),s:()=>town.TW.s,touch:()=>!!town.TW.touch,low:()=>!!S.meta.settings.lowfx,F:()=>window.ARCFX,vs:()=>town.TW.vs,foePid:()=>{const p=town.TW.vs&&town.TW.vs.peer;return p&&MON[p.pid|0]?p.pid|0:0;},foeOut:()=>{const p=town.TW.vs&&town.TW.vs.peer;return !!(p&&p.sc&&p.sc!=='arcade');},me:()=>duNm(townLbName()),foe:()=>duNm(town.TW.vs&&town.TW.vs.peer&&town.TW.vs.peer.name||'친구'),held:()=>({l:town.TW.held.indexOf(2)>=0,r:town.TW.held.indexOf(3)>=0}),
@@ -1098,6 +1108,7 @@ let _gmFntOn=0;
 function gmFontPrep(){if(_gmFntOn||!document.fonts||!document.fonts.load)return;_gmFntOn=1;try{const re=()=>{try{gmCacheClear();if(window.ARCFX)ARCFX.clear();}catch(e){}};document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(town.TW&&town.TW.gm)re();});
   document.fonts.load('12px Jua',[MM_T,MG_T,FS_T].map(t=>t.map(x=>x.n).join('')).join('')+'0123456789+-×!%연속콤보탄생피버퍼펙트좋아요놓침단계성공레벨업부스트돌진방어막아슬황금정중앙뽑기체크전설월척낚았다').then(re).catch(()=>{});}catch(e){}}
 function gmUiOpen(){if(!town.TW)return;gmFontPrep();gmFxLoad();if(!window.ARCUI){gmTheme('');gmUiLoad();return;}gmTheme(town.TW.gm&&town.TW.gm.kind);ARCUI.mount(town.TW.st,{start:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='ready')townGmAction();},again:()=>{if(town.TW&&town.TW.gm&&town.TW.gm.st==='over')townGmAction();},item:()=>gmItemAsk(),rank:()=>{const g=town.TW&&town.TW.gm;if(g&&g.st==='over'){gmTone(660,.06,'triangle',.04);townLbModal(g.kind,g.lb);}},
+  book:()=>{const g=town.TW&&town.TW.gm;if(g&&g.kind==='fish'&&(g.st==='ready'||g.st==='over')){gmTone(660,.06,'triangle',.04);townFishBook();}},
   exit:()=>{
    const t=town.TW;
    if(t&&t.gm&&t.gm.st==='over'&&!t.busy)townGameExit(true);
@@ -1169,11 +1180,11 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=town.TW.v
   U.hud({on:true,score:sc,mul:G.st==='run'?G.mul:1,left:timed?Math.max(0,gmLim(G)-G.rt):0,lim:timed?gmLim(G):0,info:timed?'':f.info,l,r});}
  else{U.hud({on:false});U.item(null);}
  U.big(G.st==='count'?String(Math.max(1,Math.ceil((3000-G.t)/1000))):G.st==='timeup'?'시간 끝!':'',G.st==='count'?GMI[G.kind].n+' 준비!':'');
- if(G.st==='ready')U.ready({k:G.kind,name:GMI[G.kind].n,img:gmIcon(G.kind),lines:GMHELP[G.kind](town.TW.touch,G),best:G._best0|0,seg:G.kind==='beat'?{on:G.hard?1:0,opts:['노말','하드']}:null});
+ if(G.st==='ready')U.ready({k:G.kind,name:GMI[G.kind].n,img:gmIcon(G.kind),lines:GMHELP[G.kind](town.TW.touch,G),pics:G.kind==='fish'?townFishGuide():null,book:G.kind==='fish'?gmFishBookTx():'',best:G._best0|0,seg:G.kind==='beat'?{on:G.hard?1:0,opts:['노말','하드']}:null});
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
   if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
-  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
+  U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(G.kind,G.score),next:G.kind==='fish'?gmNextStar('fish',G.score):null,book:G.kind==='fish'&&!v?gmFishBookTx():'',sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
  else U.close();}
 function townGmDraw(ts){const t=town.TW,g=t.g,vw=t.vw,vh=t.vh,G=t.gm;if(!G)return;const low=!!S.meta.settings.lowfx,yo=gmYo(),tx=gmTx(g);g._txF='';g._txA='';
  let sx=0,sy=0;if(G.shake>0&&!low){const a=G.shake>180?4:2.2;sx=Math.round((Math.random()-.5)*a);sy=Math.round((Math.random()-.5)*a);}town.TW._shx=sx;town.TW._shy=sy;
@@ -1379,7 +1390,7 @@ function gmNewKey(e,k,g){
  }
  return false;}
 
-function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');if(G.kind==='duel')return (G.wins|0)+'번 이겼어요'+(G.just?' · 딱 막기 '+G.just+'번':'');return '';}
+function gmSum(G){if(G.kind==='race')return '거리 '+Math.floor(G.dist/10)+'m · 코인 '+G.coins+'개';if(G.kind==='claw')return '성공 '+G.hits+' · 놓침 '+(G.miss+G.drops);if(G.kind==='beat')return (G.hard?'하드 · ':'노말 · ')+'퍼펙트 '+G.cnt.p+' · 미스 '+G.cnt.m;if(G.kind==='merge')return '최고 '+(MG_T[G.maxT|0]?MG_T[G.maxT|0].n:'피츄')+' · 합체 '+(G.merges|0)+'회';if(G.kind==='pang')return '클리어 '+(G.cleared|0)+' · 최고 '+(G.maxc|0)+'콤보';if(G.kind==='mem')return (G.stage|0)+'단계 · '+(G.pairs|0)+'짝 · 최고 '+(G.maxc|0)+'연속';if(G.kind==='fish')return '낚은 수 '+(G.caught|0)+'마리'+(G.fresh?' · 수첩에 새로 '+G.fresh+'마리':'')+(G.bestFish?' · 최고 '+G.bestFish.f.n+' '+G.bestFish.cm+'cm':'');if(G.kind==='snake')return '행렬 '+(G.maxLen||3)+'마리 · Lv.'+(G.lv||1)+(G.maxc>=2?' · 최고 '+G.maxc+'콤보':'');if(G.kind==='duel')return (G.wins|0)+'번 이겼어요'+(G.just?' · 딱 막기 '+G.just+'번':'');return '';}
 // 진행 중 바뀌는 상태와 테마는 게임을 실행할 때마다 읽습니다.
 const api = {
  get TW(){return town.TW;}, get GT(){return GT;}, gmTone, gmCompact, gmCacheCv, gmBurst,
@@ -1387,7 +1398,7 @@ const api = {
  gmDraw, gmTileY, gmSpr, gmBox, gmMix, WK_PIDS, gmGrad, gmYo, gmShard, gmRing, gmConf,
  gmTimeFx, gmRRect, GM_LIMIT, gmFxSpr, gmBulbs, gmFrame, gmCacheHi, gmPraise, gmCombo,
  gmBirth, gmPetLoad, gmPetSnap, gmCard, gmRowCombo, gmFever, gmBolt, gmBar, gmPic, gmItMaster,
- gmClean, gmSpot, gmFishLoad, townArcPauseUi, gmSt, gmStar
+ gmClean, gmSpot, gmFishLoad, gmFishNote, townArcPauseUi, gmSt, gmStar
 };
 const {
  townRaceGeo, townRaceInit, townRaceBoost, townRaceMove, townRaceSpectate, townRaceSpecEnd,
@@ -1412,7 +1423,8 @@ const {
  townMemDraw
 } = window.TownModules.cards(api);
 const {
- FS_T, townFishGeo, townFishInit, townFishPress, townFishRelease, townFishUpdate, townFishDraw
+ FS_T, townFishGeo, townFishInit, townFishPress, townFishRelease, townFishUpdate, townFishDraw,
+ townFishLast, townFishHelp, townFishArt, townFishGuide
 } = window.TownModules.fish(api);
 const {
  SN_C, SN_R, SN_LV, SN_T, townSnakeGeo, townSnakeInit, townSnakeTurn, townSnakeBoost,
