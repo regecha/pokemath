@@ -1,6 +1,6 @@
 /* ===== 낚시왕 화면 =====
    물속이 들여다보이는 도트 호수, 낚싯대·릴·찌·부두, 헤엄치는 물 포켓몬 그림자, 오락실 계기판을 그려요.
-   그리기만 하고 점수·입질·힘겨루기 규칙은 건드리지 않아요. 못 불러오면 town-mode.js의 예전 화면이 그대로 나와요.
+   그리기만 하고 점수·무는 때·힘겨루기 규칙은 건드리지 않아요. 못 불러오면 town-mode.js의 예전 화면이 그대로 나와요.
    town-mode.js가 ARCFISH.link(…)로 그림 도구를 넘겨줘요 */
 (function(){
 const R=2;let H=null; // 게임 1칸에 도트 2개
@@ -79,7 +79,7 @@ function coast(c,w,y,top){
   box(x-3,v,2,1,'#574269');box(x-1,v+1,2,1,'#574269');box(x+1,v,2,1,'#574269');
  }
 }
-// 멀리 있는 물고기 떼. 입질이 온 개체만 실제 크기와 실루엣을 드러냅니다.
+// 멀리 있는 물고기 떼. 미끼를 문 개체만 실제 크기와 실루엣을 드러냅니다.
 function shoal(g,x,y,size,flip,phase){
  g.save();
  g.translate(x,y);g.scale(flip?-size:size,size);
@@ -155,6 +155,20 @@ const BUB=[];
 function bubbles(g,vw,top,bot,ts){if(!BUB.length)for(let i=0;i<9;i++)BUB.push([Math.random(),Math.random(),.6+Math.random()*.9]);const F=window.ARCFX,c=F.part('bub','#c8f0ff');g.save();g.imageSmoothingEnabled=false;for(let i=0;i<BUB.length;i++){const b=BUB[i],k=(b[1]+ts/(5200/b[2]))%1,z=(.5+b[2]*.55),y=bot-(bot-top)*k,x=((b[0]+i*.11)%1)*vw+Math.sin(ts/500+i)*3;g.globalAlpha=k>.88?(1-k)/.12*.6:Math.min(.6,k*5);g.drawImage(c,q(x),q(y),c.width*z/R*1.4,c.height*z/R*1.4);}g.restore();}
 const IDS=[129,60,116,120,7,131],GLOW=['#c8f4ff','#b8ffd0','#e2c8ff','#ffe27a'];
 const RN=['일반','고급','희귀','전설'],RS=['aqua','green','purple','rainbow'];
+/* 찌: bx,by는 몸통 한가운데. 떡밥을 달면 금색이에요 */
+function drawFloat(g,G,bx,by){const c=H.art(G.bait||G._fb?'floatGold':'float');g.imageSmoothingEnabled=false;g.drawImage(c,q(bx-6.25),q(by-12.5),12.5,19);}
+/* 오래 안 누른 아이에게 보여 주는 손가락. 던질 때는 막대가 노란 칸에 왔을 때 정확히 누르는 모습을 보여 줘요 */
+function helper(g,G,Q,vw,vh,ts,wide){
+ const kind=H.help(G);if(!kind)return;
+ const {bar,btn}=Q,x0=bar.x+10,w=bar.w-20;
+ const press=kind==='cast'?Math.abs(G.castP-G.target)<=G.radius:kind==='reel'||Math.sin(ts/110)>0;
+ const x=btn?btn.x+btn.w*.8:x0+w*(kind==='cast'?G.target:.5),y=Math.min(btn?btn.y+btn.h*.45:bar.y+(kind==='cast'?30:26),vh-40);
+ const lift=press?0:7,hand=H.art('hand');
+ if(press){g.strokeStyle='#fff8c9';g.lineWidth=2;g.beginPath();g.arc(x,y,9+ts/40%6,0,6.283);g.stroke();}
+ g.imageSmoothingEnabled=false;g.drawImage(hand,q(x-6),q(y-1+lift),26,32);
+ const txt={cast:'노란 칸에 오면 눌러요',bite:'지금 눌러요!',reel:'꾹 눌러요 ▶'}[kind];
+ window.ARCFX.txt(g,txt,vw/2,bar.y-(wide?13:16),Math.min(17,vw*.085),'gold',{t:ts});
+}
 function draw(g,G,tx,vw,vh,yo,ts,Q){const F=window.ARCFX,low=H.low(),{waterY,pierW,pierY,bar,btn,wide}=Q,sy=bar.y-(wide?5:9),dpt=sy-waterY,run=G.st==='run',ph=G.phase,reel=ph==='reel',bite=ph==='bite',cat=ph==='catch'&&G.catchInfo;
  g.save();g.imageSmoothingEnabled=false;g.drawImage(back(vw,vh,Q),0,0,vw,vh);
  // 해가 비치는 수면
@@ -206,17 +220,17 @@ function draw(g,G,tx,vw,vh,yo,ts,Q){const F=window.ARCFX,low=H.low(),{waterY,pie
   g.rotate(-G.fVel*.23);
   H.pet(g,G.fish.id,0,z*.46,z,fl,1);g.restore();shadow(g,G.fish.id,fx,fy,z,'#1f7fd0',.34,fl,0);
   if(!low){const c=F.part('bub','#e2f8ff');for(let i=0;i<5;i++){const t=(ts/420+i*.2)%1;g.globalAlpha=(1-t)*.85;const s=1+i%3*.4;g.drawImage(c,q(fx+Math.sin(i*2.4)*z*.5),q(fy-t*24),c.width/R*1.3*s,c.height/R*1.3*s);}g.globalAlpha=1;}}
- // 물속까지 이어진 부두 앞에 낚싯대 · 물 위 줄 · 몬스터볼 찌
+ // 물속까지 이어진 부두 앞에 낚싯대 · 물 위 줄 · 물결무늬 찌
  rod(g,rx,ry,rx+(tX-rx)*.34,ry-(ry-tY)*.92,tX,tY,ts,reel?G.reelAngle:0);
  if(show){line(tX,tY+1,bx,by-6,reel?0:ph==='fly'?6:15,reel?'#ffffff':'rgba(245,252,255,.88)',reel?1.1:.8);
-  const z=12;g.fillStyle='#2a1420';g.fillRect(q(bx-1),q(by-z*.5-5),2,6);g.fillStyle=G.bait||G._fb?'#ffd23f':'#ff5a5f';g.fillRect(q(bx-.5),q(by-z*.5-4.5),1,5);H.draw(g,G.bait||G._fb?'k_ball_g':'k_ball_n',bx,by,z,z,{center:true});
+  drawFloat(g,G,bx,by);
   if(ph!=='fly'&&by>waterY-3){g.globalAlpha=.5;g.fillStyle='#58c6ec';g.fillRect(q(bx-7.5),q(Math.max(waterY+3,by+1)),15,7);g.globalAlpha=1;g.fillStyle='rgba(255,255,255,.85)';const w=9+Math.sin(ts/130)*2;g.fillRect(q(bx-w),q(Math.max(waterY+2.5,by+.5)),w*2,.5);}}
- else if(ph==='cast'){line(tX,tY+1,tX-2+Math.sin(ts/300)*2,tY+15,2,'rgba(245,252,255,.88)',.8);H.draw(g,G.bait?'k_ball_g':'k_ball_n',tX-2+Math.sin(ts/300)*2,tY+19,11,11,{center:true});}
+ else if(ph==='cast'){line(tX,tY+1,tX-2+Math.sin(ts/300)*2,tY+15,2,'rgba(245,252,255,.88)',.8);drawFloat(g,G,tX-2+Math.sin(ts/300)*2,tY+24);}
  // 물결 · 물보라 (네모 도트)
  for(const r of G.ripples||[]){const k=r.t/r.d,rr=r.r+(r.m-r.r)*k;g.globalAlpha=Math.max(0,1-k);g.strokeStyle='#f2fcff';g.lineWidth=1.4;g.beginPath();g.ellipse(r.x,Math.max(waterY+2,Math.min(waterY+6,r.y)),rr,rr*.2,0,0,6.283);g.stroke();}
  for(const s of G.splashes||[]){if(s.y>waterY+6&&s.vy>0)continue;const k=s.t/s.m;g.globalAlpha=Math.max(0,1-k);g.fillStyle=s.c;g.fillRect(q(s.x-1.4),q(s.y-1.6),2.4,3);g.fillStyle='#ffffff';g.fillRect(q(s.x-1.4),q(s.y-1.6),1,1);}g.globalAlpha=1;
  if(reel)hookFlash(g,G,Q);
- // 입질: 크게 번쩍!
+ // 물었다: 크게 번쩍!
  if(bite&&run){const pu=1+.13*Math.sin(ts/55),ex=Math.max(50,Math.min(vw-50,bx)),ey=waterY-(wide?26:34);g.globalAlpha=.9;g.strokeStyle='#ffd23f';g.lineWidth=2.4;const r1=9+(ts/13%22);g.beginPath();g.arc(bx,by,r1,0,6.283);g.stroke();g.strokeStyle='#ff6b9d';g.lineWidth=1.6;g.beginPath();g.arc(bx,by,9+((ts/13+11)%22),0,6.283);g.stroke();g.globalAlpha=1;H.draw(g,'w_fx_pow',ex,ey,(wide?56:62)*pu,(wide?42:46)*pu,{center:true,alpha:.95});F.txt(g,'지금!',ex,ey,wide?23:25,'red',{sc:pu,t:ts,wave:1});}
  // 잡았다!
  if(cat){const ci=G.catchInfo,f=ci.f,k=1-Math.max(0,G.catchT)/900,i=Math.min(1,k/.24),e=i<1?F.back(i):1,side=dpt<112,cx=side?vw/2-Math.min(56,vw*.25):vw/2,z=Math.min(dpt*(side?.68:.56),[48,51,57,63][f.r]),cy=side?waterY+dpt*.5:Math.min(sy-z*.62-52,waterY+Math.max(z*.55,dpt*.34)),x=(G.landedX??G.bx)+(cx-(G.landedX??G.bx))*i,y=waterY+(cy-waterY)*i-Math.sin(i*Math.PI)*40;
@@ -224,11 +238,13 @@ function draw(g,G,tx,vw,vh,yo,ts,Q){const F=window.ARCFX,low=H.low(),{waterY,pie
   H.pet(g,f.id,x,y+z*.46-(k>.24&&k<.6?Math.abs(Math.sin((k-.24)*17))*5:0),z*Math.max(.3,e),true,1);
   if(k>.1){const a=Math.min(1,(k-.1)/.1),px2=side?vw/2+Math.min(46,vw*.2):x,ty=side?y-17:y+z*.62+9,cg=side&&ci.big?' 대어!':'';F.txt(g,(ci.big&&!side?'대어! ':'')+f.n,px2,ty,Math.min(side?19:20,(side?vw*.48:vw-12)/(f.n.length+(ci.big&&!side?4:0))),RS[f.r],{a,t:ts,wave:f.r>=2?.9:0,sc:1+(1-a)*.35});F.txt(g,ci.cm+'cm'+cg,px2,ty+16,side?13:14,ci.big?'gold':'white',{a});if(ci.big)H.draw(g,'crown',x,y-z*.6,24,15,{center:true,alpha:a});
    for(let j=0;j<=f.r;j++)H.draw(g,'star_on',px2+(j-f.r/2)*12,ty+29,12*F.back(Math.min(1,Math.max(.01,(k-.16-j*.05)/.14))),12,{center:true,alpha:a});}}
- if(G.msg&&run){const a=Math.min(1,G.msg.t/260);F.txt(g,H.clean(G.msg.txt),vw/2,waterY+Math.min(46,dpt*.3),Math.min(19,vw*.1),'red',{a,rot:Math.sin(ts/60)*.02});}
- H.combo(g,G,wide?8:7,yo+(wide?17:19),ts,{z:wide?.86:.95});
- panel(g,G,tx,vw,vh,ts,Q);g.restore();}
+ if(G.msg&&run){const a=Math.min(1,G.msg.t/260);F.txt(g,H.clean(G.msg.txt),vw/2,waterY+Math.min(46,dpt*.3),Math.min(19,vw*(G.msg.tip?.082:.1)),G.msg.tip?'gold':'red',{a,rot:G.msg.tip?0:Math.sin(ts/60)*.02});}
+ // 연속 글자는 왼쪽 위에 두되, 화면이 낮아 짝꿍 머리에 닿으면 낚싯대 오른쪽으로 비켜요
+ const cy=yo+(wide?17:19),hit=pierY-psz-6<cy+17;
+ H.combo(g,G,hit?Q.tipX+12:wide?8:7,cy,ts,{z:wide?.86:.95});
+ panel(g,G,tx,vw,vh,ts,Q);if(run)helper(g,G,Q,vw,vh,ts,wide);g.restore();}
 /* ---- 아래 계기판과 단추 ---- */
-// 챔질할 때 찌에 떨어지는 금빛 번개. 저사양에서는 한 줄만 그립니다.
+// 낚아챌 때 찌에 떨어지는 금빛 번개. 저사양에서는 한 줄만 그립니다.
 function hookFlash(g,G,Q){
  if(!G.fastHook||G.reelTime>=350)return;
  const t=G.reelTime/350;
@@ -334,7 +350,7 @@ function panel(g,G,tx,vw,vh,ts,Q){
   rect(x,track+6,w,3,'#0a192a');
   rect(x,track+7,w,1,'#acc7c6');
   spool(g,G,a,track+7.5,d);
-  const tip=G.edgeTime>240?(G.zPos===0?'누르기 ▶':'◀ 손 떼기'):G.warning>0?(G.nextPull>0?'돌진 ▶':'◀ 돌진'):G.centered?'정중앙!':G.aligned?'잘 감겨요':G.fPos<G.zPos?'◀ 손 떼기':'꾹 누르기 ▶';
+  const tip=G.edgeTime>240?(G.zPos===0?'누르기 ▶':'◀ 손 떼기'):G.warning>0?(G.nextPull>0?'돌진 ▶':'◀ 돌진'):G.aligned&&G.reelTime>5000?'지쳤어요! 조금만 더':G.centered?'정중앙!':G.aligned?'잘 감겨요':G.fPos<G.zPos?'◀ 손 떼기':'꾹 누르기 ▶';
   label(tip,x,y+10,9,G.warning>0?gold:color,'left');
   label('포획 '+Math.floor(G.prog)+'%',x+w,y+10,9,white,'right');
   const arrow=G.warning>0?Math.sign(G.nextPull):0;
@@ -347,15 +363,15 @@ function panel(g,G,tx,vw,vh,ts,Q){
   else label('◆',u,track+8,11,'#163954');
   F.gauge(g,x,y+39,w,8,G.prog/100,{n:18,c:['#ff865d','#ffcc66','#59e6bd','#87f5ee']});
  }else if(bite){
-  label('지금 챔질!',c,y+19,16,gold);
+  label('물었다! 지금 눌러요',c,y+19,14,gold);
   rect(x,y+34,w,6,'#071e34');rect(x,y+34,w*G.biteT/1150,6,G.biteT>=760?gold:'#ff8772');
  }else if(caught&&G.catchInfo){
   const info=G.catchInfo;
-  label((info.precise?'정밀 낚시  +15%':info.big?'대어 성공!':'낚시 성공!'),c,y+16,12,gold);
+  label((info.note===1?'수첩에 새로 들어왔어요!':info.note===2?'지금까지 낚은 것 중 가장 커요!':info.precise?'정밀 낚시  +15%':info.big?'대어 성공!':'낚시 성공!'),c,y+16,12,gold);
   label('+'+info.pts+'점   ·   '+G.combo+'연속'+(info.tBon?'   ·   +'+info.tBon/1000+'초':''),c,y+35,10,mint);
  }else{
-  label(ph==='fly'?'던지는 중…':'찌를 지켜보세요',c,y+17,12);
-  label('지금! 신호가 뜨면 한 번 눌러요',c,y+35,8.5,muted);
+  label(ph==='fly'?'던지는 중…':G.early>=2?'아직이에요, 기다려요':'공을 지켜보세요',c,y+17,12);
+  label(G.early>=2?'공이 쏙 들어가면 눌러요':'지금! 신호가 뜨면 한 번 눌러요',c,y+35,G.early>=2?10.5:8.5,G.early>=2?gold:muted);
  }
  if(!btn){
   if(reel&&bar.x>=67){
@@ -364,7 +380,7 @@ function panel(g,G,tx,vw,vh,ts,Q){
   }
   return;
  }
- const caption=cast?'던지기':bite?'챔질!':caught?'다음 포인트':reel?(G.hold?'◀ 떼면 왼쪽':'누르면 오른쪽 ▶'):'기다리는 중';
+ const caption=cast?'던지기':bite?'낚아채기!':caught?'다음 포인트':reel?(G.hold?'◀ 떼면 왼쪽':'누르면 오른쪽 ▶'):'기다리는 중';
  F.btn(g,btn.x,btn.y,btn.w,btn.h,{c:cast?'aqua':bite?'gold':caught?'green':reel?'blue':'off',dn:!!(reel&&G.hold),t:caption,sz:reel?13:16});
 }
 window.ARCFISH={link:h=>{H=h;},draw,ready:()=>!!(H&&window.ARCFX),clear:()=>{BG=null;SH.clear();}};
