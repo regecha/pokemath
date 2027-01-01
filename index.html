@@ -6058,7 +6058,7 @@ const GQ=[];
 function guessCheck(q,ms,ok,pos){const fast=ms<thinkMs(q)*.6;GQ.push({fast,ok,pos});if(GQ.length>6)GQ.shift();
  const last4=GQ.slice(-4),last6=GQ.slice(-6);
  const spam=last4.length===4&&last4.filter(x=>x.fast).length>=3&&last4.filter(x=>!x.ok).length>=2;
- const samePos=last6.length===6&&last6.every(x=>x.pos===last6[0].pos)&&last6.filter(x=>!x.ok).length>=3;
+ const samePos=last6.length===6&&last6[0].pos>=0&&last6.every(x=>x.pos===last6[0].pos)&&last6.filter(x=>!x.ok).length>=3;
  if((spam||samePos)&&!S.careful){S.careful=6;GQ.length=0;S.meta.stats.guessAlert=(S.meta.stats.guessAlert||0)+1;S.carefulMsg=1;}
  return fast;}
 function carefulPopup(){return new Promise(res=>{S.carefulMsg=0;sfx('heal');let t=3;
@@ -6150,11 +6150,20 @@ document.addEventListener('submit',e=>{
 function koChoiceFeedback(q,c){
  if(q.koSnapshotOnly)return '';
  const t=q.type,m=/^([a-z]+)(\d+)$/.exec(q.iid||''),it=m&&m[1]===t&&KO_BANK[t]&&KO_BANK[t][+m[2]];
- if(!it||c===q.a||!q.ch.includes(c))return '';
+ const isTypedDict=t==='dict'&&typeof c==='string'&&c.length>0&&(!Array.isArray(q.ch)||!q.ch.includes(c));
+ if(!it||c===q.a||((!Array.isArray(q.ch)||!q.ch.includes(c))&&!isTypedDict))return '';
  const a=String(q.a),v=String(c);let tip='';
  if(['vocab','hanja','proverb','idiom'].includes(t)){
   const defs=[...new Set(KO_BANK[t].filter(x=>x[2]===v).map(x=>x[1]))];
   if(defs.length===1)tip='선택한 ‘'+v+'’의 뜻풀이: “'+defs[0]+'”. 문제에서 찾는 뜻 “'+it[1]+'”과 비교해 보세요.';
+  else{
+   const other=['vocab','hanja','proverb','idiom'].filter(k=>k!==t).flatMap(k=>(KO_BANK[k]||[]).filter(x=>x[2]===v).map(x=>x[1]));
+   const uOther=[...new Set(other)];
+   if(uOther.length===1)tip='선택한 ‘'+v+'’의 뜻풀이: “'+uOther[0]+'”. 문제에서 찾는 뜻 “'+it[1]+'”과 비교해 보세요.';
+   else if(t==='hanja')tip='선택한 ‘'+v+'’'+koEunNeun(v)+' 문제의 뜻풀이 “'+it[1]+'”과 가리키는 뜻이 달라요. 한자어 글자 각각의 뜻을 나누어 비교해 보세요.';
+   else if(t==='vocab')tip='선택한 ‘'+v+'’'+koEunNeun(v)+' 문제의 뜻풀이 “'+it[1]+'”과 뜻이 달라요. 고른 낱말을 짧은 문장에 넣어 뜻을 견주어 보세요.';
+   else tip='선택한 ‘'+v+'’'+koEunNeun(v)+' 문제의 뜻풀이 “'+it[1]+'”과 어울리는 상황이 달라요. 표현에 담긴 비유와 교훈을 다시 살펴보세요.';
+  }
  }else if(t==='space'){
   const gaps=x=>{let n=0;const g=new Set();for(const ch of x){if(/\s/.test(ch))g.add(n);else n++;}return g;},text=v.replace(/\s/g,''),x=gaps(v),y=gaps(a);
   if(text===a.replace(/\s/g,'')){let k=1;while(k<text.length&&x.has(k)===y.has(k))k++;
@@ -6164,30 +6173,52 @@ function koChoiceFeedback(q,c){
  }else if(t==='dict'||t==='fix'){
   const x=Array.from(v),y=Array.from(a);let n=0;while(n<Math.min(x.length,y.length)&&x[n]===y[n])n++;
   if(n<x.length||n<y.length){const show=z=>z===undefined?'낱말 끝':z===' '?'띄어쓰기':'‘'+z+'’';
-   tip='왼쪽에서 처음 다른 자리: 고른 표기는 '+show(x[n])+', 바른 표기는 '+show(y[n])+'. 그 위치의 글자나 띄어쓰기를 살펴요.';}
+   tip='왼쪽에서 처음 다른 자리: '+(isTypedDict?'내가 쓴 표기는 ':'고른 표기는 ')+show(x[n])+', 바른 표기는 '+show(y[n])+'. 그 위치의 글자나 띄어쓰기를 살펴요.';}
  }else if((t==='read'||t==='deep')&&q.koClue){
   tip='선택한 답: “'+v+'”. 풀이가 짚는 단서: “'+q.koClue+'”. 글과 보기를 다시 읽고 서로 맞는지 확인해요.';
- }else if(t==='grammar'&&it[2].includes('▢')&&!/<b>/.test(it[2])){
-  tip='선택한 말을 넣어 읽으면 “'+it[2].replace('▢',v)+'”예요. 아래 풀이에서 어떤 문법 기준과 맞지 않는지 확인해요.';
+ }else if(t==='grammar'){
+  const stem=String(it[2]||'').replace(/<[^>]*>/g,'').trim();
+  const findWrong=/어색한|틀린|잘못된|바르지 않은/.test(stem);
+  const wholeSent=/\?\s*▢\s*$/.test(stem)||!stem.includes('▢')||(/문장은\?/.test(stem))||(v.length>=12&&/[.?!]$/.test(v));
+  if(wholeSent){
+   tip=findWrong
+    ?'선택한 문장 “'+v+'”'+koEunNeun(v)+' 문법적으로 자연스러운 표현이에요. 문제에서 찾는 것은 어색한 문장이니 아래 풀이와 비교해 보세요.'
+    :'선택한 문장 “'+v+'”'+koEulReul(v)+' 소리 내어 읽어 보고, 아래 풀이에서 어느 부분이 조건(높임·호응·피동 등)과 어긋나는지 확인해요.';
+  }else{
+   tip='선택한 말을 넣어 읽으면 “'+stem.replace('▢',v)+'”예요. 아래 풀이에서 어떤 문법 기준과 맞지 않는지 확인해요.';
+  }
  }
- return tip?'<div class="solMis koChoiceFeedback"><b>내가 고른 보기 살펴보기</b><span>'+esc(tip)+'</span></div>':'';
+ return tip?'<div class="solMis koChoiceFeedback"><b>'+(isTypedDict?'내가 쓴 표기 살펴보기':'내가 고른 보기 살펴보기')+'</b><span>'+esc(tip)+'</span></div>':'';
 }
 function koPracticeAfter(q){
  const items={pick:['바른 말을 넣어 원래 문장을 읽고, 그 말을 쓴 새 문장을 말해 보세요.','새 문장에서도 같은 뜻으로 쓰였나요?'],dict:['표기를 보고 소리 내어 읽은 뒤, 눈을 떼고 바른 낱말을 써 보세요.','내가 쓴 글자와 정답에서 다른 곳이 있는지 한 글자씩 살펴요.'],space:['바른 문장을 한 번 읽고, 눈을 떼고 띄어쓰기에 주의해 써 보세요.','조사와 앞말, 낱말과 낱말 사이를 다시 보세요.'],fix:['고친 말을 넣어 문장을 읽고, 바뀐 부분을 친구에게 설명해 보세요.','뜻·글자·띄어쓰기 중 어디가 바뀌었나요?'],grammar:['지금 살펴본 표현을 써서 새로운 짧은 문장을 말해 보세요.','배운 규칙이 새 문장에도 맞는지 살펴요.'],vocab:['이 낱말을 넣어 내 생활과 관련된 한 문장을 만들어 보세요.','내 문장에서도 뜻풀이와 같은 뜻인가요?'],hanja:['이 한자어를 학교나 집에서 쓸 법한 문장에 넣어 보세요.','처음 듣는 친구에게 낱말의 뜻도 쉽게 설명할 수 있나요?'],idiom:['이 표현을 들을 만한 상황을 한 문장으로 꾸며 보세요.','글자 그대로의 뜻이 아니라 실제로 전하려는 뜻이 드러나나요?'],proverb:['이 속담이 어울리는 장면을 떠올려 친구에게 말해 보세요.','그 장면과 속담의 가르침이 어떻게 이어지나요?'],read:['“나는 ___라고 생각해요. 글에서 ___라고 했기 때문이에요.”처럼 답과 까닭을 말해 보세요.','글 속 말과 내 생각을 구분했나요?'],deep:['어떤 단서를 어떻게 써서 답을 골랐는지 한 문장으로 설명해 보세요.','내 근거가 보기의 다른 답이 아니라 고른 답을 뒷받침하나요?']},it=items[q.type];if(!it)return '';
  return '<details class="koReflection" style="margin-top:8px"><summary>✍ 내 말로 해 보기 (선택 · 점수 없음)</summary><p>'+esc(it[0])+'</p><label>말로만 해도 돼요. 글로 적어 보고 싶다면 여기에 써 보세요.<textarea lang="ko" rows="2" maxlength="300" style="width:100%" placeholder="지금 떠오른 내 생각"></textarea></label><small>이 칸은 녹음·저장·채점하지 않아요.</small><details><summary>내가 확인할 점</summary><p>'+esc(it[1])+'</p></details></details>';
 }
 // 정규 문항과 별개인 국어 표현·자료·문학 미션 (점수·저장·승급 없음).
+function koExtraAt(grade,index){
+ if(typeof koExtraPractice==='function'){const r=koExtraPractice(grade,index);if(r)return r;}
+ const arr=typeof KO_EXTRA_PRACTICE!=='undefined'&&KO_EXTRA_PRACTICE[grade];
+ const x=Array.isArray(arr)&&Number.isInteger(index)&&index>=0&&index<arr.length?arr[index]:null;
+ return x?{...x,c:x.c.slice(),feedback:{...x.feedback}}:null;
+}
+function koExtraLen(grade){
+ const arr=typeof KO_EXTRA_PRACTICE!=='undefined'&&KO_EXTRA_PRACTICE[grade];
+ return (Array.isArray(arr)&&arr.length)||6;
+}
 function koExtraForQuestion(q){
- if(!q||!q.ko||typeof koExtraPractice!=='function')return null;
+ if(!q||!q.ko||(typeof koExtraPractice!=='function'&&typeof KO_EXTRA_PRACTICE==='undefined'))return null;
  const m=String(q.iid||'').match(/^([a-z]+)(\d+)$/),i=m?+m[2]:-1;
  const row=m&&KO_BANK[m[1]]&&KO_BANK[m[1]][i];
- return row?koExtraPractice(row[0],i%6):null;
+ if(!row)return null;
+ const len=koExtraLen(row[0]);
+ return koExtraAt(row[0],i%len);
 }
 function koExtraPracticeHTML(q){
  const ex=koExtraForQuestion(q);if(!ex)return '';
  const choices=ex.c.slice(),i=+String(ex.id).match(/(\d+)$/)?.[1]||0;choices.splice((ex.grade+i)%4,0,ex.a);
  const btn=choices.map(v=>`<button type="button" class="btn ghost sm" data-ko-extra-pick="${esc(v)}">${esc(v)}</button>`).join(' ');
- return `<details class="koExtraPractice" data-ko-extra-grade="${ex.grade}" data-ko-extra-index="${(+String(q.iid).match(/\d+$/)[0])%6}" style="margin-top:8px">
+ const qIdx=+((String(q.iid||'').match(/\d+$/)||[0])[0]),exIdx=qIdx%koExtraLen(ex.grade);
+ return `<details class="koExtraPractice" data-ko-extra-grade="${ex.grade}" data-ko-extra-index="${exIdx}" style="margin-top:8px">
  <summary>🌱 새 국어 미션 (선택 · 점수 없음)</summary>
  <p style="margin:6px 0"><b>${esc(ex.domain)} · ${esc(ex.goal)}</b></p>
  <div style="white-space:pre-wrap;background:#fff8e6;padding:8px;border-radius:8px;text-align:left">${esc(ex.p)}</div>
@@ -6202,7 +6233,7 @@ function koExtraPracticeHTML(q){
 }
 function koExtraPracticePick(b){
  const box=b.closest('.koExtraPractice');if(!box||box.dataset.done)return;
- const ex=koExtraPractice(+box.getAttribute('data-ko-extra-grade'),+box.getAttribute('data-ko-extra-index'));if(!ex)return;
+ const ex=koExtraAt(+box.getAttribute('data-ko-extra-grade'),+box.getAttribute('data-ko-extra-index'));if(!ex)return;
  const pick=b.getAttribute('data-ko-extra-pick');if(![ex.a,...ex.c].includes(pick))return;
  box.dataset.done='1';
  const ok=pick===ex.a,why=ex.feedback&&ex.feedback[pick],out=box.querySelector('[data-ko-extra-result]');
@@ -6216,7 +6247,8 @@ function koExtraPracticePick(b){
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-ko-extra-pick]');if(b)koExtraPracticePick(b);});
 function solHTML(q,c,ok,tail){
  if(q.en||q.ko){
-  const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class="solChips"><div class="solChip no"><small>내가 고른 답</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
+  const myLbl=q.ko&&q.type==='dict'&&(!Array.isArray(q.ch)||!q.ch.includes(c))?'내가 쓴 답':'내가 고른 답';
+  const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class="solChips"><div class="solChip no"><small>${myLbl}</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
   return `<div class="explain sol">${chips}${q.en&&!ok?enChoiceFeedback(q,c):q.ko&&!ok?koChoiceFeedback(q,c):''}${q.e?`<div class="solHd">💡 왜 맞는지 살펴봐요</div><div class="solOne">${fmtMath(!ok&&q.en&&q.ref&&q.ref.d==='ms'?String(q.e).split('<br>').filter(x=>!x.includes('🔍 철자 비교')).join('<br>'):q.e)}</div>`:''}${languagePracticeAfter(q)}${q.ko?koPracticeAfter(q):''}${q.ko?koExtraPracticeHTML(q):''}${tail||''}</div>`;
  }
  if(wbKind(q)!=='math'){ // 국어·영어·IQ 문제는 예전 모양 그대로
@@ -6343,7 +6375,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
         +'<div class="stepList">'+steps.map(s=>'<div class="stepRow done"><div class="stepTxt">✔ '+stepText(s.text)+'</div><div class="stepEq">'+eqHtml(s,'done')+'</div></div>').join('')+'</div>'
         +vertHtml()
         +'<div class="stepFinal">원래 문제: <b>'+fmtMath(q.q)+'</b> → 정답 <b>'+fmtMath(esc(q.a))+'</b></div>'
-        +((q.en||q.ko||wbKind(q)==='math')&&sopt&&q.ch.includes(sopt.originalChoice)?'<details class="'+(q.ko?'koPostStep':q.en?'enPostStep':'mathPostStep')+'"><summary>💡 내가 고른 보기와 풀이 확인</summary>'+solHTML(q,sopt.originalChoice,false,'')+'</details>':'')
+        +((q.en||q.ko||wbKind(q)==='math')&&sopt&&(q.ch.includes(sopt.originalChoice)||(q.ko&&q.type==='dict'&&typeof sopt.originalChoice==='string'&&sopt.originalChoice))?'<details class="'+(q.ko?'koPostStep':q.en?'enPostStep':'mathPostStep')+'"><summary>💡 내가 '+(q.ko&&q.type==='dict'&&!q.ch.includes(sopt.originalChoice)?'쓴 답':'고른 보기')+'와 풀이 확인</summary>'+solHTML(q,sopt.originalChoice,false,'')+'</details>':'')
         +'<div class="mbtns"><button type="button" class="btn gold big stepDone">알겠어요!</button></div></div>',{});
       emitSpec('done');
       return;
@@ -6495,21 +6527,46 @@ function koBattleExplain(host,q,c,ok){
 }
 function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,settled=false,lockTimer=0,started=false;
  const abort=()=>res({abort:1});
- const res=v=>{if(settled)return;settled=true;if(lockTimer)clearTimeout(lockTimer);if(opt.signal)opt.signal.removeEventListener('abort',abort);try{if(started&&window.PADX)PADX.end(host);}catch(e){}S._lastHint=v&&v.abort?0:hinted?1:0;if(v&&typeof v==='object')v.hint=v.abort?0:hinted?1:0;res0(v);};
+ const res=v=>{if(settled)return;settled=true;if(lockTimer)clearTimeout(lockTimer);if(opt.signal)opt.signal.removeEventListener('abort',abort);try{if(typeof koStop==='function')koStop();}catch(e){}try{if(started&&window.PADX)PADX.end(host);}catch(e){}S._lastHint=v&&v.abort?0:hinted?1:0;if(v&&typeof v==='object')v.hint=v.abort?0:hinted?1:0;res0(v);};
  if(opt.signal){if(opt.signal.aborted){abort();return;}opt.signal.addEventListener('abort',abort,{once:true});}
  if(S.carefulMsg&&!window.__sim)await carefulPopup();
- if(settled)return;started=true;S.curQ=q;if(q.en&&q.ref&&q.ref.t==='listen'){q.__listenShown=!window.__sim;q.__listenComplete=false;q.__listenAssist=false;q.__listenAnswered=false;q.__listenPracticeOnly=false;delete q.__autoArmed;}try{window.revSendCur&&revSendCur(q);}catch(e){}host.innerHTML=qHTML(q,opt.head||'');if(!opt.fast&&!q.topId&&(q.sk==='2c'||G1_EXTRA.has(q.sk)))G1Math.bind(host,q.sk);if(!opt.fast&&!q.topId&&q.sk==='2y232')G1Math.bind(host,'1zPattern');const t0=performance.now();let done=false;try{window.PADX&&PADX.start(host,q,opt.hint?{mode:opt.hint,onUse:()=>{hinted=true;}}:null);}catch(e){}
+ if(settled)return;started=true;try{if(typeof koStop==='function')koStop();}catch(e){}S.curQ=q;if(q.en&&q.ref&&q.ref.t==='listen'){q.__listenShown=!window.__sim;q.__listenComplete=false;q.__listenAssist=false;q.__listenAnswered=false;q.__listenPracticeOnly=false;delete q.__autoArmed;}try{window.revSendCur&&revSendCur(q);}catch(e){}host.innerHTML=qHTML(q,opt.head||'');if(!opt.fast&&!q.topId&&(q.sk==='2c'||G1_EXTRA.has(q.sk)))G1Math.bind(host,q.sk);if(!opt.fast&&!q.topId&&q.sk==='2y232')G1Math.bind(host,'1zPattern');const t0=performance.now();let done=false;try{window.PADX&&PADX.start(host,q,opt.hint?{mode:opt.hint,onUse:()=>{hinted=true;}}:null);}catch(e){}
  // 모든 문제: 0.5초는 고를 수 없어요(연타 방지). 천천히 모드: 읽는 시간만큼 기다려요.
  const topSolo=!!(q.topId&&typeof TopMath!=='undefined'&&!TopMath.timed()&&!window.__sim);
  const topPause=topSolo?clamp(700+stripTags(q.q).length*18+(q.pic?350:0),1000,2800):500;
  const lock=Math.max(S.careful?thinkMs(q):500,opt.koTempo&&q.ko?koReadPause(q):500,topPause);if(S.careful)S.careful--;
  const chs=host.querySelectorAll('.ch');chs.forEach(b=>{b.classList.add('wait');b.style.setProperty('--lk',lock+'ms');});
+ const chBox=host.querySelector('.choices'),dictBox=host.querySelector('.koDictBox'),dictInp=dictBox&&dictBox.querySelector('.koDictInp'),dictGo=dictBox&&dictBox.querySelector('.koDictGo'),dictToggle=host.querySelector('.koDictToggle');
+ const dictAllowed=!!(q.ko&&q.type==='dict'&&!opt.fast&&!window.__sim);
+ let locked=true,dictMode=false;
+ const applyDictMode=focusInp=>{
+  if(!dictAllowed||!dictBox)return;
+  if(chBox)chBox.hidden=dictMode;
+  dictBox.hidden=!dictMode;
+  if(dictToggle)dictToggle.textContent=dictMode?'🔘 보기로 풀기':'⌨️ 직접 쓰기';
+  if(focusInp&&dictMode&&!locked&&!done&&dictInp){try{dictInp.focus();}catch(e){}}
+ };
+ if(dictAllowed&&dictBox&&dictInp&&dictGo){
+  dictMode=!!(S.meta&&S.meta.settings&&S.meta.settings.koDictType);
+  dictInp.disabled=true;dictGo.disabled=true;
+  applyDictMode(false);
+ }else{
+  if(dictToggle)dictToggle.hidden=true;
+  if(dictBox)dictBox.hidden=true;
+ }
  if(lock>600){const t=document.createElement('div');t.className='thinkBar';t.innerHTML=`<i style="animation-duration:${lock}ms"></i><span>문제를 끝까지 읽어요…</span>`;host.querySelector('.choices').before(t);}
- lockTimer=setTimeout(()=>{lockTimer=0;if(settled)return;chs.forEach(b=>b.classList.remove('wait'));const t=host.querySelector('.thinkBar');if(t)t.remove();},lock);
- host.querySelectorAll('.ch').forEach(b=>b.onclick=async()=>{if(settled||done||b.classList.contains('wait'))return;done=true;if(q.__listenShown){q.__listenAnswered=true;q.__listenPracticeOnly=!!(q.__listenAssist||!q.__listenComplete);if(q.__listenPracticeOnly){enListenStatus(q,'듣기 연습 기록에서는 제외돼요. 게임 점수는 그대로예요.');hinted=true;}}
-  const ms=performance.now()-t0;const c=q.ch[+b.dataset.i];const ok=c===q.a;gameHaptic(ok?'ok':'wrong');try{opt.onPick&&opt.onPick(+b.dataset.i,ok);}catch(e){}
-  const guess=guessCheck(q,ms,ok,+b.dataset.i)&&!ok;
-  host.querySelectorAll('.ch').forEach(x=>{const v=q.ch[+x.dataset.i];if((q.ko||wbKind(q)==='math')&&!ok&&!window.__sim&&opt.reviveMode){if(x===b)x.classList.add('no');return;}if(!ok&&!window.__sim&&(q.en&&(!opt.fast||opt.reviveMode)||(q.ko||wbKind(q)==='math')&&!opt.fast)){if(x===b)x.classList.add('no');return;}if(v===q.a)x.classList.add('ok');else if(x===b)x.classList.add('no');else x.classList.add('dim');});
+ lockTimer=setTimeout(()=>{lockTimer=0;if(settled)return;locked=false;chs.forEach(b=>b.classList.remove('wait'));const t=host.querySelector('.thinkBar');if(t)t.remove();if(dictAllowed&&dictInp&&dictGo&&!done){dictInp.disabled=false;dictGo.disabled=false;if(dictMode){try{dictInp.focus();}catch(e){}}}},lock);
+ const submitAnswer=async(c,pickIdx,pickedBtn)=>{
+  if(settled||done||(pickedBtn?pickedBtn.classList.contains('wait'):locked))return;
+  done=true;
+  if(dictToggle)dictToggle.disabled=true;
+  if(dictInp)dictInp.disabled=true;
+  if(dictGo)dictGo.disabled=true;
+  if(q.__listenShown){q.__listenAnswered=true;q.__listenPracticeOnly=!!(q.__listenAssist||!q.__listenComplete);if(q.__listenPracticeOnly){enListenStatus(q,'듣기 연습 기록에서는 제외돼요. 게임 점수는 그대로예요.');hinted=true;}}
+  const ms=performance.now()-t0;const ok=c===q.a;gameHaptic(ok?'ok':'wrong');try{opt.onPick&&opt.onPick(pickIdx,ok);}catch(e){}
+  const guess=guessCheck(q,ms,ok,pickIdx)&&!ok;
+  host.querySelectorAll('.ch').forEach(x=>{const v=q.ch[+x.dataset.i];if((q.ko||wbKind(q)==='math')&&!ok&&!window.__sim&&opt.reviveMode){if(pickedBtn&&x===pickedBtn)x.classList.add('no');return;}if(!ok&&!window.__sim&&(q.en&&(!opt.fast||opt.reviveMode)||(q.ko||wbKind(q)==='math')&&!opt.fast)){if(pickedBtn&&x===pickedBtn)x.classList.add('no');return;}if(v===q.a)x.classList.add('ok');else if(pickedBtn&&x===pickedBtn)x.classList.add('no');else x.classList.add('dim');});
+  if(dictInp&&!pickedBtn)dictInp.classList.add(ok?'ok':'no');
   if(ok){sfx('ok',Math.min(8,S.meta.stats.streak));
    // 맞혔을 때도 '왜 맞는지' 풀이를 볼 수 있어요(연습·훈련처럼 여유 있는 곳에서만, 풀이가 있는 문제만)
    if((!opt.fast||opt.koTempo&&q.ko||topSolo)&&!window.__sim&&(wbKind(q)==='math'||q.en||q.ko)&&(q.e||q.m)){const af=host.querySelector('.qAfter');
@@ -6551,7 +6608,15 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,se
   const k=host.querySelector('[data-k]');try{k.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
   // 풀이를 읽을 시간을 조금 줘요(배틀처럼 빠른 곳·시뮬레이션은 제외)
   if(!opt.fast&&!window.__sim&&q.e){const lk=Math.min(2600,700+stripTags(q.e).length*20);k.disabled=true;k.textContent='풀이를 읽어 봐요…';setTimeout(()=>{k.disabled=false;k.textContent='알겠어요!';},lk);}
-  k.onclick=()=>{sfx('tap');res({ok,ms,choice:c,guess});};});});}
+  k.onclick=()=>{sfx('tap');res({ok,ms,choice:c,guess});};
+ };
+ host.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(b.classList.contains('wait'))return;const idx=+b.dataset.i;submitAnswer(q.ch[idx],idx,b);});
+ if(dictAllowed&&dictBox&&dictInp&&dictGo){
+  if(dictToggle)dictToggle.onclick=()=>{if(settled||done)return;sfx('tap');dictMode=!dictMode;applyDictMode(true);};
+  const submitDict=()=>{if(settled||done||locked)return;const val=dictInp.value.trim().replace(/\s+/g,' ');if(!val){toast('바른 표기를 먼저 써 주세요');return;}submitAnswer(val,-1,null);};
+  dictGo.onclick=submitDict;
+  dictInp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitDict();}};
+ }});}
 
 // ---- 오늘의 훈련 · 연습 · 야생 포켓몬 포획 ----
 // 한 번에 푸는 문제 수: 고학년일수록 한 문제가 길고 어려워 조금씩 줄여요(흥미 유지)
@@ -13835,7 +13900,7 @@ function wqGo(k){
  else if(k==='boss'&&typeof renderBossMode==='function')renderBossMode();
 }
 function wqBind(m){document.querySelectorAll('#view .wqClaim').forEach(b=>{b.onclick=()=>wqClaim(m);});document.querySelectorAll('#view .wqGo').forEach(b=>{b.onclick=e=>{e.stopPropagation();sfx('tap');wqGo(b.dataset.k);};});}
-function renderHub(){S.screen='hub';const m=S.meta;if(!codeValid())return renderEntry();ensureSeason();
+function renderHub(){try{if(typeof koStop==='function')koStop();}catch(e){}S.screen='hub';const m=S.meta;if(!codeValid())return renderEntry();ensureSeason();
  try{m.unl=m.unl||{};FEAT.forEach(f=>{m.unl[f.k]=1;});}catch(e){} /* 처음부터 모든 메뉴 해금 */
  const done=trainDone(m);const gh=lastTrain();const partner=bestPartner();
  const tiles=FEAT.filter(f=>m.unl[f.k]).map(f=>{const extra=f.k==='pack'&&m.packs>0?`<span class=badgeDot>${m.packs}</span>`:(f.k==='season'&&attCanClaim(m)?`<span class=badgeDot>!</span>`:'');
@@ -14586,7 +14651,7 @@ function renderTitle(){S.screen='title';const m=S.meta;$('#battle').classList.re
   ${!STORE_OK?`<p class=notice style="color:#d9393f">이 화면에서는 자동 저장이 막혀 있어요. 저장 코드를 꼭 만들어 두세요.</p>`:''}</div>`;
  $('#tGo').onclick=()=>{sfx('tap');ac();goStart();};
  $('#tSave').onclick=()=>{sfx('tap');showSaveBox();};$('#tUpd').onclick=()=>{sfx('tap');pwaUpdate();};$('#tSet').onclick=()=>{sfx('tap');showSettings();};$('#tTeach').onclick=()=>{sfx('tap');teacherLogin();};setTimeout(pwaTipTitle,3400);}
-function goStart(){const m=S.meta;$('#pack').classList.remove('on');$('#battle').classList.remove('on');B=null;
+function goStart(){try{if(typeof koStop==='function')koStop();}catch(e){}const m=S.meta;$('#pack').classList.remove('on');$('#battle').classList.remove('on');B=null;
  if(!codeValid())return renderEntry();if(!m.name)return renderName();if(!m.starter)return renderStarter();renderHub();}
 // 위 학년 열기: 처음 코드의 학년은 두 학기 모두 열려 있고, 그 위 학기는 '지금 가장 높은 학기'의 개념 별(★1개 이상)이 60% 이상이면 한 학기씩 열려요 (선생님이 준 더 높은 코드를 넣으면 바로 열려요)
 const GRADE_UP_RATE=1.0,GRADE_TYPE_MIN=5,GRADE_TYPE_ACC=.75,GRADE_RECENT_N=50,GRADE_RECENT_ACC=.85;
@@ -16669,8 +16734,9 @@ function makeEnglishQ(){
 let KO_RECENT=Array.isArray(S&&S.meta&&S.meta.koRecent)?S.meta.koRecent.filter(x=>typeof x==='string').slice(-40):[];
 let KO_RECENT_OWNER=S.meta;
 function koPushRecent(id){if(!id)return;KO_RECENT.push(id);if(KO_RECENT.length>40)KO_RECENT.shift();try{if(S&&S.meta)S.meta.koRecent=KO_RECENT.slice();}catch(e){}}
-function koMin(){const g=parseInt(String(S.meta.gs||'3-1')[0],10);return g>=1&&g<=6?g:3;}   // 국어 수준은 내 수학 학년보다 낮게 고를 수 없어요
-function koGrade(){const kl=+S.meta.koLevel;if(kl>=koMin()&&kl<=6)return kl;return koMin();}
+function koAutoGrade(){const g=parseInt(String((S&&S.meta&&S.meta.gs)||'3-1')[0],10);return g>=1&&g<=6?g:3;}
+function koMin(){return (S&&S.meta&&S.meta.koFreeGrade)?1:koAutoGrade();}   // 기본은 내 학년 이상, 기초 복습 허용 시 1학년부터 선택 가능
+function koGrade(){const kl=+(S&&S.meta&&S.meta.koLevel);if(kl>=koMin()&&kl<=6)return kl;return koAutoGrade();}
 function koShuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function koSpaceVariants(src){ // 바른 문장과 틀린 띄어쓰기 문장들을 만들어요
  const toStr=(s,cut,join)=>{let out='',i=0,sp=-1,bar=-1;for(const ch of s){if(ch==='_'||ch==='~'){sp++;out+=join.has('s'+sp)?'':' ';}else if(ch==='|'){bar++;out+=cut.has('b'+bar)?' ':'';}else out+=ch;}return out;};
@@ -16682,17 +16748,19 @@ function koSpaceVariants(src){ // 바른 문장과 틀린 띄어쓰기 문장들
  for(let k=0;k<30&&wrong.length<3;k++){const p=koShuf(edits).slice(0,2);if(p.length===2)tryEdit(p);}
  return{right,wrong:wrong.slice(0,3)};}
 const KO_STEP_HINT={pick:'<br>① 빈칸 앞뒤 말을 읽어요. ② 선택지를 하나씩 넣어 말이 되는지 확인해요.',dict:'<br>① 소리 나는 대로 적은 부분을 봐요. ② 받침이 어떻게 쓰이는지 떠올려요.',space:'<br>① 조사는 앞말에 붙여 써요. ② 낱말과 낱말 사이는 띄어 써요.',fix:'<br>① 밑줄 친 낱말의 받침과 끝소리를 봐요. ② 바른 표기와 견주어 확인해요.',vocab:'<br>① 뜻풀이에서 중요한 말을 찾아요. ② 예문에 넣어 말이 되는지 확인해요.',proverb:'<br>① 뜻풀이가 나타내는 상황을 떠올려요. ② 그 상황에 어울리는 속담을 골라요.',idiom:'<br>① 뜻풀이가 나타내는 상황을 떠올려요. ② 그 상황에 어울리는 표현을 골라요.',hanja:'<br>① 뜻풀이에서 중요한 말을 찾아요. ② 한자와 함께 낱말의 뜻을 떠올려요.'};
-const koIeyo=w=>{const s=String(w||'').replace(/<[^>]+>/g,'').trim().replace(/[)\]」』”’"'.!?]/g,'');if(!s)return '예요';const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0?'이에요':'예요';return '예요';};
-const koIGa=w=>{const s=String(w||'').replace(/<[^>]+>/g,'').trim().replace(/[)\]」』”’"'.!?]/g,'');if(!s)return '가';const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0?'이':'가';return '가';};
-const koEulReul=w=>{const s=String(w||'').trim().replace(/[)\]」』”’"'.!?]/g,'');if(!s)return '를';const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0?'을':'를';return '를';};
-const koIraneun=w=>{const s=String(w||'').trim().replace(/[)\]」』”’"'.!?]/g,'');if(!s)return '라는';const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0?'이라는':'라는';return '라는';};
-const koEunNeun=w=>{const s=String(w||'').replace(/<[^>]+>/g,'').trim().replace(/[)\]」』”’"'.!?]/g,'');if(!s)return '는';const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0?'은':'는';return '는';};
+const koCleanEnd=w=>{let t=String(w||'').replace(/<[^>]+>/g,'').trim();const noP=t.replace(/[.,!?:;…·~\s]+$/g,'').replace(/\s*(?:\([^)]*\)|\[[^\]]*\])\s*$/g,'').trim();if(noP)t=noP;return t.replace(/[()[\]「」『』“”‘’"'.,!?:;…·~\s]+$/g,'');};
+const koHasBatchim=w=>{const s=koCleanEnd(w);if(!s)return false;const c=s.charCodeAt(s.length-1);if(c>=0xAC00&&c<=0xD7A3)return ((c-0xAC00)%28)>0;return false;};
+const koIeyo=w=>koHasBatchim(w)?'이에요':'예요';
+const koIGa=w=>koHasBatchim(w)?'이':'가';
+const koEulReul=w=>koHasBatchim(w)?'을':'를';
+const koIraneun=w=>koHasBatchim(w)?'이라는':'라는';
+const koEunNeun=w=>koHasBatchim(w)?'은':'는';
 function koBuild(type,idx){const it=KO_BANK[type][idx];let q=null;
  if(type==='pick'){const [g,sent,a,ws,e]=it;q={q:`빈칸에 알맞은 말을 고르세요.<br><b>${sent.replace('▢','(&nbsp;&nbsp;&nbsp;)')}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`};}
- else if(type==='dict'){const [g,sent,a,ws,e]=it;q={q:`[ ] 안의 부분만 따로 읽었을 때 나는 소리예요. 문장에 맞는 표기를 고르세요.<br><b>${sent}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`};}
+ else if(type==='dict'){const [g,sent,a,ws,e]=it;q={q:`[ ] 안의 부분만 따로 읽었을 때 나는 소리예요. 문장에 맞는 표기를 고르세요.<br><b>${sent}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`,koSay:String(sent||'').replace(/\[[^\]]+\]/,a).replace(/<[^>]+>/g,'').trim()};}
  else if(type==='space'){const [g,src,e]=it;const v=koSpaceVariants(src);if(v.wrong.length<2)return null;q={q:'띄어쓰기가 <b>바르게</b> 된 문장을 고르세요.<br><small style="font-size:12px;color:#777">(<b style="color:#e8590c">∨</b> 는 띄어 쓴 곳이에요)</small>',a:v.right,ch:[v.right,...v.wrong],e:`바른 문장은 <b>${v.right}</b>${koIeyo(v.right)}. ${e}`};}
  else if(type==='vocab'||type==='proverb'||type==='idiom'||type==='hanja'){const [g,mean,a,ws,ex,hj]=it;const kind={vocab:'낱말',proverb:'속담',idiom:'관용 표현',hanja:'한자어 낱말'}[type];q={q:`다음 뜻에 알맞은 ${kind}을 고르세요.<br><b>‘${mean}’</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${hj?'('+hj+')':''}${koIeyo(a)}. 예) ${ex}`};}
- else if(type==='read'||type==='deep'){const [g,kind,pass,ques,a,ws,e,clue,cw]=it;const dp=type==='deep';q={q:`<small style="color:${dp?'#0b7285':'#e8590c'};font-weight:700">${dp?'🧩 낱말·문장 심화':'📖 글 읽기'} · ${kind}</small><div style="text-align:left;background:${dp?'#e7f5ff':'#fff8e6'};border:2px solid ${dp?'#a5d8ff':'#f0d9a0'};border-radius:12px;padding:10px 12px;margin:6px 0;line-height:1.65">${pass}</div><b>${ques}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`,koKind:kind,koClue:clue,koClueW:cw,koExplain:e,koClueQ:it[9]||''};}
+ else if(type==='read'||type==='deep'){const [g,kind,pass,ques,a,ws,e,clue,cw]=it;const dp=type==='deep';q={q:`<small style="color:${dp?'#0b7285':'#e8590c'};font-weight:700">${dp?'🧩 낱말·문장 심화':'📖 글 읽기'} · ${kind}</small><div style="text-align:left;background:${dp?'#e7f5ff':'#fff8e6'};border:2px solid ${dp?'#a5d8ff':'#f0d9a0'};border-radius:12px;padding:10px 12px;margin:6px 0;line-height:1.65">${pass}</div><b>${ques}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`,koKind:kind,koClue:clue,koClueW:cw,koExplain:e,koClueQ:it[9]||''};if(type==='read'&&g<=2)q.koSay=String(pass||'').replace(/<[^>]+>/g,'').trim();}
  else if(type==='grammar'){const [g,sub,sent,a,ws,e]=it;q={q:`<small style="color:#0b7285;font-weight:700">🧩 ${sub}</small><br><b>${sent.replace('▢','(&nbsp;&nbsp;&nbsp;)')}</b>`,a,ch:[a,...ws],e:`정답은 <b>${a}</b>${koIeyo(a)}. ${e}`,koSub:sub};}
  else{const [g,sent,wr,a,alts,e]=it;q={q:`밑줄 친 낱말을 <b>바르게 고친 것</b>을 고르세요.<br><b>${sent.replace('{}',`<u>${wr}</u>`)}</b>`,a,ch:[a,...alts],e:`이 문장에서는 밑줄 친 ‘${wr}’ 대신 <b>${a}</b>${koEulReul(a)} 써요. ${e}`};}
  if(type!=='read'&&type!=='deep'&&KO_STEP_HINT[type])q.e+=KO_STEP_HINT[type];
@@ -17199,6 +17267,7 @@ function enStop(){
  }
  ENTTS.active=false;ENTTS.cur='';
  enSetBtnState(false);enDuckBgm(false);enResolveWaiters();
+ try{if(typeof koStop==='function')koStop();}catch(e){}
  try{if(AU.resumeKeep)AU.resumeKeep();}catch(e){}
 }
 function enPlaying(){
@@ -17319,7 +17388,7 @@ if(ENTTS.ios){
  (function enPrimeOnce(){
   const evs=['touchend','click'];
   const prime=(ev)=>{
-   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.enRate,.ch'))return;
+   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.koSay,.enRate,.koRate,.koDictToggle,.ch'))return;
    if(!ENTTS.warmed&&ENTTS.ok()){
     try{
      const ss=speechSynthesis;
@@ -17448,13 +17517,17 @@ document.addEventListener('click',e=>{
  if(sb){e.stopPropagation();e.preventDefault();const txt=sb.getAttribute('data-say')||(S.curQ&&S.curQ.say);
   const q=S.curQ,main=sb.closest('.qCard')&&enIsListen(q)&&txt===q.say&&!q.__listenAnswered;
   if(txt)enSpeak(txt,{fromGesture:true,force:true,listenQ:main?q:null});return;}
+ const krb=t.closest('.koRate');
+ if(krb){e.stopPropagation();e.preventDefault();if(typeof koCycleRate==='function')koCycleRate();return;}
+ const kb=t.closest('.koSay');
+ if(kb){e.stopPropagation();e.preventDefault();const txt=kb.getAttribute('data-ko-say')||(S.curQ&&S.curQ.koSay);if(txt&&typeof koSpeak==='function')koSpeak(txt);return;}
  const ch=t.closest('.ch'),q=S.curQ;
  if(!ch||!q||!q.en||!q.say||q.__said||ch.classList.contains('wait'))return;
  if(!ENTTS.auto()||!enAutoOnPick(q))return;
  q.__said=1;
  enSpeak(q.say,{fromGesture:true,postAnswer:true});
 },true);
-try{const st=document.createElement('style');st.textContent='.enSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on{background:#cfe0ff;color:#1d428a}.enRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active{transform:scale(.95);background:#e6f0ff}';document.head.appendChild(st);}catch(e){}
+try{const st=document.createElement('style');st.textContent='.enSay,.koSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active,.koSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on,.koSay.on{background:#cfe0ff;color:#1d428a}.enRate,.koRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active,.koRate:active{transform:scale(.95);background:#e6f0ff}.koDictToggle{margin-left:5px;border:1px solid #c9e2d2;border-radius:999px;padding:3px 10px;background:#eefaf2;color:#216e47;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.koDictToggle:active{transform:scale(.95);background:#d8f3e1}.koDictToggle:disabled{opacity:.5;cursor:not-allowed}.koDictBox{display:flex;gap:8px;align-items:center;margin:10px 0}.koDictBox[hidden],.choices[hidden]{display:none}.koDictInp{flex:1;min-width:0;font-size:18px;font-weight:700;padding:12px 14px;border:3px solid #c9e2d2;border-radius:14px;background:#fff}.koDictInp:focus{border-color:#2f9e6e}.koDictInp.ok{border-color:#2f9e6e;background:#eefaf2}.koDictInp.no{border-color:#e03131;background:#fff5f5}.koDictGo{flex:none;padding:12px 18px;font-size:16px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}
 
 const __renderTitleWithScenario=renderTitle;
 const EN_MODE_ALL=['word','reading','grammar','sentence'],EN_MODE_NAME={word:'단어',reading:'독해',grammar:'문법',sentence:'문장 해석'};
@@ -17496,8 +17569,190 @@ function chooseEnglishMode(fromHub,target){
  const edc=$('#enDeepChk');if(edc)edc.onchange=()=>{S.meta.enDeep=edc.checked?1:0;autoSave();const r=$('#enDeepRow');if(r){r.classList.toggle('gold',edc.checked);r.classList.toggle('ghost',!edc.checked);r.style.borderColor=edc.checked?'#e67700':'#d8cdb2';r.style.background=edc.checked?'#fff4e6':'#fff';}};
  chk=modeChecks($('#mbox'),'data-en',EN_MODE_ALL,()=>enModesOf(S.meta),sl=>{S.meta.questionMode=target;S.meta.enModes=sl;S.meta.enStudyMode=sl.length>=EN_MODE_ALL.length?'mixed':sl.length===1?sl[0]:'multi';autoSave();});}
 
+// ---- 국어 음성 듣기(Web Speech API · ko-KR + 선택적 상용 TTS 훅 window.KO_TTS_ENDPOINT, 비공식 외부 스크래핑 미사용) ----
+const KO_RATES=[{v:0.75,l:'🐢 0.75x'},{v:0.9,l:'보통 0.9x'},{v:1.05,l:'⚡ 1.05x'}];
+const KOTTS={
+ voice:null,seq:0,active:false,keep:[],
+ aud:null,audObjUrl:null,audBusy:false,netBlocked:false,netFails:0,tmStart:0,tmEnd:0,
+ ok(){return typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';},
+ rate(){
+  try{
+   const r=+(S&&S.meta&&S.meta.settings&&S.meta.settings.koRate);
+   if(KO_RATES.some(x=>x.v===r))return r;
+  }catch(e){}
+  return 0.9;
+ }
+};
+function koRateLabel(r){
+ const v=r===undefined?KOTTS.rate():r;
+ return (KO_RATES.find(x=>x.v===v)||KO_RATES[1]).l;
+}
+function koRateBtnHTML(){
+ const lb=koRateLabel();
+ return '<button type="button" class="koRate" aria-label="국어 재생 속도 변경 ('+esc(lb)+')">'+esc(lb)+'</button>';
+}
+function koCycleRate(){
+ const cur=KOTTS.rate(),idx=KO_RATES.findIndex(x=>x.v===cur);
+ const next=KO_RATES[(idx+1)%KO_RATES.length];
+ try{S.meta=S.meta||{};S.meta.settings=S.meta.settings||{};S.meta.settings.koRate=next.v;}catch(e){}
+ try{document.querySelectorAll('.koRate').forEach(b=>{b.textContent=next.l;b.setAttribute('aria-label','국어 재생 속도 변경 ('+next.l+')');});}catch(e){}
+ try{autoSave();}catch(e){}
+ return next.v;
+}
+function koTtsEndpoint(){
+ try{
+  const ep=typeof window!=='undefined'&&typeof window.KO_TTS_ENDPOINT==='string'?window.KO_TTS_ENDPOINT.trim():'';
+  return (/^https?:\/\//i.test(ep)||ep.startsWith('/'))?ep:null;
+ }catch(e){return null;}
+}
+function koClrTimers(){
+ if(KOTTS.tmStart){clearTimeout(KOTTS.tmStart);KOTTS.tmStart=0;}
+ if(KOTTS.tmEnd){clearTimeout(KOTTS.tmEnd);KOTTS.tmEnd=0;}
+}
+function koAud(){
+ if(!KOTTS.aud){
+  const a=new Audio();
+  a.preload='auto';
+  a.setAttribute('playsinline','');
+  a.setAttribute('webkit-playsinline','');
+  KOTTS.aud=a;
+ }
+ return KOTTS.aud;
+}
+function koAudStop(){
+ const a=KOTTS.aud;
+ KOTTS.audBusy=false;
+ if(KOTTS.audObjUrl){try{URL.revokeObjectURL(KOTTS.audObjUrl);}catch(e){}KOTTS.audObjUrl=null;}
+ if(!a)return;
+ a.onended=a.onplaying=a.onerror=null;
+ try{if(!a.paused)a.pause();}catch(e){}
+}
+try{if(KOTTS.ok()){speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',()=>{KOTTS.voice=null;});}}catch(e){}
+function koPickVoice(){
+ if(!KOTTS.ok())return null;
+ try{
+  const vs=speechSynthesis.getVoices()||[];if(!vs.length)return null;
+  if(KOTTS.voice&&vs.some(v=>v.name===KOTTS.voice.name))return KOTTS.voice;
+  const ko=vs.filter(v=>/^ko([-_]|$)/i.test(v.lang));
+  if(!ko.length)return null;
+  KOTTS.voice=ko.find(v=>/Google|Yuna|Sora|Heami|SunHi|InJoon|ko[-_]KR/i.test(v.name+' '+v.lang))||ko[0];
+  return KOTTS.voice;
+ }catch(e){return null;}
+}
+function koSetBtnState(on){try{document.querySelectorAll('.koSay').forEach(b=>b.classList.toggle('on',!!on));}catch(e){}}
+function koFinish(id){
+ if(id!==KOTTS.seq)return;
+ koClrTimers();koAudStop();
+ KOTTS.active=false;koSetBtnState(false);
+}
+function koNetSpeak(clean,id,rateVal){
+ if(id!==KOTTS.seq)return;
+ const ep=koTtsEndpoint();
+ if(!ep||KOTTS.netBlocked||!clean){koFinish(id);return;}
+ const a=koAud();
+ let started=false,finished=false;
+ koAudStop();KOTTS.audBusy=true;
+ const valid=()=>!finished&&id===KOTTS.seq;
+ const fail=fatal=>{
+  if(!valid())return;
+  finished=true;
+  if(fatal||++KOTTS.netFails>=3)KOTTS.netBlocked=true;
+  koFinish(id);
+ };
+ a.onplaying=()=>{
+  if(!valid())return;
+  started=true;KOTTS.netFails=0;
+  koClrTimers();KOTTS.tmEnd=setTimeout(()=>fail(false),45000);
+ };
+ a.onended=()=>{if(valid()){finished=true;koFinish(id);}};
+ a.onerror=()=>{if(valid()){const code=a.error?a.error.code:null;fail(code===4);}};
+ const sep=ep.includes('?')?'&':'?';
+ const url=ep+sep+'text='+encodeURIComponent(clean)+'&rate='+encodeURIComponent(String(rateVal||0.9))+'&lang=ko-KR';
+ const startAudio=(src,isBlob)=>{
+  if(!valid())return;
+  if(KOTTS.audObjUrl&&KOTTS.audObjUrl!==src){try{URL.revokeObjectURL(KOTTS.audObjUrl);}catch(e){}KOTTS.audObjUrl=null;}
+  if(isBlob)KOTTS.audObjUrl=src;
+  a.src=src;a.volume=1;
+  try{
+   const p=a.play();
+   if(p&&p.catch)p.catch(err=>{if(valid())fail(err&&err.name==='NotSupportedError');});
+  }catch(e){fail(false);return;}
+  KOTTS.tmStart=setTimeout(()=>{if(valid()&&!started)fail(false);},5000);
+ };
+ if(typeof fetch==='function'){
+  fetch(url).then(res=>{
+   if(!valid())return;
+   if(!res.ok)throw new Error('http '+res.status);
+   const ct=(res.headers.get('content-type')||'').toLowerCase();
+   if(ct.includes('application/json')){
+    return res.json().then(d=>{
+     const src=d&&(d.url||d.audioUrl||d.src||(d.audio?(String(d.audio).startsWith('data:')?d.audio:'data:audio/mpeg;base64,'+d.audio):''));
+     if(!src)throw new Error('no audio url');
+     startAudio(src,false);
+    });
+   }
+   return res.blob().then(b=>startAudio(URL.createObjectURL(b),true));
+  }).catch(()=>{if(valid())startAudio(url,false);});
+ }else{
+  startAudio(url,false);
+ }
+}
+function koStop(){
+ KOTTS.seq++;const was=KOTTS.active;KOTTS.active=false;
+ koClrTimers();koAudStop();koSetBtnState(false);
+ if(was&&KOTTS.ok()){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}}
+}
+function koSpeak(text){
+ const clean=String(text||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+ const ep=koTtsEndpoint();
+ if(!clean||(!KOTTS.ok()&&!ep))return;
+ try{if(typeof enStop==='function')enStop();}catch(e){}
+ const id=++KOTTS.seq;
+ const rateVal=KOTTS.rate();
+ KOTTS.active=true;koSetBtnState(true);
+ if(!KOTTS.ok()||(ep&&typeof window!=='undefined'&&window.KO_TTS_PREFER_REMOTE&&!KOTTS.netBlocked)){
+  if(ep&&!KOTTS.netBlocked)koNetSpeak(clean,id,rateVal);
+  else koFinish(id);
+  return;
+ }
+ try{
+  const ss=speechSynthesis;
+  if(ss.speaking||ss.pending)ss.cancel();
+  const u=new SpeechSynthesisUtterance(clean);
+  const v=koPickVoice();
+  u.lang=(v&&v.lang)||'ko-KR';
+  if(v)u.voice=v;
+  u.rate=rateVal;u.pitch=1;u.volume=1;
+  KOTTS.keep.push(u);if(KOTTS.keep.length>4)KOTTS.keep.shift();
+  u.onend=()=>{koFinish(id);};
+  u.onerror=ev=>{
+   if(id!==KOTTS.seq)return;
+   const err=ev&&ev.error;
+   if(err!=='canceled'&&err!=='interrupted'&&koTtsEndpoint()&&!KOTTS.netBlocked){koNetSpeak(clean,id,rateVal);return;}
+   koFinish(id);
+  };
+  ss.speak(u);
+ }catch(e){
+  if(id===KOTTS.seq&&koTtsEndpoint()&&!KOTTS.netBlocked)koNetSpeak(clean,id,rateVal);
+  else koFinish(id);
+ }
+}
 const __qHTMLBeforeKoSp=qHTML;
-qHTML=function(q,head=''){let h=__qHTMLBeforeKoSp(q,head);if(!q||!q.ko||q.type!=='space')return h;
+qHTML=function(q,head=''){let h=__qHTMLBeforeKoSp(q,head);if(!q||!q.ko)return h;
+ let koCtrls='';
+ if(q.koSay&&(KOTTS.ok()||koTtsEndpoint())){
+  const lbl=q.type==='dict'?'받아쓰기 문장 듣기':'글 읽어 주기';
+  koCtrls+='<button type="button" class="koSay" data-ko-say="'+esc(q.koSay)+'" aria-label="'+lbl+'">🔊 듣기</button>'+koRateBtnHTML();
+ }
+ if(q.type==='dict'){
+  const typeOn=!!(S&&S.meta&&S.meta.settings&&S.meta.settings.koDictType);
+  koCtrls+='<button type="button" class="koDictToggle" aria-label="받아쓰기 풀이 방식 전환">'+(typeOn?'🔘 보기로 풀기':'⌨️ 직접 쓰기')+'</button>';
+ }
+ if(koCtrls)h=h.replace(/(<div class=qSk>[\s\S]*?<\/div>)/,'$1'+koCtrls);
+ if(q.type==='dict'){
+  h=h.replace('<div class=qAfter></div>','<div class="koDictBox" hidden><input type="text" class="inp koDictInp" lang="ko" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="바른 표기를 직접 써 보세요"><button type="button" class="btn green koDictGo">확인</button></div><div class=qAfter></div>');
+ }
+ if(q.type!=='space')return h;
  h=h.replace(/(<button class=ch data-i="\d+">)([\s\S]*?)(<\/button>)/g,(m,a,t,b)=>a+'<span class="koTx">'+t.replace(/(^|>)([^<]+)/g,(mm,p,x)=>p+x.replace(/ /g,'\u2060<span class="koSp">∨</span>'))+'</span>'+b);
  return h.replace('class="choices','class="choices koSpace');};
 const KO_LEVELS=[['1학년','쉬운 낱말 · 기본 받침 · 짧은 글'],['2학년','소리와 다르게 쓰는 낱말 · 짧은 글'],['3학년','헷갈리는 맞춤법 · 글의 중심 생각'],['4학년','자주 틀리는 표현 · 인물 마음 추론'],['5학년','까다로운 맞춤법 · 주장과 근거'],['6학년','어려운 맞춤법 · 주제와 비유']];
@@ -17516,14 +17771,148 @@ function koModesMigrate(m){try{if(!m||m.koModesV>=3||!Array.isArray(m.koModes))r
  return false;}catch(e){return false;}}
 function koModesOf(m){m=m||S.meta;koModesMigrate(m);if(Array.isArray(m.koModes)&&m.koModes.length){const s=KO_MODE_ALL.filter(k=>m.koModes.includes(k));return s.length&&s.length<KO_MODE_ALL.length?s:null;}return KO_MODE_ALL.includes(m.koMode)?[m.koMode]:null;}
 function koModeLabel(m){const s=koModesOf(m);return !s?'종합':s.length===1?KO_TYPE[s[0]]:s.map(k=>KO_TYPE[k]).join('·');}
+// ---- 학년별 국어 어휘·독해 진단평가 (1~6학년 6문항) ----
+function startKoreanDiag(fromHub){
+ const specs=[
+  {g:1,type:'vocab',area:'어휘'},
+  {g:2,type:'pick',area:'맞춤법·띄어쓰기'},
+  {g:3,type:'read',area:'독해·문장'},
+  {g:4,type:'space',area:'맞춤법·띄어쓰기'},
+  {g:5,type:'hanja',area:'어휘'},
+  {g:6,type:'grammar',area:'독해·문장'}
+ ];
+ const pickFor=sp=>{
+  const tryType=(tp,exactG)=>{
+   const arr=KO_BANK[tp];if(!arr||!arr.length)return null;
+   const idxs=[];for(let i=0;i<arr.length;i++)if(!exactG||arr[i][0]===exactG)idxs.push(i);
+   for(const i of koShuf(idxs)){
+    const q=koBuild(tp,i);
+    if(q&&q.ch&&q.ch.length>=2)return {g:sp.g,type:tp,area:sp.area,q};
+   }
+   return null;
+  };
+  const first=tryType(sp.type,sp.g);if(first)return first;
+  for(const tp of Object.keys(KO_BANK)){
+   if(tp===sp.type)continue;
+   const alt=tryType(tp,sp.g);if(alt)return alt;
+  }
+  return tryType(sp.type,0);
+ };
+ const items=specs.map(pickFor).filter(Boolean);
+ if(!items.length){toast('진단 문항을 불러오지 못했어요');return;}
+ let idx=0,closed=false,locked=false,timer=0;
+ const results=[];
+ const stopDiag=()=>{closed=true;if(timer){clearTimeout(timer);timer=0;}try{if(typeof koStop==='function')koStop();}catch(e){}};
+ const renderStep=()=>{
+  if(closed)return;
+  try{if(typeof koStop==='function')koStop();}catch(e){}
+  locked=false;
+  const it=items[idx],q=it.q,tot=items.length,pct=Math.round((idx/tot)*100);
+  const ttsBtn=q.koSay&&(KOTTS.ok()||koTtsEndpoint())?'<button type="button" class="koSay" data-ko-say="'+esc(q.koSay)+'" aria-label="지문 듣기">🔊 듣기</button>'+koRateBtnHTML():'';
+  const chHtml=q.ch.map((c,i)=>{
+   const txt=q.type==='space'?'<span class="koTx">'+esc(c).replace(/ /g,'\u2060<span class="koSp">∨</span>')+'</span>':esc(c);
+   return `<button type="button" class="ch" data-a="dch${i}" data-di="${i}">${txt}</button>`;
+  }).join('');
+  const acts={
+   cancel:()=>{stopDiag();closeM();},
+   _close:()=>{stopDiag();closeM();}
+  };
+  q.ch.forEach((c,i)=>{
+   acts['dch'+i]=btn=>{
+    if(closed||locked)return;
+    locked=true;
+    const ok=c===q.a;
+    sfx(ok?'ok':'wrong');
+    results.push({g:it.g,type:it.type,area:it.area,ok});
+    try{
+     const bx=$('#mbox');
+     bx.querySelectorAll('[data-di]').forEach(x=>{
+      x.disabled=true;
+      const v=q.ch[+x.dataset.di];
+      if(v===q.a)x.classList.add('ok');
+      else if(x===btn)x.classList.add('no');
+      else x.classList.add('dim');
+     });
+    }catch(e){}
+    timer=setTimeout(()=>{
+     timer=0;
+     if(closed||!modalOpen())return;
+     idx++;
+     if(idx<tot)renderStep();
+     else renderResult();
+    },480);
+   };
+  });
+  M(`<h2>🧭 국어 수준 진단</h2>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:13px">
+    <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="pill" style="background:#e6f0ff;border-color:#a5c8ff;color:#1d428a;font-weight:700">${it.g}학년 · ${esc(it.area)}</span>${ttsBtn}</span>
+    <b>${idx+1} / ${tot}</b>
+   </div>
+   <div style="height:8px;background:#efe6d2;border-radius:999px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#4dabf7,#2f9e6e);transition:width .25s"></div></div>
+   <div class="qCard" style="margin-bottom:10px"><div class="qText">${fmtMath(q.q,1)}</div></div>
+   <div class="choices${q.type==='space'?' koSpace':''}">${chHtml}</div>
+   <div class="mbtns"><button type="button" class="btn ghost" data-a="cancel">닫기</button></div>`,acts);
+ };
+ const renderResult=()=>{
+  if(closed)return;
+  try{if(typeof koStop==='function')koStop();}catch(e){}
+  const tot=results.length,score=results.filter(r=>r.ok).length;
+  const firstWrong=results.find(r=>!r.ok),firstWrongGrade=firstWrong?firstWrong.g:6;
+  const rec=Math.max(1,Math.min(6,score===6?6:score===0?1:Math.min(firstWrongGrade,score+1)));
+  const areas=['어휘','맞춤법·띄어쓰기','독해·문장'];
+  const byArea={};
+  areas.forEach(ar=>{
+   const rows=results.filter(r=>r.area===ar);
+   byArea[ar]={c:rows.filter(r=>r.ok).length,t:rows.length};
+  });
+  S.meta.koDiag={d:today(),rec,score,total:tot,byArea};
+  autoSave();
+  const gradeBadges=results.map(r=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:10px;font-size:13px;font-weight:700;background:${r.ok?'#eefaf2':'#fff0f0'};border:1.5px solid ${r.ok?'#2f9e6e':'#e03131'};color:${r.ok?'#1d7047':'#c92a2a'}">${r.g}학년 ${r.ok?'O':'X'}</span>`).join('');
+  const areaRows=areas.map(ar=>{
+   const v=byArea[ar]||{c:0,t:0},full=v.t>0&&v.c===v.t;
+   return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#faf6eb;border:1px solid #e6dcc2"><span style="font-weight:700">${esc(ar)}</span><span class="pill" style="border-color:${full?'#2f9e6e':'#e67700'};color:${full?'#1d7047':'#b35c00'}">${v.c} / ${v.t}</span></div>`;
+  }).join('');
+  const weakAreas=areas.filter(ar=>(byArea[ar]?.c||0)<(byArea[ar]?.t||0)).sort((a,b)=>(byArea[a].c/Math.max(1,byArea[a].t))-(byArea[b].c/Math.max(1,byArea[b].t)));
+  const advice=weakAreas.length
+   ?`<b>${weakAreas.map(esc).join(' · ')}</b> 영역에서 헷갈리는 문제가 있었어요. 추천 수준(<b>${rec}학년</b>)부터 차근차근 다져 보세요!`
+   :'전 학년 핵심 문항을 모두 맞혔어요! <b>6학년</b> 종합이나 <b>🔥 심화 도전 모드</b>에 도전해 보세요!';
+  M(`<h2>🧭 국어 수준 진단 결과</h2>
+   <div style="text-align:center;padding:12px;border-radius:14px;background:#eef6ff;border:2px solid #a5c8ff;margin-bottom:10px">
+    <div style="font-size:13px;color:#2f5aa8;font-weight:700">총점 ${score} / ${tot}</div>
+    <div style="font-size:24px;font-weight:900;color:#1d428a;margin-top:2px">🎯 ${rec}학년 수준 추천</div>
+   </div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px">${gradeBadges}</div>
+   <div style="display:grid;gap:6px;margin-bottom:10px">${areaRows}</div>
+   <div class="explain" style="font-size:13px;line-height:1.6;margin-bottom:10px">${advice}</div>
+   <div class="mbtns" style="flex-wrap:wrap">
+    <button type="button" class="btn gold big" data-a="apply">🎯 ${rec}학년으로 바로 시작하기</button>
+    <button type="button" class="btn blue" data-a="retry">다시 진단하기</button>
+    <button type="button" class="btn ghost" data-a="cancel">닫기</button>
+   </div>`,{
+   apply:()=>{
+    if(rec<koAutoGrade())S.meta.koFreeGrade=1;
+    S.meta.koLevel=rec;
+    S.meta.questionMode='korean';
+    const chosen=koModesOf(S.meta);
+    if(chosen&&!chosen.some(t=>KO_BANK[t]&&KO_BANK[t].some(it=>it[0]<=rec))){S.meta.koModes=KO_MODE_ALL.slice();S.meta.koModesV=3;S.meta.koMode='mixed';}
+    autoSave();closeM();
+    if(fromHub)renderHub();else goStart();
+   },
+   retry:()=>{startKoreanDiag(fromHub);},
+   cancel:()=>{closeM();},
+   _close:()=>{closeM();}
+  });
+ };
+ renderStep();
+}
 function chooseKoreanMode(fromHub){
  const modes=[['pick','알맞은 표현','빈칸에 알맞은 말 고르기'],['dict','받아쓰기','소리 나는 대로 → 바른 표기'],['space','띄어쓰기','바르게 띄어 쓴 문장 고르기'],['fix','틀린 곳 고치기','밑줄 친 낱말 바르게 고치기'],['grammar','문장 호응·높임','높임법 · 문장 호응 · 바른 피동'],['vocab','낱말 뜻','뜻을 보고 알맞은 낱말 고르기'],['proverb','속담','뜻을 보고 알맞은 속담 고르기'],['idiom','관용 표현','뜻을 보고 알맞은 관용 표현 고르기'],['hanja','한자어 낱말','뜻을 보고 알맞은 한자어 고르기'],['read','글 읽기','짧은 글을 읽고 답하기'],['deep','낱말·문장 심화','반대말·높임법·문단 순서 같은 심화 문제']];
- const kmin=koMin(),curLv=(+S.meta.koLevel>=kmin)?+S.meta.koLevel:0;
+ const kmin=koMin(),autoG=koAutoGrade(),curLv=(+S.meta.koLevel>=kmin&&+S.meta.koLevel<=6)?+S.meta.koLevel:0;
  const modeButtons=`<button class="btn ghost" data-a="mode_mixed" style="grid-column:1/-1;text-align:left;justify-content:flex-start;white-space:normal"><b>종합 모드</b><small style="display:block;font-size:12px;margin-left:6px">모든 영역 체크 · 맞춤법·낱말·속담·관용 표현·한자어·글 읽기·심화</small></button>`+modes.map(v=>modeRow('data-ko',v[0],v[1],v[2])).join('');
- const levels=KO_LEVELS.map((v,i)=>i+1<kmin?`<button class="btn ghost" disabled style="white-space:normal;justify-content:flex-start;text-align:left;opacity:.4;cursor:not-allowed"><span style="font-size:18px;min-width:28px">🔒</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">내 학년(${kmin}학년)보다 낮아서 고를 수 없어요</small></span></button>`:`<button class="btn ${curLv===i+1?'green sel':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${i+1}</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[1]}</small></span></button>`).join('')+`<button class="btn ${curLv?'ghost':'green sel'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv0"><span style="font-size:20px;min-width:28px">🎓</span><span><b>내 학년에 맞춰서</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">수학 학년·학기 설정을 따라가요</small></span></button>`;
- const actions={_close:()=>{}};let chk=null;
+ const levels=KO_LEVELS.map((v,i)=>i+1<kmin?`<button class="btn ghost" disabled style="white-space:normal;justify-content:flex-start;text-align:left;opacity:.4;cursor:not-allowed"><span style="font-size:18px;min-width:28px">🔒</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">내 학년(${kmin}학년)보다 낮아서 고를 수 없어요</small></span></button>`:`<button class="btn ${curLv===i+1?'green sel':'ghost'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv${i+1}"><span style="font-family:'Black Han Sans';font-size:20px;min-width:28px">${i+1}</span><span><b>${v[0]} 수준</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">${v[1]}</small></span></button>`).join('')+`<button class="btn ${curLv?'ghost':'green sel'}" style="white-space:normal;justify-content:flex-start;text-align:left" data-a="lv0"><span style="font-size:20px;min-width:28px">🎓</span><span><b>내 학년에 맞춰서</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">수학 학년·학기 설정(${autoG}학년)을 따라가요</small></span></button>`;
+ const actions={_close:()=>{},ko_diag:()=>{startKoreanDiag(fromHub);}};let chk=null;
  for(let i=0;i<=6;i++)if(i===0||i>=koMin())actions['lv'+i]=async()=>{
-  const newBase=i===0?koMin():i,tl=S.meta.koTypeLv||{};
+  const newBase=i===0?koAutoGrade():i,tl=S.meta.koTypeLv||{};
   const higher=Object.keys(tl).filter(t=>(+tl[t]||0)>newBase);
   let keep=true;
   if(higher.length){
@@ -17536,10 +17925,19 @@ function chooseKoreanMode(fromHub){
   autoSave();closeM();if(fromHub)renderHub();else goStart();
  };
  actions.mode_mixed=()=>{if(chk)chk.all();};
+ const diag=S.meta.koDiag;
+ const diagBadge=diag&&diag.rec?` <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#fff;color:#1d428a;font-size:12px;font-weight:700">최근 진단: ${diag.rec}학년 추천</span>`:'';
+ const koDiagBtn=`<button type="button" class="btn blue" data-a="ko_diag" style="width:100%;justify-content:center;margin-bottom:9px;white-space:normal">🧭 내 국어 수준 진단하기 (6문항)${diagBadge}</button>`;
  let koDeepOn=!!S.meta.koDeep;
- const koDeepRow=`<label id=koDeepRow class="btn ${koDeepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${koDeepOn?'#e67700':'#d8cdb2'};background:${koDeepOn?'#fff4e6':'#fff'}"><input type=checkbox id=koDeepChk ${koDeepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">문장 호응·글 읽기·심화 영역과 현재 학년 고난도 비중을 높여요</small></span></label>`;
- M(`<h2>국어 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:8px">풀고 싶은 영역을 체크하고(여러 개 가능, 최소 1개), 아래에서 수준을 선택하세요. 고른 학년까지의 문제가 나오고, 틀린 문제는 나중에 다시 나와요.</p>${koDeepRow}<h3 style="margin:8px 0">학습 영역</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">${modeButtons}</div><h3 style="margin:12px 0 7px">수준</h3><div style="display:grid;grid-template-columns:1fr;gap:7px">${levels}</div><div class="mbtns"><button class="btn ghost" data-a="cancel">닫기</button></div>`,Object.assign(actions,{cancel:()=>closeM()}));
+ const koDeepRow=`<label id=koDeepRow class="btn ${koDeepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:7px;border:2px solid ${koDeepOn?'#e67700':'#d8cdb2'};background:${koDeepOn?'#fff4e6':'#fff'}"><input type=checkbox id=koDeepChk ${koDeepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">문장 호응·글 읽기·심화 영역과 현재 학년 고난도 비중을 높여요</small></span></label>`;
+ const koDictOn=!!(S.meta.settings&&S.meta.settings.koDictType);
+ const koDictRow=`<label id=koDictTypeRow class="btn ${koDictOn?'green':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${koDictOn?'#2f9e6e':'#d8cdb2'};background:${koDictOn?'#eefaf2':'#fff'}"><input type=checkbox id=koDictTypeChk ${koDictOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>⌨️ 받아쓰기 직접 써서 풀기</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">받아쓰기 문제를 보기 대신 키보드로 직접 입력해 풀어요</small></span></label>`;
+ const koFreeOn=!!S.meta.koFreeGrade;
+ const koFreeRow=`<label id=koFreeGradeRow class="btn ${koFreeOn?'green':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:8px;border:2px solid ${koFreeOn?'#2f9e6e':'#d8cdb2'};background:${koFreeOn?'#eefaf2':'#fff'}"><input type=checkbox id=koFreeGradeChk ${koFreeOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🌱 기초 복습 허용 (내 학년보다 낮은 국어 단계도 고르기)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">1~${autoG}학년 기초 단계까지 자유롭게 선택해 복습할 수 있어요</small></span></label>`;
+ M(`<h2>국어 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:8px">풀고 싶은 영역을 체크하고(여러 개 가능, 최소 1개), 아래에서 수준을 선택하세요. 고른 학년까지의 문제가 나오고, 틀린 문제는 나중에 다시 나와요.</p>${koDiagBtn}${koDeepRow}${koDictRow}<h3 style="margin:8px 0">학습 영역</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">${modeButtons}</div><h3 style="margin:12px 0 7px">수준</h3>${koFreeRow}<div style="display:grid;grid-template-columns:1fr;gap:7px">${levels}</div><div class="mbtns"><button class="btn ghost" data-a="cancel">닫기</button></div>`,Object.assign(actions,{cancel:()=>closeM()}));
  const kdc=$('#koDeepChk');if(kdc)kdc.onchange=()=>{S.meta.koDeep=kdc.checked?1:0;autoSave();const r=$('#koDeepRow');if(r){r.classList.toggle('gold',kdc.checked);r.classList.toggle('ghost',!kdc.checked);r.style.borderColor=kdc.checked?'#e67700':'#d8cdb2';r.style.background=kdc.checked?'#fff4e6':'#fff';}};
+ const kdtc=$('#koDictTypeChk');if(kdtc)kdtc.onchange=()=>{S.meta.settings=S.meta.settings||{};S.meta.settings.koDictType=kdtc.checked?1:0;autoSave();const r=$('#koDictTypeRow');if(r){r.classList.toggle('green',kdtc.checked);r.classList.toggle('ghost',!kdtc.checked);r.style.borderColor=kdtc.checked?'#2f9e6e':'#d8cdb2';r.style.background=kdtc.checked?'#eefaf2':'#fff';}};
+ const kfg=$('#koFreeGradeChk');if(kfg)kfg.onchange=()=>{S.meta.koFreeGrade=kfg.checked?1:0;if(!kfg.checked&&+S.meta.koLevel>0&&+S.meta.koLevel<koAutoGrade())S.meta.koLevel=0;autoSave();chooseKoreanMode(fromHub);};
  chk=modeChecks($('#mbox'),'data-ko',KO_MODE_ALL,()=>koModesOf(S.meta)||KO_MODE_ALL.slice(),sl=>{if(!sl.some(t=>KO_BANK[t]&&KO_BANK[t].some(it=>it[0]<=koLvFor(t)))){toast('지금 수준에서 풀 수 있는 영역을 하나 이상 골라 주세요.');return;}S.meta.questionMode='korean';S.meta.koModes=sl;S.meta.koModesV=3;S.meta.koMode=sl.length>=KO_MODE_ALL.length?'mixed':sl.length===1?sl[0]:'multi';autoSave();});}
 function mixModesOf(m=S.meta){
   const v=Array.isArray(m&&m.mixModes)?m.mixModes.filter(k=>k==='math'||k==='english'||k==='korean'):[];
