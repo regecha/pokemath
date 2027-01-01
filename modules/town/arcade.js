@@ -958,12 +958,12 @@ function townCalcPick(g,i){if(g.st!=='run'||g.lock>0||!g.q||i<0||i>2)return;cons
  g.pk=i;g.pkAt=g.t;g.evn=(g.evn|0)+1;g.evok=g.q.opts[i]===g.q.ans?1:0;
  if(g.q.opts[i]===g.q.ans){g.pkOk=true;gmMul(g,4);const gd=g.gold,fv=g.fever>0?2:1;gmGain(g,(gd?2:1)*fv,bx,by-6);
   if(g.qt<2200){g.fs=(g.fs||0)+1;if(g.fs>=4&&g.fever<=0){g.fever=6000;g.fs=0;gmNote(g,'⚡ 번개 피버! ×2','#ffd23f',13);gmBurst(g,town.TW.vw/2,Math.round(town.TW.vh*.35),['#ffd23f','#7ad7ff','#fff'],18,100);gmTone(880,.1,'square',.05);gmTone(1320,.16,'square',.05,.08);}}else g.fs=0;
-  if(g.qt<1000){g.score+=2*g.mul*fv;gmPop(g,bx,by-18,'⚡ 번개! +'+2*g.mul*fv,'#ffd23f',9);}else if(g.qt<2000){g.score+=g.mul*fv;gmPop(g,bx,by-18,'빠름 +'+g.mul*fv,'#7dffb0',8);}
+  if(g.combo<2);else if(g.qt<1000){g.score+=2*g.mul*fv;gmPop(g,bx,by-18,'⚡ 번개! +'+2*g.mul*fv,'#ffd23f',9);}else if(g.qt<2000){g.score+=g.mul*fv;gmPop(g,bx,by-18,'빠름 +'+g.mul*fv,'#7dffb0',8);}
   if(gd){gmNote(g,'★ 보너스 문제!','#ffd23f',11);if(g.qt<2500){g.rt=Math.max(0,g.rt-2000);gmTimeFx('+2초',1);}}
   g.flash=140;g.fc=fv>1?'#ffd23f':'#7dffb0';g.hop=300;gmBurst(g,bx,by,['#7dffb0','#ffd23f','#fff'],12,90);gmTone(520+Math.min(g.combo,10)*50,.07,'square',.05);gmTone(780+Math.min(g.combo,10)*50,.09,'square',.05,.06);
   if(g.combo>0&&g.combo%10===0)gmNote(g,'🔥 '+g.combo+'연속!','#ff9a3c',12);townCalcNext(g);}
  else{g.pkOk=false;g.fs=0;g.rv=1;g.lock=CQ_SHOW;townCalcNote(g,i);if(g.fever>0){g.fever=0;g.flash=200;g.fc='#9bd0ff';gmPop(g,bx,by-8,'⚡ 피버 방어!','#9bd0ff',10);gmTone(300,.15,'triangle',.05);return;}
-  window.gameHaptic?.('wrong');gmMiss(g);g.rt+=1500;g.flash=260;g.fc='#ff7a8a';g.shake=240;gmTimeFx('−1.5초',0);gmBurst(g,bx,by,'#ff7a8a',8,60);gmTone(180,.25,'sawtooth',.05,0,110);}}
+  window.gameHaptic?.('wrong');gmMiss(g);g.rt+=1500;if(g.qt<700&&g.score>0){g.score--;gmPop(g,bx,by-18,'-1','#ff9aa8',9);}g.flash=260;g.fc='#ff7a8a';g.shake=240;gmTimeFx('−1.5초',0);gmBurst(g,bx,by,'#ff7a8a',8,60);gmTone(180,.25,'sawtooth',.05,0,110);}}
 // ---- 🧺 볼 받기 ----
 function townCatchUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,yo=gmYo(),by=vh-30;
  if(g.mag>0)g.mag-=dt;if(g.dbl>0)g.dbl-=dt;if(g.clk>0)g.clk-=dt;if(g.star>0){g.star-=dt;if(g.star<=0)g.star=0;}if(g.rt>=30000&&!g.rush){g.rush=1;gmHype(g,'볼 소나기!','blue',{sz:18,d:800,p:2});gmTone(880,.1,'square',.05);gmTone(1320,.14,'square',.05,.08);}if(g.sq>0)g.sq-=dt;
