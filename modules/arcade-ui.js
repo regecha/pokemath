@@ -79,7 +79,7 @@ const CSS=`
 .auTx p{margin:0}
 .auPics{display:flex;gap:7px;margin:0 0 9px}
 .auPics figure{flex:1 1 0;min-width:0;margin:0}
-.auPics img{display:block;width:100%;aspect-ratio:88/66;border-radius:6px;border:1.5px solid var(--gm-pl);box-sizing:border-box;image-rendering:pixelated}
+.auPics img{display:block;width:100%;aspect-ratio:88/66;border-radius:6px;border:1.5px solid var(--gm-pl);box-sizing:border-box;image-rendering:pixelated}.auPics img.s{image-rendering:auto}
 .auPics figcaption{margin-top:4px;font-size:14px;line-height:1.25;word-break:keep-all;color:var(--gm-pi)}
 .auNx{display:inline-block;font-size:16px;line-height:26px;padding:0 12px;border-radius:6px;background:var(--gm-px);border:1px solid var(--gm-ph);color:var(--gm-pi);margin-bottom:6px}
 .auNx b{font-weight:400;color:#b45309}
@@ -229,9 +229,9 @@ function close(){show('','');}
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* 시작 창: {k,name,img,lines[],pics:[{img,t}]|null,best,book:수첩 단추 글|'',seg:{on,opts[]}|null,key} */
 const bookBtn=(t,s)=>'<button type=button tabindex=-1 class="btn ghost'+(s||'')+'" data-u=book>'+E(t)+'</button>';
-function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|')+'|'+(o.book||''),'<div class=auCard><div class=auHd>'+(o.img?'<img src="'+o.img+'" alt="">':'')+E(o.name)+'</div>'
+function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|')+'|'+(o.book||'')+'|'+(o.pics?1:0),'<div class=auCard><div class=auHd>'+(o.img?'<img src="'+o.img+'" alt="">':'')+E(o.name)+'</div>'
  +(o.seg?'<div class=auSeg>'+o.seg.opts.map((t,i)=>'<button type=button tabindex=-1 data-u=seg data-v='+i+(o.seg.on===i?' class=on':'')+'>'+E(t)+'</button>').join('')+'</div>':'')
- +(o.pics?'<div class=auPics>'+o.pics.map(p=>'<figure><img src="'+p.img+'" alt=""><figcaption>'+E(p.t)+'</figcaption></figure>').join('')+'</div>':'')
+ +(o.pics?'<div class=auPics>'+o.pics.map(p=>'<figure><img'+(p.s?' class=s':'')+' src="'+p.img+'" alt=""><figcaption>'+E(p.t)+'</figcaption></figure>').join('')+'</div>':'')
  +'<div class=auTx>'+o.lines.map(t=>'<p>'+E(t)+'</p>').join('')+'</div>'+(o.best>0?'<div class=auBest>'+ic('crown')+'내 최고 '+o.best+'점</div>':'')
  +'<div class=auBt><button type=button tabindex=-1 class="btn gold" data-u=start>시작하기</button></div>'+(o.book?'<div class=auBt>'+bookBtn(o.book)+'</div>':'')+'</div>');}
 /* 결과 창: {id,title,score,stars,next:[다음 별, 남은 점수]|null,book,isNew,sum,rank:[글,top],vs:[l1,l2,l3]|null,on,off,again} — 순위·대결 줄은 값이 오면 그 줄만 바꿔요 */

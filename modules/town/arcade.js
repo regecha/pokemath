@@ -1125,19 +1125,20 @@ function gmChip(g,x,y,w,h,col){gmBox(g,x,y,w,h,'rgba(20,12,50,.82)',col||'#7ad7f
 function gmCloud(g,x,y,sc,a,idx){const ck='j_cloud1';const im=gmImg(ck);if(im&&im.complete&&im.naturalWidth){const k=(sc||1)*.65;gmDraw(g,ck,x,y-4*k,(im.naturalWidth/2)*k,(im.naturalHeight/2)*k,{alpha:a===undefined?.9:a});return;}
  g.globalAlpha=a===undefined?.9:a;g.fillStyle='#fff';g.fillRect(Math.round(x),Math.round(y),Math.round(22*sc),Math.round(5*sc));g.fillRect(Math.round(x+3*sc),Math.round(y-3*sc),Math.round(13*sc),Math.round(4*sc));g.fillRect(Math.round(x+9*sc),Math.round(y-5*sc),Math.round(8*sc),Math.round(3*sc));g.fillStyle='#d4ecff';g.fillRect(Math.round(x),Math.round(y+4*sc),Math.round(22*sc),Math.round(1.5*sc));g.globalAlpha=1;}
 // ---- 화면 틀: 위쪽 정보 줄 · 시작 창 · 결과 창 (그리기는 modules/arcade-ui.js) ----
-const GMHELP={calc:()=>['정답을 빨리 맞힐수록 점수가 커요','연속으로 맞히면 점수 ×2, ×3!'],
- catch:t=>[t?'화면을 좌우로 끌어 바구니를 움직여요':'방향키나 마우스로 바구니를 움직여요','볼은 받고 폭탄은 피해요'],
- whack:()=>['튀어나온 포켓몬을 톡톡! 폭탄은 누르지 마요','금색은 5점, 큰 포켓몬은 두 번 눌러요'],
- jump:t=>[t?'화면을 누르면 점프, 공중에서 한 번 더!':'스페이스로 점프, 공중에서 한 번 더!','코인을 먹고 장애물을 피해요'],
- race:t=>[t?'단추를 누르거나 화면을 밀어 차선을 바꿔요':'좌우 방향키로 차선을 바꿔요','하트 3개! 1,000점을 넘으면 하나 돌려받아요'],
- claw:t=>[t?'뽑기 단추를 누르면 집게가 내려가요':'스페이스를 누르면 집게가 내려가요','가운데에 맞출수록 잘 잡혀요'],
- beat:(t,G)=>[t?'화살표가 선에 닿을 때 눌러요':'화살표가 선에 닿을 때 방향키를 눌러요',G.hard?'빠르고 별 노트가 나와요. 점수도 더 커요!':'편한 속도예요. 퍼펙트를 이어 가 봐요'],
- merge:t=>[t?'좌우로 조준하고 손을 떼면 떨어져요':'마우스나 방향키로 조준하고 스페이스로 떨어뜨려요','같은 포켓몬끼리 닿으면 진화해요','점선 위로 넘치면 끝나요'],
- pang:t=>[t?'밀거나 눌러서 같은 포켓몬 3마리를 맞춰요':'마우스로 밀어서 같은 포켓몬 3마리를 맞춰요','4마리는 번개, 5마리는 마스터볼!','ㄱ 모양이나 T 모양은 폭탄이 돼요'],
- mem:()=>['카드를 뒤집어 같은 포켓몬 짝을 찾아요','황금 짝은 점수 2배!','세 짝을 찾을 때마다 엿보기가 생겨요'],
- fish:t=>['물고기를 초록 칸에 두면 낚여요'].concat(t?[]:['스페이스나 마우스로 눌러요']), // 나머지는 그림 세 장으로 알려 줘요
- duel:t=>['한 방 승부 · 뒤대시로 피하세요',t?'빠른 공격은 짧고, 강한 공격은 길어요':'←→ 이동 · A 빠른 · S 강한 · D 방어','방어는 한 번씩! 딱 막고 반격해요'],
- snake:t=>[t?'화면을 밀거나 단추를 눌러 방향을 바꿔요':'방향키로 움직이고 스페이스로 빨라져요','길어질수록 빨라져요. 벽과 꼬리를 조심해요']};
+/* 시작 창의 글. 어떻게 하는지는 그림 세 장(guide.js)이 알려 주니, 여기에는 그림에 없는 규칙 한 줄과 글쇠만 적어요 */
+const GMHELP={calc:()=>['이어서 맞히면 점수 ×2, ×3!'],
+ catch:t=>['볼을 이어 받으면 점수 ×2, ×3!'].concat(t?[]:['방향키나 마우스로 움직여요']),
+ whack:()=>['금색은 5점, 큰 포켓몬은 두 번 눌러요'],
+ jump:t=>['첫 실수는 방어막이 막아 줘요'].concat(t?[]:['스페이스로 점프, 공중에서 한 번 더!']),
+ race:t=>['하트 3개! 1,000점을 넘으면 하나 돌려받아요'].concat(t?[]:['좌우 방향키로 차선, 스페이스로 부스트']),
+ claw:t=>['금색 캡슐을 뽑으면 시간이 늘어나요'].concat(t?[]:['스페이스를 누르면 집게가 내려가요']),
+ beat:(t,G)=>[G.hard?'빠르고 별 노트가 나와요. 순위표도 따로예요':'편한 속도예요. 퍼펙트를 이어 가 봐요'].concat(t?[]:['방향키로 눌러요']),
+ merge:t=>['아홉 번째 포켓몬부터 큰 보너스! 나가도 점수가 남아요'].concat(t?[]:['마우스나 방향키로 움직이고 스페이스로 놓아요']),
+ pang:()=>['ㄱ 모양이나 T 모양은 폭탄이 돼요'],
+ mem:t=>['황금 짝은 점수 2배!'].concat(t?[]:['E 키를 누르면 엿보기']),
+ fish:t=>['물고기를 초록 칸에 두면 낚여요'].concat(t?[]:['스페이스나 마우스로 눌러요']),
+ duel:(t,G)=>[G.vs?'한 대만 맞아도 져요. 먼저 3판을 이겨요':'한 대만 맞아도 져요. 이기면 새 단추가 열려요','같은 공격만 하면 상대가 알아채요'].slice(0,G.vs?1:2).concat(t?[]:['←→ 이동 · A 빠른 공격 · D 방어']),
+ snake:t=>['첫 실수는 방어막이 막아 줘요'].concat(t?[]:['방향키로 움직이고 스페이스로 빨라져요'])};
 const _GMPU={},_GMPI={};
 function gmPicUrl(k){if(_GMPU[k]===undefined){let u='';try{if(k.slice(0,5)==='ball:')u='data:image/svg+xml,'+encodeURIComponent(ballIcon(k.slice(5)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="78" height="78" '));else if(/^[a-z]+$/.test(k)){const m=/src="([^"]+)"/.exec(I(k));u=m?m[1]:'';}else u=PXI.gen(k)||'';}catch(e){}_GMPU[k]=u;}return _GMPU[k];} // 메뉴 아이콘 이름이나 이모지 → 도트 그림 주소
 function gmPic(g,k,x,y,sz){let im=_GMPI[k];if(im===undefined){const u=gmPicUrl(k);im=null;if(u){im=new Image();im.src=u;}_GMPI[k]=im;}if(!im||!im.complete||!im.naturalWidth)return false;const f=sz/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*f,h=im.naturalHeight*f;g.drawImage(im,x-w/2,y-h/2,w,h);return true;}
@@ -1247,7 +1248,7 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=town.TW.v
   U.hud({on:true,score:sc,mul:G.st==='run'?G.mul:1,left:timed?Math.max(0,gmLim(G)-G.rt):0,lim:timed?gmLim(G):0,info:timed?'':f.info,l,r});}
  else{U.hud({on:false});U.item(null);}
  U.big(G.st==='count'?String(Math.max(1,Math.ceil((3000-G.t)/1000))):G.st==='timeup'?'시간 끝!':'',G.st==='count'?GMI[G.kind].n+' 준비!':'');
- if(G.st==='ready')U.ready({k:G.kind,name:GMI[G.kind].n,img:gmIcon(G.kind),lines:GMHELP[G.kind](town.TW.touch,G),pics:G.kind==='fish'?townFishGuide():null,book:G.kind==='fish'?gmFishBookTx():'',best:G._best0|0,seg:G.kind==='beat'?{on:G.hard?1:0,opts:['노말','하드']}:null});
+ if(G.st==='ready')U.ready({k:G.kind,name:GMI[G.kind].n,img:gmIcon(G.kind),lines:GMHELP[G.kind](town.TW.touch,G),pics:G.kind==='fish'?townFishGuide():townGuide(G.kind,town.TW.touch),book:G.kind==='fish'?gmFishBookTx():'',best:G._best0|0,seg:G.kind==='beat'?{on:G.hard?1:0,opts:['노말','하드']}:null});
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
   if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
@@ -1503,6 +1504,7 @@ const {
  SN_C, SN_R, SN_LV, SN_T, townSnakeGeo, townSnakeInit, townSnakeTurn, townSnakeBoost,
  townSnakePointer, townSnakeTriggerFever, townSnakeUpdate, townSnakeDraw
 } = window.TownModules.snake(api);
+const {townGuide} = window.TownModules.guide({gmImg, townFishArt});
 
 // ===== 오락실 기존 4게임 업그레이드: 🐾 점프 · ➕ 번개 계산 · 🧺 볼 받기 · 🔨 두더지 =====
 const GOBS2={rock:{w:14,hh:10},bush:{w:18,hh:11},stump:{w:10,hh:16},bird:{w:16,hh:9},pit:{w:26,hh:0},tower:{w:14,hh:52}};
