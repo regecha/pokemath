@@ -358,7 +358,7 @@ function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;co
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();town.TW.hmode=town.TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&town.TW.hmode==='vs';
  const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
-  return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${GMI[k].ic}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
+  return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${gmIcTx(k)}</span><span class=tsNm>${GMI[k].n}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
  M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 옆자리에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold sel':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">옆자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 해요!</p>'}<div class="townMenuGrid tsGrid">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
 function t2Dm(peer,m){if(!peer||!t2On())return;try{if(town.T2.host){const c=t2PeerConn(peer);c&&c.open&&c.send({t:'town-dm',m});}else town.T2.conn.send({t:'town-dm',to:peer.uid,m});}catch(e){}}
@@ -726,7 +726,7 @@ async function townLbFetch(kind,submitScore,pid,targetObj){
  }
 }
 function townLbModal(kind,cached){
- const hard=kind==='beath',K0=hard?'beat':kind,tabs=GMK.map(k=>`<button type=button class="btn ${k===K0?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${GMI[k].ic} ${GMI[k].n}</button>`).join('');
+ const hard=kind==='beath',K0=hard?'beat':kind,tabs=GMK.map(k=>`<button type=button class="btn ${k===K0?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:4px 8px;font-size:12px">${gmIcTx(k)} ${GMI[k].n}</button>`).join('');
  const seg=K0==='beat'?`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">${[['beat','노말'],['beath','하드']].map(([k,n])=>`<button type=button class="btn ${k===kind?'gold sel':'ghost'}" data-a="lb_${k}" style="padding:5px 20px;font-size:14px">${n}</button>`).join('')}</div>`:''; // 리듬 댄스는 노말과 하드의 점수 크기가 달라서 순위표를 나눠요
  const render=(lb)=>{
   const localBest=gmBest(kind);
@@ -746,7 +746,7 @@ function townLbModal(kind,cached){
   }
   const acts={_close:()=>closeM(),x:()=>closeM()};
   GMK.concat('beath').forEach(k=>{acts['lb_'+k]=()=>{closeM();townLbModal(k,null);};});
-  M(`<h2>🏆 ${GMI[K0].ic} ${GMI[K0].n}${hard?' 하드':''} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${seg}${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
+  M(`<h2>🏆 ${gmIcTx(K0)} ${GMI[K0].n}${hard?' 하드':''} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${seg}${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  };
  if(cached&&cached.status==='ok'){render(cached);return;}
  render({status:'loading'});
@@ -1088,7 +1088,13 @@ function gmPic(g,k,x,y,sz){let im=_GMPI[k];if(im===undefined){const u=gmPicUrl(k
 function gmFrame(g,x,y,w,h,col){const r=7/town.TW.s+1,o=Math.min(2.4,6/town.TW.s+.6);g.strokeStyle=GT.f0;g.lineWidth=o;gmRRect(g,x,y,w,h,r);g.stroke();g.strokeStyle=col||GT.f1;g.lineWidth=o*.46;gmRRect(g,x,y,w,h,r);g.stroke();} // 게임판 테두리: 진한 선 + 밝은 선 두 줄
 const gmUrl=k=>GM_ASRC[k]?'data:image/png;base64,'+GM_ASRC[k]:'';
 const GMICO={calc:'lightning',catch:'k_ball_n',whack:'w_hammer',race:'r_me_n',claw:'c_cap_n',beat:'t_n_u'};
-function gmIcon(k){if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
+/* 꼬리물기 그림: 동글동글한 몬스터들이 둥글게 줄지어 서로 꼬리를 무는 모습 (🐍는 초록 오리처럼 보여서 새로 그렸어요) */
+function gmSnakeIc(){const K='ic_snake';if(!GM_ASRC[K]){const n=28,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),dot=(x,y,r,col)=>{g.fillStyle=col;for(let j=Math.floor(-r);j<=r;j++)for(let i=Math.floor(-r);i<=r;i++)if(i*i+j*j<=r*r+.6)g.fillRect(Math.round(x)+i,Math.round(y)+j,1,1);};
+  const C=[['#ffd83d','#fff3b0'],['#ff9a5c','#ffd9bd'],['#ff8fc4','#ffe0f0'],['#7fb8ff','#dcecff'],['#63d99a','#d5fae4']],L=C.map((q,i)=>{const a=-2.45-i*1.17,r=i?8.6:8;return[13.5+Math.cos(a)*r,14+Math.sin(a)*r,i?3.9:5.2,q];});
+  for(let i=4;i>=0;i--){const [x,y,r,q]=L[i];dot(x,y,r+1,'#2b2140');if(!i){dot(x-3.4,y-4.4,1.6,'#2b2140');dot(x+3.2,y-4.6,1.6,'#2b2140');g.fillStyle=q[0];g.fillRect(Math.round(x)-3,Math.round(y)-5,1,2);g.fillRect(Math.round(x)+3,Math.round(y)-5,1,2);}dot(x,y,r,q[0]);dot(x-r*.3,y-r*.4,r*.35,q[1]);g.fillStyle='#2b2140';const e=i?1:2;g.fillRect(Math.round(x)-e,Math.round(y)-(i?0:1),1,i?1:2);g.fillRect(Math.round(x)+e,Math.round(y)-(i?0:1),1,i?1:2);if(!i){g.fillStyle='#e0455f';g.fillRect(Math.round(x)-1,Math.round(y)+2,3,1);}}
+  GM_ASRC[K]=c.toDataURL().split(',')[1];}return gmUrl(K);}
+const gmIcTx=k=>k==='snake'?'<img src="'+gmSnakeIc()+'" alt="" style="height:1.15em;width:1.15em;vertical-align:-.2em;image-rendering:pixelated">':GMI[k].ic;
+function gmIcon(k){if(k==='snake')return gmSnakeIc();if(GMICO[k])return gmUrl(GMICO[k]);try{return PXI.gen(GMI[k].ic)||'';}catch(e){return '';}} // 시작 창 제목 옆 도트 그림
 let _gmUiTag=null;
 function gmUiLoad(){if(window.ARCUI||_gmUiTag)return;const e=_gmUiTag=document.createElement('script');e.src='modules/arcade-ui.js?v=270102';e.onload=()=>{_gmUiTag=null;if(town.TW&&town.TW.gm){gmUiOpen();try{townFit();}catch(x){}}};e.onerror=()=>{_gmUiTag=null;e.remove();gmReload(gmUiLoad);};document.head.appendChild(e);} // 못 불러왔으면 조금 뒤에, 또는 다음 게임을 열 때 다시 불러와요
 gmUiLoad();
@@ -1444,7 +1450,8 @@ const {
 
 // ===== 오락실 기존 4게임 업그레이드: 🐾 점프 · ➕ 번개 계산 · 🧺 볼 받기 · 🔨 두더지 =====
 const GOBS2={rock:{w:14,hh:10},bush:{w:18,hh:11},stump:{w:10,hh:16},bird:{w:16,hh:9},pit:{w:26,hh:0},tower:{w:14,hh:52}};
-function townJumpInit(g){g.x=0;g.speed=84;g.h=0;g.vy=0;g.jumps=0;g.jbuf=0;g.coyote=0;g.j2At=0;g.obs=[];g.coinsL=[];g.pows=[];g.next=90;g.bonus=0;g.coins=0;g.dust=0;g.sqy=1;g.dead=0;g.dt=0;g.ms=100;g.cp=0;g.chain=0;g.chainT=0;g.rot=0;g.shield=0;g.inv=0;g.pits=0;g.shields=0;g.mag=0;g.boost=0;g.stomp=0;g.djFx=0;g.djX=0;g.djY=0;g.stompLandT=0;g.stompLandX=0;g.shBlockT=0;g.nmCnt=0;}
+/* 방어막 하나를 들고 시작해요: 처음 하는 아이도 첫 실수로 바로 끝나지 않게 */
+function townJumpInit(g){g.x=0;g.speed=84;g.h=0;g.vy=0;g.jumps=0;g.jbuf=0;g.coyote=0;g.j2At=0;g.obs=[];g.coinsL=[];g.pows=[];g.next=90;g.bonus=0;g.coins=0;g.dust=0;g.sqy=1;g.dead=0;g.dt=0;g.ms=100;g.cp=0;g.chain=0;g.chainT=0;g.rot=0;g.shield=1;g.inv=0;g.pits=0;g.tHint=0;g.shields=0;g.mag=0;g.boost=0;g.stomp=0;g.djFx=0;g.djX=0;g.djY=0;g.stompLandT=0;g.stompLandX=0;g.shBlockT=0;g.nmCnt=0;}
 function townJumpPress(g){if(g.st!=='run'||g.dead)return;const px=Math.round(town.TW.vw*.2)+12,gy=Math.round(town.TW.vh*.74);
  g.hold=1;if(g.jumps===0||(g.coyote>0&&g.jumps===0)){g.vy=216;g.h=Math.max(g.h,.01);g.jumps=1;g.coyote=0;g.jbuf=0;g.sqy=1.28;gmTone(420,.09,'square',.05,0,760);gmBurst(g,px,gy,['#fff','#e8d6a8'],5,40);}
  else if(g.jumps===1){g.vy=192;g.jumps=2;g.j2At=g.t;g.jbuf=0;g.sqy=1.2;g.djFx=320;g.djX=px;g.djY=gy-g.h;gmTone(660,.09,'square',.05,0,1000);gmBurst(g,px,gy-g.h-4,['#fff','#bfe3ff','#ffd23f'],8,55);}
@@ -1463,7 +1470,7 @@ function townJumpUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,gy=Mat
  if(g.spec){const v=town.TW.vs;if(v&&v.gs){g.h=Math.max(0,v.gs[1]);g.vy=0;g.jumps=0;}}
  if(g.chainT>0){g.chainT-=dt;if(g.chainT<=0)g.chain=0;}if(g.inv>0)g.inv-=dt;if(g.mag>0)g.mag-=dt;if(g.boost>0)g.boost-=dt;if(g.djFx>0)g.djFx=Math.max(0,g.djFx-dt);if(g.stompLandT>0)g.stompLandT=Math.max(0,g.stompLandT-dt);if(g.shBlockT>0)g.shBlockT=Math.max(0,g.shBlockT-dt);
  if(g.dead){g.dt+=dt;g.vy-=520*s;g.h+=g.vy*s;if(g.dead===1){if(g.h<0){g.h=0;g.vy=Math.abs(g.vy)*.35;}g.rot+=s*9;}else g.rot+=s*3;g.speed=Math.max(0,g.speed-220*s);g.x+=g.speed*s;if(g.dt>950){if(!townJumpSpecStart(g))townGmOver(g);}return;}
- const baseSp=Math.min(205,84+Math.sqrt(Math.max(0,g.x))*1.32)*(g.boost>0?1.45:1);g.speed+=(baseSp-g.speed)*Math.min(1,dt/220);g.x+=g.speed*s;g.score=Math.floor(g.x/6)+g.bonus;
+ const baseSp=(Math.min(205,84+Math.sqrt(Math.max(0,g.x))*1.32)+Math.max(0,g.x-8400)/2400)*(g.boost>0?1.45:1);g.speed+=(baseSp-g.speed)*Math.min(1,dt/220);g.x+=g.speed*s;g.score=Math.floor(g.x/6)+g.bonus; // 1,400점쯤부터는 400점에 1씩만 아주 천천히 더 빨라져요
  if(g.jbuf>0)g.jbuf=Math.max(0,g.jbuf-dt);if(g.coyote>0)g.coyote=Math.max(0,g.coyote-dt);
  if(g.boost>0){g.bp=(g.bp||0)-dt;if(g.bp<=0){g.bp=40;gmBurst(g,px-10,gy-g.h-10,['#ffd23f','#ff7a3c','#fff'],2,40);}}
  g.sqy+=(1-g.sqy)*Math.min(1,dt/90);
@@ -1474,7 +1481,7 @@ function townJumpUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,gy=Mat
  g.next-=g.speed*s;
  if(g.next<=0){const rr=g.rng,r1=rr(),r2=rr(),r3=rr(),r4=rr();let k;if(g.score>60&&r2>.82)k='tower';else if(g.score>120&&r1<.2)k='bird';else if(g.score>45&&r1<.38)k='pit';else k=r1<.55?'rock':(r1<.8?'bush':'stump');
   const d=GOBS2[k],air=k==='bird'?12+r4*9:0;
-  g.obs.push({k,x:vw+16,w:d.w,hh:d.hh,air,gap:99,nm:0,hit:0});if(k==='tower'&&!g.tHint){g.tHint=1;gmHype(g,'높아요! 2단 점프!','blue',{sz:15,d:1200,p:3});}
+  const ez=k==='tower'&&!g.tHint?1:0;g.obs.push({k,x:vw+16,w:d.w,hh:d.hh,air,gap:99,nm:0,hit:0,ez});if(ez){g.tHint=1;gmHype(g,'두 번 톡톡!','blue',{sz:24,d:2000,wave:.8,p:4});} // 첫 높은 기둥은 크게 알려 주고, 부딪혀도 한 번 봐줘요
   if(r3<.7){const cx=vw+16+d.w/2-24;for(let i=0;i<5;i++)g.coinsL.push({x:cx+i*12,y:air+d.hh+9+Math.sin(i/4*Math.PI)*12,ph:i});}
   else if(g.score>25&&((r4*997)|0)%3===0){const pk=r3<.82?'magnet':(r3<.91?'boost':'shield');const pxPow=k==='tower'?(vw+16+d.w+34):(vw+16+d.w/2),pyPow=k==='tower'?26:(k==='bird'?air+d.hh+14:Math.max(28,d.hh+14));if(pk!=='shield'||!g.shield)g.pows.push({x:pxPow,y:pyPow,k:pk});}
   g.next=84+r2*58+g.speed*.48+(k==='tower'?46:0);}
@@ -1500,6 +1507,7 @@ function townJumpUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,gy=Mat
   if(pl<ox+ow&&pl+pw>ox&&pb<ot&&pt>ob){
    if(g.boost>0){o.hit=1;g.bonus+=4;g.shake=80;gmPop(g,o.x+o.w/2,gy-o.hh-8,'+4','#ffd23f',13);gmRing(g,o.x+o.w/2,gy-o.hh/2,34,'#ffd23f',300);gmBurst(g,o.x+o.w/2,gy-o.hh/2,['#ffd23f','#ff7a3c','#fff'],12,85);gmTone(600,.07,'square',.05);continue;}
    if(g.inv<=0){o.hit=1;
+   if(o.ez){g.shBlockT=380;g.inv=1100;g.shake=120;g.flash=200;g.fc='#9bd0ff';gmPop(g,px,gy-g.h-30,'괜찮아요!','#7ad7ff',14);gmRing(g,px,gy-g.h-8,48,'#9bd0ff');gmBurst(g,px,gy-g.h-8,['#9bd0ff','#fff'],14,90);gmTone(300,.2,'triangle',.07,0,700);gmHype(g,'높은 기둥은 두 번 톡톡!','blue',{sz:16,d:1800,p:4});continue;}
    if(g.shield){g.shield--;g.shBlockT=380;g.inv=900;g.shake=160;g.flash=200;g.fc='#9bd0ff';gmPop(g,px,gy-g.h-30,'방어!','#7ad7ff',14);gmRing(g,px,gy-g.h-8,48,'#9bd0ff');gmBurst(g,px,gy-g.h-8,['#9bd0ff','#fff'],14,90);gmTone(300,.2,'triangle',.07,0,700);continue;}
    window.gameHaptic?.('hit');g.dead=1;g.dt=0;g.vy=150;g.shake=380;g.flash=300;g.fc='#ff7a8a';gmBurst(g,px,gy-g.h-8,['#ff7a8a','#ffd23f','#fff'],16,95);gmTone(170,.4,'sawtooth',.07,0,70);townArcPauseUi();break;}}}}
 function townJumpDraw(g,G,tx,vw,vh,yo,ts){const gy=Math.round(vh*.74),dn=Math.min(1,G.x/9000),dnQ=Math.round(dn*40),px=Math.round(vw*.2)+12,low=!!S.meta.settings.lowfx;
@@ -1560,6 +1568,8 @@ function townJumpDraw(g,G,tx,vw,vh,yo,ts){const gy=Math.round(vh*.74),dn=Math.mi
    g.fillStyle='#1b1430';g.fillRect(x-1,tp,o.w+2,o.hh+2);g.fillRect(x-2,gy-3,o.w+4,5);
    g.fillStyle='#a65a2a';g.fillRect(x,tp+1,o.w,o.hh);g.fillRect(x-1,gy-2,o.w+2,3);
    g.fillStyle='#d9823b';g.fillRect(x+1,tp+2,o.w-4,o.hh-2);g.fillStyle='#ffd23f';g.fillRect(x,tp+1,o.w,2);g.fillStyle='#ff5e78';g.fillRect(x,tp+6,o.w,2);}}});
+ G.obs.forEach(o=>{if(!o.ez||o.hit||o.x<px-10||G.dead)return;const cx=Math.round(o.x+o.w/2),b=low?0:Math.abs(Math.sin(ts/150))*4,y=gy-o.hh-16; // 첫 높은 기둥: 위에 '톡톡!'과 손가락
+  if(window.ARCFX)ARCFX.txt(g,'톡톡!',Math.min(cx,vw-20),y-9-b,16,'aqua');else tx('톡톡!',Math.min(cx,vw-20),y-9-b,12,'#aef');const h=townFishArt('hand');if(h)g.drawImage(h,cx-7,y-b*.5+1,15,18);});
  {const cim=gmImg('coin'),csrc=(cim&&cim.complete&&cim.naturalWidth)?cim:gmSprGet('coin');
   if(csrc){const cw0=csrc===cim?csrc.naturalWidth/2:csrc.width,ch0=Math.round(csrc===cim?csrc.naturalHeight/2:csrc.height);
    for(let i=0;i<G.coinsL.length;i++){const c=G.coinsL[i];if(c.d)continue;const dw=Math.max(2,Math.round(cw0*Math.max(.25,Math.abs(Math.cos(ts/170+c.ph*.7))))),y=gy-c.y;g.drawImage(csrc,Math.round(c.x-dw/2),Math.round(y-ch0/2),dw,ch0);}}}
