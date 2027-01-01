@@ -72,6 +72,7 @@ const CSS=`
 .auWrap{position:absolute;inset:56px 0 0;display:none;align-items:center;justify-content:center;padding:8px 14px 14px;box-sizing:border-box}
 .auWrap.on{display:flex}
 .auCard{width:min(318px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:0 16px 15px;border-radius:7px;border:1.5px solid var(--gm-cl);background:var(--gm-p0);color:var(--gm-pi);box-shadow:0 3px 0 var(--gm-ce),0 12px 26px rgba(12,8,30,.42);text-align:center;pointer-events:auto;animation:auIn .22s cubic-bezier(.2,1.3,.4,1)}
+.auCard:has(.auPics){width:min(352px,100%)}
 @keyframes auIn{from{transform:translateY(14px);opacity:0}}
 .auHd{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 -16px 13px;padding:10px 14px 11px;min-height:32px;font-size:23px;line-height:1.15;color:var(--gm-ci);background:linear-gradient(180deg,var(--gm-c0),var(--gm-c1));border-bottom:1.5px solid var(--gm-cl);box-shadow:inset 0 0 0 1.5px var(--gm-ch)}
 .auHd img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;flex:none}
@@ -153,6 +154,7 @@ const CSS=`
  .auSub{left:50%;right:auto;width:min(600px,calc(100% - 240px));margin-left:max(-300px,calc(120px - 50%))}
  .auTag{font-size:14.5px}.auSub>.auN{font-size:20px}#arcUi:not([data-k=calc]) .auSub>.auN{font-size:23px}
  .auCard{width:352px;padding:0 20px 19px}
+ .auCard:has(.auPics){width:470px}.auPics{gap:12px}.auPics figcaption{font-size:16px}
  .auItem{right:16px;top:94px;height:50px}
  .auHd{font-size:26px;margin:0 -20px 16px;padding:12px 16px 13px}.auTx{font-size:16px}.auScB{font-size:60px}.auSt img{width:40px;height:40px}
 }
