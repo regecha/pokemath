@@ -965,6 +965,7 @@ function townCalcPick(g,i){if(g.st!=='run'||g.lock>0||!g.q||i<0||i>2)return;cons
  else{g.pkOk=false;g.fs=0;g.rv=1;g.lock=CQ_SHOW;townCalcNote(g,i);if(g.fever>0){g.fever=0;g.flash=200;g.fc='#9bd0ff';gmPop(g,bx,by-8,'⚡ 피버 방어!','#9bd0ff',10);gmTone(300,.15,'triangle',.05);return;}
   window.gameHaptic?.('wrong');gmMiss(g);g.rt+=1500;if(g.qt<700&&g.score>0){g.score--;gmPop(g,bx,by-18,'-1','#ff9aa8',9);}g.flash=260;g.fc='#ff7a8a';g.shake=240;gmTimeFx('−1.5초',0);gmBurst(g,bx,by,'#ff7a8a',8,60);gmTone(180,.25,'sawtooth',.05,0,110);}}
 // ---- 🧺 볼 받기 ----
+const CT={mag:45,jc:6,max:8}; // 자석이 당기는 거리 · 정중앙으로 보는 거리 · 정중앙을 이어 가면 1점씩 커지는 덤의 끝
 function townCatchUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,yo=gmYo(),by=vh-30;
  if(g.mag>0)g.mag-=dt;if(g.dbl>0)g.dbl-=dt;if(g.clk>0)g.clk-=dt;if(g.star>0){g.star-=dt;if(g.star<=0)g.star=0;}if(g.rt>=30000&&!g.rush){g.rush=1;gmHype(g,'볼 소나기!','blue',{sz:18,d:800,p:2});gmTone(880,.1,'square',.05);gmTone(1320,.14,'square',.05,.08);}if(g.sq>0)g.sq-=dt;
  if(g.rings){for(let i=g.rings.length-1;i>=0;i--){g.rings[i].t-=dt;if(g.rings[i].t<=0)g.rings.splice(i,1);}}
@@ -974,14 +975,14 @@ function townCatchUpdate(g,dt){const s=dt/1000,vw=town.TW.vw,vh=town.TW.vh,yo=gm
   let kk=k<.025?'star':k<.052?'magnet':k<.08?'double':k<.105?'clock':k<.105+bp?'bomb':k<.205+bp?'gold':'ball';if(g.star>0&&(kk==='ball'||kk==='bomb'))kk='gold';g.balls.push({x,y:yo+16,sp,ph,k:kk});g.nxt=Math.max(260,640-g.rt/1000*11)*(0.8+iv*0.4)*(g.rush?.78:1)*(g.star>0?.55:1);}
  const spMul=g.clk>0?.55:1;
  g.balls.forEach(b=>{b.y+=b.sp*spMul*s;b.x+=Math.sin(b.y/14+b.ph)*.18;
-  if(g.mag>0&&(b.k==='ball'||b.k==='gold')&&b.y>yo+30){const dx=g.bx-b.x;if(Math.abs(dx)<95)b.x+=Math.sign(dx)*Math.min(Math.abs(dx),130*s);}
+  if(g.mag>0&&(b.k==='ball'||b.k==='gold')&&b.y>yo+30){const dx=g.bx-b.x;if(Math.abs(dx)<CT.mag)b.x+=Math.sign(dx)*Math.min(Math.abs(dx),130*s);}
   const hitW=b.k==='bomb'?17:22;if(!b.d&&b.y>=by-5&&b.y<=by+12&&Math.abs(b.x-g.bx)<=hitW){b.d=1;g.sq=170;if(g.rings)g.rings.push({x:b.x,y:by+4,k:b.k,c:b.k==='bomb'?'#ff4d6d':(b.k==='gold'?'#ffd23f':'#7dffb0'),t:260,m:260});
    if(b.k==='bomb'){window.gameHaptic?.('hit');gmMiss(g);g.score=Math.max(0,g.score-3);g.flash=300;g.fc='#ff7a8a';g.shake=280;gmPop(g,b.x,by-6,'-3','#ff5a6a',15);gmRing(g,b.x,by,52,'#ff5a6a',420);gmBurst(g,b.x,by,['#ff7a8a','#ffb066','#555'],16,100);gmTone(150,.3,'sawtooth',.06,0,70);}
    else if(b.k==='star'){g.star=5000;g.balls.forEach(o=>{if(o.k==='bomb')o.k='gold';});gmHype(g,'별 소나기!','rainbow',{sz:19,d:800,wave:.9,p:3});gmConf(g,b.x,by-6,34,{up:190,w:30});gmRing(g,b.x,by,60,'#ffe27a',460);gmBurst(g,b.x,by,['#ffe27a','#fff','#ff7ad9'],18,95);gmTone(700,.08,'triangle',.06);gmTone(1050,.1,'triangle',.06,.08);gmTone(1400,.14,'triangle',.06,.16);}
    else if(b.k==='magnet'){g.mag=6000;gmPop(g,b.x,by-6,'자석!','#ff7ad9',13);gmRing(g,b.x,by,46,'#ff7ab8');gmBurst(g,b.x,by,['#ff4d6d','#4d7dff'],12,80);gmTone(500,.08,'triangle',.06);gmTone(900,.14,'triangle',.06,.08);}
    else if(b.k==='double'){g.dbl=6000;gmPop(g,b.x,by-6,'점수 2배!','#c8a8ff',13);gmRing(g,b.x,by,46,'#c8a8ff');gmBurst(g,b.x,by,['#c8a8ff','#fff'],14,80);gmTone(600,.08,'triangle',.06);gmTone(1000,.14,'triangle',.06,.08);}
    else if(b.k==='clock'){g.clk=4000;gmPop(g,b.x,by-6,'슬로우!','#7ad7ff',13);gmRing(g,b.x,by,46,'#7ad7ff');gmBurst(g,b.x,by,['#7ad7ff','#fff'],12,80);gmTone(540,.09,'triangle',.06);gmTone(820,.14,'triangle',.06,.08);}
-   else{gmMul(g,5);const jc=Math.abs(b.x-g.bx)<=6?1:0;gmGain(g,(b.k==='gold'?3:1)+jc,b.x,by-6,b.k==='gold'?'#ffd23f':'#7dffb0');if(jc&&!(g.star>0))gmPop(g,b.x,by-20,'정중앙!','#7ad7ff',8);g.flash=100;g.fc='#7dffb0';gmBurst(g,b.x,by,b.k==='gold'?['#ffd23f','#fff6b0']:['#7dffb0','#fff'],b.k==='gold'?14:7,75);gmTone(500+Math.min(g.combo,12)*45,.06,'square',.05);if(b.k==='gold')gmTone(1000,.12,'square',.05,.06);
+   else{gmMul(g,5);const jc=Math.abs(b.x-g.bx)<=CT.jc?1:0,js=g.jcs=jc?(g.jcs|0)+1:0;gmGain(g,(b.k==='gold'?3:1)+(jc?Math.min(CT.max,js):0),b.x,by-6,b.k==='gold'?'#ffd23f':'#7dffb0');if(jc&&(js>1||!(g.star>0)))gmPop(g,b.x,by-20,js>1?'정중앙 '+js+'번!':'정중앙!',js>=5?'#ffd23f':'#7ad7ff',js>=5?10:8);if(js===CT.max){gmNote(g,'정중앙 '+js+'번! 점수가 커졌어요','#7ad7ff',11);gmRing(g,b.x,by,46,'#7ad7ff',420);}g.flash=100;g.fc='#7dffb0';gmBurst(g,b.x,by,b.k==='gold'?['#ffd23f','#fff6b0']:['#7dffb0','#fff'],b.k==='gold'?14:7,75);gmTone(500+Math.min(g.combo,12)*45,.06,'square',.05);if(b.k==='gold')gmTone(1000,.12,'square',.05,.06);
     if(g.combo>0&&g.combo%10===0){g.balls.forEach(o=>{if(o.k==='bomb')o.k='gold';});gmHype(g,'폭탄이 황금 볼로!','gold',{sz:15,d:850});}
      if(b.k==='gold'){gmRing(g,b.x,by,34,'#ffd23f');gmShard(g,b.x,by-4,['#ffd23f','#fff6b0','#ff9a3c'],12,105);}else if(jc)gmRing(g,b.x,by,24,'#7dffb0',300);
     }}
@@ -1129,7 +1130,7 @@ const GMHELP={calc:()=>['정답을 빨리 맞힐수록 점수가 커요','연속
  beat:(t,G)=>[t?'화살표가 선에 닿을 때 눌러요':'화살표가 선에 닿을 때 방향키를 눌러요',G.hard?'빠르고 별 노트가 나와요. 점수도 더 커요!':'편한 속도예요. 퍼펙트를 이어 가 봐요'],
  merge:t=>[t?'좌우로 조준하고 손을 떼면 떨어져요':'마우스나 방향키로 조준하고 스페이스로 떨어뜨려요','같은 포켓몬끼리 닿으면 진화해요','점선 위로 넘치면 끝나요'],
  pang:t=>[t?'밀거나 눌러서 같은 포켓몬 3마리를 맞춰요':'마우스로 밀어서 같은 포켓몬 3마리를 맞춰요','4마리는 번개, 5마리는 마스터볼!','ㄱ 모양이나 T 모양은 폭탄이 돼요'],
- mem:()=>['카드를 뒤집어 같은 포켓몬 짝을 찾아요','황금 짝은 점수 2배!','3번 연속 맞히면 엿보기가 생겨요'],
+ mem:()=>['카드를 뒤집어 같은 포켓몬 짝을 찾아요','황금 짝은 점수 2배!','세 짝을 찾을 때마다 엿보기가 생겨요'],
  fish:t=>['물고기를 초록 칸에 두면 낚여요'].concat(t?[]:['스페이스나 마우스로 눌러요']), // 나머지는 그림 세 장으로 알려 줘요
  duel:t=>['한 방 승부 · 뒤대시로 피하세요',t?'빠른 공격은 짧고, 강한 공격은 길어요':'←→ 이동 · A 빠른 · S 강한 · D 방어','방어는 한 번씩! 딱 막고 반격해요'],
  snake:t=>[t?'화면을 밀거나 단추를 눌러 방향을 바꿔요':'방향키로 움직이고 스페이스로 빨라져요','길어질수록 빨라져요. 벽과 꼬리를 조심해요']};

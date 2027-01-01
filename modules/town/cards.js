@@ -108,7 +108,7 @@ function townMemPick(g,idx){
  if(g.open.length<2)return true;
  const i1=g.open[0],i2=g.open[1],a=g.cards[i1],b=g.cards[i2],Q=townMemGeo(g);
  if(a.tid===b.tid){
-  a.matched=b.matched=1;a.target=b.target=1;a.matchT=320;b.matchT=320;g.open=[];
+  g.missN=0;a.matched=b.matched=1;a.target=b.target=1;a.matchT=320;b.matchT=320;g.open=[];
   g.combo++;if(g.combo>g.maxc)g.maxc=g.combo;
   const cmul=Math.min(3,1+(g.combo-1)*.25);g.mul=Math.round(cmul*10)/10;
   const base=30+(g.stage-1)*8,gmul=a.gold?2:1,pts=Math.round(base*cmul*gmul);
@@ -143,12 +143,13 @@ function townMemPick(g,idx){
  }else{
   g.combo=0;g.mul=1;g.missT=520;g.missPair=[i1,i2];a.errT=320;b.errT=320;
   gmTone(240,.06,'triangle',.04,0,175);
+  g.missN=(g.missN|0)+1;if(g.missN===2&&g.peeks>0){g.glow=1800;gmPop(g,Q.peekBtn.x+Q.peekBtn.w/2,Q.peekBtn.y-4,'엿보기를 써 봐요!','#ffe37a',10);gmTone(660,.07,'sine',.04,.12);gmTone(880,.09,'sine',.04,.2);} // 두 번 연달아 틀리면 엿보기 단추가 한 번 반짝여요
  }
  return true;
 }
 function townMemUpdate(g,dt){
  const s=Math.min(dt,45)/1000;
- if(g.cp>0)g.cp=Math.max(0,g.cp-dt);
+ if(g.cp>0)g.cp=Math.max(0,g.cp-dt);if(g.glow>0)g.glow=Math.max(0,g.glow-dt);
  if(g.banner){g.banner.t-=dt;if(g.banner.t<=0)g.banner=null;}
  for(let i=g.rings.length-1;i>=0;i--){g.rings[i].t-=dt;if(g.rings[i].t<=0)g.rings.splice(i,1);}
  if(g._mp){const p=g.peeks;g.peeks=p+1;if(townMemUsePeek(g)){g._mp=0;g._mk=1;g.peekT=3000;}else g.peeks=p;} // 돋보기: 엿보기 번수는 그대로 두고 3초 보여 줘요
@@ -324,7 +325,7 @@ function townMemDraw(g,G,tx,vw,vh,yo,ts){
  }
  if(wide)gmCombo(g,G,peekBtn.x-2,Math.max(yo+26,peekBtn.y-30),ts,{z:.92});else if(Q.cbH)gmCombo(g,G,vw/2,by-25,ts,{al:'center',z:1.04});else gmRowCombo(g,G,by-3,ts);
  // 사이드 / 모바일 HUD & 엿보기 버튼
- const pk=G.peekT>0&&G.st==='run',B=peekBtn;G._pkM=pk?Math.max(G._pkM||0,G.peekT):0; // 엿보기 단추 하나로: 남은 시간·남은 번수·충전 칸을 같은 자리에서 보여 줘요
+ const pk=G.peekT>0&&G.st==='run',B=peekBtn;if(G.glow>0&&!pk&&G.peeks>0&&G.st==='run'){const k=G.glow/1800,w=.5+.5*Math.sin((1-k)*Math.PI*6-Math.PI/2),o=2+w*3;g.save();g.globalAlpha=Math.min(1,k*4)*(.35+.65*w);g.strokeStyle='#ffe37a';g.lineWidth=3;gmRRect(g,B.x-o,B.y-o,B.w+o*2,B.h+o*2,11);g.stroke();g.globalAlpha*=.4;g.lineWidth=7;g.stroke();g.restore();}G._pkM=pk?Math.max(G._pkM||0,G.peekT):0; // 엿보기 단추 하나로: 남은 시간·남은 번수·충전 칸을 같은 자리에서 보여 줘요
  const FX=window.ARCFX;if(!FX){{const dn=gmCard(g,B.x,B.y,B.w,B.h,pk?(peekSkill?'blue':'gold'):(G.peeks>0?'btn':'off'),{e:4,r:9}),cx=B.x+B.w/2,cy=B.y+dn+(B.h-1)/2,tall=B.h>36;
   if(pk){tx(peekSkill?'기억해요!':'잘 외워요!',cx,cy-5,tall?10:9.5,'#3d2e1a','center',1);gmBar(g,B.x+9,cy+3,B.w-18,6,G.peekT/G._pkM,peekSkill?'#3f7fc4':'#d9851a');}
   else if(G.peeks>0){const t2='엿보기 ×'+G.peeks;if(tall){gmPic(g,'eye',cx,cy-10,20);tx(t2,cx,cy+8,9.5,api.GT.bi,'center',1);if(!api.TW.touch)tx('E 키',cx,cy+18,6.5,api.GT.bi,'center',1);}else{gmPic(g,'eye',cx-34,cy,17);tx(t2,cx+7,cy,10.5,api.GT.bi,'center',1);}}
