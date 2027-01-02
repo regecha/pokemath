@@ -12,6 +12,7 @@ const { CHANGES } = require('./changes.js');
 const ALL = ['s1', 's1b', 's2', 's3a', 's3b', 's4'];
 // 확정한 단계는 changes.js의 null. at은 확정본 커밋: 단계가 더 확정되면 검사를 통과한 새 커밋으로 옮긴다
 // calm은 움직임만 새로 넣은 단계: 움직임이 끝난 모습이 확정본과 같아야 한다([다시 보기] 단추는 빼고 견준다)
+// snug은 확정한 뒤에 부탁받아 여백을 줄인 커밋: 세로 701~750px의 모양은 그 커밋과 견준다
 // first는 첫 물음만 확정한 단계: 뒤의 물음을 고쳐도 첫 물음은 그대로여야 한다. skip은 견주지 않는 장면
 // 식은 한 자리 수로 만든 모든 식에서 pick으로 고르거나, 두 자리 수는 list로 적는다
 const TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90], ONES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -52,13 +53,13 @@ const LOCKED = [
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
   { q: '6 + 4', name: '합이 10인 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b === 10, look: ['6 + 4', '1 + 9', '5 + 5'] },
   { q: '5 + 0', name: '0을 더하기', at: 'cd79093', pick: (a, b) => (a > 0) !== (b > 0), look: ['5 + 0', '0 + 7', '9 + 0'] },
-  { q: '2 + 4 + 3', name: '합이 9까지인 세 수', at: 'e05b3c8', pick: (a, b, c) => a + b + c > 0 && a + b + c < 10, look: ['2 + 4 + 3', '1 + 1 + 6', '3 + 3 + 3'] },
-  { q: '7 + 3 + 6', name: '앞의 두 수로 10', at: '8716258', pick: (a, b, c) => a + b === 10, look: ['7 + 3 + 6', '1 + 9 + 9', '5 + 5 + 0'] },
-  { q: '3 + 4 + 6', name: '뒤의 두 수로 10', at: '8716258', pick: (a, b, c) => a + b !== 10 && b + c === 10, look: ['3 + 4 + 6', '9 + 9 + 1', '0 + 4 + 6'] },
-  { q: '4 + 7 + 6', name: '양 끝의 두 수로 10', at: 'ca8da45', pick: (a, b, c) => a + b !== 10 && b + c !== 10 && a + c === 10, look: ['4 + 7 + 6', '8 + 9 + 2', '4 + 0 + 6'] },
-  { q: '3 + 4 + 5', name: '두 수로 10이 안 될 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 10안됨', look: ['3 + 4 + 5', '0 + 5 + 6', '1 + 8 + 8'] },
-  { q: '8 + 7 + 4', name: '앞의 두 수가 10을 넘을 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 앞넘음', look: ['8 + 7 + 4', '9 + 9 + 0', '9 + 2 + 6'] },
-  { q: '8 + 7 + 9', name: '10을 두 번 만들 때', at: '4386dbf', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 20', look: ['8 + 7 + 9', '2 + 9 + 9', '9 + 9 + 9'] },
+  { q: '2 + 4 + 3', name: '합이 9까지인 세 수', at: 'e05b3c8', snug: 'b3684fe', pick: (a, b, c) => a + b + c > 0 && a + b + c < 10, look: ['2 + 4 + 3', '1 + 1 + 6', '3 + 3 + 3'] },
+  { q: '7 + 3 + 6', name: '앞의 두 수로 10', at: '8716258', snug: 'b3684fe', pick: (a, b, c) => a + b === 10, look: ['7 + 3 + 6', '1 + 9 + 9', '5 + 5 + 0'] },
+  { q: '3 + 4 + 6', name: '뒤의 두 수로 10', at: '8716258', snug: 'b3684fe', pick: (a, b, c) => a + b !== 10 && b + c === 10, look: ['3 + 4 + 6', '9 + 9 + 1', '0 + 4 + 6'] },
+  { q: '4 + 7 + 6', name: '양 끝의 두 수로 10', at: 'ca8da45', snug: 'b3684fe', pick: (a, b, c) => a + b !== 10 && b + c !== 10 && a + c === 10, look: ['4 + 7 + 6', '8 + 9 + 2', '4 + 0 + 6'] },
+  { q: '3 + 4 + 5', name: '두 수로 10이 안 될 때', at: '4386dbf', snug: 'b3684fe', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 10안됨', look: ['3 + 4 + 5', '0 + 5 + 6', '1 + 8 + 8'] },
+  { q: '8 + 7 + 4', name: '앞의 두 수가 10을 넘을 때', at: '4386dbf', snug: 'b3684fe', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 앞넘음', look: ['8 + 7 + 4', '9 + 9 + 0', '9 + 2 + 6'] },
+  { q: '8 + 7 + 9', name: '10을 두 번 만들 때', at: '4386dbf', snug: 'b3684fe', pick: (a, b, c) => kind([a, b, c].join(' + ')) === '세 수 20', look: ['8 + 7 + 9', '2 + 9 + 9', '9 + 9 + 9'] },
   { q: '30 + 4', name: '몇십과 몇', at: '06afaf4', list: both(TENS, ONES), look: ['30 + 4', '7 + 90', '60 + 0'] },
   { q: '23 + 4', name: '받아올림 없는 두 자리 + 한 자리', at: 'bd1411c', list: two('2+1 없음', 7), look: ['23 + 4', '4 + 23', '98 + 1'] },
   { q: '20 + 50', name: '몇십끼리', at: 'dbac1c9', list: two('2+2 몇십', 1), look: ['20 + 50', '10 + 80'] },
@@ -211,7 +212,7 @@ const collect = ({ list, stages, look, part, first = [], calm = [] }) => {
     const was = old(L.at + ':cra/add-cra.html'), list = L.list || sets(L.pick.length).filter(l => L.pick(...l)).map(l => l.join(' + '));
     const pass = async (...a) => { const o = await run(...a); for (const k in o) { if (L.skip && L.skip.test(k)) delete o[k]; else if (L.now && typeof o[k] === 'string') o[k] = L.now(o[k]); } return o; };
     jobs.push(async () => { const arg = { list, stages: L.stages, part: L.part, first: L.first, calm: L.calm }; diff(await pass(was, arg), await pass(NOW, arg), `${L.name} ${L.stages.length === 6 ? '모든 단계' : L.stages.map(s => (L.stages.includes('tab') ? ORDER : ALL).indexOf(s) + 1).join('·') + '단계'}${L.first ? '와 3단계 첫 물음' : ''} · 글과 그림`, ` · 식 ${list.length}개`); });
-    for (const sz of SIZES) jobs.push(async () => { const arg = { list: L.look, stages: L.stages, first: L.first, calm: L.calm, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
+    for (const sz of SIZES) jobs.push(async () => { const was = old((L.snug && sz[1] > 700 && sz[1] < 751 ? L.snug : L.at) + ':cra/add-cra.html'); const arg = { list: L.look, stages: L.stages, first: L.first, calm: L.calm, look: true }; diff(await pass(was, arg, sz), await pass(NOW, arg, sz), `${L.name} · 모양 ${sz.join('×')}`); });
   }
   for (const half of [0, 1]) jobs.push(async () => {
     const f = old(ORIG), src = fs.readFileSync(f, 'utf8'), A = src.indexOf('const ALL_ELEM_CASES = [');
