@@ -72,12 +72,12 @@
       ['접었을 때 직사각형 가로는 밑면의 어떤 길이와 만날까요?','맨 위부터 맨 아래까지 원, 직사각형, 원 순서로 나누어 봐요.','구한 높이에 두 원의 지름을 더해 전체 세로가 맞는지 확인해요.'],cylNet(d,h));
   });
   function tanks(p,b1,b2,H,h){ // 수조 두 개: 세로 비와 물의 높이 비를 그대로 그린다
-    const y=122,w=58,t=(x,dx,wh,n,b,v)=>{const dy=dx*0.72,top=y-80,wy=y-wh,P=(pts,f)=>'<path d="M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z" fill="'+f+'"/>';
+    const y=122,w=58,mark=[],t=(x,dx,wh,n,b,v)=>{const dy=dx*0.72,top=y-80,wy=y-wh,P=(pts,f)=>'<path d="M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z" fill="'+f+'"/>';
       return P([[x,y],[x+w,y],[x+w,wy],[x,wy]],'#a9d4f5')+P([[x+w,y],[x+w+dx,y-dy],[x+w+dx,wy-dy],[x+w,wy]],'#8dc1ea')+P([[x,wy],[x+w,wy],[x+w+dx,wy-dy],[x+dx,wy-dy]],'#cfe8fb')
         +'<path d="M'+x+' '+top+'V'+y+'H'+(x+w)+'V'+top+'ZL'+(x+dx)+' '+(top-dy)+'H'+(x+w+dx)+'V'+(y-dy)+'L'+(x+w)+' '+y+'M'+(x+w)+' '+top+'L'+(x+w+dx)+' '+(top-dy)+'" fill="none" stroke="#33455e" stroke-width="1.6" stroke-linejoin="round"/>'
         +'<path d="M'+(x-7)+' '+y+'V'+wy+'M'+(x-11)+' '+y+'h8M'+(x-11)+' '+wy+'h8" fill="none" stroke="#c2410c" stroke-width="1.6"/>'
-        +txt(x-28,y-wh/2+4,v+' cm',12)+txt(x+w/2,y+15,p+' cm',12)+txt(x+w+dx/2+20,y-dy/2+10,b+' cm',12)+txt(x+(w+dx)/2,top-dy-7,n,14);};
-    return svg(316,142,'수조 가: 안쪽의 가로 '+p+' cm, 세로 '+b1+' cm, 물의 높이 '+H+' cm. 수조 나: 안쪽의 가로 '+p+' cm, 세로 '+b2+' cm, 물의 높이 '+h+' cm.',t(48,13,68,'가',b1,H)+t(196,26,68*h/H,'나',b2,h));
+        +txt(x-28,y-wh/2+4,v+' cm',12)+txt(x+(w+dx)/2,top-dy-7,n,14);},put=(x,dx,b)=>mark.push([[x,y],[x+w,y],p+' cm',0,{s:12,in:[x,top0]}],[[x+w,y],[x+w+dx,y-dx*0.72],b+' cm',0,{s:12,in:[x,top0]}]),top0=42;put(48,13,b1);put(196,26,b2);
+    return lenPic(svg(316,142,'수조 가: 안쪽의 가로 '+p+' cm, 세로 '+b1+' cm, 물의 높이 '+H+' cm. 수조 나: 안쪽의 가로 '+p+' cm, 세로 '+b2+' cm, 물의 높이 '+h+' cm.',t(48,13,68,'가',b1,H)+t(196,26,68*h/H,'나',b2,h)),[0,0],mark);
   }
   add('levelwater','1',6,'11o','두 수조의 물 높이를 같게','6수03-19',3,R=>{
     const p=2*R.i(2,6),b=R.i(3,9),k=R.i(1,4),h=R.i(3,9),S=p*b,v=2*k*S,H=h+3*k,W=(H+2*h)*S;
@@ -138,7 +138,7 @@ reg('top6_prismnet','6-1',2,'6x02',3,'전개도의 둘레로 각기둥 알아보
   [2*h,'높이와 길이가 같은 변 두 개를 더한 길이예요.'],...mix(R,[[h+(n-1)*s,'둘레의 위쪽과 아래쪽을 모두 살펴보세요.'],[h>s?h-s:null,'밑면과 옆면이 맞닿은 선은 둘레가 아니에요.'],[h+s,'길이가 '+s+' cm인 변의 수를 다시 세어 보세요.'],[h+2,'길이가 '+s+' cm인 변의 수를 다시 세어 보세요.']])],
   `둘레에는 길이가 ${s} cm인 변이 ${e}개, 높이와 길이가 같은 변이 2개 있어요. ${s} × ${e} = ${e*s}(cm)이므로 높이는 (${P} − ${e*s}) ÷ 2 = ${h}(cm)예요.${k?` 모서리는 ${s} cm인 것이 ${2*n}개, ${h} cm인 것이 ${n}개이므로 모두 ${s} × ${2*n} + ${h} × ${n} = ${all}(cm)예요.`:''}`,
   [[`둘레에서 길이가 ${s} cm인 변을 세어요.`,'모두 □개',e],['높이와 길이가 같은 두 변의 길이의 합을 구해요.',`${P} − ${e*s} = □`,2*h],...(k?[['각기둥의 높이를 구해요.',`${2*h} ÷ 2 = □`,h],['모든 모서리의 길이를 더해요.',`${s} × ${2*n} + ${h} × ${n} = □`]]:[['각기둥의 높이를 구해요.',`${2*h} ÷ 2 = □`]])],
-  svg(Math.round(x0+n*w+18),Math.round(y0+hh+H*w+10),`옆면 ${n}개를 옆으로 잇고 위아래에 ${nm}을 하나씩 붙인 각기둥의 전개도. 밑면의 한 변은 ${s} cm`,`<path d="M${out.map(pt).join('L')}Z" fill="#e3f1ff" stroke="#b0204c" stroke-width="2.6" stroke-linejoin="round"/>`+range(1,n-1).map(i=>dash(x0+i*w,y0,x0+i*w,y0+hh,'#5b7793')).join('')+dash(...up[0],...up[n-1],'#5b7793')+dash(...dn[0],...dn[n-1],'#5b7793')+tx(n1(n===4?Math.min(x0+w/2,x0+w-22):x0+w/2),n1(y0-7),`${s} cm`,12)));});
+  lenPic(svg(Math.round(x0+n*w+18),Math.round(y0+hh+H*w+10),`옆면 ${n}개를 옆으로 잇고 위아래에 ${nm}을 하나씩 붙인 각기둥의 전개도. 밑면의 한 변은 ${s} cm`,`<path d="M${out.map(pt).join('L')}Z" fill="#e3f1ff" stroke="#b0204c" stroke-width="2.6" stroke-linejoin="round"/>`+range(1,n-1).map(i=>dash(x0+i*w,y0,x0+i*w,y0+hh,'#5b7793')).join('')+dash(...up[0],...up[n-1],'#5b7793')+dash(...dn[0],...dn[n-1],'#5b7793')),[x0+w/2,y0+hh/2],[[[x0,y0],[x0+w,y0],`${s} cm`,0,{s:12,sh:n===4?Math.min(0,w/2-22):0}]]));});
 
 reg('top6_prismpyrm','6-1',2,'dp61d',2,'면, 꼭짓점, 모서리 수의 합','6수03-05',['삼각기둥이나 삼각뿔을 그려 면, 꼭짓점, 모서리를 세어 보세요.','밑면의 변이 하나 늘면 세 수는 각각 몇씩 늘어날까요?','밑면의 변의 수를 먼저 구해요.'],R=>{
  const n=R.i(3,12),pr=R.i(0,1),C=pr?[[1,2],[2,0],[3,0]]:[[1,1],[1,1],[2,0]],O=pr?[[1,1],[1,1],[2,0]]:[[1,2],[2,0],[3,0]],K=['면','꼭짓점','모서리'],S=R.p([[0,1,2],[0,1,2],[0,1],[0,2],[1,2]]),A=sum(S.map(i=>C[i][0])),B=sum(S.map(i=>C[i][1])),T=A*n+B,j=S.length<3?[0,1,2].find(i=>!S.includes(i)):R.i(0,2),v=c=>c[0]*n+c[1],a=v(C[j]),sh=pr?'각기둥':'각뿔',say=(c,i)=>c[0]===1?`${K[i]}은(는) (밑면의 변의 수) + ${c[1]}`:`${K[i]}은(는) (밑면의 변의 수) × ${c[0]}`,fx=t=>t.replace('면은(는)','면은').replace('꼭짓점은(는)','꼭짓점은').replace('모서리은(는)','모서리는');need(a!==T);
@@ -176,14 +176,14 @@ const cutPic=(w,d,h,B,k)=>{const z=Math.min(118/w,92/(h+d*.4),12),kx=.52*z,ky=.4
  let b=p2([P(m,B,u),P(M,B,u),P(M,B,U),P(m,B,U)],'#ffe08a')+p2([P(m,0,u),P(m,B,u),P(m,B,U),P(m,0,U)],'#ffc75f')+p2([P(m,0,u),P(M,0,u),P(M,B,u),P(m,B,u)],'#fff0bf');
  b+=k===2?`<path fill-rule="evenodd" d="M${F(sq).map(pt).join('L')}ZM${F([[m,u],[M,u],[M,U],[m,U]]).map(pt).join('L')}Z" fill="#cfe3ff" stroke="#33455e" stroke-width="2" stroke-linejoin="round"/>`:p2(F(k?[[0,0],[w,0],[w,h],[M,h],[M,u],[m,u],[m,h],[0,h]]:[[0,0],[w,0],[w,u],[m,u],[m,h],[0,h]]),'#cfe3ff');
  b+=p2(T(k===2?[[0,0],[w,0],[w,d],[0,d]]:k?[[0,0],[m,0],[m,B],[M,B],[M,0],[w,0],[w,d],[0,d]]:[[0,0],[m,0],[m,B],[w,B],[w,d],[0,d]]),'#eaf3ff')+p2(S(k?[[0,0],[d,0],[d,h],[0,h]]:[[0,0],[d,0],[d,h],[B,h],[B,u],[0,u]]),'#a9c9f5');
- const q=P(w,d/2,0);return [Math.round(X0+w*z+d*kx+34),Math.round(Y0+22),b+tx(n1(X0+w*z/2),n1(Y0+16),`${w} cm`,12)+tx(X0-7,n1(Y0-h*z/2+4),`${h} cm`,12,'#22324a','end')+tx(n1(q[0]+7),n1(q[1]+13),`${d} cm`,12,'#22324a','start')];};
+ return [Math.round(X0+w*z+d*kx+34),Math.round(Y0+22),b,[[P(0,0,0),P(w,0,0),`${w} cm`,0,{s:12}],[P(0,0,0),P(0,0,h),`${h} cm`,0,{s:12,in:P(w,0,0)}],[P(w,0,0),P(w,d,0),`${d} cm`,0,{s:12}]],P(0,0,h)];};
 reg('top6_cornercut','6-1',6,'dp61c',3,'한쪽을 잘라 낸 상자의 겉넓이','6수03-17',['잘라 낸 뒤 없어진 면과 새로 생긴 면을 따로 세어요.','새로 생긴 면은 모두 같은 크기의 정사각형이에요.','처음 겉넓이에서 얼마나 달라졌는지 생각해요.'],R=>{
- const w=R.i(6,12),d=R.i(5,10),h=R.i(5,10),B=R.i(2,4),k=R.i(0,2),q=B*B,[go,nw]=[[3,3],[2,4],[1,5]][k],S=2*(w*d+d*h+w*h),a=S+(nw-go)*q;need(B<d-1&&B<h-(k===2?2:1)&&B<w-(k?3:2)&&!(k===2&&B>h-3));const [W,H,b]=cutPic(w,d,h,B,k);
+ const w=R.i(6,12),d=R.i(5,10),h=R.i(5,10),B=R.i(2,4),k=R.i(0,2),q=B*B,[go,nw]=[[3,3],[2,4],[1,5]][k],S=2*(w*d+d*h+w*h),a=S+(nw-go)*q;need(B<d-1&&B<h-(k===2?2:1)&&B<w-(k?3:2)&&!(k===2&&B>h-3));const [W,H,b,mark,O]=cutPic(w,d,h,B,k);
  return item(`직육면체에서 한 모서리가 ${B} cm인 정육면체 모양을 그림과 같이 잘라 냈어요. 남은 입체도형의 겉넓이는 몇 cm²일까요?`,a,[
   [S-go*q,'잘라 낸 자리에 새로 생긴 면도 더해요.'],...mix(R,[[S+nw*q,'없어진 면을 빼지 않았어요.'],[k?S:S+2*q,'없어진 면과 새로 생긴 면의 수를 비교해 보세요.'],[S-6*q,'정육면체의 겉넓이만큼 줄어드는 것이 아니에요.'],[S/2+(nw-go)*q,'직육면체는 똑같은 면이 두 개씩 있어요.']])],
   `잘라 내기 전의 겉넓이는 (${w} × ${d} + ${d} × ${h} + ${w} × ${h}) × 2 = ${S}(cm²)예요. ${k===0?`없어진 면과 새로 생긴 면이 넓이가 ${q} cm²인 정사각형 3개로 같으므로 겉넓이는 그대로 ${a} cm²예요.`:`넓이가 ${q} cm²인 정사각형이 ${go}개 없어지고 ${nw}개 새로 생겼으므로 겉넓이는 ${S} + ${q} × ${nw-go} = ${a}(cm²)예요.`}`,
   [['잘라 내기 전 직육면체의 겉넓이를 구해요.',`(${w*d} + ${d*h} + ${w*h}) × 2 = □`,S],[`정사각형 모양으로 없어진 곳은 ${go}군데예요. 새로 생긴 면을 세어요.`,'새로 생긴 면은 □개',nw],[k?'늘어난 넓이를 더해요.':'없어진 넓이와 새로 생긴 넓이를 비교해요.',k?`${S} + ${q} × ${nw-go} = □`:'겉넓이는 □ cm²']],
-  svg(W,H,`가로 ${w} cm, 세로 ${d} cm, 높이 ${h} cm인 직육면체의 ${['꼭짓점','모서리 가운데','앞면 가운데'][k]}에서 정육면체 모양을 잘라 낸 그림`,b));});
+  lenPic(svg(W,H,`가로 ${w} cm, 세로 ${d} cm, 높이 ${h} cm인 직육면체의 ${['꼭짓점','모서리 가운데','앞면 가운데'][k]}에서 정육면체 모양을 잘라 낸 그림`,b),O,mark));});
 
 // ---------- 6-2 ----------
 const FLOW=[['분','L',1,9,(t,w,k)=>`물이 일정하게 나오는 수도꼭지에서 ${t}분 동안 물 ${w} L가 나왔어요. ${k}분 동안에는 물이 몇 L 나올까요?`,'1분 동안 나오는 물의 양','시간'],['시간','km',2,5,(t,w,k)=>`일정한 빠르기로 ${t}시간 동안 ${w} km를 걸었어요. 같은 빠르기로 ${k}시간 동안 걸으면 몇 km를 갈까요?`,'1시간 동안 걷는 거리','시간'],['L','m²',2,9,(t,w,k)=>`페인트 ${t} L로 벽 ${w} m²를 칠했어요. 같은 방법으로 페인트 ${k} L로 칠할 수 있는 벽은 몇 m²일까요?`,'페인트 1 L로 칠하는 벽의 넓이','페인트의 양']];
@@ -219,7 +219,7 @@ reg('top6_proprect','6-2',4,'12c',2,'가로의 비와 세로의 비','6수02-04'
   [w[1]*h[0],'세로도 비에 맞게 구해요.'],...mix(R,[[w[0]*h[1],'가로도 비에 맞게 구해요.'],[A,'가의 넓이예요. 나의 넓이를 물었어요.'],[2*(w[1]+h[1]),'나의 둘레예요. 넓이를 물었어요.'],[a+w[1],'나의 가로와 세로를 다시 확인해요.']])],
   `나의 가로는 ${p} : ${q} = ${w[0]} : ${w[1]}이므로 ${w[1]} cm, 나의 세로는 ${r} : ${s} = ${h[0]} : ${h[1]}이므로 ${h[1]} cm예요. 나의 넓이는 ${w[1]} × ${h[1]} = ${C}(cm²)${k?`이고 가의 넓이는 ${w[0]} × ${h[0]} = ${A}(cm²)이므로 차는 ${Math.max(A,C)} − ${Math.min(A,C)} = ${a}(cm²)예요`:'예요'}.`,
   [['가로의 비로 나의 가로를 구해요.',`${p} : ${q} = ${w[0]} : □`,w[1]],['세로의 비로 나의 세로를 구해요.',`${r} : ${s} = ${h[0]} : □`,h[1]],...(k?[['나의 넓이를 구해요.',`${w[1]} × ${h[1]} = □`,C],[`가의 넓이는 ${w[0]} × ${h[0]} = ${A}(cm²)예요. 두 넓이의 차를 구해요.`,`${Math.max(A,C)} − ${Math.min(A,C)} = □`]]:[['나의 넓이를 구해요.',`${w[1]} × ${h[1]} = □`]])],
-  svg(Math.round(x1+w[1]*z+16),Math.round(yb+24),`직사각형 가는 가로 ${w[0]} cm, 세로 ${h[0]} cm`,box(x0,0,'#cfe6ff','가')+box(x1,1,'#ffe3a0','나')+tx(n1(x0+w[0]*z/2),n1(yb+17),`${w[0]} cm`,12)+tx(x0-7,n1(yb-h[0]*z/2+4),`${h[0]} cm`,12,'#22324a','end')));});
+  lenPic(svg(Math.round(x1+w[1]*z+16),Math.round(yb+24),`직사각형 가는 가로 ${w[0]} cm, 세로 ${h[0]} cm`,box(x0,0,'#cfe6ff','가')+box(x1,1,'#ffe3a0','나')),[x0+w[0]*z/2,yb-h[0]*z/2],[[[x0,yb],[x0+w[0]*z,yb],`${w[0]} cm`,0,{s:12}],[[x0,yb-h[0]*z],[x0,yb],`${h[0]} cm`,0,{s:12}]]));});
 
 // 톱니 t개를 실제 수만큼 그린다
 const wheel=(cx,cy,r,t,ph,c)=>{const a=2*Math.PI/t,at=(q,b)=>Math.round((cx+q*Math.cos(b))*10)/10+' '+Math.round((cy+q*Math.sin(b))*10)/10;return `<path d="M${range(0,t-1).map(i=>{const b=ph+i*a;return [at(r-3,b-.3*a),at(r+3,b-.17*a),at(r+3,b+.17*a),at(r-3,b+.3*a)].join('L');}).join('L')}Z" fill="${c}" stroke="#33455e" stroke-width="1.4"/>`+ci(n1(cx),n1(cy),4,'#fff','#33455e',1.4);};
@@ -236,12 +236,12 @@ reg('top6_gear','6-2',4,'26y',2,'맞물려 도는 두 톱니바퀴','6수02-04',
 reg('top6_semicircle','6-2',5,'26ac',2,'원을 잘라 낸 도형의 둘레','6수03-16',['둘레는 도형의 가장자리를 한 바퀴 따라간 길이예요.','굽은 부분은 원주의 얼마만큼인지 생각해요.','곧은 부분의 길이도 빠뜨리지 않아요.'],R=>{
  const k=R.i(0,2),pi=R.p([3,3.1,3.14]),r=R.i(2,20),f=[2,4,4][k],m=[1,1,3][k],C=2*r*pi,arc=C*m/f,a=dec(arc+2*r),Q=62,x=16,y=12;need(k!==1||r%2===0||pi===3);need(!(k===2&&r%2)&&dec(arc)!==String(2*r)&&+a<=140);
  const cx=x+Q,cy=y+Q,sq=(p,q,s,t)=>`<path d="M${p+10*s} ${q}V${q+10*t}H${p}" fill="none" stroke="#33455e" stroke-width="1.3"/>`;
- const [W,H,b]=k===0?[2*Q+32,Q+44,`<path d="M${x} ${cy}A${Q} ${Q} 0 0 1 ${x+2*Q} ${cy}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+span(x,x+2*Q,cy+13,`${2*r} cm`,'#22324a',16)]:k===1?[Q*1.5+32,Q*1.5+44,`<path d="M${x} ${y}A${Q*1.5} ${Q*1.5} 0 0 1 ${x+Q*1.5} ${y+Q*1.5}H${x}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+sq(x,y+Q*1.5,1,-1)+span(x,x+Q*1.5,y+Q*1.5+13,`${r} cm`,'#22324a',16)]:[2*Q+32,2*Q+24,`<path d="M${cx} ${cy}V${y}A${Q} ${Q} 0 1 0 ${x+2*Q} ${cy}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+sq(cx,cy,1,-1)+tx(cx+Q/2+4,cy-9,`${r} cm`,12)];
+ const [W,H,b]=k===0?[2*Q+32,Q+44,`<path d="M${x} ${cy}A${Q} ${Q} 0 0 1 ${x+2*Q} ${cy}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+span(x,x+2*Q,cy+13,`${2*r} cm`,'#22324a',16)]:k===1?[Q*1.5+32,Q*1.5+44,`<path d="M${x} ${y}A${Q*1.5} ${Q*1.5} 0 0 1 ${x+Q*1.5} ${y+Q*1.5}H${x}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+sq(x,y+Q*1.5,1,-1)+span(x,x+Q*1.5,y+Q*1.5+13,`${r} cm`,'#22324a',16)]:[2*Q+32,2*Q+24,`<path d="M${cx} ${cy}V${y}A${Q} ${Q} 0 1 0 ${x+2*Q} ${cy}Z" fill="#ffe9b8" stroke="#33455e" stroke-width="2.2"/>`+sq(cx,cy,1,-1)];
  return item(`${['지름이 '+2*r+' cm인 원의 반쪽이에요. 이','원을 똑같이 4조각으로 나눈 것 중 한 조각이에요. 이','원의 4분의 1을 잘라 냈어요. 남은'][k]} 도형의 둘레는 몇 cm일까요? (원주율: ${pi})`,a,[
   [dec(arc),'굽은 부분의 길이예요. 곧은 부분도 더해요.'],...mix(R,[[dec(arc+r),'곧은 부분의 길이를 다시 살펴보세요.'],[dec(C),'원 전체의 원주예요.'],[dec(C+2*r),'굽은 부분은 원주의 일부예요.'],[k===2?dec(C/4+2*r):null,'잘라 낸 조각의 둘레예요.']])],
   `굽은 부분은 원주의 ${m}/${f}이므로 ${2*r} × ${pi} ÷ ${f}${m>1?` × ${m}`:''} = ${dec(arc)}(cm)예요. 곧은 부분은 ${k?`반지름 두 개로 ${r} × 2 = ${2*r}(cm)`:`지름 ${2*r} cm`}이므로 둘레는 ${dec(arc)} + ${2*r} = ${a}(cm)예요.`,
   [['원 전체의 원주를 구해요.',`${2*r} × ${pi} = □`,dec(C)],[`굽은 부분은 원주의 ${m}/${f}이에요.`,`${dec(C)} ÷ ${f}${m>1?` × ${m}`:''} = □`,dec(arc)],['곧은 부분의 길이를 더해요.',`${dec(arc)} + ${2*r} = □`]],
-  svg(Math.round(W),Math.round(H),['반원','원을 4등분한 조각','원에서 4분의 1을 잘라 낸 도형'][k],b));});
+  (p=>k===2?lenPic(p,[cx,0],[[[cx,cy],[x+2*Q,cy],`${r} cm`,0,{s:12}]]):p)(svg(Math.round(W),Math.round(H),['반원','원을 4등분한 조각','원에서 4분의 1을 잘라 낸 도형'][k],b)));});
 
 const cylPic=(r,h,k)=>{const z=Math.min(58/r,96/h),rx=Math.max(26,r*z),hh=Math.max(44,h*z),ry=rx*.3,cx=rx+12,y=ry+8,b=y+hh,t=40*Math.PI/180,u=rx*Math.cos(t),v=ry*Math.sin(t),st='stroke="#33455e" stroke-width="2"',el=(cy,f,o='')=>`<ellipse cx="${n1(cx)}" cy="${n1(cy)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${f}" ${st}${o}/>`;
  const body=`<path d="M${n1(cx-rx)} ${n1(y)}V${n1(b)}A${n1(rx)} ${n1(ry)} 0 0 0 ${n1(cx+rx)} ${n1(b)}V${n1(y)}" fill="#e3f1ff" ${st}/>`+el(y,'#f5faff')+`<path d="M${n1(cx-rx)} ${n1(b)}A${n1(rx)} ${n1(ry)} 0 0 1 ${n1(cx+rx)} ${n1(b)}" fill="none" stroke="#8a97a8" stroke-width="1.4" stroke-dasharray="4 3"/>`;

@@ -1226,22 +1226,22 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/g2-math.js?v=261226"></script>
 <script src="modules/g3-math.js?v=261226"></script>
 <script src="modules/g4-math.js?v=270102"></script>
-<script src="modules/g5-math.js?v=261226"></script>
+<script src="modules/g5-math.js?v=270102d"></script>
 <script src="modules/g6-math.js?v=261226"></script>
 <script src="modules/choice-mix.js?v=261225"></script>
 <script src="modules/top-math.js?v=270102"></script>
 <script src="modules/top-math-g12.js?v=261224"></script>
-<script src="modules/top-math-g3.js?v=261224"></script>
-<script src="modules/top-math-g4.js?v=270102b"></script>
-<script src="modules/top-math-g5.js?v=261224"></script>
-<script src="modules/top-math-g6.js?v=261224"></script>
+<script src="modules/top-math-g3.js?v=270102d"></script>
+<script src="modules/top-math-g4.js?v=270102d"></script>
+<script src="modules/top-math-g5.js?v=270102d"></script>
+<script src="modules/top-math-g6.js?v=270102d"></script>
 <script src="modules/top-more-g1.js?v=261224"></script>
 <script src="modules/top-more-g2.js?v=261224"></script>
 <script src="modules/top-more-g3.js?v=261226"></script>
-<script src="modules/top-more-g4.js?v=270102c"></script>
-<script src="modules/top-more-g5.js?v=270102"></script>
-<script src="modules/top-more-g6.js?v=261226"></script>
-<script src="modules/top-remake.js?v=261226"></script>
+<script src="modules/top-more-g4.js?v=270102d"></script>
+<script src="modules/top-more-g5.js?v=270102d"></script>
+<script src="modules/top-more-g6.js?v=270102d"></script>
+<script src="modules/top-remake.js?v=270102d"></script>
 <script src="modules/skill-hints.js?v=261227"></script>
 <script src="modules/partner-talk.js?v=261231"></script>
 <style>
@@ -1380,9 +1380,10 @@ function measuredTriPic(A,o){
  const E=[[Q[0],Q[2]],[Q[2],Q[1]],[Q[0],Q[1]]];
  for(let i=0;i<(o.tick||0);i++){const [p,q]=E[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]),u=(q[1]-p[1])/L*5,v=(q[0]-p[0])/L*5,mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;s+='<line x1="'+n(mx-u)+'" y1="'+n(my+v)+'" x2="'+n(mx+u)+'" y2="'+n(my-v)+'" stroke="'+c[1]+'" stroke-width="2.2"/>';}
  let y0=0;if(mk){s+=mk.front;if(mk.out)H+=10;else{y0=top-6;H=top+h+6;}}
- if(o.side){o.side.forEach((g,i)=>{const [p,q]=E[i],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(i===2){s+=tx(mx,my+18,g);return;}const L=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=Math.abs(q[1]-p[1])/L*(i?1:-1),ny=-Math.abs(q[0]-p[0])/L;s+=tx(mx+nx*10,my+ny*10+3,g,i?'start':'end');});H+=8;}
+ if(o.side)H+=10;
  if(o.cap){s+=tx(130,H+15,o.cap,'middle',12.5);H+=22;}
- return '<svg viewBox="0 '+n(y0)+' 260 '+n(H-y0)+'" class="mdl" style="max-width:270px">'+s+'</svg>';
+ const pic='<svg viewBox="0 '+n(y0)+' 260 '+n(H-y0)+'" class="mdl" style="max-width:270px">'+s+'</svg>';
+ return o.side?lenPic(pic,[cx,cy],o.side.map((g,i)=>[E[i][0],E[i][1],g,/\?/.test(g),{gap:i<(o.tick||0)?8:4}])):pic;
 }
 // 각 하나의 표시. v=꼭짓점, p·q=두 변 위의 점, t=글자, ask=구하는 각인지. 알려 준 각은 파란 호, 구하는 각은 분홍 부채꼴이에요.
 // 돌려주는 값: back=부채꼴(변보다 먼저 그려요), arc=호, at=각 안쪽에서 글자가 호와 두 변에 닿지 않는 자리, box=[x,y,w,h]
@@ -1396,13 +1397,30 @@ function angleMark(v,p,q,t,ask,o){
 function rightMark(v,p,q,z){const e=[p,q].map(k=>{const x=k[0]-v[0],y=k[1]-v[1],L=Math.hypot(x,y)||1;return[x/L*(z||10),y/L*(z||10)];});return '<polyline points="'+[e[0],[e[0][0]+e[1][0],e[0][1]+e[1][1]],e[1]].map(d=>(v[0]+d[0]).toFixed(1)+','+(v[1]+d[1]).toFixed(1)).join(' ')+'" fill="none" stroke="#1c6fb8" stroke-width="2"/>';}
 // 변 pq의 길이 표시. 끝에서 끝까지 도형 바깥(c의 반대쪽)으로 휜 점선을 긋고 가운데에 길이를 써요. 알려 준 길이는 파란색, 구하는 길이(ask)는 분홍색이에요.
 // 점선 가운데에 글자가 들어갈 자리가 없으면 점선 바깥에 써요. 돌려주는 값: s=그림, box=[글자 가운데 x,y,w,h]
-function lenMark(p,q,c,t,ask){
+function lenMark(p,q,c,t,ask,o){
+ o=o||{};
  const n=z=>z.toFixed(1),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,m=[(p[0]+q[0])/2,(p[1]+q[1])/2];let N=[-dy/L,dx/L];if((m[0]-c[0])*N[0]+(m[1]-c[1])*N[1]<0)N=[-N[0],-N[1]];
- const fs=ask?15:13,w=[...t].reduce((a,k)=>a+(k===' '?.28:/[cm]/.test(k)?.75:.58),0)*fs,h=fs*.76,side=Math.abs(N[0])*w/2+Math.abs(N[1])*h/2,B=Math.max(9,Math.min(14,L*.14)),e=3,at=k=>{const s=k*(1-k)*4*(B-e)+e;return[p[0]+dx*k+N[0]*s,p[1]+dy*k+N[1]*s];};
- const cut=d=>{const o=[m[0]+N[0]*d,m[1]+N[1]*d];let a=1,b=0;for(let i=0;i<=80;i++){const z=at(i/80);if(Math.abs(z[0]-o[0])<w/2+4&&Math.abs(z[1]-o[1])<h/2+3){a=Math.min(a,i/80);b=Math.max(b,i/80);}}return{o,a,b};};
- let k=cut(Math.max(B,side+4));if(k.a<k.b&&k.a*L<9)k=cut(B+side+4);
- const arc=(a,b)=>{const A=at(a),Z=at(b),M=at((a+b)/2);return`<path d="M${n(A[0])} ${n(A[1])}Q${n(2*M[0]-(A[0]+Z[0])/2)} ${n(2*M[1]-(A[1]+Z[1])/2)} ${n(Z[0])} ${n(Z[1])}" fill="none" stroke="${ask?'#e05a88':'#4a8cc9'}" stroke-width="1.6" stroke-dasharray="3.5 2.5"/>`;};
- return{s:(k.a<k.b?arc(0,k.a)+arc(k.b,1):arc(0,1))+`<text x="${n(k.o[0])}" y="${n(k.o[1]+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${ask?'#b0204c':'#1c5a94'}">${t}</text>`,box:[...k.o,w,h]};}
+ const fs=ask?15:o.s||13,w=[...String(t)].reduce((a,k)=>a+(k===' '?.28:/[가-힣]/.test(k)?.95:k==='m'?.92:.6),0)*fs,h=fs*.76,side=Math.abs(N[0])*w/2+Math.abs(N[1])*h/2,B=L<36?6:Math.max(9,Math.min(14,L*.14)),e=3,at=k=>{const s=k*(1-k)*4*(B-e)+e;return[p[0]+dx*k+N[0]*s,p[1]+dy*k+N[1]*s];};
+ const sh=o.sh||0,cut=d=>{const o=[m[0]+N[0]*d+dx/L*sh,m[1]+N[1]*d+dy/L*sh];let a=1,b=0;for(let i=0;i<=80;i++){const z=at(i/80);if(Math.abs(z[0]-o[0])<w/2+4&&Math.abs(z[1]-o[1])<h/2+4){a=Math.min(a,i/80);b=Math.max(b,i/80);}}return{o,a,b};};
+ let k=cut(Math.max(B,side+(o.gap||4)));if(sh||k.a<k.b&&k.a*L<9)k=cut(B+side+4);
+ const arc=(a,b)=>{const A=at(a),Z=at(b),M=at((a+b)/2);return`<path d="M${n(A[0])} ${n(A[1])}Q${n(2*M[0]-(A[0]+Z[0])/2)} ${n(2*M[1]-(A[1]+Z[1])/2)} ${n(Z[0])} ${n(Z[1])}" fill="none" stroke="${ask?'#e05a88':o.c?o.c[0]:'#4a8cc9'}" stroke-width="1.6" stroke-dasharray="3.5 2.5"/>`;};
+ return{s:(k.a<k.b?arc(0,k.a)+arc(k.b,1):arc(0,1))+`<text x="${n(k.o[0])}" y="${n(k.o[1]+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${ask?'#b0204c':o.c?o.c[1]:'#1c5a94'}">${t}</text>`,box:[...k.o,w,h],arc:[0,.25,.5,.75,1].map(at)};}
+// 그림(svg)에 길이 표시 M=[[한쪽 끝, 다른 쪽 끝, 글자, 구하는 길이면 1, 옵션]]을 넣어요. c=도형 안쪽의 점(변마다 다르면 옵션 in). 글자가 잘리지 않게 그림의 범위도 넓혀요.
+// 옵션 any: 그림의 선(segs)과 다른 글자(names: [x,y,w,h])에 닿지 않는 자리를 골라요. 1이면 변의 양쪽에서, 2이면 바깥쪽에서만 골라요.
+function lenPic(svg,c,M,segs,names){
+ const S=segs||[],T=names||[],free=M.map((m,i)=>m[4]&&m[4].any?i:-1).filter(i=>i>=0);
+ const opt=i=>{const [p,q,t,a,o]=M[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]),d=o.in||c,z=[];for(const v of o.any===2?[d]:[d,[p[0]+q[0]-d[0],p[1]+q[1]-d[1]]]){const k=lenMark(p,q,v,t,a,o),s=Math.max(0,(k.box[2]-L)/2+6);z.push([k,0]);for(const sh of o.any===2?[-.1,.1,-.2,.2,-.3,.3].map(u=>u*L):s?[s,-s]:[])z.push([lenMark(p,q,v,t,a,{...o,sh}),.5+Math.abs(sh)/99]);if(o.any===2)for(const g of [18,26])z.push([lenMark(p,q,v,t,a,{...o,gap:g}),1]);}return z;};
+ const far=(b,[p,q])=>{let m=99;for(let i=0;i<=30;i++)m=Math.min(m,Math.hypot(Math.max(Math.abs(p[0]+(q[0]-p[0])*i/30-b[0])-b[2]/2,0),Math.max(Math.abs(p[1]+(q[1]-p[1])*i/30-b[1])-b[3]/2,0)));return m;};
+ const hit=(b,u)=>{const X=(b[2]+u[2])/2+4-Math.abs(b[0]-u[0]),Y=(b[3]+u[3])/2+3-Math.abs(b[1]-u[1]);return X>0&&Y>0?Math.min(X,Y)*3:0;},line=k=>k.arc.slice(1).map((z,i)=>[k.arc[i],z]);
+ const bad=(A,j)=>{const k=A[j],b=k.box;let z=0;S.forEach(s=>{z+=Math.max(0,3-far(b,s))*2;});T.forEach(t=>{z+=hit(b,t);});A.forEach((u,x)=>{if(x===j)return;z+=hit(b,u.box)+Math.max(0,3-Math.min(...line(u).map(s=>far(b,s))))*2;k.arc.forEach(e=>u.arc.forEach(g=>{if(Math.hypot(e[0]-g[0],e[1]-g[1])<5)z+=.3;}));});return z;};
+ let K=M.map(([p,q,t,a,o],i)=>free.includes(i)?null:lenMark(p,q,o&&o.in||c,t,a,o));
+ if(free.length){const O=free.map(opt);let best=null;const go=(j,P)=>{if(best&&best[0]<1e-6)return;if(j<free.length){O[j].forEach(z=>go(j+1,[...P,z]));return;}
+   const A=K.slice();P.forEach((z,i)=>{A[free[i]]=z[0];});const cost=P.reduce((a,z)=>a+z[1],0)+A.reduce((a,_,x)=>a+bad(A,x),0);if(!best||cost<best[0]-1e-6)best=[cost,A];};go(0,[]);K=best[1];}
+ const v=svg.match(/viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/).slice(1).map(Number),[vx,vy,w,h]=v;let x0=vx,y0=vy,x1=vx+w,y1=vy+h;
+ K.forEach(({box:b})=>{x0=Math.min(x0,b[0]-b[2]/2-4);x1=Math.max(x1,b[0]+b[2]/2+4);y0=Math.min(y0,b[1]-b[3]/2-4);y1=Math.max(y1,b[1]+b[3]/2+4);});
+ const W=x1-x0,H=y1-y0,n=z=>+z.toFixed(1);
+ return svg.replace(/viewBox="[^"]*"/,`viewBox="${n(x0)} ${n(y0)} ${n(W)} ${n(H)}"`).replace(/max-width:([\d.]+)px/,(_,m)=>`max-width:${Math.round(Math.min(m*W/w,Math.max(176,m*h/w)*W/H))}px`).replace('</svg>',K.map(k=>k.s).join('')+'</svg>');
+}
 // 다각형 Q의 각 표시. labs[i]=꼭짓점 글자(없으면 표시하지 않음, '?'는 구하는 각, '90°'는 직각 표시). 글자는 각 안쪽에 쓰고, 하나라도 자리가 좁으면 모두 꼭짓점 바깥(out(i))에 써요.
 function angleMarks(Q,labs,out,z){
  const N=Q.length,far=(x,y,w,h,p,q)=>{let m=99;for(let i=0;i<=24;i++)m=Math.min(m,Math.hypot(Math.max(Math.abs(p[0]+(q[0]-p[0])*i/24-x)-w/2,0),Math.max(Math.abs(p[1]+(q[1]-p[1])*i/24-y)-h/2,0)));return m;};
@@ -1972,12 +1990,12 @@ const fmtN=(x,d=2)=>{let s=(Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed
 const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 const SVGW=i=>`<svg viewBox="0 0 260 150" class="mdl" style="max-width:300px">${i}</svg>`;
-const lbl=(x,y,t,an='middle')=>`<text x="${x}" y="${y}" font-size="13" font-weight="800" fill="#2b2340" text-anchor="${an}">${t}</text>`;
+const lbl=(x,y,t,an='middle')=>`<text x="${x}" y="${y}" font-size="13" font-weight="800" fill="${/□/.test(t)?'#b0204c':'#1c5a94'}" text-anchor="${an}">${t}</text>`;
 const ST='fill="#fff4d6" stroke="#4a3b2a" stroke-width="3" stroke-linejoin="round"',DS='stroke="#e8434f" stroke-width="2" stroke-dasharray="5 4"';
-const rectSVG=(w,h)=>{const k=Math.min(165/w,104/h),pw=Math.max(40,w*k),ph=Math.max(32,h*k),x=140-pw/2,y=83-ph/2;return SVGW(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" ${ST}/>${lbl(140,(y-7).toFixed(1),w+' cm')}${lbl((x-7).toFixed(1),88,h+' cm','end')}`);};
-const paraSVG=(b,h)=>SVGW(`<path d="M50 120 L190 120 L230 40 L90 40 Z" ${ST}/><path d="M90 40 L90 120" ${DS}/><path d="M90 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(120,141,b+' cm')}${lbl(97,84,h+' cm','start')}`);
-const triSVG=(b,h)=>SVGW(`<path d="M50 120 L210 120 L120 30 Z" ${ST}/><path d="M120 30 L120 120" ${DS}/><path d="M120 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(130,141,b+' cm')}${lbl(127,96,h+' cm','start')}`);
-const trapSVG=(t,b,h)=>SVGW(`<path d="M40 120 L220 120 L180 40 L80 40 Z" ${ST}/><path d="M80 40 L80 120" ${DS}/><path d="M80 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(130,32,t+' cm')}${lbl(130,141,b+' cm')}${lbl(87,84,h+' cm','start')}`);
+const rectSVG=(w,h)=>{const k=Math.min(165/w,104/h),pw=Math.max(40,w*k),ph=Math.max(32,h*k),x=140-pw/2,y=83-ph/2;return lenPic(SVGW(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" ${ST}/>`),[140,83],[[[x,y],[x+pw,y],w+' cm'],[[x,y],[x,y+ph],h+' cm']]);};
+const paraSVG=(b,h)=>lenPic(SVGW(`<path d="M50 120 L190 120 L230 40 L90 40 Z" ${ST}/><path d="M90 40 L90 120" ${DS}/><path d="M90 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(97,84,h+' cm','start')}`),[140,80],[[[50,120],[190,120],b+' cm']]);
+const triSVG=(b,h)=>lenPic(SVGW(`<path d="M50 120 L210 120 L120 30 Z" ${ST}/><path d="M120 30 L120 120" ${DS}/><path d="M120 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(127,96,h+' cm','start')}`),[130,90],[[[50,120],[210,120],b+' cm']]);
+const trapSVG=(t,b,h)=>lenPic(SVGW(`<path d="M40 120 L220 120 L180 40 L80 40 Z" ${ST}/><path d="M80 40 L80 120" ${DS}/><path d="M80 112 h8 v8" fill="none" stroke="#e8434f" stroke-width="2"/>${lbl(87,84,h+' cm','start')}`),[130,80],[[[80,40],[180,40],t+' cm'],[[40,120],[220,120],b+' cm']]);
 const rhSVG=(d1,d2)=>rhombusPic(d1,d2);
 const tab=(h1,h2,xs,ys)=>`<table class="ptab"><tr><th>${h1}</th>${xs.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>${h2}</th>${ys.map(y=>`<td>${y}</td>`).join('')}</tr></table>`;
 const U2='cm²';
@@ -2254,9 +2272,9 @@ const angPic=(P,labs,more='')=>{const c=cen(P),m=angleMarks(P,labs,i=>outPt(P[i]
 sk('14k','4-1',2,'삼각형의 나머지 한 각(그림)',R=>{const a=R.i(3,8)*10,b=R.i(3,8)*10,c=180-a-b;if(c<25||c>120)return null;const arr=shuf(R,[a,b,c]),u=R.i(0,2),P=triAng(...arr);
  return{q:'? 안에 알맞은 각도는 몇 도일까요?',pic:angPic(P,arr.map((v,i)=>i===u?'?':v+'°')),a:arr[u]+'°',ch:[arr[u]+'°',(arr[u]+10)+'°',(arr[u]-10)+'°',(180-arr[u])+'°'],e:`삼각형의 세 각의 합은 180°예요. 180 − ${arr.filter((_,i)=>i!==u).join(' − ')} = ${arr[u]}(°)`};});
 sk('14l','4-2',2,'변의 길이로 삼각형 분류하기(그림)',R=>{const t=R.i(0,2);let sd;if(t===0){const a=R.i(3,9);let b=R.i(2,2*a-1);if(b===a)b=a+1;sd=[a,a,b];}else if(t===1){const a=R.i(3,9);sd=[a,a,a];}else{let x=R.i(3,9),y=R.i(3,9),z=R.i(3,9);if(x===y||y===z||x===z||x+y<=z||x+z<=y||y+z<=x)return null;sd=[x,y,z];}
- sd=shuf(R,sd);const P=triSide(sd[0],sd[1],sd[2]);let s=poly(P);const sides=[[P[1],P[2]],[P[0],P[2]],[P[0],P[1]]],c=cen(P);sides.forEach(([a,b],i)=>{const out=((a[0]+b[0])/2-c[0])*(a[1]-b[1])+((a[1]+b[1])/2-c[1])*(b[0]-a[0])>=0?1:-1,q=segLabelSpot(a,b,30,11,[],[],{sides:[out],ts:[.5]});s+=tx(q[0],q[1]+4,sd[i]+' cm',{s:12});});
+ sd=shuf(R,sd);const P=triSide(sd[0],sd[1],sd[2]);const sides=[[P[1],P[2]],[P[0],P[2]],[P[0],P[1]]];
  const S3='세 변의 길이가 모두 다른 삼각형',ans=['이등변삼각형','정삼각형',S3][t],ch=[['이등변삼각형',S3,'정삼각형'],['정삼각형',S3,'직각삼각형'],[S3,'이등변삼각형','정삼각형']][t];
- return{q:'변의 길이가 그림과 같은 삼각형의 이름으로 알맞은 것은?',pic:SV(260,150,s,300),a:ans,ch,e:[`두 변의 길이가 같으니까 이등변삼각형이에요. (세 변이 모두 같지는 않아요.)`,'세 변의 길이가 모두 같으니까 정삼각형이에요.','길이가 같은 변이 없어서 세 변의 길이가 모두 다른 삼각형이에요.'][t]};});
+ return{q:'변의 길이가 그림과 같은 삼각형의 이름으로 알맞은 것은?',pic:lenPic(SV(260,150,poly(P),300),cen(P),sides.map((z,i)=>[...z,sd[i]+' cm'])),a:ans,ch,e:[`두 변의 길이가 같으니까 이등변삼각형이에요. (세 변이 모두 같지는 않아요.)`,'세 변의 길이가 모두 같으니까 정삼각형이에요.','길이가 같은 변이 없어서 세 변의 길이가 모두 다른 삼각형이에요.'][t]};});
 sk('14m','4-2',2,'각의 크기로 삼각형 분류하기(그림)',R=>{const k=R.p(['예각삼각형','직각삼각형','둔각삼각형']);let A;if(k==='직각삼각형'){const x=R.i(3,7)*10;A=[90,x,90-x];}else if(k==='둔각삼각형'){const o=R.i(10,13)*10,x=R.i(2,(180-o)/10-2)*10;A=[o,x,180-o-x];}else{let x,y;do{x=R.i(5,8)*10;y=R.i(5,8)*10;}while(x+y<=100||180-x-y>=90||180-x-y<30);A=[x,y,180-x-y];}
  A=shuf(R,A);const P=triAng(...A);
  return{q:'세 각의 크기가 그림과 같은 삼각형을 각의 크기에 따라 분류하면 무엇일까요?',pic:angPic(P,A.map(v=>v+'°')),a:k,ch:['예각삼각형','직각삼각형','둔각삼각형'],e:{예각삼각형:'세 각이 모두 직각(90°)보다 작으니까 예각삼각형이에요.',직각삼각형:'한 각이 직각(90°)이니까 직각삼각형이에요.',둔각삼각형:'한 각이 직각보다 큰 둔각이니까 둔각삼각형이에요.'}[k]};});
@@ -2329,11 +2347,10 @@ sk('15c','5-1',3,'입력과 출력 기계 그림(곱셈)',R=>{const t=0,k=R.i(2,
  const rows=[[x1,f(x1)],[x2,f(x2)]];s+=`<g>`;rows.forEach((r,i)=>{s+=tx(60+i*110,86,`${r[0]} → ${r[1]}`,{s:15});});s+=`</g>`;
  const ans=f(x3),c=choicesNum(ans,[ans+1,ans-1,x3*(k+1)+k,f(x3)+k],R.r);return{q:`기계에 수를 넣으면 규칙에 따라 수가 나와요. 입력이 ${x3}일 때 출력은 얼마일까요?`,pic:SV(260,98,s,320),...c,e:`${rows[0][0]} → ${rows[0][1]}, ${rows[1][0]} → ${rows[1][1]}이니까 입력에 ${k}을 곱한 수가 출력이에요. ${x3} × ${k} = ${ans}`};});
 // ---------- 5-1 둘레와 넓이 ----------
-const Lshape=(W,H,cw,ch,labs)=>{const u=Math.min(150/W,100/H),x0=(260-W*u)/2,y0=(150-H*u)/2+4,P=[[0,0],[W-cw,0],[W-cw,ch],[W,ch],[W,H],[0,H]].map(p=>[x0+p[0]*u,y0+p[1]*u]);let s=poly(P);
- s+=tx(x0+W*u/2,y0+H*u+16,W+' cm')+tx(x0-6,y0+H*u/2+4,H+' cm',{a:'end'})+tx(x0+(W-cw)*u/2,y0-6,(W-cw)+' cm');if(labs){s+=((W-cw)*u<48?tx(x0+(W-cw)*u+6,y0+ch*u/2+4,ch+' cm',{a:'start',c:RED}):tx(x0+(W-cw)*u-6,y0+ch*u/2+4,ch+' cm',{a:'end',c:RED}))+(cw*u<44?tx(x0+W*u-6,y0+ch*u+17,cw+' cm',{a:'end',c:RED}):tx(x0+(W-cw/2)*u,y0+ch*u+17,cw+' cm',{c:RED}));}return s;};
+const Lshape=(W,H,cw,ch,labs)=>{const u=Math.min(150/W,100/H),x0=(260-W*u)/2,y0=(150-H*u)/2+4,P=[[0,0],[W-cw,0],[W-cw,ch],[W,ch],[W,H],[0,H]].map(p=>[x0+p[0]*u,y0+p[1]*u]);M=[[P[5],P[4],W+' cm'],[P[0],P[5],H+' cm'],[P[0],P[1],(W-cw)+' cm']],C=[x0+(W-cw)*u/2,y0+(H+ch)*u/2];if(labs)M.push([P[1],P[2],ch+' cm',0,{any:1}],[P[2],P[3],cw+' cm',0,{any:1}]);return lenPic(SV(260,150,poly(P),300),C,M,P.map((p,i)=>[p,P[(i+1)%6]]));};
 const Lset=R=>{const W=R.i(8,14),H=R.i(6,12),cw=R.i(2,W-4),ch=R.i(2,H-3);return{W,H,cw,ch};};
-sk('15d','5-1',6,'ㄱ자 도형의 넓이(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=W*H-cw*ch,c=choicesNum(a,[W*H,cw*ch,W*H+cw*ch,2*(W+H)],R.r);return{q:'그림과 같은 도형의 넓이는 몇 cm²일까요?',pic:SV(260,150,Lshape(W,H,cw,ch,true),300),...c,e:`가로 ${W} cm, 세로 ${H} cm인 큰 직사각형에서 빈 부분(${cw} × ${ch})을 빼요. ${W} × ${H} − ${cw} × ${ch} = ${a}(cm²)`};});
-sk('15e','5-1',6,'ㄱ자 도형의 둘레(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=2*(W+H),c=choicesNum(a,[W+H,W*H-cw*ch,2*(W+H)-2*(cw+ch),2*(W+H)+2*(cw+ch)],R.r);return{q:'그림과 같은 도형의 둘레는 몇 cm일까요?',pic:SV(260,150,Lshape(W,H,cw,ch,true),300),...c,e:`안으로 들어간 부분을 밖으로 밀어 내면 큰 직사각형과 둘레가 같아요. (${W} + ${H}) × 2 = ${a}(cm)`};});
+sk('15d','5-1',6,'ㄱ자 도형의 넓이(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=W*H-cw*ch,c=choicesNum(a,[W*H,cw*ch,W*H+cw*ch,2*(W+H)],R.r);return{q:'그림과 같은 도형의 넓이는 몇 cm²일까요?',pic:Lshape(W,H,cw,ch,true),...c,e:`가로 ${W} cm, 세로 ${H} cm인 큰 직사각형에서 빈 부분(${cw} × ${ch})을 빼요. ${W} × ${H} − ${cw} × ${ch} = ${a}(cm²)`};});
+sk('15e','5-1',6,'ㄱ자 도형의 둘레(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=2*(W+H),c=choicesNum(a,[W+H,W*H-cw*ch,2*(W+H)-2*(cw+ch),2*(W+H)+2*(cw+ch)],R.r);return{q:'그림과 같은 도형의 둘레는 몇 cm일까요?',pic:Lshape(W,H,cw,ch,true),...c,e:`안으로 들어간 부분을 밖으로 밀어 내면 큰 직사각형과 둘레가 같아요. (${W} + ${H}) × 2 = ${a}(cm)`};});
 sk('15f','5-1',6,'모눈종이 위 도형의 넓이',R=>{const t=R.i(0,2),u=22,gx=14,gy=12;const cols=R.i(7,10),rows=R.i(4,6);let s='';for(let i=0;i<=cols;i++)s+=line([gx+i*u,gy],[gx+i*u,gy+rows*u],'#d8c9a8',1);for(let j=0;j<=rows;j++)s+=line([gx,gy+j*u],[gx+cols*u,gy+j*u],'#d8c9a8',1);
  const X=i=>gx+i*u,Y=j=>gy+j*u;let P,name,a;
  if(t===0){const b=R.i(3,cols-2),h=R.i(2,rows-1),sh=R.i(1,cols-b);P=[[X(0),Y(rows)],[X(b),Y(rows)],[X(b+sh),Y(rows-h)],[X(sh),Y(rows-h)]];name='평행사변형';a=b*h;}
@@ -2344,10 +2361,10 @@ sk('15f','5-1',6,'모눈종이 위 도형의 넓이',R=>{const t=R.i(0,2),u=22,g
 const rawTriSide=(a,b,c)=>{const x=(b*b+c*c-a*a)/(2*c),y=Math.sqrt(Math.max(b*b-x*x,.01));return[[0,0],[c,0],[x,-y]];};
 const rawTriAng=(A,B,C)=>{const a=rad(A),b=rad(B),c=rad(C),AB=Math.sin(c),AC=Math.sin(b);return[[0,0],[AB,0],[AC*Math.cos(a),-AC*Math.sin(a)]];};
 const xf=(P,ang,flip)=>P.map(([x,y])=>{x=flip?-x:x;return[x*Math.cos(rad(ang))-y*Math.sin(rad(ang)),x*Math.sin(rad(ang))+y*Math.cos(rad(ang))];});
-const triPanels=(R,P,labelsA,labelsB,sideLab)=>{const T1=fit(P,sideLab?90:104,sideLab?78:88,78,sideLab?76:72),Q=xf(P,R.i(1,7)*45,R.r()<.5),T2=fit(Q,80,72,224,74);let s=poly(T1)+poly(T2);const c1=cen(T1),c2=cen(T2),used=[];T1.forEach((p,i)=>{const q=outPt(p,c1,15);used.push([q[0],q[1],17,17]);s+=tx(q[0],q[1]+6,labelsA[i],{s:16});});T2.forEach((p,i)=>{const q=outPt(p,c2,15);s+=tx(q[0],q[1]+6,labelsB[i],{s:16});});
- if(sideLab)sideLab.forEach(([i,j,t])=>{const a=T1[i],b=T1[j],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],sd=(m[0]-c1[0])*(a[1]-b[1])+(m[1]-c1[1])*(b[0]-a[0])>=0?1:-1,q=segLabelSpot(a,b,28,10,[],used,{sides:[sd]});used.push([q[0],q[1],28,12]);s+=tx(q[0],q[1]+4,t,{s:12,c:RED});});return{s,T1,T2};};
+const triPanels=(R,P,labelsA,labelsB,sideLab)=>{const T1=fit(P,sideLab?90:104,sideLab?78:88,78,sideLab?76:72),Q=xf(P,R.i(1,7)*45,R.r()<.5),T2=fit(Q,80,72,224,74);let s=poly(T1)+poly(T2);const c1=cen(T1),c2=cen(T2),names=[];T1.forEach((p,i)=>{const q=outPt(p,c1,sideLab?17:15);names.push([q[0],q[1],15,14]);s+=tx(q[0],q[1]+6,labelsA[i],{s:16});});T2.forEach((p,i)=>{const q=outPt(p,c2,15);names.push([q[0],q[1],15,14]);s+=tx(q[0],q[1]+6,labelsB[i],{s:16});});
+ return{s,T1,T2,c1,names,M:(sideLab||[]).map(([i,j,t])=>[T1[i],T1[j],t,0,{any:2,s:12}])};};
 sk('15g','5-2',3,'합동인 도형의 대응변(그림)',R=>{let a=R.i(3,9),b=R.i(3,9),c=R.i(3,9);if(a+b<=c||a+c<=b||b+c<=a||a===b||b===c||a===c)return null;const P=rawTriSide(a,b,c),L1=['ㄱ','ㄴ','ㄷ'],L2=['ㄹ','ㅁ','ㅂ'];const o=triPanels(R,P,L1,L2,[[0,1,c+' cm'],[1,2,a+' cm'],[0,2,b+' cm']]);
- const pairs=[['ㄹㅁ',c,'ㄱㄴ'],['ㅁㅂ',a,'ㄴㄷ'],['ㄹㅂ',b,'ㄱㄷ']],p=R.p(pairs);const ch=[a,b,c,Math.max(a,b,c)+1].map(v=>v+' cm');return{q:'삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 변 '+p[0]+'의 길이는 몇 cm일까요?',pic:SV(290,150,o.s,330),a:p[1]+' cm',ch,e:`합동인 도형에서 대응변의 길이는 같아요. 변 ${p[0]}의 대응변은 변 ${p[2]}이니까 ${p[1]} cm예요.`};});
+ const pairs=[['ㄹㅁ',c,'ㄱㄴ'],['ㅁㅂ',a,'ㄴㄷ'],['ㄹㅂ',b,'ㄱㄷ']],p=R.p(pairs);const ch=[a,b,c,Math.max(a,b,c)+1].map(v=>v+' cm');return{q:'삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 변 '+p[0]+'의 길이는 몇 cm일까요?',pic:lenPic(SV(290,150,o.s,330),o.c1,o.M,o.T1.map((p,i)=>[p,o.T1[(i+1)%3]]),o.names),a:p[1]+' cm',ch,e:`합동인 도형에서 대응변의 길이는 같아요. 변 ${p[0]}의 대응변은 변 ${p[2]}이니까 ${p[1]} cm예요.`};});
 sk('15h','5-2',3,'합동인 도형의 대응각(그림)',R=>{const A=R.i(4,8)*10,B=R.i(4,8)*10,C=180-A-B;if(C<40||C>100||A===B||B===C||A===C)return null;const P=rawTriAng(A,B,C),L1=['ㄱ','ㄴ','ㄷ'],L2=['ㄹ','ㅁ','ㅂ'];const o=triPanels(R,P,L1,L2,null);
  const pairs=[['ㄹ',A,'ㄱ'],['ㅁ',B,'ㄴ'],['ㅂ',C,'ㄷ']],p=R.p(pairs),T=o.T1,mk=[A,B,C].map((v,i)=>{const V=[T[i],T[(i+1)%3],T[(i+2)%3]],k=angleMark(...V,v+'°',false,{r:v===90?13:12,s:12,gap:1.5});return (v===90?rightMark(...V,9):k.arc)+k.tx(k.at);}),z=pairs.indexOf(p),U=o.T2,q=angleMark(U[z],U[(z+1)%3],U[(z+2)%3],'?',true,{r:14,s:14,gap:2}),s=o.s.replace(poly(T),poly(T)+mk.join('')).replace(poly(U),poly(U)+q.back+poly(U,'none')+q.arc+q.tx(q.at));return{q:`삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 각 ${p[0]}은 몇 도일까요?`,pic:SV(290,150,s,330),a:p[1]+'°',ch:[p[1]+'°',...[...new Set([A,B,C,p[1]+10,p[1]+20,Math.max(10,p[1]-10)].map(v=>v+'°'))].filter(x=>x!==p[1]+'°').slice(0,3)],e:`합동인 도형에서 대응각의 크기는 같아요. 각 ${p[0]}의 대응각은 각 ${p[2]}이니까 ${p[1]}°예요.`};});
 const SH={
@@ -2375,7 +2392,7 @@ sk('15m','5-2',3,'점대칭도형에서 대응점까지의 거리(그림)',R=>{c
 const cub=(a,b,c)=>{const W=Math.min(130,Math.max(70,46+a*8)),H=Math.min(90,Math.max(46,28+c*8)),D=Math.min(60,Math.max(30,20+b*6)),dx=D*.8,dy=-D*.55,x0=(260-W-dx)/2,yb=140,y0=yb-H;
  const A=[x0,y0],B=[x0+W,y0],C=[x0+W,yb],Dd=[x0,yb],A2=[A[0]+dx,A[1]+dy],B2=[B[0]+dx,B[1]+dy],C2=[C[0]+dx,C[1]+dy],D2=[Dd[0]+dx,Dd[1]+dy];
  let s=poly([A,B,B2,A2],'#fff4d6',2.5)+poly([B,C,C2,B2],'#ffd98a',2.5)+poly([A,B,C,Dd],'#ffe8b0',2.5);s+=line(Dd,D2,INK,2,'5 4')+line(D2,C2,INK,2,'5 4')+line(D2,A2,INK,2,'5 4');
- s+=tx(x0+W/2,yb+16,a+' cm')+tx(x0-6,(y0+yb)/2+4,c+' cm',{a:'end'})+tx((C[0]+C2[0])/2+8,(C[1]+C2[1])/2+14,b+' cm',{a:'start'});return SV(260,160,s,300);};
+ return lenPic(SV(260,160,s,300),[x0+W/2,(y0+yb)/2],[[Dd,C,a+' cm'],[A,Dd,c+' cm'],[C,C2,b+' cm',0,{in:A}]]);};
 sk('15n','5-2',5,'직육면체의 모서리 길이의 합(그림)',R=>{const a=R.i(2,9),b=R.i(2,9),c=R.i(2,9),sum=4*(a+b+c),cc=choicesNum(sum,[a+b+c,2*(a+b+c),a*b*c,sum+4],R.r,v=>v+' cm');return{q:'직육면체의 모든 모서리의 길이의 합은 몇 cm일까요?',pic:cub(a,b,c),...cc,e:`길이가 ${a} cm, ${b} cm, ${c} cm인 모서리가 각각 4개씩 있어요. (${a} + ${b} + ${c}) × 4 = ${sum}(cm)`};});
 // ---- 정육면체 전개도 ----
 const NETS=(()=>{const L=[];const row=(i,n)=>[...Array(n)].map((_,k)=>k===i?'X':'.').join('');for(let i=0;i<4;i++)for(let j=0;j<4;j++)L.push([row(i,4),'XXXX',row(j,4)]);for(let i=0;i<4;i++)for(let k=i+1;k<4;k++){L.push([[...Array(4)].map((_,q)=>q===i||q===k?'X':'.').join(''),'XXXX']);L.push(['XXXX',[...Array(4)].map((_,q)=>q===i||q===k?'X':'.').join('')]);}
@@ -2440,8 +2457,8 @@ sk('15y','6-1',5,'원그래프에서 모르는 비율 구하기',R=>{const v=pct
 sk('15z','6-1',6,'직육면체의 부피 · 겉넓이(그림)',R=>{const a=R.i(2,8),b=R.i(2,8),c=R.i(2,8);if(R.r()<.5){const v=a*b*c,cc=choicesNum(v,[a*b+c,a+b+c,2*(a*b+b*c+c*a),v+a],R.r,x=>x+' cm³');return{q:'직육면체의 부피는 몇 cm³일까요?',pic:cub(a,b,c),...cc,e:`(가로) × (세로) × (높이) = ${a} × ${b} × ${c} = ${v}(cm³)`};}
  const sa=2*(a*b+b*c+c*a),cc=choicesNum(sa,[a*b*c,a*b+b*c+c*a,sa+2*a,4*(a+b+c)],R.r,x=>x+' cm²');return{q:'직육면체의 겉넓이는 몇 cm²일까요?',pic:cub(a,b,c),...cc,e:`합동인 면이 3쌍 있어요. (${a}×${b} + ${b}×${c} + ${c}×${a}) × 2 = ${sa}(cm²)`};});
 sk('16a','6-1',6,'직육면체의 전개도와 겉넓이',R=>{const a=R.i(2,5),b=R.i(2,5),c=R.i(2,4),U=Math.max(8,Math.min(22,Math.floor(190/(2*a+2*c)),Math.floor(120/(b+2*c)))),x0=(250-(2*c+2*a)*U)/2,y0=(170-(b+2*c)*U)/2-6,rc=(x,y,w,h,f='#fff4d6')=>`<rect x="${x0+x*U}" y="${y0+y*U}" width="${w*U}" height="${h*U}" fill="${f}" stroke="${INK}" stroke-width="2"/>`;
- let s=rc(c,0,a,c)+rc(0,c,c,b)+rc(c,c,a,b,'#ffe8b0')+rc(c+a,c,c,b)+rc(c+a+c,c,a,b)+rc(c,c+b,a,c);s+=tx(x0+(c+a/2)*U,y0+(c+b)*U-4,'바닥',{s:11,c:'#7a6a4a'})+tx(x0+(c+a/2)*U,y0+(b+2*c)*U+15,a+' cm',{s:12})+tx(x0+(c+a+c+a)*U+6,y0+(c+b/2)*U+4,b+' cm',{s:12,a:'start'})+tx(x0-4,y0+(c+b+c/2)*U,c+' cm',{s:12,a:'end'});
- const sa=2*(a*b+b*c+c*a),cc=choicesNum(sa,[a*b*c,a*b+b*c+c*a,sa+2*a,2*(a+b+c)],R.r,x=>x+' cm²');return{q:'직육면체의 전개도예요. 이 직육면체의 겉넓이는 몇 cm²일까요?',pic:SV(260,172,s,320),...cc,e:`전개도의 여섯 면의 넓이를 모두 더해요. 합동인 면이 3쌍이라서 (${a}×${b} + ${b}×${c} + ${c}×${a}) × 2 = ${sa}(cm²)예요.`};});
+ let s=rc(c,0,a,c)+rc(0,c,c,b)+rc(c,c,a,b,'#ffe8b0')+rc(c+a,c,c,b)+rc(c+a+c,c,a,b)+rc(c,c+b,a,c);s+=tx(x0+(c+a/2)*U,y0+(c+b)*U-4,'바닥',{s:11,c:'#7a6a4a'});const X=i=>x0+i*U,Y=i=>y0+i*U;
+ const sa=2*(a*b+b*c+c*a),cc=choicesNum(sa,[a*b*c,a*b+b*c+c*a,sa+2*a,2*(a+b+c)],R.r,x=>x+' cm²');return{q:'직육면체의 전개도예요. 이 직육면체의 겉넓이는 몇 cm²일까요?',pic:lenPic(SV(260,172,s,320),[X(c+a/2),Y(c+b/2)],[[[X(c),Y(2*c+b)],[X(c+a),Y(2*c+b)],a+' cm'],[[X(2*c+2*a),Y(c)],[X(2*c+2*a),Y(c+b)],b+' cm'],[[X(c),Y(c+b)],[X(c),Y(2*c+b)],c+' cm']]),...cc,e:`전개도의 여섯 면의 넓이를 모두 더해요. 합동인 면이 3쌍이라서 (${a}×${b} + ${b}×${c} + ${c}×${a}) × 2 = ${sa}(cm²)예요.`};});
 // ---------- 6-2 쌓기나무 ----------
 const numGrid=(h,nx,ny,note)=>{const u=40,gx=(260-nx*u)/2;let s='';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){s+=`<rect x="${gx+x*u}" y="${10+y*u}" width="${u}" height="${u}" fill="#fff4d6" stroke="${INK}" stroke-width="2.5"/>`+tx(gx+x*u+u/2,10+y*u+u/2+7,h[y][x],{s:22});}
  if(note)s+=tx(130,10+ny*u+22,note,{s:13,c:'#7a6a4a'});return SV(260,ny*u+34,s,300);};
@@ -2470,8 +2487,8 @@ sk('16g','6-2',6,'원기둥 · 원뿔 · 구 이름(그림)',R=>{const k=R.p(['c
 sk('16h','6-2',6,'돌려서 만든 입체도형(그림)',R=>{const k=R.p(['cyl','cone','sph']);let s=`<line x1="40" y1="6" x2="40" y2="138" stroke="#1e88e5" stroke-width="2.5" stroke-dasharray="6 4"/>`+tx(40,152,'기준',{s:12,c:'#1e88e5'});
  if(k==='cyl')s+=poly([[40,36],[110,36],[110,116],[40,116]],'#ffd180',2.5);else if(k==='cone')s+=poly([[40,26],[40,116],[120,116]],'#ffd180',2.5);else s+=`<path d="M40 26 A50 50 0 0 1 40 126 Z" fill="#ffd180" stroke="${INK}" stroke-width="2.5"/>`;
  s+=`<path d="M140 76 H190 M180 66 l10 10 -10 10" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`+tx(225,90,'?',{s:44,c:'#7a6a4a'});return{q:'파란 점선을 기준으로 평면도형을 한 바퀴 돌리면 어떤 입체도형이 될까요?',pic:SV(260,156,s,300),a:SOL3[k],ch:Object.values(SOL3),e:{cyl:'직사각형을 한 변을 기준으로 돌리면 원기둥이 돼요.',cone:'직각삼각형을 직각을 낀 한 변을 기준으로 돌리면 원뿔이 돼요.',sph:'반원을 지름을 기준으로 돌리면 구가 돼요.'}[k]};});
-sk('16i','6-2',6,'원기둥의 전개도에서 옆면의 가로',R=>{const r=R.i(2,10),h=R.i(3,12),C=fmtN(2*3.14*r);let s=`<rect x="40" y="46" width="130" height="64" fill="${FILL}" stroke="${INK}" stroke-width="2.5"/><circle cx="105" cy="28" r="18" fill="#bbdefb" stroke="${INK}" stroke-width="2.5"/><circle cx="105" cy="128" r="18" fill="#bbdefb" stroke="${INK}" stroke-width="2.5"/>`+line([105,28],[123,28],RED,3)+dot([105,28],INK,3)+tx(131,32,r+' cm',{s:12,a:'start'})+tx(178,82,h+' cm',{s:13,a:'start'})+tx(105,86,'?',{s:22})+line([172,46],[172,110],RED,2);
- const c=choicesNum(Number(C),[3.14*r,2*3.14*r*r,3.14*r*r,3.14*r*2+h],R.r,v=>fmtN(v)+' cm');return{q:`원기둥의 전개도예요. 원주율을 3.14로 할 때, 옆면인 직사각형의 가로(?)는 몇 cm일까요?`,pic:SV(260,152,s,300),...c,e:`옆면의 가로는 밑면인 원의 둘레(원주)와 같아요. 반지름이 ${r} cm이니까 ${r} × 2 × 3.14 = ${C}(cm)예요.`};});
+sk('16i','6-2',6,'원기둥의 전개도에서 옆면의 가로',R=>{const r=R.i(2,10),h=R.i(3,12),C=fmtN(2*3.14*r);let s=`<rect x="40" y="46" width="130" height="64" fill="${FILL}" stroke="${INK}" stroke-width="2.5"/><circle cx="105" cy="28" r="18" fill="#bbdefb" stroke="${INK}" stroke-width="2.5"/><circle cx="105" cy="128" r="18" fill="#bbdefb" stroke="${INK}" stroke-width="2.5"/>`+line([105,28],[123,28],RED,3)+dot([105,28],INK,3)+tx(131,32,r+' cm',{s:12,a:'start',c:'#1c5a94'});
+ const c=choicesNum(Number(C),[3.14*r,2*3.14*r*r,3.14*r*r,3.14*r*2+h],R.r,v=>fmtN(v)+' cm');return{q:`원기둥의 전개도예요. 원주율을 3.14로 할 때, 옆면인 직사각형의 가로(?)는 몇 cm일까요?`,pic:lenPic(SV(260,152,s,300),[105,78],[[[170,46],[170,110],h+' cm'],[[40,110],[170,110],'?',1,{in:[105,200]}]]),...c,e:`옆면의 가로는 밑면인 원의 둘레(원주)와 같아요. 반지름이 ${r} cm이니까 ${r} × 2 × 3.14 = ${C}(cm)예요.`};});
 sk('16j','6-2',6,'원뿔의 높이 · 모선 · 밑면의 반지름(그림)',R=>{const w=100,y=80,ap=[130,20],bx=[130-w/2,112],cx2=[130+w/2,112],ctr=[130,112];const labs=shuf(R,['모선','높이','밑면의 반지름']),G=['가','나','다'];let s=cone(130,66,100,112)+line(ap,cx2,RED,3)+line(ap,[130,114],'#1e88e5',3,'5 4')+line([130,114],cx2,'#2e7d32',3);
  s+=tx(172,56,G[labs.indexOf('모선')],{s:16,c:RED})+tx(118,70,G[labs.indexOf('높이')],{s:16,c:'#1e88e5',a:'end'})+tx(166,134,G[labs.indexOf('밑면의 반지름')],{s:16,c:'#2e7d32'});
  const t=R.p(labs);return{q:`원뿔에서 ${t}에 해당하는 것은 가, 나, 다 중 어느 것일까요?`,pic:SV(260,146,s,300),a:G[labs.indexOf(t)],ch:G,e:{모선:'뿔의 꼭짓점과 밑면인 원의 둘레 위의 한 점을 이은 선분이 모선이에요.',높이:'뿔의 꼭짓점에서 밑면에 수직으로 내린 선분의 길이가 높이예요.','밑면의 반지름':'밑면인 원의 중심에서 원 위의 한 점까지의 거리가 반지름이에요.'}[t]};});
@@ -2938,11 +2955,11 @@ sk('21f','3-1',2,'도형의 성질로 이름·설명 찾기',R=>{
  if(R.r()<.5){const ch=nm==='직각삼각형'?['정사각형','직사각형','직각삼각형','원']:[nm,'삼각형','직각삼각형','원'];return{q:`다음 설명에 알맞은 도형은?<br><b>${D[nm].d}</b>`,a:nm,ch,e:`${J(D[nm].d,'을를')} ${nm}이라고 해요.${nm==='직각삼각형'?'':' 정사각형도 네 각이 모두 직각이므로 직사각형이에요.'}`};}
  const t=R.p(D[nm].t),fs=sh(R,D[nm].f).slice(0,3),ch=sh(R,[t,...fs]);return{q:`${nm}에 대한 설명으로 알맞은 것은?`,a:t,ch,e:`${J(nm,'은는')} ${D[nm].d}이에요. 그래서 "${t}"가 알맞아요.`};});
 sk('21g','3-1',2,'직사각형·정사각형의 변의 길이(그림)',R=>{const sq=R.r()<.3;let s,ans,why;
- if(sq){const v=R.i(3,9),px=v*15,x0=130-px/2,y0=18;s=`<rect x="${x0}" y="${y0}" width="${px}" height="${px}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>${tx(130,y0-4,v+' cm',{s:14})}<line x1="${x0+px}" y1="${y0}" x2="${x0+px}" y2="${y0+px}" stroke="${RED}" stroke-width="6"/>${tx(x0+px+18,y0+px/2+5,'?',{s:20,c:RED})}`;ans=v;why='정사각형은 네 변의 길이가 모두 같아요.';return{q:'정사각형이에요. 빨간색 변의 길이는 몇 cm일까요?',pic:SV(260,px+34,s,280),...choicesNum(ans,[ans*2,ans+1,ans-1,ans*4],R.r,x=>x+' cm'),e:why+` 한 변이 ${v} cm이니까 빨간색 변도 ${v} cm예요.`};}
+ if(sq){const v=R.i(3,9),px=v*15,x0=130-px/2,y0=18;s=`<rect x="${x0}" y="${y0}" width="${px}" height="${px}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/><line x1="${x0+px}" y1="${y0}" x2="${x0+px}" y2="${y0+px}" stroke="${RED}" stroke-width="6"/>`;ans=v;why='정사각형은 네 변의 길이가 모두 같아요.';return{q:'정사각형이에요. 빨간색 변의 길이는 몇 cm일까요?',pic:lenPic(SV(260,px+34,s,280),[130,y0+px/2],[[[x0,y0],[x0+px,y0],v+' cm'],[[x0+px+2,y0],[x0+px+2,y0+px],'?',1]]),...choicesNum(ans,[ans*2,ans+1,ans-1,ans*4],R.r,x=>x+' cm'),e:why+` 한 변이 ${v} cm이니까 빨간색 변도 ${v} cm예요.`};}
  let w=R.i(4,12),h=R.i(2,8);if(w===h)w++;const pw=w*14,ph=h*14,x0=130-pw/2,y0=22,bot=R.r()<.5;
- s=`<rect x="${x0}" y="${y0}" width="${pw}" height="${ph}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>${tx(130,y0-6,w+' cm',{s:14})}${tx(x0-8,y0+ph/2+5,h+' cm',{s:14,a:'end'})}`;
- if(bot){s+=`<line x1="${x0}" y1="${y0+ph}" x2="${x0+pw}" y2="${y0+ph}" stroke="${RED}" stroke-width="6"/>${tx(130,y0+ph+20,'?',{s:20,c:RED})}`;ans=w;}else{s+=`<line x1="${x0+pw}" y1="${y0}" x2="${x0+pw}" y2="${y0+ph}" stroke="${RED}" stroke-width="6"/>${tx(x0+pw+16,y0+ph/2+6,'?',{s:20,c:RED})}`;ans=h;}
- const oth=bot?h:w;return{q:'직사각형이에요. 빨간색 변의 길이는 몇 cm일까요?',pic:SV(260,ph+y0+30,s,280),...choicesNum(ans,[oth,ans+1,ans-1,w+h],R.r,x=>x+' cm'),e:`직사각형은 마주 보는 두 변의 길이가 같아요. 빨간색 변의 맞은편 변이 ${ans} cm이니까 빨간색 변도 ${ans} cm예요.`};});
+ s=`<rect x="${x0}" y="${y0}" width="${pw}" height="${ph}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>`;
+ if(bot){s+=`<line x1="${x0}" y1="${y0+ph}" x2="${x0+pw}" y2="${y0+ph}" stroke="${RED}" stroke-width="6"/>`;ans=w;}else{s+=`<line x1="${x0+pw}" y1="${y0}" x2="${x0+pw}" y2="${y0+ph}" stroke="${RED}" stroke-width="6"/>`;ans=h;}
+ const oth=bot?h:w;return{q:'직사각형이에요. 빨간색 변의 길이는 몇 cm일까요?',pic:lenPic(SV(260,ph+y0+30,s,280),[130,y0+ph/2],[[[x0,y0],[x0+pw,y0],w+' cm'],[[x0,y0],[x0,y0+ph],h+' cm'],bot?[[x0,y0+ph+2],[x0+pw,y0+ph+2],'?',1]:[[x0+pw+2,y0],[x0+pw+2,y0+ph],'?',1]]),...choicesNum(ans,[oth,ans+1,ans-1,w+h],R.r,x=>x+' cm'),e:`직사각형은 마주 보는 두 변의 길이가 같아요. 빨간색 변의 맞은편 변이 ${ans} cm이니까 빨간색 변도 ${ans} cm예요.`};});
 
 // ---------- 3-1 · 나눗셈 ----------
 sk('21h','3-1',3,'이야기로 나눗셈(몇 개씩 담으면?)',R=>{const k=R.i(2,9),q=R.i(3,9),N=k*q;const X=R.p([['사탕','개','봉지'],['구슬','개','상자'],['쿠키','개','접시'],['색연필','자루','통'],['딸기','개','바구니'],['색종이','장','묶음']]);
@@ -3465,8 +3482,8 @@ const pie5=(cols)=>{const cx=110,cy=110,r=95,N=cols.length;let s='';for(let i=0;
 const diaSVG5=(d1,d2)=>rhombusPic(d1,d2);
 const trapSVG5=(t,b)=>{const s=8,topW=t*s,botW=b*s,W=Math.max(botW+60,196),H=92;const tx=(W-topW)/2,bx=(W-botW)/2;return `<svg viewBox="0 0 ${W} ${H}" class="mdl" style="max-width:260px"><polygon points="${tx},15 ${tx+topW},15 ${bx+botW},${H-18} ${bx},${H-18}" fill="#fff4d6" stroke="#4a3b2a" stroke-width="3" stroke-linejoin="round"/><text x="${W/2}" y="${H-4}" font-size="12" font-weight="800" fill="#2b2340" text-anchor="middle">윗변 ${t} m · 아랫변 ${b} m</text></svg>`;};
 const boxSVG5=(a,b,c)=>{const k=Math.min(150/(a+c*.45),104/(b+c*.32)),w=a*k,h=b*k,dx=c*k*.45,dy=c*k*.32,x=(260-w-dx)/2,y=20+dy,n=z=>z.toFixed(1),P=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],Q=P.map(p=>[p[0]+dx,p[1]-dy]); // 앞면 P, 뒷면 Q
- const po=(a,f)=>`<polygon points="${a.map(p=>p.map(n).join(',')).join(' ')}" fill="${f}" stroke="#4a3b2a" stroke-width="2.6" stroke-linejoin="round"/>`,hi=(a,b)=>`<line x1="${n(a[0])}" y1="${n(a[1])}" x2="${n(b[0])}" y2="${n(b[1])}" stroke="#4a3b2a" stroke-width="1.8" stroke-dasharray="5 4"/>`,T=(x,y,s,a)=>`<text x="${n(x)}" y="${n(y)}" font-size="13" font-weight="800" fill="#2b2340" text-anchor="${a}">${s} cm</text>`;
- return `<svg viewBox="0 0 260 ${n(y+h+26)}" class="mdl" style="max-width:290px">${po([P[0],P[1],Q[1],Q[0]],'#fff4d6')}${po([P[1],P[2],Q[2],Q[1]],'#ffd98a')}${po(P,'#ffe8b0')}${hi(P[3],Q[3])}${hi(Q[3],Q[2])}${hi(Q[3],Q[0])}${T(x+w/2,y+h+18,a,'middle')}${T(x-7,y+h/2+5,b,'end')}${T(x+w+dx/2+8,y+h-dy/2+13,c,'start')}</svg>`;};
+ const po=(a,f)=>`<polygon points="${a.map(p=>p.map(n).join(',')).join(' ')}" fill="${f}" stroke="#4a3b2a" stroke-width="2.6" stroke-linejoin="round"/>`,hi=(a,b)=>`<line x1="${n(a[0])}" y1="${n(a[1])}" x2="${n(b[0])}" y2="${n(b[1])}" stroke="#4a3b2a" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+ return lenPic(`<svg viewBox="0 0 260 ${n(y+h+26)}" class="mdl" style="max-width:290px">${po([P[0],P[1],Q[1],Q[0]],'#fff4d6')}${po([P[1],P[2],Q[2],Q[1]],'#ffd98a')}${po(P,'#ffe8b0')}${hi(P[3],Q[3])}${hi(Q[3],Q[2])}${hi(Q[3],Q[0])}</svg>`,[x+w/2,y+h/2],[[P[3],P[2],a+' cm'],[P[0],P[3],b+' cm'],[P[2],Q[2],c+' cm',0,{in:P[0]}]]);};
 const netFaces5=(a,b,c)=>[
  {x:c,y:0,w:a,h:c,l:'가'},
  {x:0,y:c,w:c,h:b,l:'나'},
@@ -3731,7 +3748,7 @@ sk('26z','6-2',5,'반지름이 늘면 원주·넓이는 몇 배?',R=>{const k=R.
  return{q:`원의 반지름을 ${k}배로 늘리면 원의 ${area?'넓이':'둘레(원주)'}는 몇 배가 될까요?`,...mk(ans+'배',[(area?k:k*k)+'배',(k+1)+'배',(2*k)+'배',(k*k+k)+'배',(k*k-1)+'배']),e:area?`원의 넓이 = (반지름)×(반지름)×3.14이므로 반지름이 ${k}배면 넓이는 ${k}×${k} = ${k*k}배가 돼요.`:`원주 = (지름)×3.14이므로 지름이 ${k}배가 되면 원주도 ${k}배가 돼요.`};});
 sk('26aa','6-2',5,'굴렁쇠가 굴러간 거리',R=>{const d=R.p([20,30,40,50,60]),t=R.i(2,10),v=314*d*t;
  return{q:`지름이 ${d} cm인 굴렁쇠가 한 방향으로 ${t}바퀴 굴러갔어요. 굴러간 거리는 몇 cm일까요? (원주율: 3.14)`,...mk(D(v,2),[D(314*(d/2)*t,2),D(314*d,2),D(v*2,2),D(314*d*(t+1),2),D(v*10,2)]),e:`굴렁쇠가 한 바퀴 구르면 원주만큼 가요. 원주는 ${d} × 3.14 = ${D(314*d,2)}(cm)이므로 ${t}바퀴는 ${D(314*d,2)} × ${t} = ${D(v,2)}(cm)예요.`};});
-sk('26ab','6-2',5,'정사각형 안에 꼭 맞는 원의 넓이',R=>{const a=R.p([4,6,8,10,12,14,16,18,20]),r=a/2,svg=`<svg viewBox="0 0 160 140" class="mdl" style="max-width:190px"><rect x="30" y="10" width="100" height="100" fill="#fff4d6" stroke="#4a3b2a" stroke-width="3"/><circle cx="80" cy="60" r="50" fill="#bfe3ff" stroke="#4a3b2a" stroke-width="3"/><text x="80" y="128" font-size="13" font-weight="800" text-anchor="middle" fill="#2b2340">${a} cm</text></svg>`;
+sk('26ab','6-2',5,'정사각형 안에 꼭 맞는 원의 넓이',R=>{const a=R.p([4,6,8,10,12,14,16,18,20]),r=a/2,svg=lenPic(`<svg viewBox="0 0 160 140" class="mdl" style="max-width:190px"><rect x="30" y="10" width="100" height="100" fill="#fff4d6" stroke="#4a3b2a" stroke-width="3"/><circle cx="80" cy="60" r="50" fill="#bfe3ff" stroke="#4a3b2a" stroke-width="3"/></svg>`,[80,60],[[[30,110],[130,110],a+' cm']]);
  return{q:`한 변이 ${a} cm인 정사각형 안에 꼭 맞게 그린 가장 큰 원의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic:svg,m:svg,...mk(D(314*r*r,2),[D(314*a*a,2),D(314*a,2),D(314*r,2),D(628*r*r,2)]),e:`가장 큰 원의 지름은 정사각형의 한 변과 같은 ${a} cm이고 반지름은 ${r} cm예요. ${r} × ${r} × 3.14 = ${D(314*r*r,2)}(cm²)`};});
 sk('26ac','6-2',5,'반원의 둘레와 넓이',R=>{const r=R.i(2,12);if(R.r()<.5)return{q:`반지름이 ${r} cm인 반원의 둘레는 몇 cm일까요? (원주율: 3.14)`,...mk(D(514*r,2),[D(314*r,2),D(628*r,2),D(414*r,2)]),e:`반원의 둘레는 곡선 부분(원주의 반)과 지름을 더해요. ${r*2} × 3.14 ÷ 2 = ${D(314*r,2)}이고 지름은 ${2*r}이므로 ${D(314*r,2)} + ${2*r} = ${D(514*r,2)}(cm)예요.`};
  return{q:`반지름이 ${r} cm인 반원의 넓이는 몇 cm²일까요? (원주율: 3.14)`,...mk(D(157*r*r,2),[D(314*r*r,2),D(157*r,2),D(314*r,2),D(157*(r*r+1),2)]),e:`반원의 넓이는 원의 넓이의 반이에요. ${r} × ${r} × 3.14 ÷ 2 = ${D(314*r*r,2)} ÷ 2 = ${D(157*r*r,2)}(cm²)`};});
@@ -4246,7 +4263,7 @@ sk('dp42a','4-2',2,'이등변삼각형의 바깥쪽 각 구하기',R=>{
 sk('dp42b','4-2',4,'겹친 두 직사각형의 바깥 선 길이',R=>{
   const w=R.i(8,14), h=R.i(4,7), ov=R.i(2,h-1), one=2*(w+h), ans=2*one-4*ov;
   const u=Math.min(170/(2*w-ov),88/(2*h-ov)), x0=44, y0=20, f=v=>v.toFixed(1), dx=(w-ov)*u, dy=(h-ov)*u, W=w*u, H=h*u;
-  const pic=dsvg(Math.ceil(x0+dx+W+10),Math.ceil(y0+dy+H+8),`<rect x="${x0}" y="${y0}" width="${f(W)}" height="${f(H)}" fill="rgba(77,171,247,0.22)" stroke="#8aa4bd" stroke-dasharray="4 3"/><rect x="${f(x0+dx)}" y="${f(y0+dy)}" width="${f(W)}" height="${f(H)}" fill="rgba(255,146,43,0.22)" stroke="#8aa4bd" stroke-dasharray="4 3"/><path d="M${x0} ${y0}h${f(W)}v${f(dy)}h${f(dx)}v${f(H)}h-${f(W)}v-${f(dy)}h-${f(dx)}Z" fill="none" stroke="#e03131" stroke-width="3" stroke-linejoin="round"/>`+dtx(f(x0+W/2),14,w+' cm',11.5,'#1c5f9e')+dtx(x0-5,f(y0+H/2+4),h+' cm',11.5,'#1c5f9e','end'),270);
+  const pic=lenPic(dsvg(Math.ceil(x0+dx+W+10),Math.ceil(y0+dy+H+8),`<rect x="${x0}" y="${y0}" width="${f(W)}" height="${f(H)}" fill="rgba(77,171,247,0.22)" stroke="#8aa4bd" stroke-dasharray="4 3"/><rect x="${f(x0+dx)}" y="${f(y0+dy)}" width="${f(W)}" height="${f(H)}" fill="rgba(255,146,43,0.22)" stroke="#8aa4bd" stroke-dasharray="4 3"/><path d="M${x0} ${y0}h${f(W)}v${f(dy)}h${f(dx)}v${f(H)}h-${f(W)}v-${f(dy)}h-${f(dx)}Z" fill="none" stroke="#e03131" stroke-width="3" stroke-linejoin="round"/>`,270),[x0+W/2,y0+H/2],[[[x0,y0],[x0+W,y0],w+' cm',0,{s:12}],[[x0,y0],[x0,y0+H],h+' cm',0,{s:12}]]);
   const c=choicesNum(ans,[2*one,2*one-2*ov,ans+2*ov,ans-2*ov],R.r,v=>v+' cm');
   return{q:`가로 ${w} cm, 세로 ${h} cm인 직사각형 2개를 한 변이 ${ov} cm인 정사각형만큼 겹쳐 놓았어요. 빨간 선의 길이는 모두 몇 cm일까요?`,pic,...c,g4:[dst('직사각형 하나의 네 변의 길이를 더해요.',`(${w} + ${h}) × 2 = □`,one),dst('직사각형이 2개예요.',`${one} × 2 = □`,2*one),dst(`겹친 정사각형의 네 변은 빨간 선이 아니에요. ${ov} × 4 = ${J(4*ov,'을를')} 빼요.`,`${2*one} − ${4*ov} = □`,ans)],e:`직사각형 하나의 네 변의 길이의 합은 (${w} + ${h}) × 2 = ${one}(cm)이고, 두 개이면 ${2*one} cm예요. 겹친 정사각형의 네 변 ${ov} × 4 = ${4*ov}(cm)는 빨간 선이 아니므로 빼면 ${ans} cm예요.`};
 });
@@ -4270,7 +4287,7 @@ sk('dp51b','5-1',3,'네 변의 길이의 합으로 정사각형의 한 변 구�
 sk('dp51c','5-1',6,'길 내기(등적변형)로 남은 밭의 넓이 구하기',R=>{
   const w=R.i(14,26), h=R.i(10,18), rw=R.i(2,4);
   const ans=(w-rw)*(h-rw);
-  const pic=dsvg(218,122,`<rect x="44" y="18" width="160" height="84" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="2"/><rect x="110" y="18" width="18" height="84" fill="#ffe8cc"/><rect x="44" y="51" width="160" height="18" fill="#ffe8cc"/><path d="M110 18v33H44M128 18v33h76M110 102V69H44M128 102V69h76" fill="none" stroke="#d9480f" stroke-width="1.6"/>`+dtx(124,13,w+' m',11.5)+dtx(39,64,h+' m',11.5,'#2b2340','end')+dtx(119,116,'길의 폭 '+rw+' m',11,'#c2410c'),262);
+  const pic=lenPic(dsvg(218,122,`<rect x="44" y="18" width="160" height="84" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="2"/><rect x="110" y="18" width="18" height="84" fill="#ffe8cc"/><rect x="44" y="51" width="160" height="18" fill="#ffe8cc"/><path d="M110 18v33H44M128 18v33h76M110 102V69H44M128 102V69h76" fill="none" stroke="#d9480f" stroke-width="1.6"/>`,262),[124,60],[[[44,18],[204,18],w+' m',0,{s:12}],[[44,18],[44,102],h+' m',0,{s:12}],[[110,102],[128,102],'길의 폭 '+rw+' m',0,{s:11,c:['#e07a3f','#c2410c']}]]);
   const c=choicesNum(ans,[w*h-w*rw-h*rw,w*h-(w+h)*rw,ans+rw*rw,w*h],R.r,v=>v+' m²');
   return{q:`가로 ${w} m, 세로 ${h} m인 직사각형 모양의 밭에 폭이 ${rw} m인 길을 가로와 세로로 냈어요. 길을 뺀 나머지 밭의 넓이는 몇 m²일까요?`,pic,...c,e:`나누어진 밭 네 조각을 붙이면 가로 ${w} − ${rw} = ${w-rw}(m), 세로 ${h} − ${rw} = ${h-rw}(m)인 직사각형이 돼요. 넓이는 ${w-rw} × ${h-rw} = ${ans}(m²)예요.`};
 });
@@ -4333,7 +4350,7 @@ sk('dp61c','6-1',6,'큰 정육면체 모퉁이를 잘라낸 입체의 겉넓이'
   const a=R.i(5,12), b=R.i(2,Math.min(4,a-3)), ans=6*a*a;
   const f=v=>v.toFixed(1), S=72, X=34, Y=30, s=S*b/a, dx=26, dy=-20, ex=dx*b/a, ey=dy*b/a, r=X+S, st='stroke="#1c5f9e" stroke-width="2" stroke-linejoin="round"';
   const P=(pts,c)=>`<path d="M${pts.map(([x,y])=>f(x)+' '+f(y)).join('L')}Z" fill="${c}" ${st}/>`;
-  const pic=dsvg(150,122,P([[X,Y],[X+dx,Y+dy],[r+dx,Y+dy],[r+ex,Y+ey],[r-s+ex,Y+ey],[r-s,Y]],'#d0ebff')+P([[r,Y+S],[r+dx,Y+S+dy],[r+dx,Y+dy],[r+ex,Y+ey],[r+ex,Y+s+ey],[r,Y+s]],'#74c0fc')+P([[X,Y],[r-s,Y],[r-s,Y+s],[r,Y+s],[r,Y+S],[X,Y+S]],'#a5d8ff')+P([[r-s+ex,Y+ey],[r+ex,Y+ey],[r+ex,Y+s+ey],[r-s+ex,Y+s+ey]],'#ffe3a8')+P([[r-s,Y],[r-s+ex,Y+ey],[r-s+ex,Y+s+ey],[r-s,Y+s]],'#ffc86b')+P([[r-s,Y+s],[r,Y+s],[r+ex,Y+s+ey],[r-s+ex,Y+s+ey]],'#fff0cf')+dtx(X+S/2,Y+S+15,a+' cm',12)+dtx(f(r-s-4),f(Y+s/2+5),b+' cm',11,'#a24b00','end'),200);
+  const pic=lenPic(dsvg(150,122,P([[X,Y],[X+dx,Y+dy],[r+dx,Y+dy],[r+ex,Y+ey],[r-s+ex,Y+ey],[r-s,Y]],'#d0ebff')+P([[r,Y+S],[r+dx,Y+S+dy],[r+dx,Y+dy],[r+ex,Y+ey],[r+ex,Y+s+ey],[r,Y+s]],'#74c0fc')+P([[X,Y],[r-s,Y],[r-s,Y+s],[r,Y+s],[r,Y+S],[X,Y+S]],'#a5d8ff')+P([[r-s+ex,Y+ey],[r+ex,Y+ey],[r+ex,Y+s+ey],[r-s+ex,Y+s+ey]],'#ffe3a8')+P([[r-s,Y],[r-s+ex,Y+ey],[r-s+ex,Y+s+ey],[r-s,Y+s]],'#ffc86b')+P([[r-s,Y+s],[r,Y+s],[r+ex,Y+s+ey],[r-s+ex,Y+s+ey]],'#fff0cf'),200),[X+S/2,Y+S/2],[[[X,Y+S],[r,Y+S],a+' cm',0,{s:12}],[[r-s,Y],[r-s,Y+s],b+' cm',0,{s:11,c:['#d0783a','#a24b00'],in:[r,Y+s/2]}]]);
   const c=choicesNum(ans,[ans-3*b*b,ans+3*b*b,ans-6*b*b,a*a*a-b*b*b],R.r,v=>v+' cm²');
   return{q:`한 모서리가 ${a} cm인 정육면체의 꼭짓점 부분에서 한 모서리가 ${b} cm인 작은 정육면체를 잘라 냈어요. 남은 입체도형의 겉넓이는 몇 cm²일까요?`,pic,...c,e:`작은 정육면체를 잘라 내면 바깥 면 3개만큼 줄고, 안쪽에 똑같은 면 3개가 새로 생겨요. 그래서 겉넓이는 처음과 같은 ${a} × ${a} × 6 = ${ans}(cm²)예요.`};
 });
@@ -4344,20 +4361,20 @@ sk('dp62a','6-2',5,'원·사분원·반원이 겹치거나 빠진 색칠한 넓�
   if(mode==='leaf'){
     const a=R.p([8,10,12,16,20]);
     const ans=+(a*a*0.57).toFixed(2);
-    const pic=dsvg(130,130,`<rect x="15" y="15" width="100" height="100" fill="#fff" stroke="#4a3b2a" stroke-width="2"/><path d="M15,115 A100,100 0 0,1 115,15 A100,100 0 0,1 15,115 Z" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/><text x="65" y="127" font-size="11" font-weight="800" fill="#2b2340" text-anchor="middle">${a} cm</text>`,170);
+    const pic=lenPic(dsvg(130,130,`<rect x="15" y="15" width="100" height="100" fill="#fff" stroke="#4a3b2a" stroke-width="2"/><path d="M15,115 A100,100 0 0,1 115,15 A100,100 0 0,1 15,115 Z" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>`,170),[65,65],[[[15,115],[115,115],a+' cm',0,{s:12}]]);
     const ch=[ans,+(a*a*0.785).toFixed(2),+(a*a*0.43).toFixed(2),+(a*a*0.215).toFixed(2)].map(v=>v+' cm²');
     return{q:`한 변이 ${a} cm인 정사각형 안에 원의 1/4을 두 개 그렸어요. 색칠한 부분의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic,a:ans+' cm²',ch:dsh(R,ch),e:`원의 1/4 두 개의 넓이를 더하면 정사각형보다 색칠한 부분만큼 더 커요. ${a} × ${a} × 3.14 ÷ 2 − ${a} × ${a} = ${ans}(cm²)예요.`};
   }
   if(mode==='corner'){
     const a=R.p([8,10,12,16,20]), r=a/2;
     const ans=+(a*a - r*r*3.14).toFixed(2);
-    const pic=dsvg(130,130,`<rect x="15" y="15" width="100" height="100" fill="#ffc9c9" stroke="#4a3b2a" stroke-width="2"/><circle cx="65" cy="65" r="50" fill="#fff" stroke="#e03131" stroke-width="2"/><text x="65" y="127" font-size="11" font-weight="800" fill="#2b2340" text-anchor="middle">${a} cm</text>`,170);
+    const pic=lenPic(dsvg(130,130,`<rect x="15" y="15" width="100" height="100" fill="#ffc9c9" stroke="#4a3b2a" stroke-width="2"/><circle cx="65" cy="65" r="50" fill="#fff" stroke="#e03131" stroke-width="2"/>`,170),[65,65],[[[15,115],[115,115],a+' cm',0,{s:12}]]);
     const ch=[ans,+(r*r*3.14).toFixed(2),+(a*a*0.5).toFixed(2),+(ans+10).toFixed(2)].map(v=>v+' cm²');
     return{q:`한 변이 ${a} cm인 정사각형에서 꼭 맞는 원을 뺀 색칠한 부분의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic,a:ans+' cm²',ch:dsh(R,ch),e:`(정사각형 넓이) − (원 넓이) = (${a}×${a}) − (${r}×${r}×3.14) = ${ans}(cm²)예요.`};
   }
   const r=R.p([4,6,8,10]), halfR=r/2;
   const big=+(r*r*3.14/2).toFixed(2), small=+(halfR*halfR*3.14).toFixed(2), ans=+(big-small).toFixed(2);
-  const pic=dsvg(150,95,`<path d="M15,75 A60,60 0 0,1 135,75 Z" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/><path d="M15,75 A30,30 0 0,1 75,75 Z" fill="#fff" stroke="#4a3b2a" stroke-width="1.8"/><path d="M75,75 A30,30 0 0,1 135,75 Z" fill="#fff" stroke="#4a3b2a" stroke-width="1.8"/><text x="75" y="90" font-size="11" font-weight="800" fill="#2b2340" text-anchor="middle">지름 ${2*r} cm</text>`,190);
+  const pic=lenPic(dsvg(150,95,`<path d="M15,75 A60,60 0 0,1 135,75 Z" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/><path d="M15,75 A30,30 0 0,1 75,75 Z" fill="#fff" stroke="#4a3b2a" stroke-width="1.8"/><path d="M75,75 A30,30 0 0,1 135,75 Z" fill="#fff" stroke="#4a3b2a" stroke-width="1.8"/>`,190),[75,40],[[[15,75],[135,75],'지름 '+2*r+' cm',0,{s:12}]]);
   const ch=[ans,big,+(r*r*3.14).toFixed(2),+(big+small).toFixed(2)].map(v=>v+' cm²');
   return{q:`지름이 ${2*r} cm인 큰 반원에서 지름이 ${r} cm인 작은 반원 2개를 뺀 색칠한 부분의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic,a:ans+' cm²',ch:dsh(R,ch),e:`(큰 반원 넓이) − (작은 원 1개 넓이) = (${r}×${r}×3.14÷2) − (${halfR}×${halfR}×3.14) = ${ans}(cm²)예요.`};
 });

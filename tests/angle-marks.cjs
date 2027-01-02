@@ -32,6 +32,7 @@ console.log('PASS angle-marks: measured angles, arcs on given and asked angles, 
 const html=read('index.html'),main=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(b=>b.includes("sk('14g'"));
 const game={console,document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null,createElement:()=>({style:{}}),head:{appendChild(){}}},S:{meta:{gs:'6-2'}},localStorage:{getItem:()=>null,setItem(){}},setTimeout:()=>0};game.window=game;vm.createContext(game);
 for(const m of html.slice(0,html.indexOf(main)).matchAll(/<script[^>]*src="((?:data\/math|modules\/(?:g\d-math|top-)|modules\/choice-mix)[^"?]*)/g))vm.runInContext(read(m[1]),game,{filename:m[1]});
+vm.runInContext(html.match(/^function hasJong\(.*$/m)[0]+'\n'+html.match(/^function josa\(.*$/m)[0],game); // 조사 붙이기
 vm.runInContext(main+'\n;globalThis.__game={SK,makeQ,TopMath};',game,{filename:'index.html'});
 const G=game.__game,make=id=>/^top/.test(id)?G.TopMath.make(id,Math.random):G.makeQ(G.SK.find(s=>s.id===id),Math.random);
 const attr=(t,k)=>(t.match(new RegExp(' '+k+'="([^"]*)"'))||[])[1],hyp=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
@@ -76,5 +77,18 @@ let cm=0;for(let i=0;i<2400;i++){const q=make('14r');if(!/cm/.test(q.a))continue
  assert.deepEqual(Object.keys(L).sort(),['01','30'],msg);assert.equal(ask.length,1,msg);assert.equal(side(ask[0]),/변 ㄹㄷ/.test(q.q)?'23':'12',msg);assert.equal(parseInt(q.a),/변 ㄹㄷ/.test(q.q)?L['01']:L['30'],msg);
  assert(Math.abs(d(0,1)/L['01']/(d(0,3)/L['30'])-1)<.01,'변의 길이와 쓰인 길이의 비 '+msg);assert(Math.min(d(0,1),d(0,3))>35,msg);assert(new Set(q.pic.match(/stroke="#4a8cc9"|stroke="#e05a88"/g)).size===2,msg);}
 assert(cm>500);
+// 길이가 나오는 그림: 쓰인 길이마다 양 끝을 잇는 점선이 있고, 실제 비율로 그린 그림은 점선의 길이가 쓰인 수와 맞음
+// [점선의 수, 비율을 맞춰 보는 점선(all=모두, 숫자=앞에서 몇 개)]
+const LEN={'21g':[[2,3],'all'],'14l':[[3],'all'],'7t':[[3],0],'dp42b':[[2],'all'],'9d':[[2],0],'9e':[[2],0],'9f':[[1],0],'9g':[[1],0],'9i':[[2],0],'9m':[[1],0],'15d':[[5],'all'],'15e':[[5],'all'],'dp51c':[[3],0],'5zHeight':[[1],0],'15g':[[3],'all'],'15n':[[3],0],'5y213':[[3],2],'5y214':[[3],2],'15z':[[3],0],'16a':[[3],'all'],'dp61c':[[2],'all'],'16i':[[2],0],'26ab':[[1],0],'dp62a':[[1],0],
+ top3_rectcut:[[2],'all'],top4_overlaprect:[[3,4],'all'],top4_stairs:[[5],0],top5_roadfield:[[2],'all'],top5_heightchange:[[2],'all'],top5_trapdiag:[[2],'all'],top5_pointsym:[[2,3],'all'],top5_halfshape:[[4],'all'],top5_ribbonbox:[[3],0],top6_levelwater:[[4],0],top6_prismnet:[[1],0],top6_cornercut:[[3],2],top6_stonewater:[[2],'all'],top6_glueface:[[3],2],top6_proprect:[[2],'all'],top6_semicircle:[[0,1],0],top6_track:[[1],0],top6_spinfront:[[0,2],'all']};
+const lens={};for(const [id,[want,scale]] of Object.entries(LEN))for(let i=0;i<250;i++){const q=make(id);if(!q)continue;lens[id]=(lens[id]||0)+1;const msg=id+' '+q.q+' '+q.a;
+ const M=[...q.pic.matchAll(/((?:<path d="[^"]+" fill="none" stroke="#[0-9a-f]{6}" stroke-width="1.6" stroke-dasharray="3.5 2.5"\/>){1,2})<text [^>]*fill="(#[0-9a-f]{6})">([^<]*)<\/text>/g)].map(m=>{const n=num([...m[1].matchAll(/ d="([^"]+)"/g)].map(x=>x[1]).join(' '));return{l:Math.hypot(n[0]-n[n.length-2],n[1]-n[n.length-1]),c:m[2],t:m[3]};});
+ assert(want.includes(M.length),'점선의 수 '+M.length+' '+msg);assert.equal((q.pic.match(/stroke-dasharray="3.5 2.5"/g)||[]).length>=M.length,true);assert(!/NaN|undefined/.test(q.pic),msg);assert(q.pic.length<=6000,msg);
+ M.forEach(m=>{assert(m.l>8,msg);assert.equal(/\?/.test(m.t),m.c==='#b0204c','구하는 길이만 분홍 '+m.t+' '+msg);});
+ const V=(scale==='all'?M:M.slice(0,scale)).map(m=>m.l/(/\?/.test(m.t)?+(q.a.match(/[\d.]+/)[0]):+m.t.match(/[\d.]+/)[0]));
+ if(V.length>1)assert(Math.max(...V)/Math.min(...V)<1.02,'그림의 길이와 쓰인 길이의 비 '+V.map(v=>v.toFixed(2))+' '+msg);}
+assert.equal(Object.keys(lens).length,42);assert(Object.values(lens).every(n=>n>40),JSON.stringify(lens));
 console.log('PASS angle-marks: 20 more figures',count);
 console.log('PASS angle-marks: parallelogram colours and side lengths',two,cm);
+
+console.log('PASS angle-marks: dotted length marks on',Object.keys(lens).length,'figures');
