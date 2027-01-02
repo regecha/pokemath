@@ -1213,7 +1213,7 @@
  const HEMO=/\p{Extended_Pictographic}/u;
  function hTokens(html){
   const out=[];let bold=false,i=0;
-  const re=/<span class="mx">(\d+)<span class="fr"><i>(\d+)<\/i><i>(\d+)<\/i><\/span><\/span>|<span class="fr"><i>(\d+)<\/i><i>(\d+)<\/i><\/span>|<(\/?)b>|<[^>]+>|([^<]+)/g;let m;
+  const re=/<span class="mx">(\d+)<span class="fr"><i>(\d+)<\/i><i>(\d+)<\/i><\/span><\/span>|<span class="fr"><i>([^<]+)<\/i><i>([^<]+)<\/i><\/span>|<(\/?)b>|<[^>]+>|([^<]+)/g;let m;
   const dec=t=>t.replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   while((m=re.exec(html))){
    if(m[1]!=null)out.push({k:'mx',A:m[1],n:m[2],d:m[3],b:bold});

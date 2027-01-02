@@ -358,6 +358,7 @@
   try{if(typeof window.townRevSync==='function')window.townRevSync();}catch(e){}
  }
 
+ const rvF=s=>typeof fmtMath==='function'?fmtMath(esc(String(s==null?'':s))):esc(String(s==null?'':s)); // 분수를 세로 분수로
  function revNormAns(v){return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().toLowerCase();}
  function revClosePopOverlay(){const el=document.getElementById('revPopOverlay');if(el)el.remove();}
  function revShowPopQ(q){
@@ -679,15 +680,15 @@
   if(detEl._k===key)return;
   const ob=detEl.querySelector('.rvLogs'),fromB=ob&&detEl._u===sel.uid&&ob.scrollTop>4?ob.scrollHeight-ob.scrollTop:0;detEl._k=key;detEl._u=sel.uid;
   const p=rvPc(sel.ok,sel.solved),mw=rvWeak([sel]).slice(0,2);
-  const curHTML=cur?`<div class=rvCurBox><div style="font-size:11.5px;color:#2b6cb0;font-weight:800;margin-bottom:3px">📺 푸는 중 · ${esc(cur.skName||'')}</div><div style="font-size:14.5px;font-weight:700;line-height:1.45;margin-bottom:${cur.ch&&cur.ch.length?6:0}px">${esc(cur.q)}</div>${cur.ch&&cur.ch.length?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px">${cur.ch.map((c,i)=>`<div style="background:#f4f7fb;border:1px solid #dbe4f0;border-radius:6px;padding:4px 7px">${i+1}. ${esc(c)}</div>`).join('')}</div>`:''}</div>`:'';
+  const curHTML=cur?`<div class=rvCurBox><div style="font-size:11.5px;color:#2b6cb0;font-weight:800;margin-bottom:3px">📺 푸는 중 · ${esc(cur.skName||'')}</div><div style="font-size:14.5px;font-weight:700;line-height:1.45;margin-bottom:${cur.ch&&cur.ch.length?6:0}px">${rvF(cur.q)}</div>${cur.ch&&cur.ch.length?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px">${cur.ch.map((c,i)=>`<div style="background:#f4f7fb;border:1px solid #dbe4f0;border-radius:6px;padding:4px 7px">${i+1}. ${rvF(c)}</div>`).join('')}</div>`:''}</div>`:'';
   const logs=all.filter(l=>!T.filterWrong||!l.ok);
   const logsHTML=logs.length?logs.slice(-60).reverse().map(l=>`<div class=rvLogRow>
    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
     <span class=pill style="font-size:11px;padding:1px 7px;${l.ok?'border-color:#2f9e6e;color:#1b6e4a;background:#eefaf2':'border-color:#e08a8a;color:#b3261e;background:#fff2f2'}">${l.ok?'✅ 정답':'❌ 오답'}</span>
     <span class=mut style="font-size:11.5px">#${l.no} · ${esc(l.skName||'')} · ${(l.ms/1000).toFixed(1)}초</span>
    </div>
-   <div style="font-size:13.5px;font-weight:700">${esc(l.q)}</div>
-   <div style="font-size:12px">답: <b style="color:${l.ok?'#1b6e4a':'#b3261e'}">${esc(l.choice||'-')}</b>${!l.ok?` · 정답 <b style="color:#1b6e4a">${esc(l.a)}</b>`:''}</div>
+   <div style="font-size:13.5px;font-weight:700">${rvF(l.q)}</div>
+   <div style="font-size:12px">답: <b style="color:${l.ok?'#1b6e4a':'#b3261e'}">${rvF(l.choice||'-')}</b>${!l.ok?` · 정답 <b style="color:#1b6e4a">${rvF(l.a)}</b>`:''}</div>
   </div>`).join(''):`<p class=mut style="font-size:12.5px;margin:8px 2px">${T.filterWrong&&all.length?'틀린 문제가 없어요 👏':'아직 푼 문제가 없어요'}</p>`;
   detEl.innerHTML=`<div class=rvMonBox>
    <div class=row style="align-items:center;gap:6px;flex-wrap:wrap">
@@ -721,7 +722,7 @@
   const few=A.filter(x=>x.q===0||x.q<med*.4).sort((a,b)=>a.q-b.q),help=A.filter(x=>x.q>=5&&x.c/x.q<.6).sort((a,b)=>a.c/a.q-b.c/b.q),good=A.filter(x=>x.q>=Math.max(8,med*.8)&&x.c/x.q>=.9).sort((a,b)=>b.c-a.c).slice(0,8);return{few,help,good};}
  function rvSumBody(d,prn){const g=rvGroups(d),P=(L,f)=>`<div class=rvSmP>${L.map(x=>`<span><b>${prn?esc(x.n):rvNm(x.n)}</b> <small>${f(x)}</small></span>`).join('')}</div>`,sc=x=>`${x.q}문제 ${rvPc(x.c,x.q)}%`;
   return `<div class=${prn?'cards':'tcKpiGrid'}>${[['학생',d.all.length+'명'],['푼 문제',d.q+'개'],['정답률',rvPc(d.c,d.q)+'%'],['한 명당',Math.round(d.q/Math.max(1,d.all.filter(x=>x.q).length))+'문제']].map(([l,v])=>prn?`<div><b>${v}</b><span>${l}</span></div>`:`<div class=tcKpi><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-  <h3>🎯 다시 보면 좋은 개념</h3>${d.weak.length?d.weak.slice(0,3).map((w,i)=>`<div class=rvSmL><b>${i+1}</b><div><b>${esc(w.name)}</b><span class=tcrSub>틀린 학생 <b>${w.who}명</b> · 정답률 ${rvPc(w.n-w.w,w.n)}% (${w.n}문제)</span>${w.ex.slice(0,2).map(e=>`<span class=tcrSub>✏️ ${esc(e.q)} → <b class=tcDown>${esc(e.c)}</b> (정답 ${esc(e.a)})</span>`).join('')}</div>${!prn&&rvIsM(w.sk)?`<span class=tcrBtns><button type=button class="btn blue sm" data-rvtv="${esc(w.sk)}">📺 같이 풀기</button><button type=button class="btn ghost sm" data-rvsh="${esc(w.sk)}">🖨 학습지</button></span>`:'<span></span>'}</div>`).join(''):'<p class=tcrNone>틀린 문제가 없어요 👏</p>'}
+  <h3>🎯 다시 보면 좋은 개념</h3>${d.weak.length?d.weak.slice(0,3).map((w,i)=>`<div class=rvSmL><b>${i+1}</b><div><b>${esc(w.name)}</b><span class=tcrSub>틀린 학생 <b>${w.who}명</b> · 정답률 ${rvPc(w.n-w.w,w.n)}% (${w.n}문제)</span>${w.ex.slice(0,2).map(e=>`<span class=tcrSub>✏️ ${rvF(e.q)} → <b class=tcDown>${rvF(e.c)}</b> (정답 ${rvF(e.a)})</span>`).join('')}</div>${!prn&&rvIsM(w.sk)?`<span class=tcrBtns><button type=button class="btn blue sm" data-rvtv="${esc(w.sk)}">📺 같이 풀기</button><button type=button class="btn ghost sm" data-rvsh="${esc(w.sk)}">🖨 학습지</button></span>`:'<span></span>'}</div>`).join(''):'<p class=tcrNone>틀린 문제가 없어요 👏</p>'}
   ${g.help.length?`<h3>👀 도움이 필요한 학생</h3>${P(g.help,x=>sc(x)+(x.w.length?' · '+esc(x.w[0]):''))}`:''}${g.good.length?`<h3>👏 잘한 학생</h3>${P(g.good,sc)}`:''}${g.few.length?`<h3>💤 적게 푼 학생</h3>${P(g.few,x=>x.q+'문제')}`:''}`;}
  function rvSumOpen(d,back){const rows=d.all.slice().sort((a,b)=>a.n.localeCompare(b.n,'ko'));
   M(`<div class=rvSm><h2>📋 학습 정리</h2><p class=tcHint>${rvWhen(d.t)} · ${esc(d.scope)}</p>${rvSumBody(d)}
@@ -909,14 +910,14 @@
    const ansList=Object.values(lq.answers||{}).sort((a,b)=>(b.ok?1:0)-(a.ok?1:0)||(a.ms-b.ms));
    const qHtml=(lq.fmt==='math'&&typeof fmtMath==='function')?fmtMath(String(lq.q||'')):esc(String(lq.q||''));
    const winHtml=lq.winner?`<span class=pill style="background:#fef3c7;border-color:#f59e0b;color:#92400e">🥇 1등: <b>${esc(lq.winner.name)}</b> (${(lq.winner.ms/1000).toFixed(2)}초 · +100코인 / 그 외 정답 +10코인)</span>`:`<span class=pill style="border-color:#2b6cb0;color:#2b6cb0">${lq.closed?'마감됨':'⏳ 1등 기다리는 중…'}</span>`;
-   const rowsHtml=ansList.length?ansList.map(a=>`<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #eadec2;font-size:12.5px"><span>${a.ok?'✅':'❌'}</span><b>${esc(a.name)}</b><span class=mut>${esc(a.choice||'-')} · ${(a.ms/1000).toFixed(2)}초</span>${lq.winner&&lq.winner.uid===a.uid?'<span style="margin-left:auto;color:#b45309;font-weight:700">🏆 1등 +100코인</span>':''}</div>`).join(''):'<span class=mut style="font-size:12.5px">아직 제출한 학생이 없어요.</span>';
+   const rowsHtml=ansList.length?ansList.map(a=>`<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #eadec2;font-size:12.5px"><span>${a.ok?'✅':'❌'}</span><b>${esc(a.name)}</b><span class=mut>${rvF(a.choice||'-')} · ${(a.ms/1000).toFixed(2)}초</span>${lq.winner&&lq.winner.uid===a.uid?'<span style="margin-left:auto;color:#b45309;font-weight:700">🏆 1등 +100코인</span>':''}</div>`).join(''):'<span class=mut style="font-size:12.5px">아직 제출한 학생이 없어요.</span>';
    el.innerHTML=`<div class=rvLiveQBox>
     <div class=row style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
      <b>⚡ 방금 출제한 돌발 문제</b>${winHtml}<span class=hudSp></span>
      ${lq.closed?'':`<button type=button class="btn ghost sm" id=rvPopCloseBtn>🔒 문제 마감</button>`}
      <button type=button class="btn ghost sm" id=rvPopHideBtn>닫기</button>
     </div>
-    <div style="font-size:14px;font-weight:700;margin-bottom:6px">${qHtml} <span class=mut style="font-size:12px">(정답: ${esc(String(lq.a||''))})</span></div>
+    <div style="font-size:14px;font-weight:700;margin-bottom:6px">${qHtml} <span class=mut style="font-size:12px">(정답: ${rvF(lq.a||'')})</span></div>
     <div style="max-height:150px;overflow-y:auto;background:#fff;border:1px solid #eadec2;border-radius:8px;padding:6px 10px">${rowsHtml}</div>
    </div>`;
    const cb=el.querySelector('#rvPopCloseBtn'),hb=el.querySelector('#rvPopHideBtn');
@@ -950,7 +951,7 @@
      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap"><span class=pill style="font-size:11px">${esc(c.skName)}</span><span class=hudSp></span><button type=button class="btn blue sm" style="flex-shrink:0;white-space:nowrap" data-pksend="${i}">⚡ 이 문제 출제</button></div>
      <div style="font-size:14px;font-weight:700;margin-bottom:4px">${qHtml}</div>
      ${c.pic?`<div style="margin:4px 0">${c.pic}</div>`:''}
-     <div class=mut style="font-size:12px">${c.ch.length?('보기: '+c.ch.map(x=>esc(stripTags(x))).join(' / ')+' · '):''}정답: <b style="color:#1b6e4a">${esc(stripTags(c.a))}</b></div>
+     <div class=mut style="font-size:12px">${c.ch.length?('보기: '+c.ch.map(x=>rvF(stripTags(x))).join(' / ')+' · '):''}정답: <b style="color:#1b6e4a">${rvF(stripTags(c.a))}</b></div>
     </div>`;
    }).join(''):'<p class=mut>현재 범위에서 문제를 뽑지 못했어요.</p>';
    const customHTML=`<div style="display:grid;gap:7px">
