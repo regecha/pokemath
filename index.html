@@ -1625,6 +1625,16 @@ function fmtMath(s,soft){ // 태그(<b> 등) 바깥의 글자에서만 분수를
  return COPFIX(s).split(/(<[^>]*>)/).map(seg=>{if(seg.charAt(0)==='<'&&seg.slice(-1)==='>')return seg;
   const h=seg.replace(/(\d+) (\d+)\/(\d+)(?![\d\/])|(^|[^\d\/])(\d+|[□▢▲■㉠㉡])\/(\d+|[□▢▲■㉠㉡])(?![\d\/□▢])/g,(m,A,B,C,pre,N,D)=>A!==undefined?`<span class="mx">${A}<span class="fr"><i>${B}</i><i>${C}</i></span></span>`:`${pre}<span class="fr"><i>${N}</i><i>${D}</i></span>`).replace(NOBREAK,m=>`<span style="${m.charAt(0)==='<'?'display:inline-block;':''}white-space:nowrap">${m}</span>`);
   return soft===1?h.replace(SOFTKEEP,(m,a,b)=>`${a}<span style="white-space:nowrap">${b}</span>`):h;}).join('');}
+// 빈칸(□)이 든 식도 세로 분수로: □/8의 빈칸은 분자 자리에 그대로 들어가요. box는 □ 자리에 넣을 단추나 답
+const mixBlank=h=>h.replace(/(\d+) (<span class="fr"><i>[^<]*<\/i><i>[^<]*<\/i><\/span>)/g,'<span class="mx">$1$2</span>'); // 1 □/8 → 대분수
+function fmtBlank(eq,box){const h=mixBlank(fmtMath(esc(String(eq==null?'':eq))));return box==null?h:h.replace('□',()=>box);}
+// 그림(SVG) 안의 글: '한 칸은 1/7 m'처럼 분수가 섞인 글을 세로 분수로 그려요. (x, y)는 글 가운데와 글 밑줄
+function svgFracText(x,y,t,s=12,c='#2b2340',w=800){
+ const W=v=>[...v].reduce((n,k)=>n+(/[가-힣]/.test(k)?.92:/[0-9]/.test(k)?.6:k===' '?.3:/[mM]/.test(k)?.86:.55),0)*s,T=(cx,cy,v,z=s)=>`<text x="${+cx.toFixed(1)}" y="${+cy.toFixed(1)}" font-size="${+z.toFixed(1)}" font-weight="${w}" fill="${c}" text-anchor="middle">${v}</text>`;
+ const P=String(t).split(/(\d+\/\d+)/).filter(Boolean).map(v=>{const m=v.match(/^(\d+)\/(\d+)$/);if(!m)return{v,w:W(v)};const f=Math.max(W(m[1]),W(m[2]))*.9+4;return{n:m[1],d:m[2],w:f+2};});
+ let X=x-P.reduce((n,p)=>n+p.w,0)/2;const mid=y-s*.35;
+ return P.map(p=>{const cx=X+p.w/2;X+=p.w;if(p.v!=null){const a=p.v.trim(),L=p.v.length-p.v.trimStart().length,R=p.v.length-p.v.trimEnd().length;return T(cx+(L-R)*s*.15,y,a);}
+  return T(cx,mid-s*.16,p.n,s*.9)+`<line x1="${+(cx-p.w/2+1).toFixed(1)}" y1="${+mid.toFixed(1)}" x2="${+(cx+p.w/2-1).toFixed(1)}" y2="${+mid.toFixed(1)}" stroke="${c}" stroke-width="1.4"/>`+T(cx,mid+s*.84,p.d,s*.9);}).join('');}
 // 줄이 바뀔 때 '15 / cm', '3/4 / 은', '★ / 에'처럼 갈라지지 않게 묶을 글: ① 수나 분수 + 단위 ② 분수 + 조사 ③ 기호·괄호·°·% + 조사 (뒤의 '때'까지)
 const NOBREAK=(()=>{const FR='(?:<span class="mx">\\d+)?<span class="fr"><i>[^<]*</i><i>[^<]*</i></span>(?:</span>)?',T='[가-힣.,!?)]',P='\\([^()<>]{1,9}\\)',PI='\\(원주율: [\\d.]+\\)';
  return new RegExp(`${PI}|(?:(?:${FR}|\\d[\\d.,]*) (?:km|cm|mm|mL|kg|[mgLt])[²³]?(?![A-Za-z])${T}*|${FR}(?:${P}${T}*|${T}+)|(?:\\d[\\d.,]*[°%]|${P}|[?×□▢○●◎◇◆△▲▽▼☆★♡♥■㉠-㉻]|[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]\\uFE0F?)[가-힣]+)(?: 때[가-힣]{0,2}[,.]?)?`,'g');})();
@@ -1916,7 +1926,7 @@ const distinctVals=(R,n,lo,hi,step)=>{const pool=[];for(let v=lo;v<=hi;v+=step)p
 sk('7g','4-1',1,'큰 수 읽기',R=>{const eok=R.r()<.4?R.i(1,9):0,man=R.i(2,9999),il=R.r()<.5?0:R.i(1,9999);const n=eok*1e8+man*1e4+il,ans=koNum(n);const s=String(n);const alt=[];for(let t=0;t<30&&alt.length<3;t++){const i=Math.floor(R.r()*s.length);const dg=String((+s[i]+R.i(1,9))%10);const m=+(s.slice(0,i)+dg+s.slice(i+1));if(m<1e4||String(m).length!==s.length)continue;const r=koNum(m);if(r!==ans&&!alt.includes(r))alt.push(r);}return{q:`다음 수를 바르게 읽은 것은?<br><b style="font-size:1.1em;color:#2f5aa8">${nf(n)}</b>`,a:ans,ch:[ans,...alt],e:`뒤에서부터 네 자리씩 끊어요. ${eok?'억':''}${eok?' · ':''}만 · 일의 순서로 읽어요 → ${ans}`};});
 sk('7h','4-1',1,'큰 수의 크기 비교',R=>{const len=R.i(6,9),lo=Math.pow(10,len-1),a=R.i(lo,lo*9);const s=String(a),i=R.i(1,len-1);let dg=(+s[i]+R.i(1,9))%10;let b=+(s.slice(0,i)+dg+s.slice(i+1));if(b===a||String(b).length!==len)b=a+Math.pow(10,len-1-i);const big=R.r()<.5,ans=big?Math.max(a,b):Math.min(a,b);return{q:`더 ${big?'큰':'작은'} 수는?`,a:nf(ans),ch:[nf(a),nf(b)],e:`자릿수가 같으면 높은 자리부터 차례로 비교해요 → ${nf(ans)}`};});
 sk('7i','4-1',1,'만 · 억 단위로 나타내기',R=>{if(R.r()<.5){const k=R.i(2,9999),n=k*10000;const c=choicesNum(n,[k*1000,k*100000,k*100,n+10000],R.r,nf);return{q:`10000이 ${nf(k)}개이면?`,...c,g4:[G1Math.step('오른쪽에서 네 자리씩 끊어 읽어요.','1만이 □개',k),G1Math.pick('만 단위를 숫자로 나타내요.','알맞은 수는 □')],e:`10000이 ${nf(k)}개 → ${nf(n)}`};}const k=R.i(2,9),n=k*10000;const c=choicesNum(n,[k*1000,k*1000000,k*100,k],R.r,nf);return{q:`${k}억은 1만이 몇 개인 수일까요?`,...c,g4:[G1Math.step('만, 억 단위의 관계를 알아봐요.','1억은 1만이 □개',10000),G1Math.step('억의 수만큼 곱해요.',`10000 × ${k} = □`,n)],e:`1억은 1만이 10000개예요. ${k}억 → 1만이 ${nf(n)}개`};});
-sk('7j','4-1',1,'10배 · 100배 · 1/10',R=>{const t=R.i(0,2);if(t===0){const a=R.i(11,9999),n=a*10;const c=choicesNum(n,[a*100,a*1000,a+10,a/10],R.r,nf);return{q:`${nf(a)}의 10배는?`,...c,e:`10배 하면 자리가 한 칸씩 올라가요 → ${nf(n)}`};}if(t===1){const a=R.i(11,9999),n=a*100;const c=choicesNum(n,[a*10,a*1000,a+100],R.r,nf);return{q:`${nf(a)}의 100배는?`,...c,e:`100배 하면 0이 두 개 붙어요 → ${nf(n)}`};}const a=R.i(11,9999)*10,n=a/10;const c=choicesNum(n,[a*10,a/100,a-10,a+10],R.r,nf);return{q:`${nf(a)}의 1/10은?`,...c,e:`1/10은 10으로 나눈 것이에요 → ${nf(n)}`};});
+sk('7j','4-1',1,'10배 · 100배 · 10분의 1',R=>{const t=R.i(0,2);if(t===0){const a=R.i(11,9999),n=a*10;const c=choicesNum(n,[a*100,a*1000,a+10,a/10],R.r,nf);return{q:`${nf(a)}의 10배는?`,...c,e:`10배 하면 자리가 한 칸씩 올라가요 → ${nf(n)}`};}if(t===1){const a=R.i(11,9999),n=a*100;const c=choicesNum(n,[a*10,a*1000,a+100],R.r,nf);return{q:`${nf(a)}의 100배는?`,...c,e:`100배 하면 0이 두 개 붙어요 → ${nf(n)}`};}const a=R.i(11,9999)*10,n=a/10;const c=choicesNum(n,[a*10,a/100,a-10,a+10],R.r,nf);return{q:`${nf(a)}의 1/10은?`,...c,e:`1/10은 10으로 나눈 것이에요 → ${nf(n)}`};});
 
 // ---------- 4-1 · 각도 ----------
 sk('7k','4-1',2,'예각 · 직각 · 둔각',R=>{const d=R.r()<.12?90:R.i(5,175);const ans=d<90?'예각':d===90?'직각':'둔각';return{q:`${d}°인 각은 어떤 각일까요?`,a:ans,ch:['예각','직각','둔각'],e:`0°보다 크고 90°보다 작으면 예각, 90°는 직각, 90°보다 크고 180°보다 작으면 둔각이에요 → ${ans}`};});
@@ -2359,7 +2369,7 @@ sk('15c','5-1',3,'입력과 출력 기계 그림(곱셈)',R=>{const t=0,k=R.i(2,
  const rows=[[x1,f(x1)],[x2,f(x2)]];s+=`<g>`;rows.forEach((r,i)=>{s+=tx(60+i*110,86,`${r[0]} → ${r[1]}`,{s:15});});s+=`</g>`;
  const ans=f(x3),c=choicesNum(ans,[ans+1,ans-1,x3*(k+1)+k,f(x3)+k],R.r);return{q:`기계에 수를 넣으면 규칙에 따라 수가 나와요. 입력이 ${x3}일 때 출력은 얼마일까요?`,pic:SV(260,98,s,320),...c,e:`${rows[0][0]} → ${rows[0][1]}, ${rows[1][0]} → ${rows[1][1]}이니까 입력에 ${k}을 곱한 수가 출력이에요. ${x3} × ${k} = ${ans}`};});
 // ---------- 5-1 둘레와 넓이 ----------
-const Lshape=(W,H,cw,ch,labs)=>{const u=Math.min(150/W,100/H),x0=(260-W*u)/2,y0=(150-H*u)/2+4,P=[[0,0],[W-cw,0],[W-cw,ch],[W,ch],[W,H],[0,H]].map(p=>[x0+p[0]*u,y0+p[1]*u]);M=[[P[5],P[4],W+' cm'],[P[0],P[5],H+' cm'],[P[0],P[1],(W-cw)+' cm']],C=[x0+(W-cw)*u/2,y0+(H+ch)*u/2];if(labs)M.push([P[1],P[2],ch+' cm',0,{any:1}],[P[2],P[3],cw+' cm',0,{any:1}]);return lenPic(SV(260,150,poly(P),300),C,M,P.map((p,i)=>[p,P[(i+1)%6]]));};
+const Lshape=(W,H,cw,ch,labs)=>{const u=Math.min(150/W,100/H),x0=(260-W*u)/2,y0=(150-H*u)/2+4,P=[[0,0],[W-cw,0],[W-cw,ch],[W,ch],[W,H],[0,H]].map(p=>[x0+p[0]*u,y0+p[1]*u]),M=[[P[5],P[4],W+' cm'],[P[0],P[5],H+' cm'],[P[0],P[1],(W-cw)+' cm']],C=[x0+(W-cw)*u/2,y0+(H+ch)*u/2];if(labs)M.push([P[1],P[2],ch+' cm',0,{any:1}],[P[2],P[3],cw+' cm',0,{any:1}]);return lenPic(SV(260,150,poly(P),300),C,M,P.map((p,i)=>[p,P[(i+1)%6]]));};
 const Lset=R=>{const W=R.i(8,14),H=R.i(6,12),cw=R.i(2,W-4),ch=R.i(2,H-3);return{W,H,cw,ch};};
 sk('15d','5-1',6,'ㄱ자 도형의 넓이(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=W*H-cw*ch,c=choicesNum(a,[W*H,cw*ch,W*H+cw*ch,2*(W+H)],R.r);return{q:'그림과 같은 도형의 넓이는 몇 cm²일까요?',pic:Lshape(W,H,cw,ch,true),...c,e:`가로 ${W} cm, 세로 ${H} cm인 큰 직사각형에서 빈 부분(${cw} × ${ch})을 빼요. ${W} × ${H} − ${cw} × ${ch} = ${a}(cm²)`};});
 sk('15e','5-1',6,'ㄱ자 도형의 둘레(그림)',R=>{const{W,H,cw,ch}=Lset(R),a=2*(W+H),c=choicesNum(a,[W+H,W*H-cw*ch,2*(W+H)-2*(cw+ch),2*(W+H)+2*(cw+ch)],R.r);return{q:'그림과 같은 도형의 둘레는 몇 cm일까요?',pic:Lshape(W,H,cw,ch,true),...c,e:`안으로 들어간 부분을 밖으로 밀어 내면 큰 직사각형과 둘레가 같아요. (${W} + ${H}) × 2 = ${a}(cm)`};});
@@ -4473,7 +4483,7 @@ sk('dp51e','5-1',5,'분모가 다른 두 색 테이프를 겹쳐 이은 길이',
   const nA=(wa*p+a)*L/p, nB=(wb*s+b)*L/s, nO=L/R.p([p,s,L]), n=nA+nB-nO, m=v=>dfr(v,L)+' m', ans=m(n);
   const ch=[...new Set([ans,m(nA+nB),m(nA+nB-2*nO),m(nA+nB+nO),`${wa+wb} ${a+b}/${p+s} m`])].slice(0,4);
   if(ch.length<4||Math.abs(wa+wb+(a+b)/(p+s)-n/L)<1e-9) return null;
-  const pic=dsvg(220,56,`<rect x="16" y="14" width="110" height="14" fill="#a5d8ff" stroke="#1c7ed6"/><rect x="96" y="28" width="110" height="14" fill="#ffd8a8" stroke="#e8590c"/>`+dtx(111,54,`겹친 부분 ${dfr(nO,L)} m`,10.5,'#c2410c'),250);
+  const pic=dsvg(220,66,`<rect x="16" y="14" width="110" height="14" fill="#a5d8ff" stroke="#1c7ed6"/><rect x="96" y="28" width="110" height="14" fill="#ffd8a8" stroke="#e8590c"/>`+svgFracText(111,55,`겹친 부분 ${dfr(nO,L)} m`,10.5,'#c2410c'),250);
   return{q:`길이가 ${m(nA)}인 파란색 테이프와 ${m(nB)}인 주황색 테이프를 ${m(nO)}만큼 겹쳐 이어 붙였어요. 이어 붙인 전체 길이는 몇 m일까요?`,pic,a:ans,g5:[dst(`분모를 ${J(L,'이로')} 통분하면 한 조각은 1/${L} m예요. 두 테이프는 모두 몇 조각일까요?`,`${nA} + ${nB} = □`,nA+nB),dst('겹친 부분은 두 번 세었으므로 한 번 빼요.',`${nA+nB} − ${nO} = □`,n),dpk(`1/${L} m 조각이 ${n}개예요.`,'전체 길이는 □')],ch:dsh(R,ch),e:`두 테이프의 길이의 합은 ${m(nA+nB)}예요. 겹친 부분은 두 번 더했으므로 ${m(nO)}를 한 번 빼면 ${ans}예요.`};
 });
 
@@ -6335,7 +6345,7 @@ function solHTML(q,c,ok,tail){
  const myLbl=(q.__mathTyped||!Array.isArray(q.ch)||!q.ch.includes(c))?'내가 쓴 답':'내가 고른 답';
  const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class=solChips><div class="solChip no"><small>${myLbl}</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
  const topFeedback=!ok&&q.topId&&typeof TopMath!=='undefined'?TopMath.feedback(q,c):'';
- return `<div class="explain sol">${chips}${topFeedback?`<div class=solMis>💡 선택한 답 다시 생각하기<br><span>${esc(topFeedback)}</span></div>`:mis?`<div class=solMis>⚠️ 혹시 <b>「${esc(mis.l)}」</b> 실수를 했나요?${mis.n?`<span>${esc(mis.n)}</span>`:''}</div>`:''}${solBody(q.e,null,q.a)}${q.m&&!q.pic?`<div class=mdlBox>${q.m}</div>`:''}${tail||''}</div>`;}
+ return `<div class="explain sol">${chips}${topFeedback?`<div class=solMis>💡 선택한 답 다시 생각하기<br><span>${fmtMath(esc(topFeedback))}</span></div>`:mis?`<div class=solMis>⚠️ 혹시 <b>「${esc(mis.l)}」</b> 실수를 했나요?${mis.n?`<span>${fmtMath(esc(mis.n))}</span>`:''}</div>`:''}${solBody(q.e,null,q.a)}${q.m&&!q.pic?`<div class=mdlBox>${q.m}</div>`:''}${tail||''}</div>`;}
 </script>
 <script src="modules/step-sol-g13.js?v=261226"></script>
 <script src="modules/step-sol-g46.js?v=261226"></script>
@@ -6348,7 +6358,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
   const misses=[];
   const top=!!(q.topId&&typeof TopMath!=='undefined'&&TopMath.get(q.topId)&&!TopMath.timed());
   const hints=top?TopMath.hints(q):null;
-  const stepText=v=>top?fmtMath(esc(v)):esc(v);
+  const stepText=v=>top||!(q.en||q.ko)?fmtMath(esc(v)):esc(v); // 수학은 분수를 세로 분수로
   function pickedFeedback(c,atEntry=false){
     if(!top||!Array.isArray(q.ch)||!q.ch.includes(c)||c===q.a)return '';
     const why=TopMath.feedback(q,c);
@@ -6381,14 +6391,14 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
   let doodleOn=false,doodle=[],doodleStroke=null; // ✏️ 필기: 윗부분(제목·문제·단계 카드)에 끄적이는 낙서. 단계가 넘어가면 지워져요(카드 배치가 바뀌어서). 팝업을 닫으면 버려져요.
   const box=()=>document.getElementById('mbox');
   function eqHtml(s,state){
-    const p=String(s.eq).split('□');
-    const pre=stepText(p[0]),post=stepText(p[1]||'');
-    if(state==='done')return pre+'<b class="stepAns">'+stepText(s.ans)+'</b>'+post;
-    if(s.choice){if(state==='cur')return pre+'<button type="button" class="stepBlank">?</button>'+post;return pre+'□'+post;}
+    const p=String(s.eq).split('□'),eq=p.length>1?p[0]+'□'+p[1]:p[0]+'□';
+    const put=h=>mixBlank(stepText(eq)).replace('□',()=>h); // 분수 안의 빈칸(□/8)도 세로 분수 모양 그대로
+    if(state==='done')return put('<b class="stepAns">'+stepText(s.ans)+'</b>');
+    if(s.choice)return put(state==='cur'?'<button type="button" class="stepBlank">?</button>':'□');
     if(state==='cur'){const ans=String(s.ans),neg=ans[0]==='-',digs=ans.replace(/[^0-9.]/g,'')||'0',src=wrongShow||typed;
       const cells=[];for(let i=0;i<digs.length;i++){const c=src[i];cells.push('<span class="stepDigit'+(c?'':' empty')+'">'+esc(c||'□')+'</span>');}
-      return pre+'<button type="button" class="stepBlank'+(typed?' has':'')+(wrongShow?' wrong stepShake':'')+'">'+(neg?'−':'')+cells.join('')+'</button>'+post;}
-    return pre+'□'+post;
+      return put('<button type="button" class="stepBlank'+(typed?' has':'')+(wrongShow?' wrong stepShake':'')+'">'+(neg?'−':'')+cells.join('')+'</button>');}
+    return put('□');
   }
   function vertHtml(){
     if(!st.vert)return '';
@@ -6466,7 +6476,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
         if(mode==='input'){
           const eq=sol.querySelector('.stepRow.cur .stepEq'),mEl=sol.querySelector('.stepMsg'),s=steps[cur];
           if(eq&&s)eq.innerHTML=eqHtml(s,'cur');
-          if(mEl)mEl.textContent=curMsg();
+          if(mEl)mEl.innerHTML=stepText(curMsg());
           if(bx.scrollTop!==y)bx.scrollTop=y;
           fitDoodle();
           emitSpec('upd');
@@ -6475,7 +6485,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
         if(mode==='choice'){
           sol.querySelectorAll('.stepChoice').forEach(b=>b.classList.toggle('wrong',+b.dataset.i===wrongChoice));
           const mEl=sol.querySelector('.stepMsg');
-          if(mEl)mEl.textContent=curMsg();
+          if(mEl)mEl.innerHTML=stepText(curMsg());
           if(bx.scrollTop!==y)bx.scrollTop=y;
           fitDoodle();
           emitSpec('upd');
@@ -6495,7 +6505,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
           if(cur>0){const fb=sol.querySelector('[data-top-first-feedback]');if(fb)fb.remove();}
           if(vEl)vEl.innerHTML=vertHtml();
           if(lEl)lEl.innerHTML=rowsHtml();
-          if(mEl)mEl.textContent=curMsg();
+          if(mEl)mEl.innerHTML=stepText(curMsg());
           if(nextCtrl!==lastCtrlHtml){const oc=sol.querySelector('.stepPad,.stepChoices');if(oc)oc.outerHTML=nextCtrl;lastCtrlHtml=nextCtrl;}
           bx.scrollTop=y;
           fitDoodle();
@@ -6513,7 +6523,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
       +'<div class="stepVertWrap">'+vertHtml()+'</div>'
       +(cur===0&&firstFeedback?'<div class="solMis" data-top-first-feedback><b>내가 고른 보기 다시 생각하기</b><br>'+stepText(firstFeedback)+'</div>':'')
       +'<div class="stepList">'+rowsHtml()+'</div>'
-      +'<div class="stepMsg"'+(top?' role="status" aria-live="polite"':'')+'>'+esc(curMsg())+'</div>'
+      +'<div class="stepMsg"'+(top?' role="status" aria-live="polite"':'')+'>'+stepText(curMsg())+'</div>'
       +'<canvas class="stepDoodle'+(doodleOn?' on':'')+'"></canvas></div>'
       +lastCtrlHtml
       +(sopt&&sopt.noSkip?'':'<button type="button" class="stepSkip">나중에 다시 볼게요</button>')+'</div>',{});
@@ -13120,29 +13130,29 @@ function pvSpecStepMeta(st){const isHint=st.src==='hint',rv=st.rev||'atk';
  if(st.phase==='done'||st.phase==='end')return{ic,label,badge:(isHint?'힌트 풀이':label)+' 성공! ✨',cls:'ok'};
  const tot=Math.max(1,Number(st.total)||1),cur=Math.min(tot,Math.max(1,(Number(st.cur)||0)+1));
  return{ic,label,badge:cur+' / '+tot+' 단계',cls:''};}
-function pvSpecStepEq(r,st){const p=String((r&&r.eq)||'').split('□'),pre=esc(p[0]),post=esc(p.slice(1).join('□'));
- if(r&&r.d)return pre+'<b class="stepAns">'+esc(r.a||'')+'</b>'+post;
- if(st&&Array.isArray(st.choices))return pre+'<span class="pvsBlank">?</span>'+post;
+function pvSpecStepEq(r,st){const eq=String((r&&r.eq)||''),put=h=>fmtBlank(eq.includes('□')?eq:eq+'□',h);
+ if(r&&r.d)return put('<b class="stepAns">'+fmtMath(esc(r.a||''))+'</b>');
+ if(st&&Array.isArray(st.choices))return put('<span class="pvsBlank">?</span>');
  const len=Math.max(1,Math.min(24,(st&&st.len)||1)),src=String((st&&(st.wrongShow||st.typed))||'');
  const cells=[];for(let i=0;i<len;i++){const c=src[i];cells.push('<span class="pvsDigit'+(c?'':' empty')+'">'+esc(c||'□')+'</span>');}
- return pre+'<span class="pvsBlank'+(st&&st.typed?' has':'')+(st&&st.wrongShow?' wrong stepShake':'')+'">'+(st&&st.neg?'−':'')+cells.join('')+'</span>'+post;}
+ return put('<span class="pvsBlank'+(st&&st.typed?' has':'')+(st&&st.wrongShow?' wrong stepShake':'')+'">'+(st&&st.neg?'−':'')+cells.join('')+'</span>');}
 function pvSpecApplyBadge(el,st){if(!el||!st)return;const sEl=el.querySelector('.pvsSt');if(!sEl)return;const m=pvSpecStepMeta(st);sEl.textContent=m.badge;sEl.classList.remove('ok','no');if(m.cls)sEl.classList.add(m.cls);}
 function pvSpecStepFill(el,opt){const st=opt.step,k=opt.k||st.rev||'def',nm=esc(opt.nm||'친구'),m=pvSpecStepMeta(st);
  const baseQ=opt.baseQ||{},skCode=st.sk||baseQ.sk,sk=(typeof SKM!=='undefined'&&SKM[skCode])?esc(SKM[skCode].n):'';
  const qText=st.qText||baseQ.q||'',pic=st.pic==='__QPIC__'?(baseQ.pic||''):(st.pic||'');
- const rows=(st.rows||[]).map((r,j)=>{const isDone=!!r.d,isCur=!isDone&&j===st.rows.length-1;return `<div class="pvsRow ${isDone?'done':isCur?'cur':''}"><div class="pvsRowTxt">${isDone?'✔ ':''}${esc(r.t||'')}</div><div class="pvsRowEq">${pvSpecStepEq(r,st)}</div></div>`;}).join('');
- const chHtml=Array.isArray(st.choices)&&st.phase!=='done'&&st.phase!=='end'?`<div class="pvsStepCh">${st.choices.map((c,i)=>`<span class="pvsC${st.wrongChoice===i?' wrong':''}" data-i="${i}">${esc(c)}</span>`).join('')}</div>`:'';
+ const rows=(st.rows||[]).map((r,j)=>{const isDone=!!r.d,isCur=!isDone&&j===st.rows.length-1;return `<div class="pvsRow ${isDone?'done':isCur?'cur':''}"><div class="pvsRowTxt">${isDone?'✔ ':''}${fmtMath(esc(r.t||''))}</div><div class="pvsRowEq">${pvSpecStepEq(r,st)}</div></div>`;}).join('');
+ const chHtml=Array.isArray(st.choices)&&st.phase!=='done'&&st.phase!=='end'?`<div class="pvsStepCh">${st.choices.map((c,i)=>`<span class="pvsC${st.wrongChoice===i?' wrong':''}" data-i="${i}">${fmtMath(esc(c))}</span>`).join('')}</div>`:'';
  const doneHtml=(st.phase==='done'||st.phase==='end')&&st.finalAns?`<div class="pvsStepFinal">정답 <b>${fmtMath(esc(st.finalAns))}</b></div>`:'';
  const navHtml=(opt.totalView||0)>1?`<div class=pvsNav><button data-d="-1">◀</button><span>${(opt.idx||0)+1} / ${opt.totalView}</span><button data-d="1">▶</button></div>`:'';
  const subHtml=opt.subHtml||'';
  el.className='k-'+k;
- el.innerHTML=`<div class=pvsHead>${m.ic} <b>${nm}</b>님이 ${m.label} 풀이 중… <span class="pvsSt${m.cls?' '+m.cls:''}">${m.badge}</span></div>${navHtml}${subHtml}<div class="pvsQ pvsStep">${sk?`<div class=pvsSk>${sk}</div>`:''}<div class=pvsText>${fmtMath(qText)}</div>${pic?`<div class=pvsPic>${pic}</div>`:''}${st.vert?`<div class=pvsVert>${st.vert}</div>`:''}<div class=pvsRows>${rows}</div>${chHtml}${pvSpecMsg(st.msg)?`<div class=pvsStepMsg>${esc(pvSpecMsg(st.msg))}</div>`:''}${doneHtml}</div>`;}
+ el.innerHTML=`<div class=pvsHead>${m.ic} <b>${nm}</b>님이 ${m.label} 풀이 중… <span class="pvsSt${m.cls?' '+m.cls:''}">${m.badge}</span></div>${navHtml}${subHtml}<div class="pvsQ pvsStep">${sk?`<div class=pvsSk>${sk}</div>`:''}<div class=pvsText>${fmtMath(qText)}</div>${pic?`<div class=pvsPic>${pic}</div>`:''}${st.vert?`<div class=pvsVert>${st.vert}</div>`:''}<div class=pvsRows>${rows}</div>${chHtml}${pvSpecMsg(st.msg)?`<div class=pvsStepMsg>${fmtMath(esc(pvSpecMsg(st.msg)))}</div>`:''}${doneHtml}</div>`;}
 function pvSpecMsg(m){const s=String(m||'');if(s==='빈칸을 눌러 숫자를 넣어 봐요.')return '빈칸에 숫자를 넣는 중…';if(s==='보기 중 하나를 눌러 봐요.')return '보기를 고르는 중…';return s;}
 function pvSpecPatchStep(el,st){if(!el||!st)return false;const box=el.querySelector('.pvsStep');if(!box)return false;
  const curR=(st.rows||[])[(st.rows||[]).length-1],eqEl=box.querySelector('.pvsRow.cur .pvsRowEq');
  if(eqEl&&curR&&!curR.d)eqEl.innerHTML=pvSpecStepEq(curR,st);
  box.querySelectorAll('.pvsStepCh .pvsC').forEach(c=>c.classList.toggle('wrong',+c.dataset.i===st.wrongChoice));
- const mEl=box.querySelector('.pvsStepMsg');if(mEl)mEl.textContent=pvSpecMsg(st.msg);
+ const mEl=box.querySelector('.pvsStepMsg');if(mEl)mEl.innerHTML=fmtMath(esc(pvSpecMsg(st.msg)));
  pvSpecApplyBadge(el,st);return true;}
 function pvSpecScrollCur(el){try{if(!el||el.scrollHeight<=el.clientHeight)return;const tgt=el.querySelector('.pvsStepFinal')||el.querySelector('.pvsRow.cur');if(!tgt)return;const er=el.getBoundingClientRect(),tr=tgt.getBoundingClientRect();if(tr.bottom>er.bottom-12)el.scrollTop+=tr.bottom-er.bottom+20;else if(tr.top<er.top+8)el.scrollTop+=tr.top-er.top-8;}catch(e){}}
 function pvSpecStepSfx(prev,next,ph){try{if(ph==='step'){sfx('ok',1);return;}if(ph==='done'){sfx('ok',2);return;}if(ph==='upd'&&next){const pw=!!(prev&&(prev.wrongShow||(prev.wrongChoice!=null&&prev.wrongChoice>=0))),nw=!!(next.wrongShow||(next.wrongChoice!=null&&next.wrongChoice>=0));if(nw&&!pw)sfx('tap');}}catch(e){}}
@@ -14480,7 +14490,7 @@ function wbItemHTML(e){const corrected=wbRevisedView(e);if(corrected)e={...e,q:c
  return `<details style="margin-bottom:6px"><summary style="cursor:pointer;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:150px"><b>${FM(esc(tt))}</b><br><span class=mut style="font-size:12px">${esc(wbNm(e))} · ${esc(String(e.t||'').slice(5).replace('-','/'))} · ${e.n||1}번 틀렸어요</span></span>${st}</summary>
   <div class=explain style="margin-top:6px;text-align:left">${corrected?'<p><b>교정된 문제예요.</b> 이전 풀이 기록은 그대로이며, 아래는 최신 문항과 해설입니다.</p>':''}<div class=qText style="font-size:16px">${FM(wbSafe(e.q))}</div>${e.pic?`<div class=qPic>${wbSafe(e.pic)}</div>`:''}
   ${e.c?`<div style="margin-top:6px">내가 고른 답: <b style="color:#c0392b">${FM(esc(e.c))}</b></div>`:''}<div>정답: <b style="color:#2f9e6e">${FM(esc(e.a))}</b></div>
-  ${e.x?.topId&&e.c&&e.x.topFeedback&&Object.prototype.hasOwnProperty.call(e.x.topFeedback,e.c)?`<div style="margin-top:4px">💡 ${esc(e.x.topFeedback[e.c])}</div>`:mi?`<div style="margin-top:4px">혹시 <b>「${esc(mi.l)}」</b> 실수를 했나요?</div>`:''}${e.e?(kd==='math'?solBody(wbSafe(e.e),FM,e.a):`<div style="margin-top:4px">${FM(wbSafe(e.e))}</div>`):''}${e.m?`<div class=mdlBox>${wbSafe(e.m)}</div>`:''}</div></details>`;}
+  ${e.x?.topId&&e.c&&e.x.topFeedback&&Object.prototype.hasOwnProperty.call(e.x.topFeedback,e.c)?`<div style="margin-top:4px">💡 ${FM(esc(e.x.topFeedback[e.c]))}</div>`:mi?`<div style="margin-top:4px">혹시 <b>「${esc(mi.l)}」</b> 실수를 했나요?</div>`:''}${e.e?(kd==='math'?solBody(wbSafe(e.e),FM,e.a):`<div style="margin-top:4px">${FM(wbSafe(e.e))}</div>`):''}${e.m?`<div class=mdlBox>${wbSafe(e.m)}</div>`:''}</div></details>`;}
 function wbTabHTML(m){
  const every=wbList(m),all=every.filter(e=>wbKindOf(e)===WBK),open=all.filter(e=>!e.d).sort((a,b)=>(String(b.t)>String(a.t)?1:String(b.t)<String(a.t)?-1:0)),done=all.filter(e=>e.d);
  const cnt={};DOMS.forEach(d=>cnt[d.k]=open.filter(e=>wbDomOf(e)===d.k).length);
@@ -14988,7 +14998,7 @@ function tcWbItem(e){const kd=wbKindOf(e),mi=kd==='math'&&e.mi&&ES_MIS[e.mi];con
  return `<details class=tcWbQ><summary><span class=wbQt><b>${FM(esc(tt))}</b><span class=wbMeta>${esc(wbNm(e))} · ${esc(String(e.t||'').slice(5).replace('-','/'))}</span></span><span class=wbN>${e.n||1}번</span>${st}</summary>
   <div class=wbBody><div class=qText>${FM(wbSafe(e.q))}</div>${e.pic?`<div class=qPic>${wbSafe(e.pic)}</div>`:''}
   <div class=wbAns>${e.c?`<div>학생이 고른 답: <b class=bad>${FM(esc(e.c))}</b></div>`:''}<div>정답: <b class=good>${FM(esc(e.a))}</b></div></div>
-  ${e.x?.topId&&e.c&&e.x.topFeedback&&Object.prototype.hasOwnProperty.call(e.x.topFeedback,e.c)?`<div class=wbMi>💡 선택한 보기 피드백: ${esc(e.x.topFeedback[e.c])}</div>`:mi?`<div class=wbMi>⚠️ 이런 실수일 수 있어요: <b>${esc(mi.l)}</b>${mi.n?`<br><span class=mut>${esc(mi.n)}</span>`:''}</div>`:''}${e.e?`<div class=wbEx>${FM(wbSafe(e.e))}</div>`:''}</div></details>`;}
+  ${e.x?.topId&&e.c&&e.x.topFeedback&&Object.prototype.hasOwnProperty.call(e.x.topFeedback,e.c)?`<div class=wbMi>💡 선택한 보기 피드백: ${FM(esc(e.x.topFeedback[e.c]))}</div>`:mi?`<div class=wbMi>⚠️ 이런 실수일 수 있어요: <b>${esc(mi.l)}</b>${mi.n?`<br><span class=mut>${FM(esc(mi.n))}</span>`:''}</div>`:''}${e.e?`<div class=wbEx>${FM(wbSafe(e.e))}</div>`:''}</div></details>`;}
 // ===== 선생님 화면: 지난 기록과 비교 · 학생 개별 요약 =====
 const TC_HK='zsm_tcHist';
 function tcHistLoad(){try{return JSON.parse(localStorage.getItem(TC_HK)||'{}')||{};}catch(e){return {};}}
@@ -15181,7 +15191,7 @@ function renderTeacher(){S.screen='teacher';const y=schoolYear();
   });
   const improved=skRecent.filter(x=>x.diff>=15&&x.recP>=70).slice(0,3).map(x=>`${x.n}(${x.totP}%→${x.recP}%)`);
   const slipped=skRecent.filter(x=>x.recP<60).sort((a,b)=>a.recP-b.recP).slice(0,3).map(x=>`${x.n}(최근 ${x.recP}%)`);
-  const wLog=Array.isArray(m.wrongLog)&&m.wrongLog.length?m.wrongLog.slice(-20).reverse().map(w=>`<div style="border-bottom:1px dashed #e6dec8;padding:4px 0;font-size:12px"><b>[${esc(w.sub)}] ${esc(w.nm)}</b> <span class=mut>${esc(w.d)}</span><br>${esc(w.q)}<br><span style="color:#c0392f">선택: ${esc(w.pick||'-')}</span> · <span style="color:#1b6e4a">정답: ${esc(w.ans||'-')}</span></div>`).join(''):'<span class=mut style="font-size:12px">아직 수집된 오답 원문이 없어요(이후 오답부터 기록)</span>';
+  const wLog=Array.isArray(m.wrongLog)&&m.wrongLog.length?m.wrongLog.slice(-20).reverse().map(w=>`<div style="border-bottom:1px dashed #e6dec8;padding:4px 0;font-size:12px"><b>[${esc(w.sub)}] ${esc(w.nm)}</b> <span class=mut>${esc(w.d)}</span><br>${fmtMath(esc(w.q))}<br><span style="color:#c0392f">선택: ${fmtMath(esc(w.pick||'-'))}</span> · <span style="color:#1b6e4a">정답: ${fmtMath(esc(w.ans||'-'))}</span></div>`).join(''):'<span class=mut style="font-size:12px">아직 수집된 오답 원문이 없어요(이후 오답부터 기록)</span>';
   return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;text-align:left">
     <div class=rvCurBox style="margin:0"><b>학기 · 레벨</b><br>${esc(semName(m.gs))} · Lv.${lvOf(m.xp).lv} <span class=mut>(${easyTxt})</span></div>
     <div class=rvCurBox style="margin:0"><b>전 과목 정답률</b><br>${m.stats.q}문제 · <b>${acc}%</b></div>

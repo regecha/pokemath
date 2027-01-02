@@ -8,7 +8,7 @@ const G5Math=(()=>{
  const svg=(h,b)=>`<svg viewBox="0 0 300 ${h}" class="mdl" style="display:block;margin:auto;width:100%;max-width:320px;background:#f7fbff;border-radius:10px" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
  const path=(d,c='#226ab0',w=2)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
  const label=(x,y,t)=>`<text x="${x}" y="${y}" fill="#14365a" font-size="14" text-anchor="middle" font-weight="600">${t}</text>`;
- const table=(...rows)=>'<table class="ptab">'+rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th>'+v+'</th>').join('')+'</tr>').join('')+'</table>';
+ const table=(...rows)=>'<table class="ptab">'+rows.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+fmtMath(String(v))+'</td>':'<th>'+v+'</th>').join('')+'</tr>').join('')+'</table>';
  const range=n=>Array.from({length:n},(_,i)=>i+1);
  const factors=n=>range(n).filter(x=>n%x===0);
  const pairs=[[4,6],[6,8],[8,12],[9,12],[6,15],[10,15],[12,18],[8,10]];

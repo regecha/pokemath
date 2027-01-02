@@ -40,6 +40,8 @@
 .stepBlank{display:inline-flex;gap:3px;align-items:center;justify-content:center;padding:0 6px}
 .stepDigit{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:40px}
 .stepDigit.empty{color:#c9a24a;font-size:22px}
+.fr .stepBlank{min-width:34px;height:36px;padding:0 4px;margin:0 0 4px;font-size:22px;gap:1px;border-width:2.5px}.fr i+i .stepBlank{margin:4px 0 0}.fr .stepDigit{min-width:18px;height:28px}.fr .stepDigit.empty{font-size:17px}
+.stepEq .fr,.stepChoice .fr{letter-spacing:0}
 .stepTop{position:relative}
 .stepDoodle{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
 .stepDoodle.on{pointer-events:auto;cursor:crosshair}

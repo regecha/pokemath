@@ -9,7 +9,7 @@ const G6Math=(()=>{
  const label=(x,y,t)=>`<text x="${x}" y="${y}" fill="#14365a" font-size="14" text-anchor="middle" font-weight="600">${t}</text>`;
  function strip(d,n,k){
   const w=252/d;
-  return svg(81,label(150,17,'전체 1 m')+seq(d,i=>`<rect x="${24+w*i}" y="26" width="${w}" height="26" fill="${i<n?(Math.floor(i/k)%2?'#85d7be':'#8ec9ff'):'#fff'}" stroke="#225888"/>`)+label(150,72,`한 칸은 1/${d} m`));
+  return svg(90,label(150,17,'전체 1 m')+seq(d,i=>`<rect x="${24+w*i}" y="26" width="${w}" height="26" fill="${i<n?(Math.floor(i/k)%2?'#85d7be':'#8ec9ff'):'#fff'}" stroke="#225888"/>`)+svgFracText(150,76,`한 칸은 1/${d} m`,14,'#14365a',600));
  }
  function bars(R,groups=false){
   const k=R.i(2,3),m=R.i(2,4),n=m*k,d=n+1;
