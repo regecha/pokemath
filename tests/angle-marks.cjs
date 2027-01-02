@@ -66,4 +66,15 @@ for(let i=0;i<300;i++){const q=make('4y204'),L=[...q.pic.matchAll(/<line\b[^>]*>
  const len=L.map(t=>{const [a,b,c,d]=w(t);return Math.hypot(c-a,d-b);});assert(Math.max(...len)-Math.min(...len)<.2);
  L.forEach((t,k)=>{const [a,,c]=w(t);assert.equal(Math.abs(a-c)<.2,'가나다'[k]+' 직선'===q.a,q.a);});}
 assert(!/두 변이 만드는 두 각/.test(read('modules/top-more-g4.js')));
+// 평행사변형의 이웃한 두 각(top4_paraangle): ㉠과 ㉡ 가운데 구하는 각만 분홍, 다른 각은 파랑
+const two={};for(let i=0;i<600;i++){const q=make('top4_paraangle'),g=parse(q.pic),want=q.q.match(/([㉠㉡])은 몇 도일까요/)[1],other=want==='㉠'?'㉡':'㉠',col=t=>q.pic.match(new RegExp('fill="(#[0-9a-f]{6})"[^>]*>'+t+'</text>'))[1],msg=q.q+' '+q.a;two[want]=(two[want]||0)+1;
+ assert.equal(g.arcs.length,2);const ask=g.arcs.find(a=>a.c==='ask'),giv=g.arcs.find(a=>a.c==='given');assert(ask&&giv,msg);assert(Math.abs(ask.a-parseInt(q.a))<2&&Math.abs(giv.a-180+parseInt(q.a))<2,'분홍 호와 정답 '+msg);assert.equal(col(want),'#b0204c',msg);assert.equal(col(other),'#1c5f9e',msg);}
+assert(two['㉠']>150&&two['㉡']>150);
+// 평행사변형의 변의 길이(14r): 그림의 변은 쓰인 길이대로, 길이를 쓴 두 변과 구하는 변에만 점선
+let cm=0;for(let i=0;i<2400;i++){const q=make('14r');if(!/cm/.test(q.a))continue;cm++;const P=q.pic.match(/points="([^"]+)"/)[1].split(' ').map(p=>p.split(',').map(Number)),d=(a,b)=>Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]),T=[...q.pic.matchAll(/<text x="([^"]+)" y="([^"]+)"[^>]*>([^<]*)<\/text>/g)].map(m=>({x:+m[1],y:+m[2]-5,t:m[3]})),msg=q.q+' '+q.a;
+ const near=(t,a,b)=>Math.hypot(t.x-(P[a][0]+P[b][0])/2,t.y-(P[a][1]+P[b][1])/2),side=t=>[[0,1],[1,2],[2,3],[3,0]].sort((a,b)=>near(t,...a)-near(t,...b))[0].join(''),L=Object.fromEntries(T.filter(t=>/ cm$/.test(t.t)).map(t=>[side(t),parseInt(t.t)])),ask=T.filter(t=>t.t==='?');
+ assert.deepEqual(Object.keys(L).sort(),['01','30'],msg);assert.equal(ask.length,1,msg);assert.equal(side(ask[0]),/변 ㄹㄷ/.test(q.q)?'23':'12',msg);assert.equal(parseInt(q.a),/변 ㄹㄷ/.test(q.q)?L['01']:L['30'],msg);
+ assert(Math.abs(d(0,1)/L['01']/(d(0,3)/L['30'])-1)<.01,'변의 길이와 쓰인 길이의 비 '+msg);assert(Math.min(d(0,1),d(0,3))>35,msg);assert(new Set(q.pic.match(/stroke="#4a8cc9"|stroke="#e05a88"/g)).size===2,msg);}
+assert(cm>500);
 console.log('PASS angle-marks: 20 more figures',count);
+console.log('PASS angle-marks: parallelogram colours and side lengths',two,cm);

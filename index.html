@@ -1232,7 +1232,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/top-math.js?v=270102"></script>
 <script src="modules/top-math-g12.js?v=261224"></script>
 <script src="modules/top-math-g3.js?v=261224"></script>
-<script src="modules/top-math-g4.js?v=270102"></script>
+<script src="modules/top-math-g4.js?v=270102b"></script>
 <script src="modules/top-math-g5.js?v=261224"></script>
 <script src="modules/top-math-g6.js?v=261224"></script>
 <script src="modules/top-more-g1.js?v=261224"></script>
@@ -1394,6 +1394,15 @@ function angleMark(v,p,q,t,ask,o){
   tx:z=>`<text x="${n(z[0])}" y="${n(z[1]+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${ask?'#b0204c':'#1c5a94'}">${t}</text>`};}
 // 크기를 알려 준 90°의 직각 표시
 function rightMark(v,p,q,z){const e=[p,q].map(k=>{const x=k[0]-v[0],y=k[1]-v[1],L=Math.hypot(x,y)||1;return[x/L*(z||10),y/L*(z||10)];});return '<polyline points="'+[e[0],[e[0][0]+e[1][0],e[0][1]+e[1][1]],e[1]].map(d=>(v[0]+d[0]).toFixed(1)+','+(v[1]+d[1]).toFixed(1)).join(' ')+'" fill="none" stroke="#1c6fb8" stroke-width="2"/>';}
+// 변 pq의 길이 표시. 끝에서 끝까지 도형 바깥(c의 반대쪽)으로 휜 점선을 긋고 가운데에 길이를 써요. 알려 준 길이는 파란색, 구하는 길이(ask)는 분홍색이에요.
+// 점선 가운데에 글자가 들어갈 자리가 없으면 점선 바깥에 써요. 돌려주는 값: s=그림, box=[글자 가운데 x,y,w,h]
+function lenMark(p,q,c,t,ask){
+ const n=z=>z.toFixed(1),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,m=[(p[0]+q[0])/2,(p[1]+q[1])/2];let N=[-dy/L,dx/L];if((m[0]-c[0])*N[0]+(m[1]-c[1])*N[1]<0)N=[-N[0],-N[1]];
+ const fs=ask?15:13,w=[...t].reduce((a,k)=>a+(k===' '?.28:/[cm]/.test(k)?.75:.58),0)*fs,h=fs*.76,side=Math.abs(N[0])*w/2+Math.abs(N[1])*h/2,B=Math.max(9,Math.min(14,L*.14)),e=3,at=k=>{const s=k*(1-k)*4*(B-e)+e;return[p[0]+dx*k+N[0]*s,p[1]+dy*k+N[1]*s];};
+ const cut=d=>{const o=[m[0]+N[0]*d,m[1]+N[1]*d];let a=1,b=0;for(let i=0;i<=80;i++){const z=at(i/80);if(Math.abs(z[0]-o[0])<w/2+4&&Math.abs(z[1]-o[1])<h/2+3){a=Math.min(a,i/80);b=Math.max(b,i/80);}}return{o,a,b};};
+ let k=cut(Math.max(B,side+4));if(k.a<k.b&&k.a*L<9)k=cut(B+side+4);
+ const arc=(a,b)=>{const A=at(a),Z=at(b),M=at((a+b)/2);return`<path d="M${n(A[0])} ${n(A[1])}Q${n(2*M[0]-(A[0]+Z[0])/2)} ${n(2*M[1]-(A[1]+Z[1])/2)} ${n(Z[0])} ${n(Z[1])}" fill="none" stroke="${ask?'#e05a88':'#4a8cc9'}" stroke-width="1.6" stroke-dasharray="3.5 2.5"/>`;};
+ return{s:(k.a<k.b?arc(0,k.a)+arc(k.b,1):arc(0,1))+`<text x="${n(k.o[0])}" y="${n(k.o[1]+fs*.36)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${ask?'#b0204c':'#1c5a94'}">${t}</text>`,box:[...k.o,w,h]};}
 // 다각형 Q의 각 표시. labs[i]=꼭짓점 글자(없으면 표시하지 않음, '?'는 구하는 각, '90°'는 직각 표시). 글자는 각 안쪽에 쓰고, 하나라도 자리가 좁으면 모두 꼭짓점 바깥(out(i))에 써요.
 function angleMarks(Q,labs,out,z){
  const N=Q.length,far=(x,y,w,h,p,q)=>{let m=99;for(let i=0;i<=24;i++)m=Math.min(m,Math.hypot(Math.max(Math.abs(p[0]+(q[0]-p[0])*i/24-x)-w/2,0),Math.max(Math.abs(p[1]+(q[1]-p[1])*i/24-y)-h/2,0)));return m;};
@@ -2268,7 +2277,9 @@ sk('14q','4-2',4,'평행선 사이의 거리(그림)',R=>{const xs=shuf(R,[55,13
  return{q:'두 평행선 사이의 거리를 나타내는 선분은 어느 것일까요?',pic:SV(260,136,s,300),a:lab[vi],ch:lab,e:'평행선 사이의 거리는 한 평행선에서 다른 평행선에 수직으로 그은 선분의 길이예요. 수직인 선분은 '+lab[vi]+'예요.'};});
 sk('14r','4-2',4,'평행사변형의 각과 변(그림)',R=>{const a=R.p([50,55,60,65,70,75,80,100,110,120,130]),h=70,w=R.i(100,130),ox=h/Math.tan(rad(a));let P=[[0,0],[w,0],[w+ox,-h],[ox,-h]];P=fit(P,200,92,130,76);const L=['ㄱ','ㄴ','ㄷ','ㄹ'],c=cen(P);let s=poly(P);P.forEach((p,i)=>{const q=outPt(p,c,15);s+=tx(q[0],q[1]+6,L[i],{s:18});});
  const t=R.i(0,2);if(t<2){{const mk=angleMarks(P,t===0?[a+'°',null,'?',null]:[a+'°','?',null,null]);s=s.replace(poly(P),poly(P)+mk.back+poly(P,'none'))+mk.front;}const ans=t===0?a:180-a;return{q:`평행사변형 ㄱㄴㄷㄹ에서 각 ㄱ이 ${a}°일 때, 각 ${t===0?'ㄷ':'ㄴ'}은 몇 도일까요?`,pic:SV(260,150,s,300),a:ans+'°',ch:[ans+'°',...[...new Set([(t===0?180-a:a)+'°',(360-2*a)+'°',(ans+10)+'°',(ans+20)+'°'])].filter(x=>x!==ans+'°').slice(0,3)],e:t===0?`평행사변형에서 마주 보는 두 각의 크기는 같아요. 각 ㄷ = ${a}°`:`이웃한 두 각의 크기의 합은 180°예요. 180 − ${a} = ${180-a}(°)`};}
- const x=R.i(4,12),y=R.i(3,10);const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];const m1=outPt(mid(P[0],P[1]),c,16),m2=outPt(mid(P[0],P[3]),c,16);s+=tx(m1[0],m1[1]+4,x+' cm',{s:12,c:RED})+tx(m2[0]-6,m2[1]+4,y+' cm',{s:12,c:RED});const ask=R.r()<.5;
+ const x=R.i(4,12),y=R.i(3,10),ask=R.r()<.5; // 두 변을 쓰인 길이대로 그리고, 길이는 점선으로 어디부터 어디까지인지 보여 줘요
+ P=fit([[0,0],[x,0],[x+y*Math.cos(rad(a)),-y*Math.sin(rad(a))],[y*Math.cos(rad(a)),-y*Math.sin(rad(a))]],176,96,130,75);const C=cen(P);s=poly(P)+lenMark(P[0],P[1],C,x+' cm').s+lenMark(P[0],P[3],C,y+' cm').s+(ask?lenMark(P[3],P[2],C,'?',true):lenMark(P[1],P[2],C,'?',true)).s;
+ P.forEach((p,i)=>{const u=outPt(p,P[(i+1)%4],1),v=outPt(p,P[(i+3)%4],1),d=[u[0]+v[0]-2*p[0],u[1]+v[1]-2*p[1]],l=Math.hypot(...d);s+=tx((p[0]+d[0]/l*15).toFixed(1),(p[1]+d[1]/l*15+6).toFixed(1),L[i],{s:18});});
  return{q:`평행사변형 ㄱㄴㄷㄹ에서 변 ${ask?'ㄹㄷ':'ㄴㄷ'}의 길이는 몇 cm일까요?`,pic:SV(260,150,s,300),a:(ask?x:y)+' cm',ch:[(ask?x:y)+' cm',...[...new Set([(ask?y:x)+' cm',(x+y)+' cm',(2*(ask?x:y))+' cm',((ask?x:y)+1)+' cm',((ask?x:y)+2)+' cm',Math.max(1,(ask?x:y)-1)+' cm'])].filter(v=>v!==(ask?x:y)+' cm').slice(0,3)],e:`평행사변형에서 마주 보는 변의 길이는 같아요. 변 ${ask?'ㄹㄷ은 변 ㄱㄴ':'ㄴㄷ은 변 ㄱㄹ'}과 같으니까 ${ask?x:y} cm예요.`};});
 // ---- 4-2 다각형 ----
 const regP=(n,cx,cy,r,o=-90)=>[...Array(n)].map((_,i)=>[cx+Math.cos(rad(o+i*360/n))*r,cy+Math.sin(rad(o+i*360/n))*r]);
