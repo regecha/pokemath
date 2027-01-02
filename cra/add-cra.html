@@ -19695,10 +19695,10 @@ const holeBox = ({ seat, P }, id, lock) => { const [x, y] = seat.H[0]; return pu
 function pointDrag(type, p) {
   const fill = type === 'pointFill', plan = (fill ? pointBoard : pointHole)(p), { h, sh, k, seat, P, most } = plan, sy = 20 + h, T = p.wholeVal, K = p.knownPart, n = wideSum(), own = fill ? K : 0, q = pointPile(k), c = P / 10, [fx, fy] = seat.F[0];
   // 놓은 것을 다시 잡는 곳: 줄과 칸은 가늘므로 오른쪽의 빈 곳까지
-  const spot = { h: i => [...seat.H[i], P, P], r: i => [fx + i * c, fy, c, P], c: j => [fx + q.r.length * c, fy + j * c, c, c] }, slack = Math.max(4, Math.min(24, P - (q.r.length + (q.c.length ? 1 : 0)) * c + 6));
+  const spot = { h: i => [...seat.H[i], P, P], r: i => [fx + i * c, fy, c, P], c: j => [fx + q.r.length * c, fy + j * c, c, c] }, slack = Math.max(4, Math.min(24, P - (q.r.length + (q.c.length ? 1 : 0)) * c + 12));
   const placed = WIDE_KIND.flatMap(sort => q[sort].map((ink, i) => {
     if (ink === 0) return null;
-    const [x, y, w, t] = spot[sort](i), last = i === q[sort].length - 1, old = i && q[sort][i - 1] !== 0, [l, r2, u, d] = sort === 'h' ? [1, 1, 1, 1] : sort === 'r' ? [old ? 0 : Math.min(17, i * c + 6), last && !q.c.length ? slack : 0, 7, 7] : [q.r.length ? 0 : 6, slack, i ? 0 : 9, last ? 20 : 0];
+    const [x, y, w, t] = spot[sort](i), last = i === q[sort].length - 1, old = i && q[sort][i - 1] !== 0, [l, r2, u, d] = sort === 'h' ? [1, 1, 1, 1] : sort === 'r' ? [old ? 0 : Math.min(22, i * c + 16), last && !q.c.length ? slack : 0, 7, 7] : [q.r.length ? 0 : 6, slack, old ? 0 : 9, last ? 20 : 0];
     return { id: sort + i, kind: 'tray', sort, x, y, w, h: t, on: true, hit: [x - l, y - u, w + l + r2, t + u + d] };
   })).filter(Boolean);
   const J = (v, pair) => `${centDec(v)}${krJosa(centDec(v), pair)}`;
