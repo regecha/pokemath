@@ -30,7 +30,7 @@ console.log('PASS angle-marks: measured angles, arcs on given and asked angles, 
 // ---- 나머지 20가지: 게임의 수학 부분을 그대로 불러와 그림 속 호를 재요 ----
 // 알려 준 각은 파란 호(90°는 직각 표시), 구하는 각은 분홍 호. 호의 크기 = 적힌 각·정답, 호의 양 끝은 그림의 변 위
 const html=read('index.html'),main=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(b=>b.includes("sk('14g'"));
-const game={console,document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null,createElement:()=>({style:{}}),head:{appendChild(){}}},S:{meta:{gs:'6-2'}},localStorage:{getItem:()=>null,setItem(){}},setTimeout:()=>0};game.window=game;vm.createContext(game);
+const game={console,document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null,createElement:()=>({style:{}}),head:{appendChild(){}}},S:{meta:{gs:'6-2'}},localStorage:{getItem:()=>null,setItem(){}},setTimeout:()=>0};game.window=game;vm.createContext(game);vm.runInContext('globalThis.__M=Math',game);vm.runInContext('const Math=globalThis.__M;',game); // vm 안에서 Math를 빨리 찾게 (시험 시간이 몇 분에서 몇십 초로)
 for(const m of html.slice(0,html.indexOf(main)).matchAll(/<script[^>]*src="((?:data\/math|modules\/(?:g\d-math|top-)|modules\/choice-mix)[^"?]*)/g))vm.runInContext(read(m[1]),game,{filename:m[1]});
 vm.runInContext(html.match(/^function hasJong\(.*$/m)[0]+'\n'+html.match(/^function josa\(.*$/m)[0],game); // 조사 붙이기
 vm.runInContext(main+'\n;globalThis.__game={SK,makeQ,TopMath};',game,{filename:'index.html'});
@@ -79,15 +79,25 @@ let cm=0;for(let i=0;i<2400;i++){const q=make('14r');if(!/cm/.test(q.a))continue
 assert(cm>500);
 // 길이가 나오는 그림: 쓰인 길이마다 양 끝을 잇는 점선이 있고, 실제 비율로 그린 그림은 점선의 길이가 쓰인 수와 맞음
 // [점선의 수, 비율을 맞춰 보는 점선(all=모두, 숫자=앞에서 몇 개)]
-const LEN={'21g':[[2,3],'all'],'14l':[[3],'all'],'7t':[[3],0],'dp42b':[[2],'all'],'9d':[[2],0],'9e':[[2],0],'9f':[[1],0],'9g':[[1],0],'9i':[[2],0],'9m':[[1],0],'15d':[[5],'all'],'15e':[[5],'all'],'dp51c':[[3],0],'5zHeight':[[1],0],'15g':[[3],'all'],'15n':[[3],0],'5y213':[[3],2],'5y214':[[3],2],'15z':[[3],0],'16a':[[3],'all'],'dp61c':[[2],'all'],'16i':[[2],0],'26ab':[[1],0],'dp62a':[[1],0],
+const LEN={'21g':[[2,3],'all'],'14l':[[3],'all'],'7t':[[3],0],'dp42b':[[2],'all'],'9d':[[2],0],'9e':[[2],0],'9f':[[1,2],'all'],'9g':[[1,2],'all'],'9i':[[2,3],'all'],'9m':[[1,2],'all'],'15d':[[5],'all'],'15e':[[5],'all'],'dp51c':[[3],0],'5zHeight':[[1],0],'15g':[[3],'all'],'15n':[[3],0],'5y213':[[3],2],'5y214':[[3],2],'15z':[[3],0],'16a':[[3],'all'],'dp61c':[[2],'all'],'16i':[[2],0],'26ab':[[1],0],'dp62a':[[1],0],
  top3_rectcut:[[2],'all'],top4_overlaprect:[[3,4],'all'],top4_stairs:[[5],0],top5_roadfield:[[2],'all'],top5_heightchange:[[2],'all'],top5_trapdiag:[[2],'all'],top5_pointsym:[[2,3],'all'],top5_halfshape:[[4],'all'],top5_ribbonbox:[[3],0],top6_levelwater:[[4],0],top6_prismnet:[[1],0],top6_cornercut:[[3],2],top6_stonewater:[[2],'all'],top6_glueface:[[3],2],top6_proprect:[[2],'all'],top6_semicircle:[[0,1],0],top6_track:[[1],0],top6_spinfront:[[0,2],'all']};
 const lens={};for(const [id,[want,scale]] of Object.entries(LEN))for(let i=0;i<250;i++){const q=make(id);if(!q)continue;lens[id]=(lens[id]||0)+1;const msg=id+' '+q.q+' '+q.a;
  const M=[...q.pic.matchAll(/((?:<path d="[^"]+" fill="none" stroke="#[0-9a-f]{6}" stroke-width="1.6" stroke-dasharray="3.5 2.5"\/>){1,2})<text [^>]*fill="(#[0-9a-f]{6})">([^<]*)<\/text>/g)].map(m=>{const n=num([...m[1].matchAll(/ d="([^"]+)"/g)].map(x=>x[1]).join(' '));return{l:Math.hypot(n[0]-n[n.length-2],n[1]-n[n.length-1]),c:m[2],t:m[3]};});
  assert(want.includes(M.length),'점선의 수 '+M.length+' '+msg);assert.equal((q.pic.match(/stroke-dasharray="3.5 2.5"/g)||[]).length>=M.length,true);assert(!/NaN|undefined/.test(q.pic),msg);assert(q.pic.length<=6000,msg);
- M.forEach(m=>{assert(m.l>8,msg);assert.equal(/\?/.test(m.t),m.c==='#b0204c','구하는 길이만 분홍 '+m.t+' '+msg);});
- const V=(scale==='all'?M:M.slice(0,scale)).map(m=>m.l/(/\?/.test(m.t)?+(q.a.match(/[\d.]+/)[0]):+m.t.match(/[\d.]+/)[0]));
+ M.forEach(m=>{assert(m.l>8,msg);assert.equal(/[?□]/.test(m.t),m.c==='#b0204c','구하는 길이만 분홍 '+m.t+' '+msg);});
+ const V=(scale==='all'?M:M.slice(0,scale)).map(m=>m.l/(/[?□]/.test(m.t)?+(q.a.match(/[\d.]+/)[0]):+m.t.match(/[\d.]+/)[0]));
  if(V.length>1)assert(Math.max(...V)/Math.min(...V)<1.02,'그림의 길이와 쓰인 길이의 비 '+V.map(v=>v.toFixed(2))+' '+msg);}
 assert.equal(Object.keys(lens).length,42);assert(Object.values(lens).every(n=>n>40),JSON.stringify(lens));
+// 평행사변형·삼각형·사다리꼴(9f 9g 9i 9m): 밑변·윗변·높이를 쓰인 수의 비 그대로 그림. 높이 선은 꼭짓점에서 밑변까지
+const pts=d=>{const n=num(d);return n.filter((_,i)=>i%2===0).map((x,i)=>[x,n[2*i+1]]);},shape={};
+for(const id of ['9f','9g','9i','9m'])for(let i=0;i<600;i++){const q=make(id);if(!q)continue;shape[id]=(shape[id]||0)+1;const msg=id+' '+q.q+' '+q.a,P=pts(q.pic.match(/<path d="(M[^"]+)Z" fill="#fff4d6"/)[1]),n=q.q.match(/\d+/g).map(Number),[b,h,t]=id==='9i'?[n[1],n[2],n[0]]:id==='9m'?[n[1],+q.a]:[n[0],n[1],/평행/.test(q.q)?n[0]:0];
+ const y0=Math.max(...P.map(p=>p[1])),y1=Math.min(...P.map(p=>p[1])),low=P.filter(p=>p[1]===y0).map(p=>p[0]),top=P.filter(p=>p[1]===y1).map(p=>p[0]),k=(y0-y1)/h,near=(a,z)=>assert(Math.abs(a-z)<Math.max(.35,z*.006),'길이의 비 '+a+' '+z+' '+msg);
+ near(Math.max(...low)-Math.min(...low),b*k);if(id!=='9m')near(Math.max(...top)-Math.min(...top),t*k);
+ const [x,ya,yb]=num(q.pic.match(/<path d="(M[^"]+)" stroke="#e8434f"/)[1]);assert(top.includes(x)&&ya===y1&&yb===y0&&x>Math.min(...low)&&x<Math.max(...low),'높이 선 '+msg);assert.equal((q.pic.match(new RegExp('>'+(id==='9m'?'□':h)+' cm<','g'))||[]).length,h===b&&id!=='9m'?2:h===t&&id==='9i'?2:1,'높이를 한 번 씀 '+msg);}
+// 합동인 두 삼각형(15g 15h): 대응변의 길이가 그림에서도 같음
+for(const id of ['15g','15h'])for(let i=0;i<900;i++){const q=make(id);if(!q)continue;shape[id]=(shape[id]||0)+1;const T=[...q.pic.matchAll(/<polygon points="([^"]+)" fill="#/g)].map(m=>pts(m[1]));assert.equal(T.length,2,q.q);const e=T.map(t=>t.map((p,j)=>hyp(p,t[(j+1)%3])));e[0].forEach((v,j)=>assert(Math.abs(v-e[1][j])<.3,'두 삼각형의 크기 '+e+' '+q.q));assert(Math.min(...e[0])>18,q.q);}
+assert.equal(Object.keys(shape).length,6);assert(Object.values(shape).every(n=>n>100),JSON.stringify(shape));
+console.log('PASS angle-marks: shapes drawn to their lengths, congruent triangles equal',shape);
 console.log('PASS angle-marks: 20 more figures',count);
 console.log('PASS angle-marks: parallelogram colours and side lengths',two,cm);
 
