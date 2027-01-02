@@ -172,7 +172,7 @@ const angTx=(O,t0,t1,l,v,s,c)=>{const p=dir(O,(t0+t1)/2,l);return tx(p[0].toFixe
 const angGiven=(O,r,t0,t1,l,v)=>arc(O,r,t0,t1,'#1c6fb8')+angTx(O,t0,t1,l,v,12.5,'#1c5a94');
 const angAsk=(O,r,t0,t1)=>{const u=t=>dir(O,t,r).map(v=>v.toFixed(1)).join(' ');return `<path d="M${O.map(v=>v.toFixed(1)).join(' ')}L${u(t0)}A${r} ${r} 0 0 0 ${u(t1)}Z" fill="#fbcfdf"/>`+arc(O,r,t0,t1);};
 const angQ=(O,t0,t1,l)=>angTx(O,t0,t1,l,'?',15,'#b0204c');
-reg('top4_joinedtri','4-2',2,'14n',3,'이어 붙인 두 삼각형의 각','4수03-08',['길이가 같은 변에 같은 표시를 해 보세요.','길이가 같은 두 변이 만드는 두 각은 크기가 같아요.','삼각형의 세 각의 합은 180°예요.'],R=>{
+reg('top4_joinedtri','4-2',2,'14n',3,'이어 붙인 두 삼각형의 각','4수03-08',['길이가 같은 변에 같은 표시를 해 보세요.','이등변삼각형에서 길이가 같은 두 변 사이의 각 말고, 나머지 두 각의 크기가 같아요.','삼각형의 세 각의 합은 180°예요.'],R=>{
  const mode=R.i(0,2),s=mode===2?R.i(13,25)*4:60,t=R.i(14,mode===1?40:50)*2;need(s!==t&&s+t<172&&(mode!==2||s!==60)); // 점선이 있는 문제는 구하는 각이 20° 이상이라 물음표가 각 안에 들어간다
  const B1=(180-s)/2,B2=(180-t)/2,A=[0,0],r=112,rot=270-(s+t)/2,B=dir(A,rot,r),C=dir(A,rot+s,r),D=dir(A,rot+s+t,r),a=mode===1?(180-s-t)/2:B1+B2;need(Number.isInteger(a));
  const P=[A,B,C,D],mx=Math.min(...P.map(p=>p[0]))-22,my=Math.min(...P.map(p=>p[1]))-20,q=p=>[+(p[0]-mx).toFixed(1),+(p[1]-my).toFixed(1)],[a1,b1,c1,d1]=P.map(q),W=Math.max(...P.map(p=>p[0]))-mx+22,H=Math.max(...P.map(p=>p[1]))-my+20;

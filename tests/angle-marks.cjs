@@ -60,4 +60,10 @@ for(const id of ['14g','dp41a','top4_foldangle','top4_acutecount','14j','top4_cl
  if(id==='top5_foldrect'){const s=g.texts.find(t=>t.t==='ㅅ');if(s)assert(Math.min(...g.segs.map(z=>off([s.x,s.y-5],z)))>8,'ㅅ이 종이의 변과 떨어져 있음 '+msg);}
  if(!/^14[gj]$/.test(id))assert(q.pic.length<=6000,'오답 노트에 그림이 남는 길이 '+msg);
 }
+// 수선 긋기(4y204): 세 직선의 색·굵기·길이가 같고, 정답 직선만 기준선에 수직
+for(let i=0;i<300;i++){const q=make('4y204'),L=[...q.pic.matchAll(/<line\b[^>]*>/g)].map(m=>m[0]).slice(1),w=t=>['x1','y1','x2','y2'].map(k=>+attr(t,k));
+ assert.equal(L.length,3);assert.equal(new Set(L.map(t=>attr(t,'stroke')+'|'+attr(t,'stroke-width')+'|'+attr(t,'stroke-dasharray'))).size,1,'색이나 굵기로 답이 드러남 '+q.pic);
+ const len=L.map(t=>{const [a,b,c,d]=w(t);return Math.hypot(c-a,d-b);});assert(Math.max(...len)-Math.min(...len)<.2);
+ L.forEach((t,k)=>{const [a,,c]=w(t);assert.equal(Math.abs(a-c)<.2,'가나다'[k]+' 직선'===q.a,q.a);});}
+assert(!/두 변이 만드는 두 각/.test(read('modules/top-more-g4.js')));
 console.log('PASS angle-marks: 20 more figures',count);
