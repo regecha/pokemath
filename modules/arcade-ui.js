@@ -234,7 +234,7 @@ const bookBtn=(t,s)=>'<button type=button tabindex=-1 class="btn ghost'+(s||'')+
 function ready(o){show('r|'+o.k+'|'+(o.seg?o.seg.on:'')+'|'+o.lines.join('|')+'|'+(o.book||'')+'|'+(o.pics?1:0),'<div class=auCard><div class=auHd>'+(o.img?'<img src="'+o.img+'" alt="">':'')+E(o.name)+'</div>'
  +(o.seg?'<div class=auSeg>'+o.seg.opts.map((t,i)=>'<button type=button tabindex=-1 data-u=seg data-v='+i+(o.seg.on===i?' class=on':'')+'>'+E(t)+'</button>').join('')+'</div>':'')
  +(o.pics?'<div class=auPics>'+o.pics.map(p=>'<figure><img'+(p.s?' class=s':'')+' src="'+p.img+'" alt=""><figcaption>'+E(p.t)+'</figcaption></figure>').join('')+'</div>':'')
- +'<div class=auTx>'+o.lines.map(t=>'<p>'+E(t)+'</p>').join('')+'</div>'+(o.best>0?'<div class=auBest>'+ic('crown')+'내 최고 '+o.best+'점</div>':'')
+ +'<div class=auTx>'+o.lines.map(t=>'<p>'+E(t)+'</p>').join('')+'</div>'+(o.best>0?'<div class=auBest>'+ic('crown')+'올해 내 최고 '+o.best+'점</div>':'')
  +'<div class=auBt><button type=button tabindex=-1 class="btn gold" data-u=start>시작하기</button></div>'+(o.book?'<div class=auBt>'+bookBtn(o.book)+'</div>':'')+'</div>');}
 /* 결과 창: {id,title,score,stars,next:[다음 별, 남은 점수]|null,book,isNew,sum,rank:[글,top],vs:[l1,l2,l3]|null,on,off,again} — 순위·대결 줄은 값이 오면 그 줄만 바꿔요 */
 function over(o){

@@ -358,12 +358,12 @@ function townHallBack(){try{if(window.PADX&&PADX.closeAll)PADX.closeAll();}catch
  gmKeepNow(town.TW.gm);
  if(town.TW.gm&&(town.TW.gm.caught||town.TW.gm._wbN))try{autoSave();}catch(e){} // 판을 끝내지 않고 나가도 낚은 포켓몬은 수첩에, 틀린 계산은 오답 노트에 남아요
  const b=town.TW.hb||{x:HLDOOR[0],y:HLDOOR[1]-2,dir:1};townSetScene('hall',b.x,b.y,b.dir);town.TW.game=null;town.TW.gm=null;town.TW.vs=null;gmUiClose();townArcPauseReset();}
-function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;const A=townMeta().arcade;if(!town.TW.hmode)town.TW.hmode='vs';
+function townHallMenu(seat){const opp=townHallOpp(seat);town.TW.held.length=0;if(!town.TW.hmode)town.TW.hmode='vs';
  const acts={_close:()=>closeM(),x:()=>closeM(),lb:()=>{closeM();townLbModal('jump',null);},md:()=>{closeM();town.TW.hmode=town.TW.hmode==='vs'?'solo':'vs';townHallMenu(seat);}};
  const vs=!!opp&&town.TW.hmode==='vs';
- const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=k==='jump'?A.best:A.g[k];
+ const b=GMK.map(k=>{acts['g_'+k]=()=>{closeM();if(vs){townVsGatePick(k,opp);return;}townArcGate(()=>{townHallGo(k,null);});};const best=gmBest(k);
   return `<button class="btn ghost tsItem" data-a="g_${k}"><span class=tsIc>${gmIcTx(k)}</span><span class=tsNm>${GMI[k].n.replace(/^포켓몬 /,"")}</span><span class=tsPr>최고 ${best|0}</span></button>`;}).join('');
- M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 옆자리에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold sel':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">옆자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 해요!</p>'}<div class="townMenuGrid tsGrid gmSel">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 전체 랭킹</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
+ M(`<h2>🎮 오락기</h2>${opp?`<p style="text-align:center;margin:2px 0 6px">👥 <b>${esc(opp.name)}</b>가 옆자리에 앉아 있어요!</p><div style="text-align:center;margin-bottom:6px"><button class="btn ${vs?'gold sel':'ghost'}" data-a=md style="padding:6px 12px;font-size:13px">${vs?'⚔️ 대결 신청 (눌러서 혼자 하기)':'🕹️ 혼자 하기 (눌러서 대결)'}</button></div>`:'<p class=mut style="text-align:center;font-size:13px;margin:2px 0 6px">옆자리에 친구가 앉으면 대결할 수 있어요. 지금은 혼자 해요!</p>'}<div class="townMenuGrid tsGrid gmSel">${b}</div><div class="mbtns"><button class="btn" data-a=lb>🏆 ${GM_YEAR}년 순위</button><button class="btn ghost" data-a=x>닫기</button></div>`,acts);}
 // ---- 대결 연결 (점수만 주고받아요) ----
 function t2Dm(peer,m){if(!peer||!t2On())return;try{if(town.T2.host){const c=t2PeerConn(peer);c&&c.open&&c.send({t:'town-dm',m});}else town.T2.conn.send({t:'town-dm',to:peer.uid,m});}catch(e){}}
 function t2DmIn(d,me,viaEnt){const sender=viaEnt||(me.host?me.foe:(d.fr?t2PeerByUid(d.fr):me.foe))||me.foe;if(!sender||!d.m||typeof d.m!=='object')return;
@@ -692,6 +692,7 @@ function gmGain(g,base,x,y,col){
 function gmMiss(g){if(g.combo>=3)gmNote(g,'콤보 끊김…','#c9c2ff',8);g.combo=0;g.mul=1;}
 function townGmRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 // ---- 🌐 온라인 리더보드 (Firebase Firestore TOP 10 + 내 순위) ----
+// 올해 순위는 arcade_year/2027/{게임}/{uid}에 쌓아요. 2026년까지의 순위(arcade_lb)는 읽지도 쓰지도 않고 그대로 보관해요
 function townLbUid(){try{if(typeof CL!=='undefined'&&CL.user&&CL.user.uid)return CL.user.uid;}catch(e){}
  try{let id=localStorage.getItem('monstudy_lb_uid');if(!id){id='g_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('monstudy_lb_uid',id);}return id;}catch(e){return 'guest';}}
 function townLbName(){try{return String((S&&S.meta&&S.meta.name)||'트레이너').trim().slice(0,12)||'트레이너';}catch(e){return '트레이너';}}
@@ -704,11 +705,11 @@ async function townLbFetch(kind,submitScore,pid,targetObj){
   uid=townLbUid();
   const F=CL.sdk&&CL.sdk.F,db=CL.db;
   if(!F||!db||!F.collection||!F.getDocs||!F.query||!F.orderBy||!F.limit)throw new Error('no_fs');
-  const col=F.collection(db,'arcade_lb',kind,'scores');
+  const col=F.collection(db,'arcade_year',String(GM_YEAR),kind);
   const bestToSave=Math.max(localBest,submitScore|0);
   if(bestToSave>0){
    try{
-    const myRef=F.doc(db,'arcade_lb',kind,'scores',uid);
+    const myRef=F.doc(db,'arcade_year',String(GM_YEAR),kind,uid);
     const prev=await clTo(F.getDoc(myRef),6000);
     const prevSc=prev&&prev.exists()?(prev.data().score|0):0;
     if(!prev.exists()||bestToSave>prevSc||prev.data().name!==name){
@@ -736,21 +737,22 @@ function townLbModal(kind,cached){
   const localBest=gmBest(kind);
   let body='';
   if(!lb||lb.status==='loading')body='<p style="text-align:center;padding:18px 0">🏆 순위를 불러오는 중…</p>';
-  else if(lb.status==='err'&&hard&&/permission/.test(String(lb.err)))body=`<p style="text-align:center;padding:14px 0">🎵 하드 모드 순위표는 아직 열리지 않았어요.<br>내 최고 기록: <b>${localBest}점</b></p>`; // 순위 서버가 새 이름(beath)을 받아 주기 전까지
-   else if(lb.status==='err')body=`<p style="text-align:center;padding:14px 0">🌐 온라인 순위표를 불러오지 못했어요.<br><span class=mut style="font-size:12px">인터넷 연결이나 Firebase 권한을 확인해 주세요.<br>내 최고 기록: <b>${localBest}점</b></span></p>`;
-  else if(!lb.top10.length)body='<p style="text-align:center;padding:16px 0">아직 등록된 기록이 없어요! 첫 1등에 도전해요 🎉</p>';
+  else if(lb.status==='err'&&/permission/.test(String(lb.err)))body=`<p style="text-align:center;padding:14px 0">🏆 ${GM_YEAR}년 순위표는 아직 열리지 않았어요.<br>올해 내 최고: <b>${localBest}점</b></p>`; // 순위 서버 규칙에 올해 칸이 생기기 전까지
+   else if(lb.status==='err')body=`<p style="text-align:center;padding:14px 0">🌐 온라인 순위표를 불러오지 못했어요.<br><span class=mut style="font-size:12px">인터넷 연결을 확인해 주세요.<br>올해 내 최고: <b>${localBest}점</b></span></p>`;
+  else if(!lb.top10.length)body=`<p style="text-align:center;padding:16px 0">아직 ${GM_YEAR}년 기록이 없어요! 첫 1등에 도전해요 🎉</p>`;
   else{
    const rows=lb.top10.map((r,idx)=>{
     const me=r.uid===lb.uid,med=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':(idx+1)+'위';
     const monNm=(typeof MON!=='undefined'&&MON[r.pid]&&MON[r.pid].name)||'';
     return `<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:${me?'linear-gradient(90deg,#fff3c4,#ffe48a)':'rgba(120,90,40,.08)'};border:${me?'1.5px solid #d99b00':'1px solid rgba(120,90,40,.18)'}"><b style="min-width:34px;text-align:center;color:${idx<3?'#b45309':'#4a5568'}">${med}</b><span style="flex:1;text-align:left;font-weight:${me?800:600};color:${me?'#78350f':'#1e293b'}">${esc(r.name)}${me?' (나)':''}${monNm?` <small style="font-size:11px;color:#64748b">· ${esc(monNm)}</small>`:''}</span><b style="color:#15803d">${r.score}점</b></div>`;
    }).join('');
-   const myTxt=lb.myRank?`내 순위: <b style="color:#b45309">전체 ${lb.myRank}위</b> / ${lb.total}명 (최고 <b>${lb.myBest}점</b>)`:`내 최고 기록: <b>${localBest}점</b> (아직 순위권 밖)`;
+   const myTxt=lb.myRank?`내 순위: <b style="color:#b45309">전체 ${lb.myRank}위</b> / ${lb.total}명 (올해 최고 <b>${lb.myBest}점</b>)`:`올해 내 최고: <b>${localBest}점</b> (아직 순위권 밖)`;
    body=`<div style="display:flex;flex-direction:column;gap:5px;max-height:42vh;overflow:auto;padding:2px">${rows}</div><div style="margin-top:8px;padding:7px 10px;border-radius:10px;background:#eef6ff;border:1.5px solid #7fb8f0;color:#1e3a5f;text-align:center;font-size:13px">${myTxt}</div>`;
   }
   const acts={_close:()=>closeM(),x:()=>closeM()};
   GMK.concat('beath').forEach(k=>{acts['lb_'+k]=()=>{closeM();townLbModal(k,null);};});
-  M(`<h2>🏆 ${gmIcTx(K0)} ${GMI[K0].n}${hard?' 하드':''} TOP 10</h2><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${seg}${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
+  const old=gmBestAll(kind),yrTx=`<p class=mut style="text-align:center;font-size:12px;margin:-2px 0 8px">새해를 맞아 모두 0점부터 다시 시작했어요!${old>localBest?`<br>역대 내 최고 ${old}점도 그대로 남아 있어요.`:''}</p>`;
+  M(`<h2>🏆 ${GM_YEAR}년 ${gmIcTx(K0)} ${GMI[K0].n.replace(/^포켓몬 /,'')}${hard?' 하드':''} TOP 10</h2>${yrTx}<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px">${tabs}</div>${seg}${body}<div class="mbtns"><button class="btn ghost" data-a=x>닫기</button></div>`,acts);
  };
  if(cached&&cached.status==='ok'){render(cached);return;}
  render({status:'loading'});
@@ -877,8 +879,13 @@ function townGmAction(){const g=town.TW.gm;if(!g||town.TW.busy||townArcIsPaused(
  if(g.st==='run'&&g.kind==='merge'){townMergeDrop(g);return;}
  if(g.st==='run'&&g.kind==='fish'){townFishPress(g);return;}
  if(g.st==='over'&&g.t-g.overAt>900){if(g.vs)townGameExit(true);else{townArcGate(()=>{townGmBegin(g.kind,null);});}return;}}
-function gmBest(k){const A=townMeta().arcade;return k==='jump'?(A.best|0):(A.g[k]|0);} // 이 기기에 남은 내 최고 점수
-function gmKeepBest(k,sc){if(sc<=gmBest(k))return false;const A=townMeta().arcade;if(k==='jump')A.best=Math.min(99999,sc);else A.g[k]=Math.min(99999,sc);return true;}
+/* 해마다 새로 시작하는 기록. 올해 기록은 arcade.y2027 {게임:점수}에 따로 쌓고, 역대 최고(arcade.best·arcade.g)는 지우지 않고 그대로 이어 가요.
+   새해에 순위를 다시 시작하려면 GM_YEAR만 바꾸고, Firestore 규칙의 연도 목록에 그해를 더하면 돼요 */
+const GM_YEAR=2027,GM_YK='y'+GM_YEAR;
+function gmBest(k){const y=townMeta().arcade[GM_YK];return y&&typeof y==='object'?Math.max(0,Math.min(99999,y[k]|0)):0;} // 올해 내 최고 점수
+function gmBestAll(k){const A=townMeta().arcade;return k==='jump'?(A.best|0):(A.g[k]|0);} // 역대 내 최고 점수
+function gmKeepBest(k,sc){const A=townMeta().arcade,v=Math.min(99999,sc|0);if(v>gmBestAll(k)){if(k==='jump')A.best=v;else A.g[k]=v;}
+ if(v<=gmBest(k))return false;if(!A[GM_YK]||typeof A[GM_YK]!=='object'||Array.isArray(A[GM_YK]))A[GM_YK]={};A[GM_YK][k]=v;return true;}
 function townGmOver(g){g.st='over';g.overAt=g.t;g.over=true;townArcPauseReset();const sk=gmSk(g),duV=g.kind==='duel'&&g.vs;if(!duV&&gmKeepBest(sk,g.score))g.newBest=true;try{autoSave();}catch(e){}
  if(!g.spec&&g.newBest)window.gameHaptic?.('record');
  if(g.newBest){gmTone(660,.1,'square',.05);gmTone(880,.1,'square',.05,.1);gmTone(1175,.2,'square',.05,.2);}else gmTone(330,.25,'triangle',.06,0,200);try{townLbFetch(sk,duV?0:g.score,g.pid,g);}catch(e){}}
@@ -1250,7 +1257,7 @@ function gmUi(G,ts){const U=window.ARCUI;if(!U||!U.on())return;const v=town.TW.v
  U.big(G.st==='count'?String(Math.max(1,Math.ceil((3000-G.t)/1000))):G.st==='timeup'?'시간 끝!':'',G.st==='count'?GMI[G.kind].n+' 준비!':'');
  if(G.st==='ready')U.ready({k:G.kind,name:GMI[G.kind].n,img:gmIcon(G.kind),lines:GMHELP[G.kind](town.TW.touch,G),pics:G.kind==='fish'?townFishGuide():townGuide(G.kind,town.TW.touch),book:G.kind==='fish'?gmFishBookTx():'',best:G._best0|0,seg:G.kind==='beat'?{on:G.hard?1:0,opts:['노말','하드']}:null});
  else if(over){const lb=G.lb;let rk=['순위 불러오는 중…',false];
-  if(lb&&lb.status==='ok')rk=lb.myRank?['전체 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['내 최고 '+(lb.myBest||0)+'점',false];
+  if(lb&&lb.status==='ok')rk=lb.myRank?[GM_YEAR+'년 '+lb.myRank+'위 / '+lb.total+'명',lb.myRank<=10]:['기록을 세우면 순위에 올라요',false];else if(lb&&lb.status==='err')rk=['올해 내 최고 '+(lb.myBest||0)+'점',false];
   if(!G._oid)G._oid=G.kind+Math.random().toString(36).slice(2,8);
   U.over({id:G._oid,title:G.kind==='jump'?'아앗!':'게임 끝!',score:G.score,stars:G.kind==='duel'&&v?Math.min(3,G.wins|0):gmStars(gmSk(G),G.score),next:G.kind==='duel'&&v?null:gmNextStar(gmSk(G),G.score),book:G.kind==='fish'&&!v?gmFishBookTx():'',sOn:gmUrl('star_on'),sOff:gmUrl('star_off'),isNew:G.newBest,sum:gmSum(G)||(G.maxc>=3?'최고 연속 '+G.maxc:''),rank:G.kind==='duel'&&v?['먼저 3판을 이기면 승리',false]:rk,vs:v&&v.l1?[v.l1,v.l2||'',v.l2?(v.l3||''):'']:null,showExit:!v,again:v?'오락실로':'다시 하기'});}
  else U.close();}
