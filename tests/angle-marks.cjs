@@ -26,3 +26,38 @@ for(const id of ['top4_joinedtri','top4_paraiso'])for(let i=0;i<4000;i++){
 }
 assert.equal(Object.keys(seen).length,5); // 다섯 가지 물음이 모두 나옴
 console.log('PASS angle-marks: measured angles, arcs on given and asked angles, wording, working',seen);
+
+// ---- 나머지 20가지: 게임의 수학 부분을 그대로 불러와 그림 속 호를 재요 ----
+// 알려 준 각은 파란 호(90°는 직각 표시), 구하는 각은 분홍 호. 호의 크기 = 적힌 각·정답, 호의 양 끝은 그림의 변 위
+const html=read('index.html'),main=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(b=>b.includes("sk('14g'"));
+const game={console,document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null,createElement:()=>({style:{}}),head:{appendChild(){}}},S:{meta:{gs:'6-2'}},localStorage:{getItem:()=>null,setItem(){}},setTimeout:()=>0};game.window=game;vm.createContext(game);
+for(const m of html.slice(0,html.indexOf(main)).matchAll(/<script[^>]*src="((?:data\/math|modules\/(?:g\d-math|top-)|modules\/choice-mix)[^"?]*)/g))vm.runInContext(read(m[1]),game,{filename:m[1]});
+vm.runInContext(main+'\n;globalThis.__game={SK,makeQ,TopMath};',game,{filename:'index.html'});
+const G=game.__game,make=id=>/^top/.test(id)?G.TopMath.make(id,Math.random):G.makeQ(G.SK.find(s=>s.id===id),Math.random);
+const attr=(t,k)=>(t.match(new RegExp(' '+k+'="([^"]*)"'))||[])[1],hyp=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+const off=(p,[a,b])=>{const l=hyp(a,b)**2,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l)):0;return hyp(p,[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);};
+function parse(pic){const arcs=[],segs=[],chain=p=>{for(let i=1;i<p.length;i++)segs.push([p[i-1],p[i]]);};
+ for(const [t,tag] of pic.matchAll(/<(line|polygon|polyline|path)\b[^>]*>/g)){const c=attr(t,'stroke'),d=attr(t,'d')||'';if(attr(t,'fill')==='#fbcfdf')continue;
+  const pts=()=>{const n=num(attr(t,'points'));return n.filter((_,i)=>i%2===0).map((x,i)=>[x,n[2*i+1]]);};
+  if(tag==='line')segs.push([[+attr(t,'x1'),+attr(t,'y1')],[+attr(t,'x2'),+attr(t,'y2')]]);
+  else if(tag==='polygon'){const p=pts();chain([...p,p[0]]);}
+  else if(tag==='polyline'){if(c==='#1c6fb8'){const p=pts();arcs.push({c:'given',a:deg(p[0],p[1],p[2]),O:[p[0][0]+p[2][0]-p[1][0],p[0][1]+p[2][1]-p[1][1]],e:[p[0],p[2]]});}}
+  else if(/^M[^LHVZ]*A/.test(d)&&!/Z/.test(d)){const [x0,y0,r,,,,sw,x1,y1]=num(d),p=[x0,y0],q=[x1,y1],l=hyp(p,q),h=Math.sqrt(Math.max(0,r*r-l*l/4)),k=sw?1:-1;
+   arcs.push({c:{'#1c6fb8':'given','#1c5f9e':'given','#d6336c':'ask'}[c],a:2*Math.asin(Math.min(1,l/2/r))*180/Math.PI,O:[(x0+x1)/2-k*(y1-y0)/l*h,(y0+y1)/2+k*(x1-x0)/l*h],r,e:[p,q]});}
+  else if(!/A/.test(d)){let x=0,y=0,s0;for(const [,k,v] of d.matchAll(/([MLHVhlZz])([^MLHVhlZz]*)/g)){const n=(v.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number),to=(a,b)=>{segs.push([[x,y],[a,b]]);x=a;y=b;};if(k==='M')[x,y]=s0=n;else if(k==='L')to(n[0],n[1]);else if(k==='l')to(x+n[0],y+n[1]);else if(k==='H')to(n[0],y);else if(k==='h')to(x+n[0],y);else if(k==='V')to(x,n[0]);else to(...s0);}}}
+ return {arcs,segs,texts:[...pic.matchAll(/<text x="([^"]+)" y="([^"]+)"[^>]*>([^<]*)<\/text>/g)].map(m=>({x:+m[1],y:+m[2],t:m[3]}))};}
+const none=['7v','14m','top4_acutecount'],count={};
+for(const id of ['14g','dp41a','top4_foldangle','top4_acutecount','14j','top4_clockangle','4x05','7c','14k','7l','4x07','dp42a','top4_isoext','14r','7u','14n','7v','14m','15h','top5_foldrect'])for(let i=0;i<600;i++){
+ const q=make(id);if(!q||id==='14r'&&/cm/.test(q.a))continue;count[id]=(count[id]||0)+1;
+ const g=parse(q.pic),msg=id+' '+q.q+' '+q.a,ask=g.arcs.filter(a=>a.c==='ask'),given=g.arcs.filter(a=>a.c==='given').map(a=>a.a).sort((a,b)=>a-b),nums=g.texts.filter(t=>/^\d+°$/.test(t.t)).map(t=>parseInt(t.t)).sort((a,b)=>a-b);
+ assert(g.arcs.every(a=>a.c),'모르는 색의 호 '+msg);assert.equal(given.length,nums.length,msg);given.forEach((v,k)=>assert(Math.abs(v-nums[k])<3,'파란 호와 적힌 각 '+msg));
+ if(none.includes(id)){assert(!ask.length&&!/>\?</.test(q.pic),'묻는 각이 하나가 아닌 문제 '+msg);}
+ else{assert(ask.length>=1,'구하는 각의 호 '+msg);ask.forEach(a=>assert(Math.abs(a.a-parseInt(q.a))<3,'분홍 호와 정답 '+msg));}
+ if(id==='14g'){const [b,r]=g.segs.slice(-2);assert(off(ask[0].e[0],b)<1&&off(ask[0].e[1],r)<1||off(ask[0].e[0],r)<1&&off(ask[0].e[1],b)<1,'검은 변에서 빨간 변까지 '+msg);}
+ else if(!/^(14j|top4_clockangle)$/.test(id))for(const a of g.arcs)for(const e of a.e)assert(Math.min(...g.segs.map(s=>off(e,s)))<1.3,'호의 끝이 변 위에 '+msg);
+ if(/^7[uc]$|^14[kn]$|^7l$|^4x07$|^4x05$/.test(id))assert.equal(g.texts.filter(t=>t.t==='?').length,ask.length,msg);
+ if(id==='4x05')assert(!/polyline/.test(q.pic)&&!/°<\/text>/.test(q.pic),'90°여도 답이 드러나지 않게 '+msg);
+ if(id==='top5_foldrect'){const s=g.texts.find(t=>t.t==='ㅅ');if(s)assert(Math.min(...g.segs.map(z=>off([s.x,s.y-5],z)))>8,'ㅅ이 종이의 변과 떨어져 있음 '+msg);}
+ if(!/^14[gj]$/.test(id))assert(q.pic.length<=6000,'오답 노트에 그림이 남는 길이 '+msg);
+}
+console.log('PASS angle-marks: 20 more figures',count);

@@ -41,7 +41,7 @@ reg('top4_setsquare','4-1',2,'27e',2,'두 삼각자로 만든 각','4수03-24',[
 
 reg('top4_acutecount','4-1',2,'14h',3,'크고 작은 예각과 둔각 세기','4수03-02',['작은 각 하나로 된 각부터 살펴요.','이웃한 각 두 개, 세 개를 합친 각의 크기도 구해요.','90°와 똑같은 각은 예각도 둔각도 아니에요.'],R=>{
  const n=R.i(4,5),g=range(2,n).map(()=>R.i(3,12)*5);g.push(180-sum(g));need(g[n-1]>=15&&g[n-1]<=75);const all=[];for(let i=0;i<n;i++)for(let j=i;j<n;j++)if(!(i===0&&j===n-1))all.push({k:j-i+1,v:sum(g.slice(i,j+1))});const ob=R.i(0,1),hit=v=>ob?v>90&&v<180:v<90,ok=all.filter(x=>hit(x.v)),a=ok.length,one=ok.filter(x=>x.k===1).length,rt=all.filter(x=>x.v===90).length,nm=ob?'둔각':'예각';need(a>=3&&a<=11&&(ob||a>one));
- const O=[130,112],pt=(t,l)=>[+(O[0]-l*Math.cos(t*Math.PI/180)).toFixed(1),+(O[1]-l*Math.sin(t*Math.PI/180)).toFixed(1)];let t=0,b=ln(14,112,246,112,'#33455e',2.4);g.forEach((x,i)=>{const [lx,ly]=pt(t+x/2,Math.max(62,Math.min(90,13/Math.sin(x*Math.PI/360))));b+=tx(lx,ly+4,x+'°',11.5);t+=x;if(i<n-1){const [p,q]=pt(t,100);b+=ln(130,112,p,q,'#33455e',2);}});
+ const O=[130,112],pt=(t,l)=>[+(O[0]-l*Math.cos(t*Math.PI/180)).toFixed(1),+(O[1]-l*Math.sin(t*Math.PI/180)).toFixed(1)];let t=0,b=ln(14,112,246,112,'#33455e',2.4);g.forEach((x,i)=>{const [lx,ly]=pt(t+x/2,Math.max(62,Math.min(90,13/Math.sin(x*Math.PI/360))));b+=arc(O,i%2?40:32,180-t-x,180-t,'#1c6fb8')+tx(lx,ly+4,x+'°',11.5);t+=x;if(i<n-1){const [p,q]=pt(t,100);b+=ln(130,112,p,q,'#33455e',2);}});
  return item(`일직선 위의 한 점에서 선을 그었어요. 그림에서 찾을 수 있는 크고 작은 ${nm}은 모두 몇 개일까요?`,a,[
   [ob?null:one,'작은 각 하나로 된 예각만 세었어요. 합친 각도 있어요.'],[rt?a+rt:null,`90°인 각은 직각이에요. ${nm}으로 세지 않아요.`],[a-1,`각을 합친 ${nm}을 빠짐없이 찾았는지 확인해요.`],[a+1,`${nm}이 아닌 각까지 세었어요.`],[ob?a+2:a-2||null,ob?'180°는 둔각이 아니에요.':'합친 각을 차례로 구해 보세요.']],
   `${nm}인 각의 크기는 ${ok.map(x=>x.v+'°').join(', ')}예요. 모두 ${a}개예요.`,
