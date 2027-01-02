@@ -6049,7 +6049,7 @@ function growthTalk(m=S.meta){const L=learned(m),h=m.hist||[];const out=[];
 
 // ---- 문제 화면 (훈련과 배틀이 같이 써요) ----
 function qHTML(q,head=''){const literal=/^1-[12]$/.test(SKM[q.sk]?.s||'')?' data-g1-math':/^[23456]-[12]$/.test(SKM[q.sk]?.s||'')?' data-g2-math':'';const two=q.ch.length===2,nw=isNewQ(q)?'<span class=newQTag>NEW</span>':'';
- return `${head}<div class=qCard${literal}>${q.retry?'<span class=retryTag>다시 도전!</span>':q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:q.found?`<span class=retryTag style="background:#8a6a3c">기초 쌓기 · 아래 학년 다지기</span>`:''}<div class=qSk>${SKM[q.sk].s?esc(semName(SKM[q.sk].s))+' · ':''}${q.topId&&typeof TopMath!=='undefined'&&TopMath.name(q)?'🔥 '+esc(TopMath.label(q))+': '+esc(TopMath.name(q)):esc(SKM[q.sk].n)}${q.rv?' · 복습':''}${nw}</div><div class=qText>${fmtMath(q.q,1)}</div>${q.pic?`<div class=qPic>${q.pic}</div>`:''}</div>
+ return `${head}<div class=qCard${literal}>${q.retry?`<span class=retryTag>${q.wbNew||'다시'} 도전!</span>`:q.ladTag?`<span class=retryTag style="background:#2f8f6b;white-space:nowrap">${q.ladTag}</span>`:q.found?`<span class=retryTag style="background:#8a6a3c">기초 쌓기 · 아래 학년 다지기</span>`:''}<div class=qSk>${SKM[q.sk].s?esc(semName(SKM[q.sk].s))+' · ':''}${q.topId&&typeof TopMath!=='undefined'&&TopMath.name(q)?'🔥 '+esc(TopMath.label(q))+': '+esc(TopMath.name(q)):esc(SKM[q.sk].n)}${q.rv?' · 복습':''}${nw}</div><div class=qText>${fmtMath(q.q,1)}</div>${q.pic?`<div class=qPic>${q.pic}</div>`:''}</div>
  <div class="choices${two?' two':''}"${literal}>${q.ch.map((c,i,A)=>`<button class=ch data-i="${i}">${chMath(c,A.some(chLong))}</button>`).join('')}</div><div class=qAfter></div>`;}
 // ---- 찍기 방지: 문제를 읽을 시간보다 훨씬 빨리 고르고 자꾸 틀리면 '천천히 모드' ----
 // 읽는 데 필요한 최소 시간(글자 수·그림에 따라). 이보다 빠르면 '너무 빠른 답'.
@@ -6261,7 +6261,7 @@ function solHTML(q,c,ok,tail){
 </script>
 <script src="modules/step-sol-g13.js?v=261226"></script>
 <script src="modules/step-sol-g46.js?v=261226"></script>
-<script src="modules/step-sol-core.js?v=261227"></script>
+<script src="modules/step-sol-core.js?v=270102"></script>
 <script>
 // 단계 풀이 팝업: 빈칸을 채우며 한 단계씩 풀어요. 'done'|'skip'을 돌려줘요.
 function showStepSol(q,st,sopt){return new Promise(done=>{
@@ -6687,7 +6687,7 @@ async function startTraining(opt={}){
   let q,retry=false;
   const due=retryQ.findIndex(r=>r.at<=idx||idx>=N);
   if(due>=0){q=retryQ.splice(due,1)[0].q;q.retry=true;retry=true;q.ch=shuffle(q.ch.slice());}
-  else{if(idx>=N)break;if(fixedSub&&nkLeft(fixedSub)<=0){nkLimitPopup(fixedSub);break;}{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?Object.assign(wbMakeQ(rv,false),{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제`,rvE:rv}):e?Object.assign(wbMakeQ(e,false),{rxTag:'📝 오답 노트 문제'}):(forceMode)?pickQ({forceMode}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ(chasiOn?{chasi:1}:{}));}if(!q){toast('문제를 만들지 못했어요');break;}}
+  else{if(idx>=N)break;if(fixedSub&&nkLeft(fixedSub)<=0){nkLimitPopup(fixedSub);break;}{let e=null;while(endless&&wbPool.length&&!e){const c=wbPool.shift();if(!c.d)e=c;}let rv=null;if(!endless&&revAt.has(idx)&&dueRev.length)rv=dueRev.shift();q=rv?wbMakeQ(rv,false):e?wbMakeQ(e,false):(forceMode)?pickQ({forceMode}):(opt.pool||rescue)?pickQ({pool:opt.pool||rescue.pool}):(rx?rxPick(rx,N):pickQ(chasiOn?{chasi:1}:{}));if(rv)Object.assign(q,{rxTag:`📅 복습 · ${Math.max(1,dayDiff(rv.t||today(),today()))}일 전에 틀린 문제${q.wbNew?', '+q.wbNew+'!':''}`,rvE:rv});else if(e)q.rxTag='📝 오답 노트 문제'+(q.wbNew?', '+q.wbNew+'!':'');}if(!q){toast('문제를 만들지 못했어요');break;}}
   if(!$('#qHost')){if(window.PTALK)PTALK.stop();S.rqQuiet=false;S.rescueCtx=null;S.koForceRule=null;S.enForceRule=null;return;} // 다른 화면으로 넘어가 훈련 화면이 없으면 조용히 끝내요
   if(window.PTALK)PTALK.ask(q,{retry});
   const r=await Promise.race([askQ($('#qHost'),q,{hint:'train',onPick:(i,ok)=>{if(window.PTALK)PTALK.pick(q,ok,{retry});if(ok){partnerReact(combo>=2?'party':'yay');streakFx(combo+1);}},head:(q.rxTag&&!retry&&!q.ladTag&&!q.found)?`<div style="text-align:center;margin:0 0 6px"><span class=pill style="font-size:13px;border-color:#f0b35a;background:#fff6e6">${q.rxTag}</span></div>`:''}),stopP]);
@@ -6699,7 +6699,7 @@ async function startTraining(opt={}){
   if(r.guess)gw++;
   if(r.ok){if(!retry)prize=ballDrop(); /* 훈련·구출 미션·주간 목표·영역/단원 연습 등 모든 연습 문제에서 볼 획득 (전투 중 문제에서는 안 나와요) */candy+=retry?2:1;if(retry)rt++;combo++;maxCombo=Math.max(maxCombo,combo);if(!retry)correct++;
    }
-  else{combo=0;if(!r.stepDone&&(!retry||rnd()<.5))retryQ.push({q:Object.assign({},q,{retry:false}),at:idx+2});}
+  else{combo=0;if(!r.stepDone&&(!retry||rnd()<.5))retryQ.push({q:Object.assign({},q,{retry:false,wbNew:''}),at:idx+2});}
   if(!retry){idx++;}prog();if(prize){startT+=await prizeShow(prize);prize=null;}if(!retry){
    if(r.ok&&window.RESQ&&(endless||!opt.pool||opt.rescueCount)){const hr=await RESQ.hit(q);if(hr&&rescue){if(hr.done)break;const _uw=(rescue.sub&&rescue.sub!=='math')?'유형':'단원';if(hr.unitDone&&await confirmBox('✅ <b>'+esc(rescue.n)+'</b> '+_uw+'은 필요한 문제를 다 풀었어요!<br>다른 '+_uw+'으로 갈까요?','다른 '+_uw+' 고르기','계속 풀기'))break;}}
    if(endless&&!(rescue&&window.RESQ&&RESQ.R().spray)&&correct-wBase>=wNeed()){const rr=wRars.slice(),nd=wNeed(),gc=Math.max(1,Math.round(nd*0.6)),gm=nd*2;m.candy+=gc;m.coins+=gm;const go=await endlessCheck(idx,correct,rr,{candy:gc,coins:gm});wBase=correct;wRars=rollEndlessSet();prog();if(!go)break;}}
@@ -14066,7 +14066,7 @@ function studyCoachSteps(onGrow){
    {h:'문제를 풀어요',ic:'flame',pic:stPic([['✏️','문제'],['⭕','정답!'],['🍬','사탕']]),t:'전투나 훈련에서 <b>문제를 풀어요</b>. 맞히면 공격이 제대로 들어가고 <b>사탕</b>도 생겨요.'},
    {h:'틀리면 어떻게 될까?',ic:'heart',pic:stPic([['❌','틀렸어요'],['💡','설명이 나와요'],['🔁','조금 뒤 다시']]),t:'<b>괜찮아요!</b> 틀리면 <b>그림과 설명</b>을 보여 줘요. 그리고 조금 뒤에 <b>같은 문제를 한 번 더</b> 풀어요. 공격은 약하게 들어가요.'},
    {h:'틀린 문제는 모아 둬요',ic:'book',pic:stPic([['❌','틀린 문제'],['📝','오답 노트']]),t:'틀린 문제는 자동으로 <b>오답 노트</b>에 모여요. 따로 적지 않아도 돼요.'},
-   {h:'다시 풀면 졸업!',ic:'check',pic:stPic([['📝','오답 노트'],['📅','내일 다시'],['📅','3일 뒤 다시'],['🎓','해결!']]),t:'틀린 문제는 <b>다음 날, 3일 뒤</b>에 오늘의 훈련에 <b>저절로</b> 다시 나와요. 그때 <b>2번 맞히면 해결</b>이에요! 오답 노트의 <b>다시 풀기</b>로 미리 연습할 수도 있어요.'},
+   {h:'다시 풀면 졸업!',ic:'check',pic:stPic([['📝','오답 노트'],['📅','내일 다시'],['📅','3일 뒤 다시'],['🎓','해결!']]),t:'틀린 문제는 <b>다음 날, 3일 뒤</b>에 오늘의 훈련에 <b>저절로</b> 다시 나와요. 그때 <b>2번 맞히면 해결</b>이에요! 수학은 <b>숫자가 바뀌어</b> 나와요. 오답 노트의 <b>다시 풀기</b>로 미리 연습할 수도 있어요.'},
    {h:'자꾸 틀리면?',ic:'star',pic:stPic([['🧱','아래 학년 기초'],['🧱','조금 더 어려운 것'],['🏠','목표 개념']]),t:'같은 개념을 자꾸 틀리면 <b>아래 학년 기초부터</b> 차근차근 다시 쌓아 줘요. 어려워서 그런 게 아니에요!'}];
   if(onGrow)a.push(
    {el:'.filters',h:'학습 기록 탭',ic:'chart',t:'<b>요약</b>: 나의 성장 · 공부 달력 · 강점<br><b>오답 노트</b>: 틀린 문제 다시 풀기<br><b>단원 지도</b>: 개념별 별<br><b>영역 진단</b>·<b>주간 리포트</b>: 선생님·보호자용'},
@@ -14142,12 +14142,22 @@ const WB_KINDS=[['math','➗','수학'],['ko','📖','국어'],['en','🔤','영
 const WB_KO_T={pick:'빈칸',dict:'소리와 표기',space:'띄어쓰기',vocab:'낱말',proverb:'속담',idiom:'관용 표현',hanja:'한자어',fix:'바르게 고치기',grammar:'문장 호응·높임',read:'글 읽기',deep:'낱말·문장 심화'},WB_EN_T={vocabulary:'단어',grammar:'문법',translation:'문장 해석',reading:'독해',dialogue:'대화',listen:'듣기'};
 function wbNm(e){const kd=wbKindOf(e),x=e.x||{};if(kd==='ko')return '국어 · '+(WB_KO_T[x.type]||'');if(kd==='en')return '영어 · '+(WB_EN_T[x.type]||'');if(kd==='iq')return 'IQ · '+(x.iqType||'퀴즈');if(kd==='math'&&x.topId&&typeof TopMath!=='undefined'&&TopMath.name(x))return TopMath.label(x).replace(' 도전','')+' · '+TopMath.name(x);return (SKM[e.sk]||{}).n||'';}
 function wbSafe(h){return String(h==null?'':h).replace(/<\s*script[\s\S]*?(<\/\s*script\s*>|$)/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'').replace(/javascript:/gi,'');}
+// 수학 문제의 내용(글·답·보기·풀이·그림·풀이 단계)을 오답 노트 칸에 담아요. 아주 큰 그림은 담지 않아요(저장 코드가 커져요)
+function wbFill(it,q){
+ const pic=q.pic||'',x={};if(pic.length>6000)return false;
+ for(const g of ['g1','g2','g3','g4','g5','g6'])if(q[g])x[g]=q[g];
+ if(q.topId)Object.assign(x,{topId:q.topId,topFeedback:q.topFeedback,topHints:q.topHints,mis:q.mis});
+ Object.assign(it,{q:q.q,a:q.a,ch:q.ch.slice(),e:q.e||'',pic,m:(q.m&&!pic&&q.m.length<=3000)?q.m:''});
+ if(Object.keys(x).length)it.x=x;else delete it.x;
+ return true;}
 function wbAdd(q,ok,opt){
  if(!q||q.ladDesc||!q.key||!q.sk||!SKM[q.sk]||!Array.isArray(q.ch))return;
  opt=opt||{};const m=S.meta;const L=m.wb=Array.isArray(m.wb)?m.wb:[];const kd=wbKind(q),qk=wbKey(q);const e=(q.wbId?L.find(x=>x&&x.k===q.wbId):null)||L.find(x=>x&&x.k===qk);
  if(ok){if(e&&!e.d&&wbNx(e)<=today()){e.ok=(e.ok||0)+1;e.lo=today();if(e.ok>=2){e.d=today();}else e.nx=wbPlus(today(),WB_IV[Math.min(e.ok,WB_IV.length-1)]);}return;}
- const c=opt.choice!=null?String(opt.choice):'';const mi=(q.mis&&c&&q.mis[c])||'';
+ let c=opt.choice!=null?String(opt.choice):'';const mi=(q.mis&&c&&q.mis[c])||'';
  if(e){
+  // 새 숫자로 나온 복습 문제를 또 틀리면 노트에는 방금 틀린 문제를 남겨요(문제·고른 답·풀이가 서로 맞게). 이름표(k)·틀린 횟수·날짜는 그대로 이어져요
+  if(kd==='math'&&(q.q!==e.q||q.a!==e.a)&&!wbFill(e,q))c='';
   if(kd==='math'&&q.topId&&typeof TopMath!=='undefined'&&TopMath.snapshot(e)&&e.k===qk&&e.x.topId===q.topId&&e.sk===q.sk&&q.a===e.a&&q.ch.includes(c)&&c!==q.a&&TopMath.feedback(q,c)){
    const pic=q.pic||'',stepKey='g'+TopMath.get(q.topId).sem[0];
    if(pic.length<=6000&&Array.isArray(q[stepKey])){
@@ -14159,13 +14169,7 @@ function wbAdd(q,ok,opt){
  if(opt.retry)return;
  const pic=q.pic||'';if(pic.length>(kd==='math'?6000:8000))return; // 아주 큰 그림 문제는 저장하지 않아요(저장 코드가 커져요)
  const it={k:qk,sk:q.sk,q:q.q,a:q.a,ch:q.ch.slice(),e:q.e||'',pic,m:(q.m&&!pic&&q.m.length<=3000)?q.m:'',c,mi,t:today(),n:1,ok:0,d:0,nx:wbPlus(today(),WB_IV[0])};
- if(kd==='math'&&q.g1)it.x={g1:q.g1};
- if(kd==='math'&&q.g2)it.x={g2:q.g2};
- if(kd==='math'&&q.g3)it.x={g3:q.g3};
- if(kd==='math'&&q.g4)it.x={g4:q.g4};
- if(kd==='math'&&q.g5)it.x={g5:q.g5};
- if(kd==='math'&&q.g6)it.x={g6:q.g6};
- if(kd==='math'&&q.topId)Object.assign(it.x||(it.x={}),{topId:q.topId,topFeedback:q.topFeedback,topHints:q.topHints,mis:q.mis});
+ if(kd==='math')wbFill(it,q);
  if(kd!=='math'){it.kd=kd;it.x={};WB_EX.forEach(f=>{if(q[f]!=null)it.x[f]=q[f];});}
  L.push(it);
  const cap=kd==='math'?WB_MAX:40,same=()=>L.filter(x=>x&&wbKindOf(x)===kd);
@@ -14276,7 +14280,54 @@ function wbRevisedView(e){
  if(wbKindOf(e)==='en')return wbRevisedEnglish(e);
  return null;
 }
-function wbMakeQ(e,retry){const corrected=wbRevisedView(e);if(corrected)return {...corrected,wbId:e.k,key:e.k,retry:!!retry};const x=e.x||{};const q={sk:e.sk,q:e.q,a:e.a,ch:x.keep?e.ch.slice():shuffle(e.ch.slice()),e:e.e||'',pic:e.pic||undefined,m:e.m||undefined,key:e.k,retry:!!retry};Object.assign(q,x);
+// ---- 수학 오답은 답을 외워서 맞히지 못하게, 저장된 문제와 같은 꼴에 숫자만 다른 새 문제로 다시 내요 ----
+// 같은 유형(학년·난이도)의 문제를 여러 개 만들어 보고 글이 가장 비슷한 것을 골라요. 비슷한 문제가 없으면 null → 저장된 문제 그대로 나와요
+const WB_LAST=new Map(); // 방금 낸 새 문제: 이어서 다시 풀 때 똑같은 숫자가 또 나오지 않게
+function wbForm(q){
+ const t=String(q.q).replace(/<[^>]+>/g,' ').replace(/(\d),(?=\d{3})/g,'$1'),w=t.replace(/(\d)(?:이에요|예요|으로|로|은|는|이|가|을|를|과|와)(?=[\s,.?]|$)/g,'$1').split(/\s+/).filter(Boolean);
+ return {w:w.map(v=>v.replace(/\d+(?:\.\d+)?/g,'0')),n:t.match(/\d+(?:\.\d+)?/g)||[],id:w.slice().sort().join(' ')+'|'+q.a+'|'+(q.pic||'')};}
+function wbNear(a,b){const m={};a.forEach(v=>m[v]=(m[v]||0)+1);let n=0;b.forEach(v=>{if(m[v]>0){m[v]--;n++;}});return 2*n/((a.length+b.length)||1);}
+// '15 − 7 = ?'처럼 식만 있는 문제(오락실 번개 계산에서 온 오답): 유형에 같은 모양의 식이 없을 때 숫자만 바꿔 직접 만들어요. 계산 중간에 음수·나머지가 안 생기고, 받아올림·받아내림과 답의 자릿수가 처음과 같은 수만 써요
+function wbCalcNew(e){
+ const m=/^([\d(][\d+−×÷() ]*) = \?$/.exec(e.q),tail=m?m[1]+' = '+e.a:'',ex=String(e.e||'');
+ if(!m||e.pic||e.x||!e.ch.every(c=>/^\d+$/.test(c))||!ex.endsWith(tail)||/\d/.test(ex.slice(0,-tail.length).replace(/(?<!\d)10(?!\d)/g,'')))return null; // 풀이 글에 이 문제만의 숫자가 있으면 바꾸지 않아요('10을 빌려 와요'는 괜찮아요)
+ const T=m[1].match(/\d+|[+−×÷()]/g),two=T.length===3,isN=v=>/\d/.test(v);
+ const calc=L=>{let i=0;const ok=v=>v>=1&&Number.isInteger(v)?v:NaN;
+  const f=()=>{const t=L[i++];if(t==='('){const v=p();i++;return v;}return +t;},x=()=>{let v=f();while(L[i]==='×'||L[i]==='÷'){const o=L[i++],w=f();v=ok(o==='×'?v*w:v/w);}return v;},p=()=>{let v=x();while(L[i]==='+'||L[i]==='−'){const o=L[i++],w=x();v=ok(o==='+'?v+w:v-w);}return v;};return p();};
+ const up=L=>!two?0:L[1]==='+'?+L[0]%10+ +L[2]%10>9:L[1]==='−'?+L[0]%10<+L[2]%10:0;
+ for(let k=0;k<300;k++){
+  const L=T.map(v=>!isN(v)?v:v.length===1?String(rint(2,9)):String(rint(10**(v.length-1),Math.min(10**v.length-1,Math.max(2*10**(v.length-1)-1,Math.round(v*1.4)))))),a=calc(L);
+  if(!(a>=1)||a===+e.a||String(a).length!==e.a.length||up(L)!==up(T))continue;
+  const ch=[a];for(const c of e.ch){if(c===e.a)continue;const d=(c-e.a)*(rnd()<.5?1:-1);const v=[a+d,a-d,a+1,a-1,a+2,a+10].find(v=>v>=0&&!ch.includes(v));ch.push(v);}
+  let n=0;const q=m[1].replace(/\d+/g,()=>L.filter(isN)[n++]);
+  return {q:q+' = ?',a:String(a),ch:shuffle(ch.map(String)),e:ex.slice(0,-tail.length)+q+' = '+a,mis:{},sk:e.sk,key:e.sk+'|'+q+' = ?|0|'+a};}
+ return null;}
+function wbVariant(e){
+ const s=SKM[e.sk],id=e.x&&e.x.topId;if(!s||SK_REST.has(e.sk))return null;
+ if(id){const f=typeof TopMath!=='undefined'&&TopMath.snapshot(e)&&TopMath.get(id);if(!f||f.retired)return null;}
+ const skill=s.challenge?{...s,challenge:undefined}:s,F=wbForm(e),dg=a=>a.map(v=>v.length).join(),shape=v=>String(v).replace(/\d+/g,'0'),set=a=>a.map(String).sort().join('|'),num=/\d/.test(e.a),C=set(e.ch),last=WB_LAST.get(e.k),t0=performance.now();
+ let best=null,top=-9,bf=null;
+ for(let k=0;k<200;k++){
+  if(k>=30&&performance.now()-t0>35)break; // 느린 기기에서도 기다리지 않게
+  let q=null;try{q=id?TopMath.make(id,rnd):makeQ(skill,rnd);}catch(err){}
+  if(!q||!Array.isArray(q.ch)||q.ch.length<2||q.ch.filter(c=>c===q.a).length!==1)continue;
+  const f=wbForm(q),near=wbNear(F.w,f.w);if(f.id===F.id)continue;
+  if(near<.5&&(num?set(q.ch)!==C:q.ch.filter(c=>e.ch.includes(c)).length*2<e.ch.length))continue; // 글도 보기도 다르면 다른 것을 묻는 문제예요
+  // 글이 비슷할수록, 숫자의 자릿수와 답의 모양이 같을수록 높은 점수. 답이 똑같은 수인 문제는 되도록 피해요(외운 답으로 맞히지 못하게)
+  let p=near+(dg(F.n)===dg(f.n)?.03:0)+(num&&shape(q.a)===shape(e.a)?.02:0)+(q.ch.length===e.ch.length?.01:0)+(!q.pic===!e.pic?.05:0);
+  if(num&&q.a===e.a)p-=.2;
+  if(f.id===last)p-=.5;
+  if(p>top){top=p;best=q;bf=f;}
+  if(p>=1.09+(num?.02:0)-1e-6)break;
+ }
+ if(!best||shape(best.q)!==shape(e.q)){const q=wbCalcNew(e);if(q){best=q;bf=wbForm(q);}}
+ if(!best)return null;
+ WB_LAST.set(e.k,bf.id);
+ const all=(o,f)=>f.n.concat(String(o.a+' '+o.ch.join(' ')).match(/\d+/g)||[]).sort().join();
+ const v={...best,wbVar:best.key,wbNew:all(best,bf)!==all(e,F)?'새 숫자로':'새 문제로'};delete v.deep;delete v.tier; // 심화 보상·시간 기준은 예전 복습과 같게
+ return v;}
+function wbMakeQ(e,retry){if(wbKindOf(e)==='math'){const v=wbVariant(e);if(v)return {...v,wbId:e.k,key:e.k,retry:!!retry};}
+ const corrected=wbRevisedView(e);if(corrected)return {...corrected,wbId:e.k,key:e.k,retry:!!retry};const x=e.x||{};const q={sk:e.sk,q:e.q,a:e.a,ch:x.keep?e.ch.slice():shuffle(e.ch.slice()),e:e.e||'',pic:e.pic||undefined,m:e.m||undefined,key:e.k,retry:!!retry};Object.assign(q,x);
  // 노트 원문·답·보기 전체·해설이 현 은행과 일치할 때만 빠진 학습 단서를 복원한다. 원래 채점 자료·저장은 바꾸지 않는다.
  if(q.ko)q.koSnapshotOnly=true;
  if(q.ko&&Object.prototype.hasOwnProperty.call(KO_BANK,q.type)&&typeof q.iid==='string'&&q.iid.startsWith(q.type)){
@@ -14311,7 +14362,7 @@ function wbTabHTML(m){
  const kt=`<div class=filters style="margin-bottom:8px">${WB_KINDS.map(([k,ic,n])=>{const c=every.filter(e=>!e.d&&wbKindOf(e)===k).length;return `<button class="fbtn${WBK===k?' on':''}" data-wbk="${k}">${ic} ${n}${c?' '+c:''}</button>`;}).join('')}</div>`;
  const head=`<div class=panel><h3 style="margin-top:0">📝 오답 노트 <span class=mut style="font-size:13px">(수학·국어·영어·IQ · 틀린 문제가 자동으로 모여요)</span></h3>
   ${kt}
-  <div class=explain style="font-size:13px;line-height:1.7">• 훈련·연습·배틀에서 <b>틀린 문제</b>가 과목별로 자동 저장돼요.<br>• 틀린 문제는 <b>다음 날 → 3일 뒤</b>에 <b>오늘의 훈련에 자동으로</b> 다시 나와요. <b>복습 날짜에 2번 맞히면 '해결'</b>이에요. 해결한 문제는 아래 '해결한 문제'로 옮겨져요.<br>• 미리 풀어 봐도 좋지만, 복습 날짜가 되기 전에 맞힌 것은 해결에 세지 않아요.<br>• 전투·무한 도전·오락실에서도 복습 날짜가 된 문제만 나와요. 과목마다 수학 ${WB_MAX}문제, 국어·영어·IQ는 40문제까지 보관해요.</div>
+  <div class=explain style="font-size:13px;line-height:1.7">• 훈련·연습·배틀에서 <b>틀린 문제</b>가 과목별로 자동 저장돼요.<br>• 틀린 문제는 <b>다음 날 → 3일 뒤</b>에 <b>오늘의 훈련에 자동으로</b> 다시 나와요. <b>복습 날짜에 2번 맞히면 '해결'</b>이에요. 해결한 문제는 아래 '해결한 문제'로 옮겨져요.${WBK==='math'?'<br>• 수학은 <b>숫자가 바뀐 비슷한 문제</b>로 다시 나와요. 답을 외우지 말고 <b>푸는 방법</b>을 기억해요!':''}<br>• 미리 풀어 봐도 좋지만, 복습 날짜가 되기 전에 맞힌 것은 해결에 세지 않아요.<br>• 전투·무한 도전·오락실에서도 복습 날짜가 된 문제만 나와요. 과목마다 수학 ${WB_MAX}문제, 국어·영어·IQ는 40문제까지 보관해요.</div>
   <div class=row style="gap:8px;margin-top:8px"><span class=pill>다시 풀 문제 ${open.length}개</span><span class=pill style="border-color:#2b6cb0;color:#2b6cb0">📅 오늘 복습 ${open.filter(wbIsDue).length}개</span><span class=pill style="border-color:#2f9e6e;color:#2f9e6e">해결한 문제 ${done.length}개</span></div></div>`;
  if(!all.length)return head+`<div class=panel style="text-align:center"><p style="font-size:16px;margin:6px 0">아직 ${(WB_KINDS.find(x=>x[0]===WBK)||[])[2]||''} 틀린 문제가 없어요.<br>훈련하다가 틀린 문제는 여기에 자동으로 모여요!</p><p class=mut style="font-size:12px">틀리는 건 나쁜 게 아니에요. 다시 풀어서 내 것으로 만들면 돼요.</p></div>`;
  const chips=WBK!=='math'?'':`<div class=filters style="margin-bottom:8px"><button class="fbtn${WBF==='all'?' on':''}" data-wbf="all">전체 ${open.length}</button>${DOMS.filter(d=>cnt[d.k]).map(d=>`<button class="fbtn${WBF===d.k?' on':''}" data-wbf="${d.k}">${d.ic} ${d.n} ${cnt[d.k]}</button>`).join('')}</div>`;
@@ -16909,12 +16960,10 @@ function reviewPickQ(opt){try{
  }
  if(!L.length)return null;
  const wts=L.map(e=>1+Math.min(3,(e.n||1)-1));let t=wts.reduce((a,b)=>a+b,0),x=rnd()*t,i=0;for(;i<L.length-1;i++){x-=wts[i];if(x<=0)break;}
- const ent=L[i];let q=null,isVar=false;
- if((ent.ok||0)>=1&&SKM[ent.sk]&&!SK_REST.has(ent.sk)){for(let k=0;k<4;k++){const vq=ent.x?.topId&&typeof TopMath!=='undefined'?TopMath.make(ent.x.topId,rnd):makeQ(SKM[ent.sk],rnd);if(vq&&vq.ch&&vq.ch.length>=2&&vq.key!==ent.k){q=vq;isVar=true;break;}}}
- if(!q)q=wbMakeQ(ent,false);
+ const ent=L[i],q=wbMakeQ(ent,false);
  if(!q||!q.ch||q.ch.length<2)return null;
- if(isVar){balanceAns(q);q.wbId=ent.k;}
- q.tier='L';q.rv=1;q.ladTag=isVar?'📝 변형 문제로 확인!':'📝 틀렸던 문제 다시!';RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();RV_GAP=0;return q;}catch(e){return null;}}
+ if(q.wbVar)balanceAns(q);
+ q.tier='L';q.rv=1;q.ladTag=q.wbNew?`📝 틀렸던 문제, ${q.wbNew}!`:'📝 틀렸던 문제 다시!';RECENT.push(q.key);if(RECENT.length>8)RECENT.shift();RV_GAP=0;return q;}catch(e){return null;}}
 const __pickQBeforeReview=pickQ;
 pickQ=function(opt={}){const q=reviewPickQ(opt);return q||__pickQBeforeReview.apply(this,arguments);};
 const __foundUpdateBeforeEnglish=foundUpdate;
