@@ -1,7 +1,7 @@
 // 확정된 화면 지킴이: node cra/review/lock.js [살필 파일]
 // 1) 검토에서 "절대 수정하지마"라고 확정한 단계가 확정본(그때의 커밋)과 똑같은지
 //    - 그 유형의 모든 식에서 장면마다 화면의 글과 그림(HTML)을 견준다
-//    - 대표 식은 네 가지 화면 크기에서 모든 요소의 모양(크기·색·글꼴·움직임)까지 견준다
+//    - 대표 식은 여섯 가지 화면 크기에서 모든 요소의 모양(크기·색·글꼴·움직임)까지 견준다
 // 2) 아직 검토하지 않은 유형은 박사님과 만든 처음 파일(V9.1)과 똑같은지
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -102,7 +102,7 @@ const LOCKED = [
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ORDER.filter(s => CHANGES[L.q][s] === null || (L.calm || []).includes(s)), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
-const SIZES = [[402, 685], [402, 556], [375, 540], [820, 1100]];
+const SIZES = [[402, 685], [402, 556], [375, 540], [820, 1100], [320, 720], [360, 640]];
 
 const ROOT = path.join(__dirname, '..', '..'), NOW = path.resolve(process.argv[2] || path.join(ROOT, 'cra', 'add-cra.html'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lock-'));
