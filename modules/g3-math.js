@@ -86,7 +86,7 @@ const G3Math=(()=>{
  }
  function circle(R){
   const r=R.i(2,9),diam=R.r()<.5;
-  const pic=svg(240,160,`<circle cx="120" cy="80" r="64" fill="none" stroke="#418ada" stroke-width="3"/><path d="M56 80H184 M120 80V16" stroke="#de8740" stroke-width="3"/><circle cx="120" cy="80" r="4" fill="#4385cb"/>`+label(42,85,'ㄱ')+label(120,98,'ㅇ')+label(198,85,'ㄴ')+label(120,12,'ㄷ'));
+  const pic=svg(240,164,`<circle cx="120" cy="92" r="64" fill="none" stroke="#418ada" stroke-width="3"/><path d="M56 92H184 M120 92V28" stroke="#de8740" stroke-width="3"/><circle cx="120" cy="92" r="4" fill="#4385cb"/>`+label(42,97,'ㄱ')+label(120,110,'ㅇ')+label(198,97,'ㄴ')+label(120,21,'ㄷ'));
   return num(`점 ㅇ은 원의 중심이에요. 선분 ${diam?'ㅇㄷ':'ㄱㄴ'}의 길이가 ${diam?r:2*r} cm라면 선분 ${diam?'ㄱㄴ':'ㅇㄷ'}의 길이는 몇 cm일까요?`,diam?2*r:r,[diam?r:2*r,4*r,3*r],
   `선분 ㄱㄴ은 지름이고 선분 ㅇㄷ은 반지름이에요. 지름은 반지름의 2배이므로 ${r} × 2 = ${r*2}예요.`,
   [S('중심을 기준으로 지름을 나누어 보세요.','지름은 반지름의 □배',2),S('구할 선분이 지름인지 반지름인지 확인해요.',diam?`${r} × 2 = □`:`${2*r} ÷ 2 = □`,diam?2*r:r)],pic);

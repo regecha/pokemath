@@ -1214,7 +1214,7 @@ function stepSolG3(q){
       if(!am)return null;
       const st=am[1],ps=am[2];
       if(st===ps)return null;
-      const em=eTxt.match(/(.+)에서 시작해서 (.+)를 지나는/);
+      const em=eTxt.match(/(?:점 )?(.)에서 시작해서 (?:점 )?(.)[을를] 지나는/);
       if(!em||em[1]!==st||em[2]!==ps)return null;
       if(!okChoice(ch)||ch.length!==4)return null;
       if(!ch.includes('반직선 '+ps+st))return null;
@@ -1912,7 +1912,7 @@ function stepSolG3(q){
       return finishC([
         num('1 '+uB+(uB==='L'?'는':'은')+' 1000 '+uS+(uS==='mL'?'예요':'이에요')+'. '+k+' '+uB+(uB==='L'?'는':'은')+' 몇 '+uS+(uS==='mL'?'예요':'이에요')+'?',k+' '+TIMES+' 1000 = □',k*1000),
         num('남은 '+uS+'도 더해요.',(k*1000)+' + '+mm+' = □',av),
-        pick('A는 '+av+' '+uS+', B는 '+bv+' '+uS+(uS==='mL'?'예요':'이에요')+'. 더 '+want+' 쪽을 골라 봐요.','더 '+want+' 것은 □',ansS,ch)
+        pick('이제 단위가 같아요. '+av+' '+uS+(uS==='mL'?'와 ':'과 ')+bv+' '+uS+' 중 더 '+want+' 쪽을 골라 봐요.','더 '+want+' 것은 □',ansS,ch)
       ],{model:!!q.m});
     }
     return null;
@@ -2732,7 +2732,7 @@ function stepSolG2D(q){
       const H=['이백','삼백','사백','오백','육백','칠백','팔백','구백'];
       if(ansS!==H[h-2])return null;
       return finishC([num('백의 자리 숫자가 몇인지 봐요.','백의 자리 숫자는 □',h),
-                      pick(h+'백은 어떻게 읽을까요?','□백',ansS,ch)]);
+                      pick(n+'은 어떻게 읽을까요?',n+'은 □',ansS,ch)]);
     }
     if(sk==='2x04'){
       const m=txt.match(/100이 (\d+)묶음이면 어떤 수일까요\?/);if(!m)return null;
@@ -3079,9 +3079,9 @@ function stepSolG2S2(q){
       const m=txt.match(/(\d+)[을를] 읽으면\?/);if(!m)return null;
       const n=+m[1];if(n%1000!==0||n<1000||n>9000)return null;const h=n/1000;
       const H=['일천','이천','삼천','사천','오천','육천','칠천','팔천','구천'];
-      if(ansS!==H[h-1])return null;
+      if(ansS!==H[h-1]&&!(h===1&&ansS==='천'))return null;
       return finishC([num('천의 자리 숫자가 몇인지 봐요.','천의 자리 숫자는 □',h),
-                      pick(h+'천은 어떻게 읽을까요?','□천',ansS,ch)]);
+                      pick(n+'은 어떻게 읽을까요?',n+'은 □',ansS,ch)]);
     }
     if(sk==='2y204'){
       const m=txt.match(/1000이 (\d+)묶음이면 어떤 수일까요\?/);if(!m)return null;
@@ -3282,7 +3282,7 @@ function stepSolG2S2(q){
     if(sk==='2y234'){
       if(txt!=='쌓기나무를 1개, 3개, 6개, 10개로 쌓았어요. 늘어나는 개수는 어떻게 변할까요?')return null;
       if(ansS!=='늘어나는 개수가 1개씩 커져요')return null;
-      return finishC([pick('늘어나는 개수를 세어 봐요. 1개에서 3개로 몇 개가 늘었을까요?','늘어나는 개수는 □',ansS,ch)]);
+      return finishC([num('1개에서 3개가 되려면 몇 개가 늘어야 할까요?','3 − 1 = □',2),num('3개에서 6개가 되려면 몇 개가 늘어야 할까요?','6 − 3 = □',3),num('6개에서 10개가 되려면 몇 개가 늘어야 할까요?','10 − 6 = □',4),pick('늘어나는 개수는 2개, 3개, 4개예요. 어떻게 변하는지 골라 봐요.','□',ansS,ch)]);
     }
     if(sk==='2y235'){
       const m=txt.match(/덧셈표에서 (\d+)[와과] (\d+)[이가] 만나는 칸의 수/);if(!m)return null;
@@ -3897,7 +3897,7 @@ function stepSolG3S2(q){
       ]);
     }
     if(sk==='3y220'){
-      const m=eTxt.match(/(\S+) 쪽이 아래로 내려가/);if(!m)return null;
+      const m=eTxt.match(/(왼쪽|오른쪽)(?: 쪽)?이 아래로 내려가/);if(!m)return null;
       if(ansS!==m[1])return null;
       return finishC([
         pick('저울에서 아래로 내려간 쪽이 더 무거워요. 아래로 내려간 쪽을 골라 봐요.','더 무거운 쪽은 □',ansS,ch)

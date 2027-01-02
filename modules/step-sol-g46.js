@@ -2418,7 +2418,7 @@ function stepSolG5A3(q){
       if(Math.abs(+ansS-n/d)>1e-9)return null;
       return finish([
         num('분모가 10이면 소수 한 자리, 100이면 소수 두 자리예요.',J(n+'/'+d,'은는')+' 소수점 아래 □자리',pl),
-        pick('소수점 아래 자리 수만큼 소수점을 찍어요.',J(n+'/'+d,'은는')+' 소수로 나타낸 것은 □',ansS,ch)
+        pick('소수점 아래 자리 수만큼 소수점을 찍어요.',J(n+'/'+d,'을를')+' 소수로 나타낸 것은 □',ansS,ch)
       ],decFinal(ansS));
     }
     // 12-02 / 12-05 — 소수를 분수로: 분모 → 분자 → 선택(기약분수).
@@ -2830,7 +2830,7 @@ function stepSolG5BC(q){
       let hint;
       if(isLine)hint=neg?'한 직선으로 접었을 때 완전히 겹치면 선대칭도형이에요. 접어도 겹치지 않는 도형을 그림에서 골라 봐요.':'한 직선으로 접었을 때 완전히 겹치면 선대칭도형이에요. 그림을 잘 보고 골라 봐요.';
       else hint=neg?'한 점을 중심으로 180° 돌렸을 때 처음 도형과 완전히 겹치면 점대칭도형이에요. 돌려도 겹치지 않는 도형을 그림에서 골라 봐요.':'한 점을 중심으로 180° 돌렸을 때 처음 도형과 완전히 겹치면 점대칭도형이에요. 그림을 잘 보고 골라 봐요.';
-      return finish([pick(hint,txt.replace(/\?$/,' □'),ansS,ch)],ansS,{pic:true});
+      return finish([pick(hint,txt.replace(/ 어느 것일까요\?$/,' □'),ansS,ch)],ansS,{pic:true});
     }
 
     // 15o — 정육면체의 전개도 고르기(그림) (힌트+선택 1단계, pic 필수)
@@ -2840,7 +2840,7 @@ function stepSolG5BC(q){
       const want=neg?'접었을 때 정육면체가 되지 않는 전개도는 어느 것일까요?':'접었을 때 정육면체가 되는 전개도는 어느 것일까요?';
       if(txt!==want)return null;
       const hint=neg?'접었을 때 여섯 면이 서로 겹치지 않고 빈 곳이 없어야 정육면체가 돼요. 겹치는 면이 생기거나 빈 곳이 생기는 전개도를 그림에서 골라 봐요.':'접었을 때 여섯 면이 서로 겹치지 않고 빈 곳이 없어야 정육면체가 돼요. 그림을 잘 보고 골라 봐요.';
-      return finish([pick(hint,txt.replace(/\?$/,' □'),ansS,ch)],ansS,{pic:true});
+      return finish([pick(hint,txt.replace(/ 어느 것일까요\?$/,' □'),ansS,ch)],ansS,{pic:true});
     }
 
     // 15r — 회전판 가능성을 말로(그림) (파란 칸 수 □ → 말 고르기, pic 필수)
@@ -4398,7 +4398,7 @@ function stepSolG6AC(q){
       if(!okChoice(ch)||ch.length!==2||!ch.includes(A)||!ch.includes(B))return null;
       return finishC([
         num('두 분수를 분모 '+J(D,'이로')+' 통분해 봐요.',k1+'/'+n1+' = □/'+D,m1),
-        num(J(B,'은는')+' 성공률도 통분해 봐요.',k2+'/'+n2+' = □/'+D,m2),
+        num(B+'의 성공률도 통분해 봐요.',k2+'/'+n2+' = □/'+D,m2),
         pick('통분한 분자가 더 큰 사람의 성공률이 더 높아요.','성공률이 더 높은 사람은 □',ansS,ch)
       ]);
     }
@@ -5931,7 +5931,7 @@ function stepSolG6D(q){
         num('앞과 뒤의 최대공약수를 구해요.',A+'와 '+B+'의 최대공약수는 □',k),
         num('앞의 수를 나누어요.',A+' ÷ '+k+' = □',a),
         num('뒤의 수를 나누어요.',B+' ÷ '+k+' = □',b),
-        pick('비율과 같은 비는?','□',ansS,ch)
+        pick('앞의 수와 뒤의 수를 차례로 쓴 비를 골라 봐요.','비율이 같은 비는 □',ansS,ch)
       ]);
     }
     // ---------- 6y206 이야기로 간단한 자연수의 비 ----------
