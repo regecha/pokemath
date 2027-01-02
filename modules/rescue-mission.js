@@ -5,7 +5,7 @@
    · 국어: 내 학년 수준의 낱말·맞춤법 유형(6~8개)을 합쳐서 ★ 하나당 약 120문제 → ★5 = 약 600문제
    모든 모드(훈련·야생 포획·스토리·끝없는 모험·협동·오답노트 등)에서 맞힌 문제가 모두 세어져요. */
 (function(){
- const SUBS=[['math','➗','수학'],['en','📘','영어'],['ko','📖','국어']];
+ const SUBS=[['math','➗','수학'],['en','🔡','영어'],['ko','📕','국어']];
  const SUBN={math:'수학',en:'영어',ko:'국어'};
  const TOTAL_PER_STAR=120; // 수학 12단원 × 10문제와 같은 규모 (★5 = 600문제)
  // 수학 기록(spray 포함)은 예전 그대로 m.rescue, 영어·국어는 m.rescueX 에 따로 보관해요
@@ -130,9 +130,9 @@
  // ---------- 화면 ----------
  const bar=(a,b)=>{const p=b?Math.min(100,Math.round(a/b*100)):0;return '<div style="height:10px;background:#eadfc4;border-radius:6px;overflow:hidden"><div style="height:100%;width:'+p+'%;background:linear-gradient(90deg,#8be08b,#3cc47c)"></div></div>';};
  function levelRow(sub){
-  if(sub==='en'){return '<div class=rsLvRow><span>📘 영어 난이도</span><select class=inp id=rsLv>'+enOrder().map(i=>'<option value="'+(i+1)+'"'+(enLv()===i+1?' selected':'')+'>'+esc(EN_LEVELS[i].n)+'</option>').join('')+'</select></div>';}
+  if(sub==='en'){return '<div class=rsLvRow><span>🔡 영어 난이도</span><select class=inp id=rsLv>'+enOrder().map(i=>'<option value="'+(i+1)+'"'+(enLv()===i+1?' selected':'')+'>'+esc(EN_LEVELS[i].n)+'</option>').join('')+'</select></div>';}
   if(sub==='ko'){const kmin=koMin(),kl=(+S.meta.koLevel>=kmin)?+S.meta.koLevel:0,auto=Math.max(1,Math.min(6,parseInt(String(S.meta.gs||'3-1')[0],10)||3));
-   return '<div class=rsLvRow><span>📖 국어 수준</span><select class=inp id=rsLv><option value="0"'+(kl?'':' selected')+'>내 학년에 맞춰서 ('+auto+'학년)</option>'+[1,2,3,4,5,6].filter(g=>g>=kmin).map(g=>'<option value="'+g+'"'+(kl===g?' selected':'')+'>'+g+'학년 수준</option>').join('')+'</select></div>';}
+   return '<div class=rsLvRow><span>📕 국어 수준</span><select class=inp id=rsLv><option value="0"'+(kl?'':' selected')+'>내 학년에 맞춰서 ('+auto+'학년)</option>'+[1,2,3,4,5,6].filter(g=>g>=kmin).map(g=>'<option value="'+g+'"'+(kl===g?' selected':'')+'>'+g+'학년 수준</option>').join('')+'</select></div>';}
   return '';}
  function renderRescue(){
   const sub=curSub();S.rescueSub=sub;
@@ -144,7 +144,7 @@
   const rows=sub==='math'?
    (()=>{const by={};us.forEach(u=>(by[u.s]=by[u.s]||[]).push(u));
     return Object.keys(by).map(s=>'<div class=panel><h3 style="margin-top:0">'+semName(s)+'</h3>'+by[s].map(u=>unitRow(sub,u,has)).join('')+'</div>').join('');})():
-   '<div class=panel><h3 style="margin-top:0">'+(sub==='en'?'📘 영어 · '+esc(EN_LEVELS[enLv()-1].n):'📖 국어 · '+koGrade()+'학년 수준')+'</h3>'+(us.length?us.map(u=>unitRow(sub,u,has)).join(''):'<p class=mut>이 수준에는 아직 연습할 유형이 없어요.</p>')+'</div>';
+   '<div class=panel><h3 style="margin-top:0">'+(sub==='en'?'🔡 영어 · '+esc(EN_LEVELS[enLv()-1].n):'📕 국어 · '+koGrade()+'학년 수준')+'</h3>'+(us.length?us.map(u=>unitRow(sub,u,has)).join(''):'<p class=mut>이 수준에는 아직 연습할 유형이 없어요.</p>')+'</div>';
   const tabs='<div class=rsTabs>'+SUBS.map(v=>'<button class="fbtn'+(v[0]===sub?' on':'')+'" data-rsub="'+v[0]+'">'+v[1]+' '+v[2]+'</button>').join('')+'</div>';
   const guide=sub==='math'?
    '<div class=rsGuide><div><b>🎯</b><span>구할 포켓몬을 골라요 · ★ 하나당 <b>10문제</b></span></div><div><b>📚</b><span>우리 학년 <b>모든 단원</b> 문제를 다 풀면 구출 성공!</span></div><div><b>🐾</b><span><b>훈련</b>·<b>야생 포획</b>·<b>스토리</b>·<b>끝없는 모험</b> 등 <b>모든 모드</b>에서 맞힌 문제가 세어져요</span></div><div><b>🧴</b><span><b>야생 포켓몬 차단</b>을 켜면 문제만 빠르게 풀어요</span></div></div>':

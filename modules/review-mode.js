@@ -140,11 +140,11 @@
   }
   if(cfg.subs.includes('english')){
    const e=cfg.en||{},lv=(typeof EN_LEVELS!=='undefined'&&EN_LEVELS[(e.lv||1)-1])?EN_LEVELS[(e.lv||1)-1].n:'영어';
-   parts.push('📘 '+lv);
+   parts.push('🔡 '+lv);
   }
   if(cfg.subs.includes('korean')){
    const k=cfg.ko||{};
-   parts.push(`📖 국어 ${k.lv||3}학년`);
+   parts.push(`📕 국어 ${k.lv||3}학년`);
   }
   return (parts.join(' · ')||'복습')+(cfg.deep?' · 🔥 심화':'');
  }
@@ -745,8 +745,8 @@
 
   const renderCfgPanel=()=>{
    const liveRun=!!T.peer;
-   const subChecks=[['math','➗ 수학'],['english','📘 영어'],['korean','📖 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green sel':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
-   const subTabs=[['math','➗ 수학 설정'],['english','📘 영어 설정'],['korean','📖 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue sel':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
+   const subChecks=[['math','➗ 수학'],['english','🔡 영어'],['korean','📕 국어']].map(([k,n])=>`<label class="btn sm ${cfg.subs.includes(k)?'green sel':'ghost'}" style="cursor:pointer"><input type=checkbox data-rvsub="${k}" ${cfg.subs.includes(k)?'checked':''} style="margin-right:4px">${n}</label>`).join('');
+   const subTabs=[['math','➗ 수학 설정'],['english','🔡 영어 설정'],['korean','📕 국어 설정']].map(([k,n])=>`<button type=button class="btn sm ${T.activeTab===k?'blue sel':'ghost'}" data-rvtab="${k}">${n}</button>`).join('');
 
    let body='';
    if(T.activeTab==='math'){
