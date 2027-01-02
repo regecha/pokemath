@@ -9,6 +9,7 @@ const KINDS={
  add:()=>{const a=J(100,400),b=J(100,400);return q('add',`${a} + ${b} = ?`,a+b,[a+b+10,a+b-10,a+b+100],{g3:[{eq:`${a} + ${b} = □`,ans:a+b}]});},
  two:()=>{const a=J(2,9),b=J(2,9);return rnd()<.1?q('two',`사과 ${a}개와 귤 ${b}개는 모두 몇 개일까요?`,a+b,[a+b+1,a+b-1]):q('two',`${a}보다 ${b} 큰 수는?`,a+b,[a+b+1,a+b-1]);},
  one:()=>q('one','칠교판의 조각은 모두 몇 개일까요?',7,[5,6,8]),
+ ang:()=>{const a=J(20,70)*2,k=rnd()<.7,w=k?'ㄴㄷㄹ':'ㄱㄴㄹ';return q('ang',`세 변의 길이${k?'가 모두 같고 한 각이':'는 모두 같아요. 점 ㄴ과 점 ㄹ을 이었고 한 각이'} ${a}°일 때 각 ${w}의 크기는 몇 도일까요?`,(k?180-a:a/2)+'°',['7°','8°','9°']);},
  paren:()=>{const a=J(2,9),b=J(2,9),c=J(2,9);return q('paren',`${c} × (${a} + ${b}) = ?`,c*(a+b),[c*a+b,c*(a+b)+c]);}
 };
 const box={console,performance,Math,Map,S:{meta:{wb:[]}},SKM:Object.fromEntries(Object.keys(KINDS).map(id=>[id,{id,s:'3-1'}])),SK_REST:new Set(),KO_BANK:{},
@@ -23,6 +24,10 @@ for(let i=0;i<300;i++){ // 새 숫자, 같은 꼴, 답·보기·풀이가 서로
  assert(v.q!==o.q&&v.a!==o.a);assert.equal(+v.a,a+b);assert.equal(v.ch.filter(c=>c===v.a).length,1);assert(v.e.endsWith('= '+v.a));assert.equal(v.g3[0].ans,a+b);
  assert.equal(v.wbId,e.k);assert.equal(v.key,e.k);assert.equal(v.wbNew,'새 숫자로');
  const [t,f]=save('two'),w=wbMakeQ(f,false);assert.equal(/사과/.test(w.q),/사과/.test(t.q));assert.notEqual(w.q,t.q);
+}
+for(let i=0;i<100;i++){ // 글이 바뀌기 전에 저장된 문제도 같은 각을 묻는 문제로 다시 나옴
+ const a=J(20,70)*2,o=q('ang',`세 변의 길이가 모두 같고 한 각이 ${a}°일 때 각 ㄱㄴㄹ의 크기는 몇 도일까요?`,a/2+'°',['7°','8°','9°']);S.meta.wb=[];wbAdd(o,false,{choice:'7°'});
+ assert.match(wbMakeQ(S.meta.wb[0],true).q,/각 ㄱㄴㄹ의 크기/);
 }
 { // 바꿀 것이 없는 유형은 그대로
  const [o,e]=save('one'),v=wbMakeQ(e,true);assert.equal(v.q,o.q);assert.equal(v.a,o.a);assert(!v.wbVar&&!v.wbNew);

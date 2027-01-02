@@ -137,7 +137,7 @@ const TopMath=(()=>{
   // 시계(긴바늘·짧은바늘 자리까지 정확히). flip=true이면 거울에 비친 모습, nums=false이면 숫자 없이 눈금만
   const clock=(cx,cy,r,h,m,o={})=>{const s=o.flip?-1:1,fs=r>44?12:10,nr=r-(r>44?16:13.5),ml=o.nums===false?r*.72:nr-fs*.62,pt=(a,l)=>[+(cx+s*l*Math.sin(a*Math.PI/180)).toFixed(1),+(cy-l*Math.cos(a*Math.PI/180)).toFixed(1)];let b=ci(cx,cy,r,'#fffdf5','#4a3b2a',2.6);
    for(let i=0;i<12;i++){const [a,c]=pt(i*30,r-3),[d,e]=pt(i*30,r-(i%3?7:o.nums===false?11:9));b+=ln(a,c,d,e,'#4a3b2a',i%3?1.3:2.4);if(o.nums!==false){const [x,y]=pt((i||12)*30,nr);b+=tx(x,+(y+fs*.36).toFixed(1),i||12,fs);}}
-   const [x1,y1]=pt((h%12)*30+m/2,o.nums===false?r*.48:ml*.68),[x2,y2]=pt(m*6,ml);return b+ln(cx,cy,x1,y1,'#d9480f',4.5,' stroke-linecap="round"')+ln(cx,cy,x2,y2,'#1c6fb8',2.8,' stroke-linecap="round"')+ci(cx,cy,2.6,'#4a3b2a','#4a3b2a',1);};
+   const [x1,y1]=pt((h%12)*30+m/2,o.nums===false?r*.48:ml*.68),[x2,y2]=pt(m*6,ml);return b+(o.under||'')+ln(cx,cy,x1,y1,'#d9480f',4.5,' stroke-linecap="round"')+ln(cx,cy,x2,y2,'#1c6fb8',2.8,' stroke-linecap="round"')+ci(cx,cy,2.6,'#4a3b2a','#4a3b2a',1);};
   // 표: rows[줄][칸], 첫 줄은 머리
   const table=(rows,cw=52,label='표')=>{const W=rows[0].length*cw+4,H=rows.length*26+4;return svg(W,H,label,rows.map((r,i)=>r.map((v,j)=>rc(2+j*cw,2+i*26,cw,26,i===0||j===0?'#eaf2fb':'#fff','#8aa0ba',1.1)+tx(2+j*cw+cw/2,20+i*26,v,12.5)).join('')).join(''),Math.min(350,W*1.15));};
   // 선분 p–q 옆에 글자를 놓을 때 다른 선·글자(others)와 가장 덜 겹치는 자리를 찾는다

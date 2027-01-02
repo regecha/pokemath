@@ -40,7 +40,9 @@ const G4Math=(()=>{
  }
  function angle(R){
   const v=R.p([30,45,60,90,120,135,150]),r=v*Math.PI/180;
-  const pic=svg(130,path(`M248 108H150l${95*Math.cos(r)} ${-95*Math.sin(r)}`,'#235aa2',3)+dot(150,108));
+  // 재는 각은 분홍 부채꼴과 물음표로 (90°여도 직각 표시를 하지 않아요)
+  const at=(t,l)=>(150+l*Math.cos(t)).toFixed(1)+' '+(108-l*Math.sin(t)).toFixed(1),k=Math.max(39,11/Math.sin(r/2)),sec=`M${at(0,26)}A26 26 0 0 0 ${at(r,26)}`;
+  const pic=svg(130,`<path d="M150 108L${sec.slice(1)}Z" fill="#fbcfdf"/>`+path(`M248 108H150l${(95*Math.cos(r)).toFixed(1)} ${(-95*Math.sin(r)).toFixed(1)}`,'#235aa2',3)+path(sec,'#d6336c',2.4)+dot(150,108)+`<text x="${(150+k*Math.cos(r/2)).toFixed(1)}" y="${(113-k*Math.sin(r/2)).toFixed(1)}" text-anchor="middle" fill="#b0204c" font-size="16" font-weight="800">?</text>`);
   const ref=v===90?'직각과 같아요':v<90?'직각보다 작아요':'직각보다 커요';
   return ask('그림의 각을 직각과 비교해 보세요. 보기에 있는 각도 중 가장 가까운 것은?',v+'°',v<90?['90°','135°','170°']:v===90?['30°','45°','150°']:['30°','60°','90°'],
    `이 각은 ${ref}. 직각은 90°이므로 보기에서 ${v}°를 골라요.`,
