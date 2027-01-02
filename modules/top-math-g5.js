@@ -231,12 +231,11 @@ reg('top5_roadfield','5-1',6,'dp51c',2,'길을 뺀 밭의 넓이','6수03-13',['
  const xs=v===1?[Math.round(W*.45)]:[Math.round(W*.25),Math.round(W*.65)],ys=h===1?[Math.round(H*.45)]:[Math.round(H*.2),Math.round(H*.65)],sh=sl?Math.max(2,Math.round(W*.12)):0,G='#eef1f5';
  let b=rc(x0,y0,n1(W*z),n1(H*z),'#c4ebc0','none',0);xs.forEach(x=>b+=`<path d="M${F(x,0).join(' ')}L${F(x+r,0).join(' ')}L${F(x+r+sh,H).join(' ')}L${F(x+sh,H).join(' ')}Z" fill="${G}"/>`);if(h)ys.forEach(y=>b+=rc(x0,F(0,y)[1],n1(W*z),n1(r*z),G,'none',0));b+=rc(x0,y0,n1(W*z),n1(H*z),'none','#2b6b36',2);
  const yb=n1(y0+H*z),xr=n1(x0+W*z);xs.forEach(x=>b+=ln(F(x+sh,H)[0],yb+5,F(x+r+sh,H)[0],yb+5,'#b0204c',2.2)+tx(n1((F(x+sh,H)[0]+F(x+r+sh,H)[0])/2),yb+18,`${r} m`,11.5,'#b0204c'));if(h)ys.forEach(y=>b+=ln(xr+5,F(0,y)[1],xr+5,F(0,y+r)[1],'#b0204c',2.2)+tx(xr+10,n1((F(0,y)[1]+F(0,y+r)[1])/2+4),`${r} m`,11.5,'#b0204c','start'));
- b+=tx(n1(x0+W*z/2),18,`${W} m`,12.5)+tx(x0-7,n1(y0+H*z/2+4),`${H} m`,12.5,'#22324a','end');
  return item(`직사각형 모양의 밭에 그림과 같이 길을 냈어요. 길을 뺀 밭의 넓이는 몇 m²일까요?`,a,[
   [h?all-v*r*H-h*r*W:all,h?'가로 길과 세로 길이 겹친 곳을 두 번 뺐어요.':'길의 넓이를 빼지 않았어요.'],...mix(R,[[h?all-v*r*H:(W-r)*H,h?'가로로 난 길의 넓이도 빼요.':'길이 몇 개인지 다시 세어 보세요.'],[all-a,'길의 넓이예요. 남은 밭의 넓이를 물었어요.'],[v+h>2?(W-r)*(H-r):null,'길이 몇 개인지 다시 세어 보세요.'],[h?all-h*r*W:null,'세로로 난 길의 넓이도 빼요.']])],
   `길을 한쪽으로 모으면 남은 밭은 직사각형이 돼요. 가로는 ${W} − ${v*r} = ${w}(m)${h?`, 세로는 ${H} − ${h*r} = ${t}(m)`:`이고 세로는 그대로 ${H} m`}이므로 넓이는 ${w} × ${t} = ${a}(m²)예요.`,
   [['길을 모았을 때 남은 밭의 가로를 구해요.',`${W} − ${v*r} = □`,w],[h?'길을 모았을 때 남은 밭의 세로를 구해요.':'남은 밭의 세로를 살펴요.',h?`${H} − ${h*r} = □`:'세로는 □ m',t],['가로와 세로를 곱해요.',`${w} × ${t} = □`]],
-  svg(Math.round(xr+44),Math.round(yb+24),`가로 ${W} m, 세로 ${H} m인 밭에 폭 ${r} m인 길을 세로로 ${v}개${h?`, 가로로 ${h}개`:''} 낸 그림`,b));});
+  lenPic(svg(Math.round(xr+44),Math.round(yb+24),`가로 ${W} m, 세로 ${H} m인 밭에 폭 ${r} m인 길을 세로로 ${v}개${h?`, 가로로 ${h}개`:''} 낸 그림`,b),[x0+W*z/2,y0+H*z/2],[[[x0,y0],[x0+W*z,y0],`${W} m`],[[x0,y0],[x0,y0+H*z],`${H} m`]]));});
 
 reg('top5_trapcut','5-1',6,'9i',3,'사다리꼴을 나눈 조각의 넓이','6수03-14',['나눈 두 조각과 사다리꼴은 높이가 같아요.','넓이와 높이를 알면 밑변의 길이를 구할 수 있어요.','평행사변형은 마주 보는 변의 길이가 같아요.'],R=>{
  const a=R.i(4,11),d=R.i(5,12),h=R.i(6,14),s=R.i(1,3),b=a+d,T=d*h/2,P=a*h,S=(a+b)*h/2,k=R.i(0,1),A=k?T:S;need(Number.isInteger(T)&&Number.isInteger(S)&&a!==d&&new Set([a,b,h,d]).size===4&&A!==P);
@@ -278,15 +277,15 @@ reg('top5_chainfrac','5-2',2,'dp52a',3,'두 번 쓰고 남은 양과 처음 양'
 reg('top5_pointsym','5-2',3,'10c',2,'점대칭도형의 둘레','6수03-02',['대칭의 중심을 지나 반대쪽에 있는 변을 찾아요.','대응변은 길이가 서로 같아요.','둘레의 절반은 서로 다른 세 변의 길이의 합이에요.'],R=>{
  const L=some(R,range(5,16),3),t=[R.i(-8,12),R.i(52,80),R.i(112,140)],s=L.map((l,i)=>[l*Math.cos(t[i]*Math.PI/180),-l*Math.sin(t[i]*Math.PI/180)]),P=2*sum(L),ks=R.i(0,1),h=R.i(0,2);
  let p=[[0,0]];for(const v of [...s,...s.map(([x,y])=>[-x,-y])])p.push([p[p.length-1][0]+v[0],p[p.length-1][1]+v[1]]);p=p.slice(0,6);const mnx=Math.min(...p.map(q=>q[0])),mny=Math.min(...p.map(q=>q[1])),w=Math.max(...p.map(q=>q[0]))-mnx,hh=Math.max(...p.map(q=>q[1]))-mny,m=Math.min(150/w,96/hh),Q=p.map(([x,y])=>[26+(x-mnx)*m,22+(y-mny)*m]),O=[sum(Q.map(q=>q[0]))/6,sum(Q.map(q=>q[1]))/6];need(hh*m>50);
- const nm=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'],out=(q,d)=>{const l=Math.hypot(q[0]-O[0],q[1]-O[1]);return [q[0]+(q[0]-O[0])/l*d,q[1]+(q[1]-O[1])/l*d];},mid=i=>{const a=Q[i],b=Q[(i+1)%6];return out([(a[0]+b[0])/2,(a[1]+b[1])/2],11);};
- const side=[0,1,2].map(i=>i+(R.i(0,1)?3:0)),hid=side[h],oth=[0,1,2].filter(i=>i!==h);let b=pg(Q,'#e7f6df')+ci(n1(O[0]),n1(O[1]),3,'#d6336c','#d6336c',1)+tx(n1(O[0]+11),n1(O[1]-4),'ㅇ',13,'#b0204c');Q.forEach((q,i)=>{const z=out(q,12);b+=tx(n1(z[0]),n1(z[1]+4),nm[i],12.5);});for(const i of oth){const z=mid(side[i]);b+=tx(n1(z[0]),n1(z[1]+4),L[i],12.5,'#b23c0a');}
- const as=(hid+3)%6,ed=nm[as]+nm[(as+1)%6],a=ks?L[h]:P;if(!ks){const z=mid(hid);b+=tx(n1(z[0]),n1(z[1]+4),L[h],12.5,'#b23c0a');}
+ const nm=['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ'],out=(q,d)=>{const l=Math.hypot(q[0]-O[0],q[1]-O[1]);return [q[0]+(q[0]-O[0])/l*d,q[1]+(q[1]-O[1])/l*d];},mark=[],names=[];
+ const side=[0,1,2].map(i=>i+(R.i(0,1)?3:0)),hid=side[h],oth=[0,1,2].filter(i=>i!==h);let b=pg(Q,'#e7f6df')+ci(n1(O[0]),n1(O[1]),3,'#d6336c','#d6336c',1)+tx(n1(O[0]+11),n1(O[1]-4),'ㅇ',13,'#b0204c');Q.forEach((q,i)=>{const z=out(q,14);names.push([z[0],z[1],11,10]);b+=tx(n1(z[0]),n1(z[1]+4),nm[i],12.5);});for(const i of oth)mark.push([Q[side[i]],Q[(side[i]+1)%6],L[i],0,{any:2}]);
+ const as=(hid+3)%6,ed=nm[as]+nm[(as+1)%6],a=ks?L[h]:P;if(!ks)mark.push([Q[hid],Q[(hid+1)%6],L[h],0,{any:2}]);
  return item(ks?`점 ㅇ을 대칭의 중심으로 하는 점대칭도형이에요. 둘레가 ${P} cm일 때, 변 ${ed}의 길이는 몇 cm일까요? (단위: cm)`:`점 ㅇ을 대칭의 중심으로 하는 점대칭도형이에요. 이 도형의 둘레는 몇 cm일까요? (단위: cm)`,a,ks?
   [[P-L[oth[0]]-L[oth[1]],'둘레에서 길이를 아는 두 변만 뺐어요. 대응변도 있어요.'],[P/2,'둘레의 절반이에요. 두 변의 길이를 더 빼요.'],[P-2*L[oth[0]]-2*L[oth[1]],'길이가 같은 변이 두 개예요. 둘로 나누어요.'],[a+1,'대응변의 길이를 다시 확인해요.']]:
   [[P/2,'길이가 쓰인 세 변만 더했어요. 대응변도 있어요.'],[P-L[0],'한 변을 빠뜨렸어요.'],[P+L[1],'한 변을 더 세었어요.'],[P-L[2],'한 변을 빠뜨렸어요.']],
   `점대칭도형에서 대응변의 길이는 같아요. ${ks?`서로 다른 세 변의 길이의 합은 ${P} ÷ 2 = ${P/2}(cm)이므로 변 ${ed}은 ${P/2} − ${L[oth[0]]} − ${L[oth[1]]} = ${a}(cm)예요.`:`세 변이 각각 두 개씩 있으므로 둘레는 (${L.join(' + ')}) × 2 = ${P}(cm)예요.`}`,
   ks?[['대응변끼리 짝 지으면 서로 다른 변은 세 개예요.',`${P} ÷ 2 = □`,P/2],['길이를 아는 두 변을 빼요.',`${P/2} − ${L[oth[0]]} − ${L[oth[1]]} = □`]]:[['길이가 쓰인 세 변을 더해요.',`${L.join(' + ')} = □`,P/2],['대응변이 하나씩 더 있어요.',`${P/2} × 2 = □`]],
-  svg(Math.ceil(52+w*m),Math.ceil(44+hh*m),`점 ㅇ을 중심으로 한 점대칭 육각형. 쓰인 길이는 ${ks?oth.map(i=>L[i]).join(', '):L.join(', ')}`,b));});
+  lenPic(svg(Math.ceil(52+w*m),Math.ceil(44+hh*m),`점 ㅇ을 중심으로 한 점대칭 육각형. 쓰인 길이는 ${ks?oth.map(i=>L[i]).join(', '):L.join(', ')}`,b),O,mark,Q.map((q,i)=>[q,Q[(i+1)%6]]),names));});
 
 reg('top5_decshift','5-2',4,'24h',3,'소수점을 잘못 옮겨 적은 수','6수01-13',['소수점을 한 자리 옮기면 수는 몇 배가 될까요?','두 수의 차는 작은 수의 몇 배인지 생각해요.','소수를 0.1이나 0.01이 몇 개인 수로 바꾸어 나누어 보세요.'],R=>{
  const X=R.i(12,98),k=R.i(1,2),up=R.i(0,1),f=(v,e)=>dec(v/10**e),x=up?f(X,k):f(X,k-1),w=up?f(X,k-1):f(X,k),D=f(9*X,k),unit=k===1?'0.1':'0.01';need(X%10&&(up||k===2)&&9*X%10&&D!==x);

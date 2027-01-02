@@ -86,7 +86,7 @@ const G5Math=(()=>{
 
  function altitude(R){
   const b=R.i(5,10),h=R.p([4,6,8]),x=102+16*b,y=161-16*h;
-  const pic=svg(204,`<path d="M54 ${y} L102 161 H${x}Z" fill="#cce7ff" stroke="#2359a0" stroke-width="2"/><path d="M102 161H54V${y}" fill="none" stroke="#c14821" stroke-width="2" stroke-dasharray="5 3"/>`+path('M54 151H64V161','#c14821')+label(26,(161+y)/2,h+' cm')+label((x+102)/2,185,b+' cm')+label(54,y-10,'ㄱ')+label(97,181,'ㄴ')+label(x+12,166,'ㄷ'));
+  const pic=lenPic(svg(204,`<path d="M54 ${y} L102 161 H${x}Z" fill="#cce7ff" stroke="#2359a0" stroke-width="2"/><path d="M102 161H54V${y}" fill="none" stroke="#c14821" stroke-width="2" stroke-dasharray="5 3"/>`+path('M54 151H64V161','#c14821')+label(26,(161+y)/2,h+' cm').replace('#14365a','#1c5a94')+label(54,y-10,'ㄱ')+label(97,181,'ㄴ')+label(x+12,166,'ㄷ')),[102,120],[[[102,161],[x,161],b+' cm',0,{s:14}]]);
   return num('선분 ㄴㄷ을 밑변으로 할 때 삼각형 ㄱㄴㄷ의 넓이는 몇 cm²일까요?',b*h/2,[b*h,b+h,(b+3)*h/2],
    `ㄴㄷ을 연장한 직선과 꼭짓점 ㄱ 사이의 수직 거리가 높이예요. 점선은 밑변 길이에 넣지 않아요. ${b} × ${h} ÷ 2 = ${b*h/2} (cm²)`,
    [S('점선은 밑변의 연장선이에요.','밑변 ㄴㄷ은 □ cm',b),S('직각 표시를 찾아요.','높이는 □ cm',h),S('같은 삼각형 두 개로 만든 평행사변형의 넓이를 구해요.',`${b} × ${h} = □`,b*h),S('삼각형 한 개의 넓이를 구해요.',`${b*h} ÷ 2 = □`,b*h/2)],pic);
