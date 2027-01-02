@@ -54,7 +54,7 @@ function townMeta(){const m=S.meta;if(!m.town||typeof m.town!=='object')m.town={
  {const sl=t.plaza.slots;while(sl.length<6)sl.push(null);if(sl.length>6)sl.length=6;
   for(let i=0;i<6;i++){const v=sl[i];const ok=Array.isArray(v)&&((v[0]==='p'&&Number.isInteger(v[1]))||(v[0]==='t'&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=12)||(v[0]==='f'&&typeof v[1]==='string'&&FURN[v[1]]));if(!ok)sl[i]=null;}}
  // arcade: 오락실 '포켓몬 점프' 최고 점수와 한 횟수 (점수만 저장해요. 보상·카드팩·경험치와는 연결하지 않아요)
- if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake','duel'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
+ if(!t.arcade||typeof t.arcade!=='object')t.arcade={};t.arcade.best=Math.max(0,t.arcade.best|0);t.arcade.plays=Math.max(0,t.arcade.plays|0);if(!t.arcade.g||typeof t.arcade.g!=='object')t.arcade.g={};['calc','catch','whack','race','claw','beat','merge','pang','mem','fish','snake','duel','beath'].forEach(k=>{t.arcade.g[k]=Math.max(0,Math.min(99999,t.arcade.g[k]|0));});t.arcade.w=Math.max(0,Math.min(9999,t.arcade.w|0));if(!t.arcade.vr||typeof t.arcade.vr!=='object')t.arcade.vr={};t.arcade.vr.d=typeof t.arcade.vr.d==='string'?t.arcade.vr.d:'';t.arcade.vr.n=Math.max(0,Math.min(99,t.arcade.vr.n|0));t.arcade.vr.c=Math.max(0,Math.min(99,t.arcade.vr.c|0));t.arcade.l=Math.max(0,Math.min(9999,t.arcade.l|0));
  // arcade.fish: 낚시 수첩 {포켓몬 번호:가장 큰 크기(cm)}. 새로 불러온 기록일 때 한 번만 확인해요
  if(!t.arcade.fish||typeof t.arcade.fish!=='object'||Array.isArray(t.arcade.fish))t.arcade.fish={};
  if(fishBookOk!==t.arcade.fish){const F=fishBookOk=t.arcade.fish;Object.keys(F).forEach(k=>{const cm=Math.round(+F[k]);if(!MON[k]||!(cm>0))delete F[k];else F[k]=Math.min(99999,cm);});}
@@ -2031,6 +2031,8 @@ html.isfs .tHud #townFullB .fsX{display:inline}
 .tsCoin{text-align:center;font-size:15px;margin:2px 0 6px}.tsTabs{display:flex;gap:5px;overflow-x:auto;margin-bottom:4px}.tsTabs .btn{flex:1;white-space:nowrap;font-size:13px;padding:7px 6px}
 .tsTabOn{background:linear-gradient(180deg,#ffd95a,#ffb53a)!important;color:#5a3a06!important}
 .tsGrid{grid-template-columns:repeat(3,1fr);max-height:44vh;overflow-y:auto;gap:7px}
+.gmSel{grid-template-columns:repeat(4,1fr);max-height:60vh;gap:6px}.gmSel .tsItem{padding:6px 1px!important;min-width:0;justify-content:flex-start}.gmSel .tsNm{font-size:13px;white-space:nowrap;letter-spacing:-.3px}.gmSel .tsPr{font-size:11.5px}
+@media (max-height:520px) and (orientation:landscape){.gmSel{grid-template-columns:repeat(7,1fr)}}
 .tsH{grid-column:1/-1;font-size:12.5px;color:#8a7a9a;text-align:left;margin-top:2px}
 .tsItem{display:flex!important;flex-direction:column;align-items:center;gap:2px;padding:8px 2px!important;font-size:13px!important;line-height:1.2}
 .tsIc{font-size:22px}.tsNm{font-size:12.5px}.tsPr{font-size:12.5px;color:#a8700f}.tsPoor .tsPr{color:#b0a6bc}.tsOn{background:#e6f7ec!important}.tsOn .tsPr{color:#2f9a5f}

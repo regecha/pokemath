@@ -27,8 +27,12 @@ function init(g){g.lives=3;g.lv=0;g.wins=0;g.fw=0;g.rn=0;g.just=0;g.in={l:0,r:0,
 function newRound(g){g.rn++;const vs=g.vs;g.me=mkF(g.pid,W/2-54,1);g.foe=mkF(vs?(g.foe?g.foe.pid:0)||D.foePid()||0:pickFoe(g),W/2+54,-1);g.stop=0;g._buf="";g.ph='intro';g.pt=0;g.ft=0;g.wall=0;g.res=0;g.slow=0;g.sfx.length=0;g.just0=0;
  g.ai={n:500,rx:0,seen:-1,plan:0,pt:0};g.net.st=0;g.net.bl=0;g.net.bt=0;g.net.ka=0;g._go=0;}
 /* ---- 3. 내 조작 ---- */
+/* 혼자 할 때는 단추를 하나씩 열어요: 첫 두 상대는 빠른 공격과 방어만, 그다음 강한 공격 → 뒤로 쏙 → 앞으로 휙 (친구와 할 때는 처음부터 모두) */
+const OPEN={s:2,db:3,df:4},NEWB={s:['강한 공격','느리지만 멀리 닿아요'],db:['뒤로 쏙','상대 공격을 피해요'],df:['앞으로 휙','재빨리 다가가요']};
+const opened=(g,k)=>!!g.vs||!(k in OPEN)||g.lv>=OPEN[k];
+const newBtn=g=>{if(g.vs||g._opL===g.lv&&g._opR!==g.rn)return'';for(const k in OPEN)if(OPEN[k]===g.lv)return k;return'';};
 function canAct(g){return g.st==='run'&&g.ph==='fight'&&g.me;}
-function act(g,k){const f=g.me;if(!canAct(g)){return false;}
+function act(g,k){const f=g.me;if(!canAct(g)||!opened(g,k)){return false;}
  if(busy(f)){if(k!=='g'){g._buf=k;g._bufT=115;}return false;}
  return doAct(g,f,k);}
 function doAct(g,f,k){
@@ -73,6 +77,7 @@ function moveF(g,f,s,w){ // w: -1 뒤로 · 1 앞으로 · 0 멈춤 · 방어
 function bound(g,f,o){const lo=17+g.wall,hi=W-17-g.wall;f.x=Math.max(lo,Math.min(hi,f.x));if(!o)return;
  if(f.side>0&&f.x>o.x-BODY)f.x=Math.max(lo,o.x-BODY);if(f.side<0&&f.x<o.x+BODY)f.x=Math.min(hi,o.x+BODY);}
 function brk(g,f){f.gp=0;set(f,A.dizzy,1100);const P=pos(g,f);D.pop(g,P.x,P.y-P.sz-4,'방어가 깨졌어요!','#ffb0a0',9);D.burst(g,P.x+f.side*10,P.y-P.sz*.5,['#9bd8ff','#ffffff'],14,80);D.tone(300,.24,'sawtooth',.045,0,90);if(f===g.me)D.sendNow(g);}
+const introT=(g,nb)=>g.rn===1?1500:nb?2100:1050;
 const dist=g=>Math.abs(g.foe.x-g.me.x);
 /* 공격이 닿았는지: a가 때리고 b가 맞아요. 돌려주는 값 — 0 안 닿음 · 1 맞음 · 2 막음 · 3 딱 막음 · 4 서로 부딪힘 */
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -117,7 +122,7 @@ function update(g,dt){if(g.stop>0||g.stop>0){
 function step(g,d){const v=g.vs?D.vs():null;g.pt+=d;if(g.slow>0){g.slow-=d;d*=.22;}
  if(g.vs)netIn(g,v);
  if(g.st!=='run')return;const s=d/1000;
- if(g.ph==='intro'){const T=g.rn===1?1500:1050;if(g.vs&&!(g.net.pr>=g.rn)&&g.pt<9000){if(g.pt>T-520)g.pt=T-520;}
+ if(g.ph==='intro'){const nb=newBtn(g),T=introT(g,nb);if(nb){g._opL=g.lv;g._opR=g.rn;}if(g.vs&&!(g.net.pr>=g.rn)&&g.pt<9000){if(g.pt>T-520)g.pt=T-520;}
   if(g.pt>T-420&&!g._go){g._go=1;D.tone(880,.12,'square',.05);}
   if(g.pt>=T){g.ph='fight';g.pt=0;g.ft=0;}return;}
  if(g.ph==='ko'){for(const f of [g.me,g.foe])if(f.act===A.ko&&f.hold>0){f.hold-=d;}else if(f.act===A.ko){f.kvh-=430*s;f.kh=Math.max(0,f.kh+f.kvh*s);if(f.kh<=0&&f.kvh<0){f.kvh=f.kvh<-60?-f.kvh*.35:0;f.kv*=.4;}f.x-=f.side*f.kv*s;f.x=Math.max(2,Math.min(W-2,f.x));f.t+=d;}else{f.t+=d;const M=mv(f);if(M&&f.t>M.su+M.ac+160)set(f,A.win);else if(!M&&f.act!==A.win)set(f,A.win);}
@@ -140,9 +145,25 @@ function step(g,d){const v=g.vs?D.vs():null;g.pt+=d;if(g.slow>0){g.slow-=d;d*=.2
  if(a>1)blocked(g,m,f,a===3);if(b>1)blocked(g,f,m,b===3);}
 function trail(f){if((f.act===A.dashF||f.act===A.dashB)&&f.t-(f._gt||0)>34||f.act!==f._ga){f._ga=f.act;f._gt=f.t;if(f.act===A.dashF||f.act===A.dashB)f.ghost.push({x:f.x,t:0});}}
 /* ---- 7. 컴퓨터 상대: 판이 갈수록 빨라지고 잘 막아요 ---- */
+/* 같은 공격을 세 번 이어서 하면 상대가 알아채고, 딱 막은 다음 되받아쳐요. 방어나 쏙·휙을 섞거나 다른 공격을 쓰면 풀려요 */
+const RD={n:3,gap:2600,p:.9,lv:2};
+function readHabit(g,d,m,M){const H=g.hb||(g.hb={k:0,n:0,t:0,q:-1}),B=g.ai;H.t+=d;if(m.seq===H.q)return;
+ if(m.act===A.guard||m.act===A.dashF||m.act===A.dashB){H.q=m.seq;H.n=0;return;}
+ if(!M)return;H.q=m.seq;H.n=H.k===m.act&&H.t<RD.gap?H.n+1:1;H.k=m.act;H.t=0;
+ B.read=g.lv>=RD.lv&&H.n>=RD.n&&Math.random()<RD.p?1:0;
+ if(B.read){const P=pos(g,g.foe);D.pop(g,P.x,P.y-P.sz-6,'또 그 공격이지?','#ffe27a',9.5);}}
+function counter(g,f,m,M,dd){const B=g.ai;
+ if(M&&phase(m,M)<2){if(busy(f))return true; // 내 공격이 닿기 바로 앞에 막아요
+  if(dd>M.r+M.lunge+4){if(f.act!==0)set(f,0);return true;}
+  if(m.t>=M.su-55)doAct(g,f,'g');else if(f.act!==0)set(f,0);return true;}
+ if(M||m.act===A.stun||m.act===A.dizzy){if(busy(f))return true; // 굳은 틈에 다가가서 되받아쳐요
+  if(dd<=Q.r+Q.lunge-3){doAct(g,f,'q');B.read=0;}else if(f.dcd<=0)doAct(g,f,'df');else if(f.act!==A.fwd)set(f,A.fwd);return true;}
+ B.read=0;return false;}
 function ai(g,d){const f=g.foe,m=g.me,L=g.lv,B=g.ai,R=Math.random,dd=dist(g);
- const pBlock=Math.min(.92,.26+L*.045+(B.hab||0)*.13),react=Math.max(130,330-L*16),think=Math.max(150,640-L*38),aggr=Math.min(.9,.06+L*.065);
- B.hab=Math.max(0,(B.hab||0)-d/1500);const M=mv(m);if(M&&B.seen!==m.seq){B.seen=m.seq;B.rx=0;B.hab=Math.min(5,(B.hab||0)+(dd>M.r+10?1.2:.7));B.will=R()<pBlock?(R()<.3?2:1):0;} // 내 공격을 보고 반응해요
+ const pBlock=Math.min(.92,.26+L*.045+(B.hab||0)*(L<2?.04+L*.04:.13)),react=Math.max(130,330-L*16),think=Math.max(150,640-L*38),aggr=Math.min(.9,.06+L*.065);
+ B.hab=Math.max(0,(B.hab||0)-d/1500);const M=mv(m);
+ readHabit(g,d,m,M);if(B.read&&counter(g,f,m,M,dd))return;
+ if(M&&B.seen!==m.seq){B.seen=m.seq;B.rx=0;B.hab=Math.min(5,(B.hab||0)+(dd>M.r+10?1.2:.7));B.will=R()<pBlock?(R()<.3?2:1):0;} // 내 공격을 보고 반응해요
  if(M&&!busy(f)&&B.will&&m.t>=Math.max(M.su-GUARD+60,react*(M===Q?.34:1))&&phase(m,M)<2&&dd<M.r+M.lunge+6){
   const evade=B.will===2&&f.dcd<=0&&dd>M.r-24;
   if(evade&&m.t<M.su-90)return;
@@ -198,12 +219,13 @@ function geo(){const vw=D.vw(),vh=D.vh(),yo=D.yo(),tch=D.touch(),K=vw+'|'+vh+'|'
  return _L={K,vw,vh,yo,wide,B,gy,Z,sz,ox:Math.round((vw-W*Z)/2),top};}
 function pos(g,f){const L=geo();return{x:L.ox+f.x*L.Z,y:L.gy,sz:f.sz||L.sz};}
 /* ---- 10. 누르기 ---- */
-function hitBtn(x,y){const B=geo().B;let best='',bd=1e9;for(const k in B){const b=B[k],dx=Math.max(b.x-x,0,x-b.x-b.w),dy=Math.max(b.y-y,0,y-b.y-b.h),d=Math.hypot(dx,dy);if(d<6&&d<bd){bd=d;best=k;}}return best;}
+const box=(g,k)=>{const B=geo().B;return k==='g'&&!opened(g,'s')?{x:B.g.x,y:B.g.y,w:B.q.w,h:B.g.h}:B[k];}; // 강한 공격이 열리기 전에는 방어 단추가 그 자리까지 넓어요
+function hitBtn(g,x,y){const B=geo().B;let best='',bd=1e9;for(const k in B){if(!opened(g,k))continue;const b=box(g,k),dx=Math.max(b.x-x,0,x-b.x-b.w),dy=Math.max(b.y-y,0,y-b.y-b.h),d=Math.hypot(dx,dy);if(d<6&&d<bd){bd=d;best=k;}}return best;}
 function sync(g){const s={};g._ptr.forEach(k=>s[k]=1);const K=g._kb||{};g.in.l=s.l||K.l?1:0;g.in.r=s.r||K.r?1:0;g.in.g=s.g||K.g?1:0;}
 function tapDash(g,k){const n=performance.now();if(k==='l'||k==='r'){if(g._tap.d===k&&n-g._tap.t<260){g._tap.d='';act(g,k==='r'?'df':'db');}else{g._tap.d=k;g._tap.t=n;}}}
 function press(g,k){g._bt[k]=performance.now();if(k==='l'||k==='r')tapDash(g,k);else if(k!=='g'||!g.in.g)act(g,k);}
-function down(g,x,y,id){const k=hitBtn(x,y);if(!k)return false;g._ptr.set(id,k);press(g,k);sync(g);return true;}
-function move(g,x,y,id){if(!g._ptr.has(id))return;const o=g._ptr.get(id),k=hitBtn(x,y);if(k===o||!k)return;if((o==='l'||o==='r')&&(k==='l'||k==='r')){g._ptr.set(id,k);sync(g);}} // 엄지를 뗴지 않고 밀어서 방향을 바꿔요
+function down(g,x,y,id){const k=hitBtn(g,x,y);if(!k)return false;g._ptr.set(id,k);press(g,k);sync(g);return true;}
+function move(g,x,y,id){if(!g._ptr.has(id))return;const o=g._ptr.get(id),k=hitBtn(g,x,y);if(k===o||!k)return;if((o==='l'||o==='r')&&(k==='l'||k==='r')){g._ptr.set(id,k);sync(g);}} // 엄지를 뗴지 않고 밀어서 방향을 바꿔요
 function up(g,id){g._ptr.delete(id);sync(g);}
 function letgo(g){if(!g._ptr)return;g._buf='';g._ptr.clear();g._kb={};sync(g);}
 const KEY={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'g',KeyA:'q',KeyS:'s',KeyD:'g',KeyQ:'db',KeyE:'df',KeyJ:'q',KeyK:'s',KeyL:'g',Space:'q'};
@@ -473,15 +495,17 @@ for(const e of G.sfx){
  plate(g,G,m,L.wide?Math.max(6,vw/2-pw-6):5,py,pw,false,L,tx);if(f.pid)plate(g,G,f,L.wide?Math.min(vw-pw-6,vw/2+6):vw-pw-5,py,pw,true,L,tx);
  // 판 시작·끝 글자 (놀 때는 아무것도 안 떠요)
  const cy=Math.round(L.gy-L.sz-(L.wide?14:26)),big=(t,s,sub)=>{if(F)F.txt(g,t,vw/2,cy,L.wide?21:19,s,{t:ts});else tx(t,vw/2,cy,16,'#fff');if(sub)tx(sub,vw/2,cy+(L.wide?17:16),9,'#ffffff','center',1);};
- if(G.st==='run'&&G.ph==='intro'){const T=G.rn===1?1500:1050;if(G.pt>T-420)big('시작!','gold');else big(G.vs?(G.net.pr>=G.rn||G.pt<900?G.rn+'번째 판':'친구를 기다려요'):G.rn+'번째 상대','white',!G.vs&&f.pid?(D.mon(f.pid)||'')+' · '+skill(f).n:'');}
+ if(G.st==='run'&&G.ph==='intro'){const nb=newBtn(G),T=introT(G,nb);if(G.pt>T-420)big('시작!','gold');else if(nb&&G.pt>760)big('새 단추: '+NEWB[nb][0],'orange',NEWB[nb][1]);else big(G.vs?(G.net.pr>=G.rn||G.pt<900?G.rn+'번째 판':'친구를 기다려요'):G.rn+'번째 상대','white',!G.vs&&f.pid?(D.mon(f.pid)||'')+' · '+skill(f).n:'');}
  if(G.ph==='ko'&&G.pt>(G.fin?1250:330))big(G.res>0?'한 방에 승리!':G.res<0?'쓰러졌어요…':'둘 다 쓰러졌어요!',G.res>0?'gold':G.res<0?'blue':'orange',!G.vs&&G.res>0?'+'+(G._pt||0)+(G._fast?' 빠른 승리!':''):G.res===0?'이 판은 다시 해요':'');
  buttons(g,G,L,tx,ts);}
 function buttons(g,G,L,tx,ts){if(G.st!=='run'&&G.st!=='count')return;const F=D.F(),B=L.B,n=performance.now(),tch=D.touch(),on=k=>{if(G._kb&&G._kb[k])return true;let h=false;G._ptr.forEach(v=>{if(v===k)h=true;});return h||n-(G._bt[k]||-999)<110;},m=G.me,cd=m&&m.dcd>0;
  const key=k=>tch?'':({l:'←',r:'→',db:'Q',df:'E',g:'D',s:'S',q:'A'})[k];
- const b=(k,o)=>{const q=B[k];o.dn=k==='g'?m.act===A.guard:on(k);const kk=key(k);if(!F){R(g,q.x,q.y,q.w,q.h,'#7a4a30');tx(o.t||'',q.x+q.w/2,q.y+q.h/2,9,'#fff');return;}if(kk&&k!=='l'&&k!=='r')o.sub=kk;F.btn(g,q.x,q.y,q.w,q.h,o);};
- const s=L.wide?10.5:9.5;b('db',{c:cd?'off':'aqua',t:'뒤대시',sz:s});b('df',{c:cd?'off':'aqua',t:'앞대시',sz:s});b('l',{c:'navy',dir:3});b('r',{c:'navy',dir:1});b('g',{c:m.gcd>0&&m.act!==A.guard?'off':'blue',t:'방어',sz:s+1});b('s',{c:'orange',t:'강한 공격',sz:s-(L.wide?0:.7)});b('q',{c:'pink',t:'빠른 공격',sz:s+2});
+ const nw=G.vs||G.ph==='ko'?'':newBtn(G),b=(k,o)=>{if(!opened(G,k))return;const q=box(G,k);o.dn=k==='g'?m.act===A.guard:on(k);const kk=key(k);if(!F){R(g,q.x,q.y,q.w,q.h,'#7a4a30');tx(o.t||'',q.x+q.w/2,q.y+q.h/2,9,'#fff');return;}if(kk&&k!=='l'&&k!=='r')o.sub=kk;F.btn(g,q.x,q.y,q.w,q.h,o);
+  if(k===nw&&(G.ph==='intro'||G.ft<4000)){const u=.5+.5*Math.sin(ts/130);g.save();g.globalAlpha=.45+.55*u;g.strokeStyle='#fff3a0';g.lineWidth=2.4;g.strokeRect(q.x-2-u*1.5,q.y-2-u*1.5,q.w+4+u*3,q.h+4+u*3);g.restore();}};
+ const s=L.wide?10.5:9.5;b('db',{c:cd?'off':'aqua',t:'뒤로 쏙',sz:s});b('df',{c:cd?'off':'aqua',t:'앞으로 휙',sz:s-(L.wide?0:1.5)});b('l',{c:'navy',dir:3});b('r',{c:'navy',dir:1});b('g',{c:m.gcd>0&&m.act!==A.guard?'off':'blue',t:'방어',sz:s+1});b('s',{c:'orange',t:'강한 공격',sz:s-(L.wide?0:.7)});b('q',{c:'pink',t:'빠른 공격',sz:s+2});
  for(const k of ['g','db','df']){
-  const btn=B[k],block=k==='g',active=block&&m.act===A.guard;
+  if(!opened(G,k))continue;
+  const btn=box(G,k),block=k==='g',active=block&&m.act===A.guard;
   const p=active?1-m.t/GUARD:block?1-m.gcd/REARM:1-m.dcd/DCD;
   if(p>=1)continue;
   const x=btn.x+3,y=btn.y+btn.h-4,w=btn.w-6;

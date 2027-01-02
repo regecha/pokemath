@@ -23,6 +23,7 @@ const MG_T=[
  {id:143,n:'잠만보',r:49,bg:'#6de2da',ed:'#187b8a',p:120},
  {id:150,n:'뮤츠',r:55,bg:'#f5b5ff',ed:'#ad28df',p:200}
 ];
+const MG_B={8:400,9:900,10:2000,11:3000}; // 아홉 번째 포켓몬부터는 만들 때마다 큰 보너스 (11은 마지막 둘이 만나 터질 때)
 const MG_NOTES=[523,587,659,784,880,1046,1175,1318,1568,1760,2093];
 function townMergeGeo(){
  const vw=api.TW.vw,vh=api.TW.vh,yo=gmYo();
@@ -126,7 +127,7 @@ function townMergeUpdate(g,dt){
    if(g.combo>g.maxc)g.maxc=g.combo;
    const sx=Q.bx+m.x*Q.sc,sy=Q.by+m.y*Q.sc;
    if(m.t>=MG_T.length-1){
-    const pts=Math.round(350*cmul);g.score+=pts;g.sp=260;g.cp=260;g.flash=280;g.fc='#f5b5ff';g.shake=220;
+    const pts=Math.round(350*cmul)+MG_B[11];g.score+=pts;g.sp=260;g.cp=260;g.flash=280;g.fc='#f5b5ff';g.shake=220;
     gmBurst(g,sx,sy,['#f5b5ff','#ffd23f','#7ad7ff','#7dffb0','#fff'],26,115);
     g.rings.push({x:m.x,y:m.y,r:55,c:'#f5b5ff',t:420,m:420,big:1});
     gmBirth(g,MG_T[MG_T.length-1].id,'뮤츠 대폭발!',{sub:'+'+pts,at:{x:Q.bx+Q.bw/2,y:Q.by+Q.bh*.3,w:Q.bw-10},st:'rainbow',z:44,sz:20,d:1300});gmConf(g,Q.bx+Q.bw/2,Q.by+Q.bh*.4,50,{up:200,w:Q.bw*.8});gmFxSpr(g,'k_fx_boom',sx,sy,40,120,{d:520});for(let i=0;i<3;i++)gmRing(g,sx,sy,70+i*34,['#f5b5ff','#ffd23f','#7ad7ff'][i],460+i*150);
@@ -136,18 +137,18 @@ function townMergeUpdate(g,dt){
     const nt=m.t+1,NT=MG_T[nt],nr=NT.r;
     const nx=Math.max(nr,Math.min(MG_W-nr,m.x)),ny=Math.max(nr+4,Math.min(MG_H-nr,m.y));
     g.balls.push({x:nx,y:ny,vx:m.vx,vy:m.vy,r:nr,t:nt,ang:0,av:0,age:400,popT:260,dead:0});
-    const pts=Math.round(NT.p*cmul);g.score+=pts;g.sp=220;g.cp=220;
+    const bn=MG_B[nt]|0,pts=Math.round(NT.p*cmul)+bn;g.score+=pts;g.sp=220;g.cp=220;
     const fq=MG_NOTES[Math.min(MG_NOTES.length-1,nt)]*(1+Math.min(.22,(g.chain-1)*.04));
     gmTone(fq,.09+nt*.008,'triangle',.055,0,fq*1.18);
     if(nt>=6)gmTone(fq*1.5,.12,'sine',.045,.05);
     gmBurst(g,sx,sy,[NT.bg,NT.ed,'#fff','#ffd23f'],8+Math.min(14,nt*2),55+nt*5);
     {const R0=nr*Q.sc,big=nt>=6;gmShard(g,sx,sy,[NT.bg,'#ffffff',NT.ed,'#ffd23f'],7+nt*2,58+nt*9);gmRing(g,sx,sy,R0*(big?2.5:1.95),NT.bg,big?470:340);if(nt>=2)gmFxSpr(g,big?'t_hit_perf':'t_hit_star',sx,sy,R0*1.5,R0*(big?3.5:2.9),{d:big?460:340});}
     g.rings.push({x:nx,y:ny,r:nr,c:NT.bg,t:300,m:300,big:nt>=7?1:0});
-    gmPop(g,sx,sy-nr*Q.sc*.4,'+'+pts,g.chain>=5?'#ff7ad9':g.chain>=2?'#ffd23f':NT.bg,Math.min(15,9+nt*.6));gmPraise(g,g.chain);
+    gmPop(g,sx,sy-nr*Q.sc*.4,'+'+pts,g.chain>=5?'#ff7ad9':g.chain>=2?'#ffd23f':NT.bg,Math.min(15,9+nt*.6));if(!bn)gmPraise(g,g.chain);else if(nt<=g.maxT)gmBirth(g,NT.id,NT.n+' 보너스!',{sub:'+'+pts,sz:15,d:1000,st:'gold'});
     if(nt>=7)g.shake=Math.max(g.shake,110);
     if(nt>g.maxT){
      g.maxT=nt;
-     if(nt>=4)gmBirth(g,NT.id,NT.n+' 탄생!',{sz:nt>=7?16:14,d:nt>=7?1200:950,st:nt>=8?'rainbow':'gold'});
+     if(nt>=4)gmBirth(g,NT.id,NT.n+' 탄생!',{sub:bn?'큰 보너스 +'+pts:undefined,sz:nt>=7?16:14,d:nt>=7?1200:950,st:nt>=8?'rainbow':'gold'});
      if(nt>=5){gmConf(g,Q.bx+Q.bw/2,Q.by-6,14+nt*3,{up:95,w:Q.bw*.8});gmTone(784,.08,'triangle',.06);gmTone(1046,.1,'triangle',.06,.07);gmTone(1568,.18,'triangle',.065,.14);}
     }
    }
