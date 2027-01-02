@@ -515,7 +515,7 @@ function scheduleEnRuleFollowUp(q){
 function scheduleMathFollowUp(q){
   try{
     if(!q||q.ko||q.en||q.iq||q.mathFollowUp||!q.sk||typeof SKM==='undefined'||!SKM[q.sk])return;
-    S._mathFollowUp={sk:q.sk,prevKey:q.key,...(q.topId?{topId:q.topId}:{})};
+    S._mathFollowUp={sk:q.sk,prevKey:q.wbVar||q.key,...(q.topId?{topId:q.topId}:{})};
   }catch(e){}
 }
 function koWeakRules(m=S.meta){
