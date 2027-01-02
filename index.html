@@ -1226,8 +1226,8 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/g2-math.js?v=261226"></script>
 <script src="modules/g3-math.js?v=261226"></script>
 <script src="modules/g4-math.js?v=270102"></script>
-<script src="modules/g5-math.js?v=270102d"></script>
-<script src="modules/g6-math.js?v=261226"></script>
+<script src="modules/g5-math.js?v=270103c"></script>
+<script src="modules/g6-math.js?v=270103c"></script>
 <script src="modules/choice-mix.js?v=261225"></script>
 <script src="modules/top-math.js?v=270102"></script>
 <script src="modules/top-math-g12.js?v=261224"></script>
@@ -6349,7 +6349,7 @@ function solHTML(q,c,ok,tail){
 </script>
 <script src="modules/step-sol-g13.js?v=261226"></script>
 <script src="modules/step-sol-g46.js?v=261226"></script>
-<script src="modules/step-sol-core.js?v=270102b"></script>
+<script src="modules/step-sol-core.js?v=270103c"></script>
 <script>
 // 단계 풀이 팝업: 빈칸을 채우며 한 단계씩 풀어요. 'done'|'skip'을 돌려줘요.
 function showStepSol(q,st,sopt){return new Promise(done=>{
@@ -15655,8 +15655,8 @@ async function scYiFinale(fin){
  try{await cardRewardFx([{id:fin.id,isNew:fin.isNew}],{title:'🏆 이순신 연대기 완결 기념 전설 카드!',logo:'LEGEND',direct:false,sub:'🐢 이순신 연대기 전 7화를 모두 마친 보상이에요!'});}catch(e){console.warn('scYiFinale card',e);}
  try{autoSave();}catch(e){}
 }
-function scBackFor(u){if(scIsYi(u))scRenderYi();else if(u>=SC_MAIN_N)scRenderSide();else scRenderMap();}
-let SC={index:0,unit:0,pos:0,replay:false,busy:false,deckBack:null};
+function scBackFor(u){scStopAuto();scStopTts();if(scIsYi(u))scRenderYi();else if(u>=SC_MAIN_N)scRenderSide();else scRenderMap();}
+let SC={index:0,unit:0,pos:0,replay:false,busy:false,deckBack:null,auto:false,autoTm:0,autoGen:0};
 const SC_BGM={timer:null,region:-1,step:0};
 
 // ----- 상태 -----
@@ -15745,7 +15745,7 @@ function scMusicStart(region){
  SC_BGM.timer=1;SC_BGM.region=region;AU.musicMode='scenario';MUS.play(rl?'rogue':'sc'+region,intense);if(!intense&&!SND.saver())MUS.load((rl?'rogue':'sc'+region)+'_i'); // 전투 곡도 미리 받아 둬요
 }
 function scSetWorldMusic(){scMusicStart(SC.mus!=null?SC.mus:(SC.index>=0?SC.index:0));}
-function scBackToHub(){try{rl2ToSolo();}catch(e){}SC.busy=false;scStopMusic();(window.townReturnGo||function(f){f&&f();})(function(){renderHub();startBgm();});}
+function scBackToHub(){scStopAuto();scStopTts();try{rl2ToSolo();}catch(e){}SC.busy=false;scStopMusic();(window.townReturnGo||function(f){f&&f();})(function(){renderHub();startBgm();});}
 
 // ----- 이야기 리더 -----
 const scPages=u=>(SC_STORY[u]&&SC_STORY[u].pages)||[];
@@ -15775,7 +15775,7 @@ function scNavFor(u,pos,pg){
 function scBtHeader(pg){if(pg.hdr)return pg.hdr;return pg.kind==='duel'?'배틀 리그':pg.kind==='final'?`최종 보스 · 페이즈 ${pg.phase}`:pg.kind==='boss'?'지역 보스':`일반 전투 ${pg.idx} / ${pg.of||4}`;}
 const scIsSide=u=>u>=SC_MAIN_N;
 function scDeckFor(u){if(scIsSide(u)){try{ensureDeck();}catch(e){}return S.meta.deck;}const p=scState();scEnsureDeck();return p.deck;}
-function scOpenDeckFor(u,pos){if(scIsSide(u)){SC.sideDeckBack=()=>scShow(u,pos);SC.sideFresh=1;renderDeck();}else scRenderDeck(()=>scShow(u,pos));}
+function scOpenDeckFor(u,pos){scStopAuto();scStopTts();if(scIsSide(u)){SC.sideDeckBack=()=>scShow(u,pos);SC.sideFresh=1;renderDeck();}else scRenderDeck(()=>scShow(u,pos));}
 function scDeckThumbs(){const p=scState();const dk=scDeckFor(SC.unit);return `<div class="scv-thumbs">${dk.map(id=>`<span title="${esc(MON[id].name)}">${monImg(id,'front')}</span>`).join('')}</div>`;}
 function scStageHTML0(u,pos,pg,grant){
  const un=SC_UNITS[u],reg=un.region!=null?SC_REGIONS[un.region]:null,p=scState();
@@ -15979,9 +15979,72 @@ function scBtHTML(u,pos,pg){
  const _yk=(scIsYi(u)&&window.scYiHeroArt)?window.scYiHeroArt(u,pos):(u===9?scDavidFace()||null:null),heroImg=`<img class="scv-vsimg" src="${_yk||SC_USER_ART.portraits.hero}" alt="">`,fn=(pg.foes&&pg.foes.length)||1,foeImg=duel?`<img class="scv-vsimg" src="${SC_USER_ART.portraits.rival}" alt="">`:(fn>1?`<div style="display:flex;justify-content:center;gap:2px;width:100%">${pg.foes.map(scMonId).map(fid=>`<div class="scv-vsmon" style="width:${Math.floor(92/fn)}%;min-width:0">${monImg(fid,'front')}</div>`).join('')}</div>`:`<div class="scv-vsmon">${monImg(id,'front')}</div>`);
  return `<div class="scv-card scv-bt"><span class="sc-tag ${pg.kind==='wild'?'':'sc-tag-hot'}">⚔ ${scBtHeader(pg)}</span><div class="scv-vs"><div class="side">${heroImg}<b>${esc(scIsYi(u)?'순신':u===9?'다윗':scNick())}</b></div><div class="mid">VS</div><div class="side">${foeImg}<b>${esc(fn>1?Object.entries(pg.foes.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).map(([k,v])=>k+(v>1?' ×'+v:'')).join(' · '):pg.who)}</b>${official}</div></div><p class="scv-btlabel">${esc(pg.label)}${pg.ph?`<br><em>${esc(pg.ph)}</em>`:''}</p><div class="sc-battle-rules"><b>전투 방식:</b> 덱에서 카드를 내고, 공격할 때 문제를 풀어요. ${duel?'이안의 체력을 모두 깎으면 승리!':((u===9||scIsYi(u))?'상대 체력을 모두 줄이면 승리해요!':'상대 체력을 모두 줄이면 묶여 있던 굴레가 풀리고 천공의 도감에 기록돼요.')}</div>${scDeckThumbs()}<div class="mbtns"><button class="btn red big" id="scGoBattle">${beaten?'⚔ 다시 싸우기':'⚔ 전투 시작'}</button><button class="btn blue" id="scBtDeck">🃏 덱 편성</button>${(beaten||SC.replay)?`<button class="btn ghost" id="scBtSkip">전투 건너뛰기 ▶</button>`:''}</div>${(duel&&!beaten)?`<p class="sc-note" style="margin-top:8px">져도 이야기는 이어갈 수 있어요. 마음껏 도전해 보세요!</p>`:''}</div>`;
 }
-function scShow(u,pos){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e){}return;}
+const SC_SAY_KINDS={say:1,n:1,bg:1,sys:1,vow:1,sign:1,start:1,next:1};
+const SC_AUTO_KINDS={say:1,n:1,bg:1,sys:1,fx:1,sc:1,vow:1,sign:1,ttl:1,start:1,next:1};
+const SC_LOG_KINDS={sc:1,say:1,n:1,bg:1,sys:1,vow:1,fx:1};
+function scStopTts(){try{if(typeof koStop==='function')koStop();}catch(e){}}
+function scTtsAvail(){try{return typeof KOTTS!=='undefined'&&!!KOTTS.ok();}catch(e){return false;}}
+function scTtsOn(){return scTtsAvail()&&!!(S&&S.meta&&S.meta.settings&&S.meta.settings.scTts);}
+function scFontLgOn(){return !!(S&&S.meta&&S.meta.settings&&S.meta.settings.scFontLg);}
+function scSayText(pg){
+ if(!pg||!SC_SAY_KINDS[pg.k])return '';
+ let s=scP(pg.t||'');
+ s=s.replace(/<[^>]+>/g,' ');
+ s=s.replace(/\([^()]*\)/g,' ').replace(/（[^（）]*）/g,' ');
+ s=s.replace(/\s+/g,' ').trim();
+ return s;
+}
+function scSyncAutoBtn(){
+ try{
+  const b=$('#scAutoBtn');if(!b)return;
+  const on=!!SC.auto;
+  b.classList.toggle('blue',on);b.classList.toggle('sel',on);b.classList.toggle('ghost',!on);
+  b.textContent=on?'⏸ 자동':'▶ 자동';
+  b.setAttribute('aria-pressed',on?'true':'false');
+  b.setAttribute('aria-label','자동 재생 '+(on?'정지':'시작'));
+ }catch(e){}
+}
+function scClrAutoTm(){
+ if(SC.autoTm){clearTimeout(SC.autoTm);SC.autoTm=0;}
+ SC.autoGen=(SC.autoGen||0)+1;
+}
+function scStopAuto(){
+ scClrAutoTm();
+ SC.auto=false;
+ scSyncAutoBtn();
+}
+function scOpenLog(u,pos){
+ scStopAuto();scStopTts();
+ const pages=scPages(u),end=Math.min(Math.max(0,pos),pages.length-1),items=[];
+ for(let i=0;i<=end;i++){
+  const pg=pages[i];if(!pg||!SC_LOG_KINDS[pg.k])continue;
+  if(pg.k==='sc')items.push(`<div class="scv-log-it scv-log-sc"><b>${esc(pg.a||'')}${pg.b?' · '+esc(pg.b):''}</b>${pg.c?`<small>${esc(pg.c)}</small>`:''}</div>`);
+  else if(pg.k==='say')items.push(`<div class="scv-log-it scv-log-say"><div class="scv-log-w">${esc(scSpeakerName(pg.w))}</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='n')items.push(`<div class="scv-log-it scv-log-n"><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='bg')items.push(`<div class="scv-log-it scv-log-bg"><div class="scv-log-w">🏞 배경</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='sys')items.push(`<div class="scv-log-it scv-log-sys"><div class="scv-log-w">📘 천공의 도감</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='vow')items.push(`<div class="scv-log-it scv-log-vow"><div class="scv-log-w">${pg.final?'✦ 맹세':'★ 맹세'}</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='fx')items.push(`<div class="scv-log-it scv-log-fx"><b>${esc(pg.s||'')}</b>${pg.t?`<div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div>`:''}</div>`);
+ }
+ const title=(SC_UNITS[u]&&SC_UNITS[u].name)||'이야기';
+ M(`<h2>📜 대사 로그 · ${esc(title)}</h2><div class="scv-log" id="scLogList">${items.length?items.join(''):'<div class="scv-log-empty">아직 지나온 대사가 없어요.</div>'}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{x:()=>closeM(),_close:()=>closeM()});
+ try{const lg=$('#scLogList');if(lg){lg.scrollTop=lg.scrollHeight;requestAnimationFrame(()=>{try{lg.scrollTop=lg.scrollHeight;}catch(e){}});}}catch(e){}
+}
+function scShow(u,pos,dir){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e){}return;}
+ scClrAutoTm();scStopTts();
  const pages=scPages(u);if(!pages.length){scBackFor(u);return;}
- pos=Math.max(0,Math.min(pages.length-1,pos));const pg=pages[pos],p=scState();
+ pos=Math.max(0,Math.min(pages.length-1,pos));
+ if(pages[pos]&&pages[pos].k==='bgm'){
+  const step=(dir<0)?-1:1;
+  let nxt=pos,guard=0;
+  while(nxt>=0&&nxt<pages.length&&pages[nxt]&&pages[nxt].k==='bgm'&&guard++<pages.length){nxt+=step;}
+  if(nxt<0||nxt>=pages.length){
+   nxt=pos;guard=0;
+   while(nxt>=0&&nxt<pages.length&&pages[nxt]&&pages[nxt].k==='bgm'&&guard++<pages.length){nxt-=step;}
+  }
+  if(nxt>=0&&nxt<pages.length)pos=nxt;
+ }
+ const pg=pages[pos],p=scState();
  document.querySelectorAll('body>.scv-fxlay,body>.dr-L').forEach(e=>e.remove());
  SC.unit=u;SC.pos=pos;SC.index=SC_UNITS[u].art;SC.bgKey=scSceneKey(u,pos);SC.bgVar=scSceneVariant(u,pos);S.screen='scenarioStory';scMusicStart(SC_UNITS[u].bgm);scApplyBackdrop(SC.index,false,SC.bgKey,SC.bgVar);
  // 첫 방문 때만 일어나는 일(맹세 새기기·지역 보상·잠금 해제)
@@ -16000,19 +16063,93 @@ function scShow(u,pos){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e){}re
  autoSave();
  const nav=scNavFor(u,pos,pg),stage=scStageHTML(u,pos,pg,grant),pct=Math.round((pos+1)/pages.length*100);
  const lab=scSceneLabel(u,pos);
+ const canAuto=!!SC_AUTO_KINDS[pg.k]&&!nav.last&&!nav.dis;
+ if(!canAuto&&SC.auto)SC.auto=false;
  // 처음 보는 글 장면은 글자 수에 따라 1~3초 뒤에 다음 버튼이 눌려요 (이미 본 장면·다시 보기는 바로 넘겨요)
  let wait=0;{const nowT=Date.now(),key=u+':'+pos,seen=!!SC.replay||wasDone||pos<=prevMax;
   if(SC.hold&&SC.hold.k===key&&SC.hold.until>nowT)wait=SC.hold.until-nowT;   // 같은 장면을 다시 그려도(음악 버튼 등) 남은 시간만 기다려요
   else if(!seen&&!nav.dis&&(pg.k==='say'||pg.k==='n'||pg.k==='bg'||pg.k==='sys')){const len=String(pg.t||'').replace(/\s/g,'').length;wait=Math.max(1000,Math.min(3000,1000+(len-10)*20));SC.hold={k:key,until:nowT+wait};}}
  let hold=wait>0;
- $('#view').innerHTML=`<div class="sc-page scv scv-k-${pg.k}"><div class="scv-bar"><button class="btn ghost sm" id="scMapBtn">${u>=SC_MAIN_N?'목록':'지도'}</button><h2>${esc(SC_UNITS[u].name)}${lab?` <span>· ${esc(lab)}</span>`:''}</h2><button class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusicBtn">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div><div class="scv-stage" id="scStage">${stage}</div><div class="scv-nav"><button class="btn ghost" id="scPrev" ${pos===0?'disabled':''}>◀ 이전</button><div class="scv-prog" title="${pct}%"><i style="width:${pct}%"></i><span>${pos+1} / ${pages.length}</span></div><button class="btn purple big${wait>0?' scWait':''}" id="scNext" ${(nav.dis||wait>0)?'disabled':''}${wait>0?` style="--w:${Math.round(wait)}ms"`:''}>${nav.label}</button></div></div>`;
+ const canTts=scTtsAvail(),ttsOn=scTtsOn(),fontLg=scFontLgOn();
+ $('#view').innerHTML=`<div class="sc-page scv scv-k-${pg.k}${fontLg?' scv-lg':''}"><div class="scv-bar scv-bar-read"><button class="btn ghost sm" id="scMapBtn">${u>=SC_MAIN_N?'목록':'지도'}</button><h2>${esc(SC_UNITS[u].name)}${lab?` <span>· ${esc(lab)}</span>`:''}</h2><div class="scv-tools"><button type="button" class="btn ${ttsOn?'blue sel':'ghost'} sm" id="scTtsBtn" title="읽어 주기" aria-label="읽어 주기 ${ttsOn?'끄기':'켜기'}" aria-pressed="${ttsOn?'true':'false'}"${canTts?'':' hidden'}>${ttsOn?'🔊':'🔇'}</button><button type="button" class="btn ${SC.auto?'blue sel':'ghost'} sm" id="scAutoBtn" title="자동 재생" aria-label="자동 재생 ${SC.auto?'정지':'시작'}" aria-pressed="${SC.auto?'true':'false'}">${SC.auto?'⏸ 자동':'▶ 자동'}</button><button type="button" class="btn ghost sm" id="scLogBtn" title="대사 로그" aria-label="대사 로그 보기">📜 로그</button><button type="button" class="btn ${fontLg?'blue sel':'ghost'} sm" id="scFontBtn" title="글자 크기" aria-label="글자 크기 ${fontLg?'보통으로':'크게'}" aria-pressed="${fontLg?'true':'false'}">${fontLg?'Aa+':'Aa'}</button><button type="button" class="btn ${S.meta.settings.bgm?'blue sel':'ghost'} sm" id="scMusicBtn" title="배경음악" aria-label="배경음악 ${S.meta.settings.bgm?'끄기':'켜기'}">${S.meta.settings.bgm?'♪ ON':'♪ OFF'}</button></div></div><div class="scv-stage" id="scStage">${stage}</div><div class="scv-nav"><button class="btn ghost" id="scPrev" ${pos===0?'disabled':''}>◀ 이전</button><div class="scv-prog" title="${pct}%"><i style="width:${pct}%"></i><span>${pos+1} / ${pages.length}</span></div><button class="btn purple big${wait>0?' scWait':''}" id="scNext" ${(nav.dis||wait>0)?'disabled':''}${wait>0?` style="--w:${Math.round(wait)}ms"`:''}>${nav.label}</button></div></div>`;
+ const sayTxt=scSayText(pg);
+ const chars=String(sayTxt||pg.t||pg.b||pg.s||'').replace(/\s+/g,'').length;
+ let waitDone=!hold,ttsDone=!sayTxt;
+ const doAutoAdvance=gen=>{
+  if(!SC.auto||SC.autoGen!==gen||S.screen!=='scenarioStory'||SC.unit!==u||SC.pos!==pos)return;
+  if(modalOpen()){scStopAuto();return;}
+  if(nav.dis||hold)return;
+  sfx('page');nav.fn();
+ };
+ const tryAutoAfterTts=gen=>{
+  if(!SC.auto||SC.autoGen!==gen||!waitDone||!ttsDone)return;
+  if(SC.autoTm){clearTimeout(SC.autoTm);SC.autoTm=0;}
+  SC.autoTm=setTimeout(()=>doAutoAdvance(gen),650);
+ };
+ const scheduleAuto=()=>{
+  scClrAutoTm();
+  if(!SC.auto)return;
+  if(!canAuto||modalOpen()){scStopAuto();return;}
+  const gen=SC.autoGen;
+  const baseWait=hold?Math.max(wait,SC.hold&&SC.hold.k===(u+':'+pos)?Math.max(0,SC.hold.until-Date.now()):0):0;
+  if(scTtsOn()&&sayTxt){
+   if(waitDone&&ttsDone){SC.autoTm=setTimeout(()=>doAutoAdvance(gen),650);return;}
+   const safeMs=Math.max(baseWait+1500,Math.min(20000,4000+chars*190));
+   SC.autoTm=setTimeout(()=>doAutoAdvance(gen),safeMs);
+  }else{
+   const delay=Math.max(baseWait,Math.min(6200,Math.max(2200,1600+chars*48)));
+   SC.autoTm=setTimeout(()=>doAutoAdvance(gen),delay);
+  }
+ };
+ const runPageTts=()=>{
+  if(!scTtsOn()||!sayTxt)return;
+  ttsDone=false;
+  try{
+   if(typeof koSpeak==='function'){
+    koSpeak(sayTxt,{onEnd:()=>{
+     if(S.screen!=='scenarioStory'||SC.unit!==u||SC.pos!==pos)return;
+     ttsDone=true;
+     if(SC.auto&&scTtsOn())tryAutoAfterTts(SC.autoGen);
+    }});
+   }
+  }catch(e){}
+ };
  $('#scMapBtn').onclick=()=>{sfx('tap');scBackFor(u);};
  if(pg.k==='fx')scFxRun(pg);
  try{if(u===SC_SIDE2_UNIT)scDirect(u,pos,pg);}catch(e){}
  $('#scMusicBtn').onclick=()=>{sfx('tap');S.meta.settings.bgm=!S.meta.settings.bgm;autoSave();startBgm();scShow(u,pos);};
- $('#scPrev').onclick=()=>{if(pos>0){sfx('tap');let q=pos-1;while(q>0&&pages[q].k==='bt')q--;scShow(u,q);}};
+ $('#scTtsBtn').onclick=()=>{
+  sfx('tap');
+  S.meta.settings=S.meta.settings||{};
+  S.meta.settings.scTts=!S.meta.settings.scTts;
+  const on=scTtsOn();
+  autoSave();
+  const b=$('#scTtsBtn');
+  if(b){b.classList.toggle('blue',on);b.classList.toggle('sel',on);b.classList.toggle('ghost',!on);b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label','읽어 주기 '+(on?'끄기':'켜기'));}
+  if(on){runPageTts();if(SC.auto)scheduleAuto();}
+  else{scStopTts();if(SC.auto)scheduleAuto();}
+ };
+ $('#scAutoBtn').onclick=()=>{
+  sfx('tap');
+  if(SC.auto){scStopAuto();return;}
+  if(!canAuto){try{toast('이 장면에서는 자동 재생을 쓸 수 없어요');}catch(e){}return;}
+  SC.auto=true;scSyncAutoBtn();
+  scheduleAuto();
+ };
+ $('#scLogBtn').onclick=()=>{sfx('tap');scOpenLog(u,pos);};
+ $('#scFontBtn').onclick=()=>{
+  sfx('tap');
+  S.meta.settings=S.meta.settings||{};
+  S.meta.settings.scFontLg=!S.meta.settings.scFontLg;
+  const on=!!S.meta.settings.scFontLg;
+  autoSave();
+  const pgEl=$('#view .sc-page');if(pgEl)pgEl.classList.toggle('scv-lg',on);
+  const b=$('#scFontBtn');
+  if(b){b.classList.toggle('blue',on);b.classList.toggle('sel',on);b.classList.toggle('ghost',!on);b.textContent=on?'Aa+':'Aa';b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label','글자 크기 '+(on?'보통으로':'크게'));}
+ };
+ $('#scPrev').onclick=()=>{if(pos>0){sfx('tap');scStopAuto();scStopTts();let q=pos-1;while(q>0&&(pages[q].k==='bt'||pages[q].k==='bgm'))q--;scShow(u,q,-1);}};
  $('#scNext').onclick=()=>{if(nav.dis||hold)return;sfx('page');nav.fn();};
- if(wait>0)setTimeout(()=>{hold=false;try{const b=$('#scNext');if(b&&S.screen==='scenarioStory'&&SC.unit===u&&SC.pos===pos&&!nav.dis){b.disabled=false;b.classList.remove('scWait');}}catch(e){}},wait);
+ if(wait>0)setTimeout(()=>{hold=false;waitDone=true;try{const b=$('#scNext');if(b&&S.screen==='scenarioStory'&&SC.unit===u&&SC.pos===pos&&!nav.dis){b.disabled=false;b.classList.remove('scWait');}}catch(e){}if(SC.auto&&scTtsOn()&&sayTxt)tryAutoAfterTts(SC.autoGen);},wait);
  const st=$('#scStage');if(st&&(pg.k==='say'||pg.k==='n'||pg.k==='bg'||pg.k==='sys')){st.onclick=e=>{if(e.target.closest('button,a'))return;if(hold){const b=$('#scNext');if(b){b.classList.remove('scNudge');void b.offsetWidth;b.classList.add('scNudge');}return;}if(!nav.dis){sfx('page');nav.fn();}};}
  const od=$('#scOpenDeck');if(od)od.onclick=()=>{sfx('tap');scOpenDeckFor(u,pos);};
  const bd=$('#scBtDeck');if(bd)bd.onclick=()=>{sfx('tap');scOpenDeckFor(u,pos);};
@@ -16021,6 +16158,8 @@ function scShow(u,pos){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e){}re
  if(side){M(`<div style="text-align:center"><h2>외전 완료</h2><p style="line-height:1.7">${side.two?'〈작은 믿음, 거대한 승리〉':'〈8시 15분의 등대〉'}의 이야기를 마쳤어요.</p><div class="row" style="justify-content:center;gap:8px;margin:8px 0"><span class="pill">${I('pack')} 카드팩 +6</span><span class="pill">${I('coin')} +200</span><span class="pill">${I('candy')} +60</span></div><div class="explain" style="text-align:center">${side.two?'멜메탈 · 골리앗의 포켓몬':'패리퍼 · 약속을 배달하는 새'}${side.nw?' 카드를 도감에 얻었어요!':''}</div><div class="mbtns"><button class="btn gold big" data-a="x">확인</button></div></div>`,{x:()=>closeM(),_close:()=>closeM()});}
 if(yiR)scYiRewardModal(yiR);
 if(grant){M(`<div style="text-align:center"><h2>제${grant.r}지역 클리어!</h2><p style="line-height:1.7">${esc(SC_REGIONS[grant.r-1].name)}의 이야기를 마쳤어요.</p><div class="row" style="justify-content:center;gap:8px;margin:8px 0"><span class="pill">${I('pack')} 카드팩 +${grant.packs}</span><span class="pill">${I('coin')} +${grant.coins}</span><span class="pill">${I('candy')} +${grant.candy}</span></div>${grant.ji?`<div class="explain" style="text-align:center">지라치 카드를 기본 카드 보관함에도 받았어요!</div>`:''}<div class="mbtns"><button class="btn gold big" data-a="x">확인</button></div></div>`,{x:()=>closeM(),_close:()=>closeM()});}
+ if(scTtsOn()&&sayTxt&&!modalOpen())runPageTts();
+ if(SC.auto)scheduleAuto();
 }
 function scGrantClear(r){
  const p=scState(),k='r'+r;if(p.cleared.indexOf(r)<0){p.cleared.push(r);p.cleared.sort((a,b)=>a-b);}
@@ -16044,6 +16183,7 @@ async function scFoeGm(fo,i){const u=fo.board[i];if(!u)return;u.wEvo=1;B.busy=tr
  flip();B.busy=true;renderBattle();
  try{const el=unitEl(fo,i);if(el){const ld=window.ULTFX&&ULTFX.land(el);if(!ld)el.classList.add('megaGo');fx(el,`공격 +${bonus} · 체력은 그대로 · 전체 공격!`,'txt');if(!ld&&!window.__sim)confetti(40);}await wait(500);}catch(e){}}
 function scStartBattle(u,pos){
+ scStopAuto();scStopTts();
  const pg=scPages(u)[pos],p=scState();
  if(pg.kind==='duel')return scStartDuel(u,pos);
  const id=scMonId(pg.who)||scMonId(pg.label),wild=MON[id];if(!wild){toast('상대 포켓몬 정보를 찾지 못했어요');return;}
@@ -16083,6 +16223,7 @@ function scRenderBtFail(u,pos,res){
  $('#scFMap').onclick=()=>scBackFor(u);$('#scFRetry').onclick=()=>scStartBattle(u,pos);$('#scFDeck').onclick=()=>scOpenDeckFor(u,pos);$('#scFBack').onclick=()=>scShow(u,pos);
 }
 function scStartDuel(u,pos){
+ scStopAuto();scStopTts();
  const p=scState();scEnsureDeck();
  const diff=6,G={n:'배틀 리그 · 이안',ldr:'이안',c:'#306e58',types:[6,16],av:448};
  let fd=gymDeck(G,diff);fd[0]=448;fd[1]=448;
@@ -16133,6 +16274,7 @@ function scCardHTML(un,u,p,cur){const done=!!p.done[u],open=(u>=SC_MAIN_N?!scUni
   const st=done?'완료':open?(act?(inprog?'진행 중':'진행 가능'):'열림'):'잠김';
   return `<button class="sc-stage ${done?'done':''} ${act?'next':''}" data-u="${u}" ${open?'':'disabled'}><div class="sc-stage-art"><span class="sc-stage-number">${u===0?'PROLOGUE':u===7?'EPILOGUE':u>=SC_MAIN_N?'SIDE STORY':'CHAPTER '+String(u).padStart(2,'0')}</span><span class="sc-stage-status">${st}</span><img class="scv-thumb" src="${scBgSVG(scUnitBgKey(u),'')}" alt="">${/작은 믿음/.test(un.name)&&scDavidFace()?`<img class="scv-yi-face" src="${scDavidFace()}" alt="">`:''}</div><div class="sc-stage-info"><b>${un.icon} ${esc(un.name)}</b><span>${esc(u>=1&&u<=6?SC_REGIONS[u-1].short:un.sub)}</span><small>${done?'✓ 이야기 완료 · 다시 보기':open?(inprog?'▶ 이어하기 가능':'▶ 시작할 수 있어요'):(u>=SC_MAIN_N?'🔒 트레이너 Lv.'+scSideNeed(u)+'부터 열려요 (지금 Lv.'+scLvNow()+')':'🔒 앞 이야기를 먼저 마쳐요')}</small></div></button>`;}
 function scRenderMap(){
+ scStopAuto();scStopTts();
  const p=scState(),cur=scCurrentUnit();S.screen='scenarioMap';SC.from='map';SC.index=SC_UNITS[cur].art;SC.bgKey=scUnitBgKey(cur);SC.bgVar='';scMusicStart(SC_UNITS[cur].bgm);scApplyBackdrop(SC.index,false,SC.bgKey,'');
  const doneN=SC_UNITS.reduce((s,_,u)=>s+(u<SC_MAIN_N&&p.done[u]?1:0),0),prog=Math.round(doneN/SC_MAIN_N*100),own=scOwned().length;
  const started=(p.pos[cur]||0)>0&&!p.done[cur],ctaTxt=doneN===SC_MAIN_N?'이야기 다시 보기':started?`이어하기 · ${SC_UNITS[cur].name}`:cur===0&&!p.pos[0]?'▶ 이야기 시작하기':`▶ ${SC_UNITS[cur].name} 시작`;
@@ -16182,6 +16324,7 @@ function scRenderSelect(){
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sfx('tap');if(b.dataset.go==='main')scRenderMap();else scRenderSide();});
 }
 function scRenderSide(){
+ scStopAuto();scStopTts();
  const p=scState(),sides=scSideIdx(),first=sides[0]||0,cur=sides.find(u=>!p.done[u]);S.screen='scenarioSide';SC.from='side';
  SC.index=SC_UNITS[first].art;SC.bgKey=scUnitBgKey(first);SC.bgVar='';scMusicStart(SC_UNITS[first].bgm);scApplyBackdrop(SC.index,false,SC.bgKey,'');
  const doneN=sides.filter(u=>p.done[u]).length+(scYiIdx().every(u=>p.done[u])?1:0),prog=Math.round(doneN/(sides.length+1)*100);
@@ -16198,6 +16341,7 @@ function scRenderSide(){
 }
 // ===== 사이드 스토리 · 불멸의 이순신 (이순신 연대기 1~7화) =====
 function scRenderYi(){
+ scStopAuto();scStopTts();
  const p=scState(),us=scYiIdx(),first=us[0];S.screen='scenarioYi';SC.from='yi';
  SC.index=0;SC.bgKey='dawn';SC.bgVar='';scMusicStart(SC_UNITS[first].bgm);scApplyBackdrop(0,false,'dawn','');
  {let back=0,fin0=null;us.forEach(u=>{if(p.done[u]&&p.rewarded.indexOf('yi'+(u-SC_YI_START+1))<0&&scPages(u).length){const rr=scYiClaim(u);if(rr){back++;if(rr.fin)fin0=rr.fin;}}});if(back)setTimeout(()=>{try{toast('이미 마친 이야기의 보상을 받았어요!');}catch(e){}},300);if(fin0)setTimeout(()=>scYiFinale(fin0),1200);}
@@ -16242,6 +16386,7 @@ function scRenderDeck(back){
  $('#scColGrid').querySelectorAll('.card').forEach(c=>c.onclick=()=>{const id=+c.dataset.id,inD=p.deck.filter(x=>x===id).length;if(p.deck.length>=DECK_N){toast('덱이 꽉 찼어요. 위에서 한 장을 빼 주세요');return;}if(inD>=scLim(id)){toast(`${scMonName(id)}은(는) 최대 ${scLim(id)}장까지 넣을 수 있어요`);return;}sfx('tap');p.deck.push(id);autoSave();const y=$('#view').scrollTop;scRenderDeck();$('#view').scrollTop=y;});
 }
 function scRenderEnding(){
+ scStopAuto();scStopTts();
  const p=scState(),m=S.meta;S.screen='scenarioEpilogue';SC.index=5;SC.bgKey='dawn';SC.bgVar='';scMusicStart(0);scApplyBackdrop(0,false,'dawn','');
  const ji=385;
  $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scEndMap">지도</button><h2>별의 종언과 여섯 개의 맹세 · 완주</h2></div><div class="scv-stage"><div class="scv-card" style="text-align:center"><span class="sc-tag">THE END · 그리고 새로운 모험으로</span><h3 style="margin-top:10px;font-size:26px">세계는 다시 움직이기 시작했다</h3><div style="display:flex;justify-content:center;margin:12px 0"><div style="width:120px">${cardHTML(ji)}</div></div><p class="sc-line" style="text-align:left">${scE('주인공과 이안, 그리고 함께한 포켓몬들이 여섯 개의 맹세를 지켜 냈다. 천공의 도감의 마지막 페이지 너머에는 아직 기록되지 않은 새로운 대륙이 기다리고 있다.')}</p><div class="sc-reward-list"><div class="sc-reward"><strong>${p.vows.length}/6</strong>여섯 개의 맹세</div><div class="sc-reward"><strong>${scOwned().length}장</strong>스토리 보유 카드</div><div class="sc-reward"><strong>${p.ianWin?'승리':'도전'}</strong>이안과의 배틀</div><div class="sc-reward"><strong>${m.packs}</strong>남은 카드팩</div></div><div class="mbtns"><button class="btn gold big" id="scEndDex">📘 천공의 도감 보기</button><button class="btn blue" id="scEndAgain">이야기 다시 보기</button><button class="btn ghost" id="scEndHome">트레이너 방으로</button></div></div></div></div>`;
@@ -17713,7 +17858,7 @@ document.addEventListener('click',e=>{
  q.__said=1;
  enSpeak(q.say,{fromGesture:true,postAnswer:true});
 },true);
-try{const st=document.createElement('style');st.textContent='.enSay,.koSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active,.koSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on,.koSay.on{background:#cfe0ff;color:#1d428a}.enRate,.koRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active,.koRate:active{transform:scale(.95);background:#e6f0ff}.koDictToggle,.mathTypeToggle{margin-left:5px;border:1px solid #c9e2d2;border-radius:999px;padding:3px 10px;background:#eefaf2;color:#216e47;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.koDictToggle:active,.mathTypeToggle:active{transform:scale(.95);background:#d8f3e1}.koDictToggle:disabled,.mathTypeToggle:disabled{opacity:.5;cursor:not-allowed}.koDictBox,.mathTypeBox{display:flex;gap:8px;align-items:center;margin:10px 0}.koDictBox[hidden],.mathTypeBox[hidden],.choices[hidden]{display:none}.koDictInp,.mathTypeInp{flex:1;min-width:0;font-size:18px;font-weight:700;padding:12px 14px;border:3px solid #c9e2d2;border-radius:14px;background:#fff}.koDictInp:focus,.mathTypeInp:focus{border-color:#2f9e6e}.koDictInp.ok,.mathTypeInp.ok{border-color:#2f9e6e;background:#eefaf2}.koDictInp.no,.mathTypeInp.no{border-color:#e03131;background:#fff5f5}.mathTypeUnit{flex:none;padding:8px 12px;border-radius:12px;background:#eefaf2;border:2px solid #c9e2d2;color:#216e47;font-size:17px;font-weight:800;white-space:nowrap}.koDictGo,.mathTypeGo{flex:none;padding:12px 18px;font-size:16px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}
+try{const st=document.createElement('style');st.textContent='.enSay,.koSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active,.koSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on,.koSay.on{background:#cfe0ff;color:#1d428a}.enRate,.koRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active,.koRate:active{transform:scale(.95);background:#e6f0ff}.koDictToggle,.mathTypeToggle{margin-left:5px;border:1px solid #c9e2d2;border-radius:999px;padding:3px 10px;background:#eefaf2;color:#216e47;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.koDictToggle:active,.mathTypeToggle:active{transform:scale(.95);background:#d8f3e1}.koDictToggle:disabled,.mathTypeToggle:disabled{opacity:.5;cursor:not-allowed}.koDictBox,.mathTypeBox{display:flex;gap:8px;align-items:center;margin:10px 0}.koDictBox[hidden],.mathTypeBox[hidden],.choices[hidden]{display:none}.koDictInp,.mathTypeInp{flex:1;min-width:0;font-size:18px;font-weight:700;padding:12px 14px;border:3px solid #c9e2d2;border-radius:14px;background:#fff}.koDictInp:focus,.mathTypeInp:focus{border-color:#2f9e6e}.koDictInp.ok,.mathTypeInp.ok{border-color:#2f9e6e;background:#eefaf2}.koDictInp.no,.mathTypeInp.no{border-color:#e03131;background:#fff5f5}.mathTypeUnit{flex:none;padding:8px 12px;border-radius:12px;background:#eefaf2;border:2px solid #c9e2d2;color:#216e47;font-size:17px;font-weight:800;white-space:nowrap}.koDictGo,.mathTypeGo{flex:none;padding:12px 18px;font-size:16px;white-space:nowrap}html body .scv-bar.scv-bar-read{flex-wrap:wrap!important;gap:6px 8px;max-width:100%;box-sizing:border-box}html body .scv-bar.scv-bar-read>h2{flex:1 1 140px;min-width:0}html body .scv-bar.scv-bar-read>.scv-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%;flex:0 1 auto}.scv-tools .btn.sm{padding:5px 8px;font-size:12px;line-height:1.2;min-height:32px;white-space:nowrap}.scv-tools [hidden]{display:none!important}@media(max-width:520px){html body .scv-bar.scv-bar-read{gap:6px}html body .scv-bar.scv-bar-read>h2{flex:1 1 150px;min-width:0;font-size:16px;line-height:1.25}html body .scv-bar.scv-bar-read>.scv-tools{flex:1 0 100%;width:100%;justify-content:flex-end;gap:4px}.scv-tools .btn.sm{padding:5px 7px;font-size:12px}}.sc-page.scv-lg .scv-ln{font-size:clamp(21px,3.8vw,26px)!important;line-height:2.05!important}.sc-page.scv-lg .scv-ln.dir{font-size:clamp(19px,3.4vw,23px)!important}.sc-page.scv-lg .sc-speaker{font-size:1.12em!important}.sc-page.scv-lg .scv-vow .v{font-size:clamp(22px,4.4vw,30px)!important;line-height:1.7!important}.scv-log{max-height:min(58vh,420px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:6px 4px 6px 2px;margin:8px 0;text-align:left}.scv-log-it{padding:9px 12px;border-radius:12px;background:#f7f5ee;border:1px solid #e4dcc8;line-height:1.68;font-size:14.5px;color:#2b2838;word-break:keep-all;overflow-wrap:anywhere}.scv-log-it.scv-log-sc{background:#edf2ff;border-color:#c6d4fb;color:#243b7a;text-align:center;font-size:13.5px}.scv-log-it.scv-log-sc small{display:block;color:#526699;font-size:12px;margin-top:2px}.scv-log-it.scv-log-say{background:#fff;border-color:#dcd4c2}.scv-log-it.scv-log-bg,.scv-log-it.scv-log-n{background:#f2f4fa;border-color:#d8dfef;color:#323952}.scv-log-it.scv-log-sys{background:#eef8ff;border-color:#b7defa;color:#17476e}.scv-log-it.scv-log-vow{background:#fff9e6;border-color:#f0cf70;color:#6b4b00;font-weight:700}.scv-log-it.scv-log-fx{background:#fff3e8;border-color:#f3c499;color:#8a4308;text-align:center}.scv-log-w{font-family:Jua,sans-serif;font-size:13px;font-weight:700;color:#3b5598;margin-bottom:3px}.scv-log-t{white-space:pre-line}.scv-log-empty{padding:24px 12px;text-align:center;color:#7a7488;font-size:14px}';document.head.appendChild(st);}catch(e){}
 
 const __renderTitleWithScenario=renderTitle;
 const EN_MODE_ALL=['word','reading','grammar','sentence'],EN_MODE_NAME={word:'단어',reading:'독해',grammar:'문법',sentence:'문장 해석'};
@@ -17758,7 +17903,7 @@ function chooseEnglishMode(fromHub,target){
 // ---- 국어 음성 듣기(Web Speech API · ko-KR + 선택적 상용 TTS 훅 window.KO_TTS_ENDPOINT, 비공식 외부 스크래핑 미사용) ----
 const KO_RATES=[{v:0.75,l:'🐢 0.75x'},{v:0.9,l:'보통 0.9x'},{v:1.05,l:'⚡ 1.05x'}];
 const KOTTS={
- voice:null,seq:0,active:false,keep:[],
+ voice:null,seq:0,active:false,keep:[],onEnd:null,onEndId:0,
  aud:null,audObjUrl:null,audBusy:false,netBlocked:false,netFails:0,tmStart:0,tmEnd:0,
  ok(){return typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';},
  rate(){
@@ -17830,6 +17975,9 @@ function koFinish(id){
  if(id!==KOTTS.seq)return;
  koClrTimers();koAudStop();
  KOTTS.active=false;koSetBtnState(false);
+ const cb=(KOTTS.onEndId===id&&typeof KOTTS.onEnd==='function')?KOTTS.onEnd:null;
+ KOTTS.onEnd=null;KOTTS.onEndId=0;
+ if(cb){try{cb();}catch(e){}}
 }
 function koNetSpeak(clean,id,rateVal){
  if(id!==KOTTS.seq)return;
@@ -17885,16 +18033,19 @@ function koNetSpeak(clean,id,rateVal){
 }
 function koStop(){
  KOTTS.seq++;const was=KOTTS.active;KOTTS.active=false;
+ KOTTS.onEnd=null;KOTTS.onEndId=0;
  koClrTimers();koAudStop();koSetBtnState(false);
  if(was&&KOTTS.ok()){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}}
 }
-function koSpeak(text){
+function koSpeak(text,opts){
  const clean=String(text||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
  const ep=koTtsEndpoint();
+ const onEnd=(opts&&typeof opts.onEnd==='function')?opts.onEnd:null;
  if(!clean||(!KOTTS.ok()&&!ep))return;
  try{if(typeof enStop==='function')enStop();}catch(e){}
  const id=++KOTTS.seq;
  const rateVal=KOTTS.rate();
+ KOTTS.onEnd=onEnd;KOTTS.onEndId=onEnd?id:0;
  KOTTS.active=true;koSetBtnState(true);
  if(!KOTTS.ok()||(ep&&typeof window!=='undefined'&&window.KO_TTS_PREFER_REMOTE&&!KOTTS.netBlocked)){
   if(ep&&!KOTTS.netBlocked)koNetSpeak(clean,id,rateVal);
@@ -20636,7 +20787,7 @@ new MutationObserver(sync).observe(document.getElementById('view'),{childList:tr
 <link id="tutorial-a-style" rel="stylesheet" href="styles/tutorial-a.css">
 <script id="tutorial-a" src="tutorial-a.js"></script>
 <link id="scratch-pad-css" rel="stylesheet" href="styles/scratch-pad.css?v=270102">
-<script id="scratch-pad-js" src="modules/scratch-pad.js?v=270102"></script>
+<script id="scratch-pad-js" src="modules/scratch-pad.js?v=270103c"></script>
 <script id="en-hint" src="modules/en-hint.js"></script>
 <script id="num-ladder-js">
 // ===== 수와 연산 위계 사다리: 연속 3문제 틀리면 한 단계 아래로, 아래 단계에서 연속 5문제 맞히면 한 단계 위로 =====
@@ -22548,7 +22699,7 @@ html body .hubTop .htLine{font-size:10.5px}
  try{setTimeout(dock,0);}catch(e){}
 })();
 </script>
-<script id="review-mode-mod" src="modules/review-mode.js?v=270102"></script>
+<script id="review-mode-mod" src="modules/review-mode.js?v=270103c"></script>
 <script id="class-raid-mod" src="modules/class-raid.js?v=261267"></script>
 <script id="teacher-report-mod" src="modules/teacher-report.js?v=270102"></script>
 <style>

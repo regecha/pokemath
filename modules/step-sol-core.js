@@ -42,6 +42,7 @@
 .stepDigit.empty{color:#c9a24a;font-size:22px}
 .fr .stepBlank{min-width:34px;height:36px;padding:0 4px;margin:0 0 4px;font-size:22px;gap:1px;border-width:2.5px}.fr i+i .stepBlank{margin:4px 0 0}.fr .stepDigit{min-width:18px;height:28px}.fr .stepDigit.empty{font-size:17px}
 .stepEq .fr,.stepChoice .fr{letter-spacing:0}
+#pvSpec .fr .stepAns{padding:0 2px;background:none}#pvSpec .fr .pvsBlank{margin:0 0 2px}#pvSpec .fr i+i .pvsBlank{margin:2px 0 0}
 .stepTop{position:relative}
 .stepDoodle{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none}
 .stepDoodle.on{pointer-events:auto;cursor:crosshair}
