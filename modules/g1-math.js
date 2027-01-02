@@ -124,7 +124,8 @@ const G1Math=(()=>{
       return {q,a:more?big:small,ch,e:clue+' '+big+'에 더 많이 담을 수 있어요.',g1:[pick(clue,'더 '+(more?'많이':'적게')+' 담을 수 있는 그릇은 □')]};
     }
     const ns=mix(R,[R.i(1,2),R.i(3,4),R.i(5,6)]),v=more?Math.max(...ns):Math.min(...ns),a=ch[ns.indexOf(v)];
-    const pic=ns.map((n,i)=>ch[i]+'　'+('🥛'.repeat(n))).join('<br>');
+    const cup=(x,y)=>'<path d="M'+(x+1)+' '+(y+6)+'h14l-1.7 14h-10.6z" fill="#8ccbf5"/><path d="M'+x+' '+y+'h16l-2.3 20h-11.4z" fill="none" stroke="#33658f" stroke-width="1.8" stroke-linejoin="round"/>';
+    const pic=svg(190,96,ns.map((n,i)=>'<text x="16" y="'+(22+i*31)+'" font-size="16" font-weight="800" text-anchor="middle" fill="#503214">'+ch[i]+'</text>'+Array.from({length:n},(_,k)=>cup(36+k*25,6+i*31)).join('')).join(''),260);
     return {q:'같은 컵으로 물을 부어 세 그릇을 가득 채웠어요. 물을 가장 '+(more?'많이':'적게')+' 담는 그릇은?',pic,a,ch,
       e:ch.map((v,i)=>v+'는 '+ns[i]+'컵').join(', ')+'이에요. '+a+'에 '+v+'컵이 들어가요.',
       g1:[step('그릇마다 컵을 세어 비교해요.','가장 '+(more?'큰':'작은')+' 수는 □',v),pick('그만큼 물이 들어가는 그릇을 찾아요.','그릇 □')]};

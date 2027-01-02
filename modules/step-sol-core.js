@@ -1525,8 +1525,8 @@ else if(sk==='13l'){const m=eTxt.match(/눈금 (\d+)에서 (\d+)까지이?니까
   steps=[stp('막대의 시작 눈금을 읽어 봐요.','시작 눈금은 □',a),
          stp('끝 눈금에서 시작 눈금을 빼요.',b+' − '+a+' = □',L)];pic=true;final=L;}
 else if(sk==='13m'){const m=eTxt.match(/가는 (\d+) cm, 나는 (\d+) cm예요. (\d+) − (\d+) = (\d+)/);if(!m)return null;const l1=+m[1],l2=+m[2],d=+m[5];if(l1-l2!==d)return null;
-  steps=[stp('가는 막대의 길이를 읽어 봐요.','가는 □ cm',l1),
-         stp('나는 막대의 길이를 읽어 봐요.','나는 □ cm',l2),
+  steps=[stp('막대 가의 길이를 읽어 봐요.','가는 □ cm',l1),
+         stp('막대 나의 길이를 읽어 봐요.','나는 □ cm',l2),
          stp('얼마나 더 긴지 빼 봐요.',l1+' − '+l2+' = □',d)];pic=true;final=d;}
 else if(sk==='13n'){const qm=txt.match(/(\S+) 도형은 모두 몇 개일까요\?/);if(!qm)return null;const col=qm[1];
   const m=eTxt.match(/(\S+) 도형만 골라서 세면 (\d+)개/);if(!m)return null;const cnt=+m[2];
@@ -1542,7 +1542,7 @@ else if(sk==='13r'){const m=eTxt.match(/(\d+) \+ (\d+) \+ (\d+) \+ (\d+) = (\d+)
          stp('거기에 세 번째 수를 더해요.',(v1+v2)+' + '+v3+' = □',v1+v2+v3),
          stp('마지막 수를 더해요.',(v1+v2+v3)+' + '+v4+' = □',sum)];pic=true;final=sum;}
 else if(sk==='13s'){const m=eTxt.match(/(\S+) 위의 ○를 세어 보면 (\d+)개이?니까 (\d+)명/);if(!m)return null;const nm=m[1],cnt=+m[3];
-  steps=[stp(J(nm,'은는')+' 위에 있는 ○를 하나씩 세어 봐요.',J(nm,'을를')+' 좋아하는 학생은 □명',cnt)];pic=true;final=cnt;}
+  steps=[stp(nm+' 위에 있는 ○를 하나씩 세어 봐요.',J(nm,'을를')+' 좋아하는 학생은 □명',cnt)];pic=true;final=cnt;}
 else if(sk==='19a'){const m=txt.match(/숫자 카드 ([\d, ]+)[을를] 한 번씩 써서 만들 수 있는 가장 (큰|작은) 세 자리 수/);if(!m)return null;
   const ds=m[1].split(',').map(s=>+s.trim()).sort((x,y)=>x-y);if(ds.length!==3)return null;const ord=m[2]==='큰'?[...ds].reverse():ds;
   steps=[stp((m[2]==='큰'?'큰 수부터':'작은 수부터')+' 백, 십, 일의 자리에 놓아요.','백의 자리는 □',ord[0]),
@@ -1940,14 +1940,14 @@ else if(sk==='21l'){
 else if(sk==='21p'){
   const m=txt.match(/(.+?)와 (.+?) 중 더 (긴|짧은) 것은/);if(!m)return null;
   const A=m[1],B=m[2],want=m[3];
-  const ma=A.match(/(\d+) (km|cm) (\d+) (m|mm)/);if(!ma)return null;
+  const ma=A.match(/(\d+) (km|cm) (\d+) (mm|m)/);if(!ma)return null;
   const k=+ma[1],uB=ma[2],mm=+ma[3],uS=ma[4];
-  const mb=B.match(/(\d+) (m|mm)/);if(!mb)return null;
+  const mb=B.match(/(\d+) (mm|m)/);if(!mb)return null;
   const bv=+mb[1],mult=uB==='km'?1000:10,av=k*mult+mm;
   const big=want==='긴',winA=(av>bv)===big,winner=winA?av:bv;
   steps=[stp('1 '+uB+'는 '+mult+' '+uS+'예요. '+k+' '+uB+'는 몇 '+uS+'예요?',k+' × '+mult+' = □',k*mult),
     stp('남은 '+uS+'도 더해요.',(k*mult)+' + '+mm+' = □',av),
-    stp('A는 '+av+' '+uS+', B는 '+bv+' '+uS+'예요. 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
+    stp('이제 단위가 같아요. '+av+' '+uS+'와 '+bv+' '+uS+' 중 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
   final=winner;model=!!q.m;
 }
 else if(sk==='21q'){
@@ -2186,13 +2186,13 @@ else if(sk==='22w'){
   const winA=(av>bv)===big;
   if(uB==='t'){
     steps=[stp('1 t은 1000 kg이에요. '+k+' t은 몇 kg이에요?',k+' × 1000 = □',av),
-      stp('A는 '+av+' kg, B는 '+bv+' kg이에요. 더 '+want+' 쪽은 어느 쪽이에요?','이긴 쪽의 값은 □ '+(winA?'t':'kg'),winA?k:bv)];
+      stp('이제 단위가 같아요. '+av+' kg과 '+bv+' kg을 비교해요. 문제에서 더 '+want+' 것은?','더 '+want+' 것은 □ '+(winA?'t':'kg'),winA?k:bv)];
     final=winA?k:bv;
   }else{
     const winner=winA?av:bv;
     steps=[stp('1 '+uB+(uB==='L'?'는':'은')+' 1000 '+uS+(uS==='mL'?'예요':'이에요')+'. '+k+' '+uB+(uB==='L'?'는':'은')+' 몇 '+uS+(uS==='mL'?'예요':'이에요')+'?',k+' × 1000 = □',k*1000),
       stp('남은 '+uS+'도 더해요.',(k*1000)+' + '+mm+' = □',av),
-      stp('A는 '+av+' '+uS+', B는 '+bv+' '+uS+(uS==='mL'?'예요':'이에요')+'. 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
+      stp('이제 단위가 같아요. '+av+' '+uS+(uS==='mL'?'와 ':'과 ')+bv+' '+uS+' 중 더 '+want+' 것은?',J(av,'와과')+' '+bv+' 중 더 '+want+' 것은 □ '+uS,winner)];
     final=winner;
   }
   model=!!q.m;
@@ -3928,7 +3928,7 @@ else if(sk==='26c'){
 else if(sk==='26d'){
   const m=eTxt.match(/□ = (\d+)\/(\d+) ÷ (\d+)\/(\d+) = /);
   if(!m)return null;
-  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4]);
+  const dv=fracDivSteps(+m[1],+m[2],+m[3],+m[4],'□는 '+m[1]+'/'+m[2]+' ÷ '+m[3]+'/'+m[4]+'로 구해요. 나누는 분수의 분자와 분모를 바꾸어 곱해요.');
   steps=dv.steps;final=dv.final;
 }
 else if(sk==='26f'){

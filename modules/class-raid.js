@@ -2653,6 +2653,7 @@
  function pickStunWarmupQ() {
   let g = 3;
   try { g = Math.max(1, Math.min(6, parseInt(String((S.meta && S.meta.gs) || '3-1').split('-')[0], 10) || 3)); } catch (e) {}
+  const h1 = !/^\d-2/.test(String((S.meta && S.meta.gs) || '')); // 1학기: 아직 안 배운 2학기 내용은 내지 않아요
   const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const shuf = arr => {
    const a = arr.slice();
@@ -2672,16 +2673,16 @@
 
   if (g === 1) {
    const tp = ri(0, 2);
-   if (tp === 0) { const a = ri(1, 9), b = ri(1, 9), ans = a + b; return Object.assign({ tag: '덧셈', q: `${a} + ${b} = ?` }, mkCh(ans, [ans + 1, ans - 1, ans + 2])); }
-   if (tp === 1) { const a = ri(6, 18), b = ri(1, Math.min(9, a - 1)), ans = a - b; return Object.assign({ tag: '뺄셈', q: `${a} - ${b} = ?` }, mkCh(ans, [ans + 1, ans - 1, a + b])); }
+   if (tp === 0) { const a = ri(1, h1 ? 8 : 9), b = ri(1, h1 ? 9 - a : 9), ans = a + b; return Object.assign({ tag: '덧셈', q: `${a} + ${b} = ?` }, mkCh(ans, [ans + 1, ans - 1, ans + 2])); }
+   if (tp === 1) { const a = h1 ? ri(3, 9) : ri(6, 18), b = ri(1, Math.min(9, a - 1)), ans = a - b; return Object.assign({ tag: '뺄셈', q: `${a} - ${b} = ?` }, mkCh(ans, [ans + 1, ans - 1, a + b])); }
    const a = ri(1, 9), ans = 10 - a;
    return Object.assign({ tag: '10 만들기', q: `${a} + □ = 10` }, mkCh(ans, [ans + 1, ans - 1, 10 + a]));
   }
   if (g === 2) {
    const r = Math.random();
    if (r < 0.65) {
-    const a = ri(2, 9), b = ri(2, 9), ans = a * b;
-    return Object.assign({ tag: '구구단', q: `${a} × ${b} = ?` }, mkCh(ans, [ans + a, ans - a, a + b]));
+    const a = ri(2, h1 ? 5 : 9), b = ri(2, 9), ans = a * b;
+    return Object.assign({ tag: h1 ? '곱셈' : '구구단', q: `${a} × ${b} = ?` }, mkCh(ans, [ans + a, ans - a, a + b]));
    }
    if (r < 0.85) { const a = ri(11, 35), b = ri(4, 15), ans = a + b; return Object.assign({ tag: '암산', q: `${a} + ${b} = ?` }, mkCh(ans, [ans + 1, ans - 1, ans + 10])); }
    const a = ri(20, 48), b = ri(5, 16), ans = a - b;
