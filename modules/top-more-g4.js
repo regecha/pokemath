@@ -183,7 +183,7 @@ reg('top4_joinedtri','4-2',2,'14n',3,'이어 붙인 두 삼각형의 각','4수0
  const names=tx(a1[0],a1[1]-7,'ㄱ',13)+tx((b1[0]-9).toFixed(1),(b1[1]+9).toFixed(1),'ㄴ',13)+tx(c1[0],(c1[1]+17).toFixed(1),'ㄷ',13)+tx((d1[0]+9).toFixed(1),(d1[1]+9).toFixed(1),'ㄹ',13);
  const pic=svg(Math.ceil(W),Math.ceil(H),`변 ㄱㄴ, 변 ㄱㄷ, 변 ㄱㄹ의 길이가 같은 두 삼각형을 이어 붙인 그림. ${mode===2?`각 ㄴㄱㄷ은 ${s}도, `:''}각 ㄷㄱㄹ은 ${t}도. ${mode===1?'점 ㄴ과 점 ㄹ을 점선으로 이었고, 각 ㄱㄴㄹ':'각 ㄴㄷㄹ'}에 물음표`,
   pg([a1,b1,c1],'#fff3cf')+pg([a1,c1,d1],'#e2f1ff')+angAsk(ask3[0],mode===1?27:22,ask3[1],ask3[2])+pg([a1,b1,c1])+pg([a1,c1,d1])+(mode===1?ln(...b1,...d1,'#d6336c',2,' stroke-dasharray="5 4"'):'')+tick(a1,b1)+tick(a1,c1)+tick(a1,d1)
-  +(mode===2?angGiven(a1,20,rot,rot+s,33,s+'°'):'')+angGiven(a1,L>46?24:16,rot+s,rot+s+t,L,t+'°')+(mode===1?angQ(b1,0,a,Math.max(39,7.4/Math.sin(a*Math.PI/360))):ci(...dir(c1,(ask3[1]+ask3[2])/2,33).map(v=>v.toFixed(1)),8.5,'#fffdf6','none',0)+angQ(c1,ask3[1],ask3[2],33))+names,W*1.25);
+  +(mode===2?angGiven(a1,20,rot,rot+s,33,s+'°'):'')+angGiven(a1,L>46?24:16,rot+s,rot+s+t,L,t+'°')+(mode===1?angQ(b1,0,a,Math.max(39,8/Math.sin(a*Math.PI/360))):ci(...dir(c1,(ask3[1]+ask3[2])/2,33).map(v=>v.toFixed(1)),8.5,'#fffdf6','none',0)+angQ(c1,ask3[1],ask3[2],33))+names,W*1.25);
  const ask=mode===1?'각 ㄱㄴㄹ':'각 ㄴㄷㄹ',first=mode===2?`삼각형 ㄱㄴㄷ과 삼각형 ㄱㄷㄹ은 모두 이등변삼각형이에요.`:'삼각형 ㄱㄴㄷ은 정삼각형, 삼각형 ㄱㄷㄹ은 이등변삼각형이에요.';
  return item(`${first} 세 변 ㄱㄴ, ㄱㄷ, ㄱㄹ의 길이${mode===1?'는 모두 같아요. 점 ㄴ과 점 ㄹ을 점선으로 이었을 때':'가 모두 같을 때'} ${ask}의 크기는 몇 도일까요?`,a+'°',mode===1?
   [[B2+'°','각 ㄱㄷㄹ의 크기예요. 삼각형 ㄱㄴㄹ을 살펴요.'],[180-s-t+'°','각 ㄱㄴㄹ과 각 ㄱㄹㄴ을 더한 값이에요. 둘로 나누어요.'],[s+t<180?s+t+'°':null,'각 ㄴㄱㄹ의 크기예요.'],[60-a>0?60-a+'°':null,'각 ㄹㄴㄷ의 크기예요.']]:
