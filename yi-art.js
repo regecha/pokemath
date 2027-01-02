@@ -10,8 +10,8 @@
  const pick=(a,w)=>a[hs(w)%a.length];
  /* 순신: 나이와 장면에 맞춰 모습이 바뀌어요 (n = 몇 화, pos = 장면 번호) */
  const heroKey=(n,pos)=>{
-  if(n===1)return pos<43?'kid':pos<78?'teen':'officer';          // 골목대장 → 시험 준비 → 합격
-  if(n===2)return (pos>=95&&pos<134)?'white':'officer';          // 제8~9장: 백의종군(하얀 옷)
+  if(n===1)return pos<36?'kid':pos<107?'teen':'officer';          // 골목대장 → 시험 준비 → 합격
+  if(n===2)return (pos>=95&&pos<130)?'white':'officer';          // 제8~9장: 백의종군(하얀 옷)
   if(n===3)return pos<13?'officer':'helm1';                      // 전라좌수사가 되면서 투구
   if(n===4)return 'helm2';                                       // 옥포·사천·한산도
   if(n===5)return pos<22?'admiral':pos<44?'officer':pos<71?'white':'admiral'; // 감옥 → 두 번째 백의종군 → 통제사 복귀

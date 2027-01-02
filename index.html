@@ -8951,7 +8951,7 @@ const GMAX_NEED=10,GMAX_COST=1000;
 // 연구 비용은 포켓몬 등급(별)에 따라 200 · 400 · 600 · 800 · 1000개예요
 const GMAX_COSTS={1:200,2:400,3:600,4:800,5:1000};
 const gmaxCost=id=>GMAX_COSTS[(MON[id]&&MON[id].rar)||5]||GMAX_COST;
-const gmaxHas=id=>!!(GMAX[id]&&!(B&&B.scNoGm)&&S.meta&&S.meta.gmax&&S.meta.gmax[id]);
+const gmaxHas=id=>!!(GMAX[id]&&!(B&&B.scNoGm)&&((B&&B.scGmFree&&B.scGmFree.indexOf(id)>=0)||(S.meta&&S.meta.gmax&&S.meta.gmax[id])));
 /* 끝없는 모험: 다이맥스 밴드 유물이 있으면 거다이맥스(무한다이맥스)할 수 있는 모든 포켓몬이 쓸 수 있어요 */
 const gmaxOk=id=>gmaxHas(id)||!!(GMAX[id]&&B&&B.rl&&B.me&&rlHas('dynaband'));
 // 정답 개수(진화 문제수): 혼자·친구 대전은 내 개수, 협동 보스전은 플레이어마다 따로 세요(친구와 공유하지 않아요)
@@ -15571,13 +15571,23 @@ const SC_UNITS=[
 const SC_YI_START=10,SC_YI_N=7;const scIsYi=u=>u>=SC_YI_START&&u<SC_YI_START+SC_YI_N;
 const SC_YI_REWARD={packs:3,coins:100,candy:30};
 const SC_YI_CARD={1:7,2:8,3:9};   // 화 완료 때 받는 동료 카드(1 꼬부기 · 2 어니부기 · 3 거북왕)
+const SC_YI_FINALE_ID=382;         // 전 7화 완결 보상 전설 카드(가이오가)
+function scYiClaimFinale(p){
+ if(!scYiAllDone(p)||p.rewarded.indexOf('yiFinale')>=0)return null;
+ p.rewarded.push('yiFinale');
+ const m=S.meta,fid=(MON[SC_YI_FINALE_ID]?SC_YI_FINALE_ID:scMonId('가이오가'));
+ if(!fid||!MON[fid])return null;
+ const fin={id:fid,isNew:!m.col[fid]};
+ addCard(fid);p.col[fid]=1;
+ return fin;
+}
 function scYiClaim(u){const p=scState(),n=u-SC_YI_START+1,k='yi'+n;if(p.rewarded.indexOf(k)>=0)return null;
  p.rewarded.push(k);const m=S.meta,rw=SC_YI_REWARD;m.packs+=rw.packs;m.coins+=rw.coins;m.candy+=rw.candy;
  const cid=SC_YI_CARD[n];let nw=false;if(cid&&MON[cid]){if(!m.col[cid]){addCard(cid);nw=true;}p.col[cid]=1;}
- let fin=null;if(false&&scYiAllDone(p)&&p.rewarded.indexOf('yiFinale')<0){p.rewarded.push('yiFinale');const lg=MON_IDS.filter(i=>MON[i].rar===5),pool=lg.filter(i=>!m.col[i]),fid=rpick(pool.length?pool:lg);if(fid){fin={id:fid,isNew:!m.col[fid]};addCard(fid);p.col[fid]=1;}}
+ let fin=scYiClaimFinale(p);
  autoSave();return{n,cid,nw,fin};}
-function scYiRewardModal(r){M(`<div style="text-align:center"><h2>제${r.n}화 완료!</h2><p style="line-height:1.7">이순신 연대기 제${r.n}화를 마쳤어요.</p><div class="row" style="justify-content:center;gap:8px;margin:8px 0"><span class="pill">${I('pack')} 카드팩 +${SC_YI_REWARD.packs}</span><span class="pill">${I('coin')} +${SC_YI_REWARD.coins}</span><span class="pill">${I('candy')} +${SC_YI_REWARD.candy}</span></div>${r.cid?`<div class="explain" style="text-align:center">${esc(MON[r.cid].name)} 카드${r.nw?'를 도감에 얻었어요!':'는 이미 가지고 있어요.'}</div>`:''}${r.fin?'<div class="explain" style="text-align:center">🏆 이순신 연대기 전 7화 완결! 전설 카드 보상이 기다리고 있어요!</div>':''}<div class="mbtns"><button class="btn gold big" data-a="x">${r.fin?'🎁 완결 보상 받기':'확인'}</button></div></div>`,{x:()=>{closeM();if(r.fin)scYiFinale(r.fin);},_close:()=>{closeM();if(r.fin)scYiFinale(r.fin);}});}
-/* ===== 이순신 연대기 전 7화 완결 보상: 전설 카드 1장 (미보유 우선 랜덤) + 연출 ===== */
+function scYiRewardModal(r){M(`<div style="text-align:center"><h2>제${r.n}화 완료!</h2><p style="line-height:1.7">이순신 연대기 제${r.n}화를 마쳤어요.</p><div class="row" style="justify-content:center;gap:8px;margin:8px 0"><span class="pill">${I('pack')} 카드팩 +${SC_YI_REWARD.packs}</span><span class="pill">${I('coin')} +${SC_YI_REWARD.coins}</span><span class="pill">${I('candy')} +${SC_YI_REWARD.candy}</span></div>${r.cid?`<div class="explain" style="text-align:center">${esc(MON[r.cid].name)} 카드${r.nw?'를 도감에 얻었어요!':'는 이미 가지고 있어요.'}</div>`:''}${r.fin?`<div class="explain" style="text-align:center">🏆 이순신 연대기 전 7화 완결! 전설 카드 <b>${esc(MON[r.fin.id].name)}</b> 보상이 기다리고 있어요!</div>`:''}<div class="mbtns"><button class="btn gold big" data-a="x">${r.fin?'🎁 완결 보상 받기':'확인'}</button></div></div>`,{x:()=>{closeM();if(r.fin)scYiFinale(r.fin);},_close:()=>{closeM();if(r.fin)scYiFinale(r.fin);}});}
+/* ===== 이순신 연대기 전 7화 완결 보상: 전설 카드 가이오가 + 연출 ===== */
 function scYiAllDone(p){for(let i=1;i<=SC_YI_N;i++)if(p.rewarded.indexOf('yi'+i)<0)return false;return true;}
 function scYiFinaleCss(){if(document.getElementById('yi-finale-css'))return;const st=document.createElement('style');st.id='yi-finale-css';st.textContent=`
 #yiFin{position:fixed;left:0;right:0;top:var(--vt,0);height:var(--vh,100vh);z-index:140;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 55%,#2a2f78 0%,#12143a 55%,#05061a 100%);animation:yfIn .5s ease-out both;font-family:inherit}
@@ -15765,7 +15775,7 @@ function scNavFor(u,pos,pg){
   if(u===0){label='제1장으로 ▶';fn=()=>scGoUnit(1);}
   else if(u>=1&&u<=5){label='다음 지역으로 출발 ▶';fn=()=>scGoUnit(u+1);}
   else if(u===6){label='에필로그로 ▶';fn=()=>scGoUnit(7);}
-   else if(scIsYi(u)){label='이순신 연대기 목록으로 ▶';fn=()=>scRenderYi();}
+   else if(scIsYi(u)){if(u<SC_YI_START+SC_YI_N-1){label='제'+(u-SC_YI_START+2)+'화로 ▶';fn=()=>scGoUnit(u+1);}else{label='이순신 연대기 목록으로 ▶';fn=()=>scRenderYi();}}
    else if(u>=SC_MAIN_N){label='사이드 스토리 목록으로 ▶';fn=()=>scRenderSide();}
   else{label='여정 마무리 ▶';fn=()=>scRenderEnding();}
  }
@@ -15785,7 +15795,7 @@ function scStageHTML0(u,pos,pg,grant){
   case 'bg':return `<div class="scv-narr scv-bgcard"><div class="lab">🏞 배경</div>${scLines(pg.t)}</div>`;
   case 'n':return `<div class="scv-narr">${scLines(pg.t)}</div>`;
   case 'say':return `<div class="scv-card scv-say"><div class="sc-dialogue">${scSpeakerArt(pg.w,u,pos)}<div class="sc-dialogue-body"><div class="sc-speaker">${esc(scSpeakerName(pg.w))}</div><div class="scv-lines">${scLines(pg.t)}</div></div></div></div>`;
-  case 'sys':{const id=pg.m?scMonId(pg.m):0;return `<div class="scv-sys"><div class="lab">📘 천공의 도감</div><div class="scv-sys-body">${id?`<div class="scv-sys-mon">${scState().col[id]?cardHTML(id):''}</div>`:''}<div>${scLines(pg.t)}</div></div></div>`;}
+  case 'sys':{const id=pg.m?scMonId(pg.m):0,yi=scIsYi(u);return `<div class="scv-sys"><div class="lab">${yi?'🐢 이순신 연대기':'📘 천공의 도감'}</div><div class="scv-sys-body">${id?`<div class="scv-sys-mon">${(scState().col[id]||yi)?cardHTML(id):''}</div>`:''}<div>${scLines(pg.t)}</div></div></div>`;}
   case 'fx':return `<div class="scv-fx"><b>${esc(pg.s)}</b>${pg.t?`<div>${scLines(pg.t)}</div>`:''}</div>`;
   case 'bgm':return `<div class="scv-bgm">♪ ${esc(pg.t)}</div>`;
   case 'sign':return `<div class="scv-sign">${esc(pg.t)}</div>`;
@@ -15822,7 +15832,14 @@ function scCastHTML(u,pos){const c=scCastAt(u,pos);if(!c.length)return '';
 function scFxKind(s){s=String(s||'');
  if(SC.unit===9){if(/으르르|포효/.test(s))return 'roar';if(/쿠르르르릉/.test(s))return 'gmax';if(/휘이이/.test(s))return 'whirl';if(/쐐애/.test(s))return 'strike';}
  if(/두우|심장/.test(s))return 'beat';
- if(/쿠|쿵|우르/.test(s))return 'quake';
+ if(/화포|대포|포성|콰광/.test(s))return 'cannon';
+ if(/둥|북/.test(s))return 'drum';
+ if(/나팔|뿌우/.test(s))return 'horn';
+ if(/화살|핑|쉬익/.test(s))return 'arrow';
+ if(/소용돌이|물살|쏴아/.test(s))return 'wave';
+ if(/역행|째깍/.test(s))return 'rewind';
+ if(/영점/.test(s))return 'zero';
+ if(/두두|쿠|쿵|우르/.test(s))return 'quake';
  if(/콰|쾅|펑/.test(s))return 'blast';
  if(/촤|철썩|쏴/.test(s))return 'splash';
  if(/끼이|삐걱/.test(s))return 'creak';
@@ -15842,14 +15859,25 @@ function scFxOverlay(kind){const R=scRng(kind.length*131+7);let h='';const n=(c,
  else if(kind==='gmax'){h+='<i class="fxo-gmdark"></i><i class="fxo-gmcol"></i><i class="fxo-gmring" style="--d:.2s"></i><i class="fxo-gmring" style="--d:.7s"></i>';n(30,i=>`<i class="fxo-dust" style="left:${R()*100}%;--s:${4+R()*10}px;--t:${.9+R()*1.1}s;--d:${R()*1}s;background:#c58cff"></i>`);}
  else if(kind==='whirl'){n(4,i=>`<i class="fxo-whirl" style="--s:${28+i*16}vmin;--t:${(.7+i*.25).toFixed(2)}s"></i>`);n(14,i=>`<i class="fxo-mote" style="left:${R()*100}%;top:${R()*100}%;--d:${R()*1.5}s"></i>`);}
  else if(kind==='strike'){n(14,i=>`<i class="fxo-streak" style="--y:${(6+R()*88).toFixed(1)}%;--w:${(28+R()*40).toFixed(0)}vw;--d:${(R()*.18).toFixed(2)}s"></i>`);h+='<i class="fxo-flash" style="animation-delay:.3s"></i>';}
+ else if(kind==='drum'){h+='<i class="fxo-dim"></i><i class="fxo-ring fxl-dring"></i><i class="fxo-ring r2 fxl-dring"></i>';n(16,i=>`<i class="fxo-dust" style="left:${R()*100}%;--s:${3+R()*7}px;--t:${.9+R()*.9}s;--d:${R()*.5}s;background:#f2c97d"></i>`);}
+ else if(kind==='cannon'){h+='<i class="fxo-flash"></i><i class="fxo-ring fxl-cring"></i><i class="fxo-ring r2 fxl-cring"></i>';n(22,i=>{const a=R()*6.283,d=24+R()*32;return `<i class="fxo-spark" style="--dx:${Math.cos(a)*d}vmin;--dy:${Math.sin(a)*d}vmin;--d:${R()*.16}s"></i>`;});n(16,i=>`<i class="fxo-dust" style="left:${R()*100}%;--s:${5+R()*11}px;--t:${1+R()*.9}s;--d:${R()*.4}s;background:#d8c4a8"></i>`);}
+ else if(kind==='horn'){h+='<i class="fxo-glow fxl-hglow"></i>';n(4,i=>`<i class="fxo-wave fxl-hwave" style="--d:${(i*.32).toFixed(2)}s"></i>`);n(14,i=>`<i class="fxo-twinkle" style="left:${R()*100}%;top:${R()*100}%;--d:${R()*1.2}s;--s:${8+R()*14}px"></i>`);}
+ else if(kind==='arrow'){n(14,i=>`<i class="fxo-streak fxl-arr" style="--y:${(8+R()*84).toFixed(1)}%;--w:${(24+R()*36).toFixed(0)}vw;--d:${(R()*.22).toFixed(2)}s"></i>`);h+='<i class="fxo-flash fxl-af"></i>';}
+ else if(kind==='wave'){h+='<i class="fxo-surge fxl-wsurge"></i>';n(3,i=>`<i class="fxo-whirl" style="--s:${30+i*18}vmin;--t:${(.8+i*.25).toFixed(2)}s"></i>`);n(26,i=>`<i class="fxo-drop" style="left:${6+R()*88}%;--s:${5+R()*10}px;--t:${.9+R()*.8}s;--d:${R()*.6}s"></i>`);}
+ else if(kind==='rewind'){h+='<i class="fxo-glow fxl-rglow"></i>';n(4,i=>`<i class="fxo-whirl fxl-rev" style="--s:${26+i*16}vmin;--t:${(.85+i*.22).toFixed(2)}s"></i>`);n(16,i=>`<i class="fxo-mote" style="left:${R()*100}%;top:${R()*100}%;--d:${R()*1.4}s"></i>`);}
+ else if(kind==='zero'){h+='<i class="fxo-redv fxl-zvig"></i>';n(4,i=>`<i class="fxo-wave fxl-zwave" style="--d:${(i*.34).toFixed(2)}s"></i>`);n(14,i=>`<i class="fxo-mote" style="left:${R()*100}%;top:${R()*100}%;--d:${R()*1.3}s;background:#ffb4d4;box-shadow:0 0 10px #ff5a90"></i>`);}
  return `<div class="scv-fxlay fxl-${kind}" aria-hidden="true">${h}</div>`;}
 function scFxHTML(pg){const k=scFxKind(pg.s),chars=[...String(pg.s||'')].map((c,i)=>c.trim()?`<span style="--i:${i}">${esc(c)}</span>`:'&nbsp;').join('');
  return `<div class="scv-fx fxk-${k}"><b class="scv-fxtxt">${chars}</b>${pg.t?`<div>${scLines(pg.t)}</div>`:''}</div>`+scFxOverlay(k);}
-const SC_FX_SND={quake:'f_quake',beat:'f_beat',blast:'f_blast',splash:'f_splash',creak:'f_creak',step:'f_step',chime:'f_chime',roar:'d_roar',gmax:'d_gmax',whirl:'d_whirl',strike:'d_strike'};
-function scFxRun(pg){const lay=$('.scv-fxlay');if(S.meta.settings.lowfx){if(lay)lay.remove();return;}const k=scFxKind(pg.s),st=$('#scStage');if(!st)return;
+const SC_FX_SND={quake:'f_quake',beat:'f_beat',blast:'f_blast',splash:'f_splash',creak:'f_creak',step:'f_step',chime:'f_chime',roar:'d_roar',gmax:'d_gmax',whirl:'d_whirl',strike:'d_strike',drum:'f_quake',cannon:'f_blast',horn:'d_declare',arrow:'d_strike',wave:'f_splash',rewind:'f_chime',zero:'d_surge'};
+const SC_FX_ST={drum:'yi_drum',cannon:'yi_cannon',horn:'yi_horn',arrow:'yi_arrow',wave:'yi_wave',rewind:'st_rewind',zero:'st_zero'};
+function scFxRun(pg){const lay=$('.scv-fxlay'),k=scFxKind(pg.s);
+ if(SC_FX_ST[k]&&window.STSFX)STSFX.play(SC_FX_ST[k]);
+ else SND.go(SC_FX_SND[k]||'f_else',{pr:1,vary:0});
+ if(S.meta.settings.lowfx){if(lay)lay.remove();return;}
+ const st=$('#scStage');if(!st)return;
  const cls='fxs-'+k;st.classList.add(cls);setTimeout(()=>{if(st)st.classList.remove(cls);},1900);
- if(lay){document.body.appendChild(lay);setTimeout(()=>{if(lay.parentNode)lay.remove();},3200);}
- SND.go(SC_FX_SND[k]||'f_else',{pr:1,vary:0});}
+ if(lay){document.body.appendChild(lay);setTimeout(()=>{if(lay.parentNode)lay.remove();},3200);}}
 // ===== 외전 〈작은 믿음, 거대한 승리〉 연출 감독 =====
 // 대본(SC_STORY)의 쪽 수는 그대로 두고, 쪽 내용에 맞춰 연출을 덧입혀요 (저장된 진행 위치·전투 기록이 어긋나지 않아요).
 // 하나님 말씀 → 빛무리 / 다윗의 기도·선포 → 믿음의 빛 / 골리앗 → 어둡고 큰 목소리 / 효과음 → 화면·소리 연출
@@ -15915,6 +15943,8 @@ function scDrLayer(name){
   case 'giant':h='<i class="v red"></i>';break;
   case 'impact':h='<i class="f"></i><i class="r"></i><i class="v dark"></i>';break;
   case 'fall':return scFxOverlay('quake');
+  case 'strike':return scFxOverlay('strike');
+  case 'splash':return scFxOverlay('splash');
   case 'hush':h='<i class="v dark slow"></i>';break;
   case 'anoint':h='<i class="col"></i>'+scDvMotes(18,11);break;
   case 'victory':h='<i class="f gold"></i><i class="r"></i><i class="r r2"></i>';for(let i=0;i<18;i++)h+=`<i class="beam" style="--a:${i*20}deg;--d:${(R()*.3).toFixed(2)}s"></i>`;break;
@@ -15929,18 +15959,55 @@ function scDrSfx(k){if(scSnd()&&SC_DIR[k])SND.go('d_'+(SC_DR_SND[k]||k),{pr:1,va
 // 강조할 낱말에 빛나는 표시를 해요 (하나님의 말씀, 믿음의 고백)
 const SC_KEY_T=new RegExp(SC_KEY_RE.source);
 function scMarkKeys(st){st.querySelectorAll('.scv-ln,.v').forEach(el=>{if(el.querySelector('mark'))return;const h=el.innerHTML;if(SC_KEY_T.test(h))el.innerHTML=h.replace(SC_KEY_RE,'<mark class="dr-key">$1</mark>');});}
+function scMainDirect(pg){
+ if(pg.k==='vow'||pg.k==='start')return {k:'st_vow',aura:pg.final?'god':'faith',stSfx:'st_star'};
+ if(pg.k==='clr')return {k:'st_clr',lay:'victory',ms:2200,conf:70};
+ if(pg.k==='n'||pg.k==='say'){
+  const t=String(pg.t||'');
+  if(/기라티나|디아루가|차원이 갈라|하늘이 찢/.test(t))return {k:'st_portal',lay:'surge',ms:2100,shake:'fxs-boom',stSfx:'st_portal'};
+  if(/지라치.*빛|별이 깨어|도감이 빛/.test(t))return {k:'st_star',lay:'dream',ms:2400,stSfx:'st_star'};
+  if(/시간이 거꾸로|역행|멈춘 시계|거꾸로 흐르|거꾸로 흐른|시간 자체를 되돌리|시간이 잠깐씩 멈추/.test(t))return {k:'st_rewind',lay:'dream',ms:2300,stSfx:'st_rewind'};
+  if(/영점 장치|모든 변수를 0|붉은 고리/.test(t))return {k:'st_zero',lay:'surge',ms:1900,stSfx:'st_zero'};
+ }
+ return null;}
+function scYiDirect(pg){
+ if(pg.k==='end')return {k:'yi_end',aura:'faith',stSfx:'yi_bell'};
+ if(pg.k==='n'||pg.k==='say'||pg.k==='sys'){
+  const t=String(pg.t||'');
+  if(/^(🐢|📚)/.test(t.trim()))return null;
+  if(/거다이맥스가 해금|메가진화|어니부기로 진화|거북왕으로 진화|거다이맥스 발동/.test(t))return {k:'yi_evo',lay:'godflash',ms:2600,stSfx:'st_star'};
+  if(pg.k==='sys')return null;
+  if(/화포|대포|총통|천자총통|불기둥|포성|불화살/.test(t))return {k:'yi_cannon',lay:'flame',ms:2400,shake:'fxs-boom',stSfx:'yi_cannon'};
+  if(/북소리|북을 울|둥, 둥|학익진|돌격|진격/.test(t))return {k:'yi_drum',shake:'fxs-thump',stSfx:'yi_drum'};
+  if(/나팔|출진|깃발을 올|전군|함대가 움직|출격|지휘 깃발/.test(t))return {k:'yi_horn',lay:'declare',ms:2100,stSfx:'yi_horn'};
+  if(/활시위|화살|백 발|과녁/.test(t))return {k:'yi_arrow',lay:'strike',ms:1400,stSfx:'yi_arrow'};
+  if(/울돌목|소용돌이|물살이 바|거센 파도|조류/.test(t))return {k:'yi_wave',lay:'splash',ms:2200,stSfx:'yi_wave'};
+  if(/기도|백의종군|징비록|나의 죽음을|알리지 말라|내가 죽었다는 말을|어머니.*편지|눈물|꼬북…/.test(t))return {k:'yi_bell',lay:'hush',ms:3200,stSfx:'yi_bell'};
+ }
+ return null;}
 function scDirect(u,pos,pg){
  const st=$('#scStage');if(!st)return;
- const k=scDirectKind(pg),D=SC_DIR[k];
- scMarkKeys(st);
+ if(u===SC_SIDE2_UNIT){
+  const k=scDirectKind(pg),D=SC_DIR[k];
+  scMarkKeys(st);
+  if(!D)return;
+  const low=scLow();
+  st.classList.add('dr-'+k);
+  if(D.aura)st.insertAdjacentHTML('afterbegin',scAuraHTML(D.aura));
+  if(D.lay&&!low){document.body.insertAdjacentHTML('beforeend',scDrLayer(D.lay));const el=document.body.lastElementChild;setTimeout(()=>{if(el&&el.parentNode)el.remove();},D.ms||2600);}
+  if(D.shake&&!low){st.classList.add(D.shake);setTimeout(()=>{if(st)st.classList.remove(D.shake);},1500);}
+  if(D.conf&&!low){try{confetti(D.conf);}catch(e){}}
+  scDrSfx(k);
+  return;}
+ const D=(u<SC_MAIN_N)?scMainDirect(pg):scIsYi(u)?scYiDirect(pg):null;
  if(!D)return;
  const low=scLow();
- st.classList.add('dr-'+k);
+ st.classList.add('dr-'+D.k);
  if(D.aura)st.insertAdjacentHTML('afterbegin',scAuraHTML(D.aura));
  if(D.lay&&!low){document.body.insertAdjacentHTML('beforeend',scDrLayer(D.lay));const el=document.body.lastElementChild;setTimeout(()=>{if(el&&el.parentNode)el.remove();},D.ms||2600);}
  if(D.shake&&!low){st.classList.add(D.shake);setTimeout(()=>{if(st)st.classList.remove(D.shake);},1500);}
  if(D.conf&&!low){try{confetti(D.conf);}catch(e){}}
- scDrSfx(k);}
+ if(D.stSfx&&window.STSFX)STSFX.play(D.stSfx);}
 
 // (3) 여섯 개의 별 문양
 const SC_STAR_COL=['#5df08c','#5aa8ff','#ff9a4a','#e4e9f6','#b58cff','url(#scEmRb)'];
@@ -15977,7 +16044,7 @@ function scBtHTML(u,pos,pg){
  const duel=pg.kind==='duel',id=duel?448:(scMonId(pg.who)||scMonId(pg.label)),beaten=scBeaten(u,pos),p=scState();
  const nm=duel?'이안':scMonName(id),official=(!duel&&SC_ALIAS_SHOW[id]&&MON[id].name!==SC_ALIAS_SHOW[id])?`<small class="scv-alias">게임 카드 이름: ${esc(MON[id].name)}</small>`:'';
  const _yk=(scIsYi(u)&&window.scYiHeroArt)?window.scYiHeroArt(u,pos):(u===9?scDavidFace()||null:null),heroImg=`<img class="scv-vsimg" src="${_yk||SC_USER_ART.portraits.hero}" alt="">`,fn=(pg.foes&&pg.foes.length)||1,foeImg=duel?`<img class="scv-vsimg" src="${SC_USER_ART.portraits.rival}" alt="">`:(fn>1?`<div style="display:flex;justify-content:center;gap:2px;width:100%">${pg.foes.map(scMonId).map(fid=>`<div class="scv-vsmon" style="width:${Math.floor(92/fn)}%;min-width:0">${monImg(fid,'front')}</div>`).join('')}</div>`:`<div class="scv-vsmon">${monImg(id,'front')}</div>`);
- return `<div class="scv-card scv-bt"><span class="sc-tag ${pg.kind==='wild'?'':'sc-tag-hot'}">⚔ ${scBtHeader(pg)}</span><div class="scv-vs"><div class="side">${heroImg}<b>${esc(scIsYi(u)?'순신':u===9?'다윗':scNick())}</b></div><div class="mid">VS</div><div class="side">${foeImg}<b>${esc(fn>1?Object.entries(pg.foes.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).map(([k,v])=>k+(v>1?' ×'+v:'')).join(' · '):pg.who)}</b>${official}</div></div><p class="scv-btlabel">${esc(pg.label)}${pg.ph?`<br><em>${esc(pg.ph)}</em>`:''}</p><div class="sc-battle-rules"><b>전투 방식:</b> 덱에서 카드를 내고, 공격할 때 문제를 풀어요. ${duel?'이안의 체력을 모두 깎으면 승리!':((u===9||scIsYi(u))?'상대 체력을 모두 줄이면 승리해요!':'상대 체력을 모두 줄이면 묶여 있던 굴레가 풀리고 천공의 도감에 기록돼요.')}</div>${scDeckThumbs()}<div class="mbtns"><button class="btn red big" id="scGoBattle">${beaten?'⚔ 다시 싸우기':'⚔ 전투 시작'}</button><button class="btn blue" id="scBtDeck">🃏 덱 편성</button>${(beaten||SC.replay)?`<button class="btn ghost" id="scBtSkip">전투 건너뛰기 ▶</button>`:''}</div>${(duel&&!beaten)?`<p class="sc-note" style="margin-top:8px">져도 이야기는 이어갈 수 있어요. 마음껏 도전해 보세요!</p>`:''}</div>`;
+ return `<div class="scv-card scv-bt"><span class="sc-tag ${pg.kind==='wild'?'':'sc-tag-hot'}">⚔ ${scBtHeader(pg)}</span><div class="scv-vs"><div class="side">${heroImg}<b>${esc(scIsYi(u)?'순신':u===9?'다윗':scNick())}</b></div><div class="mid">VS</div><div class="side">${foeImg}<b>${esc(fn>1?Object.entries(pg.foes.reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{})).map(([k,v])=>k+(v>1?' ×'+v:'')).join(' · '):pg.who)}</b>${official}</div></div><p class="scv-btlabel">${esc(pg.label)}${pg.ph?`<br><em>${esc(pg.ph)}</em>`:''}</p><div class="sc-battle-rules"><b>전투 방식:</b> 덱에서 카드를 내고, 공격할 때 문제를 풀어요. ${duel?'이안의 체력을 모두 깎으면 승리!':(scIsSide(u)?'상대 체력을 모두 줄이면 승리해요!':'상대 체력을 모두 줄이면 묶여 있던 굴레가 풀리고 천공의 도감에 기록돼요.')}</div>${scDeckThumbs()}<div class="mbtns"><button class="btn red big" id="scGoBattle">${beaten?'⚔ 다시 싸우기':'⚔ 전투 시작'}</button><button class="btn blue" id="scBtDeck">🃏 덱 편성</button>${(beaten||SC.replay)?`<button class="btn ghost" id="scBtSkip">전투 건너뛰기 ▶</button>`:''}</div>${(duel&&!beaten)?`<p class="sc-note" style="margin-top:8px">져도 이야기는 이어갈 수 있어요. 마음껏 도전해 보세요!</p>`:''}</div>`;
 }
 const SC_SAY_KINDS={say:1,n:1,bg:1,sys:1,vow:1,sign:1,start:1,next:1};
 const SC_AUTO_KINDS={say:1,n:1,bg:1,sys:1,fx:1,sc:1,vow:1,sign:1,ttl:1,start:1,next:1};
@@ -16022,7 +16089,7 @@ function scOpenLog(u,pos){
   else if(pg.k==='say')items.push(`<div class="scv-log-it scv-log-say"><div class="scv-log-w">${esc(scSpeakerName(pg.w))}</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
   else if(pg.k==='n')items.push(`<div class="scv-log-it scv-log-n"><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
   else if(pg.k==='bg')items.push(`<div class="scv-log-it scv-log-bg"><div class="scv-log-w">🏞 배경</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
-  else if(pg.k==='sys')items.push(`<div class="scv-log-it scv-log-sys"><div class="scv-log-w">📘 천공의 도감</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
+  else if(pg.k==='sys')items.push(`<div class="scv-log-it scv-log-sys"><div class="scv-log-w">${scIsYi(u)?'🐢 이순신 연대기':'📘 천공의 도감'}</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
   else if(pg.k==='vow')items.push(`<div class="scv-log-it scv-log-vow"><div class="scv-log-w">${pg.final?'✦ 맹세':'★ 맹세'}</div><div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div></div>`);
   else if(pg.k==='fx')items.push(`<div class="scv-log-it scv-log-fx"><b>${esc(pg.s||'')}</b>${pg.t?`<div class="scv-log-t">${scE(pg.t).replace(/\n/g,'<br>')}</div>`:''}</div>`);
  }
@@ -16116,7 +16183,7 @@ function scShow(u,pos,dir){if(scUnitLocked(u)){try{toast(scLockMsg(u));}catch(e)
  };
  $('#scMapBtn').onclick=()=>{sfx('tap');scBackFor(u);};
  if(pg.k==='fx')scFxRun(pg);
- try{if(u===SC_SIDE2_UNIT)scDirect(u,pos,pg);}catch(e){}
+ try{if(u<SC_MAIN_N||u===SC_SIDE2_UNIT||scIsYi(u))scDirect(u,pos,pg);}catch(e){}
  $('#scMusicBtn').onclick=()=>{sfx('tap');S.meta.settings.bgm=!S.meta.settings.bgm;autoSave();startBgm();scShow(u,pos);};
  $('#scTtsBtn').onclick=()=>{
   sfx('tap');
@@ -16193,16 +16260,17 @@ function scStartBattle(u,pos){
  if(pg.hpM&&u>=SC_MAIN_N)hpM=pg.hpM;
  if(pg.kind==='final'){const f=SC_TUNE.final[(pg.phase||1)-1]||SC_TUNE.final[0];hpM=f.hp;atkB=f.atk;}
  SC.unit=u;SC.pos=pos;SC.index=SC_UNITS[u].art;S.screen='scenarioBattle';scMusicStart(SC_UNITS[u].bgm);
+ const side=u>=SC_MAIN_N;
  const me=mkPlayer(S.meta.name,scDeckFor(u).slice(),heroHpMax(),scAvatar(),false,scAllOwned(),true);
- const foe=mkPlayer(`${boss?'보스':'굴레'} · ${wild.name}`,[],1,id,true,[],false);
+ const foe=mkPlayer(`${boss?'보스':(side?'배틀':'굴레')} · ${wild.name}`,[],1,id,true,[],false);
  const fids=(pg.foes&&pg.foes.length?pg.foes.map(scMonId).filter(x=>MON[x]):[id]),fslots=fids.length===2?[1,3]:fids.length===3?[1,2,3]:[Math.floor(BOARD_N/2)],gm=pg.gm||(fids.length>1?.7:1);
  fids.forEach((fid,k)=>{const fm=MON[fid],un=mkUnit(fid);un.hp=Math.max(1,Math.round(fm.hp*10*hpM*gm));if(pg.hp&&fids.length===1)un.hp=Math.max(1,Math.round(pg.hp));if(u>=SC_MAIN_N)un.hp=Math.max(un.hp,fids.length>1?25:30); /* 사이드 스토리: 여러 마리면 체력 최소 25, 한 마리면 최소 30 */un.max=un.hp;if(pg.kw2&&KW_BY_K(pg.kw2)&&un.kw!==pg.kw2)un.kw2=pg.kw2;un.atk=fm.atk+atkB;un.att=0;un.fresh=0;un.wildEncounter=1;if(pg.shiny)un.wShn=1;if(pg.atk)un.atk=pg.atk;if(pg.rage50)un.rage50=1;if(pg.dmgFix)un.gmFix=pg.dmgFix;if(pg.gmax&&(GMAX[fid]||pg.dmax)){un.wGm=1;if(!GMAX[fid])un.wDm=1;un.atk+=1;un.wAoe=1;if(u>=SC_MAIN_N)un.dmgCap=5;if(un.gmFix)un.dmgFix=un.gmFix;}foe.board[fslots[k]]=un;});
  for(let d=0;d<3;d++)draw(me,true);
- const st={n:`sc3-${u}-${pos}`,id,ids:fids.slice(),resolve:null,finished:false,caughtNew:false,caughtIds:[],caughtNewIds:[],captureModalOpen:false,note:'',previousScreen:'scenarioBattle',scenarioMode:true,scenarioStage:SC.index,scenarioBoss:boss,label:boss?'보스':'굴레에 묶인'};
+ const st={n:`sc3-${u}-${pos}`,id,ids:fids.slice(),resolve:null,finished:false,caughtNew:false,caughtIds:[],caughtNewIds:[],captureModalOpen:false,note:'',previousScreen:'scenarioBattle',scenarioMode:true,scenarioStage:SC.index,scenarioBoss:boss,label:boss?'보스':(side?'배틀':'굴레에 묶인')};
  st.resolve=res=>scAfterBattle(u,pos,res);
- B={gi:-2,g:{n:pg.label,ldr:boss?'보스 포켓몬':'굴레에 묶인 포켓몬',c:TYPE_COL[wild.types[0]]||'#ffc93c'},diff:Math.max(1,Math.ceil(lvOf(S.meta.xp).lv/2)),turn:0,round:0,side:'me',me,foe,sel:-1,pick:-1,busy:false,combo:0,qn:0,qc:0,defUsed:false,over:false,wildMode:true,wildId:id,wildSlot:fslots[0],wildIds:fids.slice(),wildSlots:fslots.slice(),wildState:st,capturePrompted:false,scAoe:pg.aoe?1:0,scMega:pg.mega25?1:0,scMegaAt:pg.megaAt||0.25,scGm30:pg.gm30?1:0,scNoGm:(u===SC_YI_START+5)?1:0,scMegaFree:(u===SC_YI_START+5)?[9]:null,scGm:pg.gmax?1:0};
- $('#bq').classList.remove('on');closeInfo();$('#battle').innerHTML='';$('#battle').classList.add('on');startBgm('battle');SC.bgKey=SC_BG_KEYS[Math.max(0,Math.min(5,SC.index))];SC.bgVar=boss?'boss':'';scApplyBackdrop(SC.index,true,SC.bgKey,SC.bgVar);renderBattle();
- banner(boss?(pg.kind==='final'?`최종 보스 · 페이즈 ${pg.phase}`:'보스 등장!'):((u===9||scIsYi(u))?'포켓몬 배틀!':'굴레에 묶인 포켓몬!'),`${fids.length>1?fids.length+'마리 · ':''}${scMonName(id)} · ${(u===9||scIsYi(u))?'문제를 풀어 이겨요':'문제로 굴레를 끊어요'}`,1700);startTurn('me');
+ B={gi:-2,g:{n:pg.label,ldr:boss?'보스 포켓몬':(side?'상대 포켓몬':'굴레에 묶인 포켓몬'),c:TYPE_COL[wild.types[0]]||'#ffc93c'},diff:Math.max(1,Math.ceil(lvOf(S.meta.xp).lv/2)),turn:0,round:0,side:'me',me,foe,sel:-1,pick:-1,busy:false,combo:0,qn:0,qc:0,defUsed:false,over:false,wildMode:true,wildId:id,wildSlot:fslots[0],wildIds:fids.slice(),wildSlots:fslots.slice(),wildState:st,capturePrompted:false,scAoe:pg.aoe?1:0,scMega:pg.mega25?1:0,scMegaAt:pg.megaAt||0.25,scGm30:pg.gm30?1:0,scNoGm:(u===SC_YI_START+5)?1:0,scMegaFree:(u===SC_YI_START+5)?[9]:null,scGmFree:((u===SC_YI_START+3&&pos>=42)||u===SC_YI_START+6)?[9]:null,scGm:pg.gmax?1:0};
+ $('#bq').classList.remove('on');closeInfo();$('#battle').innerHTML='';$('#battle').classList.add('on');startBgm('battle');SC.bgKey=scSceneKey(u,pos)||SC_BG_KEYS[Math.max(0,Math.min(5,SC.index))];SC.bgVar=boss?'boss':'';scApplyBackdrop(SC.index,true,SC.bgKey,SC.bgVar);renderBattle();
+ banner(boss?(pg.kind==='final'?`최종 보스 · 페이즈 ${pg.phase}`:'보스 등장!'):(side?'포켓몬 배틀!':'굴레에 묶인 포켓몬!'),`${fids.length>1?fids.length+'마리 · ':''}${scMonName(id)} · ${side?'문제를 풀어 이겨요':'문제로 굴레를 끊어요'}`,1700);startTurn('me');
 }
 function scAfterBattle(u,pos,res){
  const p=scState(),pg=scPages(u)[pos];
@@ -16219,7 +16287,7 @@ function scAfterBattle(u,pos,res){
 function scRenderBtFail(u,pos,res){
  S.screen='scenarioStory';SC.index=SC_UNITS[u].art;SC.bgKey=scSceneKey(u,pos);SC.bgVar=scSceneVariant(u,pos);scApplyBackdrop(SC.index,false,SC.bgKey,SC.bgVar);scMusicStart(SC_UNITS[u].bgm);
  const pg=scPages(u)[pos],id=scMonId(pg.who)||scMonId(pg.label),fled=res&&res.outcome==='fled';
- $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scFMap">지도</button><h2>${esc(SC_UNITS[u].name)} <span>· 잠시 후퇴</span></h2></div><div class="scv-stage"><div class="scv-card scv-fail"><div class="scv-vsmon">${monImg(id,'front')}</div><h3>${fled?'전투를 멈췄어요':((u===9||scIsYi(u))?'아직 이기지 못했어요':'아직 굴레를 끊지 못했어요')}</h3><p class="sc-line">${fled?'언제든 다시 도전할 수 있어요.':'파트너들이 지쳤다. 덱과 전략을 다시 살펴보고 같은 자리에서 다시 도전하자. 지금까지의 기록은 그대로 남아 있다.'}</p><div class="mbtns"><button class="btn red big" id="scFRetry">⚔ 다시 도전</button><button class="btn blue" id="scFDeck">🃏 덱 편성</button><button class="btn ghost" id="scFBack">이야기로</button></div></div></div></div>`;
+ $('#view').innerHTML=`<div class="sc-page scv"><div class="scv-bar"><button class="btn ghost sm" id="scFMap">${u>=SC_MAIN_N?'목록':'지도'}</button><h2>${esc(SC_UNITS[u].name)} <span>· 잠시 후퇴</span></h2></div><div class="scv-stage"><div class="scv-card scv-fail"><div class="scv-vsmon">${monImg(id,'front')}</div><h3>${fled?'전투를 멈췄어요':(u>=SC_MAIN_N?'아직 이기지 못했어요':'아직 굴레를 끊지 못했어요')}</h3><p class="sc-line">${fled?'언제든 다시 도전할 수 있어요.':'파트너들이 지쳤다. 덱과 전략을 다시 살펴보고 같은 자리에서 다시 도전하자. 지금까지의 기록은 그대로 남아 있다.'}</p><div class="mbtns"><button class="btn red big" id="scFRetry">⚔ 다시 도전</button><button class="btn blue" id="scFDeck">🃏 덱 편성</button><button class="btn ghost" id="scFBack">이야기로</button></div></div></div></div>`;
  $('#scFMap').onclick=()=>scBackFor(u);$('#scFRetry').onclick=()=>scStartBattle(u,pos);$('#scFDeck').onclick=()=>scOpenDeckFor(u,pos);$('#scFBack').onclick=()=>scShow(u,pos);
 }
 function scStartDuel(u,pos){
@@ -16250,8 +16318,8 @@ endBattle=async function(win){
 const __scBattleMenu=battleMenu;
 battleMenu=function(){
  if(B&&(B.scDuel||(B.wildMode&&B.wildState&&B.wildState.scenarioMode))){
-  const duel=!!B.scDuel;
-  M(`<h2>${duel?'이안과의 배틀':'굴레를 끊는 전투'}</h2><div class="explain" style="font-size:14px">카드를 내고, 포켓몬으로 공격할 때 문제를 풀어요. 정답이면 제대로 공격하고, 오답이면 약하게 공격해요.${duel?'':'<br>상대 포켓몬의 체력이 모두 줄어들면 굴레가 풀리고 천공의 도감에 기록돼요.'}</div><div class="mbtns"><button class="btn gold" data-a="x">계속 싸우기</button><button class="btn ghost" data-a="q">전투 포기</button></div>`,{x:()=>closeM(),_close:()=>closeM(),q:async()=>{if(await confirmBox('전투를 멈추고 이야기로 돌아갈까요?','멈추기','계속 싸우기')){closeM();if(duel){B.over=true;endBattle(false);}else finishEndlessWild('fled','전투를 멈췄어요.');}}});
+  const duel=!!B.scDuel,side=!duel&&SC.unit>=SC_MAIN_N;
+  M(`<h2>${duel?'이안과의 배틀':side?'이야기 포켓몬 배틀':'굴레를 끊는 전투'}</h2><div class="explain" style="font-size:14px">카드를 내고, 포켓몬으로 공격할 때 문제를 풀어요. 정답이면 제대로 공격하고, 오답이면 약하게 공격해요.${duel?'':side?'<br>상대 포켓몬의 체력을 모두 줄이면 전투에서 승리하고 이야기가 이어져요.':'<br>상대 포켓몬의 체력이 모두 줄어들면 굴레가 풀리고 천공의 도감에 기록돼요.'}</div><div class="mbtns"><button class="btn gold" data-a="x">계속 싸우기</button><button class="btn ghost" data-a="q">전투 포기</button></div>`,{x:()=>closeM(),_close:()=>closeM(),q:async()=>{if(await confirmBox('전투를 멈추고 이야기로 돌아갈까요?','멈추기','계속 싸우기')){closeM();if(duel){B.over=true;endBattle(false);}else finishEndlessWild('fled','전투를 멈췄어요.');}}});
   return;
  }
  return __scBattleMenu.apply(this,arguments);
@@ -16344,7 +16412,7 @@ function scRenderYi(){
  scStopAuto();scStopTts();
  const p=scState(),us=scYiIdx(),first=us[0];S.screen='scenarioYi';SC.from='yi';
  SC.index=0;SC.bgKey='dawn';SC.bgVar='';scMusicStart(SC_UNITS[first].bgm);scApplyBackdrop(0,false,'dawn','');
- {let back=0,fin0=null;us.forEach(u=>{if(p.done[u]&&p.rewarded.indexOf('yi'+(u-SC_YI_START+1))<0&&scPages(u).length){const rr=scYiClaim(u);if(rr){back++;if(rr.fin)fin0=rr.fin;}}});if(back)setTimeout(()=>{try{toast('이미 마친 이야기의 보상을 받았어요!');}catch(e){}},300);if(fin0)setTimeout(()=>scYiFinale(fin0),1200);}
+ {let back=0,fin0=null;us.forEach(u=>{if(p.done[u]&&p.rewarded.indexOf('yi'+(u-SC_YI_START+1))<0&&scPages(u).length){const rr=scYiClaim(u);if(rr){back++;if(rr.fin)fin0=rr.fin;}}});if(!fin0&&scYiAllDone(p)&&p.rewarded.indexOf('yiFinale')<0){fin0=scYiClaimFinale(p);if(fin0)autoSave();}if(back)setTimeout(()=>{try{toast('이미 마친 이야기의 보상을 받았어요!');}catch(e){}},300);if(fin0)setTimeout(()=>scYiFinale(fin0),1200);}
  const ready=u=>scPages(u).length>0&&!scUnitLocked(u),doneN=us.filter(u=>p.done[u]).length,prog=Math.round(doneN/SC_YI_N*100);
  const cur=us.find(u=>ready(u)&&!p.done[u]);
  const card=u=>{const un=SC_UNITS[u],ok=ready(u),done=!!p.done[u],inprog=!done&&(p.pos[u]||0)>0,act=u===cur,st=done?'완료':ok?(inprog?'진행 중':'진행 가능'):(scPages(u).length&&scUnitLocked(u)?'잠김':'준비 중');
@@ -21455,6 +21523,7 @@ body.bqOn #bLog{z-index:35}
 .scv-cover .scv-yi-cover{display:block;width:92px;height:110px;margin:0 auto 4px;object-fit:cover;object-position:center 34%;image-rendering:pixelated;border:3px solid #ffe38a;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.3);background:#162347}
 </style>
 <script id="yi-art" src="yi-art.js"></script>
+<script id="story-sfx" src="modules/story-sfx.js"></script>
 
 <style id="mon-trade-css">
 /* 포켓몬 교환 */
@@ -23069,5 +23138,33 @@ html.isfs #wuResFs{display:inline-flex}
  .attSubTxt{font-size:9px}
  .attStamp span{width:38px;height:38px;font-size:10px}
 }
+</style>
+<style id="story-fx-css">
+/* 이야기 장면 삽화 및 확장 효과음 연출 */
+.scv-scene-img{display:block;width:100%;max-width:520px;max-height:min(38vh,280px);margin:12px auto 2px;object-fit:cover;border-radius:14px;border:2.5px solid rgba(255,255,255,.5);box-shadow:0 8px 22px rgba(0,0,0,.38);background:#0c1634;animation:scSceneImgIn .45s ease both}
+@keyframes scSceneImgIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+@media (max-width:600px){.scv-scene-img{max-height:min(30vh,200px);border-radius:10px;margin-top:9px}}
+.fxk-drum{background:rgba(44,18,8,.86);border-color:#f4c063;color:#ffebd0}.fxk-drum b{color:#ffd275!important;text-shadow:0 0 14px rgba(255,168,54,.7)}
+.fxk-cannon{background:rgba(48,14,6,.9);border-color:#ff8b4a;color:#ffe6d6}.fxk-cannon b{color:#fff!important;text-shadow:0 0 18px #ff9c40,0 0 38px #ff4d1a}
+.fxk-horn{background:rgba(36,26,8,.84);border-color:#ffe082;color:#fff5d6}.fxk-horn b{color:#ffe58a!important;text-shadow:0 0 16px rgba(255,214,92,.8)}
+.fxk-arrow{background:rgba(14,22,36,.86);border-color:#b8deff;color:#e6f3ff}.fxk-arrow b{color:#fff!important;text-shadow:0 0 12px #7ec8ff}
+.fxk-wave{background:rgba(6,30,58,.86);border-color:#5ec8ff;color:#dbf3ff}.fxk-wave b{color:#8be2ff!important;text-shadow:0 0 16px #2ea8ff}
+.fxk-rewind{background:rgba(24,14,54,.86);border-color:#b99aff;color:#ece2ff}.fxk-rewind b{color:#d7c2ff!important;text-shadow:0 0 16px #9d7bff}
+.fxk-zero{background:rgba(38,8,28,.88);border-color:#ff6b9a;color:#ffe0ec}.fxk-zero b{color:#ff88b0!important;text-shadow:0 0 18px #ff3377}
+.fxs-drum{animation:drThump .42s ease-out 3}.fxs-cannon{animation:stShakeB .07s linear 22}.fxs-wave{animation:stBob .45s ease-in-out 3}.fxs-zero{animation:stShake .09s linear 10}
+.fxl-dring{border-color:#ffd073!important;box-shadow:0 0 5vmin #ff8c24,inset 0 0 3vmin #ff8c24!important}
+.fxl-cring{border-color:#ffb066!important;box-shadow:0 0 6vmin #ff551a,inset 0 0 4vmin #ff551a!important}
+.fxl-cannon .fxo-flash{background:radial-gradient(circle,rgba(255,214,130,.58),rgba(255,112,38,.28) 55%,transparent 85%)!important;max-height:100%;filter:none!important}
+.fxl-hglow{background:radial-gradient(circle at 50% 45%,rgba(255,224,120,.55),transparent 64%)!important}
+.fxl-hwave{border-color:#ffe38a!important;box-shadow:0 0 3.5vmin #ffc233!important}
+.fxl-arr{background:linear-gradient(90deg,transparent,#fff 72%,#ffe7a8)!important;box-shadow:0 0 1.4vmin #ffd06b!important}
+.fxl-af{opacity:.45;animation-delay:.24s!important}
+.fxl-wsurge{background:linear-gradient(180deg,rgba(110,220,255,.78),rgba(14,88,180,.85))!important}
+.fxl-rglow{background:radial-gradient(circle at 50% 45%,rgba(170,130,255,.48),transparent 62%)!important}
+.fxl-rev{border-top-color:#d8b8ff!important;border-bottom-color:rgba(160,220,255,.45)!important;animation-direction:reverse,normal!important}
+.fxl-zvig{background:radial-gradient(circle,transparent 26%,rgba(175,18,78,.68))!important}
+.fxl-zwave{border-color:#ff78a8!important;box-shadow:0 0 3.5vmin #ff2f7a!important}
+html.lowfx .scv-scene-img,html.lowfx .fxs-drum,html.lowfx .fxs-cannon,html.lowfx .fxs-wave,html.lowfx .fxs-zero{animation:none!important}
+@media (prefers-reduced-motion:reduce){.scv-scene-img,.fxs-drum,.fxs-cannon,.fxs-wave,.fxs-zero{animation:none!important}}
 </style>
 </body></html>
