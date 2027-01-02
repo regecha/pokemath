@@ -2257,7 +2257,7 @@ function townBind(){
  const on=(sel,fn)=>{const el=w.querySelector(sel);if(el)el.onclick=fn;};
  function townModeMenu(){
   const cur=S.meta.questionMode||'math';
-  const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','📘','영어 모드','단어·문법·해석·독해 · 난이도'],['mix','🔀','영수 모드','수학 + 영어 섞어서 · 난이도'],['korean','📖','국어 모드','맞춤법·낱말·속담·수준 선택']];
+  const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','🔡','영어 모드','단어·문법·해석·독해 · 난이도'],['mix','🔀','영수 모드','수학 + 영어 섞어서 · 난이도'],['korean','📕','국어 모드','맞춤법·낱말·속담·수준 선택']];
   const btns=items.map(v=>`<button type=button class="btn ${cur===v[0]?'green sel':'ghost'} tCardBtn" data-a="m_${v[0]}"><span class=tCardIc>${v[1]}</span><span class=tCardTx><b>${v[2]}</b><small>${v[3]}</small></span>${cur===v[0]?'<span class=tCardTag>선택됨</span>':''}</button>`).join('');
   M(`<h2>📚 학습 모드 선택</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">과목을 고르면 단원·영역·수준도 함께 바꿀 수 있어요.</p><div style="display:grid;gap:7px">${btns}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{
    m_math:()=>{closeM();if(typeof chooseMathMode==='function')chooseMathMode(true);else{S.meta.questionMode='math';try{autoSave();}catch(e){}}},
@@ -2269,7 +2269,7 @@ function townBind(){
  }
  function townStudyMenu(){
   if(!TW||TW.D.on)return;TW.held.length=0;
-  const _qm=S.meta.questionMode||'math',_qmI={math:'➗',english:'📘',mix:'🔀',korean:'📖'}[_qm]||'📚',_qmN={math:'수학 모드',english:'영어 모드',mix:'영수 모드',korean:'국어 모드'}[_qm]||'수학 모드';
+  const _qm=S.meta.questionMode||'math',_qmI={math:'➗',english:'🔡',mix:'🔀',korean:'📕'}[_qm]||'📚',_qmN={math:'수학 모드',english:'영어 모드',mix:'영수 모드',korean:'국어 모드'}[_qm]||'수학 모드';
   const _td=(typeof today==='function')?today():'',_dr=(_td&&S.meta.days&&S.meta.days[_td])||{};
   const _tn=_dr.n|0;
   let cal={n:0,streak:0},calR=false,wkR=false,trDone=true,trN=8,due=0,open=0,w=null;

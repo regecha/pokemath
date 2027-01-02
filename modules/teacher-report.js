@@ -255,7 +255,7 @@ function semsOf(){const C=V.C,c={};V.A.forEach(a=>{for(const k in a.units)if(a.u
 function chips(act,list,cur){return `<div class=tcSeg>${list.map(([v,n])=>`<button type=button class="btn sm ${v===cur?'blue sel':'ghost'}" data-act="${act}" data-v="${esc(v)}">${n}</button>`).join('')}</div>`;}
 function cell(p,n,i,t){return `<td class="${heat(p)}" ${i>=0?`data-act=stu data-i="${i}"`:''} title="${esc(t||'')}${n?` · ${n}문제`:''}">${p==null?'<span class=mut>-</span>':p}</td>`;}
 function unit(){const C=V.C,A=V.A.slice().sort(byName);
- const subs=[['math','➗ 수학'],['ko','📖 국어'],['en','🔤 영어']].filter(([k])=>k==='math'||V.A.some(a=>a[k].n>=R.unitN));if(!subs.some(x=>x[0]===V.sub))V.sub='math';
+ const subs=[['math','➗ 수학'],['ko','📕 국어'],['en','🔡 영어']].filter(([k])=>k==='math'||V.A.some(a=>a[k].n>=R.unitN));if(!subs.some(x=>x[0]===V.sub))V.sub='math';
  let head=`<div class=tcrFil>${chips('sub',subs,V.sub)}`,cols=[],side='';
  if(V.sub==='math'){
   const sems=semsOf();if(!sems.includes(V.sem)){V.sem=C.main;V.unit=0;}
@@ -305,7 +305,7 @@ function stu(){const C=V.C,X=V.A.map(a=>{const n=needs(a,C);return{a,n,s:needSco
 
 // ---- 틀린 문제 ----
 function wbGroup(e){const kd=wbKindOf(e),x=e.x||{};if(kd==='math'&&!(x.topId&&typeof TopMath!=='undefined'&&TopMath.name(x)))return{k:'sk:'+e.sk,n:(SKM[e.sk]||{}).n||'',sub:SKM[e.sk]?`${SKM[e.sk].s} ${SKM[e.sk].u}단원`:'',id:e.sk};return{k:kd+':'+wbNm(e),n:wbNm(e).replace(/^(국어|영어|IQ) · /,''),sub:''};}
-function wb(){const A=V.A,kinds=[['math','➗ 수학'],['ko','📖 국어'],['en','🔤 영어']].filter(([k])=>k==='math'||A.some(a=>a.open.some(e=>wbKindOf(e)===k)));if(!kinds.some(x=>x[0]===V.wsub))V.wsub='math';
+function wb(){const A=V.A,kinds=[['math','➗ 수학'],['ko','📕 국어'],['en','🔡 영어']].filter(([k])=>k==='math'||A.some(a=>a.open.some(e=>wbKindOf(e)===k)));if(!kinds.some(x=>x[0]===V.wsub))V.wsub='math';
  const G={};A.forEach(a=>a.open.forEach(e=>{if(wbKindOf(e)!==V.wsub)return;const g=wbGroup(e),x=G[g.k]||(G[g.k]={...g,who:new Set(),qs:{},t:0});x.who.add(a);x.t++;const q=x.qs[e.k]||(x.qs[e.k]={e,p:[]});q.p.push(a);q.last=e;(q.ch=q.ch||{})[e.c||'-']=(q.ch[e.c||'-']||[]).concat(a);}));
  const L=Object.values(G).sort((x,y)=>y.who.size-x.who.size||y.t-x.t).slice(0,12),F=V.wsub==='math'?fmtMath:x=>x;
  const st=A.slice().sort(byName).filter(a=>a.open.length||wbList(a.m).length),cur=V.A[V.wstu];
@@ -334,7 +334,7 @@ function detail(a,all){const C=V.C,nd=needs(a,C),pr=praise(a,C),hl=helpLines(a,n
   <div class=tcrHelp><h3>💡 이렇게 도와주면 좋아요</h3>${hl.length?`<ul>${hl.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>지금처럼 하면 충분해요. 다음 단원이나 심화 문제에 도전해 보게 해 주세요.</p>'}${pr||a.good.length?`<p class=tcrGood>👏 ${esc(pr?pr.t:`'${les(a.good[0].k).name}' ${a.good[0].p}%`)}</p>`:''}${L?LB(L.k):''}</div>
   <div class=tcrDt2><div class=rvCurBox><h3>4주 흐름 <small class=mut>정답률</small></h3><div class=tcrFlow>${flow}</div></div>
   <div class=rvCurBox><h3>${esc(a.sem)} 단원별 <small class=mut>최근 정답률</small></h3>${us.map(x=>{const p=x.e&&x.e.n>=R.unitN?pc(x.e.c,x.e.n):null;return `<div class=tcrUR><span>${x.u}. ${esc(x.n)}</span>${bar(p)}<b>${p==null?'<span class=mut>-</span>':p+'%'}</b></div>`;}).join('')}
-   ${a.ko.n?`<div class=tcrUR><span>📖 국어 <small class=mut>${a.ko.n}문제</small></span>${bar(pc(a.ko.c,a.ko.n))}<b>${pc(a.ko.c,a.ko.n)}%</b></div>`:''}${a.en.n?`<div class=tcrUR><span>🔤 영어 <small class=mut>${a.en.n}문제</small></span>${bar(pc(a.en.c,a.en.n))}<b>${pc(a.en.c,a.en.n)}%</b></div>`:''}</div></div>
+   ${a.ko.n?`<div class=tcrUR><span>📕 국어 <small class=mut>${a.ko.n}문제</small></span>${bar(pc(a.ko.c,a.ko.n))}<b>${pc(a.ko.c,a.ko.n)}%</b></div>`:''}${a.en.n?`<div class=tcrUR><span>🔡 영어 <small class=mut>${a.en.n}문제</small></span>${bar(pc(a.en.c,a.en.n))}<b>${pc(a.en.c,a.en.n)}%</b></div>`:''}</div></div>
   ${qs.length?`<div class=rvCurBox><h3>다시 풀 문제 <small class=mut>모두 ${a.open.length}개</small></h3>${qs.map(tcWbItem).join('')}</div>`:''}
   <details class=tcrAll><summary>전체 기록 보기</summary>${all||''}</details>
   <div class=mbtns><button class="btn blue" data-a=p>🖨 상담 요약 인쇄</button><button class="btn ghost" data-a=x>닫기</button></div></div>`,{p:()=>printDoc(a.name+' 학습 요약',page(a,C)),x:()=>closeM(),_close:()=>closeM()},{wide:true});
