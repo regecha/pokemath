@@ -71,12 +71,22 @@ const ChoiceMix=(()=>{
    q.ch[q.ch.indexOf(out.c)]=c.c;if(q.mis)delete q.mis[out.c];
    W=rest.concat({...read(c.c),nw:1});
   }
+  // 백분율 정답이 100% 미만일 때 100%를 넘는 오답 보기가 남지 않도록 보정
+  if(A.suf.includes('%')&&A.v<100){
+   for(const out of W.filter(w=>w.v>100+EPS)){
+    const rest=W.filter(w=>w!==out);
+    const c=make(id,skill,q,A,rest,W,true,hi,lo,G,R)||make(id,skill,q,A,rest,W,false,hi,lo,G,R);
+    if(!c)continue;
+    q.ch[q.ch.indexOf(out.c)]=c.c;if(q.mis)delete q.mis[out.c];
+    W=rest.concat({...read(c.c),nw:1});
+   }
+  }
  }
  // [나올 수 있는 가장 큰 값, 새 보기로 어색하지 않은 가장 큰 값, 가장 작은 값]
  function top(id,skill,q,A,N){
   const t=String(q.q).replace(/<[^>]+>/g,' ');let hi=CAP[id]>=A.v?CAP[id]:Infinity,lo=0;
   if(A.k==='c')return [Infinity,A.b==='시'?12*60+59:Infinity,0];
-  if(/%|퍼센트|백분율/.test(A.suf+t)&&(A.suf.includes('%')||/몇 %|백분율로/.test(t)))hi=Math.min(hi,99);
+  if(A.v<100&&/%|퍼센트|백분율/.test(A.suf+t)&&(A.suf.includes('%')||/몇 %|백분율로/.test(t)))hi=Math.min(hi,99);
   if(/점수|몇 점/.test(t)&&A.v<=100)hi=Math.min(hi,100);
   if(A.suf.includes('°')||/몇 도/.test(t))hi=Math.min(hi,A.v<180?179:359);
   if(A.k==='n'&&skill.s==='1-1')hi=Math.min(hi,skill.u===5?50:9);

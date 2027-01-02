@@ -23,7 +23,8 @@
  function raidLow(){return isRaid()&&vh()>580;} /* 태블릿 레이드: 답안 아래에 둘 자리가 있어요 (가로로 든 휴대폰은 낮아서 아래쪽 절반 배치 그대로) */
  function sbPx(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb'));return v>0?v:0;}
  function topAnchor(){const b=document.querySelector('#battle .bTop');if(!b)return null;try{const r=b.getBoundingClientRect();if(r.height<2||r.width<2)return null;if(typeof zRect==='function'){const zr=zRect(b);return zr.top+zr.height;}return r.bottom/zm();}catch(e){return null;}} /* 전투: 상대편 헤더(.bTop) 바로 아래 */
- function ansBottom(host){if(!host)return null;const c=host.querySelector('.choices');if(!c)return null;try{return c.getBoundingClientRect().bottom/zm();}catch(e){return null;}} /* 훈련: 선택지 컨테이너 실제 bottom edge */
+ function ansAnchorEl(host){if(!host)return null;for(const sel of ['.choices','.mathTypeBox','.koDictBox']){const el=host.querySelector(sel);if(el&&!el.hidden){try{const r=el.getBoundingClientRect();if(r.height>2&&r.width>2)return el;}catch(e){}}}return null;}
+ function ansBottom(host){const c=ansAnchorEl(host);if(!c)return null;try{const b=c.getBoundingClientRect().bottom/zm();return b>2?b:null;}catch(e){return null;}} /* 훈련: 보이는 선택지/입력창 실제 bottom edge */
  function gateRoom(){const b=isGate()&&P.host.closest('#mbox');if(!b)return null;try{const y=b.getBoundingClientRect().bottom/zm();return vh()-14-sbPx()-y>=150?y:null;}catch(e){return null;}} /* 창 아래에 자리가 넉넉하면 연습장을 창 전체의 바로 아래에 둬요 (돌아가기 버튼을 가로지르지 않게) */
  /* 훈련에서 답을 고르면 답안 아래에 '정답이에요! · 풀이 보기 · 다음으로'나 풀이가 나와요. 연습장과 힌트 종이가 그것을 덮지 않게 그 아래로 비켜요 */
  function aftBottom(){const a=(qFrame()||isGate())&&P.host.querySelector('.qAfter');if(!a||!a.firstElementChild)return null;try{const r=a.getBoundingClientRect();return r.height>2?r.bottom/zm():null;}catch(e){return null;}}
@@ -102,7 +103,7 @@
  function sheetTop(sh){const bq=sh.closest&&sh.closest('#hbP')||document.querySelector('#bq');const cs=bq?getComputedStyle(bq):null;const pb=cs?(parseFloat(cs.paddingBottom)||0)+(parseFloat(cs.bottom)||0):0;return vt()+vh()-pb-sh.offsetHeight;}
  function padTop(sh,T){const fb=topAnchor();let top=fb!=null?fb+4:T+8;if(sh&&sh.offsetHeight>0){try{const st=sheetTop(sh);if(st<top)top=Math.max(T+4,st);}catch(e){}}return top;}
  /* 전투 문제창에서 '정답 보기(.choices)'가 시작하는 높이: 연습장은 여기까지(문제 글 위까지) 크게 덮을 수 있어요 */
- function ansTop(sh){const base=sheetTop(sh),c=sh.querySelector('.choices');if(!c)return base;try{const r=sh.getBoundingClientRect(),cr=c.getBoundingClientRect(),k=sh.offsetHeight?r.height/sh.offsetHeight:1;return base+(cr.top-r.top)/(k||1);}catch(e){return base;}}
+ function ansTop(sh){const base=sheetTop(sh),c=ansAnchorEl(sh);if(!c)return base;try{const r=sh.getBoundingClientRect(),cr=c.getBoundingClientRect(),k=sh.offsetHeight?r.height/sh.offsetHeight:1;return base+(cr.top-r.top)/(k||1);}catch(e){return base;}}
  function sheetEl(){return P.host&&P.host.id==='hbP'?document.querySelector('#hbP .pb'):document.querySelector('#bq .sheet');} // 해킹 배틀은 팝업(#hbP .pb)이 문제창
  function dockPad(H,T){ // PC: 문제 카드(훈련)/전투 시트 오른쪽 빈 공간에 도킹. 공간이 좁으면 false → 하단 오버레이로
   const col=P.mode==='top'?document.querySelector('#bq .sheet'):(P.host&&P.host.querySelector('.qCard'));
@@ -1412,7 +1413,7 @@
     if(P.hint){card.classList.add('hasHint');hbtn=document.createElement('button');hbtn.type='button';hbtn.className='hintBtn';hbtn.innerHTML='💡 힌트';hbtn.onclick=e=>{e.stopPropagation();askHint();};wrap.appendChild(hbtn);}
     wrap.appendChild(btn);card.insertBefore(wrap,card.firstChild);
    }
-   if(aftMo){aftMo.disconnect();const a=(qFrame()||isGate())&&host.querySelector('.qAfter');if(a)aftMo.observe(a,{childList:true});}
+   if(aftMo){aftMo.disconnect();const a=(qFrame()||isGate())&&host.querySelector('.qAfter');if(a)aftMo.observe(a,{childList:true});host.querySelectorAll('.choices,.mathTypeBox,.koDictBox').forEach(x=>aftMo.observe(x,{attributes:true,attributeFilter:['hidden','style']}));}
    try{if(P.applyAlpha)P.applyAlpha();}catch(e){}
    P.want=false;hide(true);   // 새 문제: 지난번에 켜 두었으면 켜진 채로, 아니면 닫힌 채로 시작해요
    if(keptOn()){P.want=true;show();}else moveQ(qFrame());

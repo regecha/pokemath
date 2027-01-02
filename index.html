@@ -1437,7 +1437,7 @@ sk('5c','3-1',3,'똑같이 나누기(나눗셈)',R=>{const g=R.i(2,9),e=R.i(2,9)
 sk('5d','3-1',4,'(두 자리)×(한 자리)',R=>{const a=R.i(12,49),b=R.i(2,9);const p=a*b;const wrong=Math.floor(a/10)*b*10+(a%10)*b%10;const c=choicesNum(p,[wrong,p+b,a*b-a],R.r);return{q:`${a} × ${b} = ?`,...c,m:MODEL.blocks(0,Math.floor(a/10),a%10),e:`${Math.floor(a/10)*10}×${b}=${Math.floor(a/10)*10*b}, ${a%10}×${b}=${a%10*b} → 더하면 ${p}`};});
 sk('5e','3-1',5,'길이 단위(cm·mm, km·m)',R=>{if(R.r()<.5){const c1=R.i(2,15),m=R.i(1,9);const a=c1*10+m;const c=choicesNum(a,[c1*100+m,c1+m,a+10],R.r);return{q:`${c1} cm ${m} mm = □ mm`,...c,e:`1 cm = 10 mm → ${c1} cm = ${c1*10} mm, ${c1*10}+${m}=${a}`};}const k=R.i(1,9),m=R.i(1,9)*100;const a=k*1000+m;const c=choicesNum(a,[k*100+m,k*10000+m,a+100],R.r);return{q:`${k} km ${m} m = □ m`,...c,e:`1 km = 1000 m → ${k} km = ${k*1000} m, 더하면 ${a} m`};});
 sk('5f','3-1',5,'분과 초 바꾸기',R=>{const mi=R.i(1,5),s=R.i(1,11)*5;const a=mi*60+s;const c=choicesNum(a,[mi*100+s,mi*10+s,a-60],R.r);return{q:`${mi}분 ${s}초는 몇 초일까요?`,...c,e:`1분은 60초예요. ${mi}분은 60×${mi}=${mi*60}초이고, 여기에 ${s}초를 더해요. → ${a}초`};});
-sk('5g','3-1',6,'색칠한 부분을 분수로',R=>{const d=R.i(3,8),n=R.i(1,d-1);const a=`${n}/${d}`;return{q:'색칠한 부분은 전체의 얼마일까요?',pic:MODEL.bar(n,d),a,ch:[...new Set([a,`${d}/${n}`,`${n}/${d+1}`,`${d-n}/${d}`])].filter(x=>x!==`${d}/${n}`||n>1),m:MODEL.bar(n,d),e:`전체를 똑같이 ${d}칸으로 나눈 것 중 ${n}칸이므로 ${n}/${d}. (색칠하지 않은 칸 수와 비교하는 것이 아니에요!)`};});
+sk('5g','3-1',6,'색칠한 부분을 분수로',R=>{const d=R.i(3,8),n=R.i(1,d-1);const a=`${n}/${d}`;const raw=[a,n>1?`${d}/${n}`:'',`${n}/${d+1}`,`${d-n}/${d}`,`${n>1?n-1:n+1}/${d}`,`${n}/${d>2?d-1:d+2}`,`${n+1<d?n+1:1}/${d}`].filter(Boolean);const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&(x===a||Math.abs(xv-n/d)>1e-9)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:'색칠한 부분은 전체의 얼마일까요?',pic:MODEL.bar(n,d),a,ch,m:MODEL.bar(n,d),e:`전체를 똑같이 ${d}칸으로 나눈 것 중 ${n}칸이므로 ${n}/${d}. (색칠하지 않은 칸 수와 비교하는 것이 아니에요!)`};});
 sk('5h','3-1',6,'단위분수의 크기 비교',R=>{const a=R.i(2,9);let b=R.i(2,9);if(a===b)return null;const big=a<b?a:b;return{q:`더 큰 분수는?`,a:`1/${big}`,ch:[`1/${a}`,`1/${b}`],pic:MODEL.bars2(1,a,1,b),g3:[G1Math.step('같은 크기의 전체를 나누었어요.','두 분모 중 더 작은 수는 □',big),G1Math.pick('더 적게 나눌수록 한 조각은 더 커요.','더 큰 분수는 □')],e:`전체가 같을 때, 더 적게 나눌수록 한 조각이 커요. 1/${big}이 더 커요. (분모가 크다고 큰 게 아니에요!)`};});
 sk('5i','3-1',6,'소수 한 자리(0.1의 개수)',G3Math.tenths);
 // 3-2
@@ -1446,8 +1446,8 @@ sk('6b','3-2',1,'(두 자리)×(두 자리)',R=>{const a=R.i(12,49),b=R.i(12,39)
 sk('6c','3-2',2,'나머지가 있는 나눗셈',R=>{const b=R.i(3,9),q=R.i(3,12),r=R.i(1,b-1);const n=b*q+r;const a=`${q} … ${r}`;return{q:`${n} ÷ ${b}의 몫과 나머지는?`,a,ch:[...new Set([a,`${q-1} … ${r+b}`,`${q+1} … ${r}`,`${q} … ${r+1<b?r+1:r-1}`])],e:`곱셈구구로 ${n}을 넘지 않으면서 가장 가까운 곱을 찾아요. ${b}×${q}=${b*q}. 남는 수는 ${n}−${b*q}=${r}. 나머지 ${J(r,'은는')} 나누는 수 ${b}보다 작아야 해요. → 몫 ${q}, 나머지 ${r}`};});
 sk('6d','3-2',2,'(세 자리)÷(한 자리)',R=>G3Math.divide(R,0));
 sk('6e','3-2',4,'가분수와 대분수',R=>{const d=R.i(3,9),w=R.i(1,4),n=R.i(1,d-1);const imp=w*d+n;const ok=x=>{const m=x.match(/^(\d+) (\d+)\/(\d+)$/);return !m||(+m[2]<+m[3]&&+m[2]>0);};
-  if(R.r()<.5){const a=`${w} ${n}/${d}`;return{q:`${J(imp+'/'+d,'을를')} 대분수로 나타내면?`,a,ch:[...new Set([a,w<d?`${n} ${w}/${d}`:'',`${w+1} ${n}/${d}`,n+1<d?`${w} ${n+1}/${d}`:`${w} ${n-1||1}/${d}`])].filter(x=>x&&ok(x)),m:MODEL.bar(imp,d),e:`${d}/${d}가 1이에요. ${imp}/${d} 안에 1이 ${w}번, 남은 것 ${n}/${d} → ${a}`};}
-  const a=`${imp}/${d}`;return{q:`${J(w+' '+n+'/'+d,'을를')} 가분수로 나타내면?`,a,ch:[...new Set([a,`${w*n+d}/${d}`,`${w+n}/${d}`,`${imp+1}/${d}`,`${imp}/${d*w}`])].slice(0,4),m:MODEL.bar(imp,d),e:(w>1?`1 = ${d}/${d}이니까 ${w} = ${w*d}/${d}. `:`1 = ${d}/${d}. `)+`${w*d}/${d}에 ${J(n+'/'+d,'을를')} 더하면 → ${imp}/${d}`};});
+  if(R.r()<.5){const a=`${w} ${n}/${d}`;return{q:`${J(imp+'/'+d,'을를')} 대분수로 나타내면?`,a,ch:[...new Set([a,w<d?`${n} ${w}/${d}`:'',`${w+1} ${n}/${d}`,n+1<d?`${w} ${n+1}/${d}`:`${w} ${n-1||1}/${d}`,`${w+2} ${n}/${d}`,w>1?`${w-1} ${n}/${d}`:`${w+3} ${n}/${d}`])].filter(x=>x&&ok(x)).slice(0,4),m:MODEL.bar(imp,d),e:`${d}/${d}가 1이에요. ${imp}/${d} 안에 1이 ${w}번, 남은 것 ${n}/${d} → ${a}`};}
+  const a=`${imp}/${d}`;return{q:`${J(w+' '+n+'/'+d,'을를')} 가분수로 나타내면?`,a,ch:[...new Set([a,`${w*n+d}/${d}`,`${w+n}/${d}`,`${imp+1}/${d}`,`${imp+2}/${d}`,`${imp}/${d*w}`])].slice(0,4),m:MODEL.bar(imp,d),e:(w>1?`1 = ${d}/${d}이니까 ${w} = ${w*d}/${d}. `:`1 = ${d}/${d}. `)+`${w*d}/${d}에 ${J(n+'/'+d,'을를')} 더하면 → ${imp}/${d}`};});
 sk('6f','3-2',4,'분모가 같은 분수 비교',R=>{const d=R.i(3,12),a=R.i(1,d+3),b=R.i(1,d+3);if(a===b)return null;const big=Math.max(a,b);return{q:'더 큰 분수는?',a:`${big}/${d}`,ch:[`${a}/${d}`,`${b}/${d}`],m:`<div class=mdl2>${MODEL.bar(a,d,true,'#ff9f43')}${MODEL.bar(b,d,true,'#4dabf7')}</div>`,e:`분모가 같으면 1/${d}이 몇 개인지만 비교해요 → ${big}/${d}`};});
 sk('6g','3-2',4,'전체의 몇 분의 몇',R=>{const d=R.i(2,6),n=R.i(1,d-1),e=R.i(2,5);const T=d*e;const a=n*e;const c=choicesNum(a,[e,n,T-a,Number.isInteger(T/n)?T/n:null],R.r);return{q:`${T}의 ${J(n+'/'+d,'은는')} 얼마일까요?`,...c,m:MODEL.groups(d,e),e:`${J(T,'을를')} 똑같이 ${d}묶음으로 나누면 한 묶음에 ${e}. 그중 ${n}묶음 → ${a}`};});
 sk('6h','3-2',5,'들이·무게 단위',R=>{const L=R.p(['L','kg']),s=L==='L'?'mL':'g';const k=R.i(1,9),m=R.i(1,9)*100;const a=k*1000+m;const c=choicesNum(a,[k*100+m,k*10+m,a+100],R.r);return{q:`${k} ${L} ${m} ${s} = □ ${s}`,...c,e:`1 ${L} = 1000 ${s} → ${k*1000}+${m}=${a} ${s}`};});
@@ -1459,9 +1459,9 @@ sk('7d','4-1',2,'각도의 합과 차',R=>{const a=R.i(3,15)*10,b=R.i(2,a/10-1)*
 sk('7e','4-1',3,'(세 자리)×(두 자리)',R=>{const a=R.i(105,499),b=R.i(11,39);const p=a*b;const c=choicesNum(p,[a*Math.floor(b/10)+a*(b%10),p+a,p-a*10],R.r);return{q:`${a} × ${b} = ?`,...c,e:`${a}×${b%10}=${nf(a*(b%10))}, ${a}×${Math.floor(b/10)*10}=${nf(a*Math.floor(b/10)*10)} → 합 ${nf(p)}`};});
 sk('7f','4-1',3,'(세 자리)÷(두 자리)',R=>{const b=R.i(12,39),q=R.i(Math.ceil(100/b),25),r=R.r()<.5?0:R.i(1,b-1);const n=b*q+r;if(n>999)return null;const a=r?`${q} … ${r}`:String(q);return{q:`${n} ÷ ${b} = ?`,a,ch:[a,r?`${q+1} … ${Math.abs(r-b)}`:String(q+1),r?`${q} … ${r+b}`:String(q*10),r?`${q-1} … ${r}`:String(q-1)].filter((x,i,arr)=>arr.indexOf(x)===i),e:`몫을 어림해 ${b}에 곱해 봐요. ${b}×${q}=${b*q}${r?`, ${n}−${b*q}=${r}이 남아요`:`로 ${n}과 딱 맞아요`}. 확인: ${b}×${q}${r?`+${r}`:''}=${n} → ${r?`몫 ${q}, 나머지 ${r}`:`몫 ${q}`}`};});
 // 4-2
-sk('8a','4-2',1,'분모가 같은 분수의 덧셈',R=>{const d=R.i(3,12),a=R.i(1,d-1),b=R.i(1,d-1);const s=a+b;const ans=s>d?`${Math.floor(s/d)}${s%d?' '+(s%d)+'/'+d:''}`:s===d?'1':`${s}/${d}`;return{q:`${a}/${d} + ${b}/${d} = ?`,a:ans,ch:[ans,`${s}/${d*2}`,`${s}/${d}`===ans?`${s+1}/${d}`:`${s}/${d}`,`${a*b}/${d}`].filter((x,i,arr)=>arr.indexOf(x)===i),m:MODEL.bar(s,d),e:`분모는 그대로, 분자끼리 더해요: ${a}+${b}=${s} → ${s}/${d}${s>=d?' = '+ans:''}. (분모끼리 더하면 안 돼요! 조각의 크기는 그대로예요)`};});
+sk('8a','4-2',1,'분모가 같은 분수의 덧셈',R=>{const d=R.i(3,12),a=R.i(1,d-1),b=R.i(1,d-1);const s=a+b;const fmtF=(n,den)=>n>den?`${Math.floor(n/den)}${n%den?' '+(n%den)+'/'+den:''}`:n===den?'1':`${n}/${den}`;const ans=fmtF(s,d);const raw=[ans,`${s}/${d*2}`,fmtF(s+1,d),s>1?fmtF(s-1,d):fmtF(s+2,d),fmtF(a*b,d),fmtF(s+2,d),s>2?fmtF(s-2,d):fmtF(s+3,d),fmtF(s+d,d)];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:`${a}/${d} + ${b}/${d} = ?`,a:ans,ch,m:MODEL.bar(s,d),e:`분모는 그대로, 분자끼리 더해요: ${a}+${b}=${s} → ${s}/${d}${s>=d?' = '+ans:''}. (분모끼리 더하면 안 돼요! 조각의 크기는 그대로예요)`};});
 sk('8b','4-2',1,'분모가 같은 분수의 뺄셈',R=>{const d=R.i(3,12),a=R.i(2,d-1),b=R.i(1,a-1);const ans=`${a-b}/${d}`;return{q:`${a}/${d} − ${b}/${d} = ?`,a:ans,ch:[ans,`${a-b}/0`.replace('/0','/'+(d>b?d-b:d+1)),`${a+b}/${d}`,`${a-b+1}/${d}`].filter((x,i,arr)=>arr.indexOf(x)===i),m:MODEL.bar(a,d),e:`분모는 그대로, 분자끼리 빼요 → ${a-b}/${d}`};});
-sk('8c','4-2',1,'대분수의 덧셈',R=>{const d=R.i(3,9),w1=R.i(1,4),w2=R.i(1,4),a=R.i(1,d-1),b=R.i(1,d-1);const s=a+b;const W=w1+w2+Math.floor(s/d),r=s%d;const ans=r?`${W} ${r}/${d}`:String(W);return{q:`${w1} ${a}/${d} + ${w2} ${b}/${d} = ?`,a:ans,ch:[ans,`${w1+w2} ${s}/${d}`,`${W+1}${r?' '+r+'/'+d:''}`,`${w1+w2} ${s}/${d*2}`].filter((x,i,arr)=>arr.indexOf(x)===i),e:`자연수끼리 ${w1+w2}, 분수끼리 ${s}/${d}${s>=d?` → ${d}/${d}는 1로 올려요`:''} → ${ans}`};});
+sk('8c','4-2',1,'대분수의 덧셈',R=>{const d=R.i(3,9),w1=R.i(1,4),w2=R.i(1,4),a=R.i(1,d-1),b=R.i(1,d-1);const s=a+b;const W=w1+w2+Math.floor(s/d),r=s%d;const ans=r?`${W} ${r}/${d}`:String(W);const raw=[ans,`${W+1}${r?' '+r+'/'+d:''}`,`${w1+w2} ${s}/${d*2}`,r?`${W} ${r+1<d?r+1:r-1||1}/${d}`:`${W} 1/${d}`,`${W>1?W-1:W+2}${r?' '+r+'/'+d:''}`,`${W+2}${r?' '+r+'/'+d:''}`];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:`${w1} ${a}/${d} + ${w2} ${b}/${d} = ?`,a:ans,ch,e:`자연수끼리 ${w1+w2}, 분수끼리 ${s}/${d}${s>=d?` → ${d}/${d}는 1로 올려요`:''} → ${ans}`};});
 sk('8d','4-2',3,'소수 두 자리의 크기 비교',R=>{const w=R.i(1,9);const a=w+R.i(1,99)/100;const b=w+R.i(1,9)/10;if(Math.abs(a-b)<.001)return null;const big=Math.max(a,b);const f=v=>String(+v.toFixed(2));return{q:'더 큰 소수는?',a:f(big),ch:R.r()<.5?[f(a),f(b)]:[f(b),f(a)],e:`자연수 부분이 같으면 소수 첫째 자리, 그다음 둘째 자리 순서로 비교해요. 자릿수가 많다고 큰 게 아니에요 → ${f(big)}`};});
 sk('8e','4-2',3,'소수의 덧셈',R=>{const a=R.i(11,899),b=R.i(11,899);const A=a/100,B=b/100;const s=(a+b)/100;const f=v=>String(+v.toFixed(2));const c=choicesNum(s,[s+.1,s-.1,(a+b)/10],R.r,f);return{q:`${f(A)} + ${f(B)} = ?`,...c,g4:G4Math.decimalSteps(a,b,true,2),e:`소수점끼리 맞추어 같은 자리끼리 더해요 → ${f(s)}`};});
 sk('8f','4-2',3,'소수의 뺄셈',R=>{const a=R.i(200,999),b=R.i(11,a-50);const f=v=>String(+v.toFixed(2));const d=(a-b)/100;const c=choicesNum(d,[d+.1,d-.01,(a-b)/10],R.r,f);return{q:`${f(a/100)} − ${f(b/100)} = ?`,...c,g4:G4Math.decimalSteps(a,b,false,2),e:`소수점끼리 맞추어 같은 자리끼리 빼요 → ${f(d)}`};});
@@ -1897,8 +1897,8 @@ sk('7z','4-1',6,'두 수 사이의 관계(표)',R=>{const mul=R.r()<.55;if(mul){
 sk('7za','4-1',6,'모양 배열의 규칙(성냥개비)',R=>{const sq=R.r()<.5,n=R.i(5,12);const stk=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c27a38" stroke-width="3.5" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="2.8" fill="#e03131"/>`;let mb='';if(sq){const ox=[12,60,134],w=24;for(let cnt=1;cnt<=3;cnt++){for(let k=0;k<cnt;k++){const x=ox[cnt-1]+k*w;if(k===0)mb+=stk(x,12,x,36);mb+=stk(x,12,x+w,12)+stk(x,36,x+w,36)+stk(x+w,12,x+w,36);}mb+=`<text x="${ox[cnt-1]+cnt*w/2}" y="52" text-anchor="middle" font-size="11" fill="#555">${cnt}개</text>`;}}else{const ox=[12,66,144],w=26;for(let cnt=1;cnt<=3;cnt++){for(let k=0;k<cnt;k++){const x=ox[cnt-1]+k*w;mb+=stk(x,36,x+w/2,12)+stk(x+w/2,12,x+w,36)+stk(x,36,x+w,36);}mb+=`<text x="${ox[cnt-1]+cnt*w/2}" y="52" text-anchor="middle" font-size="11" fill="#555">${cnt}개</text>`;}}const pic=`<svg viewBox="0 0 240 60" style="max-width:240px;width:100%;height:auto;display:block;margin:6px auto;font-family:inherit">${mb}</svg>`;if(sq){const ans=3*n+1;const c=choicesNum(ans,[4*n,3*n,3*n+2,3*(n+1)],R.r);return{q:`성냥개비로 정사각형을 한 줄로 이어 붙여 만들어요. 정사각형이 1개이면 4개, 2개이면 7개, 3개이면 10개가 필요해요. 정사각형 ${n}개를 만들려면 성냥개비는 모두 몇 개 필요할까요?`,pic,...c,g4:[G1Math.step('한 변을 함께 써요.','한 번에 □개씩 늘어요.',sq?3:2),G1Math.step('첫 모양에서 몇 번 더 놓는지 구해요.',`${n} − 1 = □`,n-1),G1Math.step('더 놓은 수를 알아봐요.',`${sq?3:2} × ${n-1} = □`,(sq?3:2)*(n-1)),G1Math.step('처음 개수와 더해요.',`${sq?4:3} + ${(sq?3:2)*(n-1)} = □`,ans)],e:`정사각형이 1개 늘 때마다 성냥개비가 3개씩 늘어요. 처음 4개에서 3개씩 ${n-1}번 더하면 ${ans}개예요.`};}const ans=2*n+1;const c=choicesNum(ans,[3*n,2*n,2*n+2,2*(n+1)],R.r);return{q:`성냥개비로 삼각형을 한 줄로 이어 붙여 만들어요. 삼각형이 1개이면 3개, 2개이면 5개, 3개이면 7개가 필요해요. 삼각형 ${n}개를 만들려면 성냥개비는 모두 몇 개 필요할까요?`,pic,...c,g4:[G1Math.step('한 변을 함께 써요.','한 번에 □개씩 늘어요.',sq?3:2),G1Math.step('첫 모양에서 몇 번 더 놓는지 구해요.',`${n} − 1 = □`,n-1),G1Math.step('더 놓은 수를 알아봐요.',`${sq?3:2} × ${n-1} = □`,(sq?3:2)*(n-1)),G1Math.step('처음 개수와 더해요.',`${sq?4:3} + ${(sq?3:2)*(n-1)} = □`,ans)],e:`삼각형이 1개 늘 때마다 성냥개비가 2개씩 늘어요. 처음 3개에서 2개씩 ${n-1}번 더하면 ${ans}개예요.`};});
 
 // ---------- 4-2 · 분수 ----------
-sk('8g','4-2',1,'대분수의 뺄셈',R=>{const d=R.i(4,12),borrow=R.r()<.5,a=R.i(2,6),b=R.i(1,a-1);let p,q;if(borrow){p=R.i(1,d-2);q=R.i(p+1,d-1);}else{q=R.i(1,d-2);p=R.i(q,d-1);}let w=a-b,n=p-q;if(n<0){w-=1;n+=d;}const ans=mf(w,n,d);return{q:`${a} ${p}/${d} − ${b} ${q}/${d} = ?`,a:ans,ch:uniq([ans,mf(a-b,Math.abs(p-q),d),mf(w,Math.min(d-1,n+1),d),mf(w+1,n,d)]),e:borrow?`분수 부분을 뺄 수 없으니 자연수 1을 ${d}/${d}(으)로 바꿔요: ${a-1} ${p+d}/${d} − ${b} ${q}/${d} → 자연수끼리 ${w}, 분수끼리 ${n}/${d} → ${ans}`:`자연수끼리 ${a}−${b}=${w}, 분수끼리 ${p}−${q}=${n} → ${ans}`};});
-sk('8h','4-2',1,'(자연수) − (분수)',R=>{const d=R.i(3,10),p=R.i(1,d-1),w=R.i(1,6);const ans=w===1?`${d-p}/${d}`:mf(w-1,d-p,d);return{q:`${w} − ${p}/${d} = ?`,a:ans,ch:uniq([ans,w===1?`${p}/${d}`:mf(w-1,p,d),w===1?`${d-p+1}/${d}`:mf(w,d-p,d),w===1?`${d-p}/${d*2}`:mf(w-1,d-p+1,d)]),e:`자연수 1을 ${d}/${d}(으)로 바꾸어 계산해요: ${d}/${d} − ${p}/${d} = ${d-p}/${d}${w>1?` → 남은 자연수 ${w-1}에 더해서 ${ans}`:''}`};});
+sk('8g','4-2',1,'대분수의 뺄셈',R=>{const d=R.i(4,12),borrow=R.r()<.5,a=R.i(2,6),b=R.i(1,a-1);let p,q;if(borrow){p=R.i(1,d-2);q=R.i(p+1,d-1);}else{q=R.i(1,d-2);p=R.i(q,d-1);}let w=a-b,n=p-q;if(n<0){w-=1;n+=d;}const ans=mf(w,n,d);const raw=[ans,mf(a-b,Math.abs(p-q),d),mf(w,n+1<d?n+1:n-1,d),mf(w+1,n,d),mf(w,n>1?n-1:n+2<d?n+2:1,d),mf(w>0?w-1:w+2,n,d),mf(w+2,n,d)];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:`${a} ${p}/${d} − ${b} ${q}/${d} = ?`,a:ans,ch,e:borrow?`분수 부분을 뺄 수 없으니 자연수 1을 ${d}/${d}(으)로 바꿔요: ${a-1} ${p+d}/${d} − ${b} ${q}/${d} → 자연수끼리 ${w}, 분수끼리 ${n}/${d} → ${ans}`:`자연수끼리 ${a}−${b}=${w}, 분수끼리 ${p}−${q}=${n} → ${ans}`};});
+sk('8h','4-2',1,'(자연수) − (분수)',R=>{const d=R.i(3,10),p=R.i(1,d-1),w=R.i(1,6);const n=d-p,ans=w===1?`${n}/${d}`:mf(w-1,n,d);const raw=w===1?[ans,`${p}/${d}`,n+1<d?`${n+1}/${d}`:`${n-1}/${d}`,`${n}/${d*2}`,n>1?`${n-1}/${d}`:`${n+2<d?n+2:1}/${d}`,`${n}/${d+1}`]:[ans,mf(w-1,p,d),mf(w,n,d),n+1<d?mf(w-1,n+1,d):mf(w-1,n-1,d),n>1?mf(w-1,n-1,d):mf(w-1,n+2<d?n+2:1,d),mf(w,p,d)];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:`${w} − ${p}/${d} = ?`,a:ans,ch,e:`자연수 1을 ${d}/${d}(으)로 바꾸어 계산해요: ${d}/${d} − ${p}/${d} = ${n}/${d}${w>1?` → 남은 자연수 ${w-1}에 더해서 ${ans}`:''}`};});
 sk('8i','4-2',1,'합이 1보다 큰 분수의 덧셈(대분수로)',R=>{const d=R.i(4,12);let p=R.i(2,d-1),q=R.i(d-p+1,d-1);if(p+q<=d)return null;const s=p+q,ans=mf(1,s-d,d);return{q:`${p}/${d} + ${q}/${d} = ? (대분수로)`,a:ans,ch:uniq([ans,`${s}/${d}`,mf(1,Math.min(d-1,s-d+1),d),`${s-d}/${d}`]),m:MODEL.bar(s,d),e:`${p}/${d} + ${q}/${d} = ${s}/${d}. ${d}/${d} = 1이니까 ${ans}`};});
 sk('8j','4-2',1,'이야기로 분수의 덧셈과 뺄셈',R=>{const d=R.i(5,12);if(R.r()<.5){const p=R.i(1,d-2),q=R.i(1,d-1-p),s=p+q;return{q:`주스를 어제는 ${p}/${d} L, 오늘은 ${q}/${d} L 마셨어요. 이틀 동안 마신 주스는 모두 몇 L일까요?`,a:`${s}/${d}`,ch:uniq([`${s}/${d}`,`${s}/${d*2}`,`${p*q}/${d}`,`${Math.abs(p-q)||1}/${d}`]),e:`'모두'는 더해요. 분모가 같으면 분모는 그대로 두고 분자끼리 더해요. ${p}/${d} + ${q}/${d} = ${s}/${d}(L)`};}const p=R.i(3,d-1),q=R.i(1,p-1),r=p-q;return{q:`우유 ${p}/${d} L 중에서 ${q}/${d} L을 마셨어요. 남은 우유는 몇 L일까요?`,a:`${r}/${d}`,ch:uniq([`${r}/${d}`,`${r}/${d*2}`,`${p+q}/${d}`,`${r+1}/${d}`]),e:`'남은'은 빼요. 분모가 같으면 분모는 그대로 두고 분자끼리 빼요. ${p}/${d} − ${q}/${d} = ${r}/${d}(L)`};});
 
@@ -1928,7 +1928,7 @@ sk('8w','4-2',5,'꺾은선그래프 해석(변화량)',R=>{let S,g=0;do{S=lineSe
 sk('8x','4-2',5,'꺾은선그래프 해석(가장 많이 변한 때)',R=>{let S,g=0,diffs;do{S=lineSet(R);diffs=S.vals.slice(1).map((v,i)=>Math.abs(v-S.vals[i]));g++;}while(g<80&&diffs.filter(x=>x===Math.max(...diffs)).length>1);if(diffs.filter(x=>x===Math.max(...diffs)).length>1)return null;const{kind,tick,vals,labs}=S,k=diffs.indexOf(Math.max(...diffs)),ans=`${labs[k]}~${labs[k+1]}`;const ch=labs.slice(0,4).map((l,i)=>`${l}~${labs[i+1]}`);return{q:`${kind[0]}의 변화를 나타낸 꺾은선그래프예요. ${josa(kind[0],'이가')} 가장 많이 변한 때는 언제일까요?`,pic:lineSVG(labs,vals,tick),a:ans,ch,m:lineSVG(labs,vals,tick),e:`선이 가장 가파른 구간을 찾아요 → ${ans} (${Math.max(...diffs)} ${kind[1]} 변화)`};});
 
 // ---------- 4-1 · 평면도형의 이동 ----------
-sk('8y','4-1',4,'평면도형 밀기 · 뒤집기',R=>{const t=R.i(0,2);if(t===0){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']),lr=dir==='오른쪽'||dir==='왼쪽',a=lr?'왼쪽과 오른쪽':'위쪽과 아래쪽';return{q:`도형을 ${dir}으로 뒤집으면 서로 바뀌는 것은?`,a,ch:['왼쪽과 오른쪽','위쪽과 아래쪽','모양과 크기'],e:lr?'오른쪽이나 왼쪽으로 뒤집으면 도형의 왼쪽과 오른쪽이 서로 바뀌어요.':'위쪽이나 아래쪽으로 뒤집으면 도형의 위쪽과 아래쪽이 서로 바뀌어요.'};}if(t===1){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']);return{q:`도형을 ${dir}으로 밀면 도형의 모양은 어떻게 될까요?`,a:'모양과 크기는 그대로예요',ch:['모양과 크기는 그대로예요','모양이 바뀌어요','크기가 커져요','방향이 반대가 돼요'],e:'도형을 밀어도 모양, 크기, 방향은 그대로이고 위치만 바뀌어요.'};}const act=R.p(['밀어도','돌려도','뒤집어도']);if(act==='뒤집어도')return{q:'도형을 뒤집으면 달라지는 것은?',a:'방향',ch:['방향','모양','크기','변의 길이'],e:'뒤집으면 모양과 크기는 그대로이지만 방향이 달라져요.'};return{q:`도형을 ${act} 변하지 않는 것은?`,a:'모양과 크기',ch:['모양과 크기','위치','방향','색깔 자리'].slice(0,act==='밀어도'?3:4),e:act==='밀어도'?'밀어도 모양과 크기는 그대로예요.':'돌려도 모양과 크기는 그대로예요.'};});
+sk('8y','4-1',4,'평면도형 밀기 · 뒤집기',R=>{const t=R.i(0,2);if(t===0){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']),lr=dir==='오른쪽'||dir==='왼쪽',a=lr?'왼쪽과 오른쪽':'위쪽과 아래쪽';return{q:`도형을 ${dir}으로 뒤집으면 서로 바뀌는 것은?`,a,ch:['왼쪽과 오른쪽','위쪽과 아래쪽','모양과 크기','변의 길이'],e:lr?'오른쪽이나 왼쪽으로 뒤집으면 도형의 왼쪽과 오른쪽이 서로 바뀌어요.':'위쪽이나 아래쪽으로 뒤집으면 도형의 위쪽과 아래쪽이 서로 바뀌어요.'};}if(t===1){const dir=R.p(['오른쪽','왼쪽','위쪽','아래쪽']);return{q:`도형을 ${dir}으로 밀면 도형의 모양은 어떻게 될까요?`,a:'모양과 크기는 그대로예요',ch:['모양과 크기는 그대로예요','모양이 바뀌어요','크기가 커져요','방향이 반대가 돼요'],e:'도형을 밀어도 모양, 크기, 방향은 그대로이고 위치만 바뀌어요.'};}const act=R.p(['밀어도','돌려도','뒤집어도']);if(act==='뒤집어도')return{q:'도형을 뒤집으면 달라지는 것은?',a:'방향',ch:['방향','모양','크기','변의 길이'],e:'뒤집으면 모양과 크기는 그대로이지만 방향이 달라져요.'};if(act==='밀어도')return{q:'도형을 밀면 달라지는 것은?',a:'위치',ch:['위치','모양','크기','방향'],e:'도형을 밀면 모양, 크기, 방향은 그대로이고 위치만 달라져요.'};return{q:`도형을 ${act} 변하지 않는 것은?`,a:'모양과 크기',ch:['모양과 크기','위치','방향','놓인 자리'],e:'돌려도 모양과 크기는 그대로예요.'};});
 sk('8z','4-1',4,'평면도형 돌리기(방향)',R=>{const cw=R.r()<.6,deg=R.p([90,180,270]),from=R.p(['위','오른','아래','왼']),ord=['위','오른','아래','왼'],i=ord.indexOf(from),step=deg/90,j=(i+(cw?step:-step)+8)%4,ans=ord[j];const nm=x=>x==='위'?'위쪽':x==='아래'?'아래쪽':x+'쪽';return{q:`도형을 ${cw?'시계 방향':'시계 반대 방향'}으로 ${deg}° 돌렸어요. 처음에 ${nm(from)}에 있던 부분은 어느 쪽으로 갈까요?`,a:nm(ans),ch:['위쪽','오른쪽','아래쪽','왼쪽'],e:`${cw?'시계 방향':'시계 반대 방향'}으로 90°씩 돌리면 ${cw?'위쪽 → 오른쪽 → 아래쪽 → 왼쪽':'위쪽 → 왼쪽 → 아래쪽 → 오른쪽'} 순서로 옮겨 가요. ${deg/90}번 옮기면 ${nm(ans)}.`};});
 sk('8aa','4-1',4,'돌린 각도 계산',R=>{if(R.r()<.5){const k=R.i(2,3),n=90*k;const c=choicesNum(n,[90,360,90*(k+1),n/2],R.r,x=>x+'°');return{q:`도형을 시계 방향으로 90°씩 ${k}번 돌렸어요. 한 번에 돌린 것과 같으려면 시계 방향으로 몇 도 돌려야 할까요?`,...c,e:`90° × ${k} = ${n}°`};}const d=R.p([90,180,270]),n=360-d;const c=choicesNum(n,[d,d+90>360?90:d+90,360,180],R.r,x=>x+'°');return{q:`도형을 시계 반대 방향으로 ${d}° 돌린 모양은 시계 방향으로 몇 도 돌린 모양과 같을까요?`,...c,e:`한 바퀴는 360°예요. 360° − ${d}° = ${n}°`};});
 }
@@ -2013,11 +2013,11 @@ sk('11d','6-1',2,'각기둥 · 각뿔의 성질',R=>{const Q=[['각기둥의 옆
 // ---------- 6-1 · 비와 비율 ----------
 sk('11e','6-1',4,'비로 나타내기',R=>{const t=R.i(0,2);const a=R.i(2,9);let b=R.i(2,9);if(a===b)b++;if(t===0){const[A,B]=R.p([['사과','배'],['남학생','여학생'],['연필','지우개'],['빨간 구슬','파란 구슬']]);const ans=`${a} : ${b}`,u=A==='남학생'?'명':'개';return{q:`${A} ${J(a+(A==='연필'?'자루':u),'와과')} ${B} ${J(b+u,'이가')} 있어요. ${A} 수와 ${B} 수의 비를 나타내면?`,a:ans,ch:uniq([ans,`${b} : ${a}`,`${a} : ${a+b}`,`${a+b} : ${b}`]),e:`${A} 수 : ${B} 수 = ${ans}. 앞에 오는 것이 비교하는 쪽이에요.`};}if(t===1){const ans=`${a} : ${b}`;return{q:`${b}에 대한 ${a}의 비를 나타내면?`,a:ans,ch:uniq([ans,`${b} : ${a}`,`${a} : ${a+b}`,`${a+b} : ${a}`]),e:`'${b}에 대한 ${a}의 비'에서 ${b}는 기준량, ${a}는 비교하는 양이에요. 비는 (비교하는 양) : (기준량)이니까 ${a} : ${b}`};}const ans=`${a} 대 ${b}`;return{q:`${a} : ${J(b,'을를')} 읽는 방법으로 알맞은 것은?`,a:ans,ch:uniq([ans,`${b} 대 ${a}`,`${a}분의 ${b}`,`${a} 더하기 ${b}`]),e:`비는 가운데의 ':'를 '대'라고 읽어서 '${a} 대 ${b}'라고 읽어요.`};});
 sk('11f','6-1',4,'비율을 분수로 나타내기',R=>{const a=R.i(1,9);let b=R.i(2,12);if(a>=b)b=a+R.i(1,5);const ans=frac(a,b);const alt=uniq([ans,frac(b,a),frac(a,a+b),`${a}/${b+1}`]).filter(x=>x!==ans||true);return{q:`${a} : ${b}의 비율을 기약분수로 나타내면?`,a:ans,ch:uniq([ans,frac(b,a),frac(a,a+b),`${a+1}/${b}`.replace(/^(\d+)\/(\d+)$/,(m,x,y)=>frac(+x,+y))]),e:`비율 = 비교하는 양 ÷ 기준량 = ${a} ÷ ${b} = ${a}/${b}${ans!==`${a}/${b}`?` = ${ans}`:''}`};});
-sk('11g','6-1',4,'비율을 소수·백분율로 나타내기',R=>{const t=R.i(0,2);if(t===0){const p=R.i(1,19)*5,ans=fmtN(p/100,2);const c=choicesNum(p/100,[p/10,p,p/1000,(p+5)/100],R.r,v=>fmtN(v,3));return{q:`${p}%를 소수로 나타내면?`,a:ans,ch:uniq([ans,fmtN(p/10,2),String(p),fmtN(p/1000,3)]),e:`1% = 0.01이에요. ${p}% = ${p} × 0.01 = ${ans}`};}if(t===1){const p=R.i(1,19)*5,d=fmtN(p/100,2);return{q:`비율 ${d}를 백분율로 나타내면?`,a:`${p}%`,ch:uniq([`${p}%`,`${p/10}%`,`${p*10}%`,`${p+5}%`]),e:`비율에 100을 곱해요. ${d} × 100 = ${p}(%)`};}const D=R.p([2,4,5,10,20,25,50]),N=R.i(1,D-1),p=N/D*100;if(p!==Math.round(p))return null;return{q:`비율 ${N}/${D}을 백분율로 나타내면?`,a:`${p}%`,ch:uniq([`${p}%`,`${N}%`,`${p/10}%`,`${Math.min(100,p+10)}%`]),e:`비율에 100을 곱하면 백분율이에요. ${N}/${D} × 100 = ${p}(%)`};});
-sk('11h','6-1',4,'백분율로 비교하기',R=>{if(R.r()<.55){const T=R.p([20,25,40,50,80,100,200,250,400]),pct=R.p([5,10,15,20,25,30,40,50,60,75,80]),x=T*pct/100;if(x!==Math.round(x))return null;return{q:`전체 ${T}명 중 ${x}명이 안경을 썼어요. 안경을 쓴 학생은 전체의 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${x}%`,`${100-pct}%`,`${pct+5}%`]),e:`백분율은 전체를 100으로 보았을 때의 비율이에요. (부분 ÷ 전체) × 100으로 구해요. ${x} ÷ ${T} × 100 = ${pct}(%)`};}const base=R.p([40,60,80,100,120,200,300,400,500]),p=R.p([10,15,20,25,30,40,50,60,75]),n=base*p/100;if(n!==Math.round(n))return null;const c=choicesNum(n,[base*p,p,base-n,n+10],R.r);return{q:`${base}의 ${p}%는 얼마일까요?`,...c,e:`${p}%는 ${p/100}이에요. 전체 ${base}에 ${p/100}을 곱해요. ${base} × ${p/100} = ${n}`};});
+sk('11g','6-1',4,'비율을 소수·백분율로 나타내기',R=>{const t=R.i(0,2);if(t===0){const p=R.i(1,19)*5,ans=fmtN(p/100,2);return{q:`${p}%를 소수로 나타내면?`,a:ans,ch:uniq([ans,fmtN(p/10,2),String(p),fmtN(p/1000,3),fmtN((p+5)/100,2)]).slice(0,4),e:`1% = 0.01이에요. ${p}% = ${p} × 0.01 = ${ans}`};}if(t===1){const p=R.i(1,19)*5,d=fmtN(p/100,2);const ch=uniq([p,p/10,p*10<=100?p*10:100-p,p+5<=100?p+5:p-5,p>5?p-5:p+10,p+10<=100?p+10:p-10].filter(v=>v>0&&v<=100)).slice(0,4).map(v=>v+'%');return{q:`비율 ${d}를 백분율로 나타내면?`,a:`${p}%`,ch,e:`비율에 100을 곱해요. ${d} × 100 = ${p}(%)`};}const D=R.p([2,4,5,10,20,25,50]),N=R.i(1,D-1),p=N/D*100;if(p!==Math.round(p))return null;const ch=uniq([p,N,p/10,p+10<=100?p+10:p-10,100-p,p>5?p-5:p+5].filter(v=>v>0&&v<=100)).slice(0,4).map(v=>v+'%');return{q:`비율 ${N}/${D}을 백분율로 나타내면?`,a:`${p}%`,ch,e:`비율에 100을 곱하면 백분율이에요. ${N}/${D} × 100 = ${p}(%)`};});
+sk('11h','6-1',4,'백분율로 비교하기',R=>{if(R.r()<.55){const T=R.p([20,25,40,50,80,100,200,250,400]),pct=R.p([5,10,15,20,25,30,40,50,60,75,80]),x=T*pct/100;if(x!==Math.round(x))return null;const ch=uniq([pct,x<=100?x:null,100-pct,pct+5,pct-5,pct+10].filter(v=>v>0&&v<=100)).slice(0,4).map(v=>v+'%');return{q:`전체 ${T}명 중 ${x}명이 안경을 썼어요. 안경을 쓴 학생은 전체의 몇 %일까요?`,a:`${pct}%`,ch,e:`백분율은 전체를 100으로 보았을 때의 비율이에요. (부분 ÷ 전체) × 100으로 구해요. ${x} ÷ ${T} × 100 = ${pct}(%)`};}const base=R.p([40,60,80,100,120,200,300,400,500]),p=R.p([10,15,20,25,30,40,50,60,75]),n=base*p/100;if(n!==Math.round(n))return null;const c=choicesNum(n,[base*p,p,base-n,n+10],R.r);return{q:`${base}의 ${p}%는 얼마일까요?`,...c,e:`${p}%는 ${p/100}이에요. 전체 ${base}에 ${p/100}을 곱해요. ${base} × ${p/100} = ${n}`};});
 sk('11i','6-1',4,'비교하는 양과 비율 구하기',R=>{const B=R.p([20,40,60,80,100,120,200]),r=R.p([.2,.25,.4,.5,.6,.75,.8]),V=B*r;if(V!==Math.round(V))return null;if(R.r()<.5)return{q:`기준량이 ${B}이고 비율이 ${r}일 때 비교하는 양은 얼마일까요?`,...choicesNum(V,lowHigh(R,V,[B+V,B-V,Math.round(B/r),V+B/10,V-B/10,V-B/20,V/10,V*10]),R.r),e:`비교하는 양 = 기준량 × 비율 = ${B} × ${r} = ${V}`};return{q:`기준량이 ${B}이고 비교하는 양이 ${V}일 때 비율은 얼마일까요?`,...choicesNum(r,lowHigh(R,r,[B/V,V/100,1-r,r+.1,r+.2,r-.1,r*10,r*10%1?r-.15:r/10]),R.r,v=>fmtN(v,2)),e:`비율 = 비교하는 양 ÷ 기준량 = ${V} ÷ ${B} = ${fmtN(r,2)}`};}); // 기준량 구하기는 (자연수)÷(소수)를 배우는 6-2로 옮겼어요(6zBase)
 sk('11j','6-1',4,'속력 · 인구 밀도',R=>{if(R.r()<.55){const t=R.i(2,6),v=R.i(3,15)*10,d=t*v;const c=choicesNum(v,[d,d+t,v+10,v-10],R.r);return{q:`자동차가 ${t}시간 동안 ${d} km를 달렸어요. 한 시간 동안 평균 몇 km를 달린 셈일까요?`,...c,e:`속력 = 거리 ÷ 시간 = ${d} ÷ ${t} = ${v}(km/시)`};}const A=R.i(2,9)*10,k=R.i(2,9)*10,P=A*k;const c=choicesNum(k,[P,A,k+10,k-10],R.r);return{q:`넓이가 ${A} km²인 지역에 ${nf(P)}명이 살고 있어요. 1 km²당 몇 명이 살고 있을까요?`,...c,e:`인구 밀도 = 인구 ÷ 넓이 = ${nf(P)} ÷ ${A} = ${k}(명)`};});
-sk('11k','6-1',4,'할인율 · 농도 · 득표율',R=>{const t=R.i(0,2);if(t===0){const P=R.p([1000,2000,2500,4000,5000,8000,10000,20000]),pct=R.p([10,20,25,30,40,50]),D=P*pct/100;if(D!==Math.round(D))return null;return{q:`정가 ${nf(P)}원인 물건을 ${nf(D)}원 할인해서 팔아요. 할인율은 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${100-pct}%`,`${pct+10}%`,`${pct/2}%`]),e:`할인율 = 할인 금액 ÷ 정가 × 100 = ${nf(D)} ÷ ${nf(P)} × 100 = ${pct}(%)`};}if(t===1){const T=R.p([100,200,250,400,500]),pct=R.p([5,10,15,20,25]),S=T*pct/100;if(S!==Math.round(S))return null;return{q:`소금물 ${T} g에 소금이 ${S} g 녹아 있어요. 소금물의 진하기는 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${S}%`,`${100-pct}%`,`${pct+5}%`]),e:`소금물의 진하기 = 소금의 양 ÷ 소금물의 양 × 100 = ${S} ÷ ${T} × 100 = ${pct}(%)`};}const V=R.p([200,250,400,500,800]),pct=R.p([20,25,30,40,50,60]),n=V*pct/100;if(n!==Math.round(n))return null;return{q:`투표한 학생 ${V}명 중 ${n}명이 가 후보를 뽑았어요. 가 후보의 득표율은 몇 %일까요?`,a:`${pct}%`,ch:uniq([`${pct}%`,`${n}%`,`${100-pct}%`,`${pct+10}%`]),e:`득표율 = ${n} ÷ ${V} × 100 = ${pct}(%)`};});
+sk('11k','6-1',4,'할인율 · 농도 · 득표율',R=>{const pctCh=(ans,xs)=>uniq([ans,...xs].filter(v=>v>0&&v<=100)).slice(0,4).map(v=>v+'%');const t=R.i(0,2);if(t===0){const P=R.p([1000,2000,2500,4000,5000,8000,10000,20000]),pct=R.p([10,20,25,30,40,50]),D=P*pct/100;if(D!==Math.round(D))return null;return{q:`정가 ${nf(P)}원인 물건을 ${nf(D)}원 할인해서 팔아요. 할인율은 몇 %일까요?`,a:`${pct}%`,ch:pctCh(pct,[100-pct,pct+10,pct/2,pct-5,pct+20]),e:`할인율 = 할인 금액 ÷ 정가 × 100 = ${nf(D)} ÷ ${nf(P)} × 100 = ${pct}(%)`};}if(t===1){const T=R.p([100,200,250,400,500]),pct=R.p([5,10,15,20,25]),S=T*pct/100;if(S!==Math.round(S))return null;return{q:`소금물 ${T} g에 소금이 ${S} g 녹아 있어요. 소금물의 진하기는 몇 %일까요?`,a:`${pct}%`,ch:pctCh(pct,[S,100-pct,pct+5,pct+10,pct*2,pct-5]),e:`소금물의 진하기 = 소금의 양 ÷ 소금물의 양 × 100 = ${S} ÷ ${T} × 100 = ${pct}(%)`};}const V=R.p([200,250,400,500,800]),pct=R.p([20,25,30,40,50,60]),n=V*pct/100;if(n!==Math.round(n))return null;return{q:`투표한 학생 ${V}명 중 ${n}명이 가 후보를 뽑았어요. 가 후보의 득표율은 몇 %일까요?`,a:`${pct}%`,ch:pctCh(pct,[n,100-pct,pct+10,pct-10,pct/2,pct+20]),e:`득표율 = ${n} ÷ ${V} × 100 = ${pct}(%)`};});
 
 // ---------- 6-1 · 여러 가지 그래프 ----------
 const catSet=R=>{const names=[...NM].sort(()=>R.r()-.5).slice(0,4),pcts=pctSet(R,4);return{names,pcts};};
@@ -2156,7 +2156,7 @@ const rectT=(cx,cy,w,h,sq)=>`<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" heig
 sk('13y','3-1',2,'직각삼각형 · 정사각형 찾기',R=>{const k=shuf(R,['rt','rect','sq']),lab=['가','나','다'];let s='';k.forEach((t,i)=>{const cx=50+i*100;if(t==='rt')s+=poly([[cx-34,86],[cx+34,86],[cx-34,26]],'#fff4d6',2.5);else if(t==='rect')s+=rectT(cx,56,72,44,false);else s+=rectT(cx,56,52,52,true);s+=tx(cx,112,lab[i],{s:16});});
  const wantSq=R.r()<.5,tg=wantSq?'sq':'rt';return{q:`${wantSq?'정사각형':'직각삼각형'}은 어느 것일까요?`,pic:SV(300,120,s,340),a:lab[k.indexOf(tg)],ch:lab,e:wantSq?'네 각이 모두 직각이고 네 변의 길이가 모두 같은 도형이 정사각형이에요. (같은 길이의 변에는 같은 표시가 있어요.)':'한 각이 직각인 삼각형이 직각삼각형이에요.'};});
 sk('13z','3-1',2,'직각삼각형 · 직사각형 이름',R=>{const rt=R.r()<.5;let s;if(rt){const w=R.i(80,130),h=R.i(50,85);s=poly([[130-w/2,115],[130+w/2,115],[130-w/2,115-h]],'#fff4d6');s+=RM(130-w/2,115,0,-1,1,0,10);}else{const w=R.i(120,170),h=R.i(50,70);s=`<rect x="${130-w/2}" y="${75-h/2}" width="${w}" height="${h}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>`+RM(130-w/2,75+h/2,0,-1,1,0,10)+RM(130+w/2,75+h/2,0,-1,-1,0,10)+RM(130-w/2,75-h/2,0,1,1,0,10)+RM(130+w/2,75-h/2,0,1,-1,0,10);}
- const ans=rt?'직각삼각형':'직사각형';return{q:'빨간색 표시는 직각이에요. 이 도형의 이름은 무엇일까요?',pic:SV(260,150,s,300),a:ans,ch:['직각삼각형','직사각형','정사각형'],e:rt?'삼각형이고 한 각이 직각이니까 직각삼각형이에요.':'네 각이 모두 직각인 사각형이라서 직사각형이에요. 이 그림에서는 가로와 세로의 길이가 달라 정사각형은 아니에요.'};});
+ const ans=rt?'직각삼각형':'직사각형';return{q:'빨간색 표시는 직각이에요. 이 도형의 이름은 무엇일까요?',pic:SV(260,150,s,300),a:ans,ch:['직각삼각형','직사각형','정사각형','오각형'],e:rt?'삼각형이고 한 각이 직각이니까 직각삼각형이에요.':'네 각이 모두 직각인 사각형이라서 직사각형이에요. 이 그림에서는 가로와 세로의 길이가 달라 정사각형은 아니에요.'};});
 // ---- 3-2 원 ----
 const circG=(R,extra,cx=130,cy=75,r=62)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff4d6" stroke="${INK}" stroke-width="3"/>${extra}`;
 sk('14a','3-2',3,'원의 중심 · 반지름 · 지름',R=>{const t=R.i(0,2),a=R.i(0,359)*Math.PI/180;let ex='';const dx=Math.cos(a)*62,dy=Math.sin(a)*62;
@@ -2242,7 +2242,7 @@ sk('14q','4-2',4,'평행선 사이의 거리(그림)',R=>{const xs=shuf(R,[55,13
 sk('14r','4-2',4,'평행사변형의 각과 변(그림)',R=>{const a=R.p([50,55,60,65,70,75,80,100,110,120,130]),h=70,w=R.i(100,130),ox=h/Math.tan(rad(a));let P=[[0,0],[w,0],[w+ox,-h],[ox,-h]];P=fit(P,200,92,130,76);const L=['ㄱ','ㄴ','ㄷ','ㄹ'],c=cen(P);let s=poly(P);P.forEach((p,i)=>{const q=outPt(p,c,15);s+=tx(q[0],q[1]+6,L[i],{s:18});});
  const t=R.i(0,2);if(t<2){{const u1=[P[1][0]-P[0][0],P[1][1]-P[0][1]],u2=[P[3][0]-P[0][0],P[3][1]-P[0][1]],l1=Math.hypot(...u1),l2=Math.hypot(...u2),bx=u1[0]/l1+u2[0]/l2,by=u1[1]/l1+u2[1]/l2,bl=Math.hypot(bx,by);s+=tx(P[0][0]+bx/bl*30,P[0][1]+by/bl*30+4,a+'°',{s:12,c:RED});}const ans=t===0?a:180-a;return{q:`평행사변형 ㄱㄴㄷㄹ에서 각 ㄱ이 ${a}°일 때, 각 ${t===0?'ㄷ':'ㄴ'}은 몇 도일까요?`,pic:SV(260,150,s,300),a:ans+'°',ch:[ans+'°',...[...new Set([(t===0?180-a:a)+'°',(360-2*a)+'°',(ans+10)+'°',(ans+20)+'°'])].filter(x=>x!==ans+'°').slice(0,3)],e:t===0?`평행사변형에서 마주 보는 두 각의 크기는 같아요. 각 ㄷ = ${a}°`:`이웃한 두 각의 크기의 합은 180°예요. 180 − ${a} = ${180-a}(°)`};}
  const x=R.i(4,12),y=R.i(3,10);const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];const m1=outPt(mid(P[0],P[1]),c,16),m2=outPt(mid(P[0],P[3]),c,16);s+=tx(m1[0],m1[1]+4,x+' cm',{s:12,c:RED})+tx(m2[0]-6,m2[1]+4,y+' cm',{s:12,c:RED});const ask=R.r()<.5;
- return{q:`평행사변형 ㄱㄴㄷㄹ에서 변 ${ask?'ㄹㄷ':'ㄴㄷ'}의 길이는 몇 cm일까요?`,pic:SV(260,150,s,300),a:(ask?x:y)+' cm',ch:[(ask?x:y)+' cm',...[...new Set([(ask?y:x)+' cm',(x+y)+' cm',(2*(ask?x:y))+' cm',((ask?x:y)+1)+' cm'])].filter(x=>x!==(ask?x:y)+' cm').slice(0,3)],e:`평행사변형에서 마주 보는 변의 길이는 같아요. 변 ${ask?'ㄹㄷ은 변 ㄱㄴ':'ㄴㄷ은 변 ㄱㄹ'}과 같으니까 ${ask?x:y} cm예요.`};});
+ return{q:`평행사변형 ㄱㄴㄷㄹ에서 변 ${ask?'ㄹㄷ':'ㄴㄷ'}의 길이는 몇 cm일까요?`,pic:SV(260,150,s,300),a:(ask?x:y)+' cm',ch:[(ask?x:y)+' cm',...[...new Set([(ask?y:x)+' cm',(x+y)+' cm',(2*(ask?x:y))+' cm',((ask?x:y)+1)+' cm',((ask?x:y)+2)+' cm',Math.max(1,(ask?x:y)-1)+' cm'])].filter(v=>v!==(ask?x:y)+' cm').slice(0,3)],e:`평행사변형에서 마주 보는 변의 길이는 같아요. 변 ${ask?'ㄹㄷ은 변 ㄱㄴ':'ㄴㄷ은 변 ㄱㄹ'}과 같으니까 ${ask?x:y} cm예요.`};});
 // ---- 4-2 다각형 ----
 const regP=(n,cx,cy,r,o=-90)=>[...Array(n)].map((_,i)=>[cx+Math.cos(rad(o+i*360/n))*r,cy+Math.sin(rad(o+i*360/n))*r]);
 const polyShape=(R,cx,cy,r)=>{if(R.r()<.3){return[[-.9,-.9],[.9,-.9],[.25,0],[.9,.9],[-.9,.9]].map(p=>[cx+p[0]*r,cy+p[1]*r]);}const n=R.i(4,6),o=R.i(0,359);return regP(n,cx,cy,r*1.0,o).map((p,i)=>[p[0]+(R.r()-.5)*8,p[1]+(R.r()-.5)*8]);};
@@ -2309,7 +2309,7 @@ const xf=(P,ang,flip)=>P.map(([x,y])=>{x=flip?-x:x;return[x*Math.cos(rad(ang))-y
 const triPanels=(R,P,labelsA,labelsB,sideLab)=>{const T1=fit(P,90,sideLab?78:88,78,sideLab?76:72),Q=xf(P,R.i(1,7)*45,R.r()<.5),T2=fit(Q,80,72,224,74);let s=poly(T1)+poly(T2);const c1=cen(T1),c2=cen(T2),used=[];T1.forEach((p,i)=>{const q=outPt(p,c1,15);used.push([q[0],q[1],17,17]);s+=tx(q[0],q[1]+6,labelsA[i],{s:16});});T2.forEach((p,i)=>{const q=outPt(p,c2,15);s+=tx(q[0],q[1]+6,labelsB[i],{s:16});});
  if(sideLab)sideLab.forEach(([i,j,t])=>{const a=T1[i],b=T1[j],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],sd=(m[0]-c1[0])*(a[1]-b[1])+(m[1]-c1[1])*(b[0]-a[0])>=0?1:-1,q=segLabelSpot(a,b,28,10,[],used,{sides:[sd]});used.push([q[0],q[1],28,12]);s+=tx(q[0],q[1]+4,t,{s:12,c:RED});});return{s,T1,T2};};
 sk('15g','5-2',3,'합동인 도형의 대응변(그림)',R=>{let a=R.i(3,9),b=R.i(3,9),c=R.i(3,9);if(a+b<=c||a+c<=b||b+c<=a||a===b||b===c||a===c)return null;const P=rawTriSide(a,b,c),L1=['ㄱ','ㄴ','ㄷ'],L2=['ㄹ','ㅁ','ㅂ'];const o=triPanels(R,P,L1,L2,[[0,1,c+' cm'],[1,2,a+' cm'],[0,2,b+' cm']]);
- const pairs=[['ㄹㅁ',c,'ㄱㄴ'],['ㅁㅂ',a,'ㄴㄷ'],['ㄹㅂ',b,'ㄱㄷ']],p=R.p(pairs);const ch=[a,b,c].map(v=>v+' cm');return{q:'삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 변 '+p[0]+'의 길이는 몇 cm일까요?',pic:SV(290,150,o.s,330),a:p[1]+' cm',ch,e:`합동인 도형에서 대응변의 길이는 같아요. 변 ${p[0]}의 대응변은 변 ${p[2]}이니까 ${p[1]} cm예요.`};});
+ const pairs=[['ㄹㅁ',c,'ㄱㄴ'],['ㅁㅂ',a,'ㄴㄷ'],['ㄹㅂ',b,'ㄱㄷ']],p=R.p(pairs);const ch=[a,b,c,Math.max(a,b,c)+1].map(v=>v+' cm');return{q:'삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 변 '+p[0]+'의 길이는 몇 cm일까요?',pic:SV(290,150,o.s,330),a:p[1]+' cm',ch,e:`합동인 도형에서 대응변의 길이는 같아요. 변 ${p[0]}의 대응변은 변 ${p[2]}이니까 ${p[1]} cm예요.`};});
 sk('15h','5-2',3,'합동인 도형의 대응각(그림)',R=>{const A=R.i(4,8)*10,B=R.i(4,8)*10,C=180-A-B;if(C<40||C>100||A===B||B===C||A===C)return null;const P=rawTriAng(A,B,C),L1=['ㄱ','ㄴ','ㄷ'],L2=['ㄹ','ㅁ','ㅂ'];const o=triPanels(R,P,L1,L2,null);let s=o.s;[A,B,C].forEach((v,i)=>{const q=wedgeSpot(o.T1[i],o.T1[(i+1)%3],o.T1[(i+2)%3],v>99?22:17,8);s+=tx(q[0],q[1]+4,v+'°',{s:11,c:RED});});
  const pairs=[['ㄹ',A,'ㄱ'],['ㅁ',B,'ㄴ'],['ㅂ',C,'ㄷ']],p=R.p(pairs);return{q:`삼각형 ㄱㄴㄷ과 삼각형 ㄹㅁㅂ은 서로 합동이에요. 각 ${p[0]}은 몇 도일까요?`,pic:SV(290,150,s,330),a:p[1]+'°',ch:[p[1]+'°',...[...new Set([A,B,C,p[1]+10,p[1]+20,Math.max(10,p[1]-10)].map(v=>v+'°'))].filter(x=>x!==p[1]+'°').slice(0,3)],e:`합동인 도형에서 대응각의 크기는 같아요. 각 ${p[0]}의 대응각은 각 ${p[2]}이니까 ${p[1]}°예요.`};});
 const SH={
@@ -2390,7 +2390,7 @@ sk('15v','6-1',4,'그림으로 비와 비율 나타내기',R=>{let a=R.i(2,9),b=
  if(t===0){const ans=`${b} : ${a}`;return{q:'빨간색 사각형 수에 대한 파란색 사각형 수의 비를 나타낸 것은?',pic:SV(262,72,s,320),a:ans,ch:[ans,`${a} : ${b}`,`${a} : ${a+b}`,`${b} : ${a+b}`],e:`'빨간색에 대한 파란색'은 (파란색) : (빨간색)이에요. ${b} : ${a}`};}
  const ans=`${b}/${a}`;return{q:'빨간색 사각형 수에 대한 파란색 사각형 수의 비율을 분수로 나타내면?',pic:SV(262,72,s,320),a:ans,ch:[ans,`${a}/${b}`,`${b}/${a+b}`,`${a}/${a+b}`],e:`비율은 (비교하는 양) ÷ (기준량)이에요. 파란색 ${b}개, 기준(빨간색) ${a}개이니까 ${b}/${a}${hasJong(String(b))?'이에요':'예요'}.`};});
 sk('15w','6-1',4,'모눈 그림의 색칠한 부분은 몇 %',R=>{const tot=R.p([10,20,25,50]),[cols,rows]={10:[5,2],20:[5,4],25:[5,5],50:[10,5]}[tot],k=R.i(1,tot-1);const u=tot===50?20:26,gx=(260-cols*u)/2;let s='';for(let i=0;i<tot;i++){const x=gx+(i%cols)*u,y=8+Math.floor(i/cols)*u;s+=`<rect x="${x}" y="${y}" width="${u}" height="${u}" fill="${i<k?'#ffb74d':'#fffdf5'}" stroke="${INK}" stroke-width="1.5"/>`;}
- const p=k*100/tot;const c=choicesNum(p,[k,100-p,p+10,k*10],R.r,v=>v+'%');return{q:'색칠한 부분은 전체의 몇 %일까요?',pic:SV(260,rows*u+16,s,300),...c,e:`전체 ${tot}칸 중 ${k}칸이에요. ${k}/${tot} = ${p}/100이니까 ${p}%예요.`};});
+ const p=k*100/tot;const ws=[k,100-p,p+10<=100?p+10:p-10,k*10<=100?k*10:(p>20?p-20:p+20),p>5?p-5:p+5,p>2?p-2:p+2,p+4<=100?p+4:p-4].filter(v=>v>0&&v<=100&&v!==p);const c=choicesNum(p,ws,R.r,v=>v+'%');return{q:'색칠한 부분은 전체의 몇 %일까요?',pic:SV(260,rows*u+16,s,300),...c,e:`전체 ${tot}칸 중 ${k}칸이에요. ${k}/${tot} = ${p}/100이니까 ${p}%예요.`};});
 // ---------- 6-1 그래프 ----------
 const BC=['#ff9800','#42a5f5','#66bb6a','#ec407a','#ab47bc'];
 const pctSet=R=>{let v;do{v=[R.i(2,8)*5,R.i(2,8)*5,R.i(2,8)*5];}while(v[0]+v[1]+v[2]>=90);v.push(100-v[0]-v[1]-v[2]);return v;};
@@ -2460,7 +2460,7 @@ const CMP=[['코끼리','병아리','무거운','가벼운'],['기차','연필',
 
 // ---------- 1-1 ----------
 sk('17a','1-1',1,'몇째인지 알아보기(순서)',R=>{const n=R.i(5,9),arr=sh(R,ANI).slice(0,n),k=R.i(1,n-2),fr=R.r()<.6;const idx=fr?k:n-1-k,opp=fr?n-1-k:k,a=arr[idx];
- return{q:`${fr?'앞':'뒤'}에서 ${ORD[k]} 동물은 어느 것일까요?`,pic:'<div style="display:flex;justify-content:space-between;font-size:14px"><span>앞 →</span><span>← 뒤</span></div>'+row(arr,20),a,ch:uniq([a,arr[opp],arr[idx+1],arr[idx-1]]),e:`${fr?'앞':'뒤'}에서부터 하나, 둘, 셋… 하고 세어 ${ORD[k]}에 있는 동물은 ${a}예요.`};});
+ return{q:`${fr?'앞':'뒤'}에서 ${ORD[k]} 동물은 어느 것일까요?`,pic:'<div style="display:flex;justify-content:space-between;font-size:14px"><span>앞 →</span><span>← 뒤</span></div>'+row(arr,20),a,ch:uniq([a,arr[opp],arr[idx+1],arr[idx-1],...arr]).slice(0,4),e:`${fr?'앞':'뒤'}에서부터 하나, 둘, 셋… 하고 세어 ${ORD[k]}에 있는 동물은 ${a}예요.`};});
 sk('17b','1-1',1,'사이에 있는 수',R=>{const a=R.i(1,7);const c=choicesNum(a+1,[a,a+2,a+3,a-1],R.r);return{q:`${J(a,'와과')} ${a+2} 사이에 있는 수는?`,...c,m:MODEL.line(0,10,1,a+1,i=>String(i)),e:`${a}보다 1 크고 ${a+2}보다 1 작은 수예요. ${a}, ${a+1}, ${a+2} 순서로 놓여 있어요.`};});
 sk('17c','1-1',2,'모양별로 세어 보기',R=>{const ks=Object.keys(SOL);
  if(R.r()<.4){const cn=sh(R,[1,2,3,4,5]).slice(0,3),ord=sh(R,ks),arr=[];ord.forEach((k,i)=>{for(let j=0;j<cn[i];j++)arr.push(R.p(SOL[k]));});const mx=ord[cn.indexOf(Math.max(...cn))];
@@ -2469,9 +2469,9 @@ sk('17c','1-1',2,'모양별로 세어 보기',R=>{const ks=Object.keys(SOL);
  return{q:`${k}인 물건은 모두 몇 개일까요?`,pic:row(sh(R,arr),28),a:tc,ch:[tc,tc+1,tc-1,tc+2],e:`${k}인 물건만 하나씩 짚으며 세어 보면 ${tc}개예요.`};});
 sk('17d','1-1',3,'이야기에 알맞은 식 고르기',R=>{const[A,B]=pick2(R,R.p(GR));
  if(R.r()<.5){const a=R.i(1,8),b=R.i(1,9-a),s=a+b,x=Math.max(a,b),y=Math.min(a,b),ans=`${a} + ${b} = ${s}`;
-  return{q:`${A} ${josa(a+'개','와과')} ${B} ${josa(b+'개','이가')} 있어요. 모두 몇 개인지 알아보는 식은?`,a:ans,ch:uniq([ans,`${x} − ${y} = ${x-y}`,`${s} − ${a} = ${b}`,`${s} − ${b} = ${a}`]),m:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),e:`두 수를 합하는 이야기이니까 덧셈식이에요. ${ans}`};}
+  return{q:`${A} ${josa(a+'개','와과')} ${B} ${josa(b+'개','이가')} 있어요. 모두 몇 개인지 알아보는 식은?`,a:ans,ch:uniq([ans,`${x} − ${y} = ${x-y}`,`${s} − ${a} = ${b}`,`${s} − ${b} = ${a}`,`${a+1} + ${b} = ${s+1}`,`${s} + ${a} = ${s+a}`]).slice(0,4),m:MODEL.dots(a)+MODEL.dots(b,'#4dabf7'),e:`두 수를 합하는 이야기이니까 덧셈식이에요. ${ans}`};}
  const a=R.i(2,9),b=R.i(1,a-1),d=a-b,ans=`${a} − ${b} = ${d}`;
- return{q:`${josa(A,'이가')} ${a}개 있어요. ${josa(b+'개','을를')} 친구에게 주면 몇 개가 남는지 알아보는 식은?`,a:ans,ch:uniq([ans,`${a} + ${b} = ${a+b}`,`${a} − ${d} = ${b}`,`${d} + ${b} = ${a}`]),m:MODEL.dots(a),e:`덜어 내고 남은 수를 구하니까 뺄셈식이에요. ${ans}`};});
+ return{q:`${josa(A,'이가')} ${a}개 있어요. ${josa(b+'개','을를')} 친구에게 주면 몇 개가 남는지 알아보는 식은?`,a:ans,ch:uniq([ans,`${a} + ${b} = ${a+b}`,`${a} − ${d} = ${b}`,`${d} + ${b} = ${a}`,`${a+1} − ${b} = ${d+1}`,`${a} + ${d} = ${a+d}`]).slice(0,4),m:MODEL.dots(a),e:`덜어 내고 남은 수를 구하니까 뺄셈식이에요. ${ans}`};});
 sk('17e','1-1',3,'수를 둘로 가르기',R=>{const t=R.i(4,9),a=R.i(1,t-1),ok=`${J(a,'와과')} ${t-a}`,bad=[];
  for(const dx of [0,1,2,-1])for(const dy of [1,2]){const x=a+dx,y=t-a+dy;if(x>=1&&y>=1&&x+y!==t){const s=`${J(x,'와과')} ${y}`;if(s!==ok&&!bad.includes(s))bad.push(s);}}
  return{q:`${J(t,'을를')} 두 수로 가르려고 해요. 알맞은 것은?`,a:ok,ch:[ok,...bad.slice(0,3)],g1:[G1Math.step('한쪽에 '+a+'개를 놓아 볼까요?',a+' + □ = '+t,t-a),G1Math.pick('두 수를 다시 모아서 확인해요.','모으면 '+J(t,'이가')+' 되는 두 수는 □')],m:MODEL.dots(t),e:`${J(a,'와과')} ${J(t-a,'을를')} 모으면 ${J(t,'이가')} 돼요. 다른 보기는 모아도 ${J(t,'이가')} 되지 않아요.`};});
@@ -2953,7 +2953,7 @@ sk('21r','3-1',5,'끝난 시각으로 시작한 시각 찾기',R=>{const eh=R.i(
 const pie=(d,n)=>{const cx=80,cy=80,r=70;let s='';for(let i=0;i<d;i++){const a0=-Math.PI/2+i*2*Math.PI/d,a1=-Math.PI/2+(i+1)*2*Math.PI/d;s+=`<path d="M${cx} ${cy} L${cx+r*Math.cos(a0)} ${cy+r*Math.sin(a0)} A${r} ${r} 0 0 1 ${cx+r*Math.cos(a1)} ${cy+r*Math.sin(a1)}Z" fill="${i<n?'#ff9f43':'#fff'}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;}return SV(160,160,s,170);};
 const grid=(rows,cols,n)=>{const u=34;let s='';for(let i=0;i<rows*cols;i++){const r=Math.floor(i/cols),c=i%cols;s+=`<rect x="${4+c*u}" y="${4+r*u}" width="${u}" height="${u}" fill="${i<n?'#4dabf7':'#fff'}" stroke="${INK}" stroke-width="2.5"/>`;}return SV(cols*u+8,rows*u+8,s,Math.min(300,cols*u+8));};
 sk('21s','3-1',6,'그림을 보고 분수로 나타내기(원·모눈)',R=>{let d,n,pic;if(R.r()<.55){d=R.p([3,4,5,6,8]);n=R.i(1,d-1);pic=pie(d,n);}else{const G=R.p([[2,3],[2,4],[3,3],[2,5],[3,4]]);d=G[0]*G[1];n=R.i(1,d-1);pic=grid(G[0],G[1],n);}
- const rest=R.r()<.4,ans=rest?`${d-n}/${d}`:`${n}/${d}`;return{q:`전체를 똑같이 나눈 그림이에요. ${rest?'색칠하지 않은':'색칠한'} 부분은 전체의 얼마일까요?`,pic,a:ans,ch:uniq([ans,rest?`${n}/${d}`:`${d-n}/${d}`,`${n}/${d-n}`,`${d}/${n}`]).slice(0,4),e:`전체가 똑같이 ${d}칸으로 나뉘어 있고, ${rest?'색칠하지 않은':'색칠한'} 칸은 ${rest?d-n:n}칸이에요. 그래서 ${ans}. (분모는 전체 칸 수, 분자는 ${rest?'색칠하지 않은':'색칠한'} 칸 수)`};});
+ const rest=R.r()<.4,ans=rest?`${d-n}/${d}`:`${n}/${d}`;const raw=[ans,rest?`${n}/${d}`:`${d-n}/${d}`,`${n}/${d-n}`,`${d}/${n}`,`${rest?d-n:n}/${d+1}`,`${(rest?d-n:n)>1?(rest?d-n:n)-1:(rest?d-n:n)+1}/${d}`,`${rest?n:d-n}/${d+1}`];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}return{q:`전체를 똑같이 나눈 그림이에요. ${rest?'색칠하지 않은':'색칠한'} 부분은 전체의 얼마일까요?`,pic,a:ans,ch,e:`전체가 똑같이 ${d}칸으로 나뉘어 있고, ${rest?'색칠하지 않은':'색칠한'} 칸은 ${rest?d-n:n}칸이에요. 그래서 ${ans}. (분모는 전체 칸 수, 분자는 ${rest?'색칠하지 않은':'색칠한'} 칸 수)`};});
 const KR=['','일','이','삼','사','오','육','칠','팔','구','십'];
 sk('21t','3-1',6,'분수 읽고 쓰기, 분모와 분자',R=>{const d=R.i(3,10),n=R.i(1,d-1),t=R.i(0,2),rd=`${KR[d]}분의 ${KR[n]}`;
  if(t===0){const nn=n+1<d?n+1:n-1;return{q:`${J(n+'/'+d,'을를')} 바르게 읽은 것은?`,a:rd,ch:uniq([rd,`${KR[n]}분의 ${KR[d]}`,`${KR[d<10?d+1:d-1]}분의 ${KR[n]}`,`${KR[d]}분의 ${KR[nn]}`]),e:`분수는 분모를 먼저 읽고 '분의', 그다음 분자를 읽어요. → ${rd}`};}
@@ -2970,7 +2970,7 @@ sk('21w','3-1',6,'mm와 cm를 소수로 나타내기',R=>{const t=R.i(0,2);
  if(t===0){let m=R.i(1,99);if(m%10===0)m++;const a=(m/10).toFixed(1);return{q:`${m} mm = □ cm에서 □는?`,a,ch:uniq([a,(m/100).toFixed(2),String(m),((m+1)/10).toFixed(1),m>1?((m-1)/10).toFixed(1):((m+2)/10).toFixed(1)]).slice(0,4),e:`1 mm = 0.1 cm예요. ${m} mm = ${a} cm`};}
  if(t===1){const cm=R.i(1,9),mm=R.i(1,9),a=`${cm}.${mm}`;return{q:`${cm} cm ${mm} mm = □ cm에서 □는?`,a,ch:uniq([a,`${cm}.${mm*10}`,`${mm}.${cm}`,`${cm+1}.${mm}`]),e:`${mm} mm = 0.${mm} cm니까 ${cm} cm ${mm} mm = ${a} cm예요.`};}
  const cm=R.i(1,9),mm=R.i(1,9),a=`${cm} cm ${mm} mm`;return{q:`${cm}.${mm} cm = □ cm □ mm에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${mm} cm ${cm} mm`,`${cm} cm ${mm<9?mm+1:mm-1} mm`,`${cm+1} cm ${mm} mm`]),e:`소수점 앞은 cm, 소수점 뒤(0.1 cm)는 mm예요. ${cm}.${mm} cm = ${a}`};});
-sk('21x','3-1',6,'분수와 소수의 크기 비교(가장 큰·작은 수)',R=>{const vs=sh(R,[1,2,3,4,5,6,7,8,9]).slice(0,3),big=R.r()<.5,items=vs.map(v=>R.r()<.5?[v,`${v}/10`]:[v,`0.${v}`]),t=items.reduce((m,x)=>(big?x[0]>m[0]:x[0]<m[0])?x:m);
+sk('21x','3-1',6,'분수와 소수의 크기 비교(가장 큰·작은 수)',R=>{const vs=sh(R,[1,2,3,4,5,6,7,8,9]).slice(0,4),big=R.r()<.5,items=vs.map(v=>R.r()<.5?[v,`${v}/10`]:[v,`0.${v}`]),t=items.reduce((m,x)=>(big?x[0]>m[0]:x[0]<m[0])?x:m);
  return{q:`가장 ${big?'큰':'작은'} 수는?`,a:t[1],ch:items.map(x=>x[1]),e:`분수와 소수를 모두 '0.1이 몇 개인지'로 바꿔서 비교해요. ${items.map(x=>`${J(x[1],'은는')} 0.1이 ${x[0]}개`).join(', ')}. 가장 ${big?'큰':'작은'} 수는 ${t[1]}.`};});
 
 // ---------- 3-2 · 곱셈 ----------
@@ -2997,7 +2997,7 @@ sk('22f','3-2',2,'모두 담으려면 몇 개 필요할까?(올림)',R=>{const k
  if(R.r()<.35)qs=`학생 ${N}명이 보트를 타려고 해요. 보트 한 척에 ${k}명씩 탈 수 있다면 보트는 적어도 몇 척 필요할까요?`;else qs=`${X[0]} ${N}${X[1]}를 한 ${X[2]}에 ${k}${X[1]}씩 담으면 ${josa(X[2],'은는')} 적어도 몇 개 필요할까요?`;
  const c=choicesNum(q+1,[q,q+2,r,N-k],R.r,String);return{q:qs,...c,e:`${N} ÷ ${k} = ${q} … ${r}. ${/^학생/.test(qs)?`남은 ${r}명도 타야`:`남은 ${r}도 담아야`} 하니까 ${q}에 1을 더한 ${q+1}이(가) 필요해요.`};});
 sk('22g','3-2',2,'몫이 몇 자리 수일까?',R=>{const k=R.i(2,9);let qv;if(R.r()<.5)qv=R.i(Math.ceil(100/k),99);else qv=R.i(100,Math.floor(999/k));const N=k*qv;
- const h=Math.floor(N/100),q=Math.floor(N/k),ch=['한 자리 수','두 자리 수','세 자리 수'],ans=ch[String(q).length-1];
+ const h=Math.floor(N/100),q=Math.floor(N/k),ch=['한 자리 수','두 자리 수','세 자리 수','네 자리 수'],ans=ch[String(q).length-1];
  return{q:`${N} ÷ ${k}의 몫은 몇 자리 수일까요?`,a:ans,ch,e:h>=k?`백의 자리 수 ${h}가 나누는 수 ${k}보다 크거나 같아서 백의 자리부터 몫이 생겨요. 그래서 몫은 세 자리 수예요. (${N} ÷ ${k} = ${q})`:`백의 자리 수 ${h}가 나누는 수 ${k}보다 작아서 백의 자리에는 몫을 쓸 수 없어요. 백·십의 자리를 함께 나누니까 몫은 두 자리 수예요. (${N} ÷ ${k} = ${q})`};});
 sk('22h','3-2',2,'틀린 나눗셈 찾기',R=>{const mkEq=()=>{const k=R.i(3,9),q=R.i(4,30),r=R.r()<.25?0:R.i(1,k-1);return{N:k*q+r,k,q,r};};
  const fmt=(N,k,q,r)=>r?`${N} ÷ ${k} = ${q} … ${r}`:`${N} ÷ ${k} = ${q}`;
@@ -3307,7 +3307,7 @@ sk('3y219','3-2',5,'이야기로 들이의 덧셈과 뺄셈',R=>{const plus=R.r(
  const A=L1*1000+m1,total=plus?A+m2:A-m2;if(total<=0||total%1000===0)return null;
  const fmt=v=>v>=1000?`${Math.floor(v/1000)} L ${v%1000} mL`:`${v} mL`;
  const ans=fmt(total);
- const cs=[fmt(total+100),fmt(total-100),fmt(total+200)].filter((x,i,a)=>x&&!x.includes(' 0 mL')&&a.indexOf(x)===i&&x!==ans);
+ const cs=[total+100,total-100,total+200,total-200,total+300,total-300].filter(v=>v>0&&v%1000!==0).map(fmt).filter((x,i,a)=>x&&a.indexOf(x)===i&&x!==ans).slice(0,3);
  return{q:`물통에 물이 ${L1} L ${m1} mL 들어 있어요. ${m2} mL를 ${plus?'더 부었어요':'덜어냈어요'}. ${plus?'물은 모두':'남은 물은'} 몇 L 몇 mL일까요?`,...G3mk(ans,cs),e:`${A} mL ${plus?'+':'−'} ${m2} mL = ${total} mL예요. ${total} mL는 ${ans}예요.`};});
 sk('3y220','3-2',5,'무게 비교하기(그림·저울)',R=>{const left=R.r()<.5,ans=left?'왼쪽':'오른쪽';
  return{q:'저울에서 어느 쪽이 더 무거울까요?',pic:G3balance(left),a:ans,ch:['왼쪽','오른쪽'],e:`${ans} 쪽이 아래로 내려가 있어요. 아래로 내려간 쪽이 더 무거워요.`};});
@@ -3320,7 +3320,7 @@ sk('3y223','3-2',5,'이야기로 무게의 덧셈과 뺄셈',R=>{const plus=R.r(
  const A=K1*1000+g1,total=plus?A+g2:A-g2;if(total<=0||total%1000===0)return null;
  const fmt=v=>v>=1000?`${Math.floor(v/1000)} kg ${v%1000} g`:`${v} g`;
  const ans=fmt(total);
- const cs=[fmt(total+100),fmt(total-100),fmt(total+200)].filter((x,i,a)=>x&&!x.includes(' 0 g')&&a.indexOf(x)===i&&x!==ans);
+ const cs=[total+100,total-100,total+200,total-200,total+300,total-300].filter(v=>v>0&&v%1000!==0).map(fmt).filter((x,i,a)=>x&&a.indexOf(x)===i&&x!==ans).slice(0,3);
  return{q:`상자에 사과가 ${K1} kg ${g1} g 들어 있어요. ${g2} g을 ${plus?'더 담았어요':'덜어냈어요'}. ${plus?'사과는 모두':'남은 사과는'} 몇 kg 몇 g일까요?`,...G3mk(ans,cs),e:`${A} g ${plus?'+':'−'} ${g2} g = ${total} g이에요. ${total} g은 ${ans}이에요.`};});
 
 // ---------- 6단원: 그림그래프 ----------
@@ -3374,7 +3374,7 @@ sk('23k','5-1',4,'분수와 소수 세 수 크기 비교',R=>{const mk=()=>{if(R
 sk('23l','5-1',5,'이야기로 분모가 다른 분수의 합',R=>{const[b,d]=R.p([[2,3],[3,4],[2,5],[4,6],[3,5],[6,4]]),a=R.i(1,b-1),c=R.i(1,d-1),L=lcm(b,d),n=a*L/b+c*L/d,ans=frm(n,L);
  const ch=uniq([ans,`${a+c}/${b+d}`,`${a+c}/${L}`,frm(n+1,L)]);if(ch.length<3)return null;return{q:`어제는 ${a}/${b}시간, 오늘은 ${c}/${d}시간 책을 읽었어요. 이틀 동안 읽은 시간은 모두 몇 시간일까요?`,a:ans,ch,e:`분모를 ${L}로 통분해요. ${a*L/b}/${L} + ${c*L/d}/${L} = ${n}/${L} → ${ans}`};});
 sk('23m','5-1',5,'어떤 수 구하기(분수의 뺄셈)',R=>{const[b,d]=R.p([[2,3],[3,4],[2,5],[4,6],[3,5]]),L=lcm(b,d),x=R.i(1,L-1),y=R.i(1,L-1);if(x+y>=2*L)return null;const sum=frm(x+y,L),ans=frm(x,L),cd=frm(y,L);if(ans===cd)return null;
- const ch=uniq([ans,frm(x+y+y,L),frm(Math.abs(x-1),L),frm(x+1,L)].filter(s=>s!=='0'));if(ch.length<3)return null;return{q:`□ + ${cd} = ${sum}에서 □는?`,a:ans,ch,e:`□ = ${sum} − ${cd}이에요. 분모를 ${L}로 맞춰 계산하면 ${ans}.`};});
+ const ch=uniq([ans,frm(x+y+y,L),x>1?frm(x-1,L):'',frm(x+1,L),frm(x+2,L),frm(x+y,L),frm(x+3,L)].filter(s=>s&&s!=='0')).slice(0,4);if(ch.length<4)return null;return{q:`□ + ${cd} = ${sum}에서 □는?`,a:ans,ch,e:`□ = ${sum} − ${cd}이에요. 분모를 ${L}로 맞춰 계산하면 ${ans}.`};});
 sk('23n','5-1',6,'둘레가 같은 직사각형의 넓이 비교',R=>{const P=R.i(8,16),w1=R.i(2,Math.floor((P-1)/2));let w2=R.i(2,Math.floor((P-1)/2)),t=0;while(w2===w1&&t++<30)w2=R.i(2,Math.floor((P-1)/2));if(w2===w1)return null;
  const a1=w1*(P-w1),a2=w2*(P-w2),big=R.r()<.5;return{q:`둘레가 ${2*P} cm로 같은 직사각형 가(가로 ${w1} cm, 세로 ${P-w1} cm)와 나(가로 ${w2} cm, 세로 ${P-w2} cm) 중 넓이가 더 ${big?'넓은':'좁은'} 것은?`,a:(a1>a2)===big?'가':'나',ch:['가','나'],e:`가의 넓이는 ${w1} × ${P-w1} = ${a1}(cm²), 나의 넓이는 ${w2} × ${P-w2} = ${a2}(cm²). 둘레가 같아도 넓이는 달라요.`};});
 sk('23o','5-1',6,'넓이가 같은 직사각형 찾기',R=>{const b=R.p([6,8,10,12,14]),h=R.i(4,12),A=b*h/2,xs=[2,3,4,5,6,7,8,9].filter(x=>A%x===0&&A/x>=2);if(!xs.length)return null;const x=R.p(xs),y=A/x,f=(p,q)=>`가로 ${p} cm, 세로 ${q} cm`,ans=f(x,y);
@@ -3573,7 +3573,7 @@ sk('25v','6-1',4,'인구 밀도 비교하기',R=>{let a1,a2,e1,e2,ok=false;for(l
 sk('25w','6-1',4,'할인 후 가격 구하기',R=>{const P=R.i(2,20)*1000,pc=R.p([10,20,25,30,40,50]),dis=P*pc/100;if(!Number.isInteger(dis))return null;const ans=P-dis;
  return{q:`정가가 ${nf(P)}원인 물건을 ${pc}% 할인하여 팔고 있어요. 할인된 가격은 얼마일까요?`,...choicesNum(ans,[dis,P+dis,P-dis*2||P,P*(100-pc)/10],R.r,v=>nf(v)+'원'),e:`할인 금액은 ${nf(P)} × ${pc}/100 = ${nf(dis)}(원)이에요. 할인된 가격은 ${nf(P)} − ${nf(dis)} = ${nf(ans)}(원)이에요.`};});
 sk('25x','6-1',4,'소금물의 진하기(농도) 구하기',R=>{const T=R.p([50,100,200,250,400,500]),pc=R.p([5,10,15,20,25,30,40]),s=T*pc/100;if(!Number.isInteger(s))return null;const w=T-s;
- return{q:`소금 ${s} g을 물 ${w} g에 모두 녹여 소금물을 만들었어요. 소금물의 진하기는 몇 %일까요?`,...choicesNum(pc,[Math.round(s/w*100),100-pc,s,pc+5],R.r,v=>v+'%'),e:`소금물의 양은 소금 + 물 = ${s} + ${w} = ${T}(g)이에요. 진하기 = ${s}/${T} × 100 = ${pc}(%)`};});
+ const ws=[Math.round(s/w*100),100-pc,s<100?s:null,pc+5,pc-5,pc+10,pc*2].filter(v=>v>0&&v<100&&v!==pc);return{q:`소금 ${s} g을 물 ${w} g에 모두 녹여 소금물을 만들었어요. 소금물의 진하기는 몇 %일까요?`,...choicesNum(pc,ws,R.r,v=>v+'%'),e:`소금물의 양은 소금 + 물 = ${s} + ${w} = ${T}(g)이에요. 진하기 = ${s}/${T} × 100 = ${pc}(%)`};});
 sk('25y','6-1',4,'분수·소수·백분율의 크기 비교',R=>{const vs=sh(R,[15,20,25,30,35,40,45,55,60,65,70,75,80,85]).slice(0,3),fm=sh(R,['f','d','p']);
  const it=vs.map((v,i)=>({v,s:fm[i]==='f'?imp(v,100):fm[i]==='d'?D(v,2):v+'%'})),big=R.r()<.5,t=it.reduce((m,x)=>(big?x.v>m.v:x.v<m.v)?x:m);
  return{q:`다음 세 수 중 가장 ${big?'큰':'작은'} 수는?`,a:t.s,ch:it.map(x=>x.s),e:`모두 백분율로 바꾸어 비교해요. ${it.map(x=>`${x.s} = ${x.v}%`).join(', ')}이므로 ${t.s}이 가장 ${big?'커요':'작아요'}.`};});
@@ -3696,7 +3696,7 @@ sk('26aa','6-2',5,'굴렁쇠가 굴러간 거리',R=>{const d=R.p([20,30,40,50,6
 sk('26ab','6-2',5,'정사각형 안에 꼭 맞는 원의 넓이',R=>{const a=R.p([4,6,8,10,12,14,16,18,20]),r=a/2,svg=`<svg viewBox="0 0 160 140" class="mdl" style="max-width:190px"><rect x="30" y="10" width="100" height="100" fill="#fff4d6" stroke="#4a3b2a" stroke-width="3"/><circle cx="80" cy="60" r="50" fill="#bfe3ff" stroke="#4a3b2a" stroke-width="3"/><text x="80" y="128" font-size="13" font-weight="800" text-anchor="middle" fill="#2b2340">${a} cm</text></svg>`;
  return{q:`한 변이 ${a} cm인 정사각형 안에 꼭 맞게 그린 가장 큰 원의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic:svg,m:svg,...mk(D(314*r*r,2),[D(314*a*a,2),D(314*a,2),D(314*r,2),D(628*r*r,2)]),e:`가장 큰 원의 지름은 정사각형의 한 변과 같은 ${a} cm이고 반지름은 ${r} cm예요. ${r} × ${r} × 3.14 = ${D(314*r*r,2)}(cm²)`};});
 sk('26ac','6-2',5,'반원의 둘레와 넓이',R=>{const r=R.i(2,12);if(R.r()<.5)return{q:`반지름이 ${r} cm인 반원의 둘레는 몇 cm일까요? (원주율: 3.14)`,...mk(D(514*r,2),[D(314*r,2),D(628*r,2),D(414*r,2)]),e:`반원의 둘레는 곡선 부분(원주의 반)과 지름을 더해요. ${r*2} × 3.14 ÷ 2 = ${D(314*r,2)}이고 지름은 ${2*r}이므로 ${D(314*r,2)} + ${2*r} = ${D(514*r,2)}(cm)예요.`};
- return{q:`반지름이 ${r} cm인 반원의 넓이는 몇 cm²일까요? (원주율: 3.14)`,...mk(D(157*r*r,2),[D(314*r*r,2),D(157*r,2),D(314*r,2)]),e:`반원의 넓이는 원의 넓이의 반이에요. ${r} × ${r} × 3.14 ÷ 2 = ${D(314*r*r,2)} ÷ 2 = ${D(157*r*r,2)}(cm²)`};});
+ return{q:`반지름이 ${r} cm인 반원의 넓이는 몇 cm²일까요? (원주율: 3.14)`,...mk(D(157*r*r,2),[D(314*r*r,2),D(157*r,2),D(314*r,2),D(157*(r*r+1),2)]),e:`반원의 넓이는 원의 넓이의 반이에요. ${r} × ${r} × 3.14 ÷ 2 = ${D(314*r*r,2)} ÷ 2 = ${D(157*r*r,2)}(cm²)`};});
 sk('26ad','6-2',5,'원 안에서 색칠한 부분의 넓이',R=>{const Rr=R.i(4,12),r=R.i(2,Rr-2),sc=140/(2*Rr),svg=`<svg viewBox="0 0 160 192" class="mdl" style="max-width:200px"><circle cx="80" cy="80" r="${Rr*sc}" fill="#ffb3ba" stroke="#4a3b2a" stroke-width="3"/><circle cx="80" cy="80" r="${r*sc}" fill="#fff" stroke="#4a3b2a" stroke-width="3"/><line x1="80" y1="80" x2="${80+Rr*sc}" y2="80" stroke="#d6336c" stroke-width="2.6"/><line x1="80" y1="80" x2="${(80-r*sc*.7071).toFixed(1)}" y2="${(80+r*sc*.7071).toFixed(1)}" stroke="#1971c2" stroke-width="2.6"/><circle cx="80" cy="80" r="2.8" fill="#4a3b2a"/><text x="80" y="170" font-size="12" font-weight="800" text-anchor="middle" fill="#d6336c">큰 원 반지름 ${Rr} cm</text><text x="80" y="187" font-size="12" font-weight="800" text-anchor="middle" fill="#1971c2">작은 원 반지름 ${r} cm</text></svg>`,ans=314*(Rr*Rr-r*r);
  return{q:`반지름이 ${Rr} cm인 큰 원 안에 반지름이 ${r} cm인 작은 원이 있어요. 색칠한 부분의 넓이는 몇 cm²일까요? (원주율: 3.14)`,pic:svg,m:svg,...mk(D(ans,2),[D(314*(Rr-r)*(Rr-r),2),D(314*Rr*Rr,2),D(314*(Rr*Rr+r*r),2)]),e:`(큰 원의 넓이) − (작은 원의 넓이)예요. ${Rr}×${Rr}×3.14 − ${r}×${r}×3.14 = ${D(314*Rr*Rr,2)} − ${D(314*r*r,2)} = ${D(ans,2)}(cm²)`};});
 sk('26ae','6-2',5,'두 정사각형으로 원의 넓이 범위 찾기',G6Math.bounds);
@@ -3805,7 +3805,7 @@ sk('6x02','6-1',2,'각기둥의 전개도를 접어 알아보기(그림)',R=>{
   const n=R.p([3,4,5]);
   const pic=`<svg viewBox="0 0 110 100" class="mdl" style="max-width:220px">${prismNet6(n,'ok',0,0)}</svg>`;
   const ans=KN6[n]+'각기둥';
-  return{q:`이 전개도를 접으면 어떤 각기둥이 될까요?`,pic,a:ans,ch:sh6(R,['삼각기둥','사각기둥','오각기둥']),e:`옆면이 될 직사각형은 ${n}개이고 밑면이 될 ${KN6[n]}각형은 2개예요. 접으면 ${ans}이 돼요.`};
+  return{q:`이 전개도를 접으면 어떤 각기둥이 될까요?`,pic,a:ans,ch:sh6(R,['삼각기둥','사각기둥','오각기둥','육각기둥']),e:`옆면이 될 직사각형은 ${n}개이고 밑면이 될 ${KN6[n]}각형은 2개예요. 접으면 ${ans}이 돼요.`};
 });
 sk('6x03','6-1',4,'두 수 비교하기(이야기)',R=>{
   const pr=R.p([['사과','배','개'],['빨간 구슬','파란 구슬','개'],['남학생','여학생','명'],['연필','지우개','개']]);
@@ -4446,7 +4446,7 @@ sk('27b','4-1',1,'□ 안에 들어갈 수 있는 숫자(큰 수)',R=>{const b=A
  const A=b.map((x,i)=>i===p?'□':x).join(''),B=b.join(''),c=dgc(R,ans,[b[p],lt?b[p]+1:b[p]-1,(ans+2)%10,(ans+8)%10]);
  return{q:`□ 안에 들어갈 수 있는 가장 ${lt?'큰':'작은'} 숫자는?<br><b>${A} ${lt?'&lt;':'&gt;'} ${B}</b>`,...c,e:`나머지 자리의 숫자가 같으니 □가 있는 ${PL[5-p]}의 자리만 비교해요. ${B}의 ${PL[5-p]}의 자리 숫자는 ${b[p]}이니까 □는 ${b[p]}보다 ${lt?'작아야':'커야'} 해요. 가장 ${lt?'큰':'작은'} 숫자는 ${ans}.`};});
 sk('27c','4-1',1,'만 · 억 단위의 관계',R=>{const U=['1만','10만','100만','1000만','1억'];const k=R.i(0,3);
- if(R.r()<.55){const ans=U[k+1],ch=sh(R,U.filter((x,i)=>i!==k)).slice(0,3);return{q:`${U[k]}이 10개이면 얼마일까요?`,a:ans,ch:[ans,...ch.filter(x=>x!==ans).slice(0,3)],e:`${U[k]}의 10배는 ${ans}이에요. (10개 모이면 한 단계 큰 단위가 돼요)`};}
+ if(R.r()<.55){const ans=U[k+1],ch=sh(R,U.filter(x=>x!==ans)).slice(0,3);return{q:`${U[k]}이 10개이면 얼마일까요?`,a:ans,ch:[ans,...ch],e:`${U[k]}의 10배는 ${ans}이에요. (10개 모이면 한 단계 큰 단위가 돼요)`};}
  const j=R.i(0,2);const base=[1e4,1e5,1e6,1e7][j],n=1e8/base;const c=choicesNum(n,[n*10,n/10,10,1000],R.r,x=>nf(x));return{q:`1억은 ${nf(base)}이 몇 개인 수일까요?`,...c,e:`1억 = 100,000,000이에요. ${nf(base)}이 10개이면 ${nf(base*10)}이 되고, ${nf(1e8)}이 되려면 ${nf(n)}개가 필요해요.`};});
 sk('27d','4-1',1,'지폐와 동전으로 큰 수 만들기',R=>{
  if(R.r()<.6){const a=R.i(2,35),b=R.i(3,40),c0=R.i(1,9),tot=a*10000+b*1000+c0*100;const c=choicesNum(tot,[a*1000+b*100+c0*10,tot+10000,tot-1000,a*10000+b*100+c0*10],R.r);return{q:`만 원짜리 지폐 ${a}장, 천 원짜리 지폐 ${b}장, 백 원짜리 동전 ${c0}개가 있어요. 모두 얼마일까요?`,...c,e:`${nf(a*10000)} + ${nf(b*1000)} + ${nf(c0*100)} = ${nf(tot)}(원)`};}
@@ -4470,7 +4470,7 @@ sk('27h','4-1',3,'틀린 곱셈·나눗셈 찾기',R=>{const mul=R.r()<.5,fmt=(a
  const lines=arr.map((x,i)=>i===w?wrong:fmt(x.a,x.b,x.q,x.r));return{q:'계산이 틀린 식은 어느 것일까요?',a:lines[w],ch:lines,e:why};});
 sk('27i','4-1',3,'곱셈 어림하기',R=>{let a,b;do{a=R.i(105,947);b=R.i(11,94);}while(a%100===50||b%10===5||Math.abs(a%100-50)<3);const ra=Math.round(a/100)*100,rb=Math.round(b/10)*10,ans=ra*rb;
  const c=choicesNum(ans,[ans/10,ans*10,ra*Math.round(b/100)*100||ans/100,ans+ra*10],R.r);return{q:`${a} × ${b}을 어림셈으로 구하려고 해요. ${a}을 가장 가까운 몇백, ${b}을 가장 가까운 몇십으로 어림하면 곱은 약 얼마일까요?`,...c,g4:[G1Math.step('가까운 두 몇백까지의 거리를 비교해요.',`${a}에 가장 가까운 몇백은 □`,ra),G1Math.step('가까운 몇십을 찾아요.',`${b}에 가장 가까운 몇십은 □`,rb),G1Math.step('어림한 수끼리 곱해요.',`${ra} × ${rb} = □`,ans)],e:`${a}을 ${nf(ra)}으로, ${b}을 ${rb}으로 어림하면 ${nf(ra)} × ${rb} = ${nf(ans)}. 약 ${nf(ans)}이에요.`};});
-sk('27j','4-1',3,'몫이 몇 자리 수일까?(두 자리로 나누기)',R=>{const d=R.i(11,99);let N;if(R.r()<.5)N=R.i(100,Math.min(999,d*10-1));else N=R.i(d*10,999);if(N<100||N>999||d*10>999&&N>=d*10)return null;const q=Math.floor(N/d),ch=['한 자리 수','두 자리 수','세 자리 수'];if(String(q).length>3)return null;
+sk('27j','4-1',3,'몫이 몇 자리 수일까?(두 자리로 나누기)',R=>{const d=R.i(11,99);let N;if(R.r()<.5)N=R.i(100,Math.min(999,d*10-1));else N=R.i(d*10,999);if(N<100||N>999||d*10>999&&N>=d*10)return null;const q=Math.floor(N/d),ch=['한 자리 수','두 자리 수','세 자리 수','네 자리 수'];if(String(q).length>3)return null;
  return{q:`${N} ÷ ${d}의 몫은 몇 자리 수일까요?`,a:ch[String(q).length-1],ch,e:`${d} × 10 = ${d*10}과 ${N}을 비교해요. ${N}이 ${N>=d*10?`${d*10}보다 크거나 같으니까 몫이 두 자리 수`:`${d*10}보다 작으니까 몫이 한 자리 수`}예요. (${N} ÷ ${d} = ${q}…)`};});
 sk('27k','4-1',3,'어떤 수 구하기(곱셈·나눗셈)',R=>{const t=R.i(0,2);
  if(t===0){const b=R.i(11,49),a=R.i(12,Math.floor(999/b)),p=a*b,c=choicesNum(a,[p+b,Math.floor(p/10),a+10,a-10],R.r);return{q:`어떤 수에 ${b}를 곱했더니 ${nf(p)}이(가) 되었어요. 어떤 수는?`,...c,e:`어떤 수를 □라 하고 거꾸로 생각해요. □ × ${b} = ${nf(p)}이니까 □ = ${nf(p)} ÷ ${b} = ${a}`};}
@@ -4530,8 +4530,9 @@ sk('28a','4-2',1,'분수 계산 빈칸 채우기',R=>{const d=R.i(4,10),t=R.i(0,
  if(t===0){const a=R.i(1,d-2),b=R.i(1,d-1-a),c=choicesNum(b,[a,a+b,b+1,b-1].filter(x=>x>0),R.r,String);return{q:`${a}/${d} + □/${d} = ${a+b}/${d}에서 □는?`,...c,e:`분모가 같으면 분자끼리 더해요. ${a} + □ = ${a+b}이니까 □ = ${b}`};}
  if(t===1){const w1=R.i(1,4),w2=R.i(1,4),a=R.i(1,d-2),b=R.i(1,d-1-a),c=choicesNum(b,[a,a+b,b+1,b-1].filter(x=>x>0),R.r,String);return{q:`${w1} ${a}/${d} + ${w2} □/${d} = ${w1+w2} ${a+b}/${d}에서 □는?`,...c,e:`분수 부분끼리 ${a} + □ = ${a+b}이니까 □ = ${b}예요.`};}
  const w1=R.i(2,5),w2=R.i(1,w1-1),b=R.i(1,d-2),a=R.i(b+1,d-1),c=choicesNum(b,[a,a-b,b+1,b-1].filter(x=>x>0),R.r,String);return{q:`${w1} ${a}/${d} − ${w2} □/${d} = ${w1-w2} ${a-b}/${d}에서 □는?`,...c,e:`분수 부분끼리 ${a} − □ = ${a-b}이니까 □ = ${b}예요.`};});
-sk('28b','4-2',1,'합이 1이 되는 분수',R=>{const d=R.i(3,12),n=R.i(1,d-1),a=`${d-n}/${d}`;
- return{q:R.r()<.5?`${n}/${d} + □ = 1에서 □는?`:`1 − ${n}/${d} = □에서 □는?`,a,ch:uniq([a,`${n}/${d}`,`${d-n+1}/${d}`,`${d-n}/${d+1}`]).slice(0,4),e:`1 = ${d}/${d}로 생각해요. ${d}/${d} − ${n}/${d} = ${d-n}/${d}`};});
+sk('28b','4-2',1,'합이 1이 되는 분수',R=>{const d=R.i(3,12),n=R.i(1,d-1),r=d-n,a=`${r}/${d}`;
+ const raw=[a,`${n}/${d}`,r+1<d?`${r+1}/${d}`:`${r-1}/${d}`,`${r}/${d+1}`,r>1?`${r-1}/${d}`:`${r+2}/${d}`,`${r+1}/${d+1}`];const ch=[];for(const x of raw){const xv=numVal(x);if(!ch.includes(x)&&ch.every(c=>Math.abs(numVal(c)-xv)>1e-9))ch.push(x);if(ch.length>=4)break;}
+ return{q:R.r()<.5?`${n}/${d} + □ = 1에서 □는?`:`1 − ${n}/${d} = □에서 □는?`,a,ch,e:`1 = ${d}/${d}로 생각해요. ${d}/${d} − ${n}/${d} = ${r}/${d}`};});
 sk('28c','4-2',1,'틀린 분수 계산 찾기',R=>{const mk=()=>{const d=R.i(5,12);if(R.r()<.5){const a=R.i(1,d-2),b=R.i(1,d-1-a);return{s:`${a}/${d} + ${b}/${d}`,v:`${a+b}/${d}`,w:[`${a+b}/${d*2}`,`${a+b+1}/${d}`,`${a*b}/${d}`],d};}const a=R.i(3,d-1),b=R.i(1,a-1);return{s:`${a}/${d} − ${b}/${d}`,v:`${a-b}/${d}`,w:[`${a-b}/0`.replace('/0',`/${d-b}`),`${a+b>d?a-b+1:a+b}/${d}`,`${a-b+1}/${d}`],d};};
  const arr=[],seen=new Set();let g=0;while(arr.length<4&&g++<60){const o=mk();if(seen.has(o.s))continue;seen.add(o.s);arr.push(o);}if(arr.length<4)return null;
  const w=R.i(0,3),o=arr[w],wr=R.p(o.w.filter(x=>x!==o.v)),lines=arr.map((x,i)=>`${x.s} = ${i===w?wr:x.v}`);
@@ -4557,16 +4558,16 @@ sk('28i','4-2',3,'틀린 소수 계산 찾기',R=>{const f=v=>(v/100).toFixed(2)
  const w=R.i(0,3),err=R.p([10,-10,100,-100,1,-1]),lines=arr.map(([x,v],i)=>`${x} = ${f(i===w?v+err:v)}`);return{q:'계산이 틀린 식은 어느 것일까요?',a:lines[w],ch:lines,e:`${arr[w][0]} = ${f(arr[w][1])}이니까 ${lines[w]}은 틀렸어요. 소수점 위치와 받아올림·받아내림을 확인해요.`};});
 sk('28j','4-2',3,'0.1과 0.01이 몇 개인지 알아보기',R=>{const t=R.i(0,2);
  if(t===0){const n=R.i(101,999);if(n%10===0)return null;const x=dec(n),c=choicesNum(n,[n/10>=1?Math.round(n/10):n+1,n+10,n-1,n*10],R.r,String);return{q:`${J(x,'은는')} 0.01이 몇 개인 수일까요?`,...c,e:`0.01이 100개이면 1이에요. ${x} = ${n}/100이니까 0.01이 ${n}개예요.`};}
- if(t===1){const n=R.i(101,999);if(n%10===0)return null;const a=dec(n),c=uniq([a,dec(n*10),String(n/10),dec(n+100)]);return{q:`0.01이 ${n}개이면 얼마일까요?`,a,ch:c,e:`0.01이 100개이면 1이에요. 0.01이 ${n}개이면 ${a}예요.`};}
- const A=R.i(11,29),B=R.i(1,9),v=A*10+B,a=dec(v),c=uniq([a,dec(A*10+B*10),dec(A+B),dec(v+100)]);return{q:`0.1이 ${A}개, 0.01이 ${B}개인 수는?`,a,ch:c,e:`0.1이 ${A}개이면 ${dec(A*10)}, 0.01이 ${B}개이면 ${dec(B)}. 더하면 ${a}.`};});
+ if(t===1){const n=R.i(101,999);if(n%10===0)return null;const a=dec(n),c=uniq([a,dec(n*10),dec(n-100),dec(n+100),dec(n+10)]).slice(0,4);return{q:`0.01이 ${n}개이면 얼마일까요?`,a,ch:c,e:`0.01이 100개이면 1이에요. 0.01이 ${n}개이면 ${a}예요.`};}
+ const A=R.i(11,29),B=R.i(1,9),v=A*10+B,a=dec(v),c=uniq([a,dec(A*10+B*10),dec(A+B),dec(v+100),dec(v-100)]).slice(0,4);return{q:`0.1이 ${A}개, 0.01이 ${B}개인 수는?`,a,ch:c,e:`0.1이 ${A}개이면 ${dec(A*10)}, 0.01이 ${B}개이면 ${dec(B)}. 더하면 ${a}.`};});
 sk('28k','4-2',3,'소수 세 수의 크기 순서',R=>{const base=R.i(0,4);const vs=[];let g=0;while(vs.length<3&&g++<50){const v=base*100+R.i(1,99);if(!vs.includes(v))vs.push(v);}if(vs.length<3)return null;
  const asc=R.r()<.5,sorted=[...vs].sort((x,y)=>asc?x-y:y-x),fm=a=>a.map(dec).join(', ');const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]].map(p=>p.map(i=>sorted[i])),ans=fm(sorted),oth=sh(R,perms.filter(p=>fm(p)!==ans)).slice(0,3).map(fm);
  return{q:`소수를 ${asc?'작은':'큰'} 것부터 차례로 쓴 것은?<br><b>${fm(sh(R,vs))}</b>`,a:ans,ch:[ans,...oth],e:`자연수 부분이 같으면 소수 첫째 자리, 그다음 둘째 자리 순서로 비교해요. → ${ans}`};});
 sk('28l','4-2',3,'단위를 소수로 바꾸기(m·cm, kg·g, L·mL)',R=>{const t=R.i(0,3);
- if(t<=1){const big=t===0,U=big?['m','cm',100]:['kg','g',1000];const k=R.i(1,9),s=big?R.i(1,99):R.i(1,99)*R.p([1,10]);const ans=+(k+s/U[2]).toFixed(3),a=String(ans);const wr=[String(+(k+(s%10===s?s/10:s/ (big?100:1000)*10)).toFixed(3)),String(+(k+s/(U[2]/10)).toFixed(3)),`${k}.${s}`,String(+(k*10+s/10).toFixed(3))];
+ if(t<=1){const big=t===0,U=big?['m','cm',100]:['kg','g',1000];const k=R.i(1,9),s=big?R.i(1,99):R.i(1,99)*R.p([1,10]);const ans=+(k+s/U[2]).toFixed(3),a=String(ans);const wr=[String(+(k+(s%10===s?s/10:s/ (big?100:1000)*10)).toFixed(3)),String(+(k+s/(U[2]/10)).toFixed(3)),`${k}.${s}`,String(+(k*10+s/10).toFixed(3)),String(+(ans+0.1).toFixed(3))];
   return{q:`${k} ${U[0]} ${s} ${U[1]} = □ ${U[0]}에서 □는?`,a,ch:uniq([a,...wr]).slice(0,4),e:`1 ${U[1]} = ${U[2]===100?'0.01':'0.001'} ${U[0]}${U[0]==='kg'?'이에요':'예요'}. ${s} ${U[1]} = ${+(s/U[2]).toFixed(3)} ${U[0]}${U[0]==='kg'?'이니까':'니까'} ${k} ${U[0]} ${s} ${U[1]} = ${a} ${U[0]}.`};}
- if(t===2){const k=R.i(1,9),s=R.i(1,99),v=k*100+s,a=`${k} m ${s} cm`;return{q:`${dec(v)} m = □ m □ cm에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} m ${s*10>99?s:s*10} cm`,`${s} m ${k} cm`,`${k} m ${s+10>99?s-1:s+10} cm`]),e:`소수점 앞은 m, 소수 첫째 자리와 둘째 자리는 cm예요. ${dec(v)} m = ${a}`};}
- const k=R.i(1,9),g=R.i(1,99)*10,a=`${k} kg ${g} g`,x=+(k+g/1000).toFixed(3);return{q:`${x} kg = □ kg □ g에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} kg ${g/10} g`,`${k} kg ${g*10>999?g:g*10} g`,`${k} kg ${g+100>999?g-100:g+100} g`]),e:`소수점 뒤의 수는 ${'0.001 kg = 1 g'}씩이에요. ${x} kg = ${k} kg ${g} g`};});
+ if(t===2){const k=R.i(1,9),s=R.i(1,99),v=k*100+s,a=`${k} m ${s} cm`;return{q:`${dec(v)} m = □ m □ cm에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} m ${s*10<=99?s*10:Math.floor(s/10)} cm`,`${s} m ${k} cm`,`${k} m ${s+10<=99?s+10:s-10} cm`,`${k+1} m ${s} cm`]).slice(0,4),e:`소수점 앞은 m, 소수 첫째 자리와 둘째 자리는 cm예요. ${dec(v)} m = ${a}`};}
+ const k=R.i(1,9),g=R.i(1,99)*10,a=`${k} kg ${g} g`,x=+(k+g/1000).toFixed(3);return{q:`${x} kg = □ kg □ g에서 □ 안에 알맞은 것은?`,a,ch:uniq([a,`${k} kg ${g/10} g`,`${k} kg ${g+100<=999?g+100:g-100} g`,`${k+1} kg ${g} g`,`${k} kg ${g>100?g-100:g+200} g`]).slice(0,4),e:`소수점 뒤의 수는 ${'0.001 kg = 1 g'}씩이에요. ${x} kg = ${k} kg ${g} g`};});
 sk('28m','4-2',3,'가장 큰 수와 가장 작은 수의 합·차',R=>{const vs=[];let g=0;while(vs.length<4&&g++<60){const v=R.i(101,999);if(v%10!==0&&!vs.includes(v))vs.push(v);}if(vs.length<4)return null;const mx=Math.max(...vs),mn=Math.min(...vs),plus=R.r()<.5,ans=plus?mx+mn:mx-mn;
  const c=choicesNum(ans,[plus?mx-mn:mx+mn,ans+10,ans-10,ans+100],R.r,dec);return{q:`네 소수 ${sh(R,vs).map(dec).join(', ')} 중에서 가장 큰 수와 가장 작은 수의 ${plus?'합은':'차는'}?`,...c,e:`가장 큰 수는 ${dec(mx)}, 가장 작은 수는 ${dec(mn)}. ${dec(mx)} ${plus?'+':'−'} ${dec(mn)} = ${dec(ans)}`};});
 
@@ -4606,8 +4607,8 @@ sk('28s','4-2',5,'꺾은선그래프를 보고 알맞은 설명 찾기',R=>{cons
 
 // ---------- 4-1 · 평면도형의 이동 ----------
 sk('28u','4-1',4,'수 카드를 180° 돌렸을 때 만들어지는 수',R=>{const D=[0,1,6,8,9],mp={0:0,1:1,6:9,8:8,9:6};const len=R.i(2,4);let d;do{d=Array.from({length:len},()=>R.p(D));}while(d[0]===0||d[len-1]===0);
- const rot=[...d].reverse().map(x=>mp[x]),ans=num(rot),orig=num(d),rev=num([...d].reverse()),mpOnly=num(d.map(x=>mp[x]));const c=uniq([ans,orig,rev,mpOnly,ans+R.p([10,-10,100])]).filter(x=>String(x).length>=1);
- const chs=c.slice(0,4);if(!chs.includes(String(ans))||chs.length<3)return null;
+ const rot=[...d].reverse().map(x=>mp[x]),ans=num(rot),orig=num(d),rev=num([...d].reverse()),mpOnly=num(d.map(x=>mp[x]));const c=uniq([ans,orig,rev,mpOnly,ans+10,ans>10?ans-10:ans+20,ans+1,ans+100].filter(x=>x>0));
+ const chs=c.slice(0,4);if(!chs.includes(String(ans))||chs.length<4)return null;
  const cardW=Math.max(76,len*26+20);
  const pic=`<svg viewBox="0 0 ${cardW+138} 76" style="max-width:${cardW+148}px;display:block;margin:6px auto"><rect x="14" y="14" width="${cardW}" height="48" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/><text x="${14+cardW/2}" y="45" text-anchor="middle" font-size="24" font-weight="800" fill="#1E293B" letter-spacing="3">${d.join('')}</text><path d="M ${22+cardW} 28 Q ${38+cardW} 10 ${54+cardW} 28" fill="none" stroke="#6366F1" stroke-width="2.2" stroke-linecap="round"/><polygon points="${54+cardW},28 ${47+cardW},23 ${52+cardW},20" fill="#6366F1"/><text x="${38+cardW}" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="#4F46E5">180°</text><rect x="${64+cardW}" y="14" width="60" height="48" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="2" stroke-dasharray="4 3"/><text x="${94+cardW}" y="45" text-anchor="middle" font-size="22" font-weight="800" fill="#4F46E5">?</text></svg>`;
  return{q:`수 카드 ${J(d.join(''),'을를')} 시계 방향으로 180°만큼 돌렸어요. 돌린 모양이 나타내는 수는?`,pic,a:String(ans),ch:chs,e:`180° 돌리면 위아래·좌우가 모두 바뀌어요. 수의 순서가 거꾸로 되고, 6은 9로, 9는 6으로 보이고 0, 1, 8은 그대로예요. → ${ans}`};});
@@ -4751,13 +4752,13 @@ sk('4y201','4-2',1,'분수 부분끼리 뺄 수 있는 대분수의 뺄셈(순�
  const fmt=(w,n)=>w?`${w} ${n}/${d}`:`${n}/${d}`;
  const c=G4mk(ans,[fmt(W,fr+1),fmt(W+1,fr),W>=1?fmt(W-1,fr):fmt(W+2,fr)]);
  return{q:`${w1} ${a}/${d} − ${w2} ${b}/${d} = ?`,...c,e:`자연수끼리 ${w1} − ${w2}, 분수끼리 ${a}/${d} − ${b}/${d} = ${fr}/${d} → ${ans}`};});
-sk('4y202','4-2',1,'이야기로 자연수와 분수의 뺄셈',R=>{const W=R.i(2,4),d=R.i(3,9),n=R.i(1,d-1),ans=`${W-1} ${d-n}/${d}`;
- const c=G4mk(ans,[`${W} ${d-n}/${d}`,`${W-1} ${n}/${d}`,d-n-1>=1?`${W-1} ${d-n-1}/${d}`:`${W} ${n}/${d}`]);
- return{q:`피자 ${W}판이 있어요. ${n}/${d}판을 먹었어요. 남은 피자는 몇 판일까요?`,...c,e:`1판에서 ${n}/${d}판을 빼요. 1판은 ${d}/${d}${hasJong(String(d))?'이니까':'니까'} ${d}/${d} − ${n}/${d} = ${d-n}/${d}. 남은 피자는 ${ans}판이에요.`};});
+sk('4y202','4-2',1,'이야기로 자연수와 분수의 뺄셈',R=>{const W=R.i(2,4),d=R.i(3,9),n=R.i(1,d-1),r=d-n,ans=`${W-1} ${r}/${d}`;
+ const c=G4mk(ans,[`${W} ${r}/${d}`,`${W-1} ${n}/${d}`,r>1?`${W-1} ${r-1}/${d}`:`${W-1} ${r+1<d?r+1:1}/${d}`,`${W-1} ${r+1<d?r+1:1}/${d}`,`${W} ${n}/${d}`]);
+ return{q:`피자 ${W}판이 있어요. ${n}/${d}판을 먹었어요. 남은 피자는 몇 판일까요?`,...c,e:`1판에서 ${n}/${d}판을 빼요. 1판은 ${d}/${d}${hasJong(String(d))?'이니까':'니까'} ${d}/${d} − ${n}/${d} = ${r}/${d}. 남은 피자는 ${ans}판이에요.`};});
 sk('4y203','4-2',1,'분수 부분끼리 뺄 수 없는 대분수의 뺄셈(순수)',R=>{const d=R.i(3,9),w1=R.i(2,4),w2=R.i(1,w1-1),a=R.i(1,d-2),b=R.i(a+1,d-1);
  const W=w1-1-w2,fr=d+a-b,ans=W?`${W} ${fr}/${d}`:`${fr}/${d}`;
  const fmt=(w,n)=>w?`${w} ${n}/${d}`:`${n}/${d}`;
- const c=G4mk(ans,[fmt(W+1,fr),fmt(W,b-a),fr+1<d?fmt(W,fr+1):fmt(W,fr-1)]);
+ const c=G4mk(ans,[fmt(W+1,fr),fmt(W,b-a),fr+1<d?fmt(W,fr+1):fmt(W,fr-1),fr>1?fmt(W,fr-1):fmt(W+1,b-a),fmt(W+1,fr+1<d?fr+1:1)]);
  return{q:`${w1} ${a}/${d} − ${w2} ${b}/${d} = ?`,...c,e:`분수 부분끼리 뺄 수 없어서 자연수에서 1을 빌려와요. ${w1} ${a}/${d} = ${w1-1} ${d+a}/${d} → ${ans}`};});
 
 // ---------- 2학기 4단원: 사각형 ----------
@@ -6255,7 +6256,8 @@ function solHTML(q,c,ok,tail){
   const mis=!ok&&q.mis&&q.mis[c]&&ES_MIS[q.mis[c]];
   return `<div class=explain><b>정답은 ${fmtMath(esc(q.a))}</b>${mis?`<br>혹시 <b>「${esc(mis.l)}」</b> 실수를 했나요?`:''}${q.e?`<br>${fmtMath(q.e)}`:''}${q.m&&!q.pic?`<div class=mdlBox>${q.m}</div>`:''}${tail||''}</div>`;}
  const mis=!ok&&q.mis&&q.mis[c]&&ES_MIS[q.mis[c]];
- const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class=solChips><div class="solChip no"><small>내가 고른 답</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
+ const myLbl=(q.__mathTyped||!Array.isArray(q.ch)||!q.ch.includes(c))?'내가 쓴 답':'내가 고른 답';
+ const chips=ok?`<div class="solChip ok one"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div>`:`<div class=solChips><div class="solChip no"><small>${myLbl}</small><b>${fmtMath(esc(c))}</b></div><div class="solChip ok"><small>정답</small><b>${fmtMath(esc(q.a))}</b></div></div>`;
  const topFeedback=!ok&&q.topId&&typeof TopMath!=='undefined'?TopMath.feedback(q,c):'';
  return `<div class="explain sol">${chips}${topFeedback?`<div class=solMis>💡 선택한 답 다시 생각하기<br><span>${esc(topFeedback)}</span></div>`:mis?`<div class=solMis>⚠️ 혹시 <b>「${esc(mis.l)}」</b> 실수를 했나요?${mis.n?`<span>${esc(mis.n)}</span>`:''}</div>`:''}${solBody(q.e,null,q.a)}${q.m&&!q.pic?`<div class=mdlBox>${q.m}</div>`:''}${tail||''}</div>`;}
 </script>
@@ -6375,7 +6377,7 @@ function showStepSol(q,st,sopt){return new Promise(done=>{
         +'<div class="stepList">'+steps.map(s=>'<div class="stepRow done"><div class="stepTxt">✔ '+stepText(s.text)+'</div><div class="stepEq">'+eqHtml(s,'done')+'</div></div>').join('')+'</div>'
         +vertHtml()
         +'<div class="stepFinal">원래 문제: <b>'+fmtMath(q.q)+'</b> → 정답 <b>'+fmtMath(esc(q.a))+'</b></div>'
-        +((q.en||q.ko||wbKind(q)==='math')&&sopt&&(q.ch.includes(sopt.originalChoice)||(q.ko&&q.type==='dict'&&typeof sopt.originalChoice==='string'&&sopt.originalChoice))?'<details class="'+(q.ko?'koPostStep':q.en?'enPostStep':'mathPostStep')+'"><summary>💡 내가 '+(q.ko&&q.type==='dict'&&!q.ch.includes(sopt.originalChoice)?'쓴 답':'고른 보기')+'와 풀이 확인</summary>'+solHTML(q,sopt.originalChoice,false,'')+'</details>':'')
+        +((q.en||q.ko||wbKind(q)==='math')&&sopt&&(q.ch.includes(sopt.originalChoice)||((q.ko&&q.type==='dict'||wbKind(q)==='math')&&typeof sopt.originalChoice==='string'&&sopt.originalChoice))?'<details class="'+(q.ko?'koPostStep':q.en?'enPostStep':'mathPostStep')+'"><summary>💡 내가 '+(((q.ko&&q.type==='dict')||wbKind(q)==='math')&&(q.__mathTyped||!q.ch.includes(sopt.originalChoice))?'쓴 답과':'고른 보기와')+' 풀이 확인</summary>'+solHTML(q,sopt.originalChoice,false,'')+'</details>':'')
         +'<div class="mbtns"><button type="button" class="btn gold big stepDone">알겠어요!</button></div></div>',{});
       emitSpec('done');
       return;
@@ -6538,13 +6540,23 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,se
  const chs=host.querySelectorAll('.ch');chs.forEach(b=>{b.classList.add('wait');b.style.setProperty('--lk',lock+'ms');});
  const chBox=host.querySelector('.choices'),dictBox=host.querySelector('.koDictBox'),dictInp=dictBox&&dictBox.querySelector('.koDictInp'),dictGo=dictBox&&dictBox.querySelector('.koDictGo'),dictToggle=host.querySelector('.koDictToggle');
  const dictAllowed=!!(q.ko&&q.type==='dict'&&!opt.fast&&!window.__sim);
- let locked=true,dictMode=false;
+ const mathBox=host.querySelector('.mathTypeBox'),mathInp=mathBox&&mathBox.querySelector('.mathTypeInp'),mathGo=mathBox&&mathBox.querySelector('.mathTypeGo'),mathToggle=host.querySelector('.mathTypeToggle');
+ const mathTypeInfo=(!opt.fast&&!window.__sim&&typeof mathCanType==='function')?mathCanType(q):null;
+ const mathTypeAllowed=!!(mathTypeInfo&&mathBox&&mathInp&&mathGo);
+ let locked=true,dictMode=false,mathTypeMode=false;
  const applyDictMode=focusInp=>{
   if(!dictAllowed||!dictBox)return;
   if(chBox)chBox.hidden=dictMode;
   dictBox.hidden=!dictMode;
   if(dictToggle)dictToggle.textContent=dictMode?'🔘 보기로 풀기':'⌨️ 직접 쓰기';
   if(focusInp&&dictMode&&!locked&&!done&&dictInp){try{dictInp.focus();}catch(e){}}
+ };
+ const applyMathTypeMode=focusInp=>{
+  if(!mathTypeAllowed||!mathBox)return;
+  if(chBox)chBox.hidden=mathTypeMode;
+  mathBox.hidden=!mathTypeMode;
+  if(mathToggle)mathToggle.textContent=mathTypeMode?'🔘 보기로 풀기':'⌨️ 직접 쓰기';
+  if(focusInp&&mathTypeMode&&!locked&&!done&&mathInp){try{mathInp.focus();}catch(e){}}
  };
  if(dictAllowed&&dictBox&&dictInp&&dictGo){
   dictMode=!!(S.meta&&S.meta.settings&&S.meta.settings.koDictType);
@@ -6554,19 +6566,31 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,se
   if(dictToggle)dictToggle.hidden=true;
   if(dictBox)dictBox.hidden=true;
  }
+ if(mathTypeAllowed){
+  mathTypeMode=!!(S.meta&&S.meta.settings&&S.meta.settings.mathTypeMode);
+  mathInp.disabled=true;mathGo.disabled=true;
+  applyMathTypeMode(false);
+ }else{
+  if(mathToggle)mathToggle.hidden=true;
+  if(mathBox)mathBox.hidden=true;
+ }
  if(lock>600){const t=document.createElement('div');t.className='thinkBar';t.innerHTML=`<i style="animation-duration:${lock}ms"></i><span>문제를 끝까지 읽어요…</span>`;host.querySelector('.choices').before(t);}
- lockTimer=setTimeout(()=>{lockTimer=0;if(settled)return;locked=false;chs.forEach(b=>b.classList.remove('wait'));const t=host.querySelector('.thinkBar');if(t)t.remove();if(dictAllowed&&dictInp&&dictGo&&!done){dictInp.disabled=false;dictGo.disabled=false;if(dictMode){try{dictInp.focus();}catch(e){}}}},lock);
+ lockTimer=setTimeout(()=>{lockTimer=0;if(settled)return;locked=false;chs.forEach(b=>b.classList.remove('wait'));const t=host.querySelector('.thinkBar');if(t)t.remove();if(dictAllowed&&dictInp&&dictGo&&!done){dictInp.disabled=false;dictGo.disabled=false;if(dictMode){try{dictInp.focus();}catch(e){}}}if(mathTypeAllowed&&!done){mathInp.disabled=false;mathGo.disabled=false;if(mathTypeMode){try{mathInp.focus();}catch(e){}}}},lock);
  const submitAnswer=async(c,pickIdx,pickedBtn)=>{
   if(settled||done||(pickedBtn?pickedBtn.classList.contains('wait'):locked))return;
   done=true;
   if(dictToggle)dictToggle.disabled=true;
   if(dictInp)dictInp.disabled=true;
   if(dictGo)dictGo.disabled=true;
+  if(mathToggle)mathToggle.disabled=true;
+  if(mathInp)mathInp.disabled=true;
+  if(mathGo)mathGo.disabled=true;
   if(q.__listenShown){q.__listenAnswered=true;q.__listenPracticeOnly=!!(q.__listenAssist||!q.__listenComplete);if(q.__listenPracticeOnly){enListenStatus(q,'듣기 연습 기록에서는 제외돼요. 게임 점수는 그대로예요.');hinted=true;}}
   const ms=performance.now()-t0;const ok=c===q.a;gameHaptic(ok?'ok':'wrong');try{opt.onPick&&opt.onPick(pickIdx,ok);}catch(e){}
   const guess=guessCheck(q,ms,ok,pickIdx)&&!ok;
   host.querySelectorAll('.ch').forEach(x=>{const v=q.ch[+x.dataset.i];if((q.ko||wbKind(q)==='math')&&!ok&&!window.__sim&&opt.reviveMode){if(pickedBtn&&x===pickedBtn)x.classList.add('no');return;}if(!ok&&!window.__sim&&(q.en&&(!opt.fast||opt.reviveMode)||(q.ko||wbKind(q)==='math')&&!opt.fast)){if(pickedBtn&&x===pickedBtn)x.classList.add('no');return;}if(v===q.a)x.classList.add('ok');else if(pickedBtn&&x===pickedBtn)x.classList.add('no');else x.classList.add('dim');});
   if(dictInp&&!pickedBtn)dictInp.classList.add(ok?'ok':'no');
+  if(mathInp&&!pickedBtn)mathInp.classList.add(ok?'ok':'no');
   if(ok){sfx('ok',Math.min(8,S.meta.stats.streak));
    // 맞혔을 때도 '왜 맞는지' 풀이를 볼 수 있어요(연습·훈련처럼 여유 있는 곳에서만, 풀이가 있는 문제만)
    if((!opt.fast||opt.koTempo&&q.ko||topSolo)&&!window.__sim&&(wbKind(q)==='math'||q.en||q.ko)&&(q.e||q.m)){const af=host.querySelector('.qAfter');
@@ -6610,12 +6634,37 @@ function askQ(host,q,opt={}){return new Promise(async res0=>{let hinted=false,se
   if(!opt.fast&&!window.__sim&&q.e){const lk=Math.min(2600,700+stripTags(q.e).length*20);k.disabled=true;k.textContent='풀이를 읽어 봐요…';setTimeout(()=>{k.disabled=false;k.textContent='알겠어요!';},lk);}
   k.onclick=()=>{sfx('tap');res({ok,ms,choice:c,guess});};
  };
- host.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(b.classList.contains('wait'))return;const idx=+b.dataset.i;submitAnswer(q.ch[idx],idx,b);});
+ host.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{if(b.classList.contains('wait'))return;q.__mathTyped=false;const idx=+b.dataset.i;submitAnswer(q.ch[idx],idx,b);});
  if(dictAllowed&&dictBox&&dictInp&&dictGo){
   if(dictToggle)dictToggle.onclick=()=>{if(settled||done)return;sfx('tap');dictMode=!dictMode;applyDictMode(true);};
   const submitDict=()=>{if(settled||done||locked)return;const val=dictInp.value.trim().replace(/\s+/g,' ');if(!val){toast('바른 표기를 먼저 써 주세요');return;}submitAnswer(val,-1,null);};
   dictGo.onclick=submitDict;
   dictInp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitDict();}};
+ }
+ if(mathTypeAllowed){
+  if(mathToggle)mathToggle.onclick=()=>{if(settled||done)return;sfx('tap');mathTypeMode=!mathTypeMode;applyMathTypeMode(true);};
+  const submitMathType=()=>{
+   if(settled||done||locked)return;
+   let raw=String(mathInp.value||'').replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).replace(/[．。]/g,'.').replace(/[，]/g,',').replace(/[－−﹣]/g,'-').trim();
+   if(mathTypeInfo.unit){
+    const u=mathTypeInfo.unit,uEsc=u.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    raw=raw.replace(new RegExp('\\s*'+uEsc+'\\s*$','i'),'');
+    const uAscii=u.replace(/²/g,'2').replace(/³/g,'3').replace(/㎠/g,'cm2').replace(/㎡/g,'m2').replace(/㎤/g,'cm3').replace(/㎥/g,'m3');
+    if(uAscii!==u)raw=raw.replace(new RegExp('\\s*'+uAscii.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*$','i'),'');
+   }
+   raw=raw.replace(/[\s,]+/g,'');
+   if(!raw){toast('정답 숫자를 먼저 써 주세요');return;}
+   if(!/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw)){toast('숫자만 입력해 주세요');return;}
+   const inNum=parseFloat(raw),ansNum=parseFloat(mathTypeInfo.num);
+   if(!Number.isFinite(inNum)){toast('숫자만 입력해 주세요');return;}
+   q.__mathTyped=true;
+   if(Math.abs(inNum-ansNum)<1e-9){submitAnswer(q.a,-1,null);return;}
+   const sep=mathTypeInfo.space?' ':'';
+   const displayVal=raw+(mathTypeInfo.unit?sep+mathTypeInfo.unit:'');
+   submitAnswer(displayVal,-1,null);
+  };
+  mathGo.onclick=submitMathType;
+  mathInp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitMathType();}};
  }});}
 
 // ---- 오늘의 훈련 · 연습 · 야생 포켓몬 포획 ----
@@ -17437,7 +17486,7 @@ if(ENTTS.ios){
  (function enPrimeOnce(){
   const evs=['touchend','click'];
   const prime=(ev)=>{
-   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.koSay,.enRate,.koRate,.koDictToggle,.ch'))return;
+   if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.enSay,.koSay,.enRate,.koRate,.koDictToggle,.mathTypeToggle,.mathTypeBox,.ch'))return;
    if(!ENTTS.warmed&&ENTTS.ok()){
     try{
      const ss=speechSynthesis;
@@ -17576,7 +17625,7 @@ document.addEventListener('click',e=>{
  q.__said=1;
  enSpeak(q.say,{fromGesture:true,postAnswer:true});
 },true);
-try{const st=document.createElement('style');st.textContent='.enSay,.koSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active,.koSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on,.koSay.on{background:#cfe0ff;color:#1d428a}.enRate,.koRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active,.koRate:active{transform:scale(.95);background:#e6f0ff}.koDictToggle{margin-left:5px;border:1px solid #c9e2d2;border-radius:999px;padding:3px 10px;background:#eefaf2;color:#216e47;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.koDictToggle:active{transform:scale(.95);background:#d8f3e1}.koDictToggle:disabled{opacity:.5;cursor:not-allowed}.koDictBox{display:flex;gap:8px;align-items:center;margin:10px 0}.koDictBox[hidden],.choices[hidden]{display:none}.koDictInp{flex:1;min-width:0;font-size:18px;font-weight:700;padding:12px 14px;border:3px solid #c9e2d2;border-radius:14px;background:#fff}.koDictInp:focus{border-color:#2f9e6e}.koDictInp.ok{border-color:#2f9e6e;background:#eefaf2}.koDictInp.no{border-color:#e03131;background:#fff5f5}.koDictGo{flex:none;padding:12px 18px;font-size:16px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}
+try{const st=document.createElement('style');st.textContent='.enSay,.koSay{margin-left:8px;border:0;border-radius:999px;padding:4px 12px;background:#e6f0ff;color:#2f5aa8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enSay:active,.koSay:active{transform:scale(.95);background:#cfe0ff}.enSay.on,.koSay.on{background:#cfe0ff;color:#1d428a}.enRate,.koRate{margin-left:5px;border:1px solid #c7dafc;border-radius:999px;padding:3px 9px;background:#f5f9ff;color:#2f5aa8;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.enRate:active,.koRate:active{transform:scale(.95);background:#e6f0ff}.koDictToggle,.mathTypeToggle{margin-left:5px;border:1px solid #c9e2d2;border-radius:999px;padding:3px 10px;background:#eefaf2;color:#216e47;font:inherit;font-size:12px;font-weight:700;cursor:pointer;vertical-align:middle;transition:background .12s,transform .08s}.koDictToggle:active,.mathTypeToggle:active{transform:scale(.95);background:#d8f3e1}.koDictToggle:disabled,.mathTypeToggle:disabled{opacity:.5;cursor:not-allowed}.koDictBox,.mathTypeBox{display:flex;gap:8px;align-items:center;margin:10px 0}.koDictBox[hidden],.mathTypeBox[hidden],.choices[hidden]{display:none}.koDictInp,.mathTypeInp{flex:1;min-width:0;font-size:18px;font-weight:700;padding:12px 14px;border:3px solid #c9e2d2;border-radius:14px;background:#fff}.koDictInp:focus,.mathTypeInp:focus{border-color:#2f9e6e}.koDictInp.ok,.mathTypeInp.ok{border-color:#2f9e6e;background:#eefaf2}.koDictInp.no,.mathTypeInp.no{border-color:#e03131;background:#fff5f5}.mathTypeUnit{flex:none;padding:8px 12px;border-radius:12px;background:#eefaf2;border:2px solid #c9e2d2;color:#216e47;font-size:17px;font-weight:800;white-space:nowrap}.koDictGo,.mathTypeGo{flex:none;padding:12px 18px;font-size:16px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}
 
 const __renderTitleWithScenario=renderTitle;
 const EN_MODE_ALL=['word','reading','grammar','sentence'],EN_MODE_NAME={word:'단어',reading:'독해',grammar:'문법',sentence:'문장 해석'};
@@ -17804,6 +17853,74 @@ qHTML=function(q,head=''){let h=__qHTMLBeforeKoSp(q,head);if(!q||!q.ko)return h;
  if(q.type!=='space')return h;
  h=h.replace(/(<button class=ch data-i="\d+">)([\s\S]*?)(<\/button>)/g,(m,a,t,b)=>a+'<span class="koTx">'+t.replace(/(^|>)([^<]+)/g,(mm,p,x)=>p+x.replace(/ /g,'\u2060<span class="koSp">∨</span>'))+'</span>'+b);
  return h.replace('class="choices','class="choices koSpace');};
+// ---- 수학 주관식 직접 입력 판별 & 저학년 문장제 음성 읽기 ----
+const MATH_TYPE_UNIT_LIST=['km²','cm²','m²','cm³','m³','㎢','㎠','㎡','㎤','㎥','mL','mm','cm','km','kg','바구니','시간','자루','송이','조각','봉지','상자','그릇','마리','모둠','g','m','t','L','°','%','원','개','명','권','장','병','컵','분','초','일','달','년','살','번','회','점','층','칸','줄','팀','쪽','도','배'];
+const MATH_TYPE_UNIT_RE=new RegExp('^\\s*((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)(\\s*)('+MATH_TYPE_UNIT_LIST.map(u=>u.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')?\\s*$');
+const MATH_TYPE_BAD_CH=/[①②③④⑤/:<>=+×÷−…→~]|\d\s*,\s+\d/;
+function mathCanType(q){
+ if(!q||q.en||q.ko||q.iq||q.cmp||!Array.isArray(q.ch)||q.ch.length<2||q.a==null)return null;
+ const ansStr=String(q.a).trim();
+ if(!ansStr||MATH_TYPE_BAD_CH.test(ansStr))return null;
+ const am=ansStr.match(MATH_TYPE_UNIT_RE);
+ if(!am)return null;
+ const unit=am[3]||'',space=!!(unit&&am[2]&&am[2].length>0);
+ for(const rawC of q.ch){
+  const cs=String(rawC==null?'':rawC).trim();
+  if(!cs||MATH_TYPE_BAD_CH.test(cs))return null;
+  const cm=cs.match(MATH_TYPE_UNIT_RE);
+  if(!cm||(cm[3]||'')!==unit)return null;
+ }
+ const num=am[1].replace(/,/g,'');
+ if(!Number.isFinite(parseFloat(num)))return null;
+ return {num,unit,space};
+}
+function mathSayText(q){
+ if(!q||!q.q)return '';
+ return String(q.q)
+  .replace(/<svg\b[\s\S]*?<\/svg>/gi,' ')
+  .replace(/<br\s*\/?>/gi,' ')
+  .replace(/<[^>]+>/g,' ')
+  .replace(/&nbsp;/gi,' ')
+  .replace(/&lt;/gi,' 보다 작다 ')
+  .replace(/&gt;/gi,' 보다 크다 ')
+  .replace(/&amp;/gi,' ')
+  .replace(/\+/g,' 더하기 ')
+  .replace(/[\-−]/g,' 빼기 ')
+  .replace(/×/g,' 곱하기 ')
+  .replace(/÷/g,' 나누기 ')
+  .replace(/=/g,' 은 ')
+  .replace(/[□▢]/g,' 네모 ')
+  .replace(/\s+/g,' ')
+  .trim();
+}
+function mathShouldSay(q){
+ if(!q||q.en||q.ko||q.iq)return false;
+ const sem=(SKM[q.sk]&&SKM[q.sk].s)||'';
+ if(!/^[12]-[12]$/.test(sem))return false;
+ const rawKo=String(q.q||'').replace(/<svg\b[\s\S]*?<\/svg>/gi,' ').replace(/<[^>]+>/g,' ').replace(/[^가-힣]/g,'');
+ return rawKo.length>=18;
+}
+const __qHTMLBeforeMathUX=qHTML;
+qHTML=function(q,head=''){
+ let h=__qHTMLBeforeMathUX(q,head);
+ if(!q||q.en||q.ko||q.iq)return h;
+ let mCtrls='';
+ if(mathShouldSay(q)&&KOTTS.ok()){
+  const sayTxt=mathSayText(q);
+  if(sayTxt)mCtrls+='<button type="button" class="koSay" data-ko-say="'+esc(sayTxt)+'" aria-label="문제 듣기">🔊 문제 듣기</button>'+koRateBtnHTML();
+ }
+ const mt=mathCanType(q);
+ if(mt){
+  const typeOn=!!(S&&S.meta&&S.meta.settings&&S.meta.settings.mathTypeMode);
+  mCtrls+='<button type="button" class="mathTypeToggle" aria-label="수학 풀이 방식 전환">'+(typeOn?'🔘 보기로 풀기':'⌨️ 직접 쓰기')+'</button>';
+ }
+ if(mCtrls)h=h.replace(/(<div class=qSk>[\s\S]*?<\/div>)/,'$1'+mCtrls);
+ if(mt){
+  const unitHtml=mt.unit?'<span class="mathTypeUnit">'+esc(mt.unit)+'</span>':'';
+  h=h.replace('<div class=qAfter></div>','<div class="mathTypeBox" hidden><input type="text" inputmode="decimal" class="inp mathTypeInp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="정답 숫자 입력">'+unitHtml+'<button type="button" class="btn green mathTypeGo">확인</button></div><div class=qAfter></div>');
+ }
+ return h;
+};
 const KO_LEVELS=[['1학년','쉬운 낱말 · 기본 받침 · 짧은 글'],['2학년','소리와 다르게 쓰는 낱말 · 짧은 글'],['3학년','헷갈리는 맞춤법 · 글의 중심 생각'],['4학년','자주 틀리는 표현 · 인물 마음 추론'],['5학년','까다로운 맞춤법 · 주장과 근거'],['6학년','어려운 맞춤법 · 주제와 비유']];
 const KO_MODE_ALL=['pick','dict','space','fix','grammar','vocab','proverb','idiom','hanja','read','deep'];
 // 국어 영역: m.koModes(체크한 영역 목록). 모두 체크하면 종합(예전처럼 섞어서). null=종합
@@ -18035,6 +18152,126 @@ renderHub=function(){__renderHubBeforeKo.apply(this,arguments);const panel=$('#e
  if(isKo){const ic=panel.firstElementChild;if(ic)ic.textContent='📖';const t=panel.querySelector('b.jua');if(t)t.textContent='현재 모드: 국어 모드';const d=panel.querySelector('.mut');if(d)d.textContent=koModeLabel(S.meta)+' · '+koGrade()+'학년 수준'+(S.meta.koDeep?' · 🔥 심화':'');
   const train=$('#tTrain');if(train){const tt=train.querySelector('.tn'),td=train.querySelector('.td');if(tt)tt.textContent='오늘의 국어 훈련';if(td)td.innerHTML=trainDone()?'오늘 훈련 완료! 한 번 더 하면 사탕을 더 받아요.':`${trainN()}문제 · 국어 맞춤법<br><span class=tPk style="margin-top:4px">카드팩 1개 받기</span>`;}}
 };
+// ---- 학년·학기별 수학 실력 진단평가 (현재 학기 단원별 1문항) ----
+function startMathDiag(fromHub){
+ const m=S.meta,gs=m.gs,map=unitsWithSkills();
+ const unitList=(UNITS[gs]||[]).map((n,i)=>({n,u:i+1,k:unitKey(gs,i+1)})).filter(x=>map[x.k]&&map[x.k].length).slice(0,7);
+ if(!unitList.length){toast('이 학기에는 진단할 단원이 없어요');return;}
+ const items=[];
+ for(const unit of unitList){
+  const sks=shuffle(map[unit.k].slice());
+  let picked=null;
+  for(const sk of sks){
+   const q=makeQ(sk,rnd);
+   if(q&&Array.isArray(q.ch)&&q.ch.length>=2){picked={u:unit.u,n:unit.n,k:unit.k,sk,q};break;}
+  }
+  if(picked)items.push(picked);
+ }
+ if(!items.length){toast('진단 문항을 불러오지 못했어요');return;}
+ let idx=0,closed=false,locked=false,timer=0;
+ const results=[];
+ const stopDiag=()=>{closed=true;if(timer){clearTimeout(timer);timer=0;}try{if(typeof koStop==='function')koStop();}catch(e){}};
+ const literal=/^1-[12]$/.test(gs)?' data-g1-math':/^[23456]-[12]$/.test(gs)?' data-g2-math':'';
+ const renderStep=()=>{
+  if(closed)return;
+  try{if(typeof koStop==='function')koStop();}catch(e){}
+  locked=false;
+  const it=items[idx],q=it.q,tot=items.length,pct=Math.round((idx/tot)*100);
+  const two=q.ch.length===2;
+  const sayTxt=mathShouldSay(q)&&KOTTS.ok()?mathSayText(q):'';
+  const ttsBtn=sayTxt?'<button type="button" class="koSay" data-ko-say="'+esc(sayTxt)+'" aria-label="문제 듣기">🔊 문제 듣기</button>'+koRateBtnHTML():'';
+  const chHtml=q.ch.map((c,i,A)=>`<button type="button" class="ch" data-a="mdch${i}" data-di="${i}">${chMath(c,A.some(chLong))}</button>`).join('');
+  const acts={
+   cancel:()=>{stopDiag();closeM();},
+   _close:()=>{stopDiag();closeM();}
+  };
+  q.ch.forEach((c,i)=>{
+   acts['mdch'+i]=btn=>{
+    if(closed||locked)return;
+    locked=true;
+    const ok=c===q.a;
+    sfx(ok?'ok':'wrong');
+    results.push({u:it.u,n:it.n,k:it.k,ok});
+    try{
+     const bx=$('#mbox');
+     bx.querySelectorAll('[data-di]').forEach(x=>{
+      x.disabled=true;
+      const v=q.ch[+x.dataset.di];
+      if(v===q.a)x.classList.add('ok');
+      else if(x===btn)x.classList.add('no');
+      else x.classList.add('dim');
+     });
+    }catch(e){}
+    timer=setTimeout(()=>{
+     timer=0;
+     if(closed||!modalOpen())return;
+     idx++;
+     if(idx<tot)renderStep();
+     else renderResult();
+    },480);
+   };
+  });
+  M(`<h2>🧭 수학 실력 진단 (${esc(semName(gs))})</h2>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:13px">
+    <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="pill" style="background:#e6f0ff;border-color:#a5c8ff;color:#1d428a;font-weight:700">${it.u}단원 · ${esc(it.n)}</span>${ttsBtn}</span>
+    <b>${idx+1} / ${tot}</b>
+   </div>
+   <div style="height:8px;background:#efe6d2;border-radius:999px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#4dabf7,#2f9e6e);transition:width .25s"></div></div>
+   <div class="qCard"${literal} style="margin-bottom:10px"><div class="qText">${fmtMath(q.q,1)}</div>${q.pic?`<div class="qPic">${q.pic}</div>`:''}</div>
+   <div class="choices${two?' two':''}"${literal}>${chHtml}</div>
+   <div class="mbtns"><button type="button" class="btn ghost" data-a="cancel">닫기</button></div>`,acts);
+ };
+ const renderResult=()=>{
+  if(closed)return;
+  try{if(typeof koStop==='function')koStop();}catch(e){}
+  const tot=results.length,score=results.filter(r=>r.ok).length;
+  const weakRows=results.filter(r=>!r.ok),weakUnits=weakRows.map(r=>r.k);
+  S.meta.mathDiag={d:today(),gs,score,total:tot,weakUnits};
+  autoSave();
+  const unitBadges=results.map(r=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:10px;font-size:13px;font-weight:700;background:${r.ok?'#eefaf2':'#fff0f0'};border:1.5px solid ${r.ok?'#2f9e6e':'#e03131'};color:${r.ok?'#1d7047':'#c92a2a'}">${r.u}단원 ${esc(r.n)} ${r.ok?'O':'X'}</span>`).join('');
+  const weakHTML=weakRows.length
+   ?`<div class="explain" style="font-size:13px;line-height:1.6;margin-bottom:10px"><b>약한 단원 (${weakRows.length}개):</b> ${weakRows.map(r=>`<b>${r.u}단원 ${esc(r.n)}</b>`).join(', ')}<br>약한 단원부터 집중해서 풀면 빠르게 실력이 올라가요!</div>`
+   :`<div class="explain" style="font-size:13px;line-height:1.6;margin-bottom:10px"><b>${esc(semName(gs))}</b> 전 단원을 모두 맞혔어요! <b>🔥 심화 도전 모드</b>로 한 단계 더 올라가 보세요!</div>`;
+  const mainBtn=weakUnits.length
+   ?'<button type="button" class="btn gold big" data-a="focus_weak">🎯 약한 단원 집중 설정하기</button>'
+   :'<button type="button" class="btn gold big" data-a="start_deep">🔥 심화 도전 모드로 시작하기</button>';
+  M(`<h2>🧭 수학 실력 진단 결과</h2>
+   <div style="text-align:center;padding:12px;border-radius:14px;background:#eef6ff;border:2px solid #a5c8ff;margin-bottom:10px">
+    <div style="font-size:13px;color:#2f5aa8;font-weight:700">${esc(semName(gs))} 단원별 진단</div>
+    <div style="font-size:26px;font-weight:900;color:#1d428a;margin-top:2px">${score} / ${tot} 정답</div>
+   </div>
+   <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px">${unitBadges}</div>
+   ${weakHTML}
+   <div class="mbtns" style="flex-wrap:wrap">
+    ${mainBtn}
+    <button type="button" class="btn blue" data-a="retry">다시 진단하기</button>
+    <button type="button" class="btn ghost" data-a="cancel">닫기</button>
+   </div>`,{
+   focus_weak:()=>{
+    S.meta.mathUnits=weakUnits.slice();
+    S.meta.mathChasi=[];
+    S.meta.mathSet=1;
+    S.meta.questionMode='math';
+    S.meta.focus=null;S.meta.focusRe=null;
+    autoSave();closeM();
+    toast('약한 단원 집중 모드로 설정했어요');
+    if(fromHub)renderHub();else goStart();
+   },
+   start_deep:()=>{
+    S.meta.mathDeep=1;
+    S.meta.mathSet=1;
+    S.meta.questionMode='math';
+    autoSave();closeM();
+    toast('🔥 심화 도전 모드를 켰어요');
+    if(fromHub)renderHub();else goStart();
+   },
+   retry:()=>{startMathDiag(fromHub);},
+   cancel:()=>{closeM();},
+   _close:()=>{closeM();}
+  });
+ };
+ renderStep();
+}
 // ---- 수학 설정: 영어 설정처럼 모드를 고르면 뜨는 창. 이번 학기 단원을 체크한 단원 문제만 나와요 ----
 // 규칙: 최소 1개 체크 · 별을 모두 모은(🏅 마스터) 단원은 혼자 체크할 수 없고 아직 마스터 못한 단원과 같이 체크 · 아래 학년·마스터 단원 문제는 섞여 나와요
 function chooseMathMode(fromHub){
@@ -18056,19 +18293,27 @@ function chooseMathMode(fromHub){
   const sub=mt.kind==='review'?'단원 전체 · 유형 '+n+'개':'유형 '+n+'개'+(ready?'':' · 준비 중');
   return `<button type=button class="chasiChip${cset.has(k)?' on':''}${ready?'':' soon'}" data-ck="${k}">${lab}<br><small>${sub}</small></button>`;};
  let deepOn=!!m.mathDeep;
+ let typeOn=!!(m.settings&&m.settings.mathTypeMode);
+ const mdiag=m.mathDiag&&m.mathDiag.gs===m.gs&&m.mathDiag.total?m.mathDiag:null;
+ const mdiagBadge=mdiag?` <span style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#fff;color:#1d428a;font-size:12px;font-weight:700">최근 진단: ${mdiag.score}/${mdiag.total} 정답</span>`:'';
+ const mathDiagBtn=`<button type="button" class="btn blue" data-a="math_diag" style="width:100%;justify-content:center;margin-bottom:9px;white-space:normal">🧭 내 수학 실력 진단하기${mdiagBadge}</button>`;
+ const mathTypeRow=`<label id=muTypeModeRow class="btn ${typeOn?'green':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${typeOn?'#2f9e6e':'#d8cdb2'};background:${typeOn?'#eefaf2':'#fff'}"><input type=checkbox id=muTypeModeChk ${typeOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>⌨️ 직접 계산해서 쓰기 (주관식 입력)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">숫자·단위 답이 나오는 수학 문제를 보기 대신 직접 입력해서 풀어요</small></span></label>`;
  const chipsFor=x=>{const ks=unitChasiKeys(x);if(!ks.length)return '';
   return `<div class="chasiBox" data-ub="${x.k}" style="display:${set.has(x.k)?'grid':'none'};grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px 10px;background:#f7f3ea;border:1px solid #e3d9c2;border-top:none;border-radius:0 0 10px 10px"><button type=button class="chasiChip all" data-all="${x.k}">전체</button>${ks.map(chasiChipHTML).join('')}</div>`;};
  const rows=list.map(x=>`<div><label class="btn ${set.has(x.k)?'green sel':'ghost'}" data-row="${x.k}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer"><input type=checkbox data-k="${x.k}" ${set.has(x.k)?'checked':''} style="width:22px;height:22px;flex:none"><span><b>${x.u}. ${esc(x.n)}</b>${x.master?' <span title="별을 모두 모았어요">🏅 마스터</span>':''}<br><small style="font-size:12px;font-family:'Noto Sans KR'">개념 ${x.cnt}개 · 별 ${x.st}/${x.max}</small></span></label>${chipsFor(x)}</div>`).join('');
  const act={_close:()=>{},cancel:()=>closeM(),
+  math_diag:()=>{startMathDiag(fromHub);},
   all:()=>{set=new Set(list.map(x=>x.k));paint();msg('');},
-  save:()=>{const w=bad(set);if(w){msg(w);return;}m.mathUnits=[...set];if(hasChasi)m.mathChasi=[...cset].filter(k=>{const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):CHASI_G1_META[k];return mt&&set.has(unitKey(mt.sem,mt.u));});m.mathDeep=deepOn?1:0;m.mathSet=1;m.questionMode='math';m.focus=null;m.focusRe=null;autoSave();closeM();toast('수학 설정을 저장했어요');if(fromHub)renderHub();else goStart();}};
- M(`<style>.chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all}.chasiChip small{font-size:11px;color:#8a7d63}.chasiChip.on{background:#e4e7fa;border-color:#3a4691;color:#262d66;font-weight:700}.chasiChip.on small{color:#2f7a4a}.chasiChip.soon{opacity:.62}.chasiChip.all{font-weight:700;background:#fff8e1}.mathHow{font-size:13px;line-height:1.6;margin:0 0 8px;color:#6b5d43}.mathHow summary{cursor:pointer;font-weight:700;color:#8a6d2b}</style><h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:6px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나와요.</p><details class=mathHow><summary>자세한 규칙 보기</summary>체크한 단원 문제와 <b>아래 학년 문제</b>, <b>마스터한 🏅 단원</b> 문제가 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>📘 단원을 체크하면 아래에 차시가 나와요. 차시를 고르면 <b>그 차시 문제만</b> 나와요. 차시를 안 고르면 단원 전체 문제가 나와요.<br>🏅 단원마다 모은 별은 홈의 <b>현황</b>에서 볼 수 있어요.</details><label id=muDeepRow class="btn ${deepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${deepOn?'#e67700':'#d8cdb2'};background:${deepOn?'#fff4e6':'#fff'}"><input type=checkbox id=muDeep ${deepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드 (상위권)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">맞히면 더 어려운 문제로 올라가고, 두 번 이어서 틀리면 기본 문제부터 다시 다져요. 맞히면 경험치와 코인을 더 받아요!</small></span></label><div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
+  save:()=>{const w=bad(set);if(w){msg(w);return;}m.mathUnits=[...set];if(hasChasi)m.mathChasi=[...cset].filter(k=>{const mt=typeof chasiMetaFor==='function'?chasiMetaFor(k):CHASI_G1_META[k];return mt&&set.has(unitKey(mt.sem,mt.u));});m.mathDeep=deepOn?1:0;m.settings=m.settings||{};m.settings.mathTypeMode=typeOn?1:0;m.mathSet=1;m.questionMode='math';m.focus=null;m.focusRe=null;autoSave();closeM();toast('수학 설정을 저장했어요');if(fromHub)renderHub();else goStart();}};
+ M(`<style>.chasiChip{text-align:left;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:9px;border:1.5px solid #d8cdb2;background:#fff;color:#4a3b2a;cursor:pointer;max-width:100%;word-break:keep-all}.chasiChip small{font-size:11px;color:#8a7d63}.chasiChip.on{background:#e4e7fa;border-color:#3a4691;color:#262d66;font-weight:700}.chasiChip.on small{color:#2f7a4a}.chasiChip.soon{opacity:.62}.chasiChip.all{font-weight:700;background:#fff8e1}.mathHow{font-size:13px;line-height:1.6;margin:0 0 8px;color:#6b5d43}.mathHow summary{cursor:pointer;font-weight:700;color:#8a6d2b}</style><h2>수학 학습 설정</h2><p style="font-size:14px;line-height:1.6;margin-bottom:6px"><b>${esc(semName(m.gs))}</b>에서 풀고 싶은 단원을 체크하세요. 체크한 단원의 문제가 나와요.</p>${mathDiagBtn}<details class=mathHow><summary>자세한 규칙 보기</summary>체크한 단원 문제와 <b>아래 학년 문제</b>, <b>마스터한 🏅 단원</b> 문제가 함께 섞여 나와요. 단원의 개념마다 별 5개를 모두 모으면 마스터예요. 마스터한 단원은 혼자 고를 수 없고, 아직 마스터하지 못한 단원과 같이 골라야 해요.<br>📘 단원을 체크하면 아래에 차시가 나와요. 차시를 고르면 <b>그 차시 문제만</b> 나와요. 차시를 안 고르면 단원 전체 문제가 나와요.<br>🏅 단원마다 모은 별은 홈의 <b>현황</b>에서 볼 수 있어요.</details><label id=muDeepRow class="btn ${deepOn?'gold':'ghost'}" style="display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;cursor:pointer;margin-bottom:9px;border:2px solid ${deepOn?'#e67700':'#d8cdb2'};background:${deepOn?'#fff4e6':'#fff'}"><input type=checkbox id=muDeep ${deepOn?'checked':''} style="width:22px;height:22px;flex:none"><span><b>🔥 심화 도전 모드 (상위권)</b><br><small style="font-size:12px;font-family:'Noto Sans KR'">맞히면 더 어려운 문제로 올라가고, 두 번 이어서 틀리면 기본 문제부터 다시 다져요. 맞히면 경험치와 코인을 더 받아요!</small></span></label>${mathTypeRow}<div style="display:grid;grid-template-columns:1fr;gap:7px">${rows}</div><div id=muMsg style="min-height:22px;margin-top:8px;font-size:13px;color:#d33;line-height:1.4"></div><div class="mbtns"><button class="btn ghost" data-a="all">전체 선택</button><button class="btn blue" data-a="save">저장</button><button class="btn ghost" data-a="cancel">닫기</button></div>`,act);
  const bx=$('#mbox'),msg=t=>{const e=bx.querySelector('#muMsg');if(e)e.textContent=t;};
  const paint=()=>{bx.querySelectorAll('input[data-k]').forEach(i=>{const on=set.has(i.dataset.k);i.checked=on;const l=i.closest('label');if(l){l.classList.toggle('green',on);l.classList.toggle('sel',on);l.classList.toggle('ghost',!on);}});
   bx.querySelectorAll('.chasiBox').forEach(b=>{b.style.display=set.has(b.dataset.ub)?'grid':'none';});
   bx.querySelectorAll('.chasiChip[data-ck]').forEach(c=>c.classList.toggle('on',cset.has(c.dataset.ck)));
-  const dr=bx.querySelector('#muDeepRow'),di=bx.querySelector('#muDeep');if(dr&&di){di.checked=deepOn;dr.style.borderColor=deepOn?'#e67700':'#d8cdb2';dr.style.background=deepOn?'#fff4e6':'#fff';}};
+  const dr=bx.querySelector('#muDeepRow'),di=bx.querySelector('#muDeep');if(dr&&di){di.checked=deepOn;dr.style.borderColor=deepOn?'#e67700':'#d8cdb2';dr.style.background=deepOn?'#fff4e6':'#fff';}
+  const tr=bx.querySelector('#muTypeModeRow'),ti=bx.querySelector('#muTypeModeChk');if(tr&&ti){ti.checked=typeOn;tr.classList.toggle('green',typeOn);tr.classList.toggle('ghost',!typeOn);tr.style.borderColor=typeOn?'#2f9e6e':'#d8cdb2';tr.style.background=typeOn?'#eefaf2':'#fff';}};
  const di=bx.querySelector('#muDeep');if(di)di.onchange=()=>{deepOn=di.checked;paint();};
+ const ti=bx.querySelector('#muTypeModeChk');if(ti)ti.onchange=()=>{typeOn=ti.checked;m.settings=m.settings||{};m.settings.mathTypeMode=typeOn?1:0;autoSave();paint();};
  bx.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const nx=new Set(set);let drop=[];if(i.checked)nx.add(i.dataset.k);else{nx.delete(i.dataset.k);const x=list.find(v=>v.k===i.dataset.k);if(x)drop=unitChasiKeys(x);}
   const w=bad(nx);if(w){i.checked=!i.checked;msg(w);return;}drop.forEach(k=>cset.delete(k));set=nx;msg('');paint();});
  bx.querySelectorAll('.chasiChip[data-ck]').forEach(c=>c.onclick=()=>{const k=c.dataset.ck;if(cset.has(k))cset.delete(k);else cset.add(k);paint();});

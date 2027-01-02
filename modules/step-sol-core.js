@@ -1076,7 +1076,10 @@ function stepSol(q){
   const checks=q?.topId?null:stepCheckExpressions(q);if(checks)return checks;
   if(q?.g6?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g6});
   if(q?.g5?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g5});
-  if(q?.g4?.length&&wbKind(q)==='math')return G3Math.solve({...q,g3:q.g4});
+  if(q?.g4?.length&&wbKind(q)==='math'){
+    const g4=q.sk==='4y223'?q.g4.map(s=>s&&!s.pick&&typeof s.text==='string'?{...s,text:s.text.replace(/(\d+월)→(\d+월)/g,'$1에서 $2 사이')}:s):q.g4;
+    return G3Math.solve({...q,g3:g4});
+  }
   if(q&&q.g3?.length&&wbKind(q)==='math')return G3Math.solve(q);
   if(q&&Array.isArray(q.g2)&&q.g2.length&&wbKind(q)==='math')return G2Math.solve(q);
   const result=stepSolBase(q);

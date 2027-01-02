@@ -2763,12 +2763,13 @@ function stepSolG5BC(q){
       let wrong=0,wi=-1;
       for(let i=0;i<4;i++){if(ps[i].v!==ps[i].w){wrong++;wi=i;}}
       if(wrong!==1||ch[wi]!==ansS)return null;
-      const p=ps[wi],v=p.v,w=p.w;
-      if(v<0||v>9999||v===w)return null;
-      return finish([
-        num('틀린 식 '+J(ansS,'을를')+' 직접 계산해 봐요.',p.lhs+' = □',v),
-        num('식에는 '+nf(w)+rago(nf(w))+' 적혀 있는데, 바르게 계산하면 '+nf(v)+ieyo(String(v))+'. 다르니까 이 식이 틀렸어요!',J(nf(w),'와과')+' '+nf(v)+' 중 바른 값은 □',v)
-      ],v);
+      const steps=[];
+      for(let i=0;i<2;i++){
+        if(ps[i].v<0||ps[i].v>9999)return null;
+        steps.push(num('보기 '+(i+1)+'의 = 왼쪽을 계산해요. 맞는지 틀린지는 나중에 정해요.',ps[i].lhs+' = □',ps[i].v));
+      }
+      steps.push(pick('각 식의 왼쪽을 계산해 오른쪽과 비교해요. 두 값이 서로 다른 식은 어느 것인가요?','계산이 틀린 식은 □',ansS,ch));
+      return finish(steps,ansS);
     }
 
     // 10d — 선대칭도형과 점대칭도형 구분 (힌트+선택 1단계)
@@ -5238,9 +5239,11 @@ function stepSolG5D(q){
       const k=NM(m[1]),lo=NM(m[2]),hi=NM(m[3]);
       if(ansN<=lo||ansN>=hi||ansN%k!==0)return null;
       const m0=ansN/k;
+      if(m0<2)return null;
+      const prev=m0-1,prevVal=k*prev;
       return finishA([
-        num(lo+'보다 크고 '+hi+'보다 작은 '+k+'의 배수를 찾아요.',k+' × □ = '+ansN,m0),
-        num('그 배수가 사탕 수예요.','사탕은 □개',ansN)
+        num(lo+'보다 작은 '+k+'의 배수 중 가장 큰 수를 먼저 구해요.',k+' × '+prev+' = □',prevVal),
+        num(prevVal+' 다음 '+k+'의 배수가 '+lo+'보다 크고 '+hi+'보다 작아요.',k+' × '+m0+' = □',ansN)
       ],ansN);
     }
     // ---------- 5x06 생활 속 대응 관계를 식으로 나타내기(풍력 발전기) ----------
