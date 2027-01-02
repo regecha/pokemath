@@ -298,7 +298,7 @@ reg('top5_hourdecimal','5-2',4,'24i',2,'몇 시간 몇 분 동안의 양','6수0
 const box3=(x,y,a,b,c,kx=.55,ky=.42)=>{const dx=b*kx,dy=b*ky,F=[[x,y+dy],[x+a,y+dy],[x+a,y+dy+c],[x,y+dy+c]],T=[[x,y+dy],[x+dx,y],[x+a+dx,y],[x+a,y+dy]],S=[[x+a,y+dy],[x+a+dx,y],[x+a+dx,y+c],[x+a,y+dy+c]];return {F,T,S,dx,dy};};
 const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],L2=(p,q,c,w,o)=>ln(p[0].toFixed(1),p[1].toFixed(1),q[0].toFixed(1),q[1].toFixed(1),c,w,o);
 reg('top5_ribbonbox','5-2',5,'15n',2,'상자를 묶은 끈의 길이','6수03-03',['끈이 지나가는 자리를 면마다 살펴보세요.','보이지 않는 아래쪽 면과 뒤쪽 면에도 끈이 있어요.','매듭에 쓴 길이도 더해요.'],R=>{
- const a=R.i(12,40),b=R.i(8,30),h=R.i(5,24),k=R.i(8,30);need(new Set([a,b,h]).size===3);const L=2*a+2*b+4*h+k,m=Math.min(120/a,62/b,64/h,5),A=Math.max(a*m,56),B=Math.max(b*m,34),C=Math.max(h*m,26),{F,T,S,dx,dy}=box3(44,10,A,B,C);const rb='#d6336c';
+ const a=R.i(12,40),b=R.i(8,30),h=R.i(5,24),k=R.i(8,30);need(new Set([a,b,h]).size===3);const L=2*a+2*b+4*h+k,m=Math.min(168/(a+.55*b),112/(h+.42*b)),A=a*m,B=b*m,C=h*m,{F,T,S,dx,dy}=box3(44,10,A,B,C);const rb='#d6336c';
  return item(`가로 ${a} cm, 세로 ${b} cm, 높이 ${h} cm인 상자를 그림처럼 끈으로 묶었어요. 매듭에 ${k} cm를 썼다면 끈은 모두 몇 cm일까요?`,L,[
   [L-k,'매듭에 쓴 길이를 더하지 않았어요.'],[2*(a+b+h)+k,'높이와 길이가 같은 부분은 모두 4군데예요.'],[a+b+2*h+k,'보이지 않는 면에 있는 끈도 더해요.'],[4*(a+b+h)+k,'모든 모서리의 길이를 더했어요. 끈이 지나는 곳만 더해요.']],
   `끈은 가로와 길이가 같은 부분이 2군데, 세로와 같은 부분이 2군데, 높이와 같은 부분이 4군데예요. ${a} × 2 + ${b} × 2 + ${h} × 4 + ${k} = ${L}(cm)예요.`,

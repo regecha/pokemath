@@ -79,14 +79,16 @@ let cm=0;for(let i=0;i<2400;i++){const q=make('14r');if(!/cm/.test(q.a))continue
 assert(cm>500);
 // 길이가 나오는 그림: 쓰인 길이마다 양 끝을 잇는 점선이 있고, 실제 비율로 그린 그림은 점선의 길이가 쓰인 수와 맞음
 // [점선의 수, 비율을 맞춰 보는 점선(all=모두, 숫자=앞에서 몇 개)]
-const LEN={'21g':[[2,3],'all'],'14l':[[3],'all'],'7t':[[3],0],'dp42b':[[2],'all'],'9d':[[2],0],'9e':[[2],0],'9f':[[1,2],'all'],'9g':[[1,2],'all'],'9i':[[2,3],'all'],'9m':[[1,2],'all'],'15d':[[5],'all'],'15e':[[5],'all'],'dp51c':[[3],0],'5zHeight':[[1],0],'15g':[[3],'all'],'15n':[[3],0],'5y213':[[3],2],'5y214':[[3],2],'15z':[[3],0],'16a':[[3],'all'],'dp61c':[[2],'all'],'16i':[[2],0],'26ab':[[1],0],'dp62a':[[1],0],
- top3_rectcut:[[2],'all'],top4_overlaprect:[[3,4],'all'],top4_stairs:[[5],0],top5_roadfield:[[2],'all'],top5_heightchange:[[2],'all'],top5_trapdiag:[[2],'all'],top5_pointsym:[[2,3],'all'],top5_halfshape:[[4],'all'],top5_ribbonbox:[[3],0],top6_levelwater:[[4],0],top6_prismnet:[[1],0],top6_cornercut:[[3],2],top6_stonewater:[[2],'all'],top6_glueface:[[3],2],top6_proprect:[[2],'all'],top6_semicircle:[[0,1],0],top6_track:[[1],0],top6_spinfront:[[0,2],'all']};
+const LEN={'21g':[[2,3],'all'],'14l':[[3],'all'],'7t':[[3],0],'dp42b':[[2],'all'],'9d':[[2],0],'9e':[[2],0],'9f':[[1,2],'all'],'9g':[[1,2],'all'],'9i':[[2,3],'all'],'9m':[[1,2],'all'],'15d':[[5],'all'],'15e':[[5],'all'],'dp51c':[[3],'all'],'5zHeight':[[1],0],'15g':[[3],'all'],'15n':[[3],2],'5y213':[[3],2],'5y214':[[3],2],'15z':[[3],2],'16a':[[3],'all'],'dp61c':[[2],'all'],'16i':[[2],'all'],'26ab':[[1],0],'dp62a':[[1],0],
+ top3_rectcut:[[2],'all'],top4_overlaprect:[[3,4],'all'],top4_stairs:[[5],'all'],top5_roadfield:[[2],'all'],top5_heightchange:[[2],'all'],top5_trapdiag:[[2],'all'],top5_pointsym:[[2,3],'all'],top5_halfshape:[[4],'all'],top5_ribbonbox:[[3],2],top6_levelwater:[[4],0],top6_prismnet:[[1],0],top6_cornercut:[[3],2],top6_stonewater:[[2],'all'],top6_glueface:[[3],2],top6_proprect:[[2],'all'],top6_semicircle:[[0,1],0],top6_track:[[1],0],top6_spinfront:[[0,2],'all']};
 const lens={};for(const [id,[want,scale]] of Object.entries(LEN))for(let i=0;i<250;i++){const q=make(id);if(!q)continue;lens[id]=(lens[id]||0)+1;const msg=id+' '+q.q+' '+q.a;
  const M=[...q.pic.matchAll(/((?:<path d="[^"]+" fill="none" stroke="#[0-9a-f]{6}" stroke-width="1.6" stroke-dasharray="3.5 2.5"\/>){1,2})<text [^>]*fill="(#[0-9a-f]{6})">([^<]*)<\/text>/g)].map(m=>{const n=num([...m[1].matchAll(/ d="([^"]+)"/g)].map(x=>x[1]).join(' '));return{l:Math.hypot(n[0]-n[n.length-2],n[1]-n[n.length-1]),c:m[2],t:m[3]};});
  assert(want.includes(M.length),'점선의 수 '+M.length+' '+msg);assert.equal((q.pic.match(/stroke-dasharray="3.5 2.5"/g)||[]).length>=M.length,true);assert(!/NaN|undefined/.test(q.pic),msg);assert(q.pic.length<=6000,msg);
  M.forEach(m=>{assert(m.l>8,msg);assert.equal(/[?□]/.test(m.t),m.c==='#b0204c','구하는 길이만 분홍 '+m.t+' '+msg);});
  const V=(scale==='all'?M:M.slice(0,scale)).map(m=>m.l/(/[?□]/.test(m.t)?+(q.a.match(/[\d.]+/)[0]):+m.t.match(/[\d.]+/)[0]));
- if(V.length>1)assert(Math.max(...V)/Math.min(...V)<1.02,'그림의 길이와 쓰인 길이의 비 '+V.map(v=>v.toFixed(2))+' '+msg);}
+ if(V.length>1)assert(Math.max(...V)/Math.min(...V)<1.02,'그림의 길이와 쓰인 길이의 비 '+V.map(v=>v.toFixed(2))+' '+msg);
+ // 직육면체: 비스듬한 세로도 늘 같은 비율(약 0.7배)로 줄여 그림
+ if(/^(15n|15z|top5_ribbonbox)$/.test(id)){const z=M[2].l/+M[2].t.match(/[\d.]+/)[0]/V[0];assert(Math.abs(z-.685)<.02,'세로의 비 '+z+' '+msg);}}
 assert.equal(Object.keys(lens).length,42);assert(Object.values(lens).every(n=>n>40),JSON.stringify(lens));
 // 평행사변형·삼각형·사다리꼴(9f 9g 9i 9m): 밑변·윗변·높이를 쓰인 수의 비 그대로 그림. 높이 선은 꼭짓점에서 밑변까지
 const pts=d=>{const n=num(d);return n.filter((_,i)=>i%2===0).map((x,i)=>[x,n[2*i+1]]);},shape={};
@@ -96,7 +98,12 @@ for(const id of ['9f','9g','9i','9m'])for(let i=0;i<600;i++){const q=make(id);if
  const [x,ya,yb]=num(q.pic.match(/<path d="(M[^"]+)" stroke="#e8434f"/)[1]);assert(top.includes(x)&&ya===y1&&yb===y0&&x>Math.min(...low)&&x<Math.max(...low),'높이 선 '+msg);assert.equal((q.pic.match(new RegExp('>'+(id==='9m'?'□':h)+' cm<','g'))||[]).length,h===b&&id!=='9m'?2:h===t&&id==='9i'?2:1,'높이를 한 번 씀 '+msg);}
 // 합동인 두 삼각형(15g 15h): 대응변의 길이가 그림에서도 같음
 for(const id of ['15g','15h'])for(let i=0;i<900;i++){const q=make(id);if(!q)continue;shape[id]=(shape[id]||0)+1;const T=[...q.pic.matchAll(/<polygon points="([^"]+)" fill="#/g)].map(m=>pts(m[1]));assert.equal(T.length,2,q.q);const e=T.map(t=>t.map((p,j)=>hyp(p,t[(j+1)%3])));e[0].forEach((v,j)=>assert(Math.abs(v-e[1][j])<.3,'두 삼각형의 크기 '+e+' '+q.q));assert(Math.min(...e[0])>18,q.q);}
-assert.equal(Object.keys(shape).length,6);assert(Object.values(shape).every(n=>n>100),JSON.stringify(shape));
+// 선대칭·점대칭도형 고르기(15j 15k): 그린 모양으로도 정답이 하나뿐이고, 점대칭이 아닌 도형은 반 바퀴 돌렸을 때 눈에 띄게 어긋남(연 모양이 마름모로 보이지 않음)
+const fit=(P,turn)=>{let A=0,x=0,y=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length],c=p[0]*q[1]-q[0]*p[1];A+=c;x+=(p[0]+q[0])*c;y+=(p[1]+q[1])*c;});const D=P.flatMap((p,i)=>{const q=P[(i+1)%P.length];return Array.from({length:16},(_,k)=>[p[0]+(q[0]-p[0])*k/16-x/3/A,p[1]+(q[1]-p[1])*k/16-y/3/A]);}),far=(a,b)=>Math.max(...a.map(u=>Math.min(...b.map(v=>hyp(u,v)))));
+ const off=f=>{const E=D.map(f);return Math.max(far(D,E),far(E,D));},R=2*Math.max(...D.map(p=>Math.hypot(...p)));if(turn)return off(p=>[-p[0],-p[1]])/R;let m=9;for(let t=0;t<180;t+=3){const c=Math.cos(t*Math.PI/90),s=Math.sin(t*Math.PI/90);m=Math.min(m,off(p=>[p[0]*c+p[1]*s,p[0]*s-p[1]*c])/R);}return m;};
+const memo={};for(const id of ['15j','15k'])for(let i=0;i<400;i++){const q=make(id);if(!q)continue;shape[id]=(shape[id]||0)+1;const F=[...q.pic.matchAll(/<polygon points="([^"]+)"/g)].map(m=>{const P=pts(m[1]),key=id+P.map(p=>[p[0]-P[0][0],p[1]-P[0][1]].map(v=>v.toFixed(0))).join();return memo[key]??(memo[key]=fit(P,id==='15k'));}),at='가나다'.indexOf(q.a),yes=!/아닌/.test(q.q);
+ assert.equal(F.length,3);if(id==='15k')F.forEach((f,j)=>assert((j===at)===yes?f<.02:f>.08,'점대칭으로 보이는 정도 '+F.map(v=>v.toFixed(3))+' '+q.q+' '+q.a));}
+assert.equal(Object.keys(shape).length,8);assert(Object.values(shape).every(n=>n>100),JSON.stringify(shape));
 console.log('PASS angle-marks: shapes drawn to their lengths, congruent triangles equal',shape);
 console.log('PASS angle-marks: 20 more figures',count);
 console.log('PASS angle-marks: parallelogram colours and side lengths',two,cm);
