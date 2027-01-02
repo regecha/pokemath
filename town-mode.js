@@ -2257,19 +2257,19 @@ function townBind(){
  const on=(sel,fn)=>{const el=w.querySelector(sel);if(el)el.onclick=fn;};
  function townModeMenu(){
   const cur=S.meta.questionMode||'math';
-  const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','🔡','영어 모드','단어·문법·해석·독해 · 난이도'],['mix','🔀','영수 모드','수학 + 영어 섞어서 · 난이도'],['korean','📕','국어 모드','맞춤법·낱말·속담·수준 선택']];
+  const items=[['math','➗','수학 모드','학년·학기 수학 문제 · 단원 선택'],['english','🔡','영어 모드','단어·문법·해석·독해 · 난이도'],['korean','📕','국어 모드','맞춤법·낱말·속담·수준 선택'],['mix','🔀','종합 모드','수학·영어·국어 섞어서 · 과목 선택']];
   const btns=items.map(v=>`<button type=button class="btn ${cur===v[0]?'green sel':'ghost'} tCardBtn" data-a="m_${v[0]}"><span class=tCardIc>${v[1]}</span><span class=tCardTx><b>${v[2]}</b><small>${v[3]}</small></span>${cur===v[0]?'<span class=tCardTag>선택됨</span>':''}</button>`).join('');
   M(`<h2>📚 학습 모드 선택</h2><p class=mut style="text-align:center;font-size:13px;margin:0 0 8px">과목을 고르면 단원·영역·수준도 함께 바꿀 수 있어요.</p><div style="display:grid;gap:7px">${btns}</div><div class="mbtns"><button class="btn ghost" data-a="x">닫기</button></div>`,{
    m_math:()=>{closeM();if(typeof chooseMathMode==='function')chooseMathMode(true);else{S.meta.questionMode='math';try{autoSave();}catch(e){}}},
    m_english:()=>{closeM();if(typeof chooseEnglishMode==='function')chooseEnglishMode(true,'english');else{S.meta.questionMode='english';try{autoSave();}catch(e){}}},
-   m_mix:()=>{closeM();if(typeof chooseEnglishMode==='function')chooseEnglishMode(true,'mix');else{S.meta.questionMode='mix';try{autoSave();}catch(e){}}},
    m_korean:()=>{closeM();S.meta.questionMode='korean';try{autoSave();}catch(e){}if(typeof chooseKoreanMode==='function')chooseKoreanMode(true);},
+   m_mix:()=>{closeM();if(typeof chooseMixSubjects==='function')chooseMixSubjects(true);else{S.meta.questionMode='mix';try{autoSave();}catch(e){}}},
    x:()=>closeM(),_close:()=>closeM()
   });
  }
  function townStudyMenu(){
   if(!TW||TW.D.on)return;TW.held.length=0;
-  const _qm=S.meta.questionMode||'math',_qmI={math:'➗',english:'🔡',mix:'🔀',korean:'📕'}[_qm]||'📚',_qmN={math:'수학 모드',english:'영어 모드',mix:'영수 모드',korean:'국어 모드'}[_qm]||'수학 모드';
+  const _qm=S.meta.questionMode||'math',_qmI={math:'➗',english:'🔡',mix:'🔀',korean:'📕'}[_qm]||'📚',_qmN={math:'수학 모드',english:'영어 모드',mix:'종합 모드',korean:'국어 모드'}[_qm]||'수학 모드';
   const _td=(typeof today==='function')?today():'',_dr=(_td&&S.meta.days&&S.meta.days[_td])||{};
   const _tn=_dr.n|0;
   let cal={n:0,streak:0},calR=false,wkR=false,trDone=true,trN=8,due=0,open=0,w=null;
@@ -2323,7 +2323,7 @@ function townBind(){
   const pImg=(typeof monImg==='function')?monImg(pid):'👤';
   const bal=townMeta().coin.bal|0;
   const dexStr=(typeof ownCount==='function'&&typeof MON_IDS!=='undefined')?`${ownCount()}/${MON_IDS.length}`:'-';
-  const _qmN={math:'수학',english:'영어',mix:'영수',korean:'국어'}[m.questionMode||'math']||'수학';
+  const _qmN={math:'수학',english:'영어',mix:'종합',korean:'국어'}[m.questionMode||'math']||'수학';
   let attR=false,attSub='매달 출석 보상 확인';
   try{attR=typeof attCanClaim==='function'&&attCanClaim(m);if(typeof attHubText==='function')attSub=attHubText(m);}catch(e){}
   const clOn=typeof CL!=='undefined'&&!!CL.user;
@@ -3054,7 +3054,7 @@ function townCalendar(){if(!TW)return;TW.held.length=0;const c=townCalState(),ac
 Object.assign(window.townCoinApi,{cal:townCalState,calClaim:townCalClaim,calReady:townCalReady,calOpen:townCalendar});
 // ===== 마을 모드: 학습 연결 (오늘의 추천 단원 · 틀린 문제 복습 의뢰) =====
 // 기존 학습 기록(m.sk · m.wb)은 읽기만 해요. 마을에는 '오늘 추천을 눌렀는지'(t.learn.d)만 저장해요.
-function townRecOk(){const q=(S.meta.questionMode||'math');return q==='math'||q==='mix';} // 영어·국어 모드에서는 수학 단원을 추천하지 않아요
+function townRecOk(){const q=(S.meta.questionMode||'math');return q==='math'||(q==='mix'&&(typeof mixModesOf!=='function'||mixModesOf(S.meta).includes('math')));} // 영어·국어 모드나 수학을 뺀 종합 모드에서는 수학 단원을 추천하지 않아요
 function townWeak(){ // 약한 단원 하나 고르기: 정답률이 낮을수록 · 오래 안 풀었을수록 먼저
  const now=performance.now();if(townWeak.t&&now-townWeak.t<2000)return townWeak.c;let best=null;
  try{const m=S.meta;if(!townRecOk()||!m.gs)throw 0;const map=unitsWithSkills(),td=today();
