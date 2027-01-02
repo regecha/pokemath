@@ -244,9 +244,9 @@ const refl=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=((p[0]-a[0])*dx+(p[1]-a[1
 const arcA=(O,r,t0,t1,c='#d6336c')=>{const u=t=>dirp(O,t,r).map(v=>v.toFixed(1)).join(' ');return `<path d="M${u(t0)}A${r} ${r} 0 0 0 ${u(t1)}" fill="none" stroke="${c}" stroke-width="2"/>`;};
 // 구하는 각: 분홍으로 칠하고 물음표를 쓴다
 const askA=(O,t0,t1,r=22,L=0)=>{const f=p=>p.map(v=>v.toFixed(1)).join(' '),l=L||Math.min(62,Math.max(r+12,8.5/Math.sin((t1-t0)*Math.PI/360))),q=dirp(O,(t0+t1)/2,l);if(l>r+20)r=+(l-20).toFixed(1);return [`<path d="M${f(O)}L${f(dirp(O,t0,r))}A${r} ${r} 0 0 0 ${f(dirp(O,t1,r))}Z" fill="#fbcfdf"/>`,arcA(O,r,t0,t1)+tx(q[0].toFixed(1),(q[1]+5).toFixed(1),'?',15,'#b0204c')];};
-// 점 p 둘레에서 선분(segs)과 가장 멀리 떨어진 글자 자리
+// 점 p 둘레에서 선분(segs)과 가장 멀리 떨어진 글자 자리 (비슷하면 위쪽)
 const clear=(p,segs,d=13)=>{const far=(z,[a,b])=>{const l=(b[0]-a[0])**2+(b[1]-a[1])**2,t=Math.max(0,Math.min(1,((z[0]-a[0])*(b[0]-a[0])+(z[1]-a[1])*(b[1]-a[1]))/l));return Math.hypot(z[0]-a[0]-t*(b[0]-a[0]),z[1]-a[1]-t*(b[1]-a[1]));};
- let best=p,m=-1;for(let i=0;i<36;i++){const z=dirp(p,i*10,d),v=Math.min(...segs.map(s=>far(z,s)));if(v>m+.05){m=v;best=z;}}return [best[0].toFixed(1),(best[1]+5).toFixed(1)];};
+ let best=p,m=-1;for(let i=0;i<36;i++){const z=dirp(p,i*10,d),v=Math.min(...segs.map(s=>far(z,s)))+(z[1]<p[1]?1.5:0);if(v>m+.05){m=v;best=z;}}return [best[0].toFixed(1),(best[1]+5).toFixed(1)];};
 reg('top5_foldrect','5-2',3,'15h',3,'접은 종이에서 각 찾기','6수03-01',['접기 전과 접은 뒤의 도형은 서로 합동이에요.','접어도 크기가 같은 각에 같은 표시를 해 보세요.','직사각형의 네 각은 모두 직각이에요.'],R=>{
  const f=v=>v.toFixed(1),lab=(O,t,l,s,c)=>{const p=dirp(O,t,l);return tx(f(p[0]),f(p[1]+4),s,12,c||'#22324a');};
  if(R.i(0,1)){ // 대각선으로 접기: 각 ㄱㄷㄴ을 알 때

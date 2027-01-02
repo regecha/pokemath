@@ -1304,7 +1304,7 @@ const MODEL={
   for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;s+=`<text x="${50+Math.sin(a)*36}" y="${54+-Math.cos(a)*36}" font-size="11" text-anchor="middle" fill="#4a3b2a" font-weight="700">${i}</text>`;}
   for(let i=0;i<60;i++){const a=i/60*Math.PI*2,r1=i%5?43:41;s+=`<line x1="${50+Math.sin(a)*r1}" y1="${50-Math.cos(a)*r1}" x2="${50+Math.sin(a)*45}" y2="${50-Math.cos(a)*45}" stroke="#4a3b2a" stroke-width="${i%5?.6:1.4}"/>`;}
   const ha=((h%12)+m/60)/12*Math.PI*2,ma=m/60*Math.PI*2;
-  if(ask){const e=(a,l)=>[50+Math.sin(a)*l,50-Math.cos(a)*l],g=Math.abs(ha-ma),w=Math.min(g,2*Math.PI-g),k=angleMark([50,50],e(ha,40),e(ma,40),'?',true,{r:28,s:w<.7?10:11}),d=Math.hypot(k.at[0]-50,k.at[1]-50),l=Math.min(23.5,Math.max(15,7/Math.sin(w/2)));s+=k.back+k.arc+k.tx([50+(k.at[0]-50)/d*l,50+(k.at[1]-50)/d*l]);}
+  if(ask){const e=(a,l)=>[50+Math.sin(a)*l,50-Math.cos(a)*l],g=Math.abs(ha-ma),w=Math.min(g,2*Math.PI-g),k=angleMark([50,50],e(ha,40),e(ma,40),'?',true,{r:28,s:11}),d=Math.hypot(k.at[0]-50,k.at[1]-50),l=Math.min(23.5,Math.max(15,7/Math.sin(w/2)));s+=k.back+k.arc+(w<.6?'':k.tx([50+(k.at[0]-50)/d*l,50+(k.at[1]-50)/d*l]));} // 30°는 바늘 사이가 좁아 물음표 없이 색으로만
   s+=`<line x1="50" y1="50" x2="${50+Math.sin(ha)*22}" y2="${50-Math.cos(ha)*22}" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>`;
   s+=`<line x1="50" y1="50" x2="${50+Math.sin(ma)*34}" y2="${50-Math.cos(ma)*34}" stroke="#e8434f" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#2b2340"/>`;
   return `<svg viewBox="0 0 100 100" class="mdl" style="max-width:150px">${s}</svg>`;},
@@ -4734,7 +4734,7 @@ sk('4x06','4-1',2,'각도 어림하기(그림)',R=>{const deg=R.p([25,35,45,55,6
  const cs=[deg+30+'°쯤','90°쯤',deg-30+'°쯤',deg+60+'°쯤',deg-60+'°쯤','180°쯤','10°쯤'].filter(x=>{const n=+x.replace('°쯤','');return n>=5&&n<=180&&Math.abs(n-deg)>=25&&x!==deg+'°쯤';});
  const c=G4mk(deg+'°쯤',cs);
  return{q:'그림의 각은 몇 도쯤 될까요?',pic:G4wedge(deg),...c,e:`직각(90°)과 비교해 어림해요. 이 각은 ${deg}°쯤이에요.`};});
-sk('4x07','4-1',2,'사각형의 나머지 한 각(그림)',R=>{let a,b,c2;do{a=R.i(3,15)*10;b=R.i(3,15)*10;c2=R.i(3,15)*10;}while(a+b+c2>=340||a+b+c2<210);
+sk('4x07','4-1',2,'사각형의 나머지 한 각(그림)',R=>{let a,b,c2;do{a=R.i(3,15)*10;b=R.i(3,15)*10;c2=R.i(3,15)*10;}while(a+b+c2>=340||a+b+c2<210||a+b>=300||b+c2>=300||360-a-b>=300||360-b-c2>=300); // 150°가 이웃하면 두 꼭짓점이 붙어 보여 빼요
  const x=360-a-b-c2;
  const cc=choicesNum(x,[x+10,x-10,x+20],R.r,v=>v+'°');
  return{q:`그림의 사각형에서 세 각은 ${a}°, ${b}°, ${c2}°예요. 나머지 한 각은 몇 도일까요?`,pic:G4quad(a,b,c2),...cc,e:`사각형 네 각의 합은 360°예요. 360° − ${a}° − ${b}° − ${c2}° = ${x}°`};});
