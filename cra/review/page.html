@@ -117,15 +117,15 @@
 </main>
 <script>
 {
-  const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, NOW = /*NOW*/[], LACK = /*LACK*/{}, SRC = /*SRC*/['before.html', 'after.html'];
-  const STAGES = ['s1', 's1b', 's2', 's3a', 's3b', 'tab', 'col', 's4'], KEY = 'cra-add-review';
+  const TYPES = /*TYPES*/[], CHANGES = /*CHANGES*/{}, NOW = /*NOW*/[], START = /*START*/{}, LACK = /*LACK*/{}, SRC = /*SRC*/['before.html', 'after.html', 'before2.html'];
+  const STAGES = ['s1', 's1b', 's2', 's3a', 'tab', 'col', 's3b', 's4'], KEY = 'cra-add-review';
   const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const exprs = Object.keys(CHANGES);
   // 저장소의 문서 이름: 9 + 8의 2단계 → 9p8-s1b
   const stagesOf = expr => STAGES.filter(s => s in CHANGES[expr]);
   const noteId = (expr, stage) => expr.replace(/ \+ /g, 'p').replace(/ = /g, 'e').replace(/□/g, 'x').replace(/\//g, 'o').replace(/\./g, 'd').replace(/ /g, 'a') + '-' + stage;
   // 자릿값표(tab)와 세로셈(col)이 있는 유형만 여덟 단계
-  const nth = (stage, expr) => stage !== 's4' ? STAGES.indexOf(stage) + 1 : 'tab' in CHANGES[expr] ? 8 : 6, step = (stage, expr = at.expr) => nth(stage, expr) + '단계';
+  const nth = (stage, expr) => ('tab' in CHANGES[expr] ? STAGES : STAGES.filter(s => s !== 'tab' && s !== 'col')).indexOf(stage) + 1, step = (stage, expr = at.expr) => nth(stage, expr) + '단계';
   // 한쪽 버전에만 있는 단계의 까닭: 처음 버전에 없던 단계(lack), 변경 버전에서 뺀 단계(cut)
   const lackOf = (expr, stage) => { const l = LACK[expr]; return typeof l === 'string' ? l : l && l.includes(stage) ? '변경 버전에 새로 넣었어요.' : ''; };
   const cutOf = (expr, stage) => { const c = CHANGES[expr][stage]; return c && c.cut || ''; };
@@ -135,16 +135,17 @@
   const redo = expr => !NOW.includes(expr) && STAGES.some(s => { const c = CHANGES[expr][s]; return c && !c.cut; });
   const entry = expr => redo(expr) ? stagesOf(expr).find(s => CHANGES[expr][s]) : 's1';
 
-  // ── 지금 보는 곳 ── 처음에는 다시 볼 유형부터, 없으면 새 유형부터
-  // 처음에는 고친 단계가 가장 많은 유형을 연다(멘트를 받은 유형. 나머지는 똑같이 넣은 것)
-  const many = expr => redo(expr) ? STAGES.filter(s => CHANGES[expr][s]).length : 0, most = exprs.reduce((a, e) => many(e) > many(a) ? e : a, exprs[0]);
-  const at = { expr: many(most) ? most : NOW[0], ver: 1 };
+  // ── 지금 보는 곳 ── 새로 올린 뒤 처음에는 이번에 볼 유형(START)부터
+  const at = { expr: START.expr || NOW[0], ver: 1 };
   at.stage = entry(at.expr);
   let open = false;
 
   // ── 엔진 두 개(이전·변경)와 주고받기 ──
   const frames = [$('f0'), $('f1')], up = [false, false], want = [null, null], seen = [null, null];
-  function go(i, d) { want[i] = d; seen[i] = null; if (up[i]) frames[i].contentWindow.postMessage({ ns: 'cra', go: d }, '*'); }
+  // [이전]은 분수부터 다른 버전(before2)을 쓴다. 유형이 바뀌어 버전이 달라지면 그때 바꾸어 연다
+  const srcOf = i => i ? 1 : at.expr.includes('/') ? 2 : 0, shown = [null, null];
+  const load = i => { const n = srcOf(i), src = SRC[n]; if (shown[i] === n) return; shown[i] = n; up[i] = false; if (src.startsWith('<')) frames[i].srcdoc = src; else { frames[i].removeAttribute('srcdoc'); frames[i].src = src; } };
+  function go(i, d) { want[i] = d; seen[i] = null; if (shown[i] !== null) load(i); if (up[i]) frames[i].contentWindow.postMessage({ ns: 'cra', go: d }, '*'); }
   addEventListener('message', e => {
     const i = frames.findIndex(f => f.contentWindow === e.source), m = e.data;
     if (i < 0 || !m || m.ns !== 'cra') return;
@@ -175,7 +176,7 @@
   const here = () => noteId(at.expr, at.stage);
   const textOf = id => draft[id] ? draft[id].text : stored[id] && !stored[id].done ? stored[id].text || '' : '';
   function keep() {
-    try { localStorage.setItem(KEY, JSON.stringify({ at, last: NOW[0], open, draft, stored })); kept = true; } catch (e) { kept = false; }
+    try { localStorage.setItem(KEY, JSON.stringify({ at, last: START.round, open, draft, stored })); kept = true; } catch (e) { kept = false; }
   }
   function write(text) {
     const id = here(), now = seen[at.ver];
@@ -307,7 +308,7 @@
   function start(saved) {
     let old = {};
     try { old = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-    const s = saved && saved.at ? saved : old, fresh = s === old && old.last !== NOW[0]; // 새 유형이 올라온 뒤 처음 열면 다시 볼 유형부터 보인다
+    const s = saved && saved.at ? saved : old, fresh = s === old && old.last !== START.round; // 새로 올린 뒤 처음 열면 이번에 볼 유형부터 보인다
     stored = old.stored || {}; draft = { ...(old.draft || {}), ...((saved && saved.draft) || {}) };
     if (!fresh && s.at && CHANGES[s.at.expr] && stagesOf(s.at.expr).includes(s.at.stage)) Object.assign(at, { expr: s.at.expr, stage: s.at.stage, ver: s.at.ver ? 1 : 0 });
     exprs.forEach(e => { const b = make('button', e); b.type = 'button'; b.dataset.e = e; b.className = NOW.includes(e) ? 'new' : redo(e) ? 'redo' : 'seen'; b.onclick = () => show(e, e === at.expr ? at.stage : entry(e)); $('tabs').append(b); });
@@ -330,7 +331,6 @@
     addEventListener('pagehide', pushAll);
     if (!gone(at.ver)) want[at.ver] = { expr: at.expr, stage: at.stage, ...(s.scene || {}) };
     // 보이는 버전을 먼저 연다
-    const load = i => { if (SRC[i].startsWith('<')) frames[i].srcdoc = SRC[i]; else frames[i].src = SRC[i]; };
     frames[at.ver].onload = () => { frames[at.ver].onload = null; load(1 - at.ver); };
     load(at.ver);
     paint(); if (s.open && !fresh) openMemo(true);

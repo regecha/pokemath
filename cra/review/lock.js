@@ -49,7 +49,9 @@ const uneven = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) =
 const whole = step => Array.from({ length: Math.ceil(98901 / step) }, (_, i) => i * step).map(i => [1 + Math.floor(i / 999), 1 + i % 999, i % 2]).filter(([a, b]) => b % 10 && a * 10 + b < 1000).map(([a, b, t]) => t ? `${a} + ${b / 10}` : `${b / 10} + ${a}`);
 // □가 있는 소수의 식(전체가 10보다 작게)
 const hole = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [101 + Math.floor(i / 900), 1 + i % 900, i % 4]).filter(([t, k]) => k < t && (t % 100 || k % 100)).map(([t, k, f]) => [`□ + ${k / 100} = ${t / 100}`, `${k / 100} + □ = ${t / 100}`, `${t / 100} = □ + ${k / 100}`, `${t / 100} = ${k / 100} + □`][f]).filter(q => kind(q) === '□ 소수');
-const ORDER = [...ALL.slice(0, 5), 'tab', 'col', 's4']; // tab · col은 세 자리 □에만 있는 6·7단계
+const ORDER = [...ALL.slice(0, 4), 'tab', 'col', 's3b', 's4']; // tab · col은 세 자리 □와 소수 □에만 있는 5·6단계
+// 5·6·7단계의 차례만 바꾼 유형: 단계 번호를 적은 글은 빼고 견준다
+const turn = html => html.replace(/[5-7]단계/g, '○단계');
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
   { q: '9 + 8', name: '받아올림 있는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a + b > 10, look: ['9 + 8', '3 + 9', '7 + 7'] },
@@ -88,7 +90,7 @@ const LOCKED = [
   { q: '338 + 498', name: '두 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 두 번', 3001), '338 + 498'], look: ['338 + 498', '456 + 144', '990 + 990'] },
   { q: '678 + 549', name: '세 번 받아올림하는 세 자리 수', at: 'bd1411c', list: [...hund('3+3 세 번', 2003), '678 + 549'], look: ['678 + 549', '999 + 999', '456 + 544'] },
   { q: '405 + 87', name: '자리 수가 다른 덧셈', at: 'bd1411c', list: [...mixed(1009), '405 + 87', '87 + 405', '398 + 7', '300 + 5'], look: ['405 + 87', '7 + 398', '960 + 87'] },
-  { q: '□ + 399 = 618', name: '세 자리 □', at: '069766d', list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
+  { q: '□ + 399 = 618', name: '세 자리 □', at: '069766d', now: turn, list: [...wide(3001), '□ + 399 = 618', '618 = 399 + □'], look: ['□ + 399 = 618', '205 + □ = 300', '700 = □ + 350'] },
   { q: '28 + 15 = 30 + □', name: '양쪽이 같은 식, 두 자리', at: 'da07347', list: [...even(1499), '28 + 15 = 30 + □', '60 + 30 = 40 + □'], look: ['28 + 15 = 30 + □', '5 + 38 = □ + 20', '60 + 30 = 40 + □'] },
   { q: '28 + 15 = 15 + 28', name: '순서만 바뀐 식', at: 'da07347', list: [...judge('등호 순서', 4999), '28 + 15 = 15 + 28'], look: ['28 + 15 = 15 + 28', '3 + 40 = 40 + 3'] },
   { q: '28 + 15 = 30 + 13', name: '두 수가 바뀐 옳은 식', at: 'da07347', list: [...judge('등호 옳음', 3001), '28 + 15 = 30 + 13'], look: ['28 + 15 = 30 + 13', '19 + 45 = 20 + 44'] },
@@ -102,7 +104,7 @@ const LOCKED = [
   { q: '6.54 + 1.26', name: '합의 끝자리가 0인 소수', at: '0908d11', list: [...lift(true, 1009), '6.54 + 1.26', '1.25 + 2.75'], look: ['6.54 + 1.26', '1.25 + 2.75'] },
   { q: '1.5 + 0.25', name: '소수점 아래 자리 수가 다른 소수', at: '0908d11', list: [...uneven(1009), '1.5 + 0.25'], look: ['1.5 + 0.25', '2.64 + 1.7'] },
   { q: '38 + 49.9', name: '자연수와 소수', at: 'ff382a4', list: [...whole(499), '38 + 49.9', '49.9 + 38', '6 + 3.4'], look: ['38 + 49.9', '49.9 + 38', '20 + 4.5'] },
-  { q: '□ + 2.54 = 4.17', name: '□가 있는 소수', at: 'ff382a4', list: [...hole(499), '□ + 2.54 = 4.17', '□ + 1.29 = 1.6'], look: ['□ + 2.54 = 4.17', '2.54 + □ = 5', '□ + 0.11 = 3.3'] },
+  { q: '□ + 2.54 = 4.17', name: '□가 있는 소수', at: 'e67785c', now: turn, list: [...hole(499), '□ + 2.54 = 4.17', '□ + 1.29 = 1.6'], look: ['□ + 2.54 = 4.17', '2.54 + □ = 5', '□ + 0.11 = 3.3'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ORDER.filter(s => CHANGES[L.q][s] === null || (L.calm || []).includes(s)), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';
@@ -145,7 +147,7 @@ const collect = ({ list, stages, look, part, first = [], calm = [] }) => {
         state.stage = s; seed(); resetPlay();
         let n; try { n = getSc().steps.length; } catch (e) { continue; }
         for (let i = 0; i <= (first.includes(s) ? 0 : n); i++) {
-          const step = getSc().steps[i], ids = step && step.drag ? getDragConfig(step.drag).pieces.map(p => p.id) : [];
+          const step = getSc().steps[i], ids = step && step.drag ? getDragConfig(step.drag).pieces.map((p, k) => /^point/.test(step.drag) ? '+' + p.sort + k : p.id) : []; // 소수 □는 놓은 차례를 +h0, +r1로 적는다
           const modes = i === n ? ['끝'] : step.drag ? ['처음', ...ids.slice(0, 3).map((_, k) => '놓기' + (k + 1)), '다 놓음'] : step.action ? ['처음', '누른 뒤'] : ['처음', '힌트', '쓰는 중', '틀림'];
           for (const m of modes) {
             seed(); resetPlay(); state.cur = i; state.maxSolved = i; state.over = m === '끝'; state.animKey++;
