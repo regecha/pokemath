@@ -47,6 +47,8 @@ const lift = (ten, step) => Array.from({ length: Math.ceil(810000 / step) }, (_,
 const uneven = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [100 + Math.floor(i / 900), 100 + i % 900, i % 2]).map(([a, b, t]) => [a - a % 10, b, t]).filter(([a, b]) => a % 100 && b % 10 && a + b < 1000).map(([a, b, t]) => [(a / 100).toFixed(1), (b / 100).toFixed(2)]).map((l, i) => (i % 2 ? l.reverse() : l).join(' + '));
 // 자연수와 소수 한 자리 수(합이 100보다 작게)
 const whole = step => Array.from({ length: Math.ceil(98901 / step) }, (_, i) => i * step).map(i => [1 + Math.floor(i / 999), 1 + i % 999, i % 2]).filter(([a, b]) => b % 10 && a * 10 + b < 1000).map(([a, b, t]) => t ? `${a} + ${b / 10}` : `${b / 10} + ${a}`);
+// □가 있는 소수의 식(전체가 10보다 작게)
+const hole = step => Array.from({ length: Math.ceil(810000 / step) }, (_, i) => i * step).map(i => [101 + Math.floor(i / 900), 1 + i % 900, i % 4]).filter(([t, k]) => k < t && (t % 100 || k % 100)).map(([t, k, f]) => [`□ + ${k / 100} = ${t / 100}`, `${k / 100} + □ = ${t / 100}`, `${t / 100} = □ + ${k / 100}`, `${t / 100} = ${k / 100} + □`][f]).filter(q => kind(q) === '□ 소수');
 const ORDER = [...ALL.slice(0, 5), 'tab', 'col', 's4']; // tab · col은 세 자리 □에만 있는 6·7단계
 const LOCKED = [
   { q: '5 + 2', name: '받아올림 없는 한 자리 덧셈', at: 'cd79093', pick: (a, b) => a && b && a + b < 10, look: ['5 + 2', '1 + 8', '3 + 4'] },
@@ -99,7 +101,8 @@ const LOCKED = [
   { q: '1.78 + 2.56', name: '소수 두 자리, 받아올림', at: '0908d11', list: [...lift(false, 4001), '1.78 + 2.56'], look: ['1.78 + 2.56', '4.99 + 2.98'] },
   { q: '6.54 + 1.26', name: '합의 끝자리가 0인 소수', at: '0908d11', list: [...lift(true, 1009), '6.54 + 1.26', '1.25 + 2.75'], look: ['6.54 + 1.26', '1.25 + 2.75'] },
   { q: '1.5 + 0.25', name: '소수점 아래 자리 수가 다른 소수', at: '0908d11', list: [...uneven(1009), '1.5 + 0.25'], look: ['1.5 + 0.25', '2.64 + 1.7'] },
-  { q: '38 + 49.9', name: '자연수와 소수', at: '0908d11', list: [...whole(499), '38 + 49.9', '49.9 + 38', '6 + 3.4'], look: ['38 + 49.9', '49.9 + 38', '20 + 4.5'] },
+  { q: '38 + 49.9', name: '자연수와 소수', at: 'ff382a4', list: [...whole(499), '38 + 49.9', '49.9 + 38', '6 + 3.4'], look: ['38 + 49.9', '49.9 + 38', '20 + 4.5'] },
+  { q: '□ + 2.54 = 4.17', name: '□가 있는 소수', at: 'ff382a4', list: [...hole(499), '□ + 2.54 = 4.17', '□ + 1.29 = 1.6'], look: ['□ + 2.54 = 4.17', '2.54 + □ = 5', '□ + 0.11 = 3.3'] },
 ].map(L => ({ ...L, name: `${L.q} (${L.name})`, stages: ORDER.filter(s => CHANGES[L.q][s] === null || (L.calm || []).includes(s)), part: Object.values(CHANGES[L.q]).some(c => c !== null) }));
 Object.keys(CHANGES).forEach(q => { if (Object.values(CHANGES[q]).includes(null) && !LOCKED.some(L => L.q === q)) throw Error('지킬 확정본이 없는 유형: ' + q); });
 const ORIG = '23a1a6e:cra/add-sub-cra.html';

@@ -9055,6 +9055,11 @@
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
+  function pieceRetry(p) {
+    const d = p.commonDen, out = [];
+    for (let D = d > 4 ? d : 4; D <= (d > 4 ? d : 6); D++) for (let x = 1; x < D - 1; x++) for (let y = 1; x + y < D; y++) if (`${x}/${D} + ${y}/${D}` !== `${p.a.imp}/${p.a.d} + ${p.b.imp}/${p.b.d}`) out.push(`${x}/${D} + ${y}/${D}`);
+    return out[randInt(0, out.length - 1)];
+  }
   function generateRetryProblem(parsed) {
     if (!parsed || !parsed.ok) return '38 + 47';
     if (isBoxAdd(parsed) || isEqAdd(parsed)) {
@@ -9064,6 +9069,7 @@
     const wideNew = isWideBox(parsed) ? wideRetry(parsed) : isTwinAdd(parsed) ? twinRetry(parsed) : isJudgeAdd(parsed) && judgeRetry(parsed);
     if (wideNew) return wideNew;
     if (isPointBox(parsed)) return pointRetry(parsed);
+    if (isPieceAdd(parsed)) return pieceRetry(parsed);
     if (parsed.domain === 'unknownBox') {
       for (let t = 0; t < 30; t++) {
         const x = randInt(11, 39), y = randInt(11, 39);
@@ -20085,7 +20091,7 @@ function svgPointTake(t, k) {
     upTo(0, ten, j => { put(j, j, 0); out.push(split(j, out.pop())); }); w = ten ? wide(10) + (rest ? 12 : 0) : 0; upTo(0, rest, j => put(ten + j, j, w)); w += wide(rest);
     if (tab) { out.push(`<text x="${(w + 7).toFixed(1)}" y="${h - 2}" font-size="12" font-weight="900" fill="#a61e4d">0.01</text>`); w += 34; }
   } else if (i) { // 0.1의 줄은 한 판 안에서: 받아내림한 10줄은 꽉 찬 한 판
-    h = 62; const c = 7.4, cols = tab ? `<path d="${upTo(1, 10, j => `M${(j * c).toFixed(1)} 0V${h}`)}" stroke="#495057" stroke-opacity=".3" stroke-width=".7" fill="none"/>` : '', frame = (x, m) => m && `<g transform="translate(${x},0)"><rect width="${(c * 10).toFixed(1)}" height="${h}" rx="1.5" fill="#fff" stroke="#0c8599" stroke-width="1.2"/>${cols}</g>`, put = (j, x) => out.push(gone(gridAt([x, 0], `<rect width="${c}" height="${h}" fill="${ink[1]}" stroke="#e67700" stroke-width=".8"/>`), j));
+    h = 62; const c = 7.4, cols = tab ? `<path d="${upTo(1, 10, j => `M${(j * c).toFixed(1)} 0V${h}`)}" stroke="#495057" stroke-opacity=".3" stroke-width=".7" fill="none"/>` : '', frame = (x, m) => m && !tab ? `<rect x="${x}" width="${(c * 10).toFixed(1)}" height="${h}" rx="1.5" fill="#fff" stroke="#0c8599" stroke-width="1.2"/>` : m && `<g transform="translate(${x},0)"><rect width="${(c * 10).toFixed(1)}" height="${h}" rx="1.5" fill="#fff" stroke="#0c8599" stroke-width="1.2"/>${cols}</g>`, put = (j, x) => out.push(gone(gridAt([x, 0], `<rect width="${c}" height="${h}" fill="${ink[1]}" stroke="#e67700" stroke-width=".8"/>`), j));
     if (ten) out.push(born ? `<g class="tk-in" style="--at:${born.toFixed(2)}s">${frame(0, 1)}</g>` : frame(0, 1)); if (ten) whole(`<rect width="${c * 10}" height="${h}" rx="1.5" fill="${ink[0]}" stroke="#0c8599" stroke-width="1.2"/>`); upTo(0, ten, j => { put(j, j * c); out.push(split(j, out.pop())); }); w = ten ? c * 10 + 14 : 0;
     out.push(frame(w, 1)); upTo(0, rest, j => put(ten + j, w + j * c)); w += c * 10;
   } else { // 1의 판
