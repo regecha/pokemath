@@ -136,7 +136,9 @@
   const entry = expr => redo(expr) ? stagesOf(expr).find(s => CHANGES[expr][s]) : 's1';
 
   // ── 지금 보는 곳 ── 처음에는 다시 볼 유형부터, 없으면 새 유형부터
-  const at = { expr: exprs.find(redo) || NOW[0], ver: 1 };
+  // 처음에는 고친 단계가 가장 많은 유형을 연다(멘트를 받은 유형. 나머지는 똑같이 넣은 것)
+  const many = expr => redo(expr) ? STAGES.filter(s => CHANGES[expr][s]).length : 0, most = exprs.reduce((a, e) => many(e) > many(a) ? e : a, exprs[0]);
+  const at = { expr: many(most) ? most : NOW[0], ver: 1 };
   at.stage = entry(at.expr);
   let open = false;
 
