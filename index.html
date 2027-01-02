@@ -1238,7 +1238,7 @@ function applySafe(){const v=S.meta.settings.safe||'auto';document.documentEleme
 <script src="modules/top-more-g1.js?v=261224"></script>
 <script src="modules/top-more-g2.js?v=261224"></script>
 <script src="modules/top-more-g3.js?v=261226"></script>
-<script src="modules/top-more-g4.js?v=261226"></script>
+<script src="modules/top-more-g4.js?v=270102a"></script>
 <script src="modules/top-more-g5.js?v=261226"></script>
 <script src="modules/top-more-g6.js?v=261226"></script>
 <script src="modules/top-remake.js?v=261226"></script>
@@ -14351,6 +14351,7 @@ function wbCalcNew(e){
   let n=0;const q=m[1].replace(/\d+/g,()=>L.filter(isN)[n++]);
   return {q:q+' = ?',a:String(a),ch:shuffle(ch.map(String)),e:ex.slice(0,-tail.length)+q+' = '+a,mis:{},sk:e.sk,key:e.sk+'|'+q+' = ?|0|'+a};}
  return null;}
+function wbAsk(t){const m=String(t).match(/각 ([ㄱ-ㅎ]{3})의 크기는 몇 도/);return m?m[1]:'';} // '각 ㄱㄴㄹ의 크기는 몇 도'에서 ㄱㄴㄹ
 function wbVariant(e){
  const s=SKM[e.sk],id=e.x&&e.x.topId;if(!s||SK_REST.has(e.sk))return null;
  if(id){const f=typeof TopMath!=='undefined'&&TopMath.snapshot(e)&&TopMath.get(id);if(!f||f.retired)return null;}
@@ -14365,6 +14366,7 @@ function wbVariant(e){
   // 글이 비슷할수록, 숫자의 자릿수와 답의 모양이 같을수록 높은 점수. 답이 똑같은 수인 문제는 되도록 피해요(외운 답으로 맞히지 못하게)
   let p=near+(dg(F.n)===dg(f.n)?.03:0)+(num&&shape(q.a)===shape(e.a)?.02:0)+(q.ch.length===e.ch.length?.01:0)+(!q.pic===!e.pic?.05:0);
   if(num&&q.a===e.a)p-=.2;
+  if(wbAsk(q.q)!==wbAsk(e.q))p-=.4; // 그림에서 다른 각을 묻는 문제는 되도록 피해요
   if(f.id===last)p-=.5;
   if(p>top){top=p;best=q;bf=f;}
   if(p>=1.09+(num?.02:0)-1e-6)break;
