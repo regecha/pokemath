@@ -3598,6 +3598,9 @@
   @keyframes centPoint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
   .mbox .hl-num.hl-one { color: #2b8a3e; }
   .mbox .hl-num.hl-cent { color: #c2255c; }
+  .mbox .hl-T .hl-num { color: #6741d9; }
+  .mbox .hl-O .hl-num { color: #2b8a3e; }
+  .mbox .hl-D .hl-num { color: #d9480f; }
   .cent .pv-table thead th.col-c { background: #fff0f6; color: #a61e4d; }
   .cent .pv-table td.hi-c { background: #ffe3ee !important; }
   .pv-big.pv-three.cent .pv-table td:nth-child(2).hi-t { background: #d3f9d8 !important; }
@@ -3622,7 +3625,7 @@
   .v-point.cent .v-digs > :first-child, .v-point.cent .v-col-hdr > :first-child { margin-right: 20px; }
   /* 38 + 49.9: 소수점은 둘째 칸(일의 자리) 뒤에 */
   .v-point.mix .v-digs > :first-child, .v-point.mix .v-col-hdr > :first-child { margin-right: 0; }
-  .v-point.mix .v-digs > :nth-child(2), .v-point.mix .v-col-hdr > :nth-child(2) { margin-right: 20px; }
+  .v-point.mix .v-digs > :nth-child(2), .v-point.mix .v-col-hdr > :nth-child(2), .v-point.mix .v-aux > :nth-child(2) { margin-right: 20px; }
   .v-point.mix .v-digs > :first-child::after { display: none; }
   .v-point.mix .v-digs > :nth-child(2) { position: relative; }
   .v-point.mix .v-digs > :nth-child(2)::after { content: ''; position: absolute; right: -17.5px; bottom: 5px; width: 9px; height: 9px; border-radius: 50%; background: #e03131; z-index: 1; }
@@ -17083,7 +17086,7 @@ const mixSeat = (i, P) => [Math.floor(i % 10 / 5) * (P + MIX_GAP) + Math.floor(i
 const mixWide = (n, P) => n > 10 ? mixLong(2, P) + 10 + mixLong(n > 15 ? 2 : 1, P) : mixLong(n > 5 ? 2 : n ? 1 : 0, P);
 // 판의 크기 P와 자리. 두 카드(y부터 h)와 상자들(ty부터 th). name 자리 이름까지(2단계), sort 10을 받아올리기 전까지만(끌어 모으기), part '소수 부분'이라고 적을 너비(4단계)
 function mixLay(p, { y = 14, h = 218, ty = y, th = h, name, sort, part } = {}) {
-  const K = mixCount(p), { pair, O0, o, tens } = K, M = sort ? K.T0 : K.T1, HEAD = name ? 41 : 32, foot = th < 200 ? 8 : 26, room = h - 44, deep = th - HEAD - foot, min = name ? 66 : 54;
+  const K = mixCount(p), { pair, O0, o, tens } = K, M = sort ? K.T0 : K.T1, HEAD = name ? 41 : 32, foot = th < 200 ? 8 : part ? 40 : 31, room = h - 44, deep = th - HEAD - foot, min = name ? 66 : 62;
   const pack = (n, S, tall) => { for (let c = 1; c < 5; c++) if (mixLong(Math.ceil(n / c), S) <= tall) return c; return 9; };
   let P = 46, S, cards, tc, need;
   for (; P > 10; P -= .5) {
@@ -17120,33 +17123,43 @@ function mixPile(P, to, from, inks, t0, m = 1) {
   return Array.from({ length: 10 }, (_, q) => { const i = 9 - q, [dx, dy] = tenSpot(P, i); return tenthGo([to[0] + dx, to[1] + dy], from[q], t0 + q * .045 * m, .42 * m, i ? gridSheet(P, inks[i]) + wideMove('off', { at: t0 + (q * .045 + .3) * m, t: .12 }, gridLines(P, 10)) : gridPlate(P, [[100, inks[0]]])); }).join('');
 }
 const mixRing = (P, n, t0, t) => { const art = `<rect x="-4" y="-4" width="${(mixWide(Math.min(n, 10), P) + 8).toFixed(1)}" height="${(mixLong(Math.min(n, 5), P) + 8).toFixed(1)}" rx="6" fill="none" stroke="#e03131" stroke-width="2.2" stroke-dasharray="5,3"/>`; return t ? wideMove('ring', { at: t0, t }, art) : art; };
+// 받아올려 새로 생긴 10: 가는 붉은 점선을 두른다. 쌓이는 움직임이 있으면 다 쌓인 다음에
+const mixNew = (S, at) => { const art = `<rect x="-2" y="-2" width="${(S + 4).toFixed(1)}" height="${(S + 4).toFixed(1)}" rx="4" fill="none" stroke="#e03131" stroke-width="1.5" stroke-dasharray="4,2.5"/>`; return at === undefined ? art : wideMove('on', { at, t: .16 }, art); };
+// 0.1은 세로 한 줄. 한두 줄뿐이어도 눈에 띄게 더 진한 주황으로 칠하고 테두리를 두른다
+function mixTenth(P, D) {
+  const w = +(D * P / 10).toFixed(2);
+  return `<rect width="${P}" height="${P}" rx="1.5" fill="#fff"/>` + (D ? `<rect width="${w}" height="${P}" fill="#ff922b"/>` : '') + gridLines(P, 10) + gridEdge(P) + (D && D < 3 ? `<rect width="${w}" height="${P}" rx=".8" fill="#fd7e14" stroke="#d9480f" stroke-width="1.5"/>${D === 2 ? `<path d="M${w / 2} 0V${P}" stroke="#d9480f" stroke-width=".8"/>` : ''}` : '');
+}
 // 그림. gather 모으기 · up 1 열 판을 10으로 · done 모두 모인 모눈 · short 38에는 0.1이 없다 · col 5단계 힌트(k 올린 다음인지, look 지금 묻는 자리, move 올라가는 모습)
 // 4단계: part 자연수 부분끼리 → sum 소수 부분까지
 function svgMix(phase, acted, { k = 0, look, move } = {}) {
-  const p = DYN_CTX.p, part = state.stage === 's3a', L = mixLay(p, state.stage === 's1b' ? { name: true } : { part }), { P, pair, a, b, tray, card, T0, T1, O0, o, up, D, dec, W } = L, turn = mixTurn(), again = state.replayed;
+  const p = DYN_CTX.p, part = state.stage === 's3a', L = mixLay(p, state.stage === 's1b' ? { name: true } : { part }), { P, S, pair, a, b, tray, card, T0, T1, O0, o, up, D, dec, W } = L, turn = mixTurn(), again = state.replayed;
   const wrap = (s, t) => `<svg viewBox="12 12 316 222" xmlns="http://www.w3.org/2000/svg" aria-label="${t || `${a.n}${krJosa(a.n, '과/와')} ${b.n}만큼 칠한 모눈`}">${s}</svg>`, dim = (on, inner) => on ? `<g opacity=".3">${inner}</g>` : inner, soft = (key, inner) => dim(look && look !== key, inner);
-  const ones = mixSlots(L, turn), tens = mixSlots(L, turn, 'T'), ink = n => pair[n].one, plate = n => gridPlate(P, [[100, ink(n)]]), pile = n => gridTen(P, Array(10).fill(ink(n))), inks = ones.slice(0, 10).map(([n]) => ink(n)).reverse(), tenth = gridPlate(P, [[D * 10, dec.tenth]]), home = card[pair.indexOf(dec)].D;
+  const ones = mixSlots(L, turn), tens = mixSlots(L, turn, 'T'), ink = n => pair[n].one, plate = n => gridPlate(P, [[100, ink(n)]]), pile = n => gridTen(P, Array(10).fill(ink(n))), inks = ones.slice(0, 10).map(([n]) => ink(n)).reverse(), tenth = mixTenth(P, D), fresh = !part && state.stage !== 's3b', home = card[pair.indexOf(dec)].D;
   const put = (key, list, seats, art, t0, t, step) => list.map(([n, j], i) => t0 === undefined ? gridAt(seats[i], art(n)) : tenthGo(seats[i], card[n][key][j], t0 + n * step, t, art(n))).join('');
   const stacks = (t0, t) => put('T', tens, tray.T, pile, t0, t, .1), plates = (t0, t) => put('O', ones, tray.O, plate, t0, t, .1), rest = () => ones.slice(10).map(([n], i) => gridAt(tray.one[i], plate(n))).join('');
-  const draw = k => soft('T', stacks() + (k && up ? gridAt(tray.T[T0], gridTen(P, inks)) : '')) + soft('O', k && up ? rest() : plates()) + soft('D', gridAt(tray.D, tenth));
+  const draw = k => soft('T', stacks() + (k && up ? gridAt(tray.T[T0], gridTen(P, inks) + (fresh ? mixNew(S) : '')) : '')) + soft('O', k && up ? rest() : plates()) + soft('D', gridAt(tray.D, tenth));
   const before = tenthCards(L) + pair.map((k, n) => card[n].T.map(s => gridAt(s, pile(n))).join('') + card[n].O.map(s => gridAt(s, plate(n))).join('') + (k.D ? gridAt(card[n].D, tenth) : '')).join('');
   // 카드가 사라진 다음 상자가 나타나고, 그다음에 10, 1, 0.1의 차례로 모인다
   const go = (t0, t, faint) => wideMove('off', { at: t0, t: .22 }, tenthCards(L)) + wideMove('on', { at: t0 + .26, t: .22 }, mixTrays(L, part)) + soft('T', stacks(t0 + .52, t)) + soft('O', plates(t0 + .52 + t * .5, t)) + dim(faint || look && look !== 'D', tenthGo(tray.D, home, t0 + .52 + t, t, tenth));
-  const lift = (t0, m = 1) => gridAt(tray.O[0], mixRing(P, 10, t0, .5 * m)) + mixPile(P, tray.T[T0], tray.O, inks, t0 + .42 * m, m) + ones.slice(10).map(([n], i) => tenthGo(tray.one[i], tray.O[10 + i], t0 + .95 * m, .3 * m, plate(n))).join('');
-  const rise = m => stacks() + gridAt(tray.D, tenth) + lift(0, m);
+  const liftO = (t0, m) => gridAt(tray.O[0], mixRing(P, 10, t0, .5 * m)) + ones.slice(10).map(([n], i) => tenthGo(tray.one[i], tray.O[10 + i], t0 + .95 * m, .3 * m, plate(n))).join(''), liftT = (t0, m) => mixPile(P, tray.T[T0], tray.O, inks, t0 + .42 * m, m) + (fresh ? gridAt(tray.T[T0], mixNew(S, t0 + 1.3 * m)) : '');
+  const rise = m => stacks() + gridAt(tray.D, tenth) + liftO(0, m) + liftT(0, m);
   const note = (key, n, unit) => { const t = `${unit}이 ${n}개`, x = L.mid(key), ink = MIX_BOX[key][2], w = L.box[key][1]; return !state.over ? tenthText(x, L.foot, t, ink, 13.5) : key === 'D' && w < 105 ? tenthText(x, L.foot - 15, t, ink, 13) + tenthText(x, L.foot + 2, `→ ${tenthDec(n)}`, ink, 13.5) : tenthText(x, L.foot, `${t} → ${key === 'D' ? tenthDec(n) : n * unit}`, ink, w < 100 ? 12.5 : 13.5); };
   if (phase === 'gather') return acted ? wrap(go(0, .6)) : wrap(before);
   if (phase === 'up') return wrap(mixTrays(L) + (acted ? rise(1) : draw(0) + gridAt(tray.O[0], mixRing(P, 10))));
-  if (phase === 'short') { const n = pair.indexOf(L.int), q = pair[n]; return wrap(mixTrays(L) + dim(true, Array.from({ length: q.T }, (_, i) => gridAt(tray.T[i], pile(n))).join('') + Array.from({ length: q.O }, (_, i) => gridAt(tray.O[i], plate(n))).join('')) + gridAt(tray.D, gridPlate(P)), `${q.n}만큼 칠한 모눈. 0.1은 0개`); }
+  if (phase === 'short') { const n = pair.indexOf(L.int), q = pair[n]; return wrap(mixTrays(L) + dim(true, Array.from({ length: q.T }, (_, i) => gridAt(tray.T[i], pile(n))).join('') + Array.from({ length: q.O }, (_, i) => gridAt(tray.O[i], plate(n))).join('')) + gridAt(tray.D, mixTenth(P, 0)), `${q.n}만큼 칠한 모눈. 0.1은 0개`); }
   if (phase === 'col') return wrap(k && up && (move || again) ? mixTrays(L) + rise(1.5) : !k && (again || playOnce('gather')) ? go(.3, .9) : mixTrays(L) + draw(k));
   if (phase === 'done') {
     const notes = state.over || state.showVertHint ? (T1 ? note('T', T1, 10) : '') + (o ? note('O', o, 1) : '') + note('D', D, .1) : '';
     return wrap((!again ? mixTrays(L) + draw(1) : up ? mixTrays(L) + rise(1) : go(0, .6)) + notes, `${T1 ? `10이 ${T1}개, ` : ''}1이 ${o}개, 0.1이 ${D}개`);
   }
-  if (phase === 'part') return wrap(go(.55, .8, true) + (up ? wideMove('on', { at: 2.5, t: .2 }, gridAt(tray.O[0], mixRing(P, 10))) : ''));
-  // 자연수 부분을 더한 다음: 1 열 판이 10이 되고, 두 상자가 한 상자로
-  const stay = state.over && !again, t1 = up ? 1.5 : .15, mat = `<rect x="14" y="14" width="312" height="218" rx="11" fill="#fffaf0" stroke="#e6d6b3" stroke-width="1.5"/>`, cx = L.tens ? (L.box.T[0] + L.box.O[0] + L.box.O[1]) / 2 : L.mid('O'), on = (at, inner) => stay ? inner : wideMove('on', { at, t: .22 }, inner);
-  return wrap((stay ? mat : wideMove('off', { at: t1, t: .22 }, mixTrays(L, true)) + on(t1, mat)) + (stay || !up || !(a.W && b.W) ? draw(1) : rise(1)) + on(t1 + .1, tenthText(cx, L.foot, W, '#0b7285', 21) + tenthText(L.mid('D'), L.foot, tenthDec(D), '#b06500', 21)) + (state.over ? tenthText(170, 37, `${W} + ${tenthDec(D)} = ${p.ansStr}`, '#2b8a3e', 23) : ''));
+  if (phase === 'part') return wrap(playOnce('mixPart') ? go(.55, .8, true) + (up ? wideMove('on', { at: 2.5, t: .2 }, gridAt(tray.O[0], mixRing(P, 10))) : '') : mixTrays(L, part) + stacks() + plates() + dim(true, gridAt(tray.D, tenth)) + (up ? gridAt(tray.O[0], mixRing(P, 10)) : ''));
+  // 자연수 부분을 더한 다음: 1 열 판이 10이 되고, 10과 1은 한 덩어리로 가까이, 0.1은 멀리 떨어진다
+  const stay = !playOnce('mixSum') || state.over && !again, t1 = up ? 1.5 : .15, mat = `<rect x="14" y="14" width="312" height="218" rx="11" fill="#fffaf0" stroke="#e6d6b3" stroke-width="1.5"/>`, on = (at, inner) => stay ? inner : wideMove('on', { at, t: .22 }, inner);
+  const wT = T1 ? Math.max(...tray.T.map(q => q[0])) + S - tray.T[0][0] : 0, wO = mixWide(o, P), near = wT && wO ? 12 : 0, left = 312 - wT - near - wO - P, far = Math.min(96, Math.max(46, left * .42)), x0 = 14 + (left - far) / 2, x1 = x0 + wT + near, x2 = x1 + wO + far;
+  const slide = (to, from, inner) => { const d = to - from; return gridAt([d, 0], stay || Math.abs(d) < .1 ? inner : wideMove('go', { at: t1, t: .5, dx: -d, dy: 0 }, inner)); }, still = stay || !up;
+  const pieces = (wO || !still ? slide(x1, o ? tray.one[0][0] : tray.O[0][0], still ? up ? rest() : plates() : liftO(0, 1)) : '') + (wT ? slide(x0, tray.T[0][0], stacks() + (!up ? '' : still ? gridAt(tray.T[T0], gridTen(P, inks)) : liftT(0, 1))) : '') + slide(x2, tray.D[0], gridAt(tray.D, tenth));
+  return wrap((stay ? mat : wideMove('off', { at: t1, t: .22 }, mixTrays(L, true)) + on(t1, mat)) + pieces + on(t1 + .45, tenthText((x0 + x1 + wO) / 2, L.foot, W, '#0b7285', 21) + tenthText(x2 + P / 2, L.foot, tenthDec(D), '#d9480f', 21)) + (state.over ? tenthText(170, 37, `${W} + ${tenthDec(D)} = ${p.ansStr}`, '#2b8a3e', 23) : ''));
 }
 // 1단계 첫 물음: 모눈 한 판(1)과, 열 판을 쌓은 것. 맞히면 얼마인지 적는다
 function svgMixUnit(p) {
@@ -17176,14 +17189,14 @@ function mixDrag(kind, p) {
 }
 const mixSay = cfg => cfg.lift || cfg.from < 0 ? '끌어서 옮겨요' : cfg.moved < 10 ? '한 판씩 끌어서 10을 만들어요' : cfg.left ? '남은 판을 한 번에 끌어 옮겨요' : '끌어서 옮겨요';
 function svgMixDrag(kind, cfg, placed) {
-  const { L, lift, zones, pieces, ids } = cfg, { P, pair, card, tray, T0, D, dec } = L, drop = state.lastDrop, turn = (lift || state.dragPlaced.size) && DYN_CTX.put || { T: [0, 1], O: [0, 1] }, INK = { hund: '#5f3dc4', tens: '#0c8599', ones: '#d9620a' };
+  const { L, lift, zones, pieces, ids } = cfg, { P, S, pair, card, tray, T0, D, dec } = L, drop = state.lastDrop, turn = (lift || state.dragPlaced.size) && DYN_CTX.put || { T: [0, 1], O: [0, 1] }, INK = { hund: '#5f3dc4', tens: '#0c8599', ones: '#d9620a' };
   const land = (id, to, from, inner) => drop && drop.pid === id ? gridAt(to, `<g class="anim-drop" style="--dx:${(from[0] + drop.dx - to[0]).toFixed(1)}px;--dy:${(from[1] + drop.dy - to[1]).toFixed(1)}px">${inner}</g>`) : gridAt(to, inner);
-  const ink = n => pair[n].one, plate = n => gridPlate(P, [[100, ink(n)]]), pile = n => gridTen(P, Array(10).fill(ink(n))), tenth = gridPlate(P, [[D * 10, dec.tenth]]), dash = (pc, ink) => `<rect x="${pc.x.toFixed(1)}" y="${pc.y.toFixed(1)}" width="${pc.w.toFixed(1)}" height="${pc.h.toFixed(1)}" rx="5" fill="none" stroke-width="1.8" stroke-dasharray="4,3" stroke="${ink}"/>`;
+  const ink = n => pair[n].one, plate = n => gridPlate(P, [[100, ink(n)]]), pile = n => gridTen(P, Array(10).fill(ink(n))), tenth = mixTenth(P, D), dash = (pc, ink) => `<rect x="${pc.x.toFixed(1)}" y="${pc.y.toFixed(1)}" width="${pc.w.toFixed(1)}" height="${pc.h.toFixed(1)}" rx="5" fill="none" stroke-width="1.8" stroke-dasharray="4,3" stroke="${ink}"/>`;
   const zone = z => { const t = { T: ['십의 자리', '(10)'], O: ['일의 자리', '(1)'], D: ['소수 첫째', '자리 (0.1)'] }[z.key]; return `<rect class="dz-rect" data-dz="${z.id}" x="${z.x.toFixed(1)}" y="${z.y}" width="${z.w.toFixed(1)}" height="${z.h}" rx="12" fill="${z.fill}" stroke="${z.stroke}" stroke-width="2" stroke-dasharray="5,3"/>${tenthText(z.x + z.w / 2, z.y + 17, t[0], z.stroke, 12.5)}${tenthText(z.x + z.w / 2, z.y + 32, t[1], z.stroke, 12.5)}`; };
   if (lift) {
     const slots = mixSlots(L, turn), inks = slots.slice(0, 10).map(([n]) => ink(n)).reverse(), done = placed.has('ten'), [pc] = pieces, ten = slots.slice(0, 10).map(([n], i) => gridAt(tray.O[i], plate(n))).join(''), live = done && drop && drop.pid === 'ten';
     const own = mixSlots(L, turn, 'T').map(([n], i) => gridAt(tray.T[i], pile(n))).join('') + gridAt(tray.D, tenth), rest = slots.slice(10).map(([n], i) => done ? live ? tenthGo(tray.one[i], tray.O[10 + i], .5, .3, plate(n)) : gridAt(tray.one[i], plate(n)) : gridAt(tray.O[10 + i], plate(n))).join('');
-    return `<svg class="drag-svg" viewBox="10 9 320 230" xmlns="http://www.w3.org/2000/svg" aria-label="1 모눈 10판을 십의 자리로 옮기기">${zones.map(zone).join('')}<g pointer-events="none">${own}${rest}${done ? live ? mixPile(P, tray.T[T0], tray.O.slice(0, 10).map(([x, y]) => [x + drop.dx, y + drop.dy]), inks, .05) : gridAt(tray.T[T0], gridTen(P, inks)) : ''}</g>${done ? '' : `<g class="drag-piece" data-pid="ten" data-kind="hund">${dragHit(pc.x - 5, pc.y - 5, pc.w + 10, pc.h + 10)}${ten}${dash(pc, '#e03131')}</g>`}</svg>`;
+    return `<svg class="drag-svg" viewBox="10 9 320 230" xmlns="http://www.w3.org/2000/svg" aria-label="1 모눈 10판을 십의 자리로 옮기기">${zones.map(zone).join('')}<g pointer-events="none">${own}${rest}${done ? live ? mixPile(P, tray.T[T0], tray.O.slice(0, 10).map(([x, y]) => [x + drop.dx, y + drop.dy]), inks, .05) + gridAt(tray.T[T0], mixNew(S, .95)) : gridAt(tray.T[T0], gridTen(P, inks) + mixNew(S)) : ''}</g>${done ? '' : `<g class="drag-piece" data-pid="ten" data-kind="hund">${dragHit(pc.x - 5, pc.y - 5, pc.w + 10, pc.h + 10)}${ten}${dash(pc, '#e03131')}</g>`}</svg>`;
   }
   let s = '', at = 0;
   turn.T.filter(n => placed.has(`t${n}`)).forEach(n => card[n].T.forEach(from => { s += land(`t${n}`, tray.T[at++], from, pile(n)); }));
@@ -17215,8 +17228,8 @@ function svgMixHint(p, look) {
   const plate = n => gridPlate(P, [[100, pair[n].one]]), pile = n => gridTen(P, Array(10).fill(pair[n].one)), slots = mixSlots(K, { O: [0, 1] }), tenSlots = mixSlots(K, { T: [0, 1] }, 'T'), inks = slots.slice(0, 10).map(([n]) => pair[n].one).reverse(), dAt = [mid('D') - P / 2, cy - P / 2];
   const boxes = Object.keys(box).map(key => `<rect x="${box[key][0].toFixed(1)}" y="12" width="${box[key][1].toFixed(1)}" height="${H}" rx="11" fill="${MIX_BOX[key][0]}" stroke="${MIX_BOX[key][1]}" stroke-width="1.5"/>`).join(''), soft = (on, inner) => on ? inner : `<g opacity=".3">${inner}</g>`;
   const ring = (w, h) => `<rect x="-2.5" y="-2.5" width="${(w + 5).toFixed(1)}" height="${(h + 5).toFixed(1)}" rx="4" fill="none" stroke="#e03131" stroke-width="2" stroke-dasharray="4,2.5"/>`, wrap = (s, t) => `<svg class="tall" viewBox="8 8 324 ${H + 8}" xmlns="http://www.w3.org/2000/svg" aria-label="${t}">${boxes}${s}</svg>`;
-  if (one) { const k = pair[look], main = k.O ? 'O' : 'T'; return wrap(soft(main === 'T', seatT.slice(0, k.T).map(s => gridAt(s, pile(look))).join('')) + rows(k.O, ox, top(k.O)).map(s => gridAt(s, plate(look))).join('') + (k.D ? soft(false, gridAt(dAt, gridPlate(P, [[k.D * 10, k.tenth]]))) : ''), `${k.n}만큼 칠한 모눈`); }
-  const after = look !== 'D' && look !== 'O', lit = { T: !look || look === 'T', O: !look || look === 'O', D: !look || look === 'D' }, tenth = soft(lit.D, gridAt(dAt, gridPlate(P, [[D * 10, dec.tenth]]))), stacks = tenSlots.map(([n], i) => gridAt(seatT[i], pile(n))).join(''), say = `${after ? T1 ? `10이 ${T1}개, ` : '' : T0 ? `10이 ${T0}개, ` : ''}1이 ${after ? o : O0}개, 0.1이 ${D}개`;
+  if (one) { const k = pair[look], main = k.O ? 'O' : 'T'; return wrap(soft(main === 'T', seatT.slice(0, k.T).map(s => gridAt(s, pile(look))).join('')) + rows(k.O, ox, top(k.O)).map(s => gridAt(s, plate(look))).join('') + (k.D ? soft(false, gridAt(dAt, mixTenth(P, k.D))) : ''), `${k.n}만큼 칠한 모눈`); }
+  const after = look !== 'D' && look !== 'O', lit = { T: !look || look === 'T', O: !look || look === 'O', D: !look || look === 'D' }, tenth = soft(lit.D, gridAt(dAt, mixTenth(P, D))), stacks = tenSlots.map(([n], i) => gridAt(seatT[i], pile(n))).join(''), say = `${after ? T1 ? `10이 ${T1}개, ` : '' : T0 ? `10이 ${T0}개, ` : ''}1이 ${after ? o : O0}개, 0.1이 ${D}개`;
   if (!after) return wrap(soft(lit.T, stacks) + soft(lit.O, slots.map(([n, j]) => gridAt(own[n][j], plate(n))).join('')) + tenth, say);
   const seatO = rows(o, ox, top(o)), ten = up ? gridAt(seatT[T0], ring(S, S)) : '';
   if (!(two && playOnce('mixO'))) return wrap(soft(lit.T, stacks + (up ? gridAt(seatT[T0], gridTen(P, inks)) + ten : '')) + soft(lit.O, slots.slice(up * 10).map(([n], i) => gridAt(seatO[i], plate(n))).join('')) + tenth, say);
@@ -17225,7 +17238,7 @@ function svgMixHint(p, look) {
   const rest = slots.slice(up * 10).map(([n], i) => via(seatO[i], i + up * 10, up ? t2 + .5 : t2, .34, plate(n))).join(''), t3 = t2 + (up ? .86 : .36);
   const climb = up ? Array.from({ length: 10 }, (_, q) => { const i = 9 - q, [dx, dy] = tenSpot(P, i); return via([seatT[T0][0] + dx, seatT[T0][1] + dy], q, t2 + q * .04, .4, i ? gridSheet(P, inks[i]) + wideMove('off', { at: t2 + q * .04 + .3, t: .1 }, gridLines(P, 10)) : gridPlate(P, [[100, inks[0]]])); }).join('') + gridAt(line[0], wideMove('ring', { at: .5, t: .42 }, ring(long(5, P), long(2, P)))) + wideMove('on', { at: t3, t: .16 }, ten) : '';
   const light = (was, now, inner) => was === now ? soft(now, inner) : wideMove(now ? 'lit' : 'dim', { at: t3, t: .2 }, inner);
-  return wrap(light(false, true, stacks) + light(true, lit.O, rest) + light(false, lit.D, gridAt(dAt, gridPlate(P, [[D * 10, dec.tenth]]))) + climb, say);
+  return wrap(light(false, true, stacks) + light(true, lit.O, rest) + light(false, lit.D, gridAt(dAt, mixTenth(P, D))) + climb, say);
 }
 // 6단계 마지막 식 위에: 먼저 구한 자연수 부분. [힌트 보기]를 누르면 합칠 두 수
 function mixLog(p) {
@@ -17239,16 +17252,17 @@ function mixScenario(p) {
   // 자주 틀리는 답: 오른쪽 끝을 맞추어 더함(53.7) · 소수점을 빠뜨림 · 받아올림을 빠뜨림 · 소수 부분을 빠뜨림
   const slid = (int.W + dec.W * 10 + D), lost = up ? W - 10 : -1, spot = `${whose}${J(d, '은/는')} ${all[place]} 숫자예요!`;
   const tellPart = v => up && (v === String(lost) || T0 && v === `${T0}${O0}`) ? `일의 자리 ${a.O} + ${b.O} = ${O0}${J(O0, '이에요/예요')}! 10은 십의 자리로 받아올려 봐요.` : '';
-  const tellSum = v => [tenthDec(slid), String(slid)].includes(v) && slid !== p.ansI ? `${spot} ${dec.n}의 일의 자리 ${dec.O}${J(dec.O, '과/와')} 더해 봐요.` : v === String(p.ansI) ? `소수점을 빠뜨렸어요! ${W}${J(W, '은/는')} 자연수 부분, ${t}${J(t, '은/는')} 소수 부분이에요.` : v === String(W) ? `소수 부분 ${t}도 함께 더해 봐요!` : up && v === tenthDec(p.ansI - 100) ? tellPart(String(lost)) : v === `${W}.0${D}` ? `${t}${J(t, '은/는')} 0.1이 ${D}개예요! 소수 첫째 자리에 ${D}${J(D, '을/를')} 써 봐요.` : '';
-  const free = { room: Math.max(4, sum.length), oops: tellSum }, total = { short: `모두 ${sum}`, text: '모인 모눈은 모두 얼마일까요?', eq: `${a.n} + ${b.n} = □`, ans: sum, tally: true, ...free, model: () => svgMix('done', true) };
+  const tellSum = v => [tenthDec(slid), String(slid)].includes(v) && slid !== p.ansI ? `${spot} ${dec.n}의 일의 자리 ${dec.O}${J(dec.O, '과/와')} 더해 봐요.` : v === String(p.ansI) ? `소수점을 빠뜨렸어요! ${W}${J(W, '은/는')} 자연수 부분, ${t}${J(t, '은/는')} 소수 부분이에요.` : v === String(W) ? `소수 부분 ${t}도 함께 더해 봐요!` : up && v === tenthDec(p.ansI - 100) ? tellPart(String(lost)) : v === `${W}.0${D}` ? D === 1 ? '0.1의 1은 소수 첫째 자리 숫자예요! 소수점 바로 뒤에 써 봐요.' : `${t}${J(t, '은/는')} 0.1이 ${D}개예요! 소수 첫째 자리에 ${D}${J(D, '을/를')} 써 봐요.` : '';
+  const tellJoin = v => [String(W + D), tenthDec(W + D)].includes(v) ? `${t}의 ${D}${J(D, '은/는')} 소수 첫째 자리 숫자예요! ${W}의 일의 자리에 더하지 않아요.` : tellSum(v);
+  const free = { room: Math.max(4, sum.length + 1), oops: tellSum }, total = { short: `모두 ${sum}`, text: '모인 모눈은 모두 얼마일까요?', eq: `${a.n} + ${b.n} = □`, ans: sum, tally: true, ...free, model: () => svgMix('done', true) };
   const LOOK = ['D', 'O', 'T'], last = { activeCol: -1, filledCols: Array.from({ length: nCols }, (_, i) => i), carriesPlaced: up ? { 0: 1 } : {} }, moves = Boolean(a.O && b.O), spin = p.ansI % 3, units = [['1', '1은 모눈 한 판이에요. 10판이면 1이 10개예요.'], ['10', ''], ['100', '100은 1이 100개예요. 쌓은 판은 10장이에요.']].map((_, i, q) => q[(i + spin) % 3]);
   // 받아올림을 미리 하거나(7만 쓰기) 받아올림한 1을 빠뜨렸을 때
   const slip = at => at === 'O' && up ? v => v === String(o) ? `받아올림은 다음 단계에서 해요! 먼저 ${a.O} + ${b.O} = ${O0}${J(O0, '을/를')} 그대로 써 봐요.` : '' : at === 'T' && up && T0 ? v => v === String(T0) ? '위에 받아올림한 1도 함께 더해야 해요!' : '' : null;
   const table = buildDynW3PlaceValueSteps(p, () => '').map((s, i) => ({ ...s, still: !s.pvMeta.animCarry && !(LOOK[i] === 'T' && moves), oops: slip(LOOK[i]), ...(up ? { thin: i > 1 } : {}), model: () => svgMixHint(p, LOOK[i]) }));
-  const parts = [T1 && `10이 ${T1}개`, o && `1이 ${o}개`, `0.1이 ${D}개`].filter(Boolean).join(', ');
+  const parts = [T1 && `10이 ${T1}개`, o && `1이 ${o}개`, `0.1이 ${D}개`].filter(Boolean).join(', '), tint = [['T', T1, 10], ['O', o, 1], ['D', D, .1]].filter(q => q[1]).map(([key, n, unit]) => `${unit}이 <span class="hl-${key}">${n}개</span>`).join(', ');
   const col = (k, look, move) => () => svgMix('col', true, { k, look, move });
   const column = plateVertSteps(p, () => '').map(s => {
-    const { animCarry, ...meta } = s.vertMeta, at = nCols - 1 - meta.activeCol, look = LOOK[at], k = at > 1 ? 1 : 0, back = Boolean(animCarry), step = { ...s, text: s.text.replace('답 칸에 써 봐요!', '계산해 써 봐요!'), vertMeta: meta, oops: slip(look), model: col(k, look) };
+    const { animCarry, ...meta } = s.vertMeta, at = nCols - 1 - meta.activeCol, look = LOOK[at], k = at > 1 ? 1 : 0, back = Boolean(animCarry), step = { ...s, text: s.text.replace('답 칸에 써 봐요!', '계산해 써 봐요!').replace(/^(일의 자리 .+) 먼저 더해/, '이제 $1 더해'), vertMeta: meta, oops: slip(look), model: col(k, look) };
     if (meta.phase === 'carry') return { ...step, hold: true, room: 2, fly: true, after: 3300, oops: v => v === '10' ? '1이 10개 모이면 십의 자리 1이 돼요! 1을 써 봐요.' : '', model: () => state.okLock ? col(1, null, true)() : col(0, look)() };
     if (meta.phase === 'rem') return { ...step, back, oops: null, text: `${meta.overflowSum}에서 10을 올리고 남는 숫자를 써 봐요!`, model: col(1, look) };
     return { ...step, back, ...(at > 1 && up && a.T && b.T ? { lines: true, text: `받아올림한 1과 십의 자리 ${a.T} + ${b.T}${J(b.T, '을/를')}\n계산해 써 봐요!` } : {}) };
@@ -17258,8 +17272,8 @@ function mixScenario(p) {
     s1: { badge: '🧱 1단계 · 소수 구체물 관찰', badgeCls: 's1', concrete: true, clear: true, steps: [
       tens ? { ...still, short: '10 알아보기', text: '모눈 한 판이 1일 때,\n열 판을 쌓은 것은 얼마일까요?', eq: '쌓은 열 판 = □', ans: '10', choice: units.map(u => u[0]), says: units.map(u => u[1]), lines: true, live: true, after: 2300, model: () => svgMixUnit(p) }
         : { ...still, short: '0.1 알아보기', text: '모눈 한 판이 1일 때,\n색칠한 세로 한 줄은 얼마일까요?', eq: '세로 한 줄 = □', ans: '0.1', choice: ['0.1', '0.01', '1'], says: ['', '0.01은 가장 작은 네모 한 칸이에요.', '1은 모눈 한 판이에요.'], lines: true, live: true, after: 2300, model: () => svgTenthUnit(int === a ? { ...p, ai: p.bi, bi: p.ai } : p) },
-      { short: '같은 단위 모으기', text: tens ? '10끼리, 1끼리, 0.1끼리 모아 봐요!' : '1끼리, 0.1끼리 모아 봐요!', action: '👐 같은 단위끼리 모으기', doneLabel: '같은 단위끼리 모았어요!', model: acted => svgMix('gather', acted) },
-      ...(up ? [{ short: '열 판을 10으로', text: '1이 10개인 열 판을 10으로 옮겨 봐요!', slim: true, action: '✨ 열 판을 10으로 옮기기', doneLabel: '1이 10개 모여 10이 되었어요!', model: acted => svgMix('up', acted) }] : []),
+      { short: '같은 단위 모으기', text: tens ? '10끼리, 1끼리, 0.1끼리 모아 봐요!' : '1끼리, 0.1끼리 모아 봐요!', action: '같은 단위끼리 모으기', doneLabel: '같은 단위끼리 모았어요!', model: acted => svgMix('gather', acted) },
+      ...(up ? [{ short: '열 판을 10으로', text: '1이 10개인 열 판을 10으로 옮겨 봐요!', slim: true, action: '열 판을 10으로 옮기기', doneLabel: '1이 10개 모여 10이 되었어요!', model: acted => svgMix('up', acted) }] : []),
       total
     ] },
     s1b: { badge: '✋ 2단계 · 소수 직접 드래그', badgeCls: 's1b', concrete: true, clear: true, steps: [
@@ -17270,11 +17284,11 @@ function mixScenario(p) {
     s2: { badge: '📊 3단계 · 소수 자릿값표', badgeCls: 's2', pvTable: 'dynW3', clear: true, steps: [
       { ...still, short: `${d}→${all[place]}`, text: `${whose}${J(d, '은/는')} 어느 자리에 써야 할까요?`, eq: `${d} → □`, ans: all[place], choice: all, says: [d * 10, d, tenthDec(d)].map((v, i) => i === place ? '' : `${d}${J(d, '을/를')} ${all[i]}에 쓰면 ${v}${J(v, '이/가')} 돼요.`), live: true, after: 2300, pvMeta: { activeCol: -1, filledCols: [], carriesPlaced: {}, animCarry: null, ask: 'place', side, to: nCols - 3 + place }, model: () => svgMixHint(p, int === a ? 0 : 1) },
       ...table,
-      { still: !moves, short: `모두 ${sum}`, hue: true, text: `${parts}이면\n모두 얼마일까요?`, lines: true, eq: `${parts} → □`, ans: sum, choice: v52ChoiceShuffle(sum, [`${W}.0${D}`, String(p.ansI)]), pvMeta: { ...last, animCarry: null }, model: () => svgMixHint(p) }
+      { still: !moves, short: `모두 ${sum}`, text: `${tint}이면\n모두 얼마일까요?`, lines: true, eq: `${parts} → □`, ans: sum, choice: v52ChoiceShuffle(sum, [`${W}.0${D}`, String(p.ansI)]), pvMeta: { ...last, animCarry: null }, model: () => svgMixHint(p) }
     ] },
     s3a: { badge: '⚡ 4단계 · 소수 자리 분할', badgeCls: 's3a', clear: true, steps: [
       ...(two ? [{ short: `${a.W}+${b.W}`, text: '먼저 자연수 부분끼리 더해 봐요!', eq: `${a.W} + ${b.W} = □`, ans: String(W), oops: tellPart, model: () => svgMix('part', true) }] : []),
-      { short: `모두 ${sum}`, text: `${W}${J(W, '과/와')} ${t}${J(t, '을/를')} 합치면 얼마일까요?`, eq: `${W} + ${t} = □`, ans: sum, ...free, model: () => svgMix('sum', true) }
+      { short: `모두 ${sum}`, text: `${W}${J(W, '과/와')} ${t}${J(t, '을/를')} 합치면 얼마일까요?`, eq: `${W} + ${t} = □`, ans: sum, ...free, oops: tellJoin, model: () => svgMix('sum', true) }
     ] },
     s3b: { badge: '✏️ 5단계 · 소수 세로셈', badgeCls: 's3b', vertHero: { kind: 'dynW3' }, clear: true, steps: [
       { ...still, short: `${int.n} = ${int.n}.0`, slot: 'pad', text: `${int.n}${J(int.n, '과/와')} 크기가 같게\n빈자리에 숫자를 써 봐요!`, lines: true, eq: `${int.n} = ${int.n}.□`, ans: '0', oops: v => /^[1-9]$/.test(v) ? `${int.n}.${v}${J(v, '은/는')} ${int.n}${J(int.n, '과/와')} 크기가 달라요! 0.1이 몇 개 있는지 봐요.` : '', vertMeta: { phase: 'pad', activeCol: -1, filledCols: [], auxCarries: {} }, model: () => svgMix('short', true) },
@@ -25081,8 +25095,27 @@ function render() {
     if ((sc.tree || sc.peel || curStep.weigh || curStep.onArrow || curStep.under) && !state.over) updateInputUI(); // 도식은 다시 그리지 않고 쓴 숫자만 바꾼다
     if (sc.peel) _reusePv.classList.add('still');
   }
+  if (activeDynP && isMixAdd(activeDynP) && (sc.vertHero || sc.pvTable) && !_reusePv) holdHintRoom(sc, curStep);
   runPvCarryAnims();
   drawUps();
+}
+// 힌트를 열 때와 닫을 때의 높이 가운데 큰 쪽으로 그림 자리를 잡아 둔다
+function holdHintRoom(sc, curStep) {
+  const box = mount.querySelector('.pinned-visual'), row = box && box.querySelector('.pv-action-row');
+  if (!row) return;
+  const keep = state.played, open = !state.showVertHint, twin = box.cloneNode(false);
+  state.played = { ...keep };
+  state.showVertHint = open;
+  const hint = open ? `<div class="step-model" style="width:100%">${curStep.model(false, state.dragPlaced)}</div>` : '';
+  twin.innerHTML = sc.vertHero ? `<div class="vert-hero-row">${open ? `<div class="vert-hint-panel">${hint}</div>` : ''}${vertHtml(sc.vertHero, state.cur, state.over, open)}</div>` : `${open ? `<div style="width:100%">${hint}</div>` : ''}${placeValueTableHtml(sc.pvTable, state.cur, state.over)}`;
+  state.showVertHint = !open;
+  state.played = keep;
+  twin.appendChild(row.cloneNode(true)).firstElementChild.classList.toggle('on', open);
+  twin.style.visibility = 'hidden';
+  box.after(twin);
+  const need = twin.getBoundingClientRect().height, now = box.getBoundingClientRect().height;
+  twin.remove();
+  if (need > now) Object.assign(box.style, { minHeight: `${need}px`, display: 'flex', flexDirection: 'column', justifyContent: 'center' });
 }
 
 function runPvCarryAnims() {
