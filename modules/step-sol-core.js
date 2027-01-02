@@ -1134,6 +1134,7 @@ function stepSolBase(q){
     const eTxt=stripTags(String(q.e||''));
     const nums=(txt.match(/\d+/g)||[]).map(Number);
     const stp=(text,eq,ans)=>({text,eq,ans:String(ans)});
+    const stpCh=(text,eq)=>({text,eq,ans:String(q.a),choice:(q.ch||[]).map(String)}); // 풀이 창에는 보기가 안 보여요. 보기를 봐야 정해지는 답은 숫자판 대신 보기에서 골라요.
     const eq1=()=>{const m=txt.match(/(\d+)\s*([+−])\s*(\d+)\s*=\s*\?/);return m?{a:+m[1],op:m[2],b:+m[3]}:null;};
     let steps=null,vert=null,model=false,pic=false,final=null;
 const twoDig=(a,b,op)=>{
@@ -3139,7 +3140,7 @@ else if(sk==='23e'){
 else if(sk==='23f'){
   const m=txt.match(/(\d+)의 약수가 아닌 것은\?/);if(!m)return null;
   const n=+m[1];
-  steps=[stp('약수는 나누어떨어지게 하는 수예요. 나누어떨어지지 않는 수를 찾아봐요.',n+'의 약수가 아닌 수는 □',ansN)];final=ansN;
+  steps=[stpCh('약수는 나누어떨어지게 하는 수예요. '+J(n,'을를')+' 보기의 수로 하나씩 나누어 보고, 나누어떨어지지 않는 수를 골라요.',n+'의 약수가 아닌 수는 □')];final=ansN;
 }
 else if(sk==='23g'){
   const mm=eTxt.match(/△ = ○ × (\d+)(?: \+ (\d+))?/);
@@ -3167,8 +3168,7 @@ else if(sk==='23h'){
 else if(sk==='23i'){
   const m=String(q.a).match(/^(\d+)\/(\d+)$/);if(!m)return null;
   const n1=+m[1],d1=+m[2];
-  steps=[stp('기약분수는 분모와 분자의 공약수가 1뿐인 분수예요.','분자는 □',n1),
-         stp('분모도 써 봐요.','분모는 □',d1)];final=concatNum(n1,d1);
+  steps=[stpCh('기약분수는 분모와 분자의 공약수가 1뿐인 분수예요. 더 약분할 수 없는 분수를 골라요.','기약분수는 □')];final=concatNum(n1,d1);
 }
 else if(sk==='23j'){
   const mb=eTxt.match(/(\d+)[와과] (\d+)의 공배수/);
@@ -3176,18 +3176,15 @@ else if(sk==='23j'){
   if(!mb||!mw)return null;
   const b=+mb[1],d=+mb[2],w=+mw[1],l=lcm(b,d);
   steps=[stp('공통분모는 두 분모의 공배수여야 해요. 먼저 최소공배수를 구해요.',J(b,'와과')+' '+d+'의 최소공배수는 □',l),
-         stp('최소공배수의 배수는 모두 공통분모가 돼요. 보기 중 공배수가 아닌 수는 □','공통분모가 될 수 없는 수는 □',w)];final=w;
+         stpCh('최소공배수의 배수는 모두 공통분모가 돼요. 보기 중에서 '+l+'의 배수가 아닌 수를 골라요.','공통분모가 될 수 없는 수는 □')];final=w;
 }
 else if(sk==='23k'){
-  const aS=String(q.a);
-  if(aS.includes('/')){
-    const m=aS.match(/^(\d+)\/(\d+)$/);if(!m)return null;const n=+m[1],d=+m[2];
-    steps=[stp('세 수를 모두 소수로 바꿔서 비교해요.','답의 분자는 □',n),
-           stp('분모를 써 봐요.','분모는 □',d)];final=concatNum(n,d);
-  }else{
-    const ds=decDigStepsAny(aS,'세 수를 모두 소수로 바꿔서 비교해요. 답의 자리 숫자를 하나씩 써 봐요.');
-    if(!ds)return null;steps=ds;final=decFinalAny(aS);
-  }
+  const aS=String(q.a),mt=txt.match(/세 수 (.+) 중 가장 (큰|작은) 수/),md=eTxt.match(/소수로 바꾸면 ([\d., ]+)(?:이에요|예요)/);if(!mt||!md)return null;
+  const it=mt[1].split(', '),dc=md[1].split(', ');if(it.length!==3||dc.length!==3)return null;
+  steps=[];
+  it.forEach((t,i)=>{if(t.includes('/'))steps.push(stp((steps.length?'이 분수도':'세 수를 모두 소수로 바꿔서 비교해요. 분수를')+' 소수로 바꿔 봐요.',t+' = □',dc[i]));});
+  steps.push(stpCh((steps.length?'이제 ':'')+dc.join(', ')+'의 크기를 비교해요.','가장 '+mt[2]+' 수는 □'));final=ansN;
+  if(!aS.includes('/'))final=decFinalAny(aS);
 }
 else if(sk==='23l'){
   const mt=txt.match(/어제는 (\d+)\/(\d+)시간, 오늘은 (\d+)\/(\d+)시간/);if(!mt)return null;
@@ -3537,7 +3534,8 @@ else if(sk==='25a'){
   const m=String(q.a).match(/(\d+) ÷ (\d+)/);
   if(!m)return null;
   const x=+m[1],y=+m[2];
-  steps=[stp('나누어지는 수를 써 봐요.','나누어지는 수는 □',x),stp('나누는 수를 써 봐요.','나누는 수는 □',y)];final=concatNum(x,y);
+  const sm=x<y;
+  steps=[stpCh('나누어지는 수가 나누는 수보다 '+(sm?'작으면':'크면')+' 몫이 1보다 '+(sm?'작아요':'커요')+'. 그런 식을 골라요.','몫이 1보다 '+(sm?'작은':'큰')+' 식은 □')];final=concatNum(x,y);
 }
 else if(sk==='25b'){
   const m=eTxt.match(/(\d+) ÷ (\d+) = /);
@@ -3569,7 +3567,8 @@ else if(sk==='25g'){
   const m=String(q.a).match(/(\d+)\/(\d+) ÷ (\d+)/);
   if(!m)return null;
   const a=+m[1],b=+m[2],n=+m[3];
-  steps=[stp('나누어지는 분수의 분자를 써 봐요.','분자는 □',a),stp('분모를 써 봐요.','분모는 □',b),stp('나누는 수를 써 봐요.','나누는 수는 □',n)];final=concatNum(a,b,n);
+  const big=/가장 큰/.test(txt);
+  steps=[stpCh('나누어지는 수가 모두 같아요. 나누는 수가 '+(big?'작을수록 몫이 커요':'클수록 몫이 작아요')+'. 나누는 수를 비교해서 골라요.','몫이 가장 '+(big?'큰':'작은')+' 식은 □')];final=concatNum(a,b,n);
 }
 else if(sk==='25i'||sk==='25j'){
   const m=eTxt.match(/(\d+) × (\d+) \+ (\d+) × (\d+) = (\d+)/);
@@ -3646,24 +3645,12 @@ else if(sk==='25x'){
   steps=[stp('소금물의 양을 먼저 구해요.',S+' + '+W+' = □',T),stp('소금의 양을 소금물의 양으로 나누고 100을 곱해요.',S+' ÷ '+T+' × 100 = □',pct)];final=pct;
 }
 else if(sk==='25y'){
-  const conv=[...eTxt.matchAll(/([\d./%]+) = (\d+)%/g)].map(x=>[x[1],+x[2]]);
+  const conv=[...eTxt.matchAll(/([\d./%]+) = (\d+)%/g)].map(x=>[x[1],+x[2]]),big=/가장 큰/.test(txt);
   if(conv.length!==3)return null;
   steps=[];
-  for(const cv of conv)steps.push(stp('백분율로 바꾸면 얼마일까요?',J(cv[0],'은는')+' □%',cv[1]));
-  const aS=String(q.a);
-  if(aS.includes('/')){
-    const m=aS.match(/(\d+)\/(\d+)/);
-    if(!m)return null;
-    steps.push(stp('답의 분자를 써 봐요.','분자는 □',+m[1]),stp('분모를 써 봐요.','분모는 □',+m[2]));final=concatNum(+m[1],+m[2]);
-  }else if(aS.includes('.')){
-    const ds=decDigStepsAny(aS,'이제 답의 자리 숫자를 하나씩 써 봐요.');
-    if(!ds)return null;
-    steps=steps.concat(ds);final=decFinalAny(aS);
-  }else{
-    const hit=conv.find(cv=>cv[0]===aS);
-    if(!hit)return null;
-    final=hit[1];
-  }
+  for(const cv of conv)if(!cv[0].includes('%'))steps.push(stp('백분율로 바꾸면 얼마일까요?',J(cv[0],'은는')+' □%',cv[1]));
+  steps.push(stpCh('이제 '+conv.map(cv=>cv[1]+'%').join(', ')+'의 크기를 비교해요.','가장 '+(big?'큰':'작은')+' 수는 □'));
+  final=String(q.a).includes('.')?decFinalAny(String(q.a)):ansN;
 }
 else if(sk==='25aa'){
   const m=eTxt.match(/(\d+) \+ (\d+) = (\d+)\(%\)/);
@@ -3961,7 +3948,8 @@ else if(sk==='26h'){
   const m=String(q.a).match(/(\d+) ÷ (\d+)\/(\d+)/);
   if(!m)return null;
   const N=+m[1],a=+m[2],b=+m[3];
-  steps=[stp('나누어지는 수를 써 봐요.','나누어지는 수는 □',N),stp('나누는 분수의 분자를 써 봐요.','분자는 □',a),stp('분모도 써 봐요.','분모는 □',b)];final=concatNum(N,a,b);
+  const big=/가장 큰/.test(txt);
+  steps=[stpCh('나누어지는 수가 모두 같아요. 나누는 분수가 '+(big?'작을수록 몫이 커요':'클수록 몫이 작아요')+'. 나누는 분수를 비교해서 골라요.','몫이 가장 '+(big?'큰':'작은')+' 식은 □')];final=concatNum(N,a,b);
 }
 else if(sk==='26i'){
   const m=eTxt.match(/가장 큰 수를 찾으면 ([\d층, ]+)이에요/);
