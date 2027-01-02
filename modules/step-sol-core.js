@@ -1582,7 +1582,7 @@ else if(sk==='20c'){const m=txt.match(/(\d)□(\d{2})[은는] (\d{4})보다 (큰
   steps=[stp(J(first+'□'+last2,'이가')+' '+cmp+'보다 '+(dir==='큰'?'크려면':'작으려면')+' 백의 자리 □가 '+o+'보다 '+(dir==='큰'?'커야':'작아야')+' 해요.',o+'보다 '+(dir==='큰'?'큰':'작은')+' 수 중 가장 '+(dir==='큰'?'작은':'큰')+' 수는 □',ans)];final=ans;}
 else if(sk==='20f'){const m=txt.match(/(\d+)개씩 (\d+)(접시|봉지|상자)와 낱개 (\d+)개/);if(!m)return null;const e=+m[1],g=+m[2],unit=m[3],r=+m[4];
   steps=[stp('한 '+unit+'에 '+e+'개씩 '+g+unit+'예요. 먼저 곱해요.',e+' × '+g+' = □',e*g),
-         stp('낱개 '+r+'개를 더해요.',(e*g)+' + '+r+' = □',e*g+r)];final=e*g+r;}
+         stp('낱개 '+r+'개를 더해요.',(e*g)+' + '+r+' = □',e*g+r)];model=!!q.m;final=e*g+r;}
 else if(sk==='20i'){const m=txt.match(/(오전|오후) (\d+)시부터 (오전|오후) (\d+)시까지는 몇 시간일까요\?/);if(!m)return null;
   const ap1=m[1],s=+m[2],ap2=m[3],e2=+m[4];
   const s24=ap1==='오후'?s+12:s,e24=ap2==='오후'?e2+12:e2,d=e24-s24;if(d<=0||d!==ansN)return null;
